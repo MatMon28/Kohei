@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.DS_Store
+*.jks
+*.keystore
+*.apks
+*.apk
+*.aab
+local.properties
+.idea/
+# Generated test bundle and editor files (never tracked)
+scripts/smoke.bundle.js
+.vscode/
+*.log
+coverage/
+public/downloads/
+exports/
+
+#svg files
+MAG_documentation/MAG_shorthands/
+WAG_documentation/WAG_shorthands/
