@@ -44,3 +44,8 @@ After **every** new feature or new / renamed / deleted file, update the matching
 ## Last audit
 
 Written together with the v1 code. Verified in that session: type check, production build, `scripts/smoke.mjs` (11 / 11) and the interaction checks listed in [verification.md](verification.md). Not verified: the Android Gradle build (see [known-gaps.md](known-gaps.md)).
+
+| Task | Doc |
+| --- | --- |
+| Add or edit one of the nine styles, tokens, fonts or themed CSS | [styles-guide.md](styles-guide.md) |
+| Apply or regenerate the style `changes.patch` | [changes-patch.md](changes-patch.md) |

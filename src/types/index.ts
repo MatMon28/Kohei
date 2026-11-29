@@ -10,7 +10,7 @@ export type Language = 'en' | 'it';
 /** Internal apparatus ids are the FIG short codes. Localised codes (IT: CL, CM, AN, ...) are display only. */
 export type Apparatus = 'FX' | 'PH' | 'SR' | 'VT' | 'PB' | 'HB' | 'UB' | 'BB';
 export type NailedRule = 'NO_FALL' | 'SCORE_4' | 'STUCK';
-export type ThemeId = 'classic';
+export type ThemeId = 'classic' | 'angular' | 'aurora' | 'pop' | 'playful' | 'minimal' | 'mono' | 'glass' | 'material';
 export type ColorMode = 'system' | 'light' | 'lite-dark' | 'dark';
 export type ResolvedMode = 'light' | 'lite-dark' | 'dark';
 export type DockButton = Apparatus | 'DAILY_LOG' | 'CONDITIONING';
@@ -42,6 +42,8 @@ export interface LastLogPreferences {
 
 export interface Settings {
   theme: ThemeId;
+  /** Base hue (`#rrggbb`) of the Mono style; ignored by every other style. */
+  monoHue: string;
   colorMode: ColorMode;
   weekStartsOnMonday: boolean;
   /** Ordered, max length 6. */

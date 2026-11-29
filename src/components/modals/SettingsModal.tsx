@@ -1,5 +1,5 @@
 import {
-  ArrowDown, ArrowUp, Calendar, Database, Download, Dumbbell, FileSpreadsheet,
+  ArrowDown, ArrowUp, Calendar, Check, Database, Download, Dumbbell, FileSpreadsheet,
   Globe, GripVertical, Monitor, Moon, NotebookPen, Palette, Plus, Sun, SunMoon, Trash2, User, X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -9,7 +9,7 @@ import { buildDemoState } from '../../data/demoData';
 import { getStorageInfo, type StorageInfo } from '../../storage/repository';
 import type { ColorMode, DockButton, Settings } from '../../types';
 import { fmt } from '../../utils/search';
-import { THEME_LIST } from '../../utils/themes';
+import { MONO_HUES, THEME_LIST } from '../../utils/themes';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Segmented, Stepper } from '../common/Controls';
@@ -101,12 +101,54 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </SubSection>
 
           <SubSection title={t.settings.theme} hint={t.settings.themeHint}>
-            <div className="flex flex-wrap gap-1.5">
-              {THEME_LIST.map((theme) => (
-                <button key={theme.id} type="button" className="kh-chip pressable" aria-pressed={settings.theme === theme.id} onClick={() => patch({ theme: theme.id })}>{theme.label}</button>
-              ))}
+            <div role="group" aria-label={t.settings.theme} className="grid grid-cols-2 gap-2">
+              {THEME_LIST.map((theme) => {
+                const active = settings.theme === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => patch({ theme: theme.id })}
+                    className={`pressable flex min-w-0 flex-col gap-1.5 rounded-2xl border-2 p-2.5 text-left transition-colors ${active ? 'border-ink bg-card' : 'border-line bg-inset hover:bg-hover'}`}
+                  >
+                    <span className="flex items-center gap-1" aria-hidden="true">
+                      {theme.swatches.map((swatch) => (
+                        <span key={swatch} className="size-4 rounded-full border border-line" style={{ backgroundColor: swatch }} />
+                      ))}
+                      {active && <Check size={14} className="ml-auto text-ink" strokeWidth={3} />}
+                    </span>
+                    <span className="truncate text-sm font-extrabold text-ink">{theme.name[lang]}</span>
+                    <span className="truncate text-[11px] font-semibold text-muted">{theme.tag[lang]}</span>
+                    {active && <span className="sr-only">{t.settings.themeSelected}</span>}
+                  </button>
+                );
+              })}
             </div>
           </SubSection>
+
+          {settings.theme === 'mono' && (
+            <SubSection title={t.settings.monoHue} hint={t.settings.monoHueHint}>
+              <div role="group" aria-label={t.settings.monoHue} className="flex flex-wrap gap-2">
+                {MONO_HUES.map((hue) => {
+                  const active = settings.monoHue === hue.hex;
+                  return (
+                    <button
+                      key={hue.id}
+                      type="button"
+                      aria-pressed={active}
+                      aria-label={hue.label[lang]}
+                      title={hue.label[lang]}
+                      onClick={() => patch({ monoHue: hue.hex })}
+                      className={`pressable grid size-9 place-items-center rounded-full border-2 ${active ? 'border-ink' : 'border-line'}`}
+                    >
+                      <span className="size-6 rounded-full" style={{ backgroundColor: hue.hex }} />
+                    </button>
+                  );
+                })}
+              </div>
+            </SubSection>
+          )}
 
           <SubSection title={t.settings.language}>
             <div className="flex items-center gap-2">

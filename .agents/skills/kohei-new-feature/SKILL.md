@@ -17,3 +17,7 @@ Route first via `docs/README.md` and `docs/file-map/README.md` (open only the ma
    - Reuse shared classes (`.kh-tile`, `.kh-card`, `.kh-inner`, `.kh-btn`, `.kh-chip`, `.kh-tag`, `.kh-seg`, `.kh-input`, `.kh-rate`, `.kh-switch`, `.kh-verdict`, `.kh-mark`, `.pressable`) and shared components (`components/common/`). Add `tabular-nums` on dynamic numbers, and never reorder `@import` lines in `src/index.css`.
 3. **i18n:** Add both EN and IT strings in `src/i18n/en.ts` and `src/i18n/it.ts` (`it: typeof en` enforces parity), read them via `useApp()`, and follow `docs/i18n.md` (FIG/FGI codes, decimal comma in Italian).
 4. **Docs & verification:** Update the matching `docs/*.md` and `docs/file-map/*.md` rows (`docs/README.md#keeping-the-docs-current`), iterate with `npm run typecheck` and `npm run lint`, run `npm run build`, and verify UI flows with `npm run test:browser` (`scripts/smoke.mjs`) across Light/Dark modes and EN/IT.
+
+## Styles parity (all 9 styles x 3 modes)
+
+Every new tile, card, field, modal or control must follow `docs/styles-guide.md#when-adding-a-new-feature-page-tile-card-field-modal-or-control`: shared `.kh-*` classes and `data-tone`, semantic utilities only, `data-tone-ink` on tinted glyphs and titles (Minimal), radius tokens instead of `rounded-full` on tall containers, and a check of the canary matrix (Classic Light / Lite Dark / Dark, Glass Light, Pop Dark, Angular Lite Dark, Minimal Dark).

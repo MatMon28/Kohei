@@ -3,7 +3,7 @@
    bg-tone, border-tone-border, ...) which resolve to the custom properties of the active theme + mode.
    A new theme only has to redefine the properties in the `html[data-theme=...]` blocks (docs/themes.md). */
 @theme inline {
-  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-sans: var(--font-ui);
   --font-brand: 'Nunito', 'Plus Jakarta Sans Variable', system-ui, sans-serif;
 
   --color-canvas: var(--bg-canvas);
@@ -31,6 +31,30 @@
   --color-fail-accent: var(--fail-accent);
 }
 
+/* ---- Shape defaults shared by every style (a style block below only overrides what differs) ---- */
+html {
+  --font-ui: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --card-radius: 24px;
+  --inner-radius: 16px;
+  --pill-radius: 999px;
+  --badge-radius: 999px;
+  --bar-radius: 999px;
+  --icon-btn-radius: 999px;
+  --nav-radius: 999px;
+  --nav-pill-radius: 999px;
+  --dock-radius: 999px;
+  --dock-btn-radius: 999px;
+  --tile-border-width: 2px;
+  --card-border: 1px solid var(--border-default);
+  --card-shadow: none;
+  --dock-border: 1px solid var(--border-default);
+  --dock-shadow: var(--shadow-float);
+  --pill-border: none;
+  --bg-card-solid: var(--bg-card);
+  --glass-sheen: none;
+  --clip-lg: none; --clip-md: none; --clip-sm: none; --clip-xs: none; --clip-dock: none;
+}
+
 /* ---- Classic · Light: warm oat canvas, crisp surfaces, pastel tiles ---- */
 html[data-theme="classic"],
 html[data-theme="classic"][data-mode="light"] {
@@ -46,24 +70,18 @@ html[data-theme="classic"][data-mode="light"] {
   --shadow-float: 0 10px 30px -12px rgb(60 45 20 / 0.28);
   --scrim: rgb(40 34 26 / 0.48);
 
-  --card-radius: 24px;
-  --inner-radius: 16px;
-  --pill-radius: 999px;
-  --badge-radius: 999px;
-  --bar-radius: 999px;
-  --tile-border-width: 3px;
 
-  --pal-green-bg: #C9EFD3;    --pal-green-border: #9ADBB0;    --pal-green-ink: #17432A;    --pal-green-soft: #E6F8EB;    --pal-green-accent: #2B7148;
-  --pal-rose-bg: #F6D0D0;     --pal-rose-border: #E8AEAE;     --pal-rose-ink: #702D32;     --pal-rose-soft: #FBE9E9;     --pal-rose-accent: #A04650;
-  --pal-sky-bg: #CFE7FE;      --pal-sky-border: #A9CFF5;      --pal-sky-ink: #183F66;      --pal-sky-soft: #E8F3FF;      --pal-sky-accent: #2E6CA8;
-  --pal-peach-bg: #FAE0B4;    --pal-peach-border: #E8C68E;    --pal-peach-ink: #6F4410;    --pal-peach-soft: #FDF3E0;    --pal-peach-accent: #A8691C;
-  --pal-gold-bg: #F7E9AA;     --pal-gold-border: #E4D27C;     --pal-gold-ink: #5D4911;     --pal-gold-soft: #FCF4D6;     --pal-gold-accent: #8A6C12;
-  --pal-lavender-bg: #E2D6FF; --pal-lavender-border: #C9B8F2; --pal-lavender-ink: #49346F; --pal-lavender-soft: #F0E9FF; --pal-lavender-accent: #6B518F;
-  --pal-teal-bg: #CDEEEA;     --pal-teal-border: #A3D9D2;     --pal-teal-ink: #0F4A47;     --pal-teal-soft: #E6F7F5;     --pal-teal-accent: #1C7A74;
-  --pal-sand-bg: #EADFCB;     --pal-sand-border: #D6C5A6;     --pal-sand-ink: #4E3E22;     --pal-sand-soft: #F5EEE1;     --pal-sand-accent: #8A6E3C;
+  --pal-green-bg: #C9EFD3; --pal-green-border: #17432A; --pal-green-ink: #17432A; --pal-green-soft: #E6F8EB; --pal-green-accent: #2B7148;
+  --pal-rose-bg: #F6D0D0; --pal-rose-border: #702D32; --pal-rose-ink: #702D32; --pal-rose-soft: #FBE9E9; --pal-rose-accent: #A04650;
+  --pal-sky-bg: #CFE7FE; --pal-sky-border: #183F66; --pal-sky-ink: #183F66; --pal-sky-soft: #E8F3FF; --pal-sky-accent: #2E6CA8;
+  --pal-peach-bg: #FAE0B4; --pal-peach-border: #6F4410; --pal-peach-ink: #6F4410; --pal-peach-soft: #FDF3E0; --pal-peach-accent: #955B12;
+  --pal-gold-bg: #F7E9AA; --pal-gold-border: #5D4911; --pal-gold-ink: #5D4911; --pal-gold-soft: #FCF4D6; --pal-gold-accent: #8A6C12;
+  --pal-lavender-bg: #E2D6FF; --pal-lavender-border: #49346F; --pal-lavender-ink: #49346F; --pal-lavender-soft: #F0E9FF; --pal-lavender-accent: #6B518F;
+  --pal-teal-bg: #CDEEEA; --pal-teal-border: #0F4A47; --pal-teal-ink: #0F4A47; --pal-teal-soft: #E6F7F5; --pal-teal-accent: #1C7A74;
+  --pal-sand-bg: #EADFCB; --pal-sand-border: #4E3E22; --pal-sand-ink: #4E3E22; --pal-sand-soft: #F5EEE1; --pal-sand-accent: #8A6E3C;
 }
 
-/* ---- Classic · Lite Dark: soft slate canvas, elevated surfaces, balanced pastel ink ---- */
+/* ---- Classic · Lite Dark: soft slate canvas, elevated surfaces; tiles stay pastel with dark ink (same as Light) ---- */
 html[data-theme="classic"][data-mode="lite-dark"] {
   color-scheme: dark;
   --bg-canvas: #272A33;
@@ -77,17 +95,18 @@ html[data-theme="classic"][data-mode="lite-dark"] {
   --shadow-float: 0 12px 32px -12px rgb(0 0 0 / 0.55);
   --scrim: rgb(15 17 24 / 0.58);
 
-  --pal-green-bg: #223B2D;    --pal-green-border: #3B7C57;    --pal-green-ink: #D4F5DD;    --pal-green-soft: #2A4938;    --pal-green-accent: #8BE0AB;
-  --pal-rose-bg: #43282D;     --pal-rose-border: #874A52;     --pal-rose-ink: #FADCDC;     --pal-rose-soft: #523238;     --pal-rose-accent: #F2A5AB;
-  --pal-sky-bg: #22364B;      --pal-sky-border: #3B6D9E;      --pal-sky-ink: #D8ECFE;      --pal-sky-soft: #2B435D;      --pal-sky-accent: #89C2F7;
-  --pal-peach-bg: #41321B;    --pal-peach-border: #89662E;    --pal-peach-ink: #FCE8C5;    --pal-peach-soft: #513F23;    --pal-peach-accent: #F2C172;
-  --pal-gold-bg: #3D3818;     --pal-gold-border: #827129;     --pal-gold-ink: #FAF0BC;     --pal-gold-soft: #4D4620;     --pal-gold-accent: #E8D269;
-  --pal-lavender-bg: #332B4A; --pal-lavender-border: #69599A; --pal-lavender-ink: #EAE1FF; --pal-lavender-soft: #40365C; --pal-lavender-accent: #C3AEF6;
-  --pal-teal-bg: #1E3D42;     --pal-teal-border: #357E7A;     --pal-teal-ink: #D7F3EF;     --pal-teal-soft: #274D52;     --pal-teal-accent: #7CD8CF;
-  --pal-sand-bg: #3A3326;     --pal-sand-border: #786747;     --pal-sand-ink: #F2E8D6;     --pal-sand-soft: #484030;     --pal-sand-accent: #D6C195;
+  --pal-green-bg: #C9EFD3; --pal-green-border: #17432A; --pal-green-ink: #17432A; --pal-green-soft: #E6F8EB; --pal-green-accent: #8BE0AB;
+  --pal-rose-bg: #F6D0D0; --pal-rose-border: #702D32; --pal-rose-ink: #702D32; --pal-rose-soft: #FBE9E9; --pal-rose-accent: #F2A5AB;
+  --pal-sky-bg: #CFE7FE; --pal-sky-border: #183F66; --pal-sky-ink: #183F66; --pal-sky-soft: #E8F3FF; --pal-sky-accent: #89C2F7;
+  --pal-peach-bg: #FAE0B4; --pal-peach-border: #6F4410; --pal-peach-ink: #6F4410; --pal-peach-soft: #FDF3E0; --pal-peach-accent: #F2C172;
+  --pal-gold-bg: #F7E9AA; --pal-gold-border: #5D4911; --pal-gold-ink: #5D4911; --pal-gold-soft: #FCF4D6; --pal-gold-accent: #E8D269;
+  --pal-lavender-bg: #E2D6FF; --pal-lavender-border: #49346F; --pal-lavender-ink: #49346F; --pal-lavender-soft: #F0E9FF; --pal-lavender-accent: #C3AEF6;
+  --pal-teal-bg: #CDEEEA; --pal-teal-border: #0F4A47; --pal-teal-ink: #0F4A47; --pal-teal-soft: #E6F7F5; --pal-teal-accent: #7CD8CF;
+  --pal-sand-bg: #EADFCB; --pal-sand-border: #4E3E22; --pal-sand-ink: #4E3E22; --pal-sand-soft: #F5EEE1; --pal-sand-accent: #D6C195;
 }
 
-/* ---- Classic · Dark: deep charcoal, deep tinted tiles with pastel ink ---- */
+/* ---- Classic · Dark: deep charcoal canvas; tiles stay pastel with dark ink (same as Light), accents are the bright
+   on-surface tones so text on cards stays readable ---- */
 html[data-theme="classic"][data-mode="dark"] {
   color-scheme: dark;
   --bg-canvas: #13151A;
@@ -101,18 +120,18 @@ html[data-theme="classic"][data-mode="dark"] {
   --shadow-float: 0 12px 34px -12px rgb(0 0 0 / 0.7);
   --scrim: rgb(5 6 10 / 0.66);
 
-  --pal-green-bg: #1B3426;    --pal-green-border: #2F6B48;    --pal-green-ink: #CFF2D9;    --pal-green-soft: #24432F;    --pal-green-accent: #7FD7A0;
-  --pal-rose-bg: #3A2125;     --pal-rose-border: #7A3E45;     --pal-rose-ink: #F8D6D6;     --pal-rose-soft: #4A2A2F;     --pal-rose-accent: #EE9AA0;
-  --pal-sky-bg: #1A2D42;      --pal-sky-border: #2F5C8A;      --pal-sky-ink: #D3E9FE;      --pal-sky-soft: #223B57;      --pal-sky-accent: #7DB9F2;
-  --pal-peach-bg: #382A15;    --pal-peach-border: #7D5A22;    --pal-peach-ink: #FBE4BD;    --pal-peach-soft: #49381E;    --pal-peach-accent: #EDB764;
-  --pal-gold-bg: #35300F;     --pal-gold-border: #75651F;     --pal-gold-ink: #F8ECB4;     --pal-gold-soft: #453D14;     --pal-gold-accent: #E3CB5A;
-  --pal-lavender-bg: #2A2340; --pal-lavender-border: #5A4A8A; --pal-lavender-ink: #E6DCFF; --pal-lavender-soft: #372E54; --pal-lavender-accent: #B9A2F2;
-  --pal-teal-bg: #153338;     --pal-teal-border: #2A6F6B;     --pal-teal-ink: #D2F0EC;     --pal-teal-soft: #1D4347;     --pal-teal-accent: #6FCFC6;
-  --pal-sand-bg: #302A1F;     --pal-sand-border: #6A5A3C;     --pal-sand-ink: #EDE3D0;     --pal-sand-soft: #3F3829;     --pal-sand-accent: #CDB688;
+  --pal-green-bg: #C9EFD3; --pal-green-border: #17432A; --pal-green-ink: #17432A; --pal-green-soft: #E6F8EB; --pal-green-accent: #7FD7A0;
+  --pal-rose-bg: #F6D0D0; --pal-rose-border: #702D32; --pal-rose-ink: #702D32; --pal-rose-soft: #FBE9E9; --pal-rose-accent: #EE9AA0;
+  --pal-sky-bg: #CFE7FE; --pal-sky-border: #183F66; --pal-sky-ink: #183F66; --pal-sky-soft: #E8F3FF; --pal-sky-accent: #7DB9F2;
+  --pal-peach-bg: #FAE0B4; --pal-peach-border: #6F4410; --pal-peach-ink: #6F4410; --pal-peach-soft: #FDF3E0; --pal-peach-accent: #EDB764;
+  --pal-gold-bg: #F7E9AA; --pal-gold-border: #5D4911; --pal-gold-ink: #5D4911; --pal-gold-soft: #FCF4D6; --pal-gold-accent: #E3CB5A;
+  --pal-lavender-bg: #E2D6FF; --pal-lavender-border: #49346F; --pal-lavender-ink: #49346F; --pal-lavender-soft: #F0E9FF; --pal-lavender-accent: #B9A2F2;
+  --pal-teal-bg: #CDEEEA; --pal-teal-border: #0F4A47; --pal-teal-ink: #0F4A47; --pal-teal-soft: #E6F7F5; --pal-teal-accent: #6FCFC6;
+  --pal-sand-bg: #EADFCB; --pal-sand-border: #4E3E22; --pal-sand-ink: #4E3E22; --pal-sand-soft: #F5EEE1; --pal-sand-accent: #CDB688;
 }
 
 /* ---- Apparatus semantic colours (mode independent: they point at the palette of the active mode) ---- */
-html[data-theme="classic"] {
+html[data-theme] {
   --apparatus-fx-bg: var(--pal-green-bg);    --apparatus-fx-border: var(--pal-green-border);    --apparatus-fx-ink: var(--pal-green-ink);    --apparatus-fx-soft: var(--pal-green-soft);    --apparatus-fx-accent: var(--pal-green-accent);
   --apparatus-ph-bg: var(--pal-rose-bg);     --apparatus-ph-border: var(--pal-rose-border);     --apparatus-ph-ink: var(--pal-rose-ink);     --apparatus-ph-soft: var(--pal-rose-soft);     --apparatus-ph-accent: var(--pal-rose-accent);
   --apparatus-sr-bg: var(--pal-sky-bg);      --apparatus-sr-border: var(--pal-sky-border);      --apparatus-sr-ink: var(--pal-sky-ink);      --apparatus-sr-soft: var(--pal-sky-soft);      --apparatus-sr-accent: var(--pal-sky-accent);
@@ -158,7 +177,7 @@ html[data-theme="classic"] {
     background-color: var(--bg-canvas);
   }
   body {
-    font-family: var(--font-sans);
+    font-family: var(--font-ui);
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     -webkit-tap-highlight-color: transparent;

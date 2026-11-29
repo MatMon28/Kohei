@@ -1,0 +1,212 @@
+/* ==========================================================================
+   MINIMAL (hairline slate; fields stay neutral, only header text and icons are tinted)
+   Tokens only (three mode blocks, opaque #rrggbb --bg-canvas). Component rules live in themed-*.css.
+   Generated from the Kakcal minimal style and mapped onto Kohei's semantic tokens (docs/styles-guide.md).
+   ========================================================================== */
+
+html[data-theme="minimal"] {
+  --font-ui: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --icon-btn-radius: 10px;
+  --nav-radius: 13px;
+  --nav-pill-radius: 9px;
+  --card-radius: 14px;
+  --badge-radius: 6px;
+  --bar-radius: 4px;
+  --pill-radius: 6px;
+  --dock-radius: 17px;
+  --dock-btn-radius: 11px;
+  --inner-radius: 10px;
+  --tile-border-width: 1px;
+  --card-shadow: none;
+  --dock-shadow: none;
+  --pill-border: none;
+  --clip-lg: none;
+  --clip-md: none;
+  --clip-sm: none;
+  --clip-xs: none;
+  --clip-dock: none;
+}
+
+html[data-theme="minimal"][data-mode="light"] {
+  color-scheme: light;
+  --bg-canvas: #eef2f6;
+  --bg-card: #ffffff;
+  --bg-card-solid: #ffffff;
+  --bg-inset: #e2e8f0;
+  --bg-hover: #cbd5e1;
+  --border-default: #cbd5e1;
+  --text-primary: #090e17;
+  --text-muted: #334155;
+  --text-on-ink: #eef2f6;
+  --shadow-float: none;
+  --scrim: rgb(9 14 23 / 0.46);
+  --card-border: 1px solid #cbd5e1;
+  --card-shadow: none;
+  --dock-border: 1px solid #cbd5e1;
+
+  --pal-green-bg: #ffffff; --pal-green-border: #cbd5e1; --pal-green-ink: #090e17; --pal-green-soft: #e2e8f0; --pal-green-accent: #166534;
+  --pal-rose-bg: #ffffff; --pal-rose-border: #cbd5e1; --pal-rose-ink: #090e17; --pal-rose-soft: #e2e8f0; --pal-rose-accent: #9f1239;
+  --pal-sky-bg: #ffffff; --pal-sky-border: #cbd5e1; --pal-sky-ink: #090e17; --pal-sky-soft: #e2e8f0; --pal-sky-accent: #1d4ed8;
+  --pal-peach-bg: #ffffff; --pal-peach-border: #cbd5e1; --pal-peach-ink: #090e17; --pal-peach-soft: #e2e8f0; --pal-peach-accent: #9a3412;
+  --pal-gold-bg: #ffffff; --pal-gold-border: #cbd5e1; --pal-gold-ink: #090e17; --pal-gold-soft: #e2e8f0; --pal-gold-accent: #854d0e;
+  --pal-lavender-bg: #ffffff; --pal-lavender-border: #cbd5e1; --pal-lavender-ink: #090e17; --pal-lavender-soft: #e2e8f0; --pal-lavender-accent: #5b21b6;
+  --pal-teal-bg: #ffffff; --pal-teal-border: #cbd5e1; --pal-teal-ink: #090e17; --pal-teal-soft: #e2e8f0; --pal-teal-accent: #115e59;
+  --pal-sand-bg: #ffffff; --pal-sand-border: #cbd5e1; --pal-sand-ink: #090e17; --pal-sand-soft: #e2e8f0; --pal-sand-accent: #334155;
+}
+
+html[data-theme="minimal"][data-mode="lite-dark"] {
+  color-scheme: dark;
+  --bg-canvas: #182232;
+  --bg-card: #263347;
+  --bg-card-solid: #263347;
+  --bg-inset: #172030;
+  --bg-hover: #33445e;
+  --border-default: #475569;
+  --text-primary: #ffffff;
+  --text-muted: #e2e8f0;
+  --text-on-ink: #182232;
+  --shadow-float: none;
+  --scrim: rgb(4 5 12 / 0.66);
+  --card-border: 1px solid #475569;
+  --card-shadow: none;
+  --dock-border: 1px solid #475569;
+
+  --pal-green-bg: #263347; --pal-green-border: #475569; --pal-green-ink: #ffffff; --pal-green-soft: #172030; --pal-green-accent: #a7f3d0;
+  --pal-rose-bg: #263347; --pal-rose-border: #475569; --pal-rose-ink: #ffffff; --pal-rose-soft: #172030; --pal-rose-accent: #fecdd3;
+  --pal-sky-bg: #263347; --pal-sky-border: #475569; --pal-sky-ink: #ffffff; --pal-sky-soft: #172030; --pal-sky-accent: #bfdbfe;
+  --pal-peach-bg: #263347; --pal-peach-border: #475569; --pal-peach-ink: #ffffff; --pal-peach-soft: #172030; --pal-peach-accent: #fed7aa;
+  --pal-gold-bg: #263347; --pal-gold-border: #475569; --pal-gold-ink: #ffffff; --pal-gold-soft: #172030; --pal-gold-accent: #fef08a;
+  --pal-lavender-bg: #263347; --pal-lavender-border: #475569; --pal-lavender-ink: #ffffff; --pal-lavender-soft: #172030; --pal-lavender-accent: #e9d5ff;
+  --pal-teal-bg: #263347; --pal-teal-border: #475569; --pal-teal-ink: #ffffff; --pal-teal-soft: #172030; --pal-teal-accent: #99f6e4;
+  --pal-sand-bg: #263347; --pal-sand-border: #475569; --pal-sand-ink: #ffffff; --pal-sand-soft: #172030; --pal-sand-accent: #e2e8f0;
+}
+
+html[data-theme="minimal"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #060911;
+  --bg-card: #0d1320;
+  --bg-card-solid: #0d1320;
+  --bg-inset: #070b14;
+  --bg-hover: #172033;
+  --border-default: #1e293b;
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-on-ink: #060911;
+  --shadow-float: none;
+  --scrim: rgb(4 5 12 / 0.66);
+  --card-border: 1px solid #1e293b;
+  --dock-border: 1px solid #1e293b;
+
+  --pal-green-bg: #0d1320; --pal-green-border: #1e293b; --pal-green-ink: #f8fafc; --pal-green-soft: #070b14; --pal-green-accent: #6ee7b7;
+  --pal-rose-bg: #0d1320; --pal-rose-border: #1e293b; --pal-rose-ink: #f8fafc; --pal-rose-soft: #070b14; --pal-rose-accent: #fda4af;
+  --pal-sky-bg: #0d1320; --pal-sky-border: #1e293b; --pal-sky-ink: #f8fafc; --pal-sky-soft: #070b14; --pal-sky-accent: #93c5fd;
+  --pal-peach-bg: #0d1320; --pal-peach-border: #1e293b; --pal-peach-ink: #f8fafc; --pal-peach-soft: #070b14; --pal-peach-accent: #fdba74;
+  --pal-gold-bg: #0d1320; --pal-gold-border: #1e293b; --pal-gold-ink: #f8fafc; --pal-gold-soft: #070b14; --pal-gold-accent: #fde047;
+  --pal-lavender-bg: #0d1320; --pal-lavender-border: #1e293b; --pal-lavender-ink: #f8fafc; --pal-lavender-soft: #070b14; --pal-lavender-accent: #d8b4fe;
+  --pal-teal-bg: #0d1320; --pal-teal-border: #1e293b; --pal-teal-ink: #f8fafc; --pal-teal-soft: #070b14; --pal-teal-accent: #5eead4;
+  --pal-sand-bg: #0d1320; --pal-sand-border: #1e293b; --pal-sand-ink: #f8fafc; --pal-sand-soft: #070b14; --pal-sand-accent: #94a3b8;
+}
+
+
+/* ==========================================================================
+   MONO (single-hue tonal palette; the live tokens come from getMonoVariables() in src/utils/themes.ts)
+   The blocks below are the slate default so the very first paint is already tinted.
+   ========================================================================== */
+
+html[data-theme="mono"] {
+  --font-ui: 'Space Grotesk Variable', system-ui, sans-serif;
+  --icon-btn-radius: 12px;
+  --nav-radius: 16px;
+  --nav-pill-radius: 12px;
+  --card-radius: 18px;
+  --badge-radius: 7px;
+  --bar-radius: 4px;
+  --pill-radius: 7px;
+  --dock-radius: 18px;
+  --dock-btn-radius: 12px;
+  --inner-radius: 14px;
+  --tile-border-width: 1.5px;
+  --card-shadow: none;
+  --dock-shadow: none;
+  --pill-border: none;
+  --clip-lg: none;
+  --clip-md: none;
+  --clip-sm: none;
+  --clip-xs: none;
+  --clip-dock: none;
+}
+
+html[data-theme="mono"][data-mode="light"] {
+  color-scheme: light;
+  --bg-canvas: #e3e7ec;
+  --bg-card: #ffffff;
+  --bg-card-solid: #ffffff;
+  --bg-inset: #d8dee5;
+  --bg-hover: #c4ccd8;
+  --border-default: #a7b3c3;
+  --text-primary: #090e17;
+  --text-muted: #1e293b;
+  --text-on-ink: #e3e7ec;
+  --shadow-float: 0 10px 28px -12px rgb(9 14 23 / 0.28);
+  --scrim: rgb(9 14 23 / 0.46);
+  --card-border: 1.5px solid #a7b3c3;
+
+  --pal-green-bg: #d1d5dc; --pal-green-border: #81858d; --pal-green-ink: #090e17; --pal-green-soft: #dde0e5; --pal-green-accent: #434f61;
+  --pal-rose-bg: #dde0e5; --pal-rose-border: #888c93; --pal-rose-ink: #090e17; --pal-rose-soft: #e9ecef; --pal-rose-accent: #455163;
+  --pal-sky-bg: #c4cad3; --pal-sky-border: #797f88; --pal-sky-ink: #090e17; --pal-sky-soft: #d1d5dc; --pal-sky-accent: #424e5f;
+  --pal-peach-bg: #e6e9ec; --pal-peach-border: #8e9197; --pal-peach-ink: #090e17; --pal-peach-soft: #f3f4f6; --pal-peach-accent: #465264;
+  --pal-gold-bg: #d7dbe1; --pal-gold-border: #858990; --pal-gold-ink: #090e17; --pal-gold-soft: #e3e6ea; --pal-gold-accent: #445062;
+  --pal-lavender-bg: #cad0d8; --pal-lavender-border: #7d828b; --pal-lavender-ink: #090e17; --pal-lavender-soft: #d7dbe1; --pal-lavender-accent: #434e60;
+  --pal-teal-bg: #e0e3e8; --pal-teal-border: #8a8e94; --pal-teal-ink: #090e17; --pal-teal-soft: #eceef1; --pal-teal-accent: #455164;
+  --pal-sand-bg: #eceef1; --pal-sand-border: #91949a; --pal-sand-ink: #090e17; --pal-sand-soft: #f6f7f8; --pal-sand-accent: #475365;
+}
+
+html[data-theme="mono"][data-mode="lite-dark"] {
+  color-scheme: dark;
+  --bg-canvas: #2a3241;
+  --bg-card: #363f51;
+  --bg-card-solid: #363f51;
+  --bg-inset: #2f3748;
+  --bg-hover: #404b61;
+  --border-default: #64748b;
+  --text-primary: #ffffff;
+  --text-muted: #e2e8f0;
+  --text-on-ink: #181d29;
+  --shadow-float: 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --scrim: rgb(3 5 10 / 0.64);
+  --card-border: 1.5px solid #64748b;
+
+  --pal-green-bg: #414d61; --pal-green-border: #8d94a0; --pal-green-ink: #ffffff; --pal-green-soft: #49566d; --pal-green-accent: #bbc2cc;
+  --pal-rose-bg: #3c475b; --pal-rose-border: #8a919d; --pal-rose-ink: #ffffff; --pal-rose-soft: #455269; --pal-rose-accent: #b8c0ca;
+  --pal-sky-bg: #465267; --pal-sky-border: #9097a4; --pal-sky-ink: #ffffff; --pal-sky-soft: #4e5b72; --pal-sky-accent: #bdc4ce;
+  --pal-peach-bg: #394357; --pal-peach-border: #888e9a; --pal-peach-ink: #ffffff; --pal-peach-soft: #424e65; --pal-peach-accent: #b6bec9;
+  --pal-gold-bg: #3f4a5e; --pal-gold-border: #8c929e; --pal-gold-ink: #ffffff; --pal-gold-soft: #47546b; --pal-gold-accent: #bac1cb;
+  --pal-lavender-bg: #445064; --pal-lavender-border: #8f96a2; --pal-lavender-ink: #ffffff; --pal-lavender-soft: #4c5970; --pal-lavender-accent: #bcc3cd;
+  --pal-teal-bg: #3b465a; --pal-teal-border: #89909c; --pal-teal-ink: #ffffff; --pal-teal-soft: #445168; --pal-teal-accent: #b8bfca;
+  --pal-sand-bg: #364054; --pal-sand-border: #868c98; --pal-sand-ink: #ffffff; --pal-sand-soft: #404c63; --pal-sand-accent: #b5bdc8;
+}
+
+html[data-theme="mono"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #181d29;
+  --bg-card: #232b3a;
+  --bg-card-solid: #232b3a;
+  --bg-inset: #1d2432;
+  --bg-hover: #2f394c;
+  --border-default: #445368;
+  --text-primary: #f8fafc;
+  --text-muted: #cbd5e1;
+  --text-on-ink: #090d16;
+  --shadow-float: 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --scrim: rgb(3 5 10 / 0.64);
+  --card-border: 1.5px solid #445368;
+
+  --pal-green-bg: #353f51; --pal-green-border: #868c97; --pal-green-ink: #ffffff; --pal-green-soft: #3d495e; --pal-green-accent: #bbc2cc;
+  --pal-rose-bg: #2e384a; --pal-rose-border: #828892; --pal-rose-ink: #ffffff; --pal-rose-soft: #374358; --pal-rose-accent: #b8c0ca;
+  --pal-sky-bg: #3b4659; --pal-sky-border: #89909b; --pal-sky-ink: #ffffff; --pal-sky-soft: #424f65; --pal-sky-accent: #bdc4ce;
+  --pal-peach-bg: #2a3344; --pal-peach-border: #7f858f; --pal-peach-ink: #ffffff; --pal-peach-soft: #333e53; --pal-peach-accent: #b6bec9;
+  --pal-gold-bg: #313c4e; --pal-gold-border: #838a95; --pal-gold-ink: #ffffff; --pal-gold-soft: #3a465b; --pal-gold-accent: #bac1cb;
+  --pal-lavender-bg: #384355; --pal-lavender-border: #888e99; --pal-lavender-ink: #ffffff; --pal-lavender-soft: #404c61; --pal-lavender-accent: #bcc3cd;
+  --pal-teal-bg: #2d3648; --pal-teal-border: #818691; --pal-teal-ink: #ffffff; --pal-teal-soft: #364156; --pal-teal-accent: #b8bfca;
+  --pal-sand-bg: #262f40; --pal-sand-border: #7d828c; --pal-sand-ink: #ffffff; --pal-sand-soft: #303b50; --pal-sand-accent: #b5bdc8;
+}

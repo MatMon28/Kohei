@@ -1,0 +1,67 @@
+/* ---- Glass: scroll-smooth Liquid Glass. Tokens live in theme-glass.css; this part holds the component rules. ----
+   Live backdrop-filter is reserved for floating chrome (header, tab pill, dock, dialogs, icon buttons). Tiles and cards get the
+   specular sheen (--glass-sheen) over their translucent tone and sit on a GPU-promoted body::before backdrop, so scrolling stays smooth. */
+@layer components {
+
+html[data-theme="glass"] body::before,
+html[data-theme="aurora"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transform: translateZ(0);
+  background:
+    radial-gradient(46rem 34rem at 8% -6%, color-mix(in srgb, var(--pal-lavender-accent) 30%, transparent), transparent 62%),
+    radial-gradient(40rem 32rem at 104% 6%, color-mix(in srgb, var(--pal-green-accent) 26%, transparent), transparent 60%),
+    radial-gradient(44rem 30rem at 50% 108%, color-mix(in srgb, var(--pal-rose-accent) 24%, transparent), transparent 62%);
+}
+
+html[data-theme="glass"] .kh-tile,
+html[data-theme="glass"] .kh-card,
+html[data-theme="glass"] .kh-inner,
+html[data-theme="glass"] .kh-soft { background-image: var(--glass-sheen); }
+html[data-theme="glass"] .kh-tile { background-color: var(--tone-bg); }
+
+html[data-theme="glass"] .kh-header-surface::before,
+html[data-theme="glass"] .kh-nav-pill,
+html[data-theme="glass"] .kh-dock,
+html[data-theme="glass"] .kh-icon-btn,
+html[data-theme="glass"] .kh-dialog {
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+}
+html[data-theme="glass"] .kh-header-surface::before { background: color-mix(in srgb, var(--bg-canvas) 62%, transparent); }
+html[data-theme="glass"] .kh-dialog { background: color-mix(in srgb, var(--bg-card-solid) 86%, transparent); }
+html[data-theme="glass"] .kh-dialog-scrim { background: var(--scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* Aurora: frosted cards (live blur on the surfaces themselves, as in the original style). */
+html[data-theme="aurora"] .kh-tile,
+html[data-theme="aurora"] .kh-card,
+html[data-theme="aurora"] .kh-nav-pill,
+html[data-theme="aurora"] .kh-dock,
+html[data-theme="aurora"] .kh-icon-btn {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+html[data-theme="aurora"] .kh-dialog { background: color-mix(in srgb, var(--bg-card-solid) 92%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+
+/* prefers-reduced-transparency: theme-aurora.css / theme-glass.css switch every translucent token to an opaque #rrggbb;
+   the blur and the decorative backdrop go away too. */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="glass"] *,
+  html[data-theme="aurora"] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html[data-theme="glass"] body::before,
+  html[data-theme="aurora"] body::before { display: none; }
+  html[data-theme="glass"] .kh-dialog,
+  html[data-theme="aurora"] .kh-dialog { background: var(--bg-card-solid); }
+  html[data-theme="glass"] .kh-header-surface::before { background: var(--bg-canvas); }
+}
+
+}
+
+/* Selected segment on a translucent tile: the label takes the solid card colour so it contrasts with the ink pill. */
+@layer components {
+  html[data-theme="glass"] .kh-seg[data-on-tile="true"] > button[aria-pressed="true"],
+  html[data-theme="aurora"] .kh-seg[data-on-tile="true"] > button[aria-pressed="true"] { color: var(--bg-card-solid); }
+}

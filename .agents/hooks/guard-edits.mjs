@@ -13,9 +13,21 @@ const EXPECTED_INDEX_IMPORTS = [
   'tailwindcss',
   './styles/fonts.css',
   './styles/theme-tokens.css',
+  './styles/theme-angular.css',
+  './styles/theme-aurora.css',
+  './styles/theme-pop.css',
+  './styles/theme-playful.css',
+  './styles/theme-minimal-mono.css',
+  './styles/theme-glass.css',
+  './styles/theme-material.css',
   './styles/motion.css',
   './styles/chrome.css',
   './styles/cards.css',
+  './styles/themed-cards.css',
+  './styles/themed-overrides.css',
+  './styles/themed-tones.css',
+  './styles/themed-glass.css',
+  './styles/themed-material.css',
 ];
 
 function checkIndexCssOrder(filePath) {
@@ -76,13 +88,14 @@ function checkStylesCss(filePath) {
   const content = fs.readFileSync(filePath, 'utf8');
   const rel = path.relative(repoRoot, filePath);
 
-  // Raw hex colours belong only in theme-tokens.css; chrome/cards/motion should consume tokens.
-  if (!rel.replace(/\\/g, '/').endsWith('theme-tokens.css')) {
+  // Raw hex colours belong only in the token files (theme-tokens.css and theme-<style>.css); chrome, cards, motion and
+  // every themed-*.css rule part consume tokens.
+  if (!/(?:^|\/)theme-[\w-]+\.css$/.test(rel.replace(/\\/g, '/'))) {
     const hexMatches = [...new Set(content.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [])];
     if (hexMatches.length > 0) {
       console.error(
         `Raw hex colour(s) in ${rel}: ${hexMatches.join(', ')}\n` +
-          `Define palette/surface colours in src/styles/theme-tokens.css and reference CSS variables here.`
+          `Define palette/surface colours in src/styles/theme-tokens.css or the matching theme-<style>.css and reference CSS variables here.`
       );
       process.exit(1);
     }

@@ -28,18 +28,35 @@ describe('repository invariants', () => {
 
     expect(imports[0]).toBe('tailwindcss');
     const idx = (target: string) => imports.indexOf(target);
-    for (const part of ['./styles/fonts.css', './styles/theme-tokens.css', './styles/motion.css', './styles/chrome.css', './styles/cards.css']) {
-      expect(idx(part), `missing ${part} in src/index.css`).toBeGreaterThan(-1);
-    }
-    expect(idx('./styles/theme-tokens.css')).toBeLessThan(idx('./styles/chrome.css'));
-    expect(idx('./styles/theme-tokens.css')).toBeLessThan(idx('./styles/cards.css'));
+    const ORDER = [
+      './styles/fonts.css', './styles/theme-tokens.css', './styles/theme-angular.css', './styles/theme-aurora.css', './styles/theme-pop.css',
+      './styles/theme-playful.css', './styles/theme-minimal-mono.css', './styles/theme-glass.css', './styles/theme-material.css',
+      './styles/motion.css', './styles/chrome.css', './styles/cards.css', './styles/themed-cards.css', './styles/themed-overrides.css',
+      './styles/themed-tones.css', './styles/themed-glass.css', './styles/themed-material.css',
+    ];
+    expect(imports.slice(1)).toEqual(ORDER);
+    for (const part of ORDER) expect(idx(part), `missing ${part} in src/index.css`).toBeGreaterThan(-1);
   });
 
-  it('keeps index.html pre-paint canvas colours aligned with THEMES.classic.canvas', () => {
+  it('keeps index.html pre-paint canvas colours aligned with every THEMES canvas', () => {
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    expect(html).toContain(THEMES.classic.canvas.light);
-    expect(html).toContain(THEMES.classic.canvas['lite-dark']);
-    expect(html).toContain(THEMES.classic.canvas.dark);
+    for (const theme of Object.values(THEMES)) {
+      for (const mode of ['light', 'lite-dark', 'dark'] as const) expect(html, `${theme.id} ${mode}`).toContain(theme.canvas[mode]);
+    }
+  });
+
+  it('keeps raw palette colours and hardcoded fonts out of components', () => {
+    const files: string[] = [];
+    const walk = (dir: string) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) walk(f); else if (/\.tsx?$/.test(e.name)) files.push(f); } };
+    walk(path.join(ROOT, 'src/components'));
+    const palette = /\b(?:bg|text|border|ring|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/;
+    const hex = /\b(?:bg|text|border|ring|fill|stroke)-\[#[0-9a-fA-F]{3,8}\]/;
+    for (const file of files) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(palette.test(src), `${file} raw palette class`).toBe(false);
+      expect(hex.test(src), `${file} arbitrary hex class`).toBe(false);
+      expect(/font-family\s*:/.test(src), `${file} hardcoded font-family`).toBe(false);
+    }
   });
 
   it('keeps recursive EN and IT translation keys identical', () => {

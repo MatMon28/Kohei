@@ -1,0 +1,28 @@
+/* ---- Tone handling per style family. Imported after themed-overrides.css. ----
+   FULL-FIELD styles (every style except Minimal): a tile, dock button or chip fills with --tone-bg and uses --tone-ink
+   (the --pal-<name>-* families; apparatus and sections reference them through [data-tone]).
+   MINIMAL is text / icon only: fields stay on the neutral --bg-card; only elements marked `data-tone-ink`
+   (tile glyph and short code, dock glyphs, tab glyph) take --tone-accent, which is >= 4.5:1 on --bg-card and --bg-inset. */
+@layer components {
+
+/* ---- Minimal ---- */
+html[data-theme="minimal"] [data-tone-ink] { color: var(--tone-accent); }
+html[data-theme="minimal"] .kh-tile-btn { color: var(--text-muted); }
+html[data-theme="minimal"] .kh-tab-indicator { background: var(--bg-hover); box-shadow: none; }
+html[data-theme="minimal"] .kh-tab[aria-current="page"] { color: var(--tone-accent); }
+html[data-theme="minimal"] .kh-dock-btn { background: var(--bg-inset); color: var(--tone-accent); box-shadow: inset 0 0 0 1px var(--border-default); }
+html[data-theme="minimal"] .kh-verdict,
+html[data-theme="minimal"] .kh-mark { background: var(--bg-inset); color: var(--tone-accent); box-shadow: inset 0 0 0 1px var(--border-default); }
+html[data-theme="minimal"] .kh-chip[aria-pressed="true"] { background: var(--bg-hover); color: var(--tone-accent); box-shadow: inset 0 0 0 1px var(--tone-accent); }
+html[data-theme="minimal"] .kh-rate[aria-pressed="true"] { background: var(--bg-hover); color: var(--tone-accent); box-shadow: inset 0 0 0 1px var(--tone-accent); }
+html[data-theme="minimal"] .kh-btn[data-variant="tone"],
+html[data-theme="minimal"] .kh-btn[data-variant="danger"] { background: var(--bg-inset); box-shadow: inset 0 0 0 1px var(--border-default); }
+html[data-theme="minimal"] .kh-btn[data-variant="tone"] { color: var(--tone-accent); }
+html[data-theme="minimal"] .kh-btn[data-variant="danger"] { color: var(--fail-accent); }
+html[data-theme="minimal"] .kh-tag[data-tone] { background: var(--bg-inset); color: var(--tone-accent); }
+
+/* ---- Full-field styles on translucent surfaces: keep ink legible over blur ---- */
+html[data-theme="aurora"] .kh-tile,
+html[data-theme="glass"] .kh-tile { text-shadow: none; }
+
+}

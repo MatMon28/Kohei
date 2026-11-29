@@ -11,6 +11,7 @@ export const FALLBACK_KEY = 'kohei_state_fallback';
 
 export interface BootCache {
   theme?: ThemeId;
+  monoHue?: string;
   colorMode?: ColorMode;
   language?: Language;
   trainingDockButtons?: DockButton[];
@@ -29,6 +30,7 @@ export function writeBootCache(state: AppState): void {
   try {
     const cache: BootCache = {
       theme: state.settings.theme,
+      monoHue: state.settings.monoHue,
       colorMode: state.settings.colorMode,
       language: state.profile?.language,
       trainingDockButtons: state.settings.trainingDockButtons,

@@ -1,0 +1,180 @@
+/* ==========================================================================
+   PLAYFUL (soft bubbly indigo / pastel surfaces, rounded 32 / 40 px nav and dock)
+   Tokens only (three mode blocks, opaque #rrggbb --bg-canvas). Component rules live in themed-*.css.
+   Generated from the Kakcal playful style and mapped onto Kohei's semantic tokens (docs/styles-guide.md).
+   ========================================================================== */
+
+html[data-theme="playful"] {
+  --font-ui: 'Space Grotesk Variable', system-ui, sans-serif;
+  --icon-btn-radius: 999px;
+  --nav-radius: 32px;
+  --nav-pill-radius: 32px;
+  --card-radius: 24px;
+  --badge-radius: 12px;
+  --bar-radius: 6px;
+  --pill-radius: 9px;
+  --dock-radius: 40px;
+  --dock-btn-radius: 999px;
+  --inner-radius: 20px;
+  --tile-border-width: 1px;
+  --pill-border: none;
+  --clip-lg: none;
+  --clip-md: none;
+  --clip-sm: none;
+  --clip-xs: none;
+  --clip-dock: none;
+}
+
+html[data-theme="playful"][data-mode="light"] {
+  color-scheme: light;
+  --bg-canvas: #ebe0fa;
+  --bg-card: #ffffff;
+  --bg-card-solid: #ffffff;
+  --bg-inset: #f3ecfc;
+  --bg-hover: #e5d5f8;
+  --border-default: rgba(76, 29, 149, 0.14);
+  --text-primary: #17143b;
+  --text-muted: #334155;
+  --text-on-ink: #ebe0fa;
+  --shadow-float: 0 6px 18px rgba(30, 27, 75, 0.1);
+  --scrim: rgb(23 20 59 / 0.46);
+  --card-border: 1px solid rgba(76, 29, 149, 0.14);
+  --card-shadow: 0 5px 14px rgba(30, 27, 75, 0.08);
+  --dock-border: 1px solid rgba(76, 29, 149, 0.14);
+  --dock-shadow: 0 6px 18px rgba(30, 27, 75, 0.1);
+
+  --pal-green-bg: #34d399; --pal-green-border: rgba(76, 29, 149, 0.14); --pal-green-ink: #042f2e; --pal-green-soft: #9ae9cc; --pal-green-accent: #197554;
+  --pal-rose-bg: #fb7185; --pal-rose-border: rgba(76, 29, 149, 0.14); --pal-rose-ink: #3b0413; --pal-rose-soft: #fb8294; --pal-rose-accent: #9c1125;
+  --pal-sky-bg: #dbeafe; --pal-sky-border: rgba(76, 29, 149, 0.14); --pal-sky-ink: #172554; --pal-sky-soft: #edf5ff; --pal-sky-accent: #114d9c;
+  --pal-peach-bg: #fef08a; --pal-peach-border: rgba(76, 29, 149, 0.14); --pal-peach-ink: #422006; --pal-peach-soft: #fff8c5; --pal-peach-accent: #776b0d;
+  --pal-gold-bg: #fcd34d; --pal-gold-border: rgba(76, 29, 149, 0.14); --pal-gold-ink: #422006; --pal-gold-soft: #fee9a6; --pal-gold-accent: #81660e;
+  --pal-lavender-bg: #e9d5ff; --pal-lavender-border: rgba(76, 29, 149, 0.14); --pal-lavender-ink: #2e1065; --pal-lavender-soft: #f4eaff; --pal-lavender-accent: #2e1065;
+  --pal-teal-bg: #c4efee; --pal-teal-border: rgba(76, 29, 149, 0.14); --pal-teal-ink: #17143b; --pal-teal-soft: #e2f7f7; --pal-teal-accent: #217876;
+  --pal-sand-bg: #ffe4be; --pal-sand-border: rgba(76, 29, 149, 0.14); --pal-sand-ink: #17143b; --pal-sand-soft: #fff2df; --pal-sand-accent: #935d10;
+}
+
+html[data-theme="playful"][data-mode="lite-dark"] {
+  color-scheme: dark;
+  --bg-canvas: #252154;
+  --bg-card: #363173;
+  --bg-card-solid: #363173;
+  --bg-inset: #2d2863;
+  --bg-hover: #423c8a;
+  --border-default: rgba(255, 255, 255, 0.14);
+  --text-primary: #ffffff;
+  --text-muted: #e0e7ff;
+  --text-on-ink: #252154;
+  --shadow-float: 0 8px 24px rgba(15, 12, 45, 0.35);
+  --scrim: rgb(4 5 12 / 0.66);
+  --card-border: 1px solid rgba(255, 255, 255, 0.14);
+  --card-shadow: 0 6px 18px rgba(15, 12, 45, 0.3);
+  --dock-border: 1px solid rgba(255, 255, 255, 0.14);
+  --dock-shadow: 0 8px 24px rgba(15, 12, 45, 0.35);
+
+  --pal-green-bg: #0f766e; --pal-green-border: rgba(255, 255, 255, 0.14); --pal-green-ink: #ccfbf1; --pal-green-soft: #197b74; --pal-green-accent: #80efe6;
+  --pal-rose-bg: #be123c; --pal-rose-border: rgba(255, 255, 255, 0.14); --pal-rose-ink: #ffe4e6; --pal-rose-soft: #c52a50; --pal-rose-accent: #f288a2;
+  --pal-sky-bg: #3730a3; --pal-sky-border: rgba(255, 255, 255, 0.14); --pal-sky-ink: #eef2ff; --pal-sky-soft: #4f49ae; --pal-sky-accent: #a5a0e3;
+  --pal-peach-bg: #854d0e; --pal-peach-border: rgba(255, 255, 255, 0.14); --pal-peach-ink: #fef9c3; --pal-peach-soft: #94622b; --pal-peach-accent: #f1bb7e;
+  --pal-gold-bg: #a16207; --pal-gold-border: rgba(255, 255, 255, 0.14); --pal-gold-ink: #fef9c3; --pal-gold-soft: #a16207; --pal-gold-accent: #f1c27e;
+  --pal-lavender-bg: #581c87; --pal-lavender-border: rgba(255, 255, 255, 0.14); --pal-lavender-ink: #faf5ff; --pal-lavender-soft: #6c3795; --pal-lavender-accent: #c291e8;
+  --pal-teal-bg: #1f4f5c; --pal-teal-border: rgba(255, 255, 255, 0.14); --pal-teal-ink: #ffffff; --pal-teal-soft: #3a6470; --pal-teal-accent: #94ccdb;
+  --pal-sand-bg: #5c422b; --pal-sand-border: rgba(255, 255, 255, 0.14); --pal-sand-ink: #ffffff; --pal-sand-soft: #705944; --pal-sand-accent: #d8b697;
+}
+
+html[data-theme="playful"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #1e1b4b;
+  --bg-card: #312e81;
+  --bg-card-solid: #312e81;
+  --bg-inset: #272469;
+  --bg-hover: #3b389c;
+  --border-default: rgba(165, 180, 252, 0.22);
+  --text-primary: #f3e8ff;
+  --text-muted: #a5b4fc;
+  --text-on-ink: #1e1b4b;
+  --shadow-float: 0 8px 24px rgba(10, 8, 35, 0.4);
+  --scrim: rgb(4 5 12 / 0.66);
+  --card-border: 1px solid rgba(165, 180, 252, 0.22);
+  --card-shadow: 0 6px 18px rgba(10, 8, 35, 0.35);
+  --dock-border: 1px solid rgba(165, 180, 252, 0.22);
+  --dock-shadow: 0 8px 24px rgba(10, 8, 35, 0.4);
+
+  --pal-green-bg: #065f46; --pal-green-border: rgba(165, 180, 252, 0.22); --pal-green-ink: #d1fae5; --pal-green-soft: #24725c; --pal-green-accent: #7ef1d1;
+  --pal-rose-bg: #9f1239; --pal-rose-border: rgba(165, 180, 252, 0.22); --pal-rose-ink: #ffe4e6; --pal-rose-soft: #ab2e51; --pal-rose-accent: #f288a5;
+  --pal-sky-bg: #1e3a8a; --pal-sky-border: rgba(165, 180, 252, 0.22); --pal-sky-ink: #dbeafe; --pal-sky-soft: #395298; --pal-sky-accent: #8aa2e6;
+  --pal-peach-bg: #713f12; --pal-peach-border: rgba(165, 180, 252, 0.22); --pal-peach-ink: #fef08a; --pal-peach-soft: #82562e; --pal-peach-accent: #fef08a;
+  --pal-gold-bg: #854d0e; --pal-gold-border: rgba(165, 180, 252, 0.22); --pal-gold-ink: #fef08a; --pal-gold-soft: #915f26; --pal-gold-accent: #fef08a;
+  --pal-lavender-bg: #4c1d95; --pal-lavender-border: rgba(165, 180, 252, 0.22); --pal-lavender-ink: #e9d5ff; --pal-lavender-soft: #6138a2; --pal-lavender-accent: #b999eb;
+  --pal-teal-bg: #163d47; --pal-teal-border: rgba(165, 180, 252, 0.22); --pal-teal-ink: #f3e8ff; --pal-teal-soft: #32545d; --pal-teal-accent: #92cedd;
+  --pal-sand-bg: #4a3420; --pal-sand-border: rgba(165, 180, 252, 0.22); --pal-sand-ink: #f3e8ff; --pal-sand-soft: #604c3b; --pal-sand-accent: #d8b697;
+}
+
+/* Opaque fallbacks: every translucent token gets a solid #rrggbb under reduced transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="playful"][data-mode="light"] {
+    --bg-card: #ffffff;
+    --bg-inset: #f3ecfc;
+    --bg-hover: #e5d5f8;
+    --border-default: #d5c5ec;
+    --pal-green-bg: #34d399;
+    --pal-green-border: #d5c5ec;
+    --pal-rose-bg: #fb7185;
+    --pal-rose-border: #d5c5ec;
+    --pal-sky-bg: #dbeafe;
+    --pal-sky-border: #d5c5ec;
+    --pal-peach-bg: #fef08a;
+    --pal-peach-border: #d5c5ec;
+    --pal-gold-bg: #fcd34d;
+    --pal-gold-border: #d5c5ec;
+    --pal-lavender-bg: #e9d5ff;
+    --pal-lavender-border: #d5c5ec;
+    --pal-teal-bg: #c4efee;
+    --pal-teal-border: #d5c5ec;
+    --pal-sand-bg: #ffe4be;
+    --pal-sand-border: #d5c5ec;
+  }
+  html[data-theme="playful"][data-mode="lite-dark"] {
+    --bg-card: #363173;
+    --bg-inset: #2d2863;
+    --bg-hover: #423c8a;
+    --border-default: #44406c;
+    --pal-green-bg: #0f766e;
+    --pal-green-border: #44406c;
+    --pal-rose-bg: #be123c;
+    --pal-rose-border: #44406c;
+    --pal-sky-bg: #3730a3;
+    --pal-sky-border: #44406c;
+    --pal-peach-bg: #854d0e;
+    --pal-peach-border: #44406c;
+    --pal-gold-bg: #a16207;
+    --pal-gold-border: #44406c;
+    --pal-lavender-bg: #581c87;
+    --pal-lavender-border: #44406c;
+    --pal-teal-bg: #1f4f5c;
+    --pal-teal-border: #44406c;
+    --pal-sand-bg: #5c422b;
+    --pal-sand-border: #44406c;
+  }
+  html[data-theme="playful"][data-mode="dark"] {
+    --bg-card: #312e81;
+    --bg-inset: #272469;
+    --bg-hover: #3b389c;
+    --border-default: #3c3d72;
+    --pal-green-bg: #065f46;
+    --pal-green-border: #3c3d72;
+    --pal-rose-bg: #9f1239;
+    --pal-rose-border: #3c3d72;
+    --pal-sky-bg: #1e3a8a;
+    --pal-sky-border: #3c3d72;
+    --pal-peach-bg: #713f12;
+    --pal-peach-border: #3c3d72;
+    --pal-gold-bg: #854d0e;
+    --pal-gold-border: #3c3d72;
+    --pal-lavender-bg: #4c1d95;
+    --pal-lavender-border: #3c3d72;
+    --pal-teal-bg: #163d47;
+    --pal-teal-border: #3c3d72;
+    --pal-sand-bg: #4a3420;
+    --pal-sand-border: #3c3d72;
+  }
+}

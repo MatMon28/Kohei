@@ -16,10 +16,21 @@
     <!-- pwa:end -->
     <title>kohei — Gymnastics Training Diary</title>
     <script>
-      // Apply the saved colour mode and language before the first paint (bootstrap cache, see src/storage/bootCache.ts).
-      // The colours mirror --bg-canvas in src/styles/theme-tokens.css.
+      // Apply the saved style, Mono hue (computed in the app) and colour mode before the first paint
+      // (bootstrap cache, see src/storage/bootCache.ts). BG_MAP mirrors THEMES[style].canvas in src/utils/themes.ts.
       (function () {
         try {
+          var BG_MAP = {
+            classic: { light: '#EFE9DD', 'lite-dark': '#272A33', dark: '#13151A' },
+            angular: { light: '#cfd8e3', 'lite-dark': '#202836', dark: '#0b1019' },
+            aurora: { light: '#ede9fe', 'lite-dark': '#292744', dark: '#131024' },
+            pop: { light: '#fae043', 'lite-dark': '#201d2b', dark: '#120f18' },
+            playful: { light: '#ebe0fa', 'lite-dark': '#252154', dark: '#1e1b4b' },
+            minimal: { light: '#eef2f6', 'lite-dark': '#182232', dark: '#060911' },
+            mono: { light: '#e3e7ec', 'lite-dark': '#2a3241', dark: '#181d29' },
+            glass: { light: '#eef2fa', 'lite-dark': '#2a2652', dark: '#14102b' },
+            material: { light: '#fff7ff', 'lite-dark': '#2b2930', dark: '#141218' }
+          };
           var boot = JSON.parse(localStorage.getItem('kohei_boot') || '{}');
           var pref = boot.colorMode || 'system';
           var mode = pref === 'lite-dark'
@@ -27,15 +38,16 @@
             : (pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches))
               ? 'dark'
               : 'light';
+          var theme = BG_MAP[boot.theme] ? boot.theme : 'classic';
           var root = document.documentElement;
-          root.setAttribute('data-theme', boot.theme || 'classic');
+          root.setAttribute('data-theme', theme);
           root.setAttribute('data-mode', mode);
           if (boot.language) root.setAttribute('lang', boot.language);
-          var bg = mode === 'lite-dark' ? '#272A33' : mode === 'dark' ? '#13151A' : '#EFE9DD';
+          var bg = BG_MAP[theme][mode];
           root.style.backgroundColor = bg;
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', bg);
-        } catch (e) { /* storage may be unavailable; the app applies the mode after mount */ }
+        } catch (e) { /* storage may be unavailable; the app applies the style after mount */ }
       })();
     </script>
     <script data-arena-recording="true">(function(){

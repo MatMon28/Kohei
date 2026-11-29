@@ -1,0 +1,57 @@
+/* ---- Rules shared by every non-Classic style: tiles, cards, inner cards, controls, dock, dialogs. ----
+   Everything reads tokens from theme-*.css (no hex here). Wrapped in `@layer components` like chrome.css / cards.css,
+   so a Tailwind utility on the same element still wins. Imported after cards.css; later parts win on equal specificity. */
+@layer components {
+
+/* Elevation and outline of the surfaces. Classic keeps flat cards (--card-shadow: none), so these are no-ops there. */
+html[data-theme] .kh-tile,
+html[data-theme] .kh-card { box-shadow: var(--card-shadow); }
+html[data-theme] .kh-dialog { box-shadow: var(--dock-shadow); }
+
+/* Nested cards: Classic stays borderless; the outlined styles outline them too. */
+html[data-theme="pop"] .kh-inner { border: 2px solid var(--border-default); }
+html[data-theme="playful"] .kh-inner,
+html[data-theme="glass"] .kh-inner,
+html[data-theme="aurora"] .kh-inner { border: 1px solid var(--border-default); }
+html[data-theme="minimal"] .kh-inner,
+html[data-theme="mono"] .kh-inner { border: 1px solid var(--border-default); background: var(--bg-inset); }
+
+/* Controls take the outline token of the style (--pill-border: none in most, thick in Pop). */
+html[data-theme] .kh-btn,
+html[data-theme] .kh-chip,
+html[data-theme] .kh-seg { border: var(--pill-border); }
+html[data-theme="pop"] .kh-btn:not([data-variant="solid"]),
+html[data-theme="pop"] .kh-chip { box-shadow: 2px 2px 0 var(--border-default); }
+html[data-theme="pop"] .kh-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+html[data-theme="pop"] .kh-seg > button[aria-pressed="true"] { box-shadow: 1.5px 1.5px 0 var(--border-default); }
+
+/* Inputs: hairline outline in the styles that outline their controls. */
+html[data-theme="pop"] .kh-input { border: 2px solid var(--border-default); }
+html[data-theme="minimal"] .kh-input,
+html[data-theme="mono"] .kh-input,
+html[data-theme="playful"] .kh-input,
+html[data-theme="aurora"] .kh-input,
+html[data-theme="glass"] .kh-input { border-color: var(--border-default); }
+html[data-theme="angular"] .kh-input,
+html[data-theme="material"] .kh-input { border-color: transparent; }
+html[data-theme="material"] .kh-input:focus { border-color: var(--text-primary); }
+
+/* Plated icons: styles that sit on translucent or neutral fields give the glyph a soft plate. */
+html[data-theme="aurora"] .kh-tile-icon,
+html[data-theme="glass"] .kh-tile-icon,
+html[data-theme="playful"] .kh-tile-icon { background: var(--tone-soft); }
+html[data-theme="angular"] .kh-tile-icon { background: color-mix(in srgb, var(--tone-ink) 12%, transparent); }
+
+/* Switch: the track and thumb keep the style's radius family. */
+html[data-theme="angular"] .kh-switch,
+html[data-theme="angular"] .kh-switch::after { border-radius: 0; }
+html[data-theme="pop"] .kh-switch { border: 2px solid var(--border-default); }
+
+/* Dock buttons and verdict marks never go square in Pop (hard shadow reads as a sticker). */
+html[data-theme="pop"] .kh-dock-btn { box-shadow: inset 0 0 0 var(--tile-border-width) var(--tone-border), 2px 2px 0 var(--border-default); }
+
+/* Hover / pressed states always use the semantic hover tone on dark-adapted surfaces. */
+html[data-theme] .kh-icon-btn:hover,
+html[data-theme] .kh-mini-btn:hover:not(:disabled) { background: var(--bg-hover); }
+
+}

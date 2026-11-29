@@ -1,0 +1,46 @@
+/* ---- Material You: flat, borderless tonal containers and concentric squircles. Tokens live in theme-material.css. ---- */
+@layer components {
+
+/* Filled-tonal controls carry no outline. */
+html[data-theme="material"] .kh-tile,
+html[data-theme="material"] .kh-card,
+html[data-theme="material"] .kh-icon-btn,
+html[data-theme="material"] .kh-nav-pill,
+html[data-theme="material"] .kh-dock,
+html[data-theme="material"] .kh-btn,
+html[data-theme="material"] .kh-chip,
+html[data-theme="material"] .kh-verdict,
+html[data-theme="material"] .kh-rate { border-color: transparent; }
+
+/* Chips keep the 8 px Material radius (--pill-radius), and the tab indicator is a tonal container, not a ringed pill. */
+html[data-theme="material"] .kh-chip,
+html[data-theme="material"] .kh-tag { border-radius: var(--pill-radius, 8px); }
+html[data-theme="material"] .kh-tab-indicator { box-shadow: none; }
+html[data-theme="material"] .kh-chip[aria-pressed="true"],
+html[data-theme="material"] .kh-rate[aria-pressed="true"] { box-shadow: none; }
+html[data-theme="material"] .kh-btn[data-variant="tone"],
+html[data-theme="material"] .kh-btn[data-variant="danger"] { box-shadow: none; }
+
+/* State layers: hover and press tint the container with the ink instead of changing its brightness. */
+html[data-theme="material"] .kh-btn:hover:not(:disabled),
+html[data-theme="material"] .kh-chip:hover:not(:disabled) { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg-inset)); filter: none; }
+html[data-theme="material"] .kh-btn[data-variant="tone"]:hover:not(:disabled),
+html[data-theme="material"] .kh-dock-btn:hover,
+html[data-theme="material"] .kh-verdict:hover:not(:disabled) { filter: none; background: color-mix(in srgb, var(--tone-ink) 8%, var(--tone-bg)); }
+html[data-theme="material"] .kh-btn:active:not(:disabled) { background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-inset)); }
+
+/* Concentric squircles where the engine supports them: the inner radius is always smaller than the outer container's. */
+@supports (corner-shape: squircle) {
+  html[data-theme="material"] .kh-tile,
+  html[data-theme="material"] .kh-card,
+  html[data-theme="material"] .kh-inner,
+  html[data-theme="material"] .kh-nav-pill,
+  html[data-theme="material"] .kh-tab-indicator,
+  html[data-theme="material"] .kh-dock,
+  html[data-theme="material"] .kh-dock-btn,
+  html[data-theme="material"] .kh-btn,
+  html[data-theme="material"] .kh-icon-btn,
+  html[data-theme="material"] .kh-dialog { corner-shape: squircle; }
+}
+
+}

@@ -252,7 +252,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
               {dResult.warnings.length > 0 && (
                 <ul className="space-y-1 pt-0.5">
                   {dResult.warnings.map((codeKey) => (
-                    <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-ink">
+                    <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
                       <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
                       <span>{t.dscore.warnings[codeKey]}</span>
                     </li>

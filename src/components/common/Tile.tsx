@@ -33,15 +33,15 @@ export function Tile({ tone, icon, code, label, summary, expanded, onToggle, onA
       <div className="flex items-center gap-1 pl-3 pr-2 min-h-[4.25rem]">
         <button type="button" onClick={onToggle} aria-expanded={expanded}
           className="flex flex-1 min-w-0 items-center gap-3 py-3 text-left rounded-2xl">
-          <span className="kh-tile-icon">{icon}</span>
+          <span className="kh-tile-icon" data-tone-ink>{icon}</span>
           {wideCode ? (
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[1.0625rem] font-extrabold leading-tight tracking-tight">{code}</span>
+              <span className="block truncate text-[1.0625rem] font-extrabold leading-tight tracking-tight" data-tone-ink>{code}</span>
               <span className="mt-0.5 block text-[0.8125rem] font-semibold leading-tight tabular-nums">{summary}</span>
             </span>
           ) : (
             <>
-              <span className="w-[2.6rem] flex-none text-[1.375rem] font-extrabold leading-none tracking-tight" title={label}>{code}</span>
+              <span className="w-[2.6rem] flex-none text-[1.375rem] font-extrabold leading-none tracking-tight" title={label} data-tone-ink>{code}</span>
               <span className="min-w-0 flex-1 text-[0.8125rem] font-semibold leading-tight tabular-nums">{summary}</span>
             </>
           )}

@@ -107,15 +107,15 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     setState(fresh);
   }, []);
 
-  const { theme, colorMode } = state.settings;
+  const { theme, colorMode, monoHue } = state.settings;
   useEffect(() => {
-    applyTheme(theme, colorMode);
+    applyTheme(theme, colorMode, monoHue);
     if (colorMode !== 'system') return;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => applyTheme(theme, 'system');
+    const onChange = () => applyTheme(theme, 'system', monoHue);
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);
-  }, [theme, colorMode]);
+  }, [theme, colorMode, monoHue]);
 
   const lang: Language = state.profile?.language ?? 'en';
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);

@@ -22,3 +22,14 @@
 | `vite.config.ts` | React, Tailwind v4, `base: './'`, the `stampOfflineWorker` plugin, the hosted editor's optional source-tag plugin. |
 | `vercel.json`, `public/_headers` | Cache headers for the worker, manifest, icons and hashed assets. |
 | `package.json`, `tsconfig*.json`, `eslint.config.js` | Scripts ([../setup-build.md](../setup-build.md)), strict TypeScript, ESLint (underscore-prefixed unused values allowed). |
+
+## Styles (nine styles x three modes)
+
+| File | Role |
+| --- | --- |
+| `src/utils/themes.ts` | `THEMES` registry, `MONO_HUES`, colour maths, `getMonoVariables()`, `applyTheme()` |
+| `src/styles/theme-angular.css` ... `theme-material.css` | Style tokens (Minimal + Mono in `theme-minimal-mono.css`) |
+| `src/styles/themed-cards.css`, `themed-overrides.css`, `themed-tones.css`, `themed-glass.css`, `themed-material.css` | Style-specific component rules |
+| `tests/themes.test.ts` | Token completeness, WCAG contrast, import order, registry |
+
+See [../styles-guide.md](../styles-guide.md).

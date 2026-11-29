@@ -129,7 +129,7 @@ export const en = {
   profile: { title: 'Profile', name: 'Athlete name', changeDisciplineHint: 'Changing discipline switches the apparatus list. Your logs are kept.' },
   settings: {
     title: 'Settings', language: 'Language', appearance: 'Appearance', mode: 'Colour mode', system: 'System', light: 'Light', liteDark: 'Lite Dark', dark: 'Dark',
-    theme: 'Theme', themeHint: 'More themes are on the roadmap.', dock: 'Training dock buttons', dockHint: 'Up to 6. Drag the grip or use arrows to reorder.',
+    theme: 'Style', themeHint: 'Nine styles, each in Light, Lite Dark and Dark. The mode above applies to every style.', monoHue: 'Mono hue', monoHueHint: 'The single hue Mono builds all of its tones from.', themeSelected: 'Selected', dock: 'Training dock buttons', dockHint: 'Up to 6. Drag the grip or use arrows to reorder.',
     dockCount: '{n} / 6', DAILY_LOG: 'Daily log', CONDITIONING: 'Conditioning', dockFull: 'The dock is full (6). Remove a button first.',
     resetDock: 'Reset to default', durations: 'Default training durations', session: 'Whole session', perApparatus: 'Per apparatus',
     week: 'Week starts on Monday', storage: 'Storage', storageHint: 'Saved only on this device (IndexedDB). No account, no cloud.',

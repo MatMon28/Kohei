@@ -1,0 +1,183 @@
+/* ==========================================================================
+   GLASS (iOS Liquid Glass: balanced frosted panels on pearl-white cool mist; tokens only, rules in themed-glass.css)
+   Tokens only (three mode blocks, opaque #rrggbb --bg-canvas). Component rules live in themed-*.css.
+   Generated from the Kakcal glass style and mapped onto Kohei's semantic tokens (docs/styles-guide.md).
+   ========================================================================== */
+
+html[data-theme="glass"] {
+  --font-ui: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --icon-btn-radius: 999px;
+  --nav-radius: 999px;
+  --nav-pill-radius: 999px;
+  --card-radius: 26px;
+  --badge-radius: 999px;
+  --bar-radius: 999px;
+  --pill-radius: 999px;
+  --dock-radius: 999px;
+  --dock-btn-radius: 999px;
+  --inner-radius: 20px;
+  --tile-border-width: 1px;
+  --pill-border: none;
+  --clip-lg: none;
+  --clip-md: none;
+  --clip-sm: none;
+  --clip-xs: none;
+  --clip-dock: none;
+}
+
+html[data-theme="glass"][data-mode="light"] {
+  color-scheme: light;
+  --bg-canvas: #eef2fa;
+  --bg-card: rgba(255, 255, 255, 0.72);
+  --bg-card-solid: #fafbfe;
+  --bg-inset: rgba(255, 255, 255, 0.76);
+  --bg-hover: rgba(255, 255, 255, 0.90);
+  --border-default: rgba(210, 220, 242, 0.88);
+  --text-primary: #181d38;
+  --text-muted: #464e73;
+  --text-on-ink: #eef2fa;
+  --shadow-float: 0 10px 24px rgba(24, 42, 92, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --scrim: rgb(24 29 56 / 0.46);
+  --card-border: 1px solid rgba(255, 255, 255, 0.92);
+  --card-shadow: 0 6px 16px rgba(24, 42, 92, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --dock-border: 1px solid rgba(255, 255, 255, 0.94);
+  --dock-shadow: 0 10px 24px rgba(24, 42, 92, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glass-sheen: linear-gradient(148deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.16) 36%, rgba(255, 255, 255, 0.03) 64%, rgba(255, 255, 255, 0.28) 100%);
+
+  --pal-green-bg: rgba(141, 225, 202, 0.78); --pal-green-border: rgba(255, 255, 255, 0.92); --pal-green-ink: #07332a; --pal-green-soft: #d1f2ea; --pal-green-accent: #24806a;
+  --pal-rose-bg: rgba(246, 175, 201, 0.78); --pal-rose-border: rgba(255, 255, 255, 0.92); --pal-rose-ink: #4a0f2c; --pal-rose-soft: #fadfea; --pal-rose-accent: #94194b;
+  --pal-sky-bg: rgba(157, 194, 252, 0.76); --pal-sky-border: rgba(255, 255, 255, 0.92); --pal-sky-ink: #0f2562; --pal-sky-soft: #d8e7fe; --pal-sky-accent: #0f2562;
+  --pal-peach-bg: rgba(248, 203, 167, 0.78); --pal-peach-border: rgba(255, 255, 255, 0.92); --pal-peach-ink: #5a2a12; --pal-peach-soft: #fbeadc; --pal-peach-accent: #9a4f14;
+  --pal-gold-bg: rgba(248, 233, 169, 0.8); --pal-gold-border: rgba(255, 255, 255, 0.92); --pal-gold-ink: #4a3c0d; --pal-gold-soft: #fbf5dc; --pal-gold-accent: #887211;
+  --pal-lavender-bg: rgba(198, 183, 254, 0.76); --pal-lavender-border: rgba(255, 255, 255, 0.92); --pal-lavender-ink: #2a1a6e; --pal-lavender-soft: #e8e2fe; --pal-lavender-accent: #2a1a6e;
+  --pal-teal-bg: rgba(140, 218, 224, 0.66); --pal-teal-border: rgba(255, 255, 255, 0.92); --pal-teal-ink: #181d38; --pal-teal-soft: #d6f1f4; --pal-teal-accent: #257d89;
+  --pal-sand-bg: rgba(242, 198, 162, 0.66); --pal-sand-border: rgba(255, 255, 255, 0.92); --pal-sand-ink: #181d38; --pal-sand-soft: #f8eae0; --pal-sand-accent: #8e4f20;
+}
+
+html[data-theme="glass"][data-mode="lite-dark"] {
+  color-scheme: dark;
+  --bg-canvas: #2a2652;
+  --bg-card: rgba(56, 50, 108, 0.66);
+  --bg-card-solid: #332e63;
+  --bg-inset: rgba(68, 60, 126, 0.62);
+  --bg-hover: rgba(84, 75, 148, 0.72);
+  --border-default: rgba(255, 255, 255, 0.2);
+  --text-primary: #f6f3ff;
+  --text-muted: #cdc8ee;
+  --text-on-ink: #2a2652;
+  --shadow-float: 0 10px 24px rgba(12, 8, 40, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --scrim: rgb(4 5 12 / 0.66);
+  --card-border: 1px solid rgba(255, 255, 255, 0.26);
+  --card-shadow: 0 8px 20px rgba(10, 8, 36, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --dock-border: 1px solid rgba(255, 255, 255, 0.22);
+  --dock-shadow: 0 10px 24px rgba(12, 8, 40, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --glass-sheen: linear-gradient(148deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0.01) 68%, rgba(255, 255, 255, 0.10) 100%);
+
+  --pal-green-bg: rgba(69, 207, 176, 0.53); --pal-green-border: rgba(255, 255, 255, 0.26); --pal-green-ink: #ffffff; --pal-green-soft: #388084; --pal-green-accent: #97d4d8;
+  --pal-rose-bg: rgba(240, 115, 167, 0.52); --pal-rose-border: rgba(255, 255, 255, 0.26); --pal-rose-ink: #ffe6f1; --pal-rose-soft: #955583; --pal-rose-accent: #d897c6;
+  --pal-sky-bg: rgba(104, 148, 250, 0.42); --pal-sky-border: rgba(255, 255, 255, 0.26); --pal-sky-ink: #e1ebff; --pal-sky-soft: #5765a3; --pal-sky-accent: #97a4d8;
+  --pal-peach-bg: rgba(244, 156, 108, 0.38); --pal-peach-border: rgba(255, 255, 255, 0.26); --pal-peach-ink: #ffe9d8; --pal-peach-soft: #826169; --pal-peach-accent: #d897a8;
+  --pal-gold-bg: rgba(244, 206, 70, 0.34); --pal-gold-border: rgba(255, 255, 255, 0.26); --pal-gold-ink: #fff3b8; --pal-gold-soft: #7b6c5c; --pal-gold-accent: #d8b997;
+  --pal-lavender-bg: rgba(168, 138, 252, 0.44); --pal-lavender-border: rgba(255, 255, 255, 0.26); --pal-lavender-ink: #f0e9ff; --pal-lavender-soft: #6e60a5; --pal-lavender-accent: #ab9fdb;
+  --pal-teal-bg: rgba(45, 212, 191, 0.22); --pal-teal-border: rgba(255, 255, 255, 0.26); --pal-teal-ink: #f6f3ff; --pal-teal-soft: #44617c; --pal-teal-accent: #97b9d8;
+  --pal-sand-bg: rgba(251, 146, 90, 0.22); --pal-sand-border: rgba(255, 255, 255, 0.26); --pal-sand-ink: #f6f3ff; --pal-sand-soft: #6c5569; --pal-sand-accent: #d897ce;
+}
+
+html[data-theme="glass"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #14102b;
+  --bg-card: rgba(34, 28, 74, 0.68);
+  --bg-card-solid: #1e1840;
+  --bg-inset: rgba(44, 36, 92, 0.64);
+  --bg-hover: rgba(58, 48, 114, 0.74);
+  --border-default: rgba(255, 255, 255, 0.15);
+  --text-primary: #f4f1ff;
+  --text-muted: #b9b3dd;
+  --text-on-ink: #14102b;
+  --shadow-float: 0 10px 26px rgba(2, 0, 16, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --scrim: rgb(4 5 12 / 0.66);
+  --card-border: 1px solid rgba(255, 255, 255, 0.22);
+  --card-shadow: 0 8px 22px rgba(4, 2, 20, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --dock-border: 1px solid rgba(255, 255, 255, 0.18);
+  --dock-shadow: 0 10px 26px rgba(2, 0, 16, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --glass-sheen: linear-gradient(148deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.03) 40%, rgba(255, 255, 255, 0.01) 68%, rgba(255, 255, 255, 0.08) 100%);
+
+  --pal-green-bg: rgba(58, 195, 165, 0.47); --pal-green-border: rgba(255, 255, 255, 0.22); --pal-green-ink: #d5fbef; --pal-green-soft: #407777; --pal-green-accent: #97d8d8;
+  --pal-rose-bg: rgba(236, 105, 160, 0.45); --pal-rose-border: rgba(255, 255, 255, 0.22); --pal-rose-ink: #ffe3f0; --pal-rose-soft: #865073; --pal-rose-accent: #d897c2;
+  --pal-sky-bg: rgba(96, 140, 250, 0.38); --pal-sky-border: rgba(255, 255, 255, 0.22); --pal-sky-ink: #dbe7ff; --pal-sky-soft: #4a568a; --pal-sky-accent: #97a4d8;
+  --pal-peach-bg: rgba(240, 150, 100, 0.34); --pal-peach-border: rgba(255, 255, 255, 0.22); --pal-peach-ink: #ffe5d2; --pal-peach-soft: #725555; --pal-peach-accent: #d89797;
+  --pal-gold-bg: rgba(240, 200, 60, 0.3); --pal-gold-border: rgba(255, 255, 255, 0.22); --pal-gold-ink: #fff0b0; --pal-gold-soft: #6a5d49; --pal-gold-accent: #fff0b0;
+  --pal-lavender-bg: rgba(160, 130, 250, 0.4); --pal-lavender-border: rgba(255, 255, 255, 0.22); --pal-lavender-ink: #ece4ff; --pal-lavender-soft: #61558d; --pal-lavender-accent: #a697d8;
+  --pal-teal-bg: rgba(45, 212, 191, 0.18); --pal-teal-border: rgba(255, 255, 255, 0.22); --pal-teal-ink: #f4f1ff; --pal-teal-soft: #354b5c; --pal-teal-accent: #96bdd9;
+  --pal-sand-bg: rgba(251, 146, 90, 0.18); --pal-sand-border: rgba(255, 255, 255, 0.22); --pal-sand-ink: #f4f1ff; --pal-sand-soft: #55414b; --pal-sand-accent: #d897b9;
+}
+
+/* Opaque fallbacks: every translucent token gets a solid #rrggbb under reduced transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="glass"][data-mode="light"] {
+    --bg-card: #fafbfe;
+    --bg-inset: #fbfcfe;
+    --bg-hover: #fdfeff;
+    --border-default: #d5dff3;
+    --pal-green-bg: #a2e5d5;
+    --pal-green-border: #fefeff;
+    --pal-rose-bg: #f4bed4;
+    --pal-rose-border: #fefeff;
+    --pal-sky-bg: #b0cefc;
+    --pal-sky-border: #fefeff;
+    --pal-peach-bg: #f6d4b9;
+    --pal-peach-border: #fefeff;
+    --pal-gold-bg: #f6ebb9;
+    --pal-gold-border: #fefeff;
+    --pal-lavender-bg: #d0c5fd;
+    --pal-lavender-border: #fefeff;
+    --pal-teal-bg: #ade2e9;
+    --pal-teal-border: #fefeff;
+    --pal-sand-bg: #f1d5c0;
+    --pal-sand-border: #fefeff;
+  }
+  html[data-theme="glass"][data-mode="lite-dark"] {
+    --bg-card: #332e63;
+    --bg-inset: #3a346d;
+    --bg-hover: #484182;
+    --border-default: #555175;
+    --pal-green-bg: #388084;
+    --pal-green-border: #615e7f;
+    --pal-rose-bg: #914e7e;
+    --pal-rose-border: #615e7f;
+    --pal-sky-bg: #445499;
+    --pal-sky-border: #615e7f;
+    --pal-peach-bg: #77535c;
+    --pal-peach-border: #615e7f;
+    --pal-gold-bg: #6f5f4e;
+    --pal-gold-border: #615e7f;
+    --pal-lavender-bg: #61529d;
+    --pal-lavender-border: #615e7f;
+    --pal-teal-bg: #2b4c6a;
+    --pal-teal-border: #615e7f;
+    --pal-sand-bg: #583e54;
+    --pal-sand-border: #615e7f;
+  }
+  html[data-theme="glass"][data-mode="dark"] {
+    --bg-card: #1e1840;
+    --bg-inset: #231d4a;
+    --bg-hover: #302860;
+    --border-default: #37344b;
+    --pal-green-bg: #266464;
+    --pal-green-border: #48455a;
+    --pal-rose-bg: #753860;
+    --pal-rose-border: #48455a;
+    --pal-sky-bg: #313f7a;
+    --pal-sky-border: #48455a;
+    --pal-peach-bg: #5f3e3e;
+    --pal-peach-border: #48455a;
+    --pal-gold-bg: #564730;
+    --pal-gold-border: #48455a;
+    --pal-lavender-bg: #4c3e7e;
+    --pal-lavender-border: #48455a;
+    --pal-teal-bg: #193346;
+    --pal-teal-border: #48455a;
+    --pal-sand-bg: #3e2733;
+    --pal-sand-border: #48455a;
+  }
+}

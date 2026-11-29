@@ -1,5 +1,6 @@
 /* ---- Bundled typography (offline-first: no network fonts) ----
-   Latin subset only (English and Italian). Plus Jakarta Sans is the UI face, Nunito Black draws the wordmark. */
+   Latin subset only (English and Italian). Plus Jakarta Sans is the Classic / Aurora / Minimal / Glass UI face, Space Grotesk serves Pop, Playful and Mono,
+   Chakra Petch serves Angular, Roboto serves Material. Nunito Black draws the wordmark. One woff2 per face (docs/styles-guide.md). */
 @font-face {
   font-family: 'Plus Jakarta Sans Variable';
   font-style: normal;
@@ -20,4 +21,53 @@
   font-display: swap;
   font-weight: 800;
   src: url('@fontsource/nunito/files/nunito-latin-800-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Space Grotesk Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/chakra-petch/files/chakra-petch-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/roboto/files/roboto-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/roboto/files/roboto-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/roboto/files/roboto-latin-700-normal.woff2') format('woff2');
 }

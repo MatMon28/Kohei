@@ -130,7 +130,7 @@ export const it: typeof en = {
   profile: { title: 'Profilo', name: 'Nome atleta', changeDisciplineHint: 'Cambiando disciplina cambia l’elenco degli attrezzi. Le registrazioni restano.' },
   settings: {
     title: 'Impostazioni', language: 'Lingua', appearance: 'Aspetto', mode: 'Modalità colore', system: 'Sistema', light: 'Chiaro', liteDark: 'Scuro soft', dark: 'Scuro',
-    theme: 'Tema', themeHint: 'Altri temi sono in programma.', dock: 'Pulsanti della barra Allenamento', dockHint: 'Massimo 6. Trascina o usa le frecce per riordinare.',
+    theme: 'Stile', themeHint: 'Nove stili, ciascuno in Chiaro, Scuro soft e Scuro. La modalità qui sopra vale per ogni stile.', monoHue: 'Tonalità Mono', monoHueHint: 'L\'unica tonalità da cui Mono costruisce tutti i suoi toni.', themeSelected: 'Selezionato', dock: 'Pulsanti della barra Allenamento', dockHint: 'Massimo 6. Trascina o usa le frecce per riordinare.',
     dockCount: '{n} / 6', DAILY_LOG: 'Diario del giorno', CONDITIONING: 'Preparazione fisica', dockFull: 'La barra è piena (6). Rimuovi prima un pulsante.',
     resetDock: 'Ripristina predefiniti', durations: 'Durate di allenamento predefinite', session: 'Sessione intera', perApparatus: 'Per attrezzo',
     week: 'La settimana inizia di lunedì', storage: 'Archiviazione', storageHint: 'Salvato solo su questo dispositivo (IndexedDB). Nessun account, nessun cloud.',

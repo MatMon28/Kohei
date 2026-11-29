@@ -1,6 +1,7 @@
 import { DISCIPLINE_APPARATUS } from '../data/apparatus';
 import { SCHEMA_VERSION } from '../storage/migrations';
 import type { BootCache } from '../storage/bootCache';
+import { DEFAULT_MONO_HUE, normalizeMonoHue, normalizeTheme } from '../utils/themes';
 import type { Apparatus, AppState, Discipline, DockButton, Settings } from '../types';
 
 export const MAX_DOCK_BUTTONS = 6;
@@ -13,6 +14,7 @@ export const defaultDock = (discipline: Discipline): DockButton[] => [...DISCIPL
 export function defaultSettings(discipline: Discipline): Settings {
   return {
     theme: 'classic',
+    monoHue: DEFAULT_MONO_HUE,
     colorMode: 'system',
     weekStartsOnMonday: true,
     trainingDockButtons: defaultDock(discipline),
@@ -39,7 +41,8 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
   return {
     ...base,
     ...stored,
-    theme: 'classic',
+    theme: normalizeTheme(stored.theme),
+    monoHue: normalizeMonoHue(stored.monoHue),
     colorMode,
     trainingDockButtons: normalizeDock(stored.trainingDockButtons, discipline),
     defaultApparatusDurationMinutes: stored.defaultApparatusDurationMinutes ?? {},
@@ -53,10 +56,12 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
 export const apparatusMinutes = (settings: Settings, apparatus: Apparatus): number =>
   settings.defaultApparatusDurationMinutes[apparatus] ?? DEFAULT_APPARATUS_MINUTES;
 
-/** State before onboarding. The bootstrap cache only pre-selects the colour mode. */
+/** State before onboarding. The bootstrap cache only pre-selects the style, the Mono hue and the colour mode. */
 export function emptyState(boot: BootCache = {}): AppState {
   const settings = defaultSettings('MAG');
   if (boot.colorMode) settings.colorMode = boot.colorMode;
+  if (boot.theme) settings.theme = normalizeTheme(boot.theme);
+  if (boot.monoHue) settings.monoHue = normalizeMonoHue(boot.monoHue);
   return {
     schemaVersion: SCHEMA_VERSION,
     profile: null,

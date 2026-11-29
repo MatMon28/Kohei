@@ -1,0 +1,37 @@
+/* ---- Style specific geometry: Angular chamfers, Pop elevation, the page-selector pill. ---- */
+@layer components {
+
+/* ANGULAR: every surface is a chamfered polygon (the --clip-* tokens are `none` in the other styles). */
+html[data-theme="angular"] .kh-tile,
+html[data-theme="angular"] .kh-card { clip-path: var(--clip-lg); }
+html[data-theme="angular"] .kh-dialog { clip-path: var(--clip-lg); }
+html[data-theme="angular"] .kh-inner,
+html[data-theme="angular"] .kh-soft { clip-path: var(--clip-sm); }
+html[data-theme="angular"] .kh-btn,
+html[data-theme="angular"] .kh-chip,
+html[data-theme="angular"] .kh-seg,
+html[data-theme="angular"] .kh-input,
+html[data-theme="angular"] .kh-verdict-lg { clip-path: var(--clip-md); }
+html[data-theme="angular"] .kh-dock,
+html[data-theme="angular"] .kh-nav-pill { clip-path: var(--clip-dock); }
+html[data-theme="angular"] .kh-icon-btn,
+html[data-theme="angular"] .kh-dock-btn,
+html[data-theme="angular"] .kh-tab-indicator,
+html[data-theme="angular"] .kh-rate,
+html[data-theme="angular"] .kh-verdict { clip-path: var(--clip-sm); }
+html[data-theme="angular"] .kh-tag,
+html[data-theme="angular"] .kh-mark { clip-path: var(--clip-xs); }
+/* Angular carries its weight in the typography: stronger tracking on the short codes. */
+html[data-theme="angular"] .kh-tile { letter-spacing: 0.01em; }
+
+/* POP: the continuous page selector gets the thick outline and the hard shadow too. */
+html[data-theme="pop"] .kh-nav-pill { box-shadow: 3px 3px 0 var(--border-default); }
+html[data-theme="pop"] .kh-tab-indicator { box-shadow: inset 0 0 0 2px var(--border-default); }
+html[data-theme="pop"] .kh-icon-btn { box-shadow: 2px 2px 0 var(--border-default); }
+
+/* The page selector indicator follows the style's nav radius (never a tall pill radius on a small square). */
+html[data-theme] .kh-tab-indicator { border-radius: var(--nav-pill-radius); }
+
+
+
+}
