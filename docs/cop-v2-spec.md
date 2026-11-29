@@ -80,12 +80,27 @@ When `skill.source === 'COP_2025_2028'`:
 ## 3. Coexistence with Personal Skills & Search-First Picker
 
 1. **Lazy catalog loading:** A lightweight loader (`src/data/copCatalog.ts`) fetches and caches `cop-mag-2025.json` or `cop-wag-2025.json` for the active `discipline` in memory (and caches via the Service Worker for offline use).
-2. **Skills Tab (`SkillsView`):**
-   * Continues to render only the athlete's personal skills (all `CUSTOM` skills + any `COP_2025_2028` skills that have a `LearningSkill` record or logged attempts).
-   * Adds a compact **"Browse CoP"** button inside each expanded apparatus tile (and in the Search-first picker) to open the CoP catalog filtered to that apparatus, with a quick `+ Add to My Skills` action.
-3. **Search-first picker (Training, Routine Builder, Competition):**
+2. **Skills Tab (`SkillsView`) — Add to Working List:**
+   * Continues to render only the athlete's personal working skills (all `CUSTOM` skills + any `COP_2025_2028` skills that have a `LearningSkill` record or logged attempts).
+   * Tapping the `+` dock button on the Skills page **opens the search-first picker to add a skill to the athlete's working skills list** (`LearningSkill`), rather than opening a "Create New Skill" form directly.
+   * Keep `+ Create "[query]"` only as a secondary fallback inside the picker for skills not in the CoP; also keep a compact **"Browse CoP"** button inside each expanded apparatus tile with a quick `+ Add to My Skills` action.
+3. **Single-Name Custom Skill Creation (`SkillFormModal`):**
+   * When creating or editing a `CUSTOM` skill, ask for a **single `name` field** only — remove the separate Italian name input (store in `nameEn` / unified display `name` without requiring `nameIt`).
+4. **Search-First Picker & Smart Natural-Language Skill Search (`src/utils/search.ts`):**
    * **On focus (empty query):** Shows recent/personal skills first.
-   * **While typing:** Searches both personal skills and the loaded CoP catalog simultaneously, matching `nameEn`, `nameIt`, `codeNumber`, and `eponym`.
+   * **While typing:** Searches both personal skills and the loaded CoP catalog simultaneously across `nameEn`, `nameIt`, `codeNumber`, and `eponym`.
+   * **Natural-language & synonym matching:** Queries phrased informally (e.g. `"salto avanti con 1 avvitamento e mezzo"`, `"salto avanti 3/2"`, or `"uno e mezzo"`) must immediately rank the matching CoP entry at the top even when worded differently in the official table (e.g. `"Salto avanti raccolto con 1½ avvitamento"` or `"3/2 avvitamento"`):
+     * **Stop-word stripping:** Ignore connectors/prepositions (`con`, `di`, `a`, `in`, `e`, `with`, `and`, `to`, `of`, etc.).
+     * **Number, fraction, twist & degree canonicalization:** Map Italian/English number words (`uno`/`one` → `1`, `due`/`two` → `2`, `tre`/`three` → `3`, `mezzo`/`mezza`/`half` → `1/2`, `doppio`/`double` → `2`, `triplo`/`triple` → `3`) and normalize all twist/turn quantities to canonical equivalents:
+       * `1/2` ↔ `½`, `0.5`, `mezzo`, `180`, `180°`
+       * `3/2` ↔ `1½`, `1 1/2`, `1.5`, `1 e mezzo`, `uno e mezzo`, `1 e 1/2`, `1 avvitamento e mezzo`, `540`, `540°`
+       * `2` ↔ `2/1`, `doppio`, `720`, `720°`
+       * `5/2` ↔ `2½`, `2 1/2`, `2.5`, `2 e mezzo`, `due e mezzo`, `900`, `900°`
+       * `avvitamento` / `avvitamenti` ↔ `twist` / `twists`
+     * **Order-independent token & fuzzy matching:** Match all normalized query tokens across name/code/eponym regardless of word order or intervening posture words (`raccolto`, `carpiato`, `teso`, `tucked`, `piked`, `straight`), with typo tolerance and exact/prefix boosts.
+   * **Difficulty-aware personalized ranking:** Rank matching results using the difficulty profile (`difficultyLetter` / `difficultyValue`) of the athlete's already-used skills (prioritizing same-apparatus / similar skills, falling back to overall profile):
+     * Compute the athlete's typical difficulty band (e.g. median/modal `difficultyValue` or letter distribution across their `LearningSkill`s, routines, and logged attempts).
+     * Apply a relevance boost inversely proportional to difficulty distance (`|candidate.difficultyValue - athleteTypicalDV|`) — for example, if the athlete has only used `A`-rated skills so far, other `A`-rated skills rank higher than `E`/`F` skills among text matches (while personal/already-logged skills still stay prioritized).
    * Selecting a CoP skill from the picker automatically creates/links its `LearningSkill` entry if not already in the athlete's list, without duplicating the catalog definition into IndexedDB `skills` unless needed as a lightweight reference.
 
 ---
@@ -246,3 +261,9 @@ When a `CompetitionEvent` attaches a saved routine (`routineMode: 'SAVED' | 'MOD
   * Stats `timeframe`, `apparatus`, and combinable `filters` (with a quick `Reset filters` pill)
   * Expanded/collapsed state of apparatus tiles across tabs
   * Selected Training date (or clear "Today" default policy when desired) and last-used logging modal preferences.
+
+### 8.8 Unified Routine / Vault Creation (`RoutinesView`)
+* **Vault (`VT`) is a routine:** Do **not** render a second separate button to add a vault on the Routines page. Use a single unified add-routine action (with apparatus selector including `VT`).
+
+### 8.9 Circular Icon-Only Dock Buttons on Routines & Skills (`ActionDock`)
+* On the **Routines** and **Skills** tabs, render `ActionDock` buttons as **circular icon-only buttons (no text labels)**, matching the **Competition** tab's circular dock button style.
