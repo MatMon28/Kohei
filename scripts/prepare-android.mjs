@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { build } from 'vite';
@@ -39,6 +39,13 @@ const html = (await readFile('dist/index.html', 'utf8'))
 if (html.includes('manifest.webmanifest')) throw new Error('PWA tags were not removed from the Android build.');
 await writeFile('dist/index.html', html);
 
+// Ship the CoP catalog JSONs (fetched at runtime by loadCopCatalog) without the PWA files in public/.
+const copFiles = ['cop-mag-2025.json', 'cop-wag-2025.json'];
+await mkdir('dist/data', { recursive: true });
+for (const file of copFiles) {
+  await cp(path.join('public', 'data', file), path.join('dist', 'data', file));
+}
+
 const sync = spawnSync(process.execPath, [capacitorCli, 'sync', 'android'], { stdio: 'inherit' });
 if (sync.status !== 0) throw new Error('Capacitor sync failed. Run npm install and try again.');
 
@@ -47,6 +54,9 @@ if (await readFile(assets + 'public/index.html', 'utf8') !== html) throw new Err
 // Every script / stylesheet the shell references must have been synced too.
 for (const ref of html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)) {
   await readFile(assets + 'public/' + ref[1]).catch(() => { throw new Error(`Synced web bundle is missing ${ref[1]}.`); });
+}
+for (const file of copFiles) {
+  await readFile(assets + 'public/data/' + file).catch(() => { throw new Error(`Synced web bundle is missing data/${file}.`); });
 }
 const plugins = JSON.parse(await readFile(assets + 'capacitor.plugins.json', 'utf8'));
 if (!plugins.some((plugin) => plugin.pkg === '@capacitor/app')) throw new Error('Android Back plugin (@capacitor/app) missing.');
