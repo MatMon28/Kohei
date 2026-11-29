@@ -1,0 +1,156 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { APPARATUS, DISCIPLINE_APPARATUS } from '../data/apparatus';
+import { translations, type Translations } from '../i18n/translations';
+import { writeBootCache } from '../storage/bootCache';
+import { persistState, wipeStorage } from '../storage/repository';
+import type { Apparatus, AppState, Language, Skill, TabId } from '../types';
+import type { AttemptKind } from '../utils/attempts';
+import { todayKey } from '../utils/dates';
+import { uid } from '../utils/ids';
+import { applyTheme } from '../utils/themes';
+import { emptyState } from './appStorage';
+
+/** Dialogs that can be opened from anywhere (and stacked: picker -> new skill -> back). */
+export type ModalSpec =
+  | { type: 'log'; apparatus: Apparatus; date: string }
+  | { type: 'attempt'; kind: AttemptKind; attemptId: string }
+  | { type: 'skill'; skillId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void }
+  | { type: 'routine'; routineId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void }
+  | { type: 'vault'; routineId?: string; name?: string; stacked?: boolean; onSaved?: (id: string) => void }
+  | { type: 'conditioning'; logId?: string; date?: string }
+  | { type: 'meet'; meetId?: string }
+  | { type: 'profile' }
+  | { type: 'settings' };
+
+export type OpenModal = ModalSpec & { id: string };
+
+export interface ConfirmOptions { title: string; message?: string; confirmLabel?: string; danger?: boolean }
+interface PendingConfirm extends ConfirmOptions { resolve: (ok: boolean) => void }
+
+interface AppContextValue {
+  state: AppState;
+  /** Applies a pure transition (see context/actions.ts). Persisted to IndexedDB after the render. */
+  mutate: (fn: (state: AppState) => AppState) => void;
+  replaceState: (next: AppState) => void;
+  resetAll: () => Promise<void>;
+  lang: Language;
+  t: Translations;
+  /** Apparatus of the athlete's discipline, in Olympic order. */
+  apparatusList: Apparatus[];
+  /** Localised short code: FX / CL, PH / CM, ... */
+  code: (apparatus: Apparatus) => string;
+  apparatusName: (apparatus: Apparatus) => string;
+  skillName: (skill: Skill) => string;
+
+  activeTab: TabId;
+  setActiveTab: (tab: TabId) => void;
+  /** The diary day shown on the Training tab. */
+  selectedDate: string;
+  setSelectedDate: (day: string) => void;
+  isExpanded: (key: string) => boolean;
+  setExpanded: (key: string, open: boolean) => void;
+  toggleExpanded: (key: string) => void;
+
+  modals: OpenModal[];
+  openModal: (spec: ModalSpec) => void;
+  closeModal: (id: string) => void;
+  confirm: (options: ConfirmOptions) => Promise<boolean>;
+  pendingConfirm: PendingConfirm | null;
+  resolveConfirm: (ok: boolean) => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function AppProvider({ initial, children }: { initial: AppState; children: ReactNode }) {
+  const [state, setState] = useState<AppState>(initial);
+  const persisted = useRef<AppState>(initial);
+
+  // Write-through persistence: only the records whose reference changed are written.
+  useEffect(() => {
+    if (persisted.current === state) return;
+    void persistState(persisted.current, state);
+    persisted.current = state;
+    writeBootCache(state);
+  }, [state]);
+
+  const mutate = useCallback((fn: (current: AppState) => AppState) => setState(fn), []);
+  const replaceState = useCallback((next: AppState) => setState(next), []);
+
+  const [activeTab, setActiveTab] = useState<TabId>('training');
+  const [selectedDate, setSelectedDate] = useState<string>(todayKey);
+  const [expanded, setExpandedSet] = useState<Set<string>>(() => new Set());
+  const [modals, setModals] = useState<OpenModal[]>([]);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+
+  const resetAll = useCallback(async () => {
+    await wipeStorage();
+    const fresh = emptyState();
+    persisted.current = fresh;
+    setModals([]);
+    setExpandedSet(new Set());
+    setActiveTab('training');
+    setSelectedDate(todayKey());
+    setState(fresh);
+  }, []);
+
+  const { theme, colorMode } = state.settings;
+  useEffect(() => {
+    applyTheme(theme, colorMode);
+    if (colorMode !== 'system') return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => applyTheme(theme, 'system');
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, [theme, colorMode]);
+
+  const lang: Language = state.profile?.language ?? 'en';
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
+  const setExpanded = useCallback((key: string, open: boolean) => {
+    setExpandedSet((current) => {
+      if (current.has(key) === open) return current;
+      const next = new Set(current);
+      if (open) next.add(key); else next.delete(key);
+      return next;
+    });
+  }, []);
+  const toggleExpanded = useCallback((key: string) => {
+    setExpandedSet((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+  }, []);
+
+  const openModal = useCallback((spec: ModalSpec) => setModals((list) => [...list, { ...spec, id: uid() }]), []);
+  const closeModal = useCallback((id: string) => setModals((list) => list.filter((modal) => modal.id !== id)), []);
+  const confirm = useCallback((options: ConfirmOptions) =>
+    new Promise<boolean>((resolve) => setPendingConfirm({ ...options, resolve })), []);
+  const resolveConfirm = useCallback((ok: boolean) => {
+    setPendingConfirm((current) => {
+      current?.resolve(ok);
+      return null;
+    });
+  }, []);
+
+  const discipline = state.profile?.discipline ?? 'MAG';
+  const value = useMemo<AppContextValue>(() => ({
+    state, mutate, replaceState, resetAll, lang, t: translations[lang],
+    apparatusList: DISCIPLINE_APPARATUS[discipline],
+    code: (apparatus) => APPARATUS[apparatus].code[lang],
+    apparatusName: (apparatus) => APPARATUS[apparatus].name[lang],
+    skillName: (skill) => (lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn),
+    activeTab, setActiveTab, selectedDate, setSelectedDate,
+    isExpanded: (key) => expanded.has(key), setExpanded, toggleExpanded,
+    modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
+  }), [state, mutate, replaceState, resetAll, lang, discipline, activeTab, selectedDate, expanded, setExpanded, toggleExpanded,
+    modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm]);
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp(): AppContextValue {
+  const value = useContext(AppContext);
+  if (!value) throw new Error('useApp must be used inside <AppProvider>');
+  return value;
+}

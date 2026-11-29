@@ -1,0 +1,68 @@
+import { DISCIPLINE_APPARATUS } from '../data/apparatus';
+import type { BootCache } from '../storage/bootCache';
+import type { Apparatus, AppState, Discipline, DockButton, Settings } from '../types';
+
+export const MAX_DOCK_BUTTONS = 6;
+export const DEFAULT_SESSION_MINUTES = 120;
+export const DEFAULT_APPARATUS_MINUTES = 30;
+
+/** MAG: one button per apparatus (6). WAG: one per apparatus (4). */
+export const defaultDock = (discipline: Discipline): DockButton[] => [...DISCIPLINE_APPARATUS[discipline]];
+
+export function defaultSettings(discipline: Discipline): Settings {
+  return {
+    theme: 'classic',
+    colorMode: 'system',
+    weekStartsOnMonday: true,
+    trainingDockButtons: defaultDock(discipline),
+    defaultSessionDurationMinutes: DEFAULT_SESSION_MINUTES,
+    defaultApparatusDurationMinutes: {},
+    lastLogPreferences: { byApparatus: {}, byTarget: {} },
+  };
+}
+
+/** Dock buttons valid for the discipline, de-duplicated, at most 6. Falls back to the default when empty. */
+export function normalizeDock(buttons: DockButton[] | undefined, discipline: Discipline): DockButton[] {
+  const allowed = new Set<DockButton>([...DISCIPLINE_APPARATUS[discipline], 'DAILY_LOG', 'CONDITIONING']);
+  const clean = [...new Set(buttons ?? [])].filter((button) => allowed.has(button)).slice(0, MAX_DOCK_BUTTONS);
+  return clean.length ? clean : defaultDock(discipline);
+}
+
+/** Fills anything a stored (older or partial) settings object is missing. */
+export function normalizeSettings(stored: Partial<Settings>, discipline: Discipline): Settings {
+  const base = defaultSettings(discipline);
+  return {
+    ...base,
+    ...stored,
+    theme: 'classic',
+    trainingDockButtons: normalizeDock(stored.trainingDockButtons, discipline),
+    defaultApparatusDurationMinutes: stored.defaultApparatusDurationMinutes ?? {},
+    lastLogPreferences: {
+      byApparatus: stored.lastLogPreferences?.byApparatus ?? {},
+      byTarget: stored.lastLogPreferences?.byTarget ?? {},
+    },
+  };
+}
+
+export const apparatusMinutes = (settings: Settings, apparatus: Apparatus): number =>
+  settings.defaultApparatusDurationMinutes[apparatus] ?? DEFAULT_APPARATUS_MINUTES;
+
+/** State before onboarding. The bootstrap cache only pre-selects the colour mode. */
+export function emptyState(boot: BootCache = {}): AppState {
+  const settings = defaultSettings('MAG');
+  if (boot.colorMode) settings.colorMode = boot.colorMode;
+  return {
+    schemaVersion: 1,
+    profile: null,
+    settings,
+    skills: [],
+    learningSkills: [],
+    routines: [],
+    routineAttempts: [],
+    vaultAttempts: [],
+    skillAttempts: [],
+    conditioningLogs: [],
+    dayMeta: [],
+    competitions: [],
+  };
+}

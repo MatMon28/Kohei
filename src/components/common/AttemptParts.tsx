@@ -1,0 +1,132 @@
+import { Pencil, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { deleteAttempt, rememberLog, type AttemptPatch } from '../../context/actions';
+import { ENVIRONMENTS, LANDINGS, ROUTINE_TYPES } from '../../data/apparatus';
+import type { UAttempt } from '../../utils/attempts';
+import { formatDay, timeOf } from '../../utils/dates';
+import { fmt } from '../../utils/search';
+import { ChipChoice, Field, Mark, RatingPicker, Segmented } from './Controls';
+import { ExpandRow } from './Tile';
+
+/** Edit / delete for one logged attempt (universal CRUD: every attempt can always be edited and deleted). */
+export function useAttemptActions() {
+  const { mutate, openModal, confirm, t } = useApp();
+  return {
+    edit: (a: UAttempt) => openModal({ type: 'attempt', kind: a.kind, attemptId: a.id }),
+    remove: async (a: UAttempt) => {
+      if (await confirm({ title: t.confirm.deleteAttemptTitle, message: t.confirm.deleteAttemptMsg })) {
+        mutate((state) => deleteAttempt(state, a.kind, a.id));
+      }
+    },
+  };
+}
+
+/** Tiny ✓ / ✗ sequence shown on a collapsed group or day row. */
+export function MarkStrip({ attempts, max = 10 }: { attempts: UAttempt[]; max?: number }) {
+  const shown = attempts.slice(-max);
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+      {attempts.length > max && <span className="mr-0.5 text-[0.625rem] font-bold text-muted">+{attempts.length - max}</span>}
+      {shown.map((a) => <Mark key={a.id} ok={a.nailed} size="xs" />)}
+    </span>
+  );
+}
+
+/** One attempt inside an expanded group: #n, ✓/✗, saved HH:mm, score, landing, environment, note, edit / delete. */
+export function AttemptLine({ attempt, index, showLength }: { attempt: UAttempt; index: number; showLength?: boolean }) {
+  const { t } = useApp();
+  const { edit, remove } = useAttemptActions();
+  return (
+    <div className="flex items-start gap-2 py-2">
+      <span className="w-6 flex-none pt-0.5 text-right text-xs font-bold tabular-nums text-muted">#{index}</span>
+      <Mark ok={attempt.nailed} className="mt-px" />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="mr-0.5 text-[0.8125rem] font-extrabold tabular-nums">{timeOf(attempt.loggedAt)}</span>
+          {showLength && attempt.routineType && <span className="kh-tag">{t.routineType[attempt.routineType]}</span>}
+          {attempt.execution !== undefined && <span className="kh-tag" data-tone="PB">{fmt(t.log.score, { n: attempt.execution })}</span>}
+          {attempt.landing && <span className="kh-tag" data-tone={attempt.landing === 'STUCK' ? 'OK' : attempt.landing === 'FALL' ? 'FAIL' : 'NEUTRAL'}>{t.landing[attempt.landing]}</span>}
+          {attempt.environmentTag && <span className="kh-tag" data-tone="SR">{t.env[attempt.environmentTag]}</span>}
+        </div>
+        {attempt.notes && <p className="mt-1 whitespace-pre-wrap break-words text-[0.8125rem] leading-snug text-muted">{attempt.notes}</p>}
+      </div>
+      <button type="button" className="kh-mini-btn pressable" onClick={() => edit(attempt)} aria-label={t.common.edit} title={t.common.edit}><Pencil size={15} /></button>
+      <button type="button" className="kh-mini-btn pressable" onClick={() => void remove(attempt)} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>
+    </div>
+  );
+}
+
+/** The optional extra details of one attempt. Used by the logging sheet (step 3) and the edit dialog. */
+export function AttemptFields({ attempt, onPatch }: { attempt: UAttempt; onPatch: (patch: AttemptPatch) => void }) {
+  const { t, mutate } = useApp();
+  const remember = (extra: Parameters<typeof rememberLog>[4]) => {
+    if (!attempt.targetId) return;
+    mutate((state) => rememberLog(state, attempt.apparatus, attempt.kind === 'skill' ? 'SKILL' : 'ROUTINE', attempt.targetId, extra));
+  };
+  return (
+    <div className="space-y-4">
+      {/* Score and landing only exist for routines, vaults and skills that have a landing. */}
+      {attempt.scorable && (
+        <>
+          <Field label={t.log.execution} hint="1–5">
+            <RatingPicker value={attempt.execution} onChange={(execution) => onPatch({ execution })} label={t.log.execution} tone="PB" />
+          </Field>
+          <Field label={t.landing.title}>
+            <ChipChoice value={attempt.landing} onChange={(landing) => onPatch({ landing })} label={t.landing.title}
+              options={LANDINGS.map((value) => ({ value, label: t.landing[value] }))} />
+          </Field>
+        </>
+      )}
+      {attempt.kind === 'routine' && (
+        <Field label={t.routineType.title}>
+          <Segmented value={attempt.routineType ?? 'FULL'} label={t.routineType.title}
+            options={ROUTINE_TYPES.map((value) => ({ value, label: t.routineType[value] }))}
+            onChange={(routineType) => { onPatch({ routineType }); remember({ routineType }); }} />
+        </Field>
+      )}
+      <Field label={t.env.title}>
+        <ChipChoice value={attempt.environmentTag} label={t.env.title} options={ENVIRONMENTS.map((value) => ({ value, label: t.env[value] }))}
+          onChange={(environmentTag) => { onPatch({ environmentTag }); remember({ environmentTag: environmentTag ?? null }); }} />
+      </Field>
+      <Field label={t.log.note}>
+        <textarea className="kh-input" rows={2} value={attempt.notes ?? ''} placeholder={t.log.notePlaceholder}
+          onChange={(event) => onPatch({ notes: event.target.value || undefined })} />
+      </Field>
+    </div>
+  );
+}
+
+/**
+ * Chronological history of one routine / vault / skill: grouped by day (most recent first), each day expands
+ * to its individual attempts with ✓/✗, timestamps, details and edit / delete. No inline quick-log here.
+ */
+export function HistoryByDay({ attempts, showLength }: { attempts: UAttempt[]; showLength?: boolean }) {
+  const { t, lang } = useApp();
+  const [open, setOpen] = useState<string | null>(null);
+  const days = useMemo(() => {
+    const map = new Map<string, UAttempt[]>();
+    for (const a of attempts) map.set(a.date, [...(map.get(a.date) ?? []), a]);
+    return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  }, [attempts]);
+
+  if (!days.length) return <p className="rounded-2xl bg-inset px-3 py-3 text-center text-[0.8125rem] font-medium text-muted">{t.common.noHistory}</p>;
+  return (
+    <div className="space-y-1.5">
+      {days.map(([day, list]) => (
+        <ExpandRow key={day} className="!bg-inset" open={open === day} onToggle={() => setOpen(open === day ? null : day)}
+          header={(
+            <>
+              <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{formatDay(day, lang)}</span>
+              <MarkStrip attempts={list} max={6} />
+              <span className="flex-none text-[0.8125rem] font-extrabold tabular-nums">{list.filter((a) => a.nailed).length}/{list.length}</span>
+            </>
+          )}>
+          <div className="kh-divide">
+            {list.map((a, index) => <AttemptLine key={a.id} attempt={a} index={index + 1} showLength={showLength} />)}
+          </div>
+        </ExpandRow>
+      ))}
+    </div>
+  );
+}

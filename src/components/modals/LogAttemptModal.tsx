@@ -1,0 +1,167 @@
+import { Check, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { addAttempt, deleteAttempt, patchAttempt, rememberLog } from '../../context/actions';
+import type { Apparatus, LogKind } from '../../types';
+import { unifiedAttempts, type AttemptKind } from '../../utils/attempts';
+import { formatDay, nowOn, timeOf } from '../../utils/dates';
+import { uid } from '../../utils/ids';
+import { fmt } from '../../utils/search';
+import { ApparatusIcon } from '../common/ApparatusIcon';
+import { AttemptFields } from '../common/AttemptParts';
+import { Mark, Segmented } from '../common/Controls';
+import { Modal } from '../common/Modal';
+import { SearchPicker } from '../common/SearchPicker';
+import { useTargetItems } from '../common/targetItems';
+
+/**
+ * Speed-first immediate-save logging sheet (dock button or tile `+`).
+ * 1. Target: Routine (Vault on VT) | Skill, picked with the search-first picker. Opens on the last-used mode and target.
+ * 2. Big ✓ / ✗ buttons save each attempt on tap; the strip below shows them in sequence, the newest selected.
+ * 3. Optional details of the selected attempt, trash in the top-right corner.
+ */
+export function LogAttemptModal({ apparatus, date, onClose }: { apparatus: Apparatus; date: string; onClose: () => void }) {
+  const { state, mutate, t, lang, code, apparatusName, openModal } = useApp();
+  const isVT = apparatus === 'VT';
+  const prefs = state.settings.lastLogPreferences;
+  const remembered = prefs.byApparatus[apparatus];
+  const items = useTargetItems(apparatus);
+
+  const [mode, setMode] = useState<LogKind>(remembered?.kind ?? 'ROUTINE');
+  const [targetId, setTargetId] = useState<string | undefined>(remembered?.targetId);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const kind: AttemptKind = mode === 'SKILL' ? 'skill' : isVT ? 'vault' : 'routine';
+  const list = mode === 'SKILL' ? items.skills : isVT ? items.vaults : items.routines;
+  const target = list.find((item) => item.id === targetId);
+
+  const attempts = useMemo(
+    () => (target ? unifiedAttempts(state).filter((a) => a.date === date && a.kind === kind && a.targetId === target.id) : []),
+    [state, date, kind, target],
+  );
+  const selected = attempts.find((a) => a.id === selectedId) ?? null;
+  const selectedIndex = selected ? attempts.indexOf(selected) + 1 : 0;
+
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    strip.current?.scrollTo({ left: strip.current.scrollWidth, behavior: 'smooth' });
+  }, [attempts.length]);
+
+  const pickTarget = (id: string, forMode: LogKind = mode) => {
+    setTargetId(id);
+    setSelectedId(null);
+    mutate((s) => rememberLog(s, apparatus, forMode, id));
+  };
+
+  const switchMode = (next: LogKind) => {
+    if (next === mode) return;
+    setMode(next);
+    setSelectedId(null);
+    // Fall back to the target last logged in that mode on this apparatus.
+    const nextKind: AttemptKind = next === 'SKILL' ? 'skill' : isVT ? 'vault' : 'routine';
+    const pool = next === 'SKILL' ? items.skills : isVT ? items.vaults : items.routines;
+    const last = [...unifiedAttempts(state)].reverse().find((a) => a.apparatus === apparatus && a.kind === nextKind && pool.some((item) => item.id === a.targetId));
+    setTargetId(last?.targetId);
+    mutate((s) => rememberLog(s, apparatus, next, last?.targetId));
+  };
+
+  const create = (name: string) => {
+    const onSaved = (id: string) => pickTarget(id, mode);
+    if (mode === 'SKILL') openModal({ type: 'skill', apparatus, name, stacked: true, onSaved });
+    else if (isVT) openModal({ type: 'vault', name, stacked: true, onSaved });
+    else openModal({ type: 'routine', apparatus, name, stacked: true, onSaved });
+  };
+
+  // Immediate save: exact timestamp, inherits the item's last-used environment / routine length.
+  const log = (nailed: boolean) => {
+    if (!target) return;
+    const id = uid();
+    const loggedAt = nowOn(date);
+    const memory = prefs.byTarget[target.id];
+    mutate((s) => rememberLog(
+      addAttempt(s, {
+        id, kind, apparatus, targetId: target.id, date, loggedAt, nailed,
+        routineType: kind === 'routine' ? memory?.routineType ?? 'FULL' : undefined,
+        environmentTag: memory?.environmentTag,
+      }),
+      apparatus, mode, target.id,
+    ));
+    setSelectedId(id);
+  };
+
+  const placeholder = mode === 'SKILL' ? t.log.searchSkill : isVT ? t.log.searchVault : t.log.searchRoutine;
+
+  return (
+    <Modal title={apparatusName(apparatus)} eyebrow={`${code(apparatus)} · ${formatDay(date, lang)}`} onClose={onClose} tone={apparatus}
+      headerAction={<span className="kh-tile-icon" aria-hidden="true"><ApparatusIcon apparatus={apparatus} /></span>}>
+      <div className="space-y-4">
+        {/* Step 1: target */}
+        <Segmented value={mode} onChange={switchMode} label={`${t.terms.routine} / ${t.terms.skill}`}
+          options={[{ value: 'ROUTINE', label: isVT ? t.terms.vault : t.terms.routine }, { value: 'SKILL', label: t.terms.skill }]} />
+
+        {target ? (
+          <div className="kh-soft flex items-center gap-3 p-2.5 pl-3">
+            {target.leading}
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-base font-extrabold">{target.label}</div>
+              {target.sub && <div className="truncate text-xs font-semibold opacity-80">{target.sub}</div>}
+            </div>
+            <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => { setTargetId(undefined); setSelectedId(null); }}>{t.common.change}</button>
+          </div>
+        ) : (
+          <SearchPicker key={mode} items={list} onPick={(id) => pickTarget(id)} onCreate={create} placeholder={placeholder} alwaysOpen />
+        )}
+
+        {/* Step 2: instant ✓ / ✗ and the live strip */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" className="kh-verdict-lg pressable" data-tone="OK" disabled={!target} onClick={() => log(true)}>
+            <Check size={30} strokeWidth={3.2} /> {t.log.success}
+          </button>
+          <button type="button" className="kh-verdict-lg pressable" data-tone="FAIL" disabled={!target} onClick={() => log(false)}>
+            <X size={30} strokeWidth={3.2} /> {t.log.fail}
+          </button>
+        </div>
+
+        {!target && <p className="text-center text-[0.8125rem] font-medium text-muted">{t.log.pickFirst}</p>}
+        {target && !attempts.length && <p className="text-center text-[0.8125rem] font-medium text-muted">{t.log.tapHint}</p>}
+
+        {attempts.length > 0 && (
+          <div>
+            <div className="mb-1.5 flex items-baseline justify-between">
+              <span className="kh-label !mb-0">{t.log.strip}</span>
+              <span className="text-[0.8125rem] font-extrabold tabular-nums">{attempts.filter((a) => a.nailed).length}/{attempts.length}</span>
+            </div>
+            <div ref={strip} className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1.5" role="group" aria-label={t.log.strip}>
+              {attempts.map((a, index) => (
+                <button key={a.id} type="button" onClick={() => setSelectedId(a.id)} aria-pressed={a.id === selectedId}
+                  aria-label={`${fmt(t.log.attemptN, { n: index + 1 })} · ${a.nailed ? t.common.nailed : t.common.missed}`}
+                  className="pressable flex-none rounded-full">
+                  <Mark ok={a.nailed} size="lg" selected={a.id === selectedId} className={a.id === selectedId ? 'anim-pop' : undefined} />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Step 3: extra details of the selected attempt */}
+        {selected ? (
+          <div className="rounded-[20px] border border-line p-3.5">
+            <div className="mb-3 flex items-center gap-2">
+              <Mark ok={selected.nailed} />
+              <div className="min-w-0 flex-1 text-[0.9375rem] font-extrabold">
+                {fmt(t.log.attemptN, { n: selectedIndex })} <span className="font-semibold tabular-nums text-muted">· {timeOf(selected.loggedAt)}</span>
+              </div>
+              <button type="button" className="kh-mini-btn pressable !text-fail-accent" aria-label={t.log.deleteAttempt} title={t.log.deleteAttempt}
+                onClick={() => { mutate((s) => deleteAttempt(s, selected.kind, selected.id)); setSelectedId(null); }}>
+                <Trash2 size={18} />
+              </button>
+            </div>
+            <AttemptFields key={selected.id} attempt={selected} onPatch={(patch) => mutate((s) => patchAttempt(s, selected.kind, selected.id, patch))} />
+          </div>
+        ) : attempts.length > 0 ? (
+          <p className="text-center text-[0.8125rem] font-medium text-muted">{t.log.detailsHint}</p>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}

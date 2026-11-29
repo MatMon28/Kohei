@@ -1,0 +1,37 @@
+# Navigation, gestures, dock and dialogs
+
+> **Scope:** the top shell, the tab pill, horizontal page swipes, the floating ActionDock and the dialog system.
+>
+> **Read when:** you change `Header.tsx`, `PageSwiper.tsx`, `ActionDock.tsx` or `Modal.tsx`, or add a page / dock action.
+>
+> **Related:** [features.md](features.md), [file-map/components-common.md](file-map/components-common.md), [themes.md](themes.md)
+
+## Tabs and swipe
+
+- `TABS` and each tab's indicator tone are in `src/data/apparatus.ts`. `Header.tsx` draws the six icon-only buttons in `.kh-nav-pill` with one sliding indicator (`--tab-pos`).
+- `PageSwiper.tsx` mounts only the active page. During a horizontal drag it mounts the neighbour beside it, moves the rail with the finger and publishes the fractional position through `utils/pagePosition.ts`; the indicator subscribes and follows without a React render.
+- Tuning (same feel as kakcal): the page locks to the finger after 6 px of mostly horizontal travel, follows at 0.9, and commits after about 14 % of the width (44-72 px) or a flick faster than 0.22 px / ms. At the first / last tab the page resists.
+- On commit the neighbour is promoted (same React key, so its state survives), the page that was left becomes the neighbour on the other side, shifted by the scroll it had, and the window returns to the top.
+- A tap on a tab scrolls to the top and fades the new page in from its side. `prefers-reduced-motion` removes every animation.
+- **Not swipeable:** anything inside `[data-no-swipe]` (dock, segmented controls, pickers, the daily-log editor, the stats controls), form fields, dialogs, and horizontally scrollable strips that can still scroll. Vertical scrolling stays native (`touch-action: pan-y`).
+
+## ActionDock
+
+Each page renders its own `<ActionDock tab=...>`; it draws only while that tab is active. It hides when the page scrolls down and returns after a small scroll up, and is hidden while a dialog is open or a swipe is in flight.
+
+| Page | Actions |
+| --- | --- |
+| Training | `settings.trainingDockButtons`, max 6: apparatus (icon + short code) -> logging sheet; Daily log -> opens and scrolls to the tile; Conditioning -> new session |
+| Routines | `+ Routine`, `+ Vault` |
+| Skills | `+ Skill` |
+| Conditioning | `+ Conditioning` |
+| Competition | one circular icon-only button (trophy with a plus) |
+| Stats | `Filter` (shows the number of active filters) |
+
+A `DockAction` has `label` (accessible name), optional `caption` (short text under the icon) or `showLabel` + `text` (visible label), and a `tone`.
+
+## Dialogs
+
+**Android Back** (`App.tsx`, `@capacitor/app`, only inside the APK): closes the top dialog (`closeTopModal()`), else returns to Training, else leaves the app.
+
+`Modal.tsx`: bottom sheet on phones, centred card from 640 px. Escape and the scrim close the top-most dialog, focus is trapped and returned to the trigger, the body does not scroll behind it. `onBack` adds a Back button (stacked dialogs). Global dialogs go through `openModal()` and `ModalHost`; `confirm({ title, message })` returns a promise and is rendered by `ConfirmHost`.

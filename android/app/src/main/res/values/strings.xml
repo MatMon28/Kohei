@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">kohei</string>
+    <string name="title_activity_main">kohei</string>
+    <string name="package_name">app.kohei.diary</string>
+    <string name="custom_url_scheme">app.kohei.diary</string>
+</resources>

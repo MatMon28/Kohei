@@ -1,0 +1,94 @@
+// Browser smoke test of the production build (docs/verification.md).
+//   npm run build && npm install --no-save playwright && node scripts/smoke.mjs
+// Covers: first-launch setup, dock defaults, search-first quick-create, immediate-save logging, grouping,
+// IndexedDB persistence across a reload, EN -> IT short codes, and the offline shell (service worker).
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { chromium } from 'playwright';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+if (!existsSync(path.join(root, 'dist/index.html'))) throw new Error('Run `npm run build` first.');
+const PORT = 4318;
+const URL_ = `http://localhost:${PORT}/`;
+
+const server = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'preview', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: 'ignore' });
+const stop = () => { try { server.kill(); } catch { /* already gone */ } };
+process.on('exit', stop);
+
+const checks = [];
+const check = (name, ok) => { checks.push({ name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`); };
+const waitForServer = async () => {
+  for (let i = 0; i < 50; i += 1) {
+    try { if ((await fetch(URL_)).ok) return; } catch { /* not up yet */ }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error('vite preview did not start.');
+};
+
+await waitForServer();
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'en-GB' });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (error) => errors.push(String(error)));
+page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+
+try {
+  await page.goto(URL_);
+  // 1. First launch: one-screen setup.
+  await page.getByLabel('Athlete name').fill('Smoke');
+  check('onboarding shows the four setup fields', await page.getByRole('group', { name: 'Language' }).isVisible() &&
+    await page.getByRole('group', { name: 'Discipline' }).isVisible() && await page.getByRole('group', { name: 'Category' }).isVisible());
+  await page.getByRole('button', { name: 'Start training' }).click();
+
+  // 2. Shell: six tabs, MAG default dock = six apparatus buttons.
+  await page.locator('.kh-dock').waitFor();
+  check('six icon-only tabs', await page.locator('.kh-tab').count() === 6);
+  check('MAG dock has six apparatus buttons', await page.locator('.kh-dock-btn').count() === 6);
+  check('apparatus rows show FIG short codes', (await page.locator('.kh-tile').first().innerText()).startsWith('FX'));
+
+  // 3. Search-first quick-create, then immediate-save logging.
+  await page.locator('.kh-dock-btn').first().click();
+  await page.getByPlaceholder('Search or create a routine…').fill('Smoke routine');
+  await page.getByRole('button', { name: 'Create “Smoke routine”' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Nailed', exact: true }).click();
+  await page.getByRole('button', { name: 'Missed', exact: true }).click();
+  check('each tap saves an attempt in the live strip', await page.getByRole('group', { name: 'Attempts today' }).getByRole('button').count() === 2);
+  check('the newest attempt is auto-selected', await page.getByText('Attempt #2').isVisible());
+  await page.keyboard.press('Escape');
+  check('compressed row counts nailed / total', (await page.locator('.kh-tile').first().innerText()).includes('1/2'));
+
+  // 4. Persistence: IndexedDB survives a reload.
+  await page.waitForTimeout(300);
+  await page.reload();
+  await page.locator('.kh-dock').waitFor();
+  check('diary persists across a reload (IndexedDB)', (await page.locator('.kh-tile').first().innerText()).includes('1/2'));
+
+  // 5. Localisation: Italian FGI codes and labels.
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Italiano' }).click();
+  await page.keyboard.press('Escape');
+  const first = await page.locator('.kh-tile').first().innerText();
+  check('Italian short codes (CL) and labels (Es / El)', first.startsWith('CL') && first.includes('Es') && first.includes('El'));
+
+  // 6. Offline shell.
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForTimeout(800);
+  await context.setOffline(true);
+  await page.reload();
+  check('app shell loads offline', await page.locator('.kh-dock').isVisible().catch(() => false));
+  await context.setOffline(false);
+
+  check('no console or page errors', errors.length === 0);
+  if (errors.length) console.log(errors.join('\n'));
+} finally {
+  await browser.close();
+  stop();
+}
+
+const failed = checks.filter((entry) => !entry.ok);
+console.log(`\n${checks.length - failed.length}/${checks.length} checks passed.`);
+process.exit(failed.length ? 1 : 0);

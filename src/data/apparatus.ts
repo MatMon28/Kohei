@@ -1,0 +1,67 @@
+import type {
+  Apparatus, Discipline, DifficultyLetter, ElementIconId, EnvironmentTag, Landing, Language, LearningStatus,
+  NailedRule, RoutineType, SorenessArea, TabId,
+} from '../types';
+
+/**
+ * Apparatus registry. `code` is the only label shown on tiles: FIG short codes in English, FGI codes in Italian.
+ * Colours are not here: `data-tone="<id>"` selects the `--apparatus-<id>-*` tokens (src/styles/theme-tokens.css).
+ */
+export const APPARATUS: Record<Apparatus, { code: Record<Language, string>; name: Record<Language, string> }> = {
+  FX: { code: { en: 'FX', it: 'CL' }, name: { en: 'Floor Exercise', it: 'Corpo Libero' } },
+  PH: { code: { en: 'PH', it: 'CM' }, name: { en: 'Pommel Horse', it: 'Cavallo con Maniglie' } },
+  SR: { code: { en: 'SR', it: 'AN' }, name: { en: 'Still Rings', it: 'Anelli' } },
+  VT: { code: { en: 'VT', it: 'VT' }, name: { en: 'Vault', it: 'Volteggio' } },
+  PB: { code: { en: 'PB', it: 'PP' }, name: { en: 'Parallel Bars', it: 'Parallele Pari' } },
+  HB: { code: { en: 'HB', it: 'SB' }, name: { en: 'Horizontal Bar', it: 'Sbarra' } },
+  UB: { code: { en: 'UB', it: 'PA' }, name: { en: 'Uneven Bars', it: 'Parallele Asimmetriche' } },
+  BB: { code: { en: 'BB', it: 'TR' }, name: { en: 'Balance Beam', it: 'Trave' } },
+};
+
+/** Olympic order per discipline. */
+export const DISCIPLINE_APPARATUS: Record<Discipline, Apparatus[]> = {
+  MAG: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB'],
+  WAG: ['VT', 'UB', 'BB', 'FX'],
+};
+
+export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'] as const;
+
+/**
+ * Vault groups (structure groups I-V of the vault table). Short descriptive names only; the official vault
+ * catalogue itself is deferred (docs/roadmap.md) and nothing here invents a vault or a value.
+ */
+export const VAULT_GROUPS: { group: 1 | 2 | 3 | 4 | 5; name: Record<Language, string> }[] = [
+  { group: 1, name: { en: 'Direct / no salto', it: 'Diretti / senza salto' } },
+  { group: 2, name: { en: 'Handspring salto', it: 'Ribaltata con salto' } },
+  { group: 3, name: { en: 'Tsukahara / Kasamatsu', it: 'Tsukahara / Kasamatsu' } },
+  { group: 4, name: { en: 'Yurchenko', it: 'Yurchenko' } },
+  { group: 5, name: { en: 'Round-off ½ on', it: 'Rondata ½ giro' } },
+];
+
+export const ROUTINE_TYPES: RoutineType[] = ['FULL', 'HALF', 'LONG'];
+export const LANDINGS: Landing[] = ['STUCK', 'SMALL_STEP', 'BIG_STEP', 'BIG_ERROR', 'FALL'];
+export const ENVIRONMENTS: EnvironmentTag[] = ['COMP_SURFACE', 'SOFT_MAT', 'FOAM_PIT', 'SPOTTED', 'IN_ROUTINE'];
+export const LEARNING_STATUSES: LearningStatus[] = ['WISHLIST', 'LEARNING', 'COMPETITION_READY', 'ARCHIVED'];
+export const ELEMENT_ICONS: ElementIconId[] = ['SALTO', 'TWIST', 'STRENGTH', 'SWING', 'CIRCLE', 'FLIGHT', 'DANCE', 'DISMOUNT'];
+export const SORENESS_AREAS: SorenessArea[] = ['WRISTS', 'SHOULDERS', 'ELBOWS', 'LOWER_BACK', 'UPPER_BACK', 'HIPS', 'KNEES', 'ANKLES'];
+export const DIFFICULTY_LETTERS: DifficultyLetter[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+export const NAILED_RULES: NailedRule[] = ['NO_FALL', 'SCORE_4', 'STUCK'];
+
+/** Learning status -> tone used by its tag. */
+export const STATUS_TONE: Record<LearningStatus, string> = {
+  WISHLIST: 'HB',
+  LEARNING: 'VT',
+  COMPETITION_READY: 'FX',
+  ARCHIVED: 'NEUTRAL',
+};
+
+export const TABS: TabId[] = ['training', 'routines', 'skills', 'conditioning', 'competition', 'stats'];
+/** Tone of each tab's indicator in the pill bar. */
+export const TAB_TONE: Record<TabId, string> = {
+  training: 'FX',
+  routines: 'SR',
+  skills: 'HB',
+  conditioning: 'COND',
+  competition: 'PB',
+  stats: 'VT',
+};

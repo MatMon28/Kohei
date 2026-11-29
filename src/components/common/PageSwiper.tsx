@@ -1,0 +1,252 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import type { TabId } from '../../types';
+import { setPagePosition } from '../../utils/pagePosition';
+import { getOpenModalCount } from './Modal';
+
+interface PageSwiperProps {
+  tabs: TabId[];
+  active: TabId;
+  onChange: (tab: TabId) => void;
+  render: (tab: TabId) => ReactNode;
+}
+
+/** The neighbour page shown beside the rail while a swipe is in flight (or the page a swipe just left). */
+type Peer = { tab: TabId; side: number; top: number };
+interface Drag {
+  id: number; origin: Element; startX: number; startY: number; startTime: number; scrollY: number; width: number;
+  locked: boolean; side: number; target?: TabId; offset: number; lastX: number; lastTime: number; velocity: number;
+}
+
+/**
+ * Swipe tuning (same feel as kakcal): the page starts following the finger after 6 px, follows it almost 1:1,
+ * and a short drag (about 14 % of the width) or a light flick changes the page.
+ */
+const LOCK_DISTANCE = 6;
+const LOCK_RATIO = 1.1;
+const FOLLOW = 0.9;
+const COMMIT_MIN = 44;
+const COMMIT_MAX = 72;
+const COMMIT_RATIO = 0.14;
+const FLICK_SPEED = 0.22; // px / ms
+const FLICK_MIN = 24;
+/** Space between the page under the finger and its neighbour. */
+const PAGE_GAP = 16;
+
+const commitDistance = (width: number) => Math.min(COMMIT_MAX, Math.max(COMMIT_MIN, width * COMMIT_RATIO));
+const translate = (px: number) => `translate3d(${px}px,0,0)`;
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+/** A horizontally scrollable ancestor (the dock, a chip strip) keeps its own gesture. */
+function listCanScroll(origin: Element, surface: HTMLElement, dx: number): boolean {
+  for (let el: Element | null = origin; el && el !== surface; el = el.parentElement) {
+    if (!(el instanceof HTMLElement) || el.scrollWidth <= el.clientWidth + 1) continue;
+    if (!/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
+    if (dx < 0 ? el.scrollLeft + el.clientWidth < el.scrollWidth - 1 : el.scrollLeft > 1) return true;
+  }
+  return false;
+}
+
+/**
+ * Horizontal swipe navigation between the six tabs, synced with the tab pill through `pagePosition`.
+ * Only the active page is mounted; its neighbour is mounted beside it for the duration of a drag.
+ */
+export function PageSwiper(props: PageSwiperProps) {
+  const { active, render } = props;
+  const latest = useRef(props);
+  useLayoutEffect(() => { latest.current = props; });
+  const rail = useRef<HTMLDivElement>(null);
+  const drag = useRef<Drag | null>(null);
+  const motion = useRef<Animation | null>(null);
+  const frame = useRef(0);
+  const previous = useRef(active);
+  const swipeDestination = useRef<TabId | null>(null);
+  const [peer, setPeer] = useState<Peer | null>(null);
+
+  const rest = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    const animation = motion.current;
+    motion.current = null;
+    if (animation) { animation.onfinish = null; animation.cancel(); }
+    if (rail.current) { rail.current.style.transform = ''; rail.current.style.willChange = ''; }
+    document.documentElement.classList.remove('kh-page-dragging');
+    setPagePosition(null);
+    setPeer(null);
+  }, []);
+
+  /** Animates the rail from `from` px back to rest; the pill indicator follows the same curve. */
+  const settle = useCallback((from: number, duration: number) => {
+    const el = rail.current;
+    if (!el || reducedMotion() || !el.animate || Math.abs(from) < 0.5) { rest(); return; }
+    el.style.transform = '';
+    const animation = el.animate([{ transform: translate(from) }, { transform: 'none' }], { duration, easing: 'cubic-bezier(.2,0,0,1)' });
+    motion.current = animation;
+    const index = latest.current.tabs.indexOf(latest.current.active);
+    const width = (el.parentElement?.clientWidth || 1) + PAGE_GAP;
+    const follow = () => {
+      if (motion.current !== animation) return;
+      const progress = Number(animation.effect?.getComputedTiming().progress ?? 1);
+      setPagePosition(index - (from / width) * (1 - progress));
+      frame.current = requestAnimationFrame(follow);
+    };
+    follow();
+    animation.onfinish = () => { if (motion.current === animation) rest(); };
+  }, [rest]);
+
+  // Tap on a tab (or any programmatic change): scroll to the top and fade the new page in from its side.
+  useLayoutEffect(() => {
+    const old = previous.current;
+    previous.current = active;
+    if (old === active) return;
+    if (swipeDestination.current === active) { swipeDestination.current = null; return; }
+    drag.current = null;
+    rest();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const el = rail.current;
+    if (!el || reducedMotion() || !el.animate) return;
+    const tabs = latest.current.tabs;
+    const side = tabs.indexOf(active) > tabs.indexOf(old) ? 1 : -1;
+    el.animate([{ opacity: 0, transform: translate(side * 16) }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,0,0,1)' });
+  }, [active, rest]);
+
+  useEffect(() => {
+    const el = rail.current;
+    const viewport = el?.parentElement;
+    const surface = viewport?.closest('main');
+    if (!el || !viewport || !surface) return;
+    let blockClick = false;
+
+    const cancelDrag = () => {
+      const g = drag.current;
+      drag.current = null;
+      document.documentElement.classList.remove('kh-page-dragging');
+      if (g?.locked) settle(g.offset, 140);
+    };
+    const down = (event: PointerEvent) => {
+      blockClick = false;
+      if (!event.isPrimary || event.button !== 0 || getOpenModalCount()) return;
+      const origin = event.target;
+      if (!(origin instanceof Element) || origin.closest('[data-no-swipe], [role="dialog"], input, textarea, select, [contenteditable="true"]')) return;
+      if (motion.current) rest();
+      drag.current = {
+        id: event.pointerId, origin, startX: event.clientX, startY: event.clientY, startTime: event.timeStamp,
+        scrollY: window.scrollY, width: viewport.clientWidth, locked: false, side: 0, offset: 0,
+        lastX: event.clientX, lastTime: event.timeStamp, velocity: 0,
+      };
+    };
+    const move = (event: PointerEvent) => {
+      const g = drag.current;
+      if (!g || g.id !== event.pointerId) return;
+      const dx = event.clientX - g.startX;
+      const dy = event.clientY - g.startY;
+      if (!g.locked) {
+        if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { drag.current = null; return; }
+        if (Math.abs(dx) < LOCK_DISTANCE || Math.abs(dx) < Math.abs(dy) * LOCK_RATIO) return;
+        if (listCanScroll(g.origin, surface, dx) || getOpenModalCount()) { drag.current = null; return; }
+        try { surface.setPointerCapture(event.pointerId); } catch { /* pointer already released */ }
+        g.locked = true;
+        blockClick = true;
+        document.documentElement.classList.add('kh-page-dragging');
+        el.style.willChange = 'transform';
+      }
+      if (event.cancelable) event.preventDefault();
+      const side = dx < 0 ? 1 : -1;
+      const { tabs, active: current } = latest.current;
+      const index = tabs.indexOf(current);
+      if (side !== g.side) {
+        g.side = side;
+        g.target = index < 0 ? undefined : tabs[index + side];
+        const tab = g.target;
+        if (!reducedMotion()) flushSync(() => setPeer(tab ? { tab, side, top: g.scrollY } : null));
+      }
+      const dt = event.timeStamp - g.lastTime;
+      if (dt > 0) g.velocity = (event.clientX - g.lastX) / dt;
+      g.lastX = event.clientX;
+      g.lastTime = event.timeStamp;
+      const pull = dx - Math.sign(dx) * LOCK_DISTANCE;
+      const travel = g.width + PAGE_GAP;
+      g.offset = g.target ? Math.max(-travel, Math.min(travel, pull * FOLLOW)) : Math.max(-28, Math.min(28, pull * 0.2));
+      if (reducedMotion()) return;
+      el.style.transform = translate(g.offset);
+      if (index >= 0) setPagePosition(index - g.offset / travel);
+    };
+    const up = (event: PointerEvent) => {
+      const g = drag.current;
+      if (!g || g.id !== event.pointerId) return;
+      drag.current = null;
+      document.documentElement.classList.remove('kh-page-dragging');
+      if (!g.locked) return;
+      const dx = event.clientX - g.startX;
+      const distance = -dx * g.side;
+      const averageSpeed = distance / Math.max(1, event.timeStamp - g.startTime);
+      const velocity = event.timeStamp - g.lastTime < 120 ? -g.velocity * g.side : 0;
+      const cross = distance > commitDistance(g.width) ||
+        (distance > Math.max(FLICK_MIN, g.width * 0.06) && (velocity > FLICK_SPEED || averageSpeed > FLICK_SPEED));
+      let from = g.offset;
+      if (g.target && cross) {
+        // Promote the keyed neighbour to the active page; the page we leave becomes the neighbour on the other side,
+        // shifted up by the scroll it had so nothing jumps when the window returns to the top.
+        const { active: old, onChange } = latest.current;
+        const target = g.target;
+        swipeDestination.current = target;
+        from += g.side * (g.width + PAGE_GAP);
+        flushSync(() => {
+          setPeer({ tab: old, side: -g.side, top: -g.scrollY });
+          onChange(target);
+        });
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      settle(from, Math.min(260, 120 + Math.abs(from) * 0.3));
+    };
+    const lost = (event: PointerEvent) => {
+      if (event.type === 'lostpointercapture' && event.target !== surface) return;
+      if (drag.current?.id === event.pointerId) cancelDrag();
+    };
+    const click = (event: MouseEvent) => {
+      if (blockClick && event.detail !== 0) { event.preventDefault(); event.stopPropagation(); }
+      blockClick = false;
+    };
+    // Consume the touch pan only after the horizontal lock; vertical scrolls stay native.
+    const consumePan = (event: TouchEvent) => {
+      if (drag.current?.locked && event.touches.length === 1 && event.cancelable) event.preventDefault();
+    };
+    surface.addEventListener('pointerdown', down);
+    surface.addEventListener('touchmove', consumePan, { passive: false });
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', lost);
+    surface.addEventListener('lostpointercapture', lost);
+    window.addEventListener('blur', cancelDrag);
+    surface.addEventListener('click', click, true);
+    return () => {
+      surface.removeEventListener('pointerdown', down);
+      surface.removeEventListener('touchmove', consumePan);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', lost);
+      surface.removeEventListener('lostpointercapture', lost);
+      window.removeEventListener('blur', cancelDrag);
+      surface.removeEventListener('click', click, true);
+      drag.current = null;
+    };
+  }, [rest, settle]);
+
+  const other = peer && peer.tab !== active ? peer : null;
+  const pages = other ? [active, other.tab] : [active];
+  return (
+    <div className="relative overflow-x-clip min-h-[60dvh]" data-page-viewport>
+      <div ref={rail} className="relative" data-page-rail>
+        {pages.map((tab) => {
+          const ghost = other && tab === other.tab ? other : null;
+          return (
+            <div key={tab} data-page={tab} inert={Boolean(ghost)} aria-hidden={ghost ? true : undefined}
+              className={ghost ? 'pointer-events-none absolute w-full' : undefined}
+              style={ghost ? { left: `calc(${ghost.side * 100}% + ${ghost.side * PAGE_GAP}px)`, top: ghost.top } : undefined}>
+              {render(tab)}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,54 @@
+# Architecture
+
+> **Scope:** stack, folder layout, how state flows from a tap to IndexedDB, and the boundaries kept for deferred features.
+>
+> **Read when:** you add a page, a dialog, a store or a new module and want it to fit.
+>
+> **Related:** [data-model.md](data-model.md), [storage-and-privacy.md](storage-and-privacy.md), [file-map/README.md](file-map/README.md), [roadmap.md](roadmap.md)
+
+## Stack
+
+React 19 + TypeScript (strict) + Vite 7 + Tailwind CSS v4 (`@tailwindcss/vite`), `lucide-react` icons, hand-written responsive SVG charts, no router and no state library. Fonts are bundled (`@fontsource-variable/plus-jakarta-sans`, `@fontsource/nunito`, Latin subset). Capacitor 8 (`@capacitor/core`, `android`, `app`) wraps the same build for Android. There is no backend and no network request at run time.
+
+## Folders (mirrors kakcal)
+
+```
+src/
+  main.tsx, App.tsx, index.css     entry, shell, @import list
+  styles/                          fonts, theme tokens, motion, chrome, cards
+  types/                           data contracts
+  i18n/                            en.ts, it.ts, translations.ts
+  data/                            apparatus registry, sample diary
+  storage/                         IndexedDB wrapper, repository, migrations, bootstrap cache
+  context/                         AppContext (state + UI), pure actions, defaults
+  engine/dscore/                   D-score engine boundary (stub)
+  utils/                           dates, ids, search, attempts, stats, themes, page position
+  components/common/               shell and shared controls
+  components/<tab>/                one folder per page
+  components/modals/               global dialogs
+public/                            manifest, service worker, icons
+scripts/                           Android preparation, icon rendering, smoke test
+android/                           Capacitor Android project (not compiled here)
+docs/                              this documentation
+```
+
+## State flow
+
+1. `main.tsx` awaits `loadState()` (IndexedDB) and only then renders `<App initial>`, so a returning athlete never sees the onboarding flash. The inline script in `index.html` has already applied the colour mode from the bootstrap cache.
+2. `AppProvider` (`context/AppContext.tsx`) holds one immutable `AppState`. Components read it with `useApp()` and change it with `mutate(fn)`, where `fn` is a pure transition from `context/actions.ts`. Ids and timestamps are created by the caller, never inside the transition (React may run an updater twice).
+3. After each render an effect calls `persistState(prev, next)`: it compares the two states **by reference** and writes only the changed records, in one transaction, then refreshes the bootstrap cache.
+4. Derived views are computed on read: `utils/attempts.ts` unifies the three attempt stores into `UAttempt` (cached per state object), groups them and applies the nailed rule; `utils/stats.ts` builds ranges, rates and trends.
+
+The same context also carries UI state: active tab, the diary day, which tiles are expanded (kept across tab changes), the stack of open dialogs and the promise-based `confirm()`.
+
+## Dialogs
+
+`openModal(spec)` pushes a typed `ModalSpec`; `ModalHost` renders the stack. Stacking is how "create inline" works: the picker opens the skill / routine / vault form with `stacked: true` (Back button) and an `onSaved(id)` callback that selects the new item in the dialog underneath. Page-local sheets (calendar, stats filters) render `<Modal>` directly.
+
+## Plug-in boundaries
+
+- **`<ShorthandSymbol/>`** is the only way a skill is drawn. Order: official shorthand SVG -> custom element icon -> "EG + letter" badge.
+- **`src/engine/dscore/`** exposes the final interface and returns `status: 'NOT_IMPLEMENTED'`; `effectiveDScore()` falls back to the manual value. Replacing the body of `calculateDScore` is the whole integration.
+- **Themes:** components use semantic utilities only; a theme is a token block plus a registry entry ([themes.md](themes.md)).
+- **Profiles:** all stored records are namespaced by `profileId` ([storage-and-privacy.md](storage-and-privacy.md)).
+- **Schema:** `SCHEMA_VERSION` + `MIGRATIONS` in `storage/migrations.ts`.

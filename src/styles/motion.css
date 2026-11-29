@@ -1,0 +1,76 @@
+/* ---- Motion ----
+   --ease-soft: a gently damped spring (pages, sheets, docks). --ease-bounce: a spring with a visible overshoot
+   (pressed controls, docks). Every animation has a reduced-motion override at the bottom of this file. */
+:root {
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-soft: 260ms;
+  --ease-bounce: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+@keyframes kh-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kh-dialog-in {
+  from { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes kh-dock-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.95); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes kh-rise {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes kh-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.anim-backdrop { animation: kh-fade-in 180ms ease-out backwards; }
+.anim-dialog { animation: kh-dialog-in var(--dur-soft) var(--ease-soft) backwards; }
+.anim-dock { animation: kh-dock-in 220ms var(--ease-bounce) backwards; }
+.anim-pop { animation: kh-pop 260ms var(--ease-bounce) backwards; }
+
+/* Staggered page reveal: rows rise in one after the other when a page is opened. */
+.anim-stagger > * { animation: kh-rise 320ms var(--ease-soft) backwards; }
+.anim-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.anim-stagger > *:nth-child(2) { animation-delay: 35ms; }
+.anim-stagger > *:nth-child(3) { animation-delay: 70ms; }
+.anim-stagger > *:nth-child(4) { animation-delay: 105ms; }
+.anim-stagger > *:nth-child(5) { animation-delay: 140ms; }
+.anim-stagger > *:nth-child(6) { animation-delay: 175ms; }
+.anim-stagger > *:nth-child(7) { animation-delay: 210ms; }
+.anim-stagger > *:nth-child(n + 8) { animation-delay: 245ms; }
+
+/* A pressed control sinks slightly; released, it springs back. */
+.pressable { transition: transform 160ms var(--ease-bounce), background-color 140ms ease, filter 140ms ease, box-shadow 140ms ease; }
+.pressable:active:not(:disabled) { transform: scale(0.94); }
+
+/* Inline expand / collapse: the row grows from 0fr to 1fr (no height measuring). */
+.kh-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 240ms var(--ease-soft); }
+.kh-collapse[data-open="true"] { grid-template-rows: 1fr; }
+.kh-collapse > div { min-height: 0; overflow: hidden; }
+
+/* Horizontal page swipe (PageSwiper.tsx). */
+[data-surface] { touch-action: pan-y pinch-zoom; }
+.kh-page-dragging { user-select: none; -webkit-user-select: none; }
+.kh-page-dragging .kh-dock-wrap { opacity: 0; pointer-events: none; }
+html.kh-sheet-open, .kh-sheet-open body { overscroll-behavior: none; }
+.kh-sheet-open .kh-dock-wrap { visibility: hidden; pointer-events: none; }
+
+/* Scrolling down slides the dock below the screen edge; a small scroll up brings it back (ActionDock.tsx). */
+.kh-dock-wrap { transition: transform 280ms var(--ease-soft), opacity 120ms ease, visibility 0s linear 0s; }
+.kh-dock-wrap[data-hidden="true"] {
+  transform: translate3d(0, calc(100% + 3rem), 0);
+  visibility: hidden;
+  transition: transform 240ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 240ms;
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-backdrop, .anim-dialog, .anim-dock, .anim-pop, .anim-stagger > * { animation: none !important; }
+  .pressable, .kh-collapse, .kh-dock-wrap, .kh-tab-indicator { transition: none !important; }
+  body { transition: none; }
+}

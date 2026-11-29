@@ -1,0 +1,181 @@
+import { Archive, ArchiveRestore, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { deleteRoutine, upsert } from '../../context/actions';
+import { calculateDScore, effectiveDScore } from '../../engine/dscore';
+import type { Apparatus, Routine } from '../../types';
+import { unifiedAttempts, type UAttempt } from '../../utils/attempts';
+import { uid } from '../../utils/ids';
+import { fmt, formatScore } from '../../utils/search';
+import { ActionDock } from '../common/ActionDock';
+import { ApparatusIcon } from '../common/ApparatusIcon';
+import { HistoryByDay } from '../common/AttemptParts';
+import { ShorthandSymbol } from '../common/ShorthandSymbol';
+import { VaultGroupLabel } from '../common/targetItems';
+import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
+
+/** A saved routine or saved vault: compressed name + D-score, expanded elements / notes / actions / history. */
+function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttempt[] }) {
+  const { state, t, lang, mutate, openModal, confirm, skillName } = useApp();
+  const [open, setOpen] = useState(false);
+  const context = { discipline: routine.discipline, category: routine.category };
+  const d = effectiveDScore(routine, state.skills, context);
+  const engine = calculateDScore(routine, state.skills, context);
+  const slots = [...routine.slots].sort((a, b) => a.order - b.order);
+
+  const edit = () => openModal(routine.isVault ? { type: 'vault', routineId: routine.id } : { type: 'routine', routineId: routine.id });
+  const duplicate = () => {
+    const copy: Routine = {
+      ...routine, id: uid(), name: `${routine.name} (${t.common.copySuffix})`, isArchived: false, updatedAt: new Date().toISOString(),
+      slots: routine.slots.map((slot) => ({ ...slot, slotId: uid() })),
+    };
+    mutate((s) => ({ ...s, routines: [...s.routines, copy] }));
+  };
+  const toggleArchive = () => {
+    const now = new Date().toISOString();
+    mutate((s) => ({ ...s, routines: upsert(s.routines, { ...routine, isArchived: !routine.isArchived, updatedAt: now }) }));
+  };
+  const remove = async () => {
+    if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.routinesTab.deleteRoutineMsg, { name: routine.name, n: attempts.length }) })) {
+      mutate((s) => deleteRoutine(s, routine.id));
+    }
+  };
+
+  return (
+    <ExpandRow open={open} onToggle={() => setOpen(!open)} className={routine.isArchived ? 'opacity-75' : undefined}
+      header={(
+        <>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[0.9375rem] font-bold">{routine.name}</span>
+            <span className="block truncate text-[0.8125rem] font-semibold text-muted">
+              {routine.isVault
+                ? (routine.vaultGroup ? <>{t.routinesTab.group} <VaultGroupLabel group={routine.vaultGroup} /></> : t.terms.vault)
+                : fmt(t.routinesTab.elementCount, { n: slots.length })}
+              {routine.isArchived ? ` · ${t.status.ARCHIVED}` : ''}
+            </span>
+          </span>
+          {d !== undefined && (
+            <span className="kh-tag !h-7 flex-none !px-2.5 !text-[0.8125rem] font-extrabold tabular-nums" data-tone={routine.apparatus}>D {formatScore(d, lang)}</span>
+          )}
+        </>
+      )}>
+      <div className="space-y-3 border-t border-line pt-3">
+        {!routine.isVault && (
+          <div>
+            <div className="kh-label">{t.routinesTab.elements}</div>
+            {slots.length ? (
+              <ol className="space-y-1">
+                {slots.map((slot, index) => {
+                  const skill = state.skills.find((entry) => entry.id === slot.skillId);
+                  return (
+                    <li key={slot.slotId} className="flex items-center gap-2.5 rounded-xl bg-inset p-1.5 pr-3" data-tone={routine.apparatus}>
+                      <span className="w-5 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
+                      <ShorthandSymbol skill={skill} size={32} />
+                      <span className="min-w-0 flex-1 break-words text-[0.875rem] font-bold leading-snug">{skill ? skillName(skill) : t.common.deletedItem}</span>
+                      {skill?.difficultyLetter && <span className="kh-tag" data-tone={routine.apparatus}>{skill.difficultyLetter}</span>}
+                      {slot.manualConnectionOverride?.enabled && <span className="kh-tag" data-tone="PB">{t.routinesTab.cv} +{formatScore(slot.manualConnectionOverride.value, lang)}</span>}
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : <p className="rounded-2xl bg-inset px-3 py-3 text-center text-[0.8125rem] font-medium text-muted">{t.routinesTab.noElements}</p>}
+          </div>
+        )}
+
+        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">
+          <div className="flex gap-1.5"><dt className="font-bold text-muted">{routine.isVault ? t.routinesTab.dValue : t.routinesTab.dScoreManual}</dt><dd className="font-extrabold tabular-nums">{formatScore(routine.manualDScore, lang)}</dd></div>
+          {routine.isVault && routine.vaultGroup && (
+            <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.vaultGroup}</dt><dd className="font-extrabold"><VaultGroupLabel group={routine.vaultGroup} full /></dd></div>
+          )}
+          {!routine.isVault && engine.manualConnectionTotal > 0 && (
+            <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.manualCvTotal}</dt><dd className="font-extrabold tabular-nums">+{formatScore(engine.manualConnectionTotal, lang)}</dd></div>
+          )}
+        </dl>
+        {routine.notes && <p className="whitespace-pre-wrap break-words rounded-2xl bg-inset px-3 py-2.5 text-[0.875rem] leading-snug">{routine.notes}</p>}
+
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="kh-btn pressable" data-size="sm" onClick={edit}><Pencil size={14} /> {t.common.edit}</button>
+          <button type="button" className="kh-btn pressable" data-size="sm" onClick={duplicate}><Copy size={14} /> {t.common.duplicate}</button>
+          <button type="button" className="kh-btn pressable" data-size="sm" onClick={toggleArchive}>
+            {routine.isArchived ? <><ArchiveRestore size={14} /> {t.common.unarchive}</> : <><Archive size={14} /> {t.common.archive}</>}
+          </button>
+          <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => void remove()}><Trash2 size={14} /> {t.common.delete}</button>
+        </div>
+
+        <div>
+          <div className="kh-label">{t.common.history}</div>
+          <HistoryByDay attempts={attempts} showLength={!routine.isVault} />
+        </div>
+      </div>
+    </ExpandRow>
+  );
+}
+
+function RoutinesTile({ apparatus, routines, attempts }: { apparatus: Apparatus; routines: Routine[]; attempts: UAttempt[] }) {
+  const { state, t, lang, code, apparatusName, isExpanded, toggleExpanded, openModal } = useApp();
+  const isVT = apparatus === 'VT';
+  const key = `routines:${apparatus}`;
+  const [showArchived, setShowArchived] = useState(false);
+  const byRecent = [...routines].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+  const active = byRecent.filter((routine) => !routine.isArchived);
+  const archived = byRecent.filter((routine) => routine.isArchived);
+  const lead = active[0];
+  const leadD = lead ? effectiveDScore(lead, state.skills, { discipline: lead.discipline, category: lead.category }) : undefined;
+
+  return (
+    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={code(apparatus)} label={apparatusName(apparatus)}
+      expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)}
+      onAdd={() => openModal(isVT ? { type: 'vault' } : { type: 'routine', apparatus })}
+      addLabel={`${isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor} · ${apparatusName(apparatus)}`}
+      summary={lead ? (
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 truncate">
+            <span className="font-bold">{lead.name}</span>
+            {isVT && lead.vaultGroup ? <span className="opacity-80"> · <VaultGroupLabel group={lead.vaultGroup} /></span> : null}
+          </span>
+          {leadD !== undefined && <span className="flex-none font-extrabold">D {formatScore(leadD, lang)}</span>}
+          {isVT && active.length > 1 && <span className="flex-none opacity-70">+{active.length - 1}</span>}
+        </span>
+      ) : <span className="opacity-55">{isVT ? t.routinesTab.noVault : t.routinesTab.noRoutine}</span>}>
+      {active.length ? (
+        <div className="space-y-1.5">
+          {active.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={attempts.filter((a) => a.targetId === routine.id)} />)}
+        </div>
+      ) : <EmptyHint>{isVT ? t.routinesTab.emptyVaults : t.routinesTab.emptyRoutines}</EmptyHint>}
+      {archived.length > 0 && (
+        <div className="mt-2">
+          <button type="button" className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold" data-on-tile="true"
+            onClick={() => setShowArchived(!showArchived)} aria-expanded={showArchived}>
+            {fmt(t.routinesTab.showArchived, { n: archived.length })}
+          </button>
+          {showArchived && (
+            <div className="mt-1.5 space-y-1.5">
+              {archived.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={attempts.filter((a) => a.targetId === routine.id)} />)}
+            </div>
+          )}
+        </div>
+      )}
+    </Tile>
+  );
+}
+
+/** Routines tab: the same full-width tiles as Training, including a first-class tile for saved vaults (VT). */
+export function RoutinesView() {
+  const { state, t, apparatusList, openModal } = useApp();
+  const discipline = state.profile?.discipline ?? 'MAG';
+  const attempts = useMemo(() => unifiedAttempts(state).filter((a) => a.kind !== 'skill'), [state]);
+  return (
+    <div className="anim-stagger space-y-2.5">
+      {apparatusList.map((apparatus) => (
+        <RoutinesTile key={apparatus} apparatus={apparatus}
+          routines={state.routines.filter((routine) => routine.apparatus === apparatus && routine.discipline === discipline)}
+          attempts={attempts.filter((a) => a.apparatus === apparatus)} />
+      ))}
+      <ActionDock tab="routines" label={t.nav.routines}
+        actions={[
+          { id: 'new-routine', tone: 'SR', showLabel: true, label: t.routinesTab.newRoutineFor, text: t.routinesTab.newRoutine, icon: <Plus size={20} strokeWidth={2.8} />, onClick: () => openModal({ type: 'routine' }) },
+          { id: 'new-vault', tone: 'VT', showLabel: true, label: t.routinesTab.newVaultFor, text: t.routinesTab.newVault, icon: <Plus size={20} strokeWidth={2.8} />, onClick: () => openModal({ type: 'vault' }) },
+        ]} />
+    </div>
+  );
+}

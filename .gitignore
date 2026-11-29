@@ -1,21 +1,31 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
 node_modules/
 dist/
+dist-ssr/
+*.local
 .DS_Store
+
+# Android signing and build output (never tracked)
 *.jks
 *.keystore
 *.apks
 *.apk
 *.aab
 local.properties
+
+# Editor files
+.vscode/*
+!.vscode/extensions.json
 .idea/
-# Generated test bundle and editor files (never tracked)
-scripts/smoke.bundle.js
-.vscode/
-*.log
+*.suo
+*.sw?
 coverage/
-public/downloads/
 exports/
 
-#svg files
+#svg shorthands
 MAG_documentation/MAG_shorthands/
 WAG_documentation/WAG_shorthands/

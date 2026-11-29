@@ -1,0 +1,43 @@
+# Storage, schema versions and privacy
+
+> **Scope:** the IndexedDB stores, the localStorage bootstrap cache, schema migrations, reset, and what goes over the network (nothing).
+>
+> **Read when:** you add or rename a persisted field or store, write a migration, or change reset.
+>
+> **Related:** [data-model.md](data-model.md), [architecture.md](architecture.md#state-flow), [pwa.md](pwa.md)
+
+## IndexedDB (`kohei`, version 1) — the source of truth
+
+| Store | Key | Contents |
+| --- | --- | --- |
+| `meta` | out-of-line | `schemaVersion`, `activeProfileId` |
+| `profiles` | `id` | `GymnastProfile` |
+| `settings` | `profileId` | `Settings` of that profile |
+| `skills`, `learningSkills`, `routines`, `routineAttempts`, `vaultAttempts`, `skillAttempts`, `conditioningLogs`, `competitions` | `key = <profileId>:<id>` | `{ key, profileId, value }`, index `profileId` |
+| `dayMeta` | `key = <profileId>:<YYYY-MM-DD>` | same shape, one daily log per day |
+
+Everything is **namespaced by profile** (`profileId` on every record and in every key), which is what the future multi-athlete mode needs. v1 has one profile.
+
+- `src/storage/idb.ts`: promise wrapper, creates the stores, `withStores()` resolves on transaction commit.
+- `src/storage/repository.ts`: `loadState()` reads the active profile's records; `persistState(prev, next)` writes only records whose reference changed and deletes the ones that disappeared; calls are chained so writes keep their order. Nothing is written before onboarding is completed.
+- **Fallback:** when IndexedDB is unavailable (private mode, very old WebViews) the whole state is kept as JSON under the localStorage key `kohei_state_fallback`. Settings > Storage shows which engine is in use.
+
+## localStorage bootstrap cache (`kohei_boot`)
+
+A small copy for the first paint only: `theme`, `colorMode`, `language`, `trainingDockButtons` and `profile { id, name, discipline, onboardingCompleted }`. The inline script in `index.html` reads it to set `data-theme`, `data-mode`, `lang` and the canvas colour before any script runs. It never contains training data and is rewritten after every state change (`src/storage/bootCache.ts`).
+
+## Schema versions
+
+`AppState.schemaVersion` is stored in `meta`. `src/storage/migrations.ts` holds `SCHEMA_VERSION` (1) and `MIGRATIONS[n]` (upgrades a state stored with version `n`). `migrate()` runs right after the read and also normalises settings (`normalizeSettings`: fills missing keys, validates the dock for the discipline, caps it at 6).
+
+To change a stored shape: bump `SCHEMA_VERSION`, add the step, update [data-model.md](data-model.md). A new object store additionally needs `DB_VERSION + 1` and a branch in `onupgradeneeded`. Never write a destructive step for attempt records.
+
+## Deleting
+
+- Deleting a **skill** removes its learning record and attempts and takes it out of every routine.
+- Deleting a **routine or saved vault** removes its training attempts; meets keep their scores and lose the link.
+- **Settings > Delete all data** (`resetAll`): waits for pending writes, clears the bootstrap cache and the fallback key, deletes the database and returns to onboarding.
+
+## Privacy and network
+
+No account, no backend, no analytics, no remote fonts. The app makes no network request at run time; the service worker only caches the app shell ([pwa.md](pwa.md)). Data is unencrypted on the device and is lost if the browser storage is cleared or the app is uninstalled; manual backup is on the roadmap ([roadmap.md](roadmap.md), item 6). The Android manifest sets `allowBackup="false"`.

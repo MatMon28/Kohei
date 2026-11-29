@@ -1,0 +1,269 @@
+import { Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { removeById, upsert } from '../../context/actions';
+import type { Apparatus, Competition, CompetitionEvent, CompetitionVault, SkillOverrideStatus } from '../../types';
+import { todayKey } from '../../utils/dates';
+import { uid } from '../../utils/ids';
+import { fmt, formatScore, round3 } from '../../utils/search';
+import { ApparatusIcon } from '../common/ApparatusIcon';
+import { Field, NumField, Segmented, Stepper } from '../common/Controls';
+import { Modal } from '../common/Modal';
+import { SearchPicker } from '../common/SearchPicker';
+import { useTargetItems } from '../common/targetItems';
+
+const OVERRIDE_STATUSES: SkillOverrideStatus[] = ['CREDITED', 'NOT_RECOGNIZED', 'NOT_EXECUTED', 'DOWNGRADED'];
+
+const blankEvent = (apparatus: Apparatus): CompetitionEvent => ({
+  apparatus, fallCount: 0, routineMode: 'NONE', skillOverrides: [], vaults: apparatus === 'VT' ? [{}] : undefined,
+});
+
+/** Final = D + E − neutral deduction, once D and E are known. */
+const total = (d: number | undefined, e: number | undefined, nd: number | undefined): number | undefined =>
+  (d !== undefined && e !== undefined ? round3(d + e - (nd ?? 0)) : undefined);
+
+/** VT: one vault = its score; two vaults (vault final) = the average of the two. */
+function withVaults(event: CompetitionEvent, vaults: CompetitionVault[]): CompetitionEvent {
+  if (vaults.length === 1) {
+    const [vault] = vaults;
+    return { ...event, vaults, dScore: vault.dScore, eScore: vault.eScore, neutralDeduction: vault.neutralDeduction, finalScore: vault.score };
+  }
+  const scores = vaults.map((vault) => vault.score);
+  const average = scores.every((score) => score !== undefined) ? round3((scores[0]! + scores[1]!) / 2) : undefined;
+  return { ...event, vaults, dScore: undefined, eScore: undefined, neutralDeduction: undefined, finalScore: average };
+}
+
+function ScoreFields({ d, e, nd, score, scoreLabel, onChange }: {
+  d?: number; e?: number; nd?: number; score?: number; scoreLabel: string;
+  onChange: (change: { d?: number; e?: number; nd?: number; score?: number }, recompute: boolean) => void;
+}) {
+  const { t } = useApp();
+  return (
+    <div className="grid grid-cols-4 gap-1.5">
+      {([['d', t.comp.d, d], ['e', t.comp.e, e], ['nd', t.comp.ndShort, nd]] as const).map(([key, label, value]) => (
+        <label key={key} className="block min-w-0">
+          <span className="mb-1 block truncate text-[0.625rem] font-extrabold uppercase tracking-[0.05em] text-muted" title={key === 'nd' ? t.comp.nd : label}>{label}</span>
+          <NumField size="sm" className="[&_input]:!px-2" value={value} placeholder="0.0" ariaLabel={key === 'nd' ? t.comp.nd : label}
+            onChange={(next) => onChange({ d, e, nd, score, [key]: next }, true)} />
+        </label>
+      ))}
+      <label className="block min-w-0">
+        <span className="mb-1 block truncate text-[0.625rem] font-extrabold uppercase tracking-[0.05em] text-muted" title={scoreLabel}>{scoreLabel}</span>
+        <NumField size="sm" className="[&_input]:!bg-tone [&_input]:!px-2 [&_input]:font-extrabold [&_input]:!text-tone-ink" value={score} placeholder="0.0" ariaLabel={scoreLabel}
+          onChange={(next) => onChange({ d, e, nd, score: next }, false)} />
+      </label>
+    </div>
+  );
+}
+
+/** Scores, routine / vault traceability and per-meet skill credit for one competed event. */
+function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (event: CompetitionEvent) => void }) {
+  const { state, t, lang, code, apparatusName, openModal, skillName } = useApp();
+  const items = useTargetItems(event.apparatus);
+  const isVT = event.apparatus === 'VT';
+  const vaults = event.vaults ?? [{}];
+  const routine = event.routineId ? state.routines.find((entry) => entry.id === event.routineId) : undefined;
+
+  const attach = (routineId: string | undefined) => onChange({ ...event, routineId, routineMode: routineId ? 'SAVED' : 'NONE', skillOverrides: [] });
+  const setOverride = (slotId: string, skillId: string, status: SkillOverrideStatus) => {
+    // Only deviations are stored; the saved master routine is never altered.
+    const rest = event.skillOverrides.filter((override) => override.slotId !== slotId);
+    const skillOverrides = status === 'CREDITED' ? rest : [...rest, { slotId, skillId, status }];
+    onChange({ ...event, skillOverrides, routineMode: skillOverrides.length ? 'MODIFIED' : 'SAVED' });
+  };
+  const patchVault = (index: number, change: { d?: number; e?: number; nd?: number; score?: number }, recompute: boolean) => {
+    const next = vaults.map((vault, i): CompetitionVault => (i === index
+      ? { ...vault, dScore: change.d, eScore: change.e, neutralDeduction: change.nd, score: recompute ? total(change.d, change.e, change.nd) ?? change.score : change.score }
+      : vault));
+    onChange(withVaults(event, next));
+  };
+
+  return (
+    <section data-tone={event.apparatus} className="rounded-[20px] border-2 border-tone-border bg-card p-3">
+      <h3 className="mb-3 flex items-center gap-2">
+        <span className="kh-tile-icon !size-9 !bg-tone"><ApparatusIcon apparatus={event.apparatus} size={19} /></span>
+        <span className="text-lg font-extrabold leading-none">{code(event.apparatus)}</span>
+        <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-muted">{apparatusName(event.apparatus)}</span>
+        <span className="text-lg font-extrabold tabular-nums">{formatScore(event.finalScore, lang, 3)}</span>
+      </h3>
+
+      <div className="space-y-3">
+        {isVT ? (
+          <>
+            <Segmented value={String(vaults.length)} label={t.comp.vaultCount}
+              options={[{ value: '1', label: t.comp.oneVault }, { value: '2', label: t.comp.twoVaults }]}
+              onChange={(value) => onChange(withVaults(event, value === '2' ? [vaults[0], vaults[1] ?? {}] : [vaults[0]]))} />
+            {vaults.map((vault, index) => {
+              const saved = vault.vaultRoutineId ? state.routines.find((entry) => entry.id === vault.vaultRoutineId) : undefined;
+              const setVault = (vaultRoutineId: string | undefined) => onChange(withVaults(event, vaults.map((entry, i) => (i === index ? { ...entry, vaultRoutineId } : entry))));
+              return (
+                <div key={index} className="space-y-2 rounded-2xl bg-inset p-2.5 [&_.kh-input]:!bg-card">
+                  <div className="text-xs font-extrabold uppercase tracking-[0.05em] text-muted">{fmt(t.comp.vaultN, { n: index + 1 })}</div>
+                  {saved ? (
+                    <div className="flex items-center gap-2 rounded-xl bg-card p-2 pl-3">
+                      <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{saved.name}</span>
+                      <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => setVault(undefined)}>{t.comp.detach}</button>
+                    </div>
+                  ) : (
+                    <SearchPicker items={items.vaults} placeholder={t.comp.searchVault} onPick={setVault}
+                      onCreate={(name) => openModal({ type: 'vault', name, stacked: true, onSaved: setVault })} />
+                  )}
+                  <ScoreFields d={vault.dScore} e={vault.eScore} nd={vault.neutralDeduction} score={vault.score} scoreLabel={t.common.total}
+                    onChange={(change, recompute) => patchVault(index, change, recompute)} />
+                </div>
+              );
+            })}
+            {vaults.length === 2 && (
+              <div className="flex items-center justify-between rounded-2xl bg-tone px-3.5 py-2.5 text-tone-ink">
+                <span className="text-[0.8125rem] font-bold">{t.comp.average} · {t.comp.final}</span>
+                <span className="text-lg font-extrabold tabular-nums">{formatScore(event.finalScore, lang, 3)}</span>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <Field label={t.comp.routine}>
+              {routine ? (
+                <div className="flex items-center gap-2 rounded-2xl bg-inset p-2 pl-3">
+                  <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{routine.name}</span>
+                  <button type="button" className="kh-btn pressable !bg-card" data-size="sm" onClick={() => attach(undefined)}>{t.comp.detach}</button>
+                </div>
+              ) : (
+                <SearchPicker items={items.routines} placeholder={t.comp.searchRoutine} onPick={attach}
+                  onCreate={(name) => openModal({ type: 'routine', apparatus: event.apparatus, name, stacked: true, onSaved: attach })} />
+              )}
+            </Field>
+            {routine && routine.slots.length > 0 && (
+              <Field label={t.comp.overrides} hint={t.comp.overridesHint}>
+                <ul className="space-y-1">
+                  {[...routine.slots].sort((a, b) => a.order - b.order).map((slot, index) => {
+                    const skill = state.skills.find((entry) => entry.id === slot.skillId);
+                    const status = event.skillOverrides.find((override) => override.slotId === slot.slotId)?.status ?? 'CREDITED';
+                    return (
+                      <li key={slot.slotId} className="flex items-center gap-2">
+                        <span className="w-4 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
+                        <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">{skill ? skillName(skill) : t.common.deletedItem}</span>
+                        <select className="kh-input w-[9.5rem] flex-none !px-2 !text-[0.8125rem]" data-size="sm" value={status} aria-label={`${t.comp.overrides} · ${index + 1}`}
+                          onChange={(change) => setOverride(slot.slotId, slot.skillId, change.target.value as SkillOverrideStatus)}>
+                          {OVERRIDE_STATUSES.map((entry) => <option key={entry} value={entry}>{t.comp[entry]}</option>)}
+                        </select>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Field>
+            )}
+            <ScoreFields d={event.dScore} e={event.eScore} nd={event.neutralDeduction} score={event.finalScore} scoreLabel={t.comp.final}
+              onChange={(change, recompute) => onChange({
+                ...event, dScore: change.d, eScore: change.e, neutralDeduction: change.nd,
+                finalScore: recompute ? total(change.d, change.e, change.nd) ?? change.score : change.score,
+              })} />
+          </>
+        )}
+
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+          <Field label={t.comp.falls}>
+            <Stepper value={event.fallCount} onChange={(fallCount) => onChange({ ...event, fallCount })} max={9} label={t.comp.falls} />
+          </Field>
+          <Field label={t.common.placement} hint={t.common.optional}>
+            <NumField size="sm" className="w-20" value={event.placement} placeholder="#" ariaLabel={t.common.placement} onChange={(placement) => onChange({ ...event, placement: placement ? Math.round(placement) : undefined })} />
+          </Field>
+        </div>
+        <textarea className="kh-input" data-size="sm" rows={1} value={event.notes ?? ''} placeholder={t.common.notes} aria-label={`${t.common.notes} · ${apparatusName(event.apparatus)}`}
+          style={{ minHeight: '2.75rem', paddingTop: '0.625rem' }} onChange={(change) => onChange({ ...event, notes: change.target.value || undefined })} />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * New / edit meet: all competed events are selected right away, the Team | Individual context is set once
+ * per meet, and every score is entered immediately. The All-Around total is the sum of the event finals.
+ */
+export function MeetModal({ meetId, onClose }: { meetId?: string; onClose: () => void }) {
+  const { state, mutate, t, lang, apparatusList, code, apparatusName, confirm } = useApp();
+  const existing = meetId ? state.competitions.find((meet) => meet.id === meetId) : undefined;
+  const [name, setName] = useState(existing?.name ?? '');
+  const [date, setDate] = useState(existing?.date ?? todayKey());
+  const [location, setLocation] = useState(existing?.location ?? '');
+  const [context, setContext] = useState<Competition['competitionContext']>(existing?.competitionContext ?? 'INDIVIDUAL');
+  const [events, setEvents] = useState<CompetitionEvent[]>(existing?.events ?? apparatusList.map(blankEvent));
+  const [aaPlacement, setAaPlacement] = useState<number | undefined>(existing?.allAroundPlacement);
+
+  const ordered = apparatusList.flatMap((apparatus) => events.filter((event) => event.apparatus === apparatus));
+  const aaTotal = round3(ordered.reduce((sum, event) => sum + (event.finalScore ?? 0), 0));
+  const toggle = (apparatus: Apparatus) => setEvents((list) => (list.some((event) => event.apparatus === apparatus)
+    ? list.filter((event) => event.apparatus !== apparatus) : [...list, blankEvent(apparatus)]));
+
+  const save = () => {
+    const meet: Competition = {
+      id: existing?.id ?? uid(),
+      name: name.trim(),
+      date,
+      location: location.trim() || undefined,
+      discipline: existing?.discipline ?? state.profile?.discipline ?? 'MAG',
+      category: existing?.category ?? state.profile?.category ?? 'SENIOR',
+      competitionContext: context,
+      events: ordered,
+      allAroundTotal: aaTotal,
+      allAroundPlacement: aaPlacement ? Math.round(aaPlacement) : undefined,
+    };
+    mutate((s) => ({ ...s, competitions: upsert(s.competitions, meet) }));
+    onClose();
+  };
+  const remove = async () => {
+    if (!existing) return;
+    if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.comp.deleteMsg, { name: existing.name }) })) {
+      mutate((s) => ({ ...s, competitions: removeById(s.competitions, existing.id) }));
+      onClose();
+    }
+  };
+
+  return (
+    <Modal title={existing ? t.comp.editMeet : t.comp.newMeet} onClose={onClose} tone="PB" wide
+      footer={(
+        <div className="flex items-center gap-2">
+          {existing && <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete}><Trash2 size={17} /></button>}
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] text-muted">{t.comp.aaTotal}</div>
+            <div className="text-xl font-extrabold tabular-nums">{formatScore(aaTotal, lang, 3)}</div>
+          </div>
+          <button type="button" className="kh-btn pressable px-8" data-variant="tone" data-size="lg" disabled={!name.trim()} onClick={save} title={name.trim() ? undefined : t.comp.needName}>{t.common.save}</button>
+        </div>
+      )}>
+      <div className="space-y-4">
+        <Field label={t.comp.meetName}>
+          <input className="kh-input" value={name} onChange={(event) => setName(event.target.value)} placeholder={t.comp.meetNamePlaceholder} maxLength={90} aria-label={t.comp.meetName} autoFocus={!existing} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t.common.date}>
+            <input type="date" className="kh-input" value={date} onChange={(event) => { if (event.target.value) setDate(event.target.value); }} aria-label={t.common.date} />
+          </Field>
+          <Field label={t.common.location} hint={t.common.optional}>
+            <input className="kh-input" value={location} onChange={(event) => setLocation(event.target.value)} placeholder={t.comp.locationPlaceholder} maxLength={60} aria-label={t.common.location} />
+          </Field>
+        </div>
+        <Field label={t.comp.context}>
+          <Segmented value={context} onChange={setContext} label={t.comp.context}
+            options={[{ value: 'INDIVIDUAL', label: t.comp.INDIVIDUAL }, { value: 'TEAM', label: t.comp.TEAM }]} />
+        </Field>
+        <Field label={t.comp.events}>
+          <div role="group" aria-label={t.comp.events} className="flex flex-wrap gap-1.5">
+            {apparatusList.map((apparatus) => (
+              <button key={apparatus} type="button" className="kh-chip pressable" data-tone={apparatus} aria-pressed={events.some((event) => event.apparatus === apparatus)}
+                aria-label={`${code(apparatus)} · ${apparatusName(apparatus)}`} title={apparatusName(apparatus)} onClick={() => toggle(apparatus)}>{code(apparatus)}</button>
+            ))}
+          </div>
+        </Field>
+
+        {ordered.length ? ordered.map((event) => (
+          <EventEditor key={event.apparatus} event={event} onChange={(next) => setEvents((list) => list.map((entry) => (entry.apparatus === next.apparatus ? next : entry)))} />
+        )) : <p className="rounded-2xl bg-inset px-3 py-4 text-center text-sm font-medium text-muted">{t.comp.noEvents}</p>}
+
+        <Field label={t.comp.aaPlacement} hint={t.common.optional}>
+          <NumField className="max-w-32" value={aaPlacement} onChange={setAaPlacement} placeholder="#" ariaLabel={t.comp.aaPlacement} />
+        </Field>
+      </div>
+    </Modal>
+  );
+}

@@ -1,0 +1,238 @@
+/**
+ * kohei data contracts (v1). UUID ids, `YYYY-MM-DD` day keys, ISO timestamps.
+ * The schemas are CoP-ready and atomic (one record per logged attempt, grouped in the UI) so the official
+ * FIG 2025-2028 catalogue and rules engine can plug in later without destructive migrations (docs/data-model.md).
+ */
+
+export type Discipline = 'MAG' | 'WAG';
+export type Category = 'SENIOR' | 'JUNIOR';
+export type Language = 'en' | 'it';
+/** Internal apparatus ids are the FIG short codes. Localised codes (IT: CL, CM, AN, ...) are display only. */
+export type Apparatus = 'FX' | 'PH' | 'SR' | 'VT' | 'PB' | 'HB' | 'UB' | 'BB';
+export type NailedRule = 'NO_FALL' | 'SCORE_4' | 'STUCK';
+export type ThemeId = 'classic';
+export type ColorMode = 'system' | 'light' | 'dark';
+export type DockButton = Apparatus | 'DAILY_LOG' | 'CONDITIONING';
+
+export type RoutineType = 'FULL' | 'HALF' | 'LONG';
+export type Landing = 'STUCK' | 'SMALL_STEP' | 'BIG_STEP' | 'BIG_ERROR' | 'FALL';
+export type EnvironmentTag = 'COMP_SURFACE' | 'SOFT_MAT' | 'FOAM_PIT' | 'SPOTTED' | 'IN_ROUTINE';
+export type LearningStatus = 'WISHLIST' | 'LEARNING' | 'COMPETITION_READY' | 'ARCHIVED';
+export type ElementIconId = 'SALTO' | 'TWIST' | 'STRENGTH' | 'SWING' | 'CIRCLE' | 'FLIGHT' | 'DANCE' | 'DISMOUNT';
+export type SorenessArea = 'WRISTS' | 'SHOULDERS' | 'ELBOWS' | 'LOWER_BACK' | 'UPPER_BACK' | 'HIPS' | 'KNEES' | 'ANKLES';
+export type DifficultyLetter = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J';
+export type Rating = 1 | 2 | 3 | 4 | 5;
+
+export interface GymnastProfile {
+  id: string;
+  name: string;
+  discipline: Discipline;
+  category: Category;
+  language: Language;
+  defaultNailedRule: NailedRule;
+  onboardingCompleted: boolean;
+}
+
+export type LogKind = 'ROUTINE' | 'SKILL';
+export interface LastLogPreferences {
+  byApparatus: Partial<Record<Apparatus, { kind: LogKind; targetId?: string }>>;
+  byTarget: Record<string, { routineType?: RoutineType; environmentTag?: EnvironmentTag }>;
+}
+
+export interface Settings {
+  theme: ThemeId;
+  colorMode: ColorMode;
+  weekStartsOnMonday: boolean;
+  /** Ordered, max length 6. */
+  trainingDockButtons: DockButton[];
+  defaultSessionDurationMinutes: number;
+  defaultApparatusDurationMinutes: Partial<Record<Apparatus, number>>;
+  lastLogPreferences: LastLogPreferences;
+}
+
+export interface Skill {
+  id: string;
+  source: 'CUSTOM' | 'COP_2025_2028';
+  discipline: Discipline;
+  apparatus: Apparatus;
+  codeNumber?: string;
+  elementGroup?: 1 | 2 | 3 | 4;
+  nameEn: string;
+  nameIt?: string;
+  difficultyLetter?: DifficultyLetter;
+  difficultyValue?: number;
+  isDismount?: boolean;
+  /** User-editable only when `source === 'CUSTOM'`. */
+  hasLanding: boolean;
+  shorthandSvgPath: string | null;
+  customIconId?: ElementIconId;
+  tags: string[];
+  createdAt: string;
+}
+
+export interface LearningSkill {
+  id: string;
+  skillId: string;
+  status: LearningStatus;
+  environmentTags: EnvironmentTag[];
+  notes: string;
+}
+
+export interface RoutineSlot {
+  slotId: string;
+  skillId: string;
+  order: number;
+  autoConnectionBonus?: number;
+  manualConnectionOverride?: { enabled: boolean; value: number };
+}
+
+/** Includes saved vaults (`isVault`, apparatus `VT`). */
+export interface Routine {
+  id: string;
+  name: string;
+  discipline: Discipline;
+  category: Category;
+  apparatus: Apparatus;
+  isVault: boolean;
+  vaultGroup?: 1 | 2 | 3 | 4 | 5;
+  vaultGroupName?: string;
+  manualDScore?: number;
+  slots: RoutineSlot[];
+  notes: string;
+  isArchived: boolean;
+  updatedAt: string;
+}
+
+export interface RoutineAttempt {
+  id: string;
+  date: string;
+  loggedAt: string;
+  apparatus: Apparatus;
+  routineId?: string;
+  routineType: RoutineType;
+  nailed: boolean;
+  landing?: Landing;
+  execution?: Rating;
+  environmentTag?: EnvironmentTag;
+  notes?: string;
+}
+
+export interface VaultAttempt {
+  id: string;
+  date: string;
+  loggedAt: string;
+  vaultRoutineId?: string;
+  vaultName?: string;
+  vaultGroup?: number;
+  dValue?: number;
+  nailed: boolean;
+  landing?: Landing;
+  execution?: Rating;
+  environmentTag?: EnvironmentTag;
+  notes?: string;
+}
+
+export interface SkillAttempt {
+  id: string;
+  date: string;
+  loggedAt: string;
+  apparatus: Apparatus;
+  skillId: string;
+  nailed: boolean;
+  /** Only when `skill.hasLanding`. */
+  landing?: Landing;
+  /** Only when `skill.hasLanding`. */
+  execution?: Rating;
+  environmentTag?: EnvironmentTag;
+  notes?: string;
+}
+
+export interface ConditioningSet {
+  reps?: number;
+  holdSeconds?: number;
+  /** `+` added weight, `-` assisted. */
+  weightKg?: number;
+  restSeconds?: number;
+}
+
+export interface ConditioningLog {
+  id: string;
+  date: string;
+  loggedAt: string;
+  mode: 'STRENGTH' | 'ARTISTIC_CHOREO';
+  exerciseName: string;
+  sets: ConditioningSet[];
+  durationMinutes?: number;
+  notes?: string;
+}
+
+/** Daily log. Every field is optional. */
+export interface TrainingDayMeta {
+  date: string;
+  totalDurationMinutes?: number;
+  apparatusDurations?: Partial<Record<Apparatus, number>>;
+  energyBefore?: Rating;
+  satisfaction?: Rating;
+  soreness?: Rating;
+  sorenessAreas?: SorenessArea[];
+  dayNotes?: string;
+}
+
+export type SkillOverrideStatus = 'CREDITED' | 'NOT_RECOGNIZED' | 'NOT_EXECUTED' | 'DOWNGRADED';
+export interface SkillOverride { slotId: string; skillId: string; status: SkillOverrideStatus }
+
+export interface CompetitionVault {
+  vaultRoutineId?: string;
+  dScore?: number;
+  eScore?: number;
+  neutralDeduction?: number;
+  score?: number;
+}
+
+export interface CompetitionEvent {
+  apparatus: Apparatus;
+  dScore?: number;
+  eScore?: number;
+  neutralDeduction?: number;
+  finalScore?: number;
+  fallCount: number;
+  placement?: number;
+  routineMode: 'NONE' | 'SAVED' | 'MODIFIED' | 'AD_HOC';
+  routineId?: string;
+  skillOverrides: SkillOverride[];
+  /** VT only: 1 entry (all-around / qualification) or 2 (vault final, averaged). */
+  vaults?: CompetitionVault[];
+  notes?: string;
+}
+
+export interface Competition {
+  id: string;
+  name: string;
+  date: string;
+  location?: string;
+  discipline: Discipline;
+  category: Category;
+  /** Per meet, never per event and never in daily training logs. */
+  competitionContext: 'INDIVIDUAL' | 'TEAM';
+  events: CompetitionEvent[];
+  allAroundTotal: number;
+  allAroundPlacement?: number;
+}
+
+/** Everything below `profile` belongs to that athlete (namespaced for future multi-athlete support). */
+export interface AppState {
+  schemaVersion: number;
+  profile: GymnastProfile | null;
+  settings: Settings;
+  skills: Skill[];
+  learningSkills: LearningSkill[];
+  routines: Routine[];
+  routineAttempts: RoutineAttempt[];
+  vaultAttempts: VaultAttempt[];
+  skillAttempts: SkillAttempt[];
+  conditioningLogs: ConditioningLog[];
+  dayMeta: TrainingDayMeta[];
+  competitions: Competition[];
+}
+
+export type TabId = 'training' | 'routines' | 'skills' | 'conditioning' | 'competition' | 'stats';

@@ -1,0 +1,33 @@
+# Progressive Web App
+
+> **Scope:** how the browser build becomes an installable, offline-capable app: manifest, icons, service worker, hosting headers.
+>
+> **Read when:** you change `manifest.webmanifest`, the icons, `offline-worker.js` or the PWA tags in `index.html`.
+>
+> **Related:** [setup-build.md](setup-build.md), [storage-and-privacy.md](storage-and-privacy.md), [android-apk.md](android-apk.md)
+
+| Piece | File | Notes |
+| --- | --- | --- |
+| Manifest | `public/manifest.webmanifest` | `display: standalone`, relative `start_url` / `scope` (`./`), portrait, theme and background `#F3EFE4`. |
+| Icons | `public/favicon.svg` (source), `public/icons/icon-192.png`, `icon-512.png`, `maskable-512.png` (artwork inside the safe zone), `apple-touch-icon.png` (180 px) | Rendered by `python3 scripts/render-icons.py`. |
+| Document tags | `index.html`, between `<!-- pwa:start -->` and `<!-- pwa:end -->` | Manifest link, Apple touch icon, web-app meta tags. `prepare-android.mjs` removes this block. |
+| Service worker | `public/offline-worker.js`, registered in `src/main.tsx` (production, secure context, not inside the APK) | See below. |
+| Host headers | `public/_headers` (Netlify / Cloudflare Pages), `vercel.json` (Vercel) | The worker, the manifest and the icons are always revalidated; `/assets/*` is immutable. |
+
+## Service worker strategy
+
+- **Install:** precaches the shell (`index.html`), every hashed file under `assets/` (the list is stamped in at build time) and, best effort, the manifest and icons. A missing hashed asset fails the install on purpose.
+- **Navigations** to the app root or `index.html`: the cached shell is served immediately and refreshed in the background for the next launch.
+- **`/assets/*`:** cache first (content-hashed, immutable).
+- **Versioning:** the cache is `kohei-shell-<build id>`. `vite.config.ts` (`stampOfflineWorker`) replaces `__BUILD_ID__` with a hash of the shell and assets and `__PRECACHE_ASSETS__` with the asset list. The current cache and the newest two are kept on activate.
+- The worker never sees the diary: data lives in IndexedDB and there are no API requests.
+
+## Behaviour
+
+- Service workers and install need `https://` or `http://localhost`. Over plain HTTP the app still works as a normal page, without offline support.
+- An update is picked up on the next launch after the worker has installed (`skipWaiting` + `clients.claim`).
+- There is no in-app install button in v1; use the browser's own *Install* / *Add to Home Screen*.
+
+## Verify
+
+After `npm run build && npm run preview`: DevTools > Application shows a valid manifest and an activated `offline-worker.js`; reloading with *Offline* ticked still opens the app with its data. `scripts/smoke.mjs` checks the offline reload automatically.

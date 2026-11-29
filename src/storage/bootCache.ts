@@ -1,0 +1,48 @@
+import type { AppState, ColorMode, Discipline, DockButton, Language, ThemeId } from '../types';
+
+/**
+ * Lightweight localStorage bootstrap cache. IndexedDB is the source of truth; this copy only exists so the very
+ * first paint already has the right colour mode, language and dock (read by the inline script in index.html
+ * and by the provider before IndexedDB answers). It never holds training data.
+ */
+export const BOOT_KEY = 'kohei_boot';
+/** Whole-state fallback, used only where IndexedDB is unavailable (private mode, very old WebViews). */
+export const FALLBACK_KEY = 'kohei_state_fallback';
+
+export interface BootCache {
+  theme?: ThemeId;
+  colorMode?: ColorMode;
+  language?: Language;
+  trainingDockButtons?: DockButton[];
+  profile?: { id: string; name: string; discipline: Discipline; onboardingCompleted: boolean };
+}
+
+export function readBootCache(): BootCache {
+  try {
+    return JSON.parse(localStorage.getItem(BOOT_KEY) || '{}') as BootCache;
+  } catch {
+    return {};
+  }
+}
+
+export function writeBootCache(state: AppState): void {
+  try {
+    const cache: BootCache = {
+      theme: state.settings.theme,
+      colorMode: state.settings.colorMode,
+      language: state.profile?.language,
+      trainingDockButtons: state.settings.trainingDockButtons,
+      profile: state.profile
+        ? { id: state.profile.id, name: state.profile.name, discipline: state.profile.discipline, onboardingCompleted: state.profile.onboardingCompleted }
+        : undefined,
+    };
+    localStorage.setItem(BOOT_KEY, JSON.stringify(cache));
+  } catch { /* storage full or blocked: the app still works, only the first paint loses its hint */ }
+}
+
+export function clearBootCache(): void {
+  try {
+    localStorage.removeItem(BOOT_KEY);
+    localStorage.removeItem(FALLBACK_KEY);
+  } catch { /* nothing to clear */ }
+}

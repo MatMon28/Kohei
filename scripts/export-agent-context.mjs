@@ -1,0 +1,435 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const OUT_DIR = path.join(ROOT, 'exports', 'agent-context');
+const MAX_BYTES = 250_000; // Strictly <= 250 KB (decimal & binary)
+
+/**
+ * Curated groups of files useful for deeply understanding Kohei's code and docs.
+ * When adding a new code or doc file to the repo, add it to the appropriate group
+ * (or to EXCLUDED_FILES / EXCLUDED_PREFIXES if it is raw data or generated noise).
+ */
+export const EXPORT_GROUPS = [
+  {
+    name: '01-app-shell-and-config',
+    title: 'App Shell, Entry Points & Configuration',
+    description: 'Root router (AGENTS.md), build/tooling configs, HTML shell, App.tsx, main.tsx, and PWA/Capacitor setup.',
+    files: [
+      'AGENTS.md',
+      'package.json',
+      'tsconfig.json',
+      'tsconfig.app.json',
+      'tsconfig.node.json',
+      'vite.config.ts',
+      'capacitor.config.json',
+      'eslint.config.js',
+      'index.html',
+      'src/main.tsx',
+      'src/App.tsx',
+      'src/index.css',
+      'public/manifest.webmanifest',
+      'public/offline-worker.js',
+      'public/_headers',
+    ],
+  },
+  {
+    name: '02-types-context-and-storage',
+    title: 'Types, State Context & IndexedDB Storage',
+    description: 'TypeScript domain types, AppContext, state actions/storage, IndexedDB wrapper, migrations, and bootCache.',
+    files: [
+      'src/types/index.ts',
+      'src/context/AppContext.tsx',
+      'src/context/actions.ts',
+      'src/context/appStorage.ts',
+      'src/storage/bootCache.ts',
+      'src/storage/idb.ts',
+      'src/storage/migrations.ts',
+      'src/storage/repository.ts',
+    ],
+  },
+  {
+    name: '03-styles-and-themes',
+    title: 'CSS Tokens, Motion, Chrome, Cards & Theme Registry',
+    description: 'Semantic CSS tokens, font imports, motion, chrome/card styling, and src/utils/themes.ts.',
+    files: [
+      'src/styles/fonts.css',
+      'src/styles/theme-tokens.css',
+      'src/styles/motion.css',
+      'src/styles/chrome.css',
+      'src/styles/cards.css',
+      'src/utils/themes.ts',
+    ],
+  },
+  {
+    name: '04-i18n',
+    title: 'English & Italian Translations',
+    description: 'Complete EN/IT string catalogue and translation helper.',
+    files: [
+      'src/i18n/translations.ts',
+      'src/i18n/en.ts',
+      'src/i18n/it.ts',
+    ],
+  },
+  {
+    name: '05-utils-data-and-engine',
+    title: 'Utilities, Apparatus Data & D-score Engine',
+    description: 'Apparatus metadata, D-score engine, attempts, stats, search, dates, IDs, page position, and Android helpers.',
+    files: [
+      'src/data/apparatus.ts',
+      'src/engine/dscore/index.ts',
+      'src/utils/android.ts',
+      'src/utils/attempts.ts',
+      'src/utils/cn.ts',
+      'src/utils/dates.ts',
+      'src/utils/ids.ts',
+      'src/utils/pagePosition.ts',
+      'src/utils/search.ts',
+      'src/utils/stats.ts',
+    ],
+  },
+  {
+    name: '06-components-common',
+    title: 'Shared UI Components',
+    description: 'Header, ActionDock, PageSwiper, Modal, Tile, Controls, SearchPicker, ApparatusIcon, ShorthandSymbol, and Brand.',
+    files: [
+      'src/components/common/ActionDock.tsx',
+      'src/components/common/ApparatusIcon.tsx',
+      'src/components/common/AttemptParts.tsx',
+      'src/components/common/Brand.tsx',
+      'src/components/common/Collapse.tsx',
+      'src/components/common/Controls.tsx',
+      'src/components/common/Header.tsx',
+      'src/components/common/Modal.tsx',
+      'src/components/common/PageSwiper.tsx',
+      'src/components/common/SearchPicker.tsx',
+      'src/components/common/ShorthandSymbol.tsx',
+      'src/components/common/Tile.tsx',
+      'src/components/common/targetItems.tsx',
+    ],
+  },
+  {
+    name: '07-components-pages',
+    title: 'Pages & Onboarding',
+    description: 'Training, Skills, Routines, Conditioning, Competition, Stats views and Onboarding.',
+    files: [
+      'src/components/onboarding/Onboarding.tsx',
+      'src/components/training/TrainingView.tsx',
+      'src/components/training/DayNavigator.tsx',
+      'src/components/training/DailyLogEditor.tsx',
+      'src/components/skills/SkillsView.tsx',
+      'src/components/routines/RoutinesView.tsx',
+      'src/components/conditioning/ConditioningView.tsx',
+      'src/components/conditioning/ConditioningCard.tsx',
+      'src/components/competition/CompetitionView.tsx',
+      'src/components/stats/StatsView.tsx',
+      'src/components/stats/charts.tsx',
+    ],
+  },
+  {
+    name: '08-components-modals',
+    title: 'Modals & Forms',
+    description: 'ModalHost and all modal dialogs for logging, editing, routines, meets, profile, and settings.',
+    files: [
+      'src/components/modals/ModalHost.tsx',
+      'src/components/modals/LogAttemptModal.tsx',
+      'src/components/modals/AttemptEditModal.tsx',
+      'src/components/modals/SkillFormModal.tsx',
+      'src/components/modals/VaultFormModal.tsx',
+      'src/components/modals/RoutineBuilderModal.tsx',
+      'src/components/modals/ConditioningModal.tsx',
+      'src/components/modals/MeetModal.tsx',
+      'src/components/modals/ProfileModal.tsx',
+      'src/components/modals/SettingsModal.tsx',
+    ],
+  },
+  {
+    name: '09-scripts-and-tests',
+    title: 'Build, Verification & Test Scripts',
+    description: 'Android prepare script, Playwright smoke test, Vitest setup and invariant/theme tests.',
+    files: [
+      'scripts/prepare-android.mjs',
+      'scripts/smoke.mjs',
+      'tests/setup.ts',
+      'tests/invariants.test.ts',
+      'tests/themes.test.ts',
+    ],
+  },
+  {
+    name: '10-docs-architecture-and-guides',
+    title: 'Technical Documentation & Guides',
+    description: 'Core documentation index, architecture, data model, themes, storage, verification, and Android APK guides.',
+    files: [
+      'docs/README.md',
+      'docs/architecture.md',
+      'docs/data-model.md',
+      'docs/features.md',
+      'docs/themes.md',
+      'docs/i18n.md',
+      'docs/navigation-gestures.md',
+      'docs/storage-and-privacy.md',
+      'docs/setup-build.md',
+      'docs/pwa.md',
+      'docs/android-apk.md',
+      'docs/verification.md',
+      'docs/known-gaps.md',
+      'docs/roadmap.md',
+    ],
+  },
+  {
+    name: '11-docs-file-maps',
+    title: 'Documentation File Maps',
+    description: 'Area-by-area file maps under docs/file-map/.',
+    files: [
+      'docs/file-map/README.md',
+      'docs/file-map/app-shell.md',
+      'docs/file-map/components-common.md',
+      'docs/file-map/components-pages.md',
+      'docs/file-map/components-modals.md',
+      'docs/file-map/utils-data.md',
+      'docs/file-map/scripts-public.md',
+      'docs/file-map/android-native.md',
+    ],
+  },
+];
+
+export const EXCLUDED_FILES = new Set([
+  'src/data/demoData.ts',
+]);
+
+export const EXCLUDED_PREFIXES = [];
+
+function findUncategorizedFiles() {
+  const included = new Set();
+  for (const group of EXPORT_GROUPS) {
+    for (const file of group.files) included.add(file);
+  }
+
+  const scanRoots = ['src', 'docs', 'android/app/src/main/java'];
+  const uncategorized = [];
+
+  function walk(relDir) {
+    const absDir = path.join(ROOT, relDir);
+    if (!fs.existsSync(absDir)) return;
+    for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+      const relPath = `${relDir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        walk(relPath);
+      } else {
+        if (/\.(png|jpg|jpeg|webp|svg|ico|bin|woff2?|ttf|jar|apk|aab|patch)$/i.test(relPath)) {
+          continue;
+        }
+        if (EXCLUDED_FILES.has(relPath)) continue;
+        if (EXCLUDED_PREFIXES.some((prefix) => relPath.startsWith(prefix))) continue;
+        if (!included.has(relPath)) {
+          uncategorized.push(relPath);
+        }
+      }
+    }
+  }
+
+  for (const root of scanRoots) walk(root);
+  return uncategorized;
+}
+
+function formatFileBlock(relPath) {
+  const absPath = path.join(ROOT, relPath);
+  if (!fs.existsSync(absPath)) {
+    throw new Error(`Listed export file does not exist: ${relPath}`);
+  }
+  const raw = fs.readFileSync(absPath, 'utf8').replace(/\r\n/g, '\n');
+  const lineCount = raw.length === 0 ? 0 : raw.split('\n').length;
+  const header =
+    `${'='.repeat(80)}\n` +
+    `FILE: ${relPath} (lines 1-${lineCount})\n` +
+    `${'='.repeat(80)}\n`;
+  const body = raw.endsWith('\n') ? raw : `${raw}\n`;
+  return {
+    relPath,
+    lineCount,
+    text: `${header}${body}\n`,
+  };
+}
+
+function splitLargeFileBlock(block, maxChunkBytes) {
+  const absPath = path.join(ROOT, block.relPath);
+  const rawLines = fs.readFileSync(absPath, 'utf8').replace(/\r\n/g, '\n').split('\n');
+  const chunks = [];
+  let start = 0;
+
+  while (start < rawLines.length) {
+    let end = start;
+    const partHeaderPrefix = `${'='.repeat(80)}\nFILE: ${block.relPath} (part lines `;
+    const chunkLines = [];
+    let currentBytes = Buffer.byteLength(partHeaderPrefix + '99999-99999)\n' + '='.repeat(80) + '\n\n', 'utf8');
+
+    while (end < rawLines.length) {
+      const lineWithNl = rawLines[end] + '\n';
+      const lineBytes = Buffer.byteLength(lineWithNl, 'utf8');
+      if (chunkLines.length > 0 && currentBytes + lineBytes > maxChunkBytes) {
+        break;
+      }
+      chunkLines.push(lineWithNl);
+      currentBytes += lineBytes;
+      end += 1;
+    }
+
+    const header =
+      `${'='.repeat(80)}\n` +
+      `FILE: ${block.relPath} (lines ${start + 1}-${end} of ${rawLines.length})\n` +
+      `${'='.repeat(80)}\n`;
+    chunks.push({
+      relPath: `${block.relPath} (lines ${start + 1}-${end})`,
+      lineCount: end - start,
+      text: `${header}${chunkLines.join('')}\n`,
+    });
+    start = end;
+  }
+
+  return chunks;
+}
+
+function buildPreamble(group, chunkBlocks, partLabel) {
+  const toc = chunkBlocks.map((b) => `- ${b.relPath} (${b.lineCount} lines)`).join('\n');
+  return (
+    `KOHEI AGENT CONTEXT EXPORT\n` +
+    `Category: ${group.title}${partLabel}\n` +
+    `Description: ${group.description}\n` +
+    `Included files (${chunkBlocks.length}):\n${toc}\n\n`
+  );
+}
+
+function buildGroupChunks(group) {
+  const blocks = group.files.map(formatFileBlock);
+  const chunks = [];
+  const headerReserve = 2048;
+  const maxBodyBytes = MAX_BYTES - headerReserve;
+
+  let currentBlocks = [];
+  let currentBytes = 0;
+
+  const flush = () => {
+    if (currentBlocks.length === 0) return;
+    chunks.push(currentBlocks);
+    currentBlocks = [];
+    currentBytes = 0;
+  };
+
+  for (const block of blocks) {
+    const blockBytes = Buffer.byteLength(block.text, 'utf8');
+    if (blockBytes > maxBodyBytes) {
+      flush();
+      const subBlocks = splitLargeFileBlock(block, maxBodyBytes);
+      for (const sub of subBlocks) {
+        chunks.push([sub]);
+      }
+      continue;
+    }
+    const candidateBlocks = [...currentBlocks, block];
+    const estimatedPreambleBytes = Buffer.byteLength(
+      buildPreamble(group, candidateBlocks, ' (Part 99/99)'),
+      'utf8',
+    );
+    if (currentBlocks.length > 0 && estimatedPreambleBytes + currentBytes + blockBytes > MAX_BYTES) {
+      flush();
+    }
+    currentBlocks.push(block);
+    currentBytes += blockBytes;
+  }
+  flush();
+
+  return chunks.map((chunkBlocks, idx) => {
+    const partSuffix = chunks.length > 1 ? `-part${idx + 1}` : '';
+    const fileName = `${group.name}${partSuffix}.txt`;
+    const partLabel = chunks.length > 1 ? ` (Part ${idx + 1}/${chunks.length})` : '';
+    const content = buildPreamble(group, chunkBlocks, partLabel) + chunkBlocks.map((b) => b.text).join('');
+    const bytes = Buffer.byteLength(content, 'utf8');
+    if (bytes > MAX_BYTES) {
+      throw new Error(`Generated chunk ${fileName} is ${bytes} bytes, exceeding ${MAX_BYTES} bytes.`);
+    }
+    return {
+      fileName,
+      partLabel,
+      bytes,
+      files: chunkBlocks.map((b) => b.relPath),
+      content,
+    };
+  });
+}
+
+function generateReadme(outputs, uncategorized) {
+  const totalBytes = outputs.reduce((sum, o) => sum + o.bytes, 0);
+  const rows = outputs
+    .map((o) => {
+      const kb = (o.bytes / 1000).toFixed(1);
+      const fileList = o.files.map((f) => `\`${f}\``).join(', ');
+      return `| [\`${o.fileName}\`](${o.fileName}) | ${o.groupTitle}${o.partLabel} | ${kb} KB | ${fileList} |`;
+    })
+    .join('\n');
+
+  const uncategorizedNote =
+    uncategorized.length > 0
+      ? `\n## Uncategorized files detected (${uncategorized.length})\n\n` +
+        `These files were found in \`src/\`, \`docs/\`, or \`android/app/src/main/java/\` and are not yet listed in \`scripts/export-agent-context.mjs\`:\n\n` +
+        uncategorized.map((f) => `- \`${f}\``).join('\n') +
+        '\n'
+      : '';
+
+  return `# Kohei Agent Context Export
+
+Generated: ${new Date().toISOString()}
+Total size: ${(totalBytes / 1000).toFixed(1)} KB across ${outputs.length} files (each strictly <= 250.0 KB).
+
+## File index
+
+| Export file | Category | Size | Included source files |
+| --- | --- | --- | --- |
+${rows}
+${uncategorizedNote}`;
+}
+
+function main() {
+  const checkOnly = process.argv.includes('--check');
+  const uncategorized = findUncategorizedFiles();
+
+  if (checkOnly) {
+    if (uncategorized.length > 0) {
+      console.error('Uncategorized files found (add to scripts/export-agent-context.mjs):');
+      for (const f of uncategorized) console.error(`  - ${f}`);
+      process.exit(1);
+    }
+    console.log('All tracked code and doc files are categorized in scripts/export-agent-context.mjs.');
+    return;
+  }
+
+  fs.rmSync(OUT_DIR, { recursive: true, force: true });
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+
+  const outputs = [];
+  for (const group of EXPORT_GROUPS) {
+    const chunks = buildGroupChunks(group);
+    for (const chunk of chunks) {
+      fs.writeFileSync(path.join(OUT_DIR, chunk.fileName), chunk.content, 'utf8');
+      outputs.push({
+        ...chunk,
+        groupTitle: group.title,
+      });
+    }
+  }
+
+  const readme = generateReadme(outputs, uncategorized);
+  fs.writeFileSync(path.join(OUT_DIR, 'README.md'), readme, 'utf8');
+
+  console.log(`Exported ${outputs.length} files + README.md to exports/agent-context/`);
+  for (const o of outputs) {
+    console.log(`  ${o.fileName.padEnd(44)} ${(o.bytes / 1000).toFixed(1).padStart(6)} KB  (${o.files.length} files)`);
+  }
+  if (uncategorized.length > 0) {
+    console.warn(`\nWARNING: ${uncategorized.length} uncategorized file(s) not in EXPORT_GROUPS:`);
+    for (const f of uncategorized) console.warn(`  - ${f}`);
+  }
+}
+
+main();

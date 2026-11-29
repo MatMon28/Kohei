@@ -1,0 +1,33 @@
+name: CI
+
+# Required checks (docs/verification.md): type check, lint, unit/invariant tests, and production build.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit & invariant tests
+        run: npm test
+      - name: Production build
+        run: npx vite build
+      - name: Service worker was stamped
+        run: |
+          ! grep -q "__BUILD_ID__" dist/offline-worker.js
+          grep -q "assets/" dist/offline-worker.js

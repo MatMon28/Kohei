@@ -1,0 +1,77 @@
+# Implemented features (v1)
+
+> **Scope:** every user-visible behaviour that exists in the code today, tab by tab.
+>
+> **Read when:** you need to know whether something is implemented, or you changed a behaviour and must record it.
+>
+> **Related:** [roadmap.md](roadmap.md) (what is *not* implemented), [data-model.md](data-model.md), [navigation-gestures.md](navigation-gestures.md)
+
+## Shell
+
+- **First launch:** with no saved profile a one-screen setup asks for Language (EN / IT), Athlete name, Discipline (MAG / WAG) and Category (Senior / Junior), then opens Training. A secondary button starts with a sample diary (`src/data/demoData.ts`).
+- **Header:** circular Profile button (name, MAG / WAG, Junior / Senior, default nailed rule), the `kohei` wordmark (tap = back to Training / scroll to top), circular Settings button.
+- **Six icon-only tabs** in a pill, swipeable left / right: Training, Routines, Skills, Conditioning, Competition, Stats.
+- **Full-width expandable tiles everywhere:** compressed by default, expand inline on tap. `+` sits next to the chevron. Apparatus tiles show only the localised short code and never a progress bar.
+- **Search-first picker** wherever a skill, routine or vault is chosen: recent suggestions on focus, live filter on EN and IT names while typing, and `+ Create "[typed name]"`.
+- **Universal CRUD:** every attempt, conditioning session, daily log, routine, saved vault, skill and meet can be edited and deleted.
+- **Settings:** language, colour mode (System / Light / Dark), theme (Classic only), the Training dock buttons (add / remove / reorder, max 6, reset), week start, default whole-session and per-apparatus durations, storage info, load sample data, delete all data, and disabled placeholders for the deferred backup / Excel export.
+
+## A. Training (daily diary)
+
+- `< Date >` switcher with a month calendar that highlights days holding entries; it leads straight into the apparatus rows (no weekly goal bar).
+- **Apparatus row, compressed:** icon, short code, `R n/t` and `S n/t` (IT: `Es`, `El`) = nailed / total for routines-or-vaults and skills, `+`, chevron.
+- **Expanded:** segmented `Routines | Skills` (`Vaults | Skills` on VT) and one row per group.
+  - Attempts of the same day for the exact same routine, vault or skill form **one group**, even when logged in separate sessions.
+  - Routines of different lengths (Full / Half / Long) are **separate groups**.
+  - Different environments are **merged**; each attempt keeps its own environment tag.
+  - Each group row has inline **✓** and **✗**: one tap saves an attempt with the current timestamp and the item's last-used environment (never the score or landing).
+  - Tapping a group lists every attempt (`#1..#N`) with ✓ / ✗, saved `HH:mm`, optional 1-5 score, landing, environment, note, and edit / delete. Timestamps are hidden while collapsed.
+- **Conditioning tile** below the apparatus rows: the day's sessions, `+` to add.
+- **Daily log tile** below it, every field optional and saved immediately: Energy before training, Satisfaction, Soreness (1-5) with body areas, whole-session duration (default from Settings), per-apparatus durations (30 min by default, per-apparatus defaults in Settings), free-text notes, delete.
+- **Dock:** up to 6 buttons. MAG default = the 6 apparatus, WAG default = the 4 apparatus; Daily log and Conditioning can replace or join them in Settings.
+- **Logging sheet** (dock button or tile `+`), immediate save:
+  1. `Routine | Skill` (`Vault | Skill` on VT) and the target, via the search-first picker. It opens on the last-used mode and target of that apparatus.
+  2. Large **✓ Nailed** / **✗ Missed** buttons save on tap (timestamp, last-used environment and routine length of that item). Below them the day's attempts for the target appear as a strip of ✓ / ✗; the newest is selected automatically and any can be tapped.
+  3. Details of the selected attempt with a trash button in the corner: 1-5 execution score and landing (only for routines, vaults and skills with `hasLanding`), routine length (non-VT routines), environment, note. There is no Team / Individual here.
+
+## B. Routines & Vaults
+
+- One tile per apparatus **including VT**. Compressed: the most recently edited active routine and its D-score; on VT the saved vault with its group.
+- **Vault group display:** the group number alone in narrow rows (`III`), number and name when the row is wide enough (`III · Tsukahara / Kasamatsu`), by container query.
+- **Expanded routine:** ordered elements with their symbol, manual D-score, manual CV total, notes, Edit / Duplicate / Archive / Delete, and the chronological training history (by day, then individual attempts). No quick-log buttons on this tab.
+- **Saved vaults:** name, vault group (I-V), manual D-value, notes, history; same actions.
+- **Routine Builder:** name, apparatus, add skills with the search-first picker, reorder with arrows, per-element manual connection value, manual D-score, notes. `+ Create` opens the New Skill form on top with a **Back** button.
+- Archived routines collapse into an `Archived (n)` group per tile.
+
+## C. Skills
+
+- One tile per apparatus. Compressed: skill count and overall hit-rate (text, no bar).
+- **Expanded:** each skill with its symbol, element group, difficulty letter / value, learning status (Wishlist, Learning, Competition Ready, Archived) and environment tags, plus its own hit-rate.
+- **Tap a skill** to expand its logged history (by day, then attempts with timestamps, details, edit / delete), with Edit / Delete for the skill itself.
+- **Skill form:** name, optional Italian name, apparatus, one of eight element icons (Salto, Twist, Strength / Hold, Swing, Circle / Flair, Flight / Release, Dance / Leap, Dismount), optional element group and difficulty, **Has landing** toggle, Dismount toggle, learning status, environments, notes. For non-custom (official) skills the landing flag and names are locked.
+
+## D. Conditioning
+
+- Chronological list, most recent day on top, each session expandable with edit / delete.
+- **Strength mode:** exercise name, set rows (reps or hold seconds, ± kg added / assisted, rest), *Duplicate last set*, notes. Picking a recent exercise pre-fills its last sets.
+- **Artistic / Choreo mode:** activity name, duration, notes.
+- The mode defaults to Strength for MAG and Artistic / Choreo for WAG; both are always available.
+
+## E. Competition
+
+- Dock: a single circular icon-only *new meet* button.
+- **Meet form:** name, date, location, **Team | Individual** (per meet), the competed events selected at once, and per event: attached routine / vault (search-first, create inline), D, E, neutral deduction, final (auto = D + E − ND, still editable), falls, placement, notes.
+- **VT:** 1 vault or 2 vaults (final = average).
+- **Per-meet skill credit:** Credited / Not recognized / Not executed / Downgraded per element of the attached routine; the saved routine is never changed.
+- **Meet card, compressed:** date, name, Team / Individual badge, All-Around total, placement, event finals. Expanded: scorecards per event, edit / delete.
+
+## F. Stats
+
+- **Top controls:** Timeframe (Week = last 7 days, Month = last 30 days, Custom range) and Apparatus (All or one).
+- **Filters** (dock button): Score ≥ 4, Stuck only, routine lengths, specific skills, Team / Individual for competition. The profile's default nailed rule pre-selects the first two.
+- **Cards, compressed first, in this order:**
+  1. Routines % per apparatus (KPI, change against the previous period, bars; expanded: by routine and length).
+  2. Skills % (same; expanded: by skill).
+  3. Training time per event (total, days logged, average; expanded: per-apparatus bars).
+  4. Wellness trends (Energy, Satisfaction, Soreness averages; expanded: trend lines and the most frequent soreness areas).
+  5. Progression & competition (training days, latest meet; expanded: daily nailed % with the previous period overlaid, competition score trend).

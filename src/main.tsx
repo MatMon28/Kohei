@@ -1,0 +1,26 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './index.css';
+import App from './App';
+import { loadState } from './storage/repository';
+import { isAndroidApp } from './utils/android';
+
+// Browser builds cache the app shell for offline reloads. The Android build uses its bundled assets instead.
+if (import.meta.env.PROD && import.meta.env.VITE_ANDROID_RELEASE !== 'true' && !isAndroidApp() &&
+    'serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('./offline-worker.js').catch(() => {
+      console.warn('Offline browser caching is unavailable.');
+    });
+  });
+}
+
+// The diary is read from IndexedDB before the first render, so the provider starts with the real state
+// (no onboarding flash for a returning athlete). The pre-paint script in index.html already set the colours.
+void loadState().then((initial) => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App initial={initial} />
+    </StrictMode>,
+  );
+});

@@ -1,0 +1,20 @@
+# Honoured by Netlify and Cloudflare Pages (ignored elsewhere; vercel.json carries the same rules for Vercel).
+# The service worker, the shell and the manifest must always be revalidated so that updates are picked up.
+
+/offline-worker.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+
+/index.html
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: no-cache
+
+/icons/*
+  Cache-Control: no-cache
+
+# Content-hashed build output (vite emits assets/<name>-<hash>.js|css): safe to cache forever.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

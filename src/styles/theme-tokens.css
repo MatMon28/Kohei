@@ -1,0 +1,151 @@
+/* ---- Semantic token layer ----
+   Components never use palette colours. They use the Tailwind utilities generated below (bg-card, text-ink,
+   bg-tone, border-tone-border, ...) which resolve to the custom properties of the active theme + mode.
+   A new theme only has to redefine the properties in the `html[data-theme=...]` blocks (docs/themes.md). */
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-brand: 'Nunito', 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+
+  --color-canvas: var(--bg-canvas);
+  --color-card: var(--bg-card);
+  --color-inset: var(--bg-inset);
+  --color-hover: var(--bg-hover);
+  --color-line: var(--border-default);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-on-ink: var(--text-on-ink);
+
+  --color-tone: var(--tone-bg);
+  --color-tone-border: var(--tone-border);
+  --color-tone-ink: var(--tone-ink);
+  --color-tone-soft: var(--tone-soft);
+  --color-tone-accent: var(--tone-accent);
+
+  --color-ok: var(--ok-bg);
+  --color-ok-border: var(--ok-border);
+  --color-ok-ink: var(--ok-ink);
+  --color-ok-accent: var(--ok-accent);
+  --color-fail: var(--fail-bg);
+  --color-fail-border: var(--fail-border);
+  --color-fail-ink: var(--fail-ink);
+  --color-fail-accent: var(--fail-accent);
+}
+
+/* ---- Classic · Light: warm cream canvas, crisp inner cards, pastel tiles ---- */
+html[data-theme="classic"],
+html[data-theme="classic"][data-mode="light"] {
+  color-scheme: light;
+  --bg-canvas: #F3EFE4;
+  --bg-card: #FCFAF4;
+  --bg-inset: #EFE9DC;
+  --bg-hover: #E7DFCF;
+  --border-default: #E2D9C8;
+  --text-primary: #24201C;
+  --text-muted: #686056;
+  --text-on-ink: #F7F3EA;
+  --shadow-float: 0 10px 30px -12px rgb(60 45 20 / 0.28);
+  --scrim: rgb(40 34 26 / 0.48);
+
+  --card-radius: 24px;
+  --inner-radius: 16px;
+  --tile-border-width: 3px;
+
+  --pal-green-bg: #C9EFD3;    --pal-green-border: #9ADBB0;    --pal-green-ink: #17432A;    --pal-green-soft: #E6F8EB;    --pal-green-accent: #2B7148;
+  --pal-rose-bg: #F6D0D0;     --pal-rose-border: #E8AEAE;     --pal-rose-ink: #702D32;     --pal-rose-soft: #FBE9E9;     --pal-rose-accent: #A04650;
+  --pal-sky-bg: #CFE7FE;      --pal-sky-border: #A9CFF5;      --pal-sky-ink: #183F66;      --pal-sky-soft: #E8F3FF;      --pal-sky-accent: #2E6CA8;
+  --pal-peach-bg: #FAE0B4;    --pal-peach-border: #E8C68E;    --pal-peach-ink: #6F4410;    --pal-peach-soft: #FDF3E0;    --pal-peach-accent: #A8691C;
+  --pal-gold-bg: #F7E9AA;     --pal-gold-border: #E4D27C;     --pal-gold-ink: #5D4911;     --pal-gold-soft: #FCF4D6;     --pal-gold-accent: #8A6C12;
+  --pal-lavender-bg: #E2D6FF; --pal-lavender-border: #C9B8F2; --pal-lavender-ink: #49346F; --pal-lavender-soft: #F0E9FF; --pal-lavender-accent: #6B518F;
+  --pal-teal-bg: #CDEEEA;     --pal-teal-border: #A3D9D2;     --pal-teal-ink: #0F4A47;     --pal-teal-soft: #E6F7F5;     --pal-teal-accent: #1C7A74;
+  --pal-sand-bg: #EADFCB;     --pal-sand-border: #D6C5A6;     --pal-sand-ink: #4E3E22;     --pal-sand-soft: #F5EEE1;     --pal-sand-accent: #8A6E3C;
+}
+
+/* ---- Classic · Dark: balanced charcoal, deep tinted tiles with pastel ink ---- */
+html[data-theme="classic"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #15171C;
+  --bg-card: #1E2129;
+  --bg-inset: #282C37;
+  --bg-hover: #333847;
+  --border-default: #343949;
+  --text-primary: #EFECE6;
+  --text-muted: #A9AFBD;
+  --text-on-ink: #17191F;
+  --shadow-float: 0 12px 34px -12px rgb(0 0 0 / 0.7);
+  --scrim: rgb(5 6 10 / 0.66);
+
+  --pal-green-bg: #1B3426;    --pal-green-border: #2F6B48;    --pal-green-ink: #CFF2D9;    --pal-green-soft: #24432F;    --pal-green-accent: #7FD7A0;
+  --pal-rose-bg: #3A2125;     --pal-rose-border: #7A3E45;     --pal-rose-ink: #F8D6D6;     --pal-rose-soft: #4A2A2F;     --pal-rose-accent: #EE9AA0;
+  --pal-sky-bg: #1A2D42;      --pal-sky-border: #2F5C8A;      --pal-sky-ink: #D3E9FE;      --pal-sky-soft: #223B57;      --pal-sky-accent: #7DB9F2;
+  --pal-peach-bg: #382A15;    --pal-peach-border: #7D5A22;    --pal-peach-ink: #FBE4BD;    --pal-peach-soft: #49381E;    --pal-peach-accent: #EDB764;
+  --pal-gold-bg: #35300F;     --pal-gold-border: #75651F;     --pal-gold-ink: #F8ECB4;     --pal-gold-soft: #453D14;     --pal-gold-accent: #E3CB5A;
+  --pal-lavender-bg: #2A2340; --pal-lavender-border: #5A4A8A; --pal-lavender-ink: #E6DCFF; --pal-lavender-soft: #372E54; --pal-lavender-accent: #B9A2F2;
+  --pal-teal-bg: #153338;     --pal-teal-border: #2A6F6B;     --pal-teal-ink: #D2F0EC;     --pal-teal-soft: #1D4347;     --pal-teal-accent: #6FCFC6;
+  --pal-sand-bg: #302A1F;     --pal-sand-border: #6A5A3C;     --pal-sand-ink: #EDE3D0;     --pal-sand-soft: #3F3829;     --pal-sand-accent: #CDB688;
+}
+
+/* ---- Apparatus semantic colours (mode independent: they point at the palette of the active mode) ---- */
+html[data-theme="classic"] {
+  --apparatus-fx-bg: var(--pal-green-bg);    --apparatus-fx-border: var(--pal-green-border);    --apparatus-fx-ink: var(--pal-green-ink);    --apparatus-fx-soft: var(--pal-green-soft);    --apparatus-fx-accent: var(--pal-green-accent);
+  --apparatus-ph-bg: var(--pal-rose-bg);     --apparatus-ph-border: var(--pal-rose-border);     --apparatus-ph-ink: var(--pal-rose-ink);     --apparatus-ph-soft: var(--pal-rose-soft);     --apparatus-ph-accent: var(--pal-rose-accent);
+  --apparatus-sr-bg: var(--pal-sky-bg);      --apparatus-sr-border: var(--pal-sky-border);      --apparatus-sr-ink: var(--pal-sky-ink);      --apparatus-sr-soft: var(--pal-sky-soft);      --apparatus-sr-accent: var(--pal-sky-accent);
+  --apparatus-vt-bg: var(--pal-peach-bg);    --apparatus-vt-border: var(--pal-peach-border);    --apparatus-vt-ink: var(--pal-peach-ink);    --apparatus-vt-soft: var(--pal-peach-soft);    --apparatus-vt-accent: var(--pal-peach-accent);
+  --apparatus-pb-bg: var(--pal-gold-bg);     --apparatus-pb-border: var(--pal-gold-border);     --apparatus-pb-ink: var(--pal-gold-ink);     --apparatus-pb-soft: var(--pal-gold-soft);     --apparatus-pb-accent: var(--pal-gold-accent);
+  --apparatus-hb-bg: var(--pal-lavender-bg); --apparatus-hb-border: var(--pal-lavender-border); --apparatus-hb-ink: var(--pal-lavender-ink); --apparatus-hb-soft: var(--pal-lavender-soft); --apparatus-hb-accent: var(--pal-lavender-accent);
+  --apparatus-ub-bg: var(--pal-lavender-bg); --apparatus-ub-border: var(--pal-lavender-border); --apparatus-ub-ink: var(--pal-lavender-ink); --apparatus-ub-soft: var(--pal-lavender-soft); --apparatus-ub-accent: var(--pal-lavender-accent);
+  --apparatus-bb-bg: var(--pal-rose-bg);     --apparatus-bb-border: var(--pal-rose-border);     --apparatus-bb-ink: var(--pal-rose-ink);     --apparatus-bb-soft: var(--pal-rose-soft);     --apparatus-bb-accent: var(--pal-rose-accent);
+
+  --section-conditioning-bg: var(--pal-teal-bg); --section-conditioning-border: var(--pal-teal-border); --section-conditioning-ink: var(--pal-teal-ink); --section-conditioning-soft: var(--pal-teal-soft); --section-conditioning-accent: var(--pal-teal-accent);
+  --section-daily-bg: var(--pal-sand-bg);        --section-daily-border: var(--pal-sand-border);        --section-daily-ink: var(--pal-sand-ink);        --section-daily-soft: var(--pal-sand-soft);        --section-daily-accent: var(--pal-sand-accent);
+
+  --ok-bg: var(--pal-green-bg);  --ok-border: var(--pal-green-border);  --ok-ink: var(--pal-green-ink);  --ok-accent: var(--pal-green-accent);
+  --fail-bg: var(--pal-rose-bg); --fail-border: var(--pal-rose-border); --fail-ink: var(--pal-rose-ink); --fail-accent: var(--pal-rose-accent);
+
+  /* Neutral tone: anything without data-tone reads as a plain card. */
+  --tone-bg: var(--bg-inset);
+  --tone-border: var(--border-default);
+  --tone-ink: var(--text-primary);
+  --tone-soft: var(--bg-card);
+  --tone-accent: var(--text-primary);
+}
+
+/* data-tone switches the five tone variables for a subtree. Apparatus ids are the internal (FIG) ids. */
+[data-tone="FX"] { --tone-bg: var(--apparatus-fx-bg); --tone-border: var(--apparatus-fx-border); --tone-ink: var(--apparatus-fx-ink); --tone-soft: var(--apparatus-fx-soft); --tone-accent: var(--apparatus-fx-accent); }
+[data-tone="PH"] { --tone-bg: var(--apparatus-ph-bg); --tone-border: var(--apparatus-ph-border); --tone-ink: var(--apparatus-ph-ink); --tone-soft: var(--apparatus-ph-soft); --tone-accent: var(--apparatus-ph-accent); }
+[data-tone="SR"] { --tone-bg: var(--apparatus-sr-bg); --tone-border: var(--apparatus-sr-border); --tone-ink: var(--apparatus-sr-ink); --tone-soft: var(--apparatus-sr-soft); --tone-accent: var(--apparatus-sr-accent); }
+[data-tone="VT"] { --tone-bg: var(--apparatus-vt-bg); --tone-border: var(--apparatus-vt-border); --tone-ink: var(--apparatus-vt-ink); --tone-soft: var(--apparatus-vt-soft); --tone-accent: var(--apparatus-vt-accent); }
+[data-tone="PB"] { --tone-bg: var(--apparatus-pb-bg); --tone-border: var(--apparatus-pb-border); --tone-ink: var(--apparatus-pb-ink); --tone-soft: var(--apparatus-pb-soft); --tone-accent: var(--apparatus-pb-accent); }
+[data-tone="HB"] { --tone-bg: var(--apparatus-hb-bg); --tone-border: var(--apparatus-hb-border); --tone-ink: var(--apparatus-hb-ink); --tone-soft: var(--apparatus-hb-soft); --tone-accent: var(--apparatus-hb-accent); }
+[data-tone="UB"] { --tone-bg: var(--apparatus-ub-bg); --tone-border: var(--apparatus-ub-border); --tone-ink: var(--apparatus-ub-ink); --tone-soft: var(--apparatus-ub-soft); --tone-accent: var(--apparatus-ub-accent); }
+[data-tone="BB"] { --tone-bg: var(--apparatus-bb-bg); --tone-border: var(--apparatus-bb-border); --tone-ink: var(--apparatus-bb-ink); --tone-soft: var(--apparatus-bb-soft); --tone-accent: var(--apparatus-bb-accent); }
+[data-tone="COND"] { --tone-bg: var(--section-conditioning-bg); --tone-border: var(--section-conditioning-border); --tone-ink: var(--section-conditioning-ink); --tone-soft: var(--section-conditioning-soft); --tone-accent: var(--section-conditioning-accent); }
+[data-tone="DAILY"] { --tone-bg: var(--section-daily-bg); --tone-border: var(--section-daily-border); --tone-ink: var(--section-daily-ink); --tone-soft: var(--section-daily-soft); --tone-accent: var(--section-daily-accent); }
+[data-tone="OK"] { --tone-bg: var(--ok-bg); --tone-border: var(--ok-border); --tone-ink: var(--ok-ink); --tone-soft: var(--pal-green-soft); --tone-accent: var(--ok-accent); }
+[data-tone="FAIL"] { --tone-bg: var(--fail-bg); --tone-border: var(--fail-border); --tone-ink: var(--fail-ink); --tone-soft: var(--pal-rose-soft); --tone-accent: var(--fail-accent); }
+[data-tone="NEUTRAL"] { --tone-bg: var(--bg-inset); --tone-border: var(--border-default); --tone-ink: var(--text-primary); --tone-soft: var(--bg-card); --tone-accent: var(--text-primary); }
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+    background-color: var(--bg-canvas);
+  }
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 180ms ease, color 180ms ease;
+    min-height: 100dvh;
+  }
+  button, [role="button"], a, input, select, textarea, label { touch-action: manipulation; }
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  button:focus, [role="button"]:focus { outline: none; }
+  button:focus-visible, [role="button"]:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+  ::selection { background: var(--pal-green-bg); color: var(--pal-green-ink); }
+  input[type="date"], input[type="time"] { color-scheme: inherit; }
+}

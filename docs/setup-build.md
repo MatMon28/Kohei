@@ -1,0 +1,54 @@
+# Setup and build
+
+> **Scope:** requirements, the npm scripts that really exist, scripts you run directly, and the APK flow in short.
+>
+> **Read when:** you set up a fresh clone, build the web app or prepare the Android project.
+>
+> **Related:** [android-apk.md](android-apk.md), [pwa.md](pwa.md), [verification.md](verification.md), [known-gaps.md](known-gaps.md)
+
+**Requirements:** Node.js 22 or newer. For Android additionally JDK 21 and the Android SDK (see [../android/BUILD_APK.md](../android/BUILD_APK.md)).
+
+## npm scripts (`package.json`)
+
+| Script | What it runs |
+| --- | --- |
+| `npm run dev` | Vite dev server. |
+| `npm run build` | `tsc -b` then `vite build` -> `dist/index.html`, hashed `dist/assets/*` (JS, CSS, fonts), everything from `public/` and a stamped `offline-worker.js`. Fails on a type error. |
+| `npm run preview` | Serves `dist/`. |
+| `npm run typecheck` | `tsc -b`. |
+| `npm run lint` | ESLint. |
+| `npm run android:prepare` | `node scripts/prepare-android.mjs`: type check, clean Android web build, `cap sync android`, asset checks. Needs the Capacitor CLI (below). |
+| `npm run test:browser` | `node scripts/smoke.mjs`. Needs Playwright (below) and a fresh `npm run build`. |
+
+## Tools that are not in `package.json`
+
+| Tool | Install | Used by |
+| --- | --- | --- |
+| Capacitor CLI | `npm install --no-save @capacitor/cli@^8` | `scripts/prepare-android.mjs` |
+| Playwright (Node) | `npm install --no-save playwright && npx playwright install chromium` | `scripts/smoke.mjs` |
+| Playwright (Python) | `pip install playwright && python3 -m playwright install chromium` | `scripts/render-icons.py` |
+
+Why they are not dependencies: see [known-gaps.md](known-gaps.md).
+
+## Scripts you run directly
+
+| Script | Purpose |
+| --- | --- |
+| `node scripts/prepare-android.mjs` | See [android-apk.md](android-apk.md). |
+| `node scripts/smoke.mjs` | Browser smoke test of `dist/` ([verification.md](verification.md)). |
+| `python3 scripts/render-icons.py` | Renders the PWA icons and the Android launcher artwork from `public/favicon.svg`. |
+
+## Build notes
+
+- `vite.config.ts` uses `base: './'`: the same build works at a domain root, under a sub-path and from Capacitor's local origin. Keep URLs in `index.html` relative.
+- The `stampOfflineWorker` plugin writes the build id and the list of hashed assets into `dist/offline-worker.js` ([pwa.md](pwa.md)).
+- `VITE_ANDROID_RELEASE=true` (set by `prepare-android.mjs`) turns the service-worker registration off.
+
+## APK in short
+
+```sh
+npm install
+npm install --no-save @capacitor/cli@^8
+npm run android:prepare
+cd android && ./gradlew assembleDebug      # or open android/ in Android Studio
+```

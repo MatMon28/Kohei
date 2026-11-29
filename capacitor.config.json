@@ -1,0 +1,19 @@
+{
+  "appId": "app.kohei.diary",
+  "appName": "kohei",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  },
+  "android": {
+    "backgroundColor": "#F3EFE4",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
