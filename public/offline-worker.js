@@ -13,7 +13,7 @@ const SHELL = new URL('index.html', scope).href;
 const ASSET_URLS = BUILD_ASSETS.map((file) => new URL(file, scope).href);
 // PWA install assets. Cached best-effort: a missing icon must never make the install of the worker fail.
 const PWA_ASSETS = ['manifest.webmanifest', 'favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
-  'icons/maskable-512.png', 'icons/apple-touch-icon.png'].map((file) => new URL(file, scope).href);
+  'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'data/cop-mag-2025.json', 'data/cop-wag-2025.json'].map((file) => new URL(file, scope).href);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then(async (cache) => {

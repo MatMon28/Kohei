@@ -1,16 +1,17 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { deleteSkill } from '../../context/actions';
-import { ROMAN, STATUS_TONE } from '../../data/apparatus';
+import { deleteSkill, restoreSkillBundle, snapshotSkillDelete } from '../../context/actions';
+import { STATUS_TONE } from '../../data/apparatus';
 import type { Apparatus, Skill } from '../../types';
 import { unifiedAttempts, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
-import { fmt, formatScore } from '../../utils/search';
+import { fmt } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { HistoryByDay } from '../common/AttemptParts';
-import { ShorthandSymbol } from '../common/ShorthandSymbol';
+import { SkillRowCompact } from '../common/SkillRowCompact';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 
 const pct = (list: UAttempt[]) => (list.length ? Math.round((list.filter((a) => a.nailed).length / list.length) * 100) : null);
@@ -25,8 +26,12 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
 
   const remove = async () => {
     if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.skillsTab.deleteMsg, { name, n: attempts.length }) })) {
+      const snap = snapshotSkillDelete(state, skill.id);
       const now = new Date().toISOString();
       mutate((s) => deleteSkill(s, skill.id, now));
+      if (snap) {
+        offerRemovalUndo(() => mutate((s) => restoreSkillBundle(s, snap)), { label: t.common.deleted });
+      }
     }
   };
 
@@ -34,18 +39,11 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
     <ExpandRow open={open} onToggle={() => setOpen(!open)} className={cn(learning?.status === 'ARCHIVED' && 'opacity-70')}
       header={(
         <>
-          <ShorthandSymbol skill={skill} size={40} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[0.9375rem] font-bold">{name}</span>
-            <span className="mt-1 flex flex-wrap items-center gap-1">
-              {skill.elementGroup && <span className="kh-tag">{fmt(t.skillsTab.group, { n: ROMAN[skill.elementGroup] })}</span>}
-              {(skill.difficultyLetter || skill.difficultyValue !== undefined) && (
-                <span className="kh-tag" data-tone={skill.apparatus}>{skill.difficultyLetter}{skill.difficultyValue !== undefined ? ` ${formatScore(skill.difficultyValue, lang)}` : ''}</span>
-              )}
-              {learning && <span className="kh-tag" data-tone={STATUS_TONE[learning.status]}>{t.status[learning.status]}</span>}
-              {learning?.environmentTags.map((tag) => <span key={tag} className="kh-tag" data-tone="SR">{t.env[tag]}</span>)}
-            </span>
-          </span>
+          <SkillRowCompact
+            skill={skill}
+            symbolSize={36}
+            extraSub={learning ? <span className="font-bold" data-tone={STATUS_TONE[learning.status]}>{t.status[learning.status]}</span> : undefined}
+          />
           <span className="flex-none text-right leading-tight">
             <span className="block text-[0.9375rem] font-extrabold tabular-nums">{rate === null ? '–' : `${rate}%`}</span>
             <span className="block text-[0.6875rem] font-bold tabular-nums text-muted">{attempts.filter((a) => a.nailed).length}/{attempts.length}</span>
@@ -80,13 +78,19 @@ function SkillsTile({ apparatus, skills, attempts }: { apparatus: Apparatus; ski
   return (
     <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={code(apparatus)} label={apparatusName(apparatus)}
       expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)}
-      onAdd={() => openModal({ type: 'skill', apparatus })} addLabel={`${t.skillsTab.newSkill} · ${apparatusName(apparatus)}`}
+      onAdd={() => openModal({ type: 'addSkill', apparatus })} addLabel={`${t.skillsTab.addSkillTitle} · ${apparatusName(apparatus)}`}
       summary={(
         <span className="flex flex-wrap gap-x-3 gap-y-0.5">
           <span className={skills.length ? undefined : 'opacity-55'}>{skills.length === 1 ? t.skillsTab.one : fmt(t.skillsTab.count, { n: skills.length })}</span>
           {rate !== null && <span><span className="font-extrabold">{rate}%</span> {t.skillsTab.hitRate}</span>}
         </span>
       )}>
+      <div className="mb-2 flex justify-end">
+        <button type="button" className="kh-btn pressable" data-size="sm" data-variant="tone" data-tone={apparatus}
+          onClick={() => openModal({ type: 'copBrowser', apparatus })}>
+          <BookOpen size={14} /> {t.skillsTab.browseCop}
+        </button>
+      </div>
       {ordered.length ? (
         <div className="space-y-1.5">
           {ordered.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={attempts.filter((a) => a.targetId === skill.id)} />)}
@@ -96,20 +100,27 @@ function SkillsTile({ apparatus, skills, attempts }: { apparatus: Apparatus; ski
   );
 }
 
-/** Skills tab: full-width apparatus tiles; each lists its skills with status, difficulty and logged history. */
+/** Skills tab: full-width apparatus tiles; each lists the athlete's working skills with status, difficulty and logged history. */
 export function SkillsView() {
-  const { state, t, apparatusList, openModal } = useApp();
+  const { state, t, apparatusList, openModal, allSkills } = useApp();
   const discipline = state.profile?.discipline ?? 'MAG';
   const skillAttempts = useMemo(() => unifiedAttempts(state).filter((a) => a.kind === 'skill'), [state]);
+  const workingIds = useMemo(() => {
+    const ids = new Set<string>(state.skills.map((s) => s.id));
+    for (const ls of state.learningSkills) ids.add(ls.skillId);
+    for (const a of state.skillAttempts) ids.add(a.skillId);
+    return ids;
+  }, [state.skills, state.learningSkills, state.skillAttempts]);
+
   return (
     <div className="anim-stagger space-y-2.5">
       {apparatusList.map((apparatus) => (
         <SkillsTile key={apparatus} apparatus={apparatus}
-          skills={state.skills.filter((skill) => skill.apparatus === apparatus && skill.discipline === discipline)}
+          skills={allSkills.filter((skill) => skill.apparatus === apparatus && skill.discipline === discipline && workingIds.has(skill.id))}
           attempts={skillAttempts.filter((a) => a.apparatus === apparatus)} />
       ))}
       <ActionDock tab="skills" label={t.nav.skills}
-        actions={[{ id: 'new-skill', tone: 'HB', showLabel: true, label: t.skillsTab.newSkill, text: t.skillsTab.dockLabel, icon: <Plus size={20} strokeWidth={2.8} />, onClick: () => openModal({ type: 'skill' }) }]} />
+        actions={[{ id: 'new-skill', tone: 'HB', label: t.skillsTab.addSkillTitle, icon: <Plus size={22} strokeWidth={2.8} />, onClick: () => openModal({ type: 'addSkill', dockId: 'new-skill' }) }]} />
     </div>
   );
 }

@@ -38,6 +38,7 @@ describe('repository invariants', () => {
   it('keeps index.html pre-paint canvas colours aligned with THEMES.classic.canvas', () => {
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     expect(html).toContain(THEMES.classic.canvas.light);
+    expect(html).toContain(THEMES.classic.canvas['lite-dark']);
     expect(html).toContain(THEMES.classic.canvas.dark);
   });
 

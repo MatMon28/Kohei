@@ -11,8 +11,12 @@
 | `utils/attempts.ts` | `UAttempt`, `unifiedAttempts`, `findAttempt`, `groupKey`, `groupAttempts`, `NailedFilter`, `filterFromRule`, `countsAsNailed`, `hitRate`, `targetLabel`, `skillLabel`, `lastLoggedByTarget`. |
 | `utils/stats.ts` | `resolveRange`, `previousRange`, `inRange`, `rate`, `dailyRates`, `splitAttempts`, `trainingTime`, `wellness`, `StatsFilters`. |
 | `utils/dates.ts` | Day keys, `shiftDay`, `rangeDays`, `formatDay`, `formatMonth`, `weekdayLabels`, `timeOf`, `isoAt`, `nowOn`, `formatMinutes`. |
-| `utils/search.ts` | `normalize`, `matches` (bilingual, accent-insensitive), `fmt`, `parseNum`, `round3`, `formatScore`. |
-| `utils/themes.ts` | Theme registry (`THEMES`, `THEME_LIST`), `resolveMode`, `applyTheme`. |
+| `utils/search.ts` | `normalize`, `matches`, `canonicalizeSkillTokens`, `computeAthleteDifficultyProfile`, `rankSkillCandidates`, `fmt`, `parseNum`, `round3`, `formatScore`. |
+| `data/copCatalog.ts` | Lazy in-memory cached loader for `cop-mag-2025.json` / `cop-wag-2025.json` (`loadCopCatalog`, `getCachedCopSkill`, `toSkill`). |
+| `utils/themes.ts` | Theme registry (`THEMES`, `THEME_LIST`), `resolveMode` (`light`/`lite-dark`/`dark`), `applyTheme`. |
+| `utils/spring.ts` | Damped spring CSS `linear()` curve generator (`SPRING`, `applyMotionTokens`, `prefersReducedMotion`). |
+| `utils/undoRemoval.ts` | 2-second `useSyncExternalStore` Undo queue (`offerRemovalUndo`, `undoRemoval`, `dismissRemoval`). |
+| `utils/usePointerReorder.ts` | Touch-friendly Pointer Events drag-and-drop reordering hook for grip handles. |
 | `utils/pagePosition.ts` | Tiny store of the fractional page position during a swipe. |
 | `utils/ids.ts`, `utils/cn.ts`, `utils/android.ts` | UUIDs, class-name join, `isAndroidApp()`. |
 | `data/apparatus.ts` | `APPARATUS` (codes and names per language), `DISCIPLINE_APPARATUS`, `VAULT_GROUPS`, `ROMAN`, the enumerations as arrays, `STATUS_TONE`, `TABS`, `TAB_TONE`. |
@@ -21,4 +25,6 @@
 | `storage/repository.ts` | `loadState`, `persistState` (reference diff), `wipeStorage`, `getStorageInfo`, localStorage fallback. |
 | `storage/migrations.ts` | `SCHEMA_VERSION`, `MIGRATIONS`, `migrate`. |
 | `storage/bootCache.ts` | `kohei_boot` read / write / clear. |
-| `engine/dscore/index.ts` | D-score engine boundary (stub): `calculateDScore`, `effectiveDScore`, result types. |
+| `storage/uiState.ts` | `kohei_ui_state` persistence for active tab, expanded tiles, and Stats filters/timeframe/apparatus. |
+| `engine/dscore/index.ts` | Pure FIG 2025-2028 D-score engine (`calculateDScore`, `effectiveDScore`, `validateTwoVaults`, `DSCORE_ENGINE_VERSION`). |
+| `engine/dscore/constants.ts`, `selection.ts`, `elementGroups.ts`, `connections.ts`, `vault.ts` | Letter values, Top-8/strength/dance-acro selection, MAG/WAG EG/CR & dismount bonus, CV/SB chains, and VT rules. |

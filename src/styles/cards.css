@@ -241,8 +241,8 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
   transition: transform 200ms var(--ease-bounce);
 }
-.kh-switch[aria-checked="true"] { background: var(--ok-accent); }
-.kh-switch[aria-checked="true"]::after { transform: translateX(1.25rem); }
+.kh-switch[aria-checked="true"], .kh-switch[data-checked="true"] { background: var(--ok-accent); }
+.kh-switch[aria-checked="true"]::after, .kh-switch[data-checked="true"]::after { transform: translateX(1.25rem); }
 .kh-switch:disabled { opacity: 0.5; }
 
 /* Stats: lightweight bars and lines */

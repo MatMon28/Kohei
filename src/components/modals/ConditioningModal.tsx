@@ -1,11 +1,12 @@
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { removeById, upsert } from '../../context/actions';
+import { removeById, restoreConditioningLog, upsert } from '../../context/actions';
 import type { ConditioningLog, ConditioningSet } from '../../types';
 import { isoAt, nowOn, timeOf, todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { Field, NumField, Segmented, Stepper } from '../common/Controls';
 import { Modal } from '../common/Modal';
 
@@ -19,8 +20,8 @@ const blankSet = (): SetDraft => ({ key: uid(), hold: false });
  * Strength mode: exercise name, multi-set rows (reps or hold seconds, ± kg added / assisted, rest), duplicate last set.
  * Artistic / choreography mode: activity name and duration. Notes in both.
  */
-export function ConditioningModal({ logId, date, onClose }: { logId?: string; date?: string; onClose: () => void }) {
-  const { state, mutate, t, confirm } = useApp();
+export function ConditioningModal({ logId, date, dockId, onClose }: { logId?: string; date?: string; dockId?: string; onClose: () => void }) {
+  const { state, mutate, t } = useApp();
   const existing = logId ? state.conditioningLogs.find((log) => log.id === logId) : undefined;
   const [mode, setMode] = useState<ConditioningLog['mode']>(existing?.mode ?? (state.profile?.discipline === 'WAG' ? 'ARTISTIC_CHOREO' : 'STRENGTH'));
   const [day, setDay] = useState(existing?.date ?? date ?? todayKey());
@@ -73,19 +74,18 @@ export function ConditioningModal({ logId, date, onClose }: { logId?: string; da
     mutate((s) => ({ ...s, conditioningLogs: upsert(s.conditioningLogs, record) }));
     onClose();
   };
-  const remove = async () => {
+  const remove = () => {
     if (!existing) return;
-    if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.cond.deleteMsg, { name: existing.exerciseName }) })) {
-      mutate((s) => ({ ...s, conditioningLogs: removeById(s.conditioningLogs, existing.id) }));
-      onClose();
-    }
+    mutate((s) => ({ ...s, conditioningLogs: removeById(s.conditioningLogs, existing.id) }));
+    offerRemovalUndo(() => mutate((s) => restoreConditioningLog(s, existing)), { label: t.common.deleted });
+    onClose();
   };
 
   return (
-    <Modal title={existing ? t.cond.editTitle : t.cond.newTitle} onClose={onClose} tone="COND"
+    <Modal title={existing ? t.cond.editTitle : t.cond.newTitle} onClose={onClose} tone="COND" dockId={dockId}
       footer={(
         <div className="flex gap-2">
-          {existing && <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete}><Trash2 size={17} /></button>}
+          {existing && <button type="button" className="kh-btn pressable" data-variant="danger" onClick={remove} aria-label={t.common.delete}><Trash2 size={17} /></button>}
           <button type="button" className="kh-btn pressable flex-1" data-variant="tone" data-size="lg" disabled={!name.trim()} onClick={save} title={name.trim() ? undefined : t.cond.needName}>{t.common.save}</button>
         </div>
       )}>

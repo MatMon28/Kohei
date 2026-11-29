@@ -74,6 +74,10 @@ export function RatingPicker({ value, onChange, label, tone }: { value: Rating |
   );
 }
 
+export function SwitchVisual({ on }: { on: boolean }) {
+  return <span aria-hidden="true" className="kh-switch flex-none" data-checked={on ? 'true' : undefined} />;
+}
+
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean }) {
   return <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} className="kh-switch" onClick={() => onChange(!checked)} />;
 }

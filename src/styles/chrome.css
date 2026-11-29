@@ -127,7 +127,10 @@
 /* Dialogs: bottom sheet on phones, centred card on wider screens. */
 .kh-dialog-viewport {
   position: fixed;
-  inset: 0;
+  top: var(--dialog-top, 0px);
+  left: var(--dialog-left, 0px);
+  width: var(--dialog-width, 100%);
+  height: var(--dialog-height, 100%);
   z-index: 60;
   display: flex;
   align-items: flex-end;

@@ -22,16 +22,18 @@ Each page renders its own `<ActionDock tab=...>`; it draws only while that tab i
 | Page | Actions |
 | --- | --- |
 | Training | `settings.trainingDockButtons`, max 6: apparatus (icon + short code) -> logging sheet; Daily log -> opens and scrolls to the tile; Conditioning -> new session |
-| Routines | `+ Routine`, `+ Vault` |
-| Skills | `+ Skill` |
+| Routines | one circular icon-only `+` button (unified Routine & Vault creation) |
+| Skills | one circular icon-only `+` button |
 | Conditioning | `+ Conditioning` |
 | Competition | one circular icon-only button (trophy with a plus) |
 | Stats | `Filter` (shows the number of active filters) |
 
 A `DockAction` has `label` (accessible name), optional `caption` (short text under the icon) or `showLabel` + `text` (visible label), and a `tone`.
 
-## Dialogs
+## Dialogs & Undo
 
 **Android Back** (`App.tsx`, `@capacitor/app`, only inside the APK): closes the top dialog (`closeTopModal()`), else returns to Training, else leaves the app.
 
-`Modal.tsx`: bottom sheet on phones, centred card from 640 px. Escape and the scrim close the top-most dialog, focus is trapped and returned to the trigger, the body does not scroll behind it. `onBack` adds a Back button (stacked dialogs). Global dialogs go through `openModal()` and `ModalHost`; `confirm({ title, message })` returns a promise and is rendered by `ConfirmHost`.
+`Modal.tsx` + `dialogExit.ts`: bottom sheet on phones, centred card from 640 px, swipe-down to close, live-node Web Animations dock-suck exit into `[data-dock-action="<dockId>"]`, `visualViewport` sizing, Escape and scrim close the top-most dialog, focus is trapped and returned to the trigger. Global dialogs go through `openModal()` and `ModalHost`; `confirm({ title, message })` returns a promise and is rendered by `ConfirmHost`.
+
+`UndoRemovalNotice.tsx`: 2-second swipeable Undo toast (`PageUndoRemoval` above the dock or inline inside the top modal) for instant deletes (attempts, conditioning logs) and post-confirm major entity deletes (routines, skills, meets).

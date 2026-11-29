@@ -1,4 +1,5 @@
 import { DISCIPLINE_APPARATUS } from '../data/apparatus';
+import { SCHEMA_VERSION } from '../storage/migrations';
 import type { BootCache } from '../storage/bootCache';
 import type { Apparatus, AppState, Discipline, DockButton, Settings } from '../types';
 
@@ -31,10 +32,15 @@ export function normalizeDock(buttons: DockButton[] | undefined, discipline: Dis
 /** Fills anything a stored (older or partial) settings object is missing. */
 export function normalizeSettings(stored: Partial<Settings>, discipline: Discipline): Settings {
   const base = defaultSettings(discipline);
+  const colorMode =
+    stored.colorMode === 'light' || stored.colorMode === 'lite-dark' || stored.colorMode === 'dark' || stored.colorMode === 'system'
+      ? stored.colorMode
+      : base.colorMode;
   return {
     ...base,
     ...stored,
     theme: 'classic',
+    colorMode,
     trainingDockButtons: normalizeDock(stored.trainingDockButtons, discipline),
     defaultApparatusDurationMinutes: stored.defaultApparatusDurationMinutes ?? {},
     lastLogPreferences: {
@@ -52,7 +58,7 @@ export function emptyState(boot: BootCache = {}): AppState {
   const settings = defaultSettings('MAG');
   if (boot.colorMode) settings.colorMode = boot.colorMode;
   return {
-    schemaVersion: 1,
+    schemaVersion: SCHEMA_VERSION,
     profile: null,
     settings,
     skills: [],

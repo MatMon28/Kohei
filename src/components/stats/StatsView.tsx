@@ -1,7 +1,8 @@
 import { Activity, ChevronDown, Clock, HeartPulse, ListOrdered, SlidersHorizontal, Sparkles, X } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ROUTINE_TYPES } from '../../data/apparatus';
+import { patchUiState, readUiState } from '../../storage/uiState';
 import type { Apparatus } from '../../types';
 import { filterFromRule, groupAttempts, targetLabel, unifiedAttempts, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
@@ -71,11 +72,11 @@ const pctText = (r: Rate) => (r.pct === null ? '–' : `${r.pct}%`);
 function FilterModal({ filters, onChange, onReset, apparatus, onClose }: {
   filters: StatsFilters; onChange: (filters: StatsFilters) => void; onReset: () => void; apparatus: Apparatus | 'ALL'; onClose: () => void;
 }) {
-  const { state, t, lang, apparatusList, code, skillName } = useApp();
+  const { state, t, lang, apparatusList, code, skillName, allSkills, resolveSkill } = useApp();
   const discipline = state.profile?.discipline ?? 'MAG';
-  const skills = state.skills.filter((skill) => skill.discipline === discipline && apparatusList.includes(skill.apparatus) && (apparatus === 'ALL' || skill.apparatus === apparatus));
+  const skills = allSkills.filter((skill) => skill.discipline === discipline && apparatusList.includes(skill.apparatus) && (apparatus === 'ALL' || skill.apparatus === apparatus));
   return (
-    <Modal title={t.stats.filters} onClose={onClose}
+    <Modal title={t.stats.filters} onClose={onClose} dockId="filter"
       footer={(
         <div className="flex gap-2">
           <button type="button" className="kh-btn pressable" onClick={onReset}>{t.stats.reset}</button>
@@ -97,7 +98,7 @@ function FilterModal({ filters, onChange, onReset, apparatus, onClose }: {
           {filters.skillIds.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {filters.skillIds.map((id) => {
-                const skill = state.skills.find((entry) => entry.id === id);
+                const skill = resolveSkill(id);
                 return (
                   <button key={id} type="button" className="kh-chip pressable" data-tone={skill?.apparatus} aria-pressed="true"
                     onClick={() => onChange({ ...filters, skillIds: filters.skillIds.filter((entry) => entry !== id) })}>
@@ -126,12 +127,21 @@ function FilterModal({ filters, onChange, onReset, apparatus, onClose }: {
 export function StatsView() {
   const { state, t, lang, apparatusList, code, apparatusName } = useApp();
   const today = todayKey();
-  const [timeframe, setTimeframe] = useState<Timeframe>('week');
-  const [custom, setCustom] = useState({ from: shiftDay(today, -13), to: today });
-  const [apparatus, setApparatus] = useState<Apparatus | 'ALL'>('ALL');
+  const savedStats = useMemo(() => readUiState().stats, []);
   const defaults = (): StatsFilters => ({ ...filterFromRule(state.profile?.defaultNailedRule ?? 'NO_FALL'), lengths: [], skillIds: [], context: 'ALL' });
-  const [filters, setFilters] = useState<StatsFilters>(defaults);
+
+  const [timeframe, setTimeframe] = useState<Timeframe>(() => savedStats?.timeframe ?? 'week');
+  const [custom, setCustom] = useState(() => savedStats?.custom ?? { from: shiftDay(today, -13), to: today });
+  const [apparatus, setApparatus] = useState<Apparatus | 'ALL'>(() => {
+    const ap = savedStats?.apparatus;
+    return ap && (ap === 'ALL' || apparatusList.includes(ap)) ? ap : 'ALL';
+  });
+  const [filters, setFilters] = useState<StatsFilters>(() => savedStats?.filters ?? defaults());
   const [filterOpen, setFilterOpen] = useState(false);
+
+  useEffect(() => {
+    patchUiState({ stats: { timeframe, custom, apparatus, filters } });
+  }, [timeframe, custom, apparatus, filters]);
 
   const range = useMemo(() => resolveRange(timeframe, custom, today), [timeframe, custom, today]);
   const prev = useMemo(() => previousRange(range), [range]);
@@ -201,6 +211,15 @@ export function StatsView() {
           {filters.lengths.map((value) => <span key={value} className="kh-tag" data-tone="SR">{t.routineType[value]}</span>)}
           {filters.skillIds.length > 0 && <span className="kh-tag" data-tone="HB">{filters.skillIds.length} {t.terms.skills.toLowerCase()}</span>}
           {filters.context !== 'ALL' && <span className="kh-tag" data-tone="VT">{t.comp[filters.context]}</span>}
+          {(activeFilters > 0 || apparatus !== 'ALL' || timeframe !== 'week') && (
+            <button
+              type="button"
+              onClick={() => { setTimeframe('week'); setApparatus('ALL'); setFilters(defaults()); }}
+              className="kh-chip pressable ml-auto !min-h-7 !px-2.5 !text-[11px]"
+            >
+              <X size={12} strokeWidth={3} aria-hidden="true" /> {t.stats.reset}
+            </button>
+          )}
         </div>
       </div>
 

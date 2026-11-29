@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { APPARATUS, DISCIPLINE_APPARATUS } from '../data/apparatus';
+import { APPARATUS, DISCIPLINE_APPARATUS, TABS } from '../data/apparatus';
+import { getCachedCopCatalog, getCachedCopSkill, loadCopCatalog, toSkill } from '../data/copCatalog';
 import { translations, type Translations } from '../i18n/translations';
 import { writeBootCache } from '../storage/bootCache';
 import { persistState, wipeStorage } from '../storage/repository';
-import type { Apparatus, AppState, Language, Skill, TabId } from '../types';
+import { patchUiState, readUiState } from '../storage/uiState';
+import type { Apparatus, AppState, CopCatalogSkill, Language, Skill, TabId } from '../types';
 import type { AttemptKind } from '../utils/attempts';
 import { todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
@@ -12,13 +14,15 @@ import { emptyState } from './appStorage';
 
 /** Dialogs that can be opened from anywhere (and stacked: picker -> new skill -> back). */
 export type ModalSpec =
-  | { type: 'log'; apparatus: Apparatus; date: string }
+  | { type: 'log'; apparatus: Apparatus; date: string; dockId?: string }
   | { type: 'attempt'; kind: AttemptKind; attemptId: string }
-  | { type: 'skill'; skillId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void }
-  | { type: 'routine'; routineId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void }
-  | { type: 'vault'; routineId?: string; name?: string; stacked?: boolean; onSaved?: (id: string) => void }
-  | { type: 'conditioning'; logId?: string; date?: string }
-  | { type: 'meet'; meetId?: string }
+  | { type: 'skill'; skillId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void; dockId?: string }
+  | { type: 'addSkill'; apparatus?: Apparatus; dockId?: string }
+  | { type: 'copBrowser'; apparatus: Apparatus }
+  | { type: 'routine'; routineId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void; dockId?: string }
+  | { type: 'vault'; routineId?: string; name?: string; stacked?: boolean; onSaved?: (id: string) => void; dockId?: string }
+  | { type: 'conditioning'; logId?: string; date?: string; dockId?: string }
+  | { type: 'meet'; meetId?: string; dockId?: string }
   | { type: 'profile' }
   | { type: 'settings' };
 
@@ -41,6 +45,9 @@ interface AppContextValue {
   code: (apparatus: Apparatus) => string;
   apparatusName: (apparatus: Apparatus) => string;
   skillName: (skill: Skill) => string;
+  copCatalog: CopCatalogSkill[];
+  allSkills: Skill[];
+  resolveSkill: (id: string) => Skill | undefined;
 
   activeTab: TabId;
   setActiveTab: (tab: TabId) => void;
@@ -76,9 +83,16 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const mutate = useCallback((fn: (current: AppState) => AppState) => setState(fn), []);
   const replaceState = useCallback((next: AppState) => setState(next), []);
 
-  const [activeTab, setActiveTab] = useState<TabId>('training');
+  const [activeTab, setActiveTabState] = useState<TabId>(() => {
+    const saved = readUiState().activeTab;
+    return saved && (TABS as readonly string[]).includes(saved) ? saved : 'training';
+  });
+  const setActiveTab = useCallback((tab: TabId) => {
+    setActiveTabState(tab);
+    patchUiState({ activeTab: tab });
+  }, []);
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
-  const [expanded, setExpandedSet] = useState<Set<string>>(() => new Set());
+  const [expanded, setExpandedSet] = useState<Set<string>>(() => new Set(readUiState().expandedTiles ?? []));
   const [modals, setModals] = useState<OpenModal[]>([]);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
 
@@ -88,7 +102,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     persisted.current = fresh;
     setModals([]);
     setExpandedSet(new Set());
-    setActiveTab('training');
+    setActiveTabState('training');
     setSelectedDate(todayKey());
     setState(fresh);
   }, []);
@@ -111,6 +125,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       if (current.has(key) === open) return current;
       const next = new Set(current);
       if (open) next.add(key); else next.delete(key);
+      patchUiState({ expandedTiles: [...next] });
       return next;
     });
   }, []);
@@ -118,6 +133,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     setExpandedSet((current) => {
       const next = new Set(current);
       if (next.has(key)) next.delete(key); else next.add(key);
+      patchUiState({ expandedTiles: [...next] });
       return next;
     });
   }, []);
@@ -134,16 +150,38 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   }, []);
 
   const discipline = state.profile?.discipline ?? 'MAG';
+  const [copCatalog, setCopCatalog] = useState<CopCatalogSkill[]>(() => getCachedCopCatalog(discipline));
+  useEffect(() => {
+    let cancelled = false;
+    void loadCopCatalog(discipline).then((entries) => {
+      if (!cancelled) setCopCatalog(entries);
+    });
+    return () => { cancelled = true; };
+  }, [discipline]);
+
+  const personalById = useMemo(() => new Map(state.skills.map((s) => [s.id, s])), [state.skills]);
+  const copSkills = useMemo(() => copCatalog.map(toSkill), [copCatalog]);
+  const copById = useMemo(() => new Map(copSkills.map((s) => [s.id, s])), [copSkills]);
+  const allSkills = useMemo(
+    () => [...state.skills, ...copSkills.filter((s) => !personalById.has(s.id))],
+    [state.skills, copSkills, personalById],
+  );
+  const resolveSkill = useCallback(
+    (id: string) => personalById.get(id) ?? copById.get(id) ?? getCachedCopSkill(id),
+    [personalById, copById],
+  );
+
   const value = useMemo<AppContextValue>(() => ({
     state, mutate, replaceState, resetAll, lang, t: translations[lang],
     apparatusList: DISCIPLINE_APPARATUS[discipline],
     code: (apparatus) => APPARATUS[apparatus].code[lang],
     apparatusName: (apparatus) => APPARATUS[apparatus].name[lang],
     skillName: (skill) => (lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn),
+    copCatalog, allSkills, resolveSkill,
     activeTab, setActiveTab, selectedDate, setSelectedDate,
     isExpanded: (key) => expanded.has(key), setExpanded, toggleExpanded,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
-  }), [state, mutate, replaceState, resetAll, lang, discipline, activeTab, selectedDate, expanded, setExpanded, toggleExpanded,
+  }), [state, mutate, replaceState, resetAll, lang, discipline, copCatalog, allSkills, resolveSkill, activeTab, setActiveTab, selectedDate, expanded, setExpanded, toggleExpanded,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

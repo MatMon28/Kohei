@@ -82,10 +82,23 @@ export function rememberLog(
   };
 }
 
+export function ensureLearningSkill(state: AppState, skillId: string, learningId: string): AppState {
+  if (state.learningSkills.some((entry) => entry.skillId === skillId)) return state;
+  return {
+    ...state,
+    learningSkills: [
+      ...state.learningSkills,
+      { id: learningId, skillId, status: 'LEARNING', environmentTags: [], notes: '' },
+    ],
+  };
+}
+
 export function saveSkill(state: AppState, skill: Skill, learning: { status: AppState['learningSkills'][number]['status']; environmentTags: EnvironmentTag[]; notes: string }, learningId: string): AppState {
   const existing = state.learningSkills.find((entry) => entry.skillId === skill.id);
   const record = { id: existing?.id ?? learningId, skillId: skill.id, ...learning };
-  return { ...state, skills: upsert(state.skills, skill), learningSkills: upsert(state.learningSkills, record) };
+  // Official CoP skills stay in the read-only static catalog; only personal LearningSkill is stored in IDB.
+  const skills = skill.source === 'COP_2025_2028' ? state.skills : upsert(state.skills, skill);
+  return { ...state, skills, learningSkills: upsert(state.learningSkills, record) };
 }
 
 /** Deletes the skill with its learning record and attempts, and removes it from every routine. */
@@ -135,3 +148,87 @@ export function patchDayMeta(state: AppState, date: string, patch: Partial<Train
 
 export const deleteDayMeta = (state: AppState, date: string): AppState =>
   ({ ...state, dayMeta: state.dayMeta.filter((entry) => entry.date !== date) });
+
+const appendIfMissing = <T extends { id: string }>(list: T[], item: T): T[] =>
+  (list.some((entry) => entry.id === item.id) ? list : [...list, item]);
+
+export function restoreAttemptRecord(
+  state: AppState,
+  kind: AttemptKind,
+  record: AppState['routineAttempts'][number] | AppState['vaultAttempts'][number] | AppState['skillAttempts'][number],
+): AppState {
+  if (kind === 'routine') return { ...state, routineAttempts: appendIfMissing(state.routineAttempts, record as AppState['routineAttempts'][number]) };
+  if (kind === 'vault') return { ...state, vaultAttempts: appendIfMissing(state.vaultAttempts, record as AppState['vaultAttempts'][number]) };
+  return { ...state, skillAttempts: appendIfMissing(state.skillAttempts, record as AppState['skillAttempts'][number]) };
+}
+
+export function restoreConditioningLog(state: AppState, log: AppState['conditioningLogs'][number]): AppState {
+  return { ...state, conditioningLogs: appendIfMissing(state.conditioningLogs, log) };
+}
+
+export function restoreCompetition(state: AppState, meet: AppState['competitions'][number]): AppState {
+  return { ...state, competitions: appendIfMissing(state.competitions, meet) };
+}
+
+export interface SkillDeleteSnapshot {
+  skill?: Skill;
+  learning?: AppState['learningSkills'][number];
+  attempts: AppState['skillAttempts'];
+  routines: Routine[];
+}
+
+export function snapshotSkillDelete(state: AppState, skillId: string): SkillDeleteSnapshot | null {
+  const skill = state.skills.find((entry) => entry.id === skillId);
+  const learning = state.learningSkills.find((entry) => entry.skillId === skillId);
+  const attempts = state.skillAttempts.filter((entry) => entry.skillId === skillId);
+  const routines = state.routines.filter((routine) => routine.slots.some((slot) => slot.skillId === skillId));
+  if (!skill && !learning && !attempts.length && !routines.length) return null;
+  return { skill, learning, attempts, routines };
+}
+
+export function restoreSkillBundle(state: AppState, snap: SkillDeleteSnapshot): AppState {
+  let routines = state.routines;
+  for (const prevRoutine of snap.routines) {
+    routines = routines.map((r) => (r.id === prevRoutine.id ? prevRoutine : r));
+  }
+  return {
+    ...state,
+    skills: snap.skill ? appendIfMissing(state.skills, snap.skill) : state.skills,
+    learningSkills: snap.learning ? appendIfMissing(state.learningSkills, snap.learning) : state.learningSkills,
+    skillAttempts: snap.attempts.reduce((acc, item) => appendIfMissing(acc, item), state.skillAttempts),
+    routines,
+  };
+}
+
+export interface RoutineDeleteSnapshot {
+  routine: Routine;
+  routineAttempts: AppState['routineAttempts'];
+  vaultAttempts: AppState['vaultAttempts'];
+  competitions: AppState['competitions'];
+}
+
+export function snapshotRoutineDelete(state: AppState, routineId: string): RoutineDeleteSnapshot | null {
+  const routine = state.routines.find((entry) => entry.id === routineId);
+  if (!routine) return null;
+  return {
+    routine,
+    routineAttempts: state.routineAttempts.filter((entry) => entry.routineId === routineId),
+    vaultAttempts: state.vaultAttempts.filter((entry) => entry.vaultRoutineId === routineId),
+    competitions: state.competitions.filter((meet) =>
+      meet.events.some((ev) => ev.routineId === routineId || ev.vaults?.some((v) => v.vaultRoutineId === routineId))),
+  };
+}
+
+export function restoreRoutineBundle(state: AppState, snap: RoutineDeleteSnapshot): AppState {
+  let competitions = state.competitions;
+  for (const prevMeet of snap.competitions) {
+    competitions = competitions.map((m) => (m.id === prevMeet.id ? prevMeet : m));
+  }
+  return {
+    ...state,
+    routines: appendIfMissing(state.routines, snap.routine),
+    routineAttempts: snap.routineAttempts.reduce((acc, item) => appendIfMissing(acc, item), state.routineAttempts),
+    vaultAttempts: snap.vaultAttempts.reduce((acc, item) => appendIfMissing(acc, item), state.vaultAttempts),
+    competitions,
+  };
+}

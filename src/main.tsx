@@ -4,6 +4,9 @@ import './index.css';
 import App from './App';
 import { loadState } from './storage/repository';
 import { isAndroidApp } from './utils/android';
+import { applyMotionTokens } from './utils/spring';
+
+applyMotionTokens();
 
 // Browser builds cache the app shell for offline reloads. The Android build uses its bundled assets instead.
 if (import.meta.env.PROD && import.meta.env.VITE_ANDROID_RELEASE !== 'true' && !isAndroidApp() &&

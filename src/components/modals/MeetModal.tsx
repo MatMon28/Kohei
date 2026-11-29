@@ -1,11 +1,13 @@
-import { Trash2 } from 'lucide-react';
+import { AlertTriangle, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { removeById, upsert } from '../../context/actions';
-import type { Apparatus, Competition, CompetitionEvent, CompetitionVault, SkillOverrideStatus } from '../../types';
+import { removeById, restoreCompetition, upsert } from '../../context/actions';
+import { calculateDScore, effectiveDScore, validateTwoVaults } from '../../engine/dscore';
+import type { Apparatus, Competition, CompetitionEvent, CompetitionVault, SkillOverride, SkillOverrideStatus } from '../../types';
 import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt, formatScore, round3 } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Field, NumField, Segmented, Stepper } from '../common/Controls';
 import { Modal } from '../common/Modal';
@@ -58,18 +60,46 @@ function ScoreFields({ d, e, nd, score, scoreLabel, onChange }: {
 
 /** Scores, routine / vault traceability and per-meet skill credit for one competed event. */
 function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (event: CompetitionEvent) => void }) {
-  const { state, t, lang, code, apparatusName, openModal, skillName } = useApp();
+  const { state, t, lang, code, apparatusName, openModal, skillName, resolveSkill, allSkills } = useApp();
   const items = useTargetItems(event.apparatus);
   const isVT = event.apparatus === 'VT';
   const vaults = event.vaults ?? [{}];
   const routine = event.routineId ? state.routines.find((entry) => entry.id === event.routineId) : undefined;
+  const [manualDEdited, setManualDEdited] = useState(false);
 
-  const attach = (routineId: string | undefined) => onChange({ ...event, routineId, routineMode: routineId ? 'SAVED' : 'NONE', skillOverrides: [] });
+  const computeRoutineD = (targetRoutine: NonNullable<typeof routine>, overrides: SkillOverride[], fallCount: number): number | undefined => {
+    const ctx = { discipline: targetRoutine.discipline, category: targetRoutine.category, overrides, hasFall: fallCount > 0 };
+    if (targetRoutine.useManualDScore && targetRoutine.manualDScore !== undefined) return targetRoutine.manualDScore;
+    if (overrides.length === 0 && fallCount === 0) return effectiveDScore(targetRoutine, allSkills, ctx);
+    return calculateDScore(targetRoutine, allSkills, ctx).total ?? targetRoutine.manualDScore;
+  };
+
+  const engineD = routine ? computeRoutineD(routine, event.skillOverrides, event.fallCount) : undefined;
+
+  const attach = (routineId: string | undefined) => {
+    setManualDEdited(false);
+    const nextRoutine = routineId ? state.routines.find((entry) => entry.id === routineId) : undefined;
+    const nextD = nextRoutine ? computeRoutineD(nextRoutine, [], event.fallCount) : event.dScore;
+    onChange({
+      ...event,
+      routineId,
+      routineMode: routineId ? 'SAVED' : 'NONE',
+      skillOverrides: [],
+      dScore: nextD,
+      finalScore: nextD !== undefined && event.eScore !== undefined ? total(nextD, event.eScore, event.neutralDeduction) : event.finalScore,
+    });
+  };
   const setOverride = (slotId: string, skillId: string, status: SkillOverrideStatus) => {
-    // Only deviations are stored; the saved master routine is never altered.
     const rest = event.skillOverrides.filter((override) => override.slotId !== slotId);
     const skillOverrides = status === 'CREDITED' ? rest : [...rest, { slotId, skillId, status }];
-    onChange({ ...event, skillOverrides, routineMode: skillOverrides.length ? 'MODIFIED' : 'SAVED' });
+    const nextD = routine && !manualDEdited ? computeRoutineD(routine, skillOverrides, event.fallCount) : event.dScore;
+    onChange({
+      ...event,
+      skillOverrides,
+      routineMode: skillOverrides.length ? 'MODIFIED' : 'SAVED',
+      dScore: nextD,
+      finalScore: nextD !== undefined && event.eScore !== undefined ? total(nextD, event.eScore, event.neutralDeduction) : event.finalScore,
+    });
   };
   const patchVault = (index: number, change: { d?: number; e?: number; nd?: number; score?: number }, recompute: boolean) => {
     const next = vaults.map((vault, i): CompetitionVault => (i === index
@@ -95,7 +125,14 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
               onChange={(value) => onChange(withVaults(event, value === '2' ? [vaults[0], vaults[1] ?? {}] : [vaults[0]]))} />
             {vaults.map((vault, index) => {
               const saved = vault.vaultRoutineId ? state.routines.find((entry) => entry.id === vault.vaultRoutineId) : undefined;
-              const setVault = (vaultRoutineId: string | undefined) => onChange(withVaults(event, vaults.map((entry, i) => (i === index ? { ...entry, vaultRoutineId } : entry))));
+              const setVault = (vaultRoutineId: string | undefined) => {
+                const picked = vaultRoutineId ? state.routines.find((entry) => entry.id === vaultRoutineId) : undefined;
+                const autoD = picked ? effectiveDScore(picked, allSkills, { discipline: picked.discipline, category: picked.category }) : vault.dScore;
+                const nextVaults = vaults.map((entry, i) => (i === index
+                  ? { ...entry, vaultRoutineId, dScore: autoD, score: total(autoD, entry.eScore, entry.neutralDeduction) ?? entry.score }
+                  : entry));
+                onChange(withVaults(event, nextVaults));
+              };
               return (
                 <div key={index} className="space-y-2 rounded-2xl bg-inset p-2.5 [&_.kh-input]:!bg-card">
                   <div className="text-xs font-extrabold uppercase tracking-[0.05em] text-muted">{fmt(t.comp.vaultN, { n: index + 1 })}</div>
@@ -113,19 +150,49 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
                 </div>
               );
             })}
-            {vaults.length === 2 && (
-              <div className="flex items-center justify-between rounded-2xl bg-tone px-3.5 py-2.5 text-tone-ink">
-                <span className="text-[0.8125rem] font-bold">{t.comp.average} · {t.comp.final}</span>
-                <span className="text-lg font-extrabold tabular-nums">{formatScore(event.finalScore, lang, 3)}</span>
-              </div>
-            )}
+            {vaults.length === 2 && (() => {
+              const v1 = vaults[0]?.vaultRoutineId ? state.routines.find((e) => e.id === vaults[0].vaultRoutineId) : undefined;
+              const v2 = vaults[1]?.vaultRoutineId ? state.routines.find((e) => e.id === vaults[1].vaultRoutineId) : undefined;
+              const vtWarnings = validateTwoVaults(v1?.vaultGroup, v2?.vaultGroup);
+              return (
+                <>
+                  {vtWarnings.length > 0 && (
+                    <div data-tone="FAIL" className="flex items-center gap-2 rounded-2xl bg-tone px-3 py-2 text-xs font-bold text-tone-ink">
+                      <AlertTriangle size={14} className="flex-none" aria-hidden="true" />
+                      <span>{t.dscore.warnings.VT_SAME_GROUP_WARNING}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between rounded-2xl bg-tone px-3.5 py-2.5 text-tone-ink">
+                    <span className="text-[0.8125rem] font-bold">{t.comp.average} · {t.comp.final}</span>
+                    <span className="text-lg font-extrabold tabular-nums">{formatScore(event.finalScore, lang, 3)}</span>
+                  </div>
+                </>
+              );
+            })()}
           </>
         ) : (
           <>
-            <Field label={t.comp.routine}>
+              <Field label={t.comp.routine}>
               {routine ? (
                 <div className="flex items-center gap-2 rounded-2xl bg-inset p-2 pl-3">
                   <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{routine.name}</span>
+                  {engineD !== undefined && event.dScore !== engineD && (
+                    <button
+                      type="button"
+                      className="kh-btn pressable !bg-card"
+                      data-size="sm"
+                      onClick={() => {
+                        setManualDEdited(false);
+                        onChange({
+                          ...event,
+                          dScore: engineD,
+                          finalScore: event.eScore !== undefined ? total(engineD, event.eScore, event.neutralDeduction) : event.finalScore,
+                        });
+                      }}
+                    >
+                      <RotateCcw size={13} /> {t.dscore.recalculate}
+                    </button>
+                  )}
                   <button type="button" className="kh-btn pressable !bg-card" data-size="sm" onClick={() => attach(undefined)}>{t.comp.detach}</button>
                 </div>
               ) : (
@@ -137,7 +204,7 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
               <Field label={t.comp.overrides} hint={t.comp.overridesHint}>
                 <ul className="space-y-1">
                   {[...routine.slots].sort((a, b) => a.order - b.order).map((slot, index) => {
-                    const skill = state.skills.find((entry) => entry.id === slot.skillId);
+                    const skill = resolveSkill(slot.skillId);
                     const status = event.skillOverrides.find((override) => override.slotId === slot.slotId)?.status ?? 'CREDITED';
                     return (
                       <li key={slot.slotId} className="flex items-center gap-2">
@@ -154,10 +221,13 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
               </Field>
             )}
             <ScoreFields d={event.dScore} e={event.eScore} nd={event.neutralDeduction} score={event.finalScore} scoreLabel={t.comp.final}
-              onChange={(change, recompute) => onChange({
-                ...event, dScore: change.d, eScore: change.e, neutralDeduction: change.nd,
-                finalScore: recompute ? total(change.d, change.e, change.nd) ?? change.score : change.score,
-              })} />
+              onChange={(change, recompute) => {
+                if (change.d !== event.dScore) setManualDEdited(true);
+                onChange({
+                  ...event, dScore: change.d, eScore: change.e, neutralDeduction: change.nd,
+                  finalScore: recompute ? total(change.d, change.e, change.nd) ?? change.score : change.score,
+                });
+              }} />
           </>
         )}
 
@@ -180,7 +250,7 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
  * New / edit meet: all competed events are selected right away, the Team | Individual context is set once
  * per meet, and every score is entered immediately. The All-Around total is the sum of the event finals.
  */
-export function MeetModal({ meetId, onClose }: { meetId?: string; onClose: () => void }) {
+export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId?: string; onClose: () => void }) {
   const { state, mutate, t, lang, apparatusList, code, apparatusName, confirm } = useApp();
   const existing = meetId ? state.competitions.find((meet) => meet.id === meetId) : undefined;
   const [name, setName] = useState(existing?.name ?? '');
@@ -215,12 +285,13 @@ export function MeetModal({ meetId, onClose }: { meetId?: string; onClose: () =>
     if (!existing) return;
     if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.comp.deleteMsg, { name: existing.name }) })) {
       mutate((s) => ({ ...s, competitions: removeById(s.competitions, existing.id) }));
+      offerRemovalUndo(() => mutate((s) => restoreCompetition(s, existing)), { label: t.common.deleted });
       onClose();
     }
   };
 
   return (
-    <Modal title={existing ? t.comp.editMeet : t.comp.newMeet} onClose={onClose} tone="PB" wide
+    <Modal title={existing ? t.comp.editMeet : t.comp.newMeet} onClose={onClose} tone="PB" wide dockId={dockId}
       footer={(
         <div className="flex items-center gap-2">
           {existing && <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete}><Trash2 size={17} /></button>}

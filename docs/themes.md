@@ -11,7 +11,7 @@
 1. **Never put a palette colour in a component.** No hex values, no Tailwind palette classes (`bg-green-200`), no arbitrary colour classes. Use the semantic utilities: `bg-canvas`, `bg-card`, `bg-inset`, `bg-hover`, `border-line`, `text-ink`, `text-muted`, `text-on-ink`, and the tone set `bg-tone`, `border-tone-border`, `text-tone-ink`, `bg-tone-soft`, `text-tone-accent`, plus `ok-*` / `fail-*`.
 2. **Colour a subtree with `data-tone`.** `data-tone="FX"` (any apparatus id), `COND`, `DAILY`, `OK`, `FAIL`, `NEUTRAL` switch the five `--tone-*` variables for everything inside.
 3. **Use the shared classes** for cards and controls so every surface changes with the theme: `.kh-tile`, `.kh-card`, `.kh-inner`, `.kh-btn` (`data-variant="solid|tone|danger"`, `data-size`), `.kh-chip`, `.kh-tag`, `.kh-seg`, `.kh-input`, `.kh-rate`, `.kh-switch`, `.kh-verdict`, `.kh-mark`.
-4. Verify **Classic · Light** and **Classic · Dark** for every new surface (WCAG AA contrast).
+4. Verify **Classic · Light**, **Classic · Lite Dark**, and **Classic · Dark** for every new surface (WCAG AA contrast).
 
 ## Files (import order in `src/index.css` is the cascade order; do not reorder)
 
@@ -27,7 +27,7 @@
 
 ## Tokens
 
-- **Surfaces and text** (`html[data-theme="classic"][data-mode="light|dark"]`): `--bg-canvas` (`#F3EFE4` light, `#15171C` dark), `--bg-card`, `--bg-inset`, `--bg-hover`, `--border-default`, `--text-primary`, `--text-muted`, `--text-on-ink`, `--shadow-float`, `--scrim`, and the shape tokens `--card-radius` (24 px), `--inner-radius` (16 px), `--tile-border-width` (3 px).
+- **Surfaces and text** (`html[data-theme="classic"][data-mode="light|lite-dark|dark"]`): `--bg-canvas` (`#EFE9DD` light, `#272A33` lite-dark, `#13151A` dark), `--bg-card`, `--bg-inset`, `--bg-hover`, `--border-default`, `--text-primary`, `--text-muted`, `--text-on-ink`, `--shadow-float`, `--scrim`, and the shape tokens `--card-radius` (24 px), `--inner-radius` (16 px), `--tile-border-width` (3 px).
 - **Palette** (`--pal-<name>-bg|border|ink|soft|accent`): green, rose, sky, peach, gold, lavender, teal, sand. Light mode is pastel fill with dark ink; dark mode is a deep tint with pastel ink.
 - **Apparatus** (`--apparatus-<id>-bg|border|ink|soft|accent`):
 

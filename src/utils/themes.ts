@@ -1,4 +1,4 @@
-import type { ColorMode, ThemeId } from '../types';
+import type { ColorMode, ResolvedMode, ThemeId } from '../types';
 
 /**
  * Central theme registry. v1 ships only `classic`; a new theme adds an entry here and a
@@ -8,16 +8,16 @@ export interface ThemeDefinition {
   id: ThemeId;
   label: string;
   /** `--bg-canvas` per resolved mode, mirrored by the pre-paint script in index.html and the PWA theme colour. */
-  canvas: { light: string; dark: string };
+  canvas: Record<ResolvedMode, string>;
 }
 
 export const THEMES: Record<ThemeId, ThemeDefinition> = {
-  classic: { id: 'classic', label: 'Classic', canvas: { light: '#F3EFE4', dark: '#15171C' } },
+  classic: { id: 'classic', label: 'Classic', canvas: { light: '#EFE9DD', 'lite-dark': '#272A33', dark: '#13151A' } },
 };
 
 export const THEME_LIST: ThemeDefinition[] = Object.values(THEMES);
 
-export function resolveMode(mode: ColorMode): 'light' | 'dark' {
+export function resolveMode(mode: ColorMode): ResolvedMode {
   if (mode !== 'system') return mode;
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }

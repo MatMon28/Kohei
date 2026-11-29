@@ -11,12 +11,15 @@
 | `Header.tsx` | Top shell (Profile, wordmark, Settings) and the six-tab pill whose indicator follows `pagePosition`. |
 | `Brand.tsx` | `Wordmark`: lowercase `kohei`, the "o" drawn as a ring on straps. |
 | `PageSwiper.tsx` | Horizontal swipe between tabs; mounts the neighbour page during a drag; publishes the fractional position. |
-| `ActionDock.tsx` | Floating bottom bar per page (`DockAction`), hides on scroll down. |
-| `Modal.tsx` | `Modal` (sheet / centred card, focus trap, Escape, Back), `ConfirmHost`, `getOpenModalCount()`, `closeTopModal()` (Android Back). |
+| `ActionDock.tsx` | Floating bottom bar per page (`DockAction`, `getDockTarget`), hides on scroll down. |
+| `Modal.tsx` | `Modal` (sheet / centred card, swipe-down, dock-suck exit, focus trap, Escape, Back), `ConfirmHost`, `PageUndoRemoval`, `getOpenModalCount()`, `closeTopModal()`. |
+| `dialogExit.ts` | Live-node Web Animations exit pipeline (`createDialogHost`, `armTapRescue`, `finishExitAnimations`). |
+| `UndoRemovalNotice.tsx` | 2-second swipeable Undo toast (`PageUndoRemoval` / inline inside top modal). |
 | `Tile.tsx` | `Tile` (the full-width expandable row with `+` next to the chevron), `ExpandRow` (expandable inner row), `EmptyHint`. |
 | `Collapse.tsx` | Grid-based inline expand / collapse that mounts its children lazily. |
-| `SearchPicker.tsx` | The search-first picker: recent on focus, bilingual live filter, `+ Create "[name]"`. |
-| `targetItems.tsx` | `useTargetItems(apparatus)` -> picker items for skills, routines and saved vaults with their recency; `VaultGroupLabel` (number only / number + name by container query). |
+| `SearchPicker.tsx` | The search-first picker: personal/recent first, natural-language bilingual & difficulty-aware ranking, `+ Create "[name]"`. |
+| `SkillRowCompact.tsx` | Compact single-row CoP / custom skill row (`[ShorthandSymbol] + Name + Code · Eponym + DV pill`). |
+| `targetItems.tsx` | `useTargetItems(apparatus)` -> personal + CoP picker items (skills, routines, saved vaults, CoP vaults) + `typicalDV`; `VaultGroupLabel`. |
 | `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / delete), `MarkStrip`, `AttemptFields` (score, landing, length, environment, note), `HistoryByDay`, `useAttemptActions`. |
 | `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge). |
 | `ApparatusIcon.tsx` | Line glyphs of the eight apparatus. |

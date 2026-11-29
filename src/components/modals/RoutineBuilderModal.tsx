@@ -1,70 +1,152 @@
-import { ArrowDown, ArrowUp, Info, X } from 'lucide-react';
-import { useState } from 'react';
+import { AlertTriangle, ArrowDown, ArrowUp, Check, GripVertical, Link2, SlidersHorizontal, Unlink2, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { upsert } from '../../context/actions';
+import { ensureLearningSkill, upsert } from '../../context/actions';
+import { ROMAN, VAULT_GROUPS } from '../../data/apparatus';
+import { calculateDScore, effectiveDScore } from '../../engine/dscore';
 import type { Apparatus, Routine, RoutineSlot } from '../../types';
 import { uid } from '../../utils/ids';
-import { formatScore, round3 } from '../../utils/search';
-import { Field, NumField } from '../common/Controls';
+import { formatScore } from '../../utils/search';
+import { usePointerReorder } from '../../utils/usePointerReorder';
+import { Field, NumField, SwitchRow } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SearchPicker } from '../common/SearchPicker';
-import { ShorthandSymbol } from '../common/ShorthandSymbol';
+import { SkillRowCompact } from '../common/SkillRowCompact';
 import { useTargetItems } from '../common/targetItems';
 
-interface SlotDraft { slotId: string; skillId: string; cv?: number; auto?: number }
+interface SlotDraft {
+  slotId: string;
+  skillId: string;
+  connectedToNext?: boolean;
+  cv?: number;
+  auto?: number;
+}
 
 interface Props {
   routineId?: string;
   apparatus?: Apparatus;
   name?: string;
   stacked?: boolean;
+  dockId?: string;
   onSaved?: (id: string) => void;
   onClose: () => void;
 }
 
 /**
- * Routine Builder (v1): ordered elements per apparatus, reorder, manual D-score and connection notes.
- * Skills are added with the search-first picker; `+ Create` opens the same form as the Skills tab on top of
- * this dialog, with a Back button. Duplicate / Archive / Delete live on the routine row.
+ * Unified Routine & Vault Builder: ordered elements per apparatus (including VT), pointer-event
+ * drag-and-drop reordering with arrow fallbacks, explicit `connectedToNext` link toggles, live FIG
+ * 2025-2028 D-Score & CV/SB breakdown, and manual D-score override toggle.
  */
-export function RoutineBuilderModal({ routineId, apparatus, name, stacked, onSaved, onClose }: Props) {
-  const { state, mutate, t, lang, apparatusList, code, apparatusName, skillName, openModal } = useApp();
+export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockId, onSaved, onClose }: Props) {
+  const { state, mutate, t, lang, apparatusList, code, apparatusName, skillName, openModal, resolveSkill, allSkills } = useApp();
   const existing = routineId ? state.routines.find((routine) => routine.id === routineId) : undefined;
-  const choices = apparatusList.filter((entry) => entry !== 'VT');
+  const choices = apparatusList;
+  const discipline = existing?.discipline ?? state.profile?.discipline ?? 'MAG';
+  const category = existing?.category ?? state.profile?.category ?? 'SENIOR';
 
-  const [ap, setAp] = useState<Apparatus>(existing?.apparatus ?? (apparatus && apparatus !== 'VT' ? apparatus : choices[0]));
+  const [ap, setAp] = useState<Apparatus>(existing?.apparatus ?? apparatus ?? choices[0]);
+  const isVT = ap === 'VT';
   const [title, setTitle] = useState(existing?.name ?? name ?? '');
+  const [vaultGroup, setVaultGroup] = useState<Routine['vaultGroup']>(existing?.vaultGroup);
+  const [vaultSkillId, setVaultSkillId] = useState<string | undefined>(existing?.isVault ? existing.slots[0]?.skillId : undefined);
   const [slots, setSlots] = useState<SlotDraft[]>(() => [...(existing?.slots ?? [])].sort((a, b) => a.order - b.order).map((slot) => ({
-    slotId: slot.slotId, skillId: slot.skillId, auto: slot.autoConnectionBonus,
+    slotId: slot.slotId,
+    skillId: slot.skillId,
+    connectedToNext: slot.connectedToNext,
+    auto: slot.autoConnectionBonus,
     cv: slot.manualConnectionOverride?.enabled ? slot.manualConnectionOverride.value : undefined,
   })));
+  const [overrideOpenId, setOverrideOpenId] = useState<string | null>(null);
+  const [useManualDScore, setUseManualDScore] = useState<boolean>(existing?.useManualDScore ?? false);
   const [dScore, setDScore] = useState<number | undefined>(existing?.manualDScore);
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const items = useTargetItems(ap);
 
-  const addSkill = (skillId: string) => setSlots((list) => [...list, { slotId: uid(), skillId }]);
-  const move = (index: number, delta: number) => setSlots((list) => {
+  const addSkill = (skillId: string) => {
+    setSlots((list) => [...list, { slotId: uid(), skillId }]);
+    const resolved = resolveSkill(skillId);
+    if (resolved?.source === 'COP_2025_2028') {
+      const learningId = uid();
+      mutate((s) => ensureLearningSkill(s, skillId, learningId));
+    }
+  };
+
+  const pickCopVault = (skillId: string) => {
+    const vaultSkill = resolveSkill(skillId);
+    if (!vaultSkill) return;
+    setVaultSkillId(skillId);
+    setTitle(skillName(vaultSkill));
+    if (vaultSkill.elementGroup && vaultSkill.elementGroup <= 5) {
+      setVaultGroup(vaultSkill.elementGroup as Routine['vaultGroup']);
+    }
+    if (vaultSkill.difficultyValue !== undefined) setDScore(vaultSkill.difficultyValue);
+  };
+
+  const reorderSlot = (from: number, to: number) => setSlots((list) => {
+    if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
     const next = [...list];
-    const [slot] = next.splice(index, 1);
-    next.splice(index + delta, 0, slot);
+    const [slot] = next.splice(from, 1);
+    next.splice(to, 0, slot);
     return next;
   });
-  const cvTotal = round3(slots.reduce((sum, slot) => sum + (slot.cv ?? 0), 0));
+  const { dragIndex, dragOffsetY, getHandleProps, registerRow } = usePointerReorder(slots.length, reorderSlot);
+
+  const draftRoutine: Routine = useMemo(() => ({
+    id: existing?.id ?? 'draft',
+    name: title.trim(),
+    discipline,
+    category,
+    apparatus: ap,
+    isVault: isVT,
+    vaultGroup: isVT ? vaultGroup : undefined,
+    manualDScore: dScore,
+    useManualDScore,
+    slots: isVT
+      ? (vaultSkillId ? [{ slotId: 'vt-slot', skillId: vaultSkillId, order: 0 }] : [])
+      : slots.map((slot, order): RoutineSlot => ({
+        slotId: slot.slotId,
+        skillId: slot.skillId,
+        order,
+        connectedToNext: slot.connectedToNext,
+        autoConnectionBonus: slot.auto,
+        manualConnectionOverride: slot.cv !== undefined ? { enabled: true, value: slot.cv } : undefined,
+      })),
+    notes: notes.trim(),
+    isArchived: existing?.isArchived ?? false,
+    updatedAt: '',
+  }), [existing, title, discipline, category, ap, isVT, vaultGroup, dScore, useManualDScore, vaultSkillId, slots, notes]);
+
+  const dResult = useMemo(() => calculateDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
+  const shownD = useMemo(() => effectiveDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
 
   const save = () => {
     const id = existing?.id ?? uid();
+    const finalSlots: RoutineSlot[] = isVT
+      ? (vaultSkillId ? [{ slotId: existing?.slots[0]?.slotId ?? uid(), skillId: vaultSkillId, order: 0 }] : [])
+      : slots.map((slot, order): RoutineSlot => {
+        const line = dResult.breakdown.find((b) => b.slotId === slot.slotId);
+        return {
+          slotId: slot.slotId,
+          skillId: slot.skillId,
+          order,
+          connectedToNext: order < slots.length - 1 ? slot.connectedToNext : undefined,
+          autoConnectionBonus: line?.autoConnectionBonus || undefined,
+          manualConnectionOverride: slot.cv !== undefined ? { enabled: true, value: slot.cv } : undefined,
+        };
+      });
+
     const routine: Routine = {
       id,
       name: title.trim(),
-      discipline: existing?.discipline ?? state.profile?.discipline ?? 'MAG',
-      category: existing?.category ?? state.profile?.category ?? 'SENIOR',
+      discipline,
+      category,
       apparatus: ap,
-      isVault: false,
+      isVault: isVT,
+      vaultGroup: isVT ? vaultGroup : undefined,
+      vaultGroupName: isVT && vaultGroup ? VAULT_GROUPS.find((entry) => entry.group === vaultGroup)?.name.en : undefined,
       manualDScore: dScore,
-      slots: slots.map((slot, order): RoutineSlot => ({
-        slotId: slot.slotId, skillId: slot.skillId, order, autoConnectionBonus: slot.auto,
-        manualConnectionOverride: slot.cv !== undefined ? { enabled: true, value: slot.cv } : undefined,
-      })),
+      useManualDScore: useManualDScore || undefined,
+      slots: finalSlots,
       notes: notes.trim(),
       isArchived: existing?.isArchived ?? false,
       updatedAt: new Date().toISOString(),
@@ -74,14 +156,22 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, onSav
     onClose();
   };
 
+  const modalTitle = isVT
+    ? (existing ? t.routinesTab.vaultEdit : t.routinesTab.vaultNew)
+    : (existing ? t.routinesTab.builderEdit : t.routinesTab.builderNew);
+
+  const comp = dResult.components;
+  const egLabel = discipline === 'MAG' ? t.dscore.eg : t.dscore.cr;
+
   return (
-    <Modal title={existing ? t.routinesTab.builderEdit : t.routinesTab.builderNew} eyebrow={`${code(ap)} · ${apparatusName(ap)}`} onClose={onClose}
-      onBack={stacked ? onClose : undefined} tone={ap} wide
+    <Modal title={modalTitle} eyebrow={`${code(ap)} · ${apparatusName(ap)}`} onClose={onClose}
+      onBack={stacked ? onClose : undefined} tone={ap} wide={!isVT} dockId={dockId}
       footer={<button type="button" className="kh-btn pressable w-full" data-variant="tone" data-size="lg" disabled={!title.trim()} onClick={save} title={title.trim() ? undefined : t.routinesTab.needName}>{t.common.save}</button>}>
       <div className="space-y-4">
-        <Field label={t.routinesTab.routineName}>
-          <input className="kh-input" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t.routinesTab.routineNamePlaceholder} maxLength={80}
-            aria-label={t.routinesTab.routineName} autoFocus={!existing && !name} />
+        <Field label={isVT ? t.routinesTab.vaultName : t.routinesTab.routineName}>
+          <input className="kh-input" value={title} onChange={(event) => setTitle(event.target.value)}
+            placeholder={isVT ? t.routinesTab.vaultNamePlaceholder : t.routinesTab.routineNamePlaceholder} maxLength={80}
+            aria-label={isVT ? t.routinesTab.vaultName : t.routinesTab.routineName} autoFocus={!existing && !name} />
         </Field>
 
         {!existing && (
@@ -89,62 +179,208 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, onSav
             <div role="group" aria-label={t.common.apparatus} className="flex flex-wrap gap-1.5">
               {choices.map((entry) => (
                 <button key={entry} type="button" className="kh-chip pressable" data-tone={entry} aria-pressed={entry === ap} aria-label={`${code(entry)} · ${apparatusName(entry)}`} title={apparatusName(entry)}
-                  onClick={() => { if (entry !== ap) { setAp(entry); setSlots([]); } }}>{code(entry)}</button>
+                  onClick={() => { if (entry !== ap) { setAp(entry); setSlots([]); setVaultGroup(undefined); setVaultSkillId(undefined); } }}>{code(entry)}</button>
               ))}
             </div>
           </Field>
         )}
 
-        <Field label={`${t.routinesTab.elements} · ${slots.length}`}>
-          {slots.length ? (
-            <ol className="space-y-1.5">
-              {slots.map((slot, index) => {
-                const skill = state.skills.find((entry) => entry.id === slot.skillId);
-                return (
-                  <li key={slot.slotId} className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-2xl bg-inset p-1.5">
-                    {/* Phones: the name gets its own line, the controls sit right-aligned below it. */}
-                    <span className="flex min-w-0 basis-full items-center gap-2 sm:basis-0 sm:flex-1">
-                      <span className="w-5 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
-                      <ShorthandSymbol skill={skill} size={34} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[0.875rem] font-bold leading-snug">{skill ? skillName(skill) : t.common.deletedItem}</span>
-                        {skill?.difficultyLetter && <span className="block text-[0.6875rem] font-bold text-muted">{skill.difficultyLetter}{skill.difficultyValue !== undefined ? ` · ${formatScore(skill.difficultyValue, lang)}` : ''}</span>}
-                      </span>
+        {isVT ? (
+          <>
+            <Field label={t.routinesTab.pickCopVault} hint={t.common.optional}>
+              <SearchPicker items={items.copVaults} typicalDV={items.typicalDV} placeholder={t.routinesTab.pickCopVault} onPick={pickCopVault} />
+            </Field>
+            <Field label={t.routinesTab.vaultGroup} hint={t.common.optional}>
+              <div role="group" aria-label={t.routinesTab.vaultGroup} className="grid gap-1.5 sm:grid-cols-2">
+                {VAULT_GROUPS.map((entry) => (
+                  <button key={entry.group} type="button" className="kh-chip pressable !justify-start !rounded-2xl !px-3" data-tone="VT" aria-pressed={vaultGroup === entry.group}
+                    onClick={() => setVaultGroup(vaultGroup === entry.group ? undefined : entry.group)}>
+                    <span className="w-6 flex-none text-center font-extrabold">{ROMAN[entry.group]}</span>
+                    <span className="truncate">{entry.name[lang]}</span>
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <Field label={t.routinesTab.dValue} hint={t.common.optional}>
+              <NumField value={dScore} onChange={(val) => { setDScore(val); setVaultSkillId(undefined); }} placeholder="0.0" ariaLabel={t.routinesTab.dValue} className="max-w-40" />
+            </Field>
+          </>
+        ) : (
+          <>
+            {/* Live D-Score Breakdown Bar */}
+            <div className="rounded-2xl border border-line bg-inset p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                  <span className="kh-tag" data-tone={ap}>
+                    {t.dscore.dv} {comp?.countedCount ?? 0}/{comp?.maxCounted ?? 8} · {formatScore(comp?.difficultyValueTotal ?? 0, lang, 2)}
+                  </span>
+                  <span className="kh-tag">
+                    {egLabel} {formatScore(comp?.elementGroupTotal ?? 0, lang, 2)}
+                  </span>
+                  {comp && comp.dismountBonus > 0 && (
+                    <span className="kh-tag" data-tone="OK">+{formatScore(comp.dismountBonus, lang, 2)} {t.dscore.dmt}</span>
+                  )}
+                  {comp && (comp.connectionTotal > 0 || comp.seriesBonusTotal > 0) && (
+                    <span className="kh-tag" data-tone="PB">
+                      +{formatScore(comp.connectionTotal + comp.seriesBonusTotal, lang, 2)} {t.dscore.cv}
                     </span>
-                    <span className="ml-auto flex flex-none items-center gap-1">
-                      <span className="text-[0.6875rem] font-extrabold uppercase tracking-wide text-muted">{t.routinesTab.cv}</span>
-                      <NumField size="sm" className="w-[4.25rem] flex-none [&_input]:!min-h-9 [&_input]:!bg-card [&_input]:!px-2 [&_input]:text-center" value={slot.cv} placeholder="0.0"
-                        ariaLabel={`${t.routinesTab.cvManual} · ${index + 1}`} onChange={(cv) => setSlots((list) => list.map((entry) => (entry.slotId === slot.slotId ? { ...entry, cv } : entry)))} />
-                      <button type="button" className="kh-mini-btn pressable" disabled={index === 0} onClick={() => move(index, -1)} aria-label={t.common.moveUp}><ArrowUp size={16} /></button>
-                      <button type="button" className="kh-mini-btn pressable" disabled={index === slots.length - 1} onClick={() => move(index, 1)} aria-label={t.common.moveDown}><ArrowDown size={16} /></button>
-                      <button type="button" className="kh-mini-btn pressable" onClick={() => setSlots((list) => list.filter((entry) => entry.slotId !== slot.slotId))} aria-label={t.common.remove}><X size={16} /></button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
+                    {useManualDScore ? t.dscore.manualOverride : t.routinesTab.dScore}
+                  </span>
+                  <span className="text-lg font-extrabold tabular-nums">
+                    {formatScore(shownD, lang, 2)}
+                  </span>
+                </div>
+              </div>
+              {comp && comp.elementGroups.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {comp.elementGroups.map((g) => (
+                    <span
+                      key={g.group}
+                      data-tone={g.satisfied ? 'OK' : 'NEUTRAL'}
+                      className="inline-flex items-center gap-1 rounded-full bg-tone px-2 py-0.5 text-[11px] font-extrabold text-tone-ink"
+                    >
+                      {g.satisfied && <Check size={11} strokeWidth={3} />}
+                      {ROMAN[g.group]} {g.awarded > 0 ? formatScore(g.awarded, lang, 2) : '–'}
                     </span>
-                  </li>
-                );
-              })}
-            </ol>
-          ) : <p className="rounded-2xl bg-inset px-3 py-3 text-center text-[0.8125rem] font-medium text-muted">{t.routinesTab.noElements}</p>}
-        </Field>
+                  ))}
+                </div>
+              )}
+              {dResult.warnings.length > 0 && (
+                <ul className="space-y-1 pt-0.5">
+                  {dResult.warnings.map((codeKey) => (
+                    <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-ink">
+                      <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
+                      <span>{t.dscore.warnings[codeKey]}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
 
-        <Field label={t.routinesTab.addSkill}>
-          <SearchPicker items={items.skills} placeholder={t.routinesTab.searchSkill} onPick={addSkill}
-            onCreate={(typed) => openModal({ type: 'skill', apparatus: ap, name: typed, stacked: true, onSaved: addSkill })} />
-        </Field>
+            <Field label={`${t.routinesTab.elements} · ${slots.length}`}>
+              {slots.length ? (
+                <ol className="space-y-1">
+                  {slots.map((slot, index) => {
+                    const skill = resolveSkill(slot.skillId);
+                    const dragging = dragIndex === index;
+                    const line = dResult.breakdown.find((b) => b.slotId === slot.slotId);
+                    const autoCV = line?.autoConnectionBonus ?? 0;
+                    const effCV = line?.effectiveConnectionBonus ?? 0;
+                    const showLink = index < slots.length - 1;
+                    const overrideOpen = overrideOpenId === slot.slotId;
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t.routinesTab.dScoreManual}>
-            <NumField value={dScore} onChange={setDScore} placeholder="0.0" ariaLabel={t.routinesTab.dScoreManual} />
-          </Field>
-          <Field label={t.routinesTab.manualCvTotal}>
-            <div className="kh-input flex items-center tabular-nums" aria-live="polite">+{formatScore(cvTotal, lang)}</div>
-          </Field>
-        </div>
-        <p className="flex gap-2 rounded-2xl bg-tone-soft px-3 py-2.5 text-xs font-medium leading-snug text-tone-ink">
-          <Info size={15} className="mt-px flex-none" aria-hidden="true" /> {t.routinesTab.engineHint}
-        </p>
+                    return (
+                      <li
+                        key={slot.slotId}
+                        ref={registerRow(index)}
+                        style={dragging ? { transform: `translate3d(0, ${dragOffsetY}px, 0)`, zIndex: 10, position: 'relative' } : undefined}
+                        className="space-y-1"
+                      >
+                        <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-2xl bg-inset p-1.5 transition-shadow ${dragging ? 'shadow-lg ring-2 ring-tone-border' : ''} ${line && !line.counted ? 'opacity-65' : ''}`}>
+                          <span className="flex min-w-0 basis-full items-center gap-2 sm:basis-0 sm:flex-1">
+                            <button
+                              type="button"
+                              className="kh-mini-btn cursor-grab active:cursor-grabbing text-muted"
+                              aria-label={t.common.dragToReorder}
+                              title={t.common.dragToReorder}
+                              {...getHandleProps(index)}
+                            >
+                              <GripVertical size={16} />
+                            </button>
+                            <span className="w-5 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
+                            {skill ? (
+                              <SkillRowCompact skill={skill} symbolSize={32} />
+                            ) : (
+                              <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{t.common.deletedItem}</span>
+                            )}
+                          </span>
+                          <span className="ml-auto flex flex-none items-center gap-1">
+                            <button type="button" className="kh-mini-btn pressable" disabled={index === 0} onClick={() => reorderSlot(index, index - 1)} aria-label={t.common.moveUp}><ArrowUp size={16} /></button>
+                            <button type="button" className="kh-mini-btn pressable" disabled={index === slots.length - 1} onClick={() => reorderSlot(index, index + 1)} aria-label={t.common.moveDown}><ArrowDown size={16} /></button>
+                            <button type="button" className="kh-mini-btn pressable" onClick={() => setSlots((list) => list.filter((entry) => entry.slotId !== slot.slotId))} aria-label={t.common.remove}><X size={16} /></button>
+                          </span>
+                        </div>
 
-        <Field label={t.routinesTab.cvNotes} hint={t.common.optional}>
-          <textarea className="kh-input" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder={t.routinesTab.cvNotesPlaceholder} aria-label={t.routinesTab.cvNotes} />
+                        {showLink && (
+                          <div className="flex flex-wrap items-center gap-1.5 pl-8">
+                            <button
+                              type="button"
+                              onClick={() => setSlots((list) => list.map((entry) => (
+                                entry.slotId === slot.slotId ? { ...entry, connectedToNext: !entry.connectedToNext } : entry
+                              )))}
+                              aria-pressed={Boolean(slot.connectedToNext)}
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition-colors ${
+                                slot.connectedToNext
+                                  ? 'bg-tone text-tone-ink'
+                                  : 'bg-inset text-muted hover:bg-hover'
+                              }`}
+                            >
+                              {slot.connectedToNext ? <Link2 size={12} /> : <Unlink2 size={12} />}
+                              {slot.connectedToNext ? t.dscore.unlinkSlots : t.dscore.linkSlots}
+                            </button>
+                            {(slot.connectedToNext || slot.cv !== undefined) && (
+                              <>
+                                {(effCV > 0 || autoCV > 0) && (
+                                  <span className="kh-tag !h-5 !text-[11px] tabular-nums" data-tone="PB">
+                                    +{formatScore(effCV, lang, 2)} {t.dscore.cv}
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => setOverrideOpenId(overrideOpen ? null : slot.slotId)}
+                                  className="inline-flex items-center gap-1 rounded-full bg-inset px-2 py-0.5 text-[11px] font-bold text-muted hover:bg-hover"
+                                >
+                                  <SlidersHorizontal size={11} /> {t.dscore.overrideCv}
+                                </button>
+                                {overrideOpen && (
+                                  <NumField
+                                    size="sm"
+                                    className="w-20 [&_input]:!min-h-7 [&_input]:!px-2 [&_input]:text-center"
+                                    value={slot.cv}
+                                    placeholder={formatScore(autoCV, lang, 2)}
+                                    ariaLabel={`${t.routinesTab.cvManual} · ${index + 1}`}
+                                    onChange={(cv) => setSlots((list) => list.map((entry) => (entry.slotId === slot.slotId ? { ...entry, cv } : entry)))}
+                                  />
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : <p className="rounded-2xl bg-inset px-3 py-3 text-center text-[0.8125rem] font-medium text-muted">{t.routinesTab.noElements}</p>}
+            </Field>
+
+            <Field label={t.routinesTab.addSkill}>
+              <SearchPicker items={items.skills} typicalDV={items.typicalDV} placeholder={t.routinesTab.searchSkill} onPick={addSkill}
+                onCreate={(typed) => openModal({ type: 'skill', apparatus: ap, name: typed, stacked: true, onSaved: addSkill })} />
+            </Field>
+
+            <div className="space-y-3 rounded-2xl bg-inset p-3.5">
+              <SwitchRow
+                label={t.dscore.manualOverride}
+                hint={t.dscore.manualOverrideHint}
+                checked={useManualDScore}
+                onChange={setUseManualDScore}
+              />
+              {useManualDScore && (
+                <Field label={t.routinesTab.dScoreManual}>
+                  <NumField value={dScore} onChange={setDScore} placeholder="0.0" ariaLabel={t.routinesTab.dScoreManual} className="max-w-40" />
+                </Field>
+              )}
+            </div>
+          </>
+        )}
+
+        <Field label={isVT ? t.common.notes : t.routinesTab.cvNotes} hint={t.common.optional}>
+          <textarea className="kh-input" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)}
+            placeholder={isVT ? undefined : t.routinesTab.cvNotesPlaceholder} aria-label={isVT ? t.common.notes : t.routinesTab.cvNotes} />
         </Field>
       </div>
     </Modal>

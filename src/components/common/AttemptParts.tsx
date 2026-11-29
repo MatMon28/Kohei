@@ -1,22 +1,29 @@
 import { Pencil, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { deleteAttempt, rememberLog, type AttemptPatch } from '../../context/actions';
+import { deleteAttempt, rememberLog, restoreAttemptRecord, type AttemptPatch } from '../../context/actions';
 import { ENVIRONMENTS, LANDINGS, ROUTINE_TYPES } from '../../data/apparatus';
 import type { UAttempt } from '../../utils/attempts';
 import { formatDay, timeOf } from '../../utils/dates';
 import { fmt } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ChipChoice, Field, Mark, RatingPicker, Segmented } from './Controls';
 import { ExpandRow } from './Tile';
 
-/** Edit / delete for one logged attempt (universal CRUD: every attempt can always be edited and deleted). */
+/** Edit / delete for one logged attempt (instant delete + 2s swipeable Undo toast). */
 export function useAttemptActions() {
-  const { mutate, openModal, confirm, t } = useApp();
+  const { state, mutate, openModal, t } = useApp();
   return {
     edit: (a: UAttempt) => openModal({ type: 'attempt', kind: a.kind, attemptId: a.id }),
-    remove: async (a: UAttempt) => {
-      if (await confirm({ title: t.confirm.deleteAttemptTitle, message: t.confirm.deleteAttemptMsg })) {
-        mutate((state) => deleteAttempt(state, a.kind, a.id));
+    remove: (a: UAttempt) => {
+      const record = a.kind === 'routine'
+        ? state.routineAttempts.find((entry) => entry.id === a.id)
+        : a.kind === 'vault'
+          ? state.vaultAttempts.find((entry) => entry.id === a.id)
+          : state.skillAttempts.find((entry) => entry.id === a.id);
+      mutate((s) => deleteAttempt(s, a.kind, a.id));
+      if (record) {
+        offerRemovalUndo(() => mutate((s) => restoreAttemptRecord(s, a.kind, record)), { label: t.common.deleted });
       }
     },
   };

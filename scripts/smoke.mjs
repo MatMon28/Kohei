@@ -67,14 +67,25 @@ try {
   await page.locator('.kh-dock').waitFor();
   check('diary persists across a reload (IndexedDB)', (await page.locator('.kh-tile').first().innerText()).includes('1/2'));
 
-  // 5. Localisation: Italian FGI codes and labels.
+  // 5. Localisation & Lite Dark mode persistence.
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Lite Dark' }).click();
   await page.getByRole('button', { name: 'Italiano' }).click();
   await page.keyboard.press('Escape');
   const first = await page.locator('.kh-tile').first().innerText();
   check('Italian short codes (CL) and labels (Es / El)', first.startsWith('CL') && first.includes('Es') && first.includes('El'));
+  check('Lite Dark mode applied', await page.evaluate(() => document.documentElement.dataset.mode === 'lite-dark'));
 
-  // 6. Offline shell.
+  // 6. CoP natural-language search & RoutineBuilder link toggle.
+  await page.getByRole('tab', { name: /Esercizi/i }).click().catch(() => page.locator('.kh-tab').nth(1).click());
+  await page.locator('[data-dock-action="new-routine"]').click();
+  await page.getByLabel('Nome esercizio').fill('CoP Smoke');
+  await page.getByPlaceholder('Cerca o crea un elemento…').fill('salto avanti 3/2');
+  await page.locator('[role="listbox"] [role="option"]').first().click();
+  check('CoP skill added to RoutineBuilder', (await page.locator('ol li').count()) >= 1);
+  await page.keyboard.press('Escape');
+
+  // 7. Offline shell.
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForTimeout(800);
   await context.setOffline(true);

@@ -1,12 +1,13 @@
 import { Archive, ArchiveRestore, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { deleteRoutine, upsert } from '../../context/actions';
+import { deleteRoutine, restoreRoutineBundle, snapshotRoutineDelete, upsert } from '../../context/actions';
 import { calculateDScore, effectiveDScore } from '../../engine/dscore';
 import type { Apparatus, Routine } from '../../types';
 import { unifiedAttempts, type UAttempt } from '../../utils/attempts';
 import { uid } from '../../utils/ids';
 import { fmt, formatScore } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { HistoryByDay } from '../common/AttemptParts';
@@ -16,11 +17,11 @@ import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 
 /** A saved routine or saved vault: compressed name + D-score, expanded elements / notes / actions / history. */
 function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttempt[] }) {
-  const { state, t, lang, mutate, openModal, confirm, skillName } = useApp();
+  const { state, t, lang, mutate, openModal, confirm, skillName, resolveSkill, allSkills } = useApp();
   const [open, setOpen] = useState(false);
   const context = { discipline: routine.discipline, category: routine.category };
-  const d = effectiveDScore(routine, state.skills, context);
-  const engine = calculateDScore(routine, state.skills, context);
+  const d = effectiveDScore(routine, allSkills, context);
+  const engine = calculateDScore(routine, allSkills, context);
   const slots = [...routine.slots].sort((a, b) => a.order - b.order);
 
   const edit = () => openModal(routine.isVault ? { type: 'vault', routineId: routine.id } : { type: 'routine', routineId: routine.id });
@@ -37,7 +38,11 @@ function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttemp
   };
   const remove = async () => {
     if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.routinesTab.deleteRoutineMsg, { name: routine.name, n: attempts.length }) })) {
+      const snap = snapshotRoutineDelete(state, routine.id);
       mutate((s) => deleteRoutine(s, routine.id));
+      if (snap) {
+        offerRemovalUndo(() => mutate((s) => restoreRoutineBundle(s, snap)), { label: t.common.deleted });
+      }
     }
   };
 
@@ -66,13 +71,14 @@ function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttemp
             {slots.length ? (
               <ol className="space-y-1">
                 {slots.map((slot, index) => {
-                  const skill = state.skills.find((entry) => entry.id === slot.skillId);
+                  const skill = resolveSkill(slot.skillId);
                   return (
                     <li key={slot.slotId} className="flex items-center gap-2.5 rounded-xl bg-inset p-1.5 pr-3" data-tone={routine.apparatus}>
                       <span className="w-5 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
                       <ShorthandSymbol skill={skill} size={32} />
                       <span className="min-w-0 flex-1 break-words text-[0.875rem] font-bold leading-snug">{skill ? skillName(skill) : t.common.deletedItem}</span>
                       {skill?.difficultyLetter && <span className="kh-tag" data-tone={routine.apparatus}>{skill.difficultyLetter}</span>}
+                      {slot.connectedToNext && <span className="kh-tag" data-tone="PB">{t.dscore.cv}</span>}
                       {slot.manualConnectionOverride?.enabled && <span className="kh-tag" data-tone="PB">{t.routinesTab.cv} +{formatScore(slot.manualConnectionOverride.value, lang)}</span>}
                     </li>
                   );
@@ -83,12 +89,20 @@ function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttemp
         )}
 
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">
-          <div className="flex gap-1.5"><dt className="font-bold text-muted">{routine.isVault ? t.routinesTab.dValue : t.routinesTab.dScoreManual}</dt><dd className="font-extrabold tabular-nums">{formatScore(routine.manualDScore, lang)}</dd></div>
+          {routine.isVault ? (
+            <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.dValue}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
+          ) : engine.components ? (
+            <>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.dv}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.components.difficultyValueTotal, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{routine.discipline === 'MAG' ? t.dscore.eg : t.dscore.cr}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.components.elementGroupTotal, lang, 2)}</dd></div>
+              {engine.components.dismountBonus > 0 && <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.dmt}</dt><dd className="font-extrabold tabular-nums">+{formatScore(engine.components.dismountBonus, lang, 2)}</dd></div>}
+              {(engine.components.connectionTotal > 0 || engine.components.seriesBonusTotal > 0) && (
+                <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.cv}</dt><dd className="font-extrabold tabular-nums">+{formatScore(engine.components.connectionTotal + engine.components.seriesBonusTotal, lang, 2)}</dd></div>
+              )}
+            </>
+          ) : null}
           {routine.isVault && routine.vaultGroup && (
             <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.vaultGroup}</dt><dd className="font-extrabold"><VaultGroupLabel group={routine.vaultGroup} full /></dd></div>
-          )}
-          {!routine.isVault && engine.manualConnectionTotal > 0 && (
-            <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.manualCvTotal}</dt><dd className="font-extrabold tabular-nums">+{formatScore(engine.manualConnectionTotal, lang)}</dd></div>
           )}
         </dl>
         {routine.notes && <p className="whitespace-pre-wrap break-words rounded-2xl bg-inset px-3 py-2.5 text-[0.875rem] leading-snug">{routine.notes}</p>}
@@ -112,7 +126,7 @@ function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttemp
 }
 
 function RoutinesTile({ apparatus, routines, attempts }: { apparatus: Apparatus; routines: Routine[]; attempts: UAttempt[] }) {
-  const { state, t, lang, code, apparatusName, isExpanded, toggleExpanded, openModal } = useApp();
+  const { t, lang, code, apparatusName, isExpanded, toggleExpanded, openModal, allSkills } = useApp();
   const isVT = apparatus === 'VT';
   const key = `routines:${apparatus}`;
   const [showArchived, setShowArchived] = useState(false);
@@ -120,12 +134,12 @@ function RoutinesTile({ apparatus, routines, attempts }: { apparatus: Apparatus;
   const active = byRecent.filter((routine) => !routine.isArchived);
   const archived = byRecent.filter((routine) => routine.isArchived);
   const lead = active[0];
-  const leadD = lead ? effectiveDScore(lead, state.skills, { discipline: lead.discipline, category: lead.category }) : undefined;
+  const leadD = lead ? effectiveDScore(lead, allSkills, { discipline: lead.discipline, category: lead.category }) : undefined;
 
   return (
     <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={code(apparatus)} label={apparatusName(apparatus)}
       expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)}
-      onAdd={() => openModal(isVT ? { type: 'vault' } : { type: 'routine', apparatus })}
+      onAdd={() => openModal({ type: 'routine', apparatus })}
       addLabel={`${isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor} · ${apparatusName(apparatus)}`}
       summary={lead ? (
         <span className="flex min-w-0 items-center gap-2">
@@ -173,8 +187,7 @@ export function RoutinesView() {
       ))}
       <ActionDock tab="routines" label={t.nav.routines}
         actions={[
-          { id: 'new-routine', tone: 'SR', showLabel: true, label: t.routinesTab.newRoutineFor, text: t.routinesTab.newRoutine, icon: <Plus size={20} strokeWidth={2.8} />, onClick: () => openModal({ type: 'routine' }) },
-          { id: 'new-vault', tone: 'VT', showLabel: true, label: t.routinesTab.newVaultFor, text: t.routinesTab.newVault, icon: <Plus size={20} strokeWidth={2.8} />, onClick: () => openModal({ type: 'vault' }) },
+          { id: 'new-routine', tone: 'SR', label: t.routinesTab.newRoutineFor, icon: <Plus size={22} strokeWidth={2.8} />, onClick: () => openModal({ type: 'routine', dockId: 'new-routine' }) },
         ]} />
     </div>
   );

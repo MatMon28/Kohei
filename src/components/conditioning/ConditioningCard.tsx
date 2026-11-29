@@ -1,11 +1,12 @@
 import { Dumbbell, Music2, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { removeById } from '../../context/actions';
+import { removeById, restoreConditioningLog } from '../../context/actions';
 import type { ConditioningLog, ConditioningSet } from '../../types';
 import { cn } from '../../utils/cn';
 import { timeOf } from '../../utils/dates';
 import { fmt } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ExpandRow } from '../common/Tile';
 
 const signed = (kg: number) => `${kg > 0 ? '+' : '−'}${Math.abs(kg)} kg`;
@@ -23,17 +24,16 @@ export function summarizeSets(sets: ConditioningSet[]): string {
 
 /** One conditioning session: compressed summary, expands to the set rows / duration, notes and edit / delete. */
 export function ConditioningCard({ log, inner }: { log: ConditioningLog; inner?: boolean }) {
-  const { t, mutate, openModal, confirm } = useApp();
+  const { t, mutate, openModal } = useApp();
   const [open, setOpen] = useState(false);
   const strength = log.mode === 'STRENGTH';
   const summary = strength
     ? summarizeSets(log.sets) || (log.sets.length === 1 ? t.cond.oneSet : fmt(t.cond.setsCount, { n: log.sets.length }))
     : log.durationMinutes !== undefined ? `${log.durationMinutes} ${t.common.min}` : t.cond.ARTISTIC_CHOREO;
 
-  const remove = async () => {
-    if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.cond.deleteMsg, { name: log.exerciseName }) })) {
-      mutate((s) => ({ ...s, conditioningLogs: removeById(s.conditioningLogs, log.id) }));
-    }
+  const remove = () => {
+    mutate((s) => ({ ...s, conditioningLogs: removeById(s.conditioningLogs, log.id) }));
+    offerRemovalUndo(() => mutate((s) => restoreConditioningLog(s, log)), { label: t.common.deleted });
   };
 
   return (

@@ -1,6 +1,7 @@
 import type { AppState, GymnastProfile, Settings } from '../types';
 import { emptyState } from '../context/appStorage';
 import { clearBootCache, FALLBACK_KEY, readBootCache } from './bootCache';
+import { clearUiState } from './uiState';
 import {
   deleteDatabase, ENTITY_STORES, openDb, requestResult, STORE_META, STORE_PROFILES, STORE_SETTINGS, withStores,
   type EntityStore,
@@ -113,6 +114,7 @@ async function writeDiff(prev: AppState, next: AppState): Promise<void> {
 export async function wipeStorage(): Promise<void> {
   await queue;
   clearBootCache();
+  clearUiState();
   await deleteDatabase();
 }
 

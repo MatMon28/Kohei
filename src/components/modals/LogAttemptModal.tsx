@@ -1,12 +1,13 @@
 import { Check, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { addAttempt, deleteAttempt, patchAttempt, rememberLog } from '../../context/actions';
+import { addAttempt, deleteAttempt, ensureLearningSkill, patchAttempt, rememberLog, restoreAttemptRecord } from '../../context/actions';
 import type { Apparatus, LogKind } from '../../types';
 import { unifiedAttempts, type AttemptKind } from '../../utils/attempts';
 import { formatDay, nowOn, timeOf } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { AttemptFields } from '../common/AttemptParts';
 import { Mark, Segmented } from '../common/Controls';
@@ -20,8 +21,8 @@ import { useTargetItems } from '../common/targetItems';
  * 2. Big ✓ / ✗ buttons save each attempt on tap; the strip below shows them in sequence, the newest selected.
  * 3. Optional details of the selected attempt, trash in the top-right corner.
  */
-export function LogAttemptModal({ apparatus, date, onClose }: { apparatus: Apparatus; date: string; onClose: () => void }) {
-  const { state, mutate, t, lang, code, apparatusName, openModal } = useApp();
+export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatus: Apparatus; date: string; dockId?: string; onClose: () => void }) {
+  const { state, mutate, t, lang, code, apparatusName, openModal, resolveSkill } = useApp();
   const isVT = apparatus === 'VT';
   const prefs = state.settings.lastLogPreferences;
   const remembered = prefs.byApparatus[apparatus];
@@ -50,7 +51,12 @@ export function LogAttemptModal({ apparatus, date, onClose }: { apparatus: Appar
   const pickTarget = (id: string, forMode: LogKind = mode) => {
     setTargetId(id);
     setSelectedId(null);
-    mutate((s) => rememberLog(s, apparatus, forMode, id));
+    const resolved = forMode === 'SKILL' ? resolveSkill(id) : undefined;
+    const learningId = resolved?.source === 'COP_2025_2028' ? uid() : undefined;
+    mutate((s) => {
+      const base = learningId ? ensureLearningSkill(s, id, learningId) : s;
+      return rememberLog(base, apparatus, forMode, id);
+    });
   };
 
   const switchMode = (next: LogKind) => {
@@ -92,7 +98,7 @@ export function LogAttemptModal({ apparatus, date, onClose }: { apparatus: Appar
   const placeholder = mode === 'SKILL' ? t.log.searchSkill : isVT ? t.log.searchVault : t.log.searchRoutine;
 
   return (
-    <Modal title={apparatusName(apparatus)} eyebrow={`${code(apparatus)} · ${formatDay(date, lang)}`} onClose={onClose} tone={apparatus}
+    <Modal title={apparatusName(apparatus)} eyebrow={`${code(apparatus)} · ${formatDay(date, lang)}`} onClose={onClose} tone={apparatus} dockId={dockId}
       headerAction={<span className="kh-tile-icon" aria-hidden="true"><ApparatusIcon apparatus={apparatus} /></span>}>
       <div className="space-y-4">
         {/* Step 1: target */}
@@ -109,7 +115,7 @@ export function LogAttemptModal({ apparatus, date, onClose }: { apparatus: Appar
             <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => { setTargetId(undefined); setSelectedId(null); }}>{t.common.change}</button>
           </div>
         ) : (
-          <SearchPicker key={mode} items={list} onPick={(id) => pickTarget(id)} onCreate={create} placeholder={placeholder} alwaysOpen />
+          <SearchPicker key={mode} items={list} typicalDV={mode === 'SKILL' ? items.typicalDV : undefined} onPick={(id) => pickTarget(id)} onCreate={create} placeholder={placeholder} alwaysOpen />
         )}
 
         {/* Step 2: instant ✓ / ✗ and the live strip */}
@@ -152,7 +158,20 @@ export function LogAttemptModal({ apparatus, date, onClose }: { apparatus: Appar
                 {fmt(t.log.attemptN, { n: selectedIndex })} <span className="font-semibold tabular-nums text-muted">· {timeOf(selected.loggedAt)}</span>
               </div>
               <button type="button" className="kh-mini-btn pressable !text-fail-accent" aria-label={t.log.deleteAttempt} title={t.log.deleteAttempt}
-                onClick={() => { mutate((s) => deleteAttempt(s, selected.kind, selected.id)); setSelectedId(null); }}>
+                onClick={() => {
+                  const targetKind = selected.kind;
+                  const targetId = selected.id;
+                  const record = targetKind === 'routine'
+                    ? state.routineAttempts.find((entry) => entry.id === targetId)
+                    : targetKind === 'vault'
+                      ? state.vaultAttempts.find((entry) => entry.id === targetId)
+                      : state.skillAttempts.find((entry) => entry.id === targetId);
+                  mutate((s) => deleteAttempt(s, targetKind, targetId));
+                  setSelectedId(null);
+                  if (record) {
+                    offerRemovalUndo(() => mutate((s) => restoreAttemptRecord(s, targetKind, record)), { label: t.common.deleted });
+                  }
+                }}>
                 <Trash2 size={18} />
               </button>
             </div>

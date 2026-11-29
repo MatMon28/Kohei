@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#F3EFE4" />
+    <meta name="theme-color" content="#EFE9DD" />
     <meta name="description" content="kohei — an offline-first gymnastics training and competition diary for MAG, WAG and conditioning." />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <!-- pwa:start (browser/PWA only; scripts/prepare-android.mjs removes everything up to pwa:end) -->
@@ -22,12 +22,16 @@
         try {
           var boot = JSON.parse(localStorage.getItem('kohei_boot') || '{}');
           var pref = boot.colorMode || 'system';
-          var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var mode = pref === 'lite-dark'
+            ? 'lite-dark'
+            : (pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches))
+              ? 'dark'
+              : 'light';
           var root = document.documentElement;
           root.setAttribute('data-theme', boot.theme || 'classic');
-          root.setAttribute('data-mode', dark ? 'dark' : 'light');
+          root.setAttribute('data-mode', mode);
           if (boot.language) root.setAttribute('lang', boot.language);
-          var bg = dark ? '#15171C' : '#F3EFE4';
+          var bg = mode === 'lite-dark' ? '#272A33' : mode === 'dark' ? '#13151A' : '#EFE9DD';
           root.style.backgroundColor = bg;
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', bg);

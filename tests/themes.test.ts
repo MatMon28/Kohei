@@ -47,6 +47,10 @@ describe('Theme registry and CSS tokens', () => {
     expect(document.documentElement.dataset.mode).toBe('light');
     expect(meta.getAttribute('content')).toBe(THEMES.classic.canvas.light);
 
+    applyTheme('classic', 'lite-dark');
+    expect(document.documentElement.dataset.mode).toBe('lite-dark');
+    expect(meta.getAttribute('content')).toBe(THEMES.classic.canvas['lite-dark']);
+
     applyTheme('classic', 'dark');
     expect(document.documentElement.dataset.mode).toBe('dark');
     expect(meta.getAttribute('content')).toBe(THEMES.classic.canvas.dark);
@@ -58,11 +62,13 @@ describe('Theme registry and CSS tokens', () => {
     }
   });
 
-  for (const mode of ['light', 'dark'] as const) {
+  for (const mode of ['light', 'lite-dark', 'dark'] as const) {
     it(`defines all required tokens and WCAG AA contrast for classic ${mode}`, () => {
       const pattern = mode === 'light'
         ? /html\[data-theme="classic"\]\[data-mode="light"\]\s*\{([^}]*)\}/
-        : /html\[data-theme="classic"\]\[data-mode="dark"\]\s*\{([^}]*)\}/;
+        : mode === 'lite-dark'
+          ? /html\[data-theme="classic"\]\[data-mode="lite-dark"\]\s*\{([^}]*)\}/
+          : /html\[data-theme="classic"\]\[data-mode="dark"\]\s*\{([^}]*)\}/;
       const match = tokensCss.match(pattern);
       expect(match, `missing classic ${mode} block`).not.toBeNull();
       const vars = extractVars(match![1]);

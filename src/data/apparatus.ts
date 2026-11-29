@@ -24,7 +24,7 @@ export const DISCIPLINE_APPARATUS: Record<Discipline, Apparatus[]> = {
   WAG: ['VT', 'UB', 'BB', 'FX'],
 };
 
-export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'] as const;
+export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'] as const;
 
 /**
  * Vault groups (structure groups I-V of the vault table). Short descriptive names only; the official vault

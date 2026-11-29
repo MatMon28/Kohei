@@ -1,7 +1,7 @@
 import { Plus, Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
-import { fmt, matches, normalize } from '../../utils/search';
+import { fmt, normalize, rankSkillCandidates } from '../../utils/search';
 
 export interface PickerItem {
   id: string;
@@ -10,6 +10,11 @@ export interface PickerItem {
   alt?: string;
   sub?: ReactNode;
   leading?: ReactNode;
+  trailing?: ReactNode;
+  codeNumber?: string;
+  eponym?: string;
+  difficultyValue?: number;
+  isPersonal?: boolean;
   /** ISO timestamp used to order the "recent" suggestions. */
   recency: string;
 }
@@ -24,14 +29,15 @@ interface SearchPickerProps {
   alwaysOpen?: boolean;
   autoFocus?: boolean;
   excludeIds?: string[];
+  typicalDV?: number | null;
 }
 
 /**
  * The app-wide search-first picker: never an unfiltered list.
- * On focus it suggests the most recent items, while typing it filters live on both the EN and IT names,
- * and it always offers `+ Create "[typed name]"` when the text is not an existing item.
+ * On focus it suggests personal/recent items first; while typing it uses natural-language
+ * bilingual synonym & difficulty-aware ranking across personal skills and the CoP catalog.
  */
-export function SearchPicker({ items, onPick, onCreate, placeholder, alwaysOpen, autoFocus, excludeIds }: SearchPickerProps) {
+export function SearchPicker({ items, onPick, onCreate, placeholder, alwaysOpen, autoFocus, excludeIds, typicalDV }: SearchPickerProps) {
   const { t } = useApp();
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
@@ -39,10 +45,25 @@ export function SearchPicker({ items, onPick, onCreate, placeholder, alwaysOpen,
 
   const sorted = useMemo(() => {
     const skip = new Set(excludeIds ?? []);
-    return items.filter((item) => !skip.has(item.id)).sort((a, b) => (a.recency < b.recency ? 1 : a.recency > b.recency ? -1 : 0));
+    return items
+      .filter((item) => !skip.has(item.id))
+      .sort((a, b) => {
+        if (Boolean(a.isPersonal) !== Boolean(b.isPersonal)) return a.isPersonal ? -1 : 1;
+        return a.recency < b.recency ? 1 : a.recency > b.recency ? -1 : 0;
+      });
   }, [items, excludeIds]);
-  const results = typed ? sorted.filter((item) => matches(typed, item.label, item.alt)).slice(0, 8) : sorted.slice(0, 5);
-  const exact = typed ? sorted.some((item) => normalize(item.label) === normalize(typed) || (item.alt && normalize(item.alt) === normalize(typed))) : false;
+
+  const results = useMemo(() => {
+    if (!typed) {
+      const personal = sorted.filter((item) => item.isPersonal !== false);
+      return (personal.length ? personal : sorted).slice(0, 6);
+    }
+    return rankSkillCandidates(typed, sorted, { typicalDV, limit: 12 });
+  }, [typed, sorted, typicalDV]);
+
+  const exact = typed
+    ? sorted.some((item) => normalize(item.label) === normalize(typed) || (item.alt && normalize(item.alt) === normalize(typed)))
+    : false;
   const open = alwaysOpen || focused || Boolean(typed);
 
   const pick = (id: string) => { setQuery(''); onPick(id); };
@@ -72,12 +93,13 @@ export function SearchPicker({ items, onPick, onCreate, placeholder, alwaysOpen,
             {results.map((item) => (
               <li key={item.id}>
                 <button type="button" role="option" aria-selected="false" onMouseDown={(event) => event.preventDefault()} onClick={() => pick(item.id)}
-                  className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-hover">
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-hover">
                   {item.leading}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-bold text-[0.9375rem]">{item.label}</span>
+                    <span className="block truncate font-bold text-[0.875rem]">{item.label}</span>
                     {item.sub && <span className="block truncate text-xs font-medium text-muted">{item.sub}</span>}
                   </span>
+                  {item.trailing}
                 </button>
               </li>
             ))}

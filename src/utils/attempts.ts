@@ -1,3 +1,4 @@
+import { getCachedCopSkill } from '../data/copCatalog';
 import type {
   AppState, Apparatus, EnvironmentTag, Landing, Language, NailedRule, Rating, RoutineAttempt, RoutineType,
   SkillAttempt, VaultAttempt,
@@ -34,6 +35,7 @@ export function unifiedAttempts(state: AppState): UAttempt[] {
   const hit = cache.get(state);
   if (hit) return hit;
   const landingSkills = new Set(state.skills.filter((skill) => skill.hasLanding).map((skill) => skill.id));
+  const hasLanding = (skillId: string) => landingSkills.has(skillId) || (getCachedCopSkill(skillId)?.hasLanding ?? false);
   const list: UAttempt[] = [
     ...state.routineAttempts.map((a): UAttempt => ({
       kind: 'routine', id: a.id, date: a.date, loggedAt: a.loggedAt, apparatus: a.apparatus, targetId: a.routineId ?? '',
@@ -48,7 +50,7 @@ export function unifiedAttempts(state: AppState): UAttempt[] {
     ...state.skillAttempts.map((a): UAttempt => ({
       kind: 'skill', id: a.id, date: a.date, loggedAt: a.loggedAt, apparatus: a.apparatus, targetId: a.skillId,
       nailed: a.nailed, landing: a.landing, execution: a.execution, environmentTag: a.environmentTag, notes: a.notes,
-      scorable: landingSkills.has(a.skillId),
+      scorable: hasLanding(a.skillId),
     })),
   ].sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : a.loggedAt > b.loggedAt ? 1 : 0));
   cache.set(state, list);
@@ -114,7 +116,7 @@ export function hitRate(list: UAttempt[], filter: NailedFilter): { nailed: numbe
 }
 
 export function skillLabel(state: AppState, skillId: string, lang: Language): string | undefined {
-  const skill = state.skills.find((item) => item.id === skillId);
+  const skill = state.skills.find((item) => item.id === skillId) ?? getCachedCopSkill(skillId);
   if (!skill) return undefined;
   return lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn;
 }

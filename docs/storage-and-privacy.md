@@ -22,13 +22,13 @@ Everything is **namespaced by profile** (`profileId` on every record and in ever
 - `src/storage/repository.ts`: `loadState()` reads the active profile's records; `persistState(prev, next)` writes only records whose reference changed and deletes the ones that disappeared; calls are chained so writes keep their order. Nothing is written before onboarding is completed.
 - **Fallback:** when IndexedDB is unavailable (private mode, very old WebViews) the whole state is kept as JSON under the localStorage key `kohei_state_fallback`. Settings > Storage shows which engine is in use.
 
-## localStorage bootstrap cache (`kohei_boot`)
+## localStorage caches (`kohei_boot` & `kohei_ui_state`)
 
-A small copy for the first paint only: `theme`, `colorMode`, `language`, `trainingDockButtons` and `profile { id, name, discipline, onboardingCompleted }`. The inline script in `index.html` reads it to set `data-theme`, `data-mode`, `lang` and the canvas colour before any script runs. It never contains training data and is rewritten after every state change (`src/storage/bootCache.ts`).
+`kohei_boot` is a small copy for the first paint only: `theme`, `colorMode`, `language`, `trainingDockButtons` and `profile { id, name, discipline, onboardingCompleted }`. The inline script in `index.html` reads it to set `data-theme`, `data-mode`, `lang` and the canvas colour before any script runs. `kohei_ui_state` (`src/storage/uiState.ts`) persists active tab, expanded tiles, and Stats selections (`timeframe`, `custom`, `apparatus`, `filters`) across reloads (Training's `selectedDate` always defaults to Today on reload). Neither cache contains training data, and both are cleared on `resetAll`.
 
 ## Schema versions
 
-`AppState.schemaVersion` is stored in `meta`. `src/storage/migrations.ts` holds `SCHEMA_VERSION` (1) and `MIGRATIONS[n]` (upgrades a state stored with version `n`). `migrate()` runs right after the read and also normalises settings (`normalizeSettings`: fills missing keys, validates the dock for the discipline, caps it at 6).
+`AppState.schemaVersion` is stored in `meta`. `src/storage/migrations.ts` holds `SCHEMA_VERSION` (2) and `MIGRATIONS[n]` (upgrades a state stored with version `n`). `migrate()` runs right after the read and also normalises settings (`normalizeSettings`: fills missing keys, validates the dock for the discipline, caps it at 6).
 
 To change a stored shape: bump `SCHEMA_VERSION`, add the step, update [data-model.md](data-model.md). A new object store additionally needs `DB_VERSION + 1` and a branch in `onupgradeneeded`. Never write a destructive step for attempt records.
 

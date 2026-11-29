@@ -165,12 +165,12 @@ export function TrainingView() {
       }];
     }
     if (button === 'CONDITIONING') {
-      return [{ id: button, tone: 'COND', label: t.settings.CONDITIONING, icon: <Dumbbell size={20} />, onClick: () => openModal({ type: 'conditioning', date: selectedDate }) }];
+      return [{ id: button, tone: 'COND', label: t.settings.CONDITIONING, icon: <Dumbbell size={20} />, onClick: () => openModal({ type: 'conditioning', date: selectedDate, dockId: button }) }];
     }
     if (!apparatusList.includes(button)) return [];
     return [{
       id: button, tone: button, label: fmt(t.training.logFor, { name: `${code(button)} · ${apparatusName(button)}` }), caption: code(button),
-      icon: <ApparatusIcon apparatus={button} size={19} />, onClick: () => openModal({ type: 'log', apparatus: button, date: selectedDate }),
+      icon: <ApparatusIcon apparatus={button} size={19} />, onClick: () => openModal({ type: 'log', apparatus: button, date: selectedDate, dockId: button }),
     }];
   });
 

@@ -1,11 +1,12 @@
 import { ChevronDown, MapPin, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { removeById } from '../../context/actions';
+import { removeById, restoreCompetition } from '../../context/actions';
 import type { Competition, CompetitionEvent } from '../../types';
 import { cn } from '../../utils/cn';
 import { formatDay } from '../../utils/dates';
 import { fmt, formatScore } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
 import { ExpandRow } from '../common/Tile';
@@ -98,6 +99,7 @@ function MeetCard({ meet }: { meet: Competition }) {
   const remove = async () => {
     if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.comp.deleteMsg, { name: meet.name }) })) {
       mutate((s) => ({ ...s, competitions: removeById(s.competitions, meet.id) }));
+      offerRemovalUndo(() => mutate((s) => restoreCompetition(s, meet)), { label: t.common.deleted });
     }
   };
   return (
@@ -158,7 +160,7 @@ export function CompetitionView() {
       {meets.map((meet) => <MeetCard key={meet.id} meet={meet} />)}
       <ActionDock tab="competition" label={t.nav.competition}
         actions={[{
-          id: 'new-meet', tone: 'PB', label: t.comp.newMeet, onClick: () => openModal({ type: 'meet' }),
+          id: 'new-meet', tone: 'PB', label: t.comp.newMeet, onClick: () => openModal({ type: 'meet', dockId: 'new-meet' }),
           icon: (<span className="relative grid place-items-center"><Trophy size={23} /><Plus size={13} strokeWidth={4} className="absolute -right-2.5 -top-1.5" /></span>),
         }]} />
     </div>

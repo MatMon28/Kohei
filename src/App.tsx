@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { closeTopModal, ConfirmHost } from './components/common/Modal';
+import { closeTopModal, ConfirmHost, PageUndoRemoval } from './components/common/Modal';
 import { Header } from './components/common/Header';
 import { PageSwiper } from './components/common/PageSwiper';
 import { CompetitionView } from './components/competition/CompetitionView';
@@ -58,6 +58,7 @@ function Shell() {
         <PageSwiper tabs={TABS} active={activeTab} onChange={setActiveTab} render={renderTab} />
       </main>
       <ModalHost />
+      <PageUndoRemoval />
       <ConfirmHost />
     </>
   );

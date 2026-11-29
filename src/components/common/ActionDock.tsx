@@ -43,10 +43,30 @@ function useHideOnScroll(): boolean {
       else if (travel <= -SHOW_AFTER_UP) setHidden(false);
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(process); };
+    const onOverlayOpen = () => setHidden(false);
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { window.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame); };
+    document.addEventListener('kh:overlay-open', onOverlayOpen);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('kh:overlay-open', onOverlayOpen);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, []);
   return hidden;
+}
+
+export interface DockTarget { x: number; y: number; width: number; height: number; pulse: HTMLElement }
+
+/** Returns the viewport target for a dock button (or the dock bar center as fallback) for dock-suck exit. */
+export function getDockTarget(dockId?: string): DockTarget | null {
+  if (typeof document === 'undefined') return null;
+  const bar = document.querySelector<HTMLElement>('[data-dock]');
+  if (!bar) return null;
+  const btn = dockId ? bar.querySelector<HTMLElement>(`[data-dock-action="${dockId}"]`) : null;
+  const el = btn ?? bar;
+  const rect = el.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, width: rect.width, height: rect.height, pulse: el };
 }
 
 /**
@@ -60,9 +80,9 @@ export function ActionDock({ tab, label, actions }: { tab: TabId; label: string;
   return createPortal(
     <div className="kh-dock-wrap fixed bottom-[max(0.875rem,calc(env(safe-area-inset-bottom)+0.375rem))] sm:bottom-6 left-0 right-0 z-30 flex justify-center px-3 pointer-events-none"
       data-no-swipe data-hidden={hidden ? 'true' : undefined}>
-      <div role="group" aria-label={label} className="kh-dock anim-dock no-scrollbar pointer-events-auto" key={tab}>
+      <div role="group" aria-label={label} data-dock className="kh-dock anim-dock no-scrollbar pointer-events-auto" key={tab}>
         {actions.map((action) => (
-          <button key={action.id} type="button" data-tone={action.tone} data-labelled={action.showLabel ? 'true' : undefined}
+          <button key={action.id} type="button" data-dock-action={action.id} data-tone={action.tone} data-labelled={action.showLabel ? 'true' : undefined}
             className="kh-dock-btn pressable" onClick={action.onClick} title={action.label} aria-label={action.label} tabIndex={hidden ? -1 : undefined}>
             {action.icon}
             {action.showLabel ? <span>{action.text ?? action.label}</span> : action.caption ? <span aria-hidden="true">{action.caption}</span> : null}

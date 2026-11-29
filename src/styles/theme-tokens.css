@@ -31,23 +31,26 @@
   --color-fail-accent: var(--fail-accent);
 }
 
-/* ---- Classic · Light: warm cream canvas, crisp inner cards, pastel tiles ---- */
+/* ---- Classic · Light: warm oat canvas, crisp surfaces, pastel tiles ---- */
 html[data-theme="classic"],
 html[data-theme="classic"][data-mode="light"] {
   color-scheme: light;
-  --bg-canvas: #F3EFE4;
-  --bg-card: #FCFAF4;
-  --bg-inset: #EFE9DC;
-  --bg-hover: #E7DFCF;
+  --bg-canvas: #EFE9DD;
+  --bg-card: #FBF8F2;
+  --bg-inset: #EFE9DD;
+  --bg-hover: #E6DECF;
   --border-default: #E2D9C8;
   --text-primary: #24201C;
-  --text-muted: #686056;
-  --text-on-ink: #F7F3EA;
+  --text-muted: #645C53;
+  --text-on-ink: #EFE9DD;
   --shadow-float: 0 10px 30px -12px rgb(60 45 20 / 0.28);
   --scrim: rgb(40 34 26 / 0.48);
 
   --card-radius: 24px;
   --inner-radius: 16px;
+  --pill-radius: 999px;
+  --badge-radius: 999px;
+  --bar-radius: 999px;
   --tile-border-width: 3px;
 
   --pal-green-bg: #C9EFD3;    --pal-green-border: #9ADBB0;    --pal-green-ink: #17432A;    --pal-green-soft: #E6F8EB;    --pal-green-accent: #2B7148;
@@ -60,17 +63,41 @@ html[data-theme="classic"][data-mode="light"] {
   --pal-sand-bg: #EADFCB;     --pal-sand-border: #D6C5A6;     --pal-sand-ink: #4E3E22;     --pal-sand-soft: #F5EEE1;     --pal-sand-accent: #8A6E3C;
 }
 
-/* ---- Classic · Dark: balanced charcoal, deep tinted tiles with pastel ink ---- */
+/* ---- Classic · Lite Dark: soft slate canvas, elevated surfaces, balanced pastel ink ---- */
+html[data-theme="classic"][data-mode="lite-dark"] {
+  color-scheme: dark;
+  --bg-canvas: #272A33;
+  --bg-card: #323642;
+  --bg-inset: #292D37;
+  --bg-hover: #414655;
+  --border-default: #484D5C;
+  --text-primary: #F3F0EA;
+  --text-muted: #BBC1D0;
+  --text-on-ink: #272A33;
+  --shadow-float: 0 12px 32px -12px rgb(0 0 0 / 0.55);
+  --scrim: rgb(15 17 24 / 0.58);
+
+  --pal-green-bg: #223B2D;    --pal-green-border: #3B7C57;    --pal-green-ink: #D4F5DD;    --pal-green-soft: #2A4938;    --pal-green-accent: #8BE0AB;
+  --pal-rose-bg: #43282D;     --pal-rose-border: #874A52;     --pal-rose-ink: #FADCDC;     --pal-rose-soft: #523238;     --pal-rose-accent: #F2A5AB;
+  --pal-sky-bg: #22364B;      --pal-sky-border: #3B6D9E;      --pal-sky-ink: #D8ECFE;      --pal-sky-soft: #2B435D;      --pal-sky-accent: #89C2F7;
+  --pal-peach-bg: #41321B;    --pal-peach-border: #89662E;    --pal-peach-ink: #FCE8C5;    --pal-peach-soft: #513F23;    --pal-peach-accent: #F2C172;
+  --pal-gold-bg: #3D3818;     --pal-gold-border: #827129;     --pal-gold-ink: #FAF0BC;     --pal-gold-soft: #4D4620;     --pal-gold-accent: #E8D269;
+  --pal-lavender-bg: #332B4A; --pal-lavender-border: #69599A; --pal-lavender-ink: #EAE1FF; --pal-lavender-soft: #40365C; --pal-lavender-accent: #C3AEF6;
+  --pal-teal-bg: #1E3D42;     --pal-teal-border: #357E7A;     --pal-teal-ink: #D7F3EF;     --pal-teal-soft: #274D52;     --pal-teal-accent: #7CD8CF;
+  --pal-sand-bg: #3A3326;     --pal-sand-border: #786747;     --pal-sand-ink: #F2E8D6;     --pal-sand-soft: #484030;     --pal-sand-accent: #D6C195;
+}
+
+/* ---- Classic · Dark: deep charcoal, deep tinted tiles with pastel ink ---- */
 html[data-theme="classic"][data-mode="dark"] {
   color-scheme: dark;
-  --bg-canvas: #15171C;
-  --bg-card: #1E2129;
-  --bg-inset: #282C37;
-  --bg-hover: #333847;
-  --border-default: #343949;
-  --text-primary: #EFECE6;
-  --text-muted: #A9AFBD;
-  --text-on-ink: #17191F;
+  --bg-canvas: #13151A;
+  --bg-card: #1B1E26;
+  --bg-inset: #232733;
+  --bg-hover: #2C3140;
+  --border-default: #2A2F3D;
+  --text-primary: #EDEBE6;
+  --text-muted: #A2A8B6;
+  --text-on-ink: #13151A;
   --shadow-float: 0 12px 34px -12px rgb(0 0 0 / 0.7);
   --scrim: rgb(5 6 10 / 0.66);
 

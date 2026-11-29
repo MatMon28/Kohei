@@ -6,13 +6,20 @@ import { defaultSettings, normalizeSettings } from '../context/appStorage';
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 type Migration = (state: AppState) => AppState;
 
 /** MIGRATIONS[n] upgrades a state stored with schemaVersion n to n + 1. */
 const MIGRATIONS: Record<number, Migration> = {
-  // 1: (state) => ({ ...state, /* v1 -> v2 changes */ }),
+  1: (state) => ({
+    ...state,
+    routines: state.routines.map((routine) => (
+      !routine.isVault && routine.manualDScore !== undefined && routine.slots.length === 0 && routine.useManualDScore === undefined
+        ? { ...routine, useManualDScore: true }
+        : routine
+    )),
+  }),
 };
 
 export function migrate(state: AppState, storedVersion: number): AppState {

@@ -11,7 +11,8 @@ export type Language = 'en' | 'it';
 export type Apparatus = 'FX' | 'PH' | 'SR' | 'VT' | 'PB' | 'HB' | 'UB' | 'BB';
 export type NailedRule = 'NO_FALL' | 'SCORE_4' | 'STUCK';
 export type ThemeId = 'classic';
-export type ColorMode = 'system' | 'light' | 'dark';
+export type ColorMode = 'system' | 'light' | 'lite-dark' | 'dark';
+export type ResolvedMode = 'light' | 'lite-dark' | 'dark';
 export type DockButton = Apparatus | 'DAILY_LOG' | 'CONDITIONING';
 
 export type RoutineType = 'FULL' | 'HALF' | 'LONG';
@@ -50,15 +51,34 @@ export interface Settings {
   lastLogPreferences: LastLogPreferences;
 }
 
+export interface CopMeta {
+  category?: 'ACRO' | 'DANCE' | 'NON_ACRO' | 'STRENGTH' | 'SWING' | 'FLIGHT' | 'DISMOUNT';
+  direction?: 'FWD' | 'BWD' | 'SIDE' | 'NONE';
+  isFlight?: boolean;
+  flightDirection?: 'HB_TO_LB' | 'LB_TO_HB' | 'SAME_BAR';
+  isSalto?: boolean;
+  hasFullTwistOrMore?: boolean;
+  hasDoubleTwistOrMore?: boolean;
+  isMultipleSalto?: boolean;
+  isSplit180?: boolean;
+  isTurn360?: boolean;
+  isGripOrCloseCircle360?: boolean;
+  isGripChange?: boolean;
+  isNonFlightTurn360?: boolean;
+  isStrengthHold?: boolean;
+  vaultGroup?: 1 | 2 | 3 | 4 | 5;
+}
+
 export interface Skill {
   id: string;
   source: 'CUSTOM' | 'COP_2025_2028';
   discipline: Discipline;
   apparatus: Apparatus;
   codeNumber?: string;
-  elementGroup?: 1 | 2 | 3 | 4;
+  elementGroup?: 1 | 2 | 3 | 4 | 5 | 6;
   nameEn: string;
   nameIt?: string;
+  eponym?: string;
   difficultyLetter?: DifficultyLetter;
   difficultyValue?: number;
   isDismount?: boolean;
@@ -66,8 +86,27 @@ export interface Skill {
   hasLanding: boolean;
   shorthandSvgPath: string | null;
   customIconId?: ElementIconId;
+  copMeta?: CopMeta;
   tags: string[];
   createdAt: string;
+}
+
+export interface CopCatalogSkill {
+  id: string;
+  source: 'COP_2025_2028';
+  discipline: Discipline;
+  apparatus: Apparatus;
+  codeNumber: string;
+  elementGroup: 1 | 2 | 3 | 4 | 5 | 6;
+  nameEn: string;
+  nameIt: string;
+  eponym?: string;
+  difficultyLetter?: DifficultyLetter;
+  difficultyValue: number;
+  isDismount: boolean;
+  hasLanding: boolean;
+  shorthandSvgPath: string | null;
+  copMeta?: CopMeta;
 }
 
 export interface LearningSkill {
@@ -82,6 +121,7 @@ export interface RoutineSlot {
   slotId: string;
   skillId: string;
   order: number;
+  connectedToNext?: boolean;
   autoConnectionBonus?: number;
   manualConnectionOverride?: { enabled: boolean; value: number };
 }
@@ -97,6 +137,7 @@ export interface Routine {
   vaultGroup?: 1 | 2 | 3 | 4 | 5;
   vaultGroupName?: string;
   manualDScore?: number;
+  useManualDScore?: boolean;
   slots: RoutineSlot[];
   notes: string;
   isArchived: boolean;
@@ -179,7 +220,7 @@ export interface TrainingDayMeta {
 }
 
 export type SkillOverrideStatus = 'CREDITED' | 'NOT_RECOGNIZED' | 'NOT_EXECUTED' | 'DOWNGRADED';
-export interface SkillOverride { slotId: string; skillId: string; status: SkillOverrideStatus }
+export interface SkillOverride { slotId: string; skillId: string; status: SkillOverrideStatus; downgradedTo?: DifficultyLetter }
 
 export interface CompetitionVault {
   vaultRoutineId?: string;
