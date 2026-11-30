@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#EFE9DD" />
     <meta name="description" content="kohei — an offline-first gymnastics training and competition diary for MAG, WAG and conditioning." />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./kohei-icon-light.svg" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="./kohei-icon-dark.svg" media="(prefers-color-scheme: dark)" />
+    <link id="kh-favicon" rel="icon" type="image/svg+xml" href="./kohei-icon-light.svg" />
     <!-- pwa:start (browser/PWA only; scripts/prepare-android.mjs removes everything up to pwa:end) -->
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
@@ -15,6 +17,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <!-- pwa:end -->
     <title>kohei — Gymnastics Training Diary</title>
+    <style>
+      html, body { margin: 0; background-color: var(--bg-canvas, #EFE9DD); }
+      #kh-splash {
+        position: fixed; inset: 0; z-index: 9999;
+        display: grid; place-items: center;
+        background-color: var(--bg-canvas, #EFE9DD);
+        pointer-events: none;
+        transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #kh-splash img { width: min(72vw, 320px); height: auto; }
+      html[data-mode="light"] #kh-splash .kh-splash-dark,
+      html:not([data-mode="light"]) #kh-splash .kh-splash-light { display: none; }
+      @media (prefers-reduced-motion: reduce) {
+        #kh-splash { transition: none; }
+      }
+    </style>
     <script>
       // Apply the saved style, Mono hue (computed in the app) and colour mode before the first paint
       // (bootstrap cache, see src/storage/bootCache.ts). BG_MAP mirrors THEMES[style].canvas in src/utils/themes.ts.
@@ -43,15 +61,37 @@
           root.setAttribute('data-theme', theme);
           root.setAttribute('data-mode', mode);
           if (boot.language) root.setAttribute('lang', boot.language);
-          var bg = BG_MAP[theme][mode];
+          var bg = (boot.theme === theme && boot.colorMode === pref && typeof boot.canvas === 'string' && /^#[0-9a-fA-F]{6}$/.test(boot.canvas))
+            ? boot.canvas
+            : BG_MAP[theme][mode];
+          root.style.setProperty('--bg-canvas', bg);
           root.style.backgroundColor = bg;
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', bg);
+          var fav = document.getElementById('kh-favicon');
+          if (fav) fav.setAttribute('href', mode === 'light' ? './kohei-icon-light.svg' : './kohei-icon-dark.svg');
         } catch (e) { /* storage may be unavailable; the app applies the style after mount */ }
       })();
     </script>
 </head>
   <body class="antialiased overflow-x-hidden">
+    <div id="kh-splash" aria-hidden="true">
+      <img class="kh-splash-light" src="./kohei-animation-light.svg" alt="" width="640" height="240" decoding="sync" fetchpriority="high" />
+      <img class="kh-splash-dark" src="./kohei-animation-dark.svg" alt="" width="640" height="240" decoding="sync" fetchpriority="high" />
+    </div>
+    <script>
+      try {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          var s = document.getElementById('kh-splash');
+          if (s) {
+            var l = s.querySelector('.kh-splash-light');
+            var d = s.querySelector('.kh-splash-dark');
+            if (l) l.setAttribute('src', './kohei-logo-light.svg');
+            if (d) d.setAttribute('src', './kohei-logo-dark.svg');
+          }
+        }
+      } catch (e) { /* ignore */ }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

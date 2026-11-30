@@ -33,7 +33,7 @@ export function Onboarding() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-8">
       <div className="anim-stagger">
         <div className="mb-6 text-center">
-          <Wordmark className="text-[4rem]" />
+          <Wordmark className="h-16 sm:h-20 mx-auto" />
           <p className="mt-3 text-[0.9375rem] font-semibold text-muted">{t.onboarding.tagline}</p>
         </div>
 

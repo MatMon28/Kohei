@@ -46,7 +46,7 @@ Everything after `motion.css` is wrapped in `@layer components`, so a Tailwind u
 
 ## Typography and brand
 
-`--font-ui` (Plus Jakarta Sans in Classic; each style names its face) for the UI with `tabular-nums` on every figure; the lowercase `kohei` wordmark is Nunito Black with the "o" drawn as a still ring on its straps (`components/common/Brand.tsx`), inked with `--text-primary`. The app icon (`public/favicon.svg`) is the same ring on a green pastel tile with a thick border.
+`--font-ui` (Plus Jakarta Sans in Classic; each style names its face) for the UI with `tabular-nums` on every figure; the `kohei` wordmark (`components/common/Brand.tsx`) renders the transparent light/dark SVG logos (`public/kohei-logo-light.svg` for `light`, `public/kohei-logo-dark.svg` for `lite-dark` and `dark`). The app icon (`public/kohei-icon-light.svg` / `public/kohei-icon-dark.svg`) and `#kh-favicon` follow the same mode mapping.
 
 ## Adding a theme
 

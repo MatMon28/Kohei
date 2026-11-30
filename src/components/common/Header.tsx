@@ -72,7 +72,7 @@ export function Header() {
             </div>
             <button type="button" className="rounded-xl px-2 transition-opacity hover:opacity-80" aria-label="kohei"
               onClick={() => { if (activeTab !== 'training') setActiveTab('training'); else window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-              <Wordmark className="text-[2.125rem] sm:text-[2.375rem]" />
+              <Wordmark className="h-9 sm:h-10" />
             </button>
             <div className="flex items-center justify-end">
               <button type="button" className="kh-icon-btn pressable" onClick={() => openModal({ type: 'settings' })} aria-label={t.nav.settings} title={t.nav.settings}>

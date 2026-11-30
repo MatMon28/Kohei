@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="kohei">
-  <title>kohei icon</title>
-  <rect x="14" y="14" width="484" height="484" rx="118" fill="#C9EFD3" stroke="#9ADBB0" stroke-width="28"/>
-  <g class="kh-art" fill="none" stroke="#17432A" stroke-linecap="round">
-    <path d="M222 236 240 92M290 236 272 92" stroke-width="26"/>
-    <circle cx="256" cy="318" r="88" stroke-width="62"/>
-  </g>
-</svg>

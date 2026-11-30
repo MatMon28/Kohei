@@ -253,4 +253,6 @@ export function applyTheme(theme: ThemeId, mode: ColorMode, monoHue: string = DE
   const canvas = canvasFor(definition.id, resolved, monoHue);
   root.style.backgroundColor = canvas;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvas);
+  const favicon = document.getElementById('kh-favicon');
+  if (favicon) favicon.setAttribute('href', resolved === 'light' ? './kohei-icon-light.svg' : './kohei-icon-dark.svg');
 }

@@ -1,4 +1,5 @@
 import type { AppState, ColorMode, Discipline, DockButton, Language, ThemeId } from '../types';
+import { canvasFor, resolveMode } from '../utils/themes';
 
 /**
  * Lightweight localStorage bootstrap cache. IndexedDB is the source of truth; this copy only exists so the very
@@ -13,6 +14,7 @@ export interface BootCache {
   theme?: ThemeId;
   monoHue?: string;
   colorMode?: ColorMode;
+  canvas?: string;
   language?: Language;
   trainingDockButtons?: DockButton[];
   profile?: { id: string; name: string; discipline: Discipline; onboardingCompleted: boolean };
@@ -32,6 +34,7 @@ export function writeBootCache(state: AppState): void {
       theme: state.settings.theme,
       monoHue: state.settings.monoHue,
       colorMode: state.settings.colorMode,
+      canvas: canvasFor(state.settings.theme, resolveMode(state.settings.colorMode), state.settings.monoHue),
       language: state.profile?.language,
       trainingDockButtons: state.settings.trainingDockButtons,
       profile: state.profile

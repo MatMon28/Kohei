@@ -12,9 +12,9 @@
 | `scripts/prepare-cop-media.mjs` | Publishes cleaned transparent CoP skill diagrams and shorthands into `public/cop-media/`. |
 | `scripts/smoke.mjs` | Playwright smoke test of `dist/` ([../verification.md](../verification.md)). |
 | `scripts/export-agent-context.mjs` | Exports size-capped `.txt` context bundles into `exports/agent-context/` (`--check` verifies all files are categorized). |
-| `scripts/render-icons.py` | Renders `public/icons/*.png` and `android/app/src/main/res/mipmap-*/ic_launcher*.png` from `public/favicon.svg`. |
-| `public/favicon.svg` | The app icon and the source of every raster icon (the `g.kh-art` group is the artwork). |
-| `public/icons/` | `icon-192.png`, `icon-512.png`, `maskable-512.png`, `apple-touch-icon.png` (generated). |
+| `scripts/render-icons.py` | Renders `public/icons/*.png`, `android/app/src/main/res/mipmap-*/ic_launcher*.png`, and `android/app/src/main/res/drawable-*/ic_stat_kohei.png` from `public/kohei-icon-light.svg`. |
+| `public/kohei-{icon,logo,animation}-{light,dark}.svg` | Transparent light/dark brand SVGs for favicons, notifications, in-app `Wordmark`, and `#kh-splash` intro animation. |
+| `public/icons/` | `icon-192.png`, `icon-512.png`, `maskable-512.png`, `apple-touch-icon.png`, `notification-badge.png` (generated). |
 | `public/manifest.webmanifest` | Web app manifest. |
 | `public/offline-worker.js` | Service worker; `__BUILD_ID__` and `__PRECACHE_ASSETS__` are stamped by `vite.config.ts`. |
 | `public/cop-media/` | Published transparent SVGs for CoP skill illustrations (`skills/{mag,wag}/`) and shorthands (`shorthands/{mag,wag}/`), runtime-cached by `offline-worker.js`. |

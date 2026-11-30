@@ -18,6 +18,20 @@ if (import.meta.env.PROD && import.meta.env.VITE_ANDROID_RELEASE !== 'true' && !
   });
 }
 
+function dismissSplash(): void {
+  const splash = document.getElementById('kh-splash');
+  if (!splash) return;
+  let removed = false;
+  const cleanup = () => {
+    if (removed) return;
+    removed = true;
+    splash.remove();
+  };
+  splash.addEventListener('transitionend', cleanup, { once: true });
+  setTimeout(cleanup, 240);
+  splash.style.opacity = '0';
+}
+
 // The diary is read from IndexedDB before the first render, so the provider starts with the real state
 // (no onboarding flash for a returning athlete). The pre-paint script in index.html already set the colours.
 void loadState().then((initial) => {
@@ -26,4 +40,5 @@ void loadState().then((initial) => {
       <App initial={initial} />
     </StrictMode>,
   );
+  requestAnimationFrame(() => requestAnimationFrame(dismissSplash));
 });

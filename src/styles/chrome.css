@@ -27,18 +27,14 @@
 }
 .kh-icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 
-/* Wordmark: bold lowercase Nunito, the "o" is a still ring hanging from its straps. */
+/* Wordmark: transparent light/dark SVG brand logo toggled by the active colour mode. */
 .kh-wordmark {
-  font-family: var(--font-brand);
-  font-weight: 900;
-  letter-spacing: -0.035em;
-  line-height: 1;
-  color: var(--text-primary);
-  display: inline-block;
-  white-space: nowrap;
-  text-transform: lowercase;
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
 }
-.kh-wordmark svg { display: inline-block; height: 1em; width: 0.6em; margin: 0 0.012em; vertical-align: -0.215em; }
+html[data-mode="light"] .kh-logo-dark,
+html:not([data-mode="light"]) .kh-logo-light { display: none; }
 
 /* Icon-only tab pill with an indicator that follows the swipe. */
 .kh-nav-pill {

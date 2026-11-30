@@ -9,7 +9,7 @@
 | Piece | File | Notes |
 | --- | --- | --- |
 | Manifest | `public/manifest.webmanifest` | `display: standalone`, relative `start_url` / `scope` (`./`), portrait, theme and background `#F3EFE4`. |
-| Icons | `public/favicon.svg` (source), `public/icons/icon-192.png`, `icon-512.png`, `maskable-512.png` (artwork inside the safe zone), `apple-touch-icon.png` (180 px) | Rendered by `python3 scripts/render-icons.py`. |
+| Icons | `public/kohei-icon-light.svg` & `kohei-icon-dark.svg` (favicons, theme-aware notification icons), `public/kohei-logo-light.svg` & `kohei-logo-dark.svg` (wordmark), `public/kohei-animation-light.svg` & `kohei-animation-dark.svg` (intro splash), `public/icons/icon-192.png`, `icon-512.png`, `maskable-512.png` (artwork inside the safe zone), `apple-touch-icon.png` (180 px), `notification-badge.png` (96 px monochrome white) | Rendered by `python3 scripts/render-icons.py`. |
 | Document tags | `index.html`, between `<!-- pwa:start -->` and `<!-- pwa:end -->` | Manifest link, Apple touch icon, web-app meta tags. `prepare-android.mjs` removes this block. |
 | Service worker | `public/offline-worker.js`, registered in `src/main.tsx` (production, secure context, not inside the APK) | See below. |
 | Host headers | `public/_headers` (Netlify / Cloudflare Pages), `vercel.json` (Vercel) | The worker, the manifest and the icons are always revalidated; `/assets/*` is immutable. |

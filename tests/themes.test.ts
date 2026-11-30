@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { emptyState } from '../src/context/appStorage';
+import { readBootCache, writeBootCache } from '../src/storage/bootCache';
 import {
-  applyTheme, getBestContrastText, getContrastRatio, getMonoVariables, MONO_HUES, normalizeMonoHue, normalizeTheme, THEME_IDS, THEME_LIST, THEMES,
+  applyTheme, canvasFor, getBestContrastText, getContrastRatio, getMonoVariables, MONO_HUES, normalizeMonoHue, normalizeTheme, THEME_IDS, THEME_LIST, THEMES,
 } from '../src/utils/themes';
 
 // jsdom replaces URL, so paths are resolved from the project root (where `vitest run` is started).
@@ -79,6 +81,33 @@ describe('Theme registry', () => {
     applyTheme('classic', 'dark');
     expect(root.style.getPropertyValue('--bg-canvas')).toBe('');
     expect(root.style.getPropertyValue('--pal-green-bg')).toBe('');
+  });
+
+  it('switches #kh-favicon between light and dark/lite-dark SVG icons', () => {
+    const link = document.createElement('link');
+    link.id = 'kh-favicon';
+    link.rel = 'icon';
+    document.head.appendChild(link);
+
+    applyTheme('classic', 'light');
+    expect(link.getAttribute('href')).toBe('./kohei-icon-light.svg');
+
+    applyTheme('classic', 'lite-dark');
+    expect(link.getAttribute('href')).toBe('./kohei-icon-dark.svg');
+
+    applyTheme('classic', 'dark');
+    expect(link.getAttribute('href')).toBe('./kohei-icon-dark.svg');
+    link.remove();
+  });
+
+  it('persists exact canvas colour in BootCache (including custom Mono hues)', () => {
+    const state = emptyState();
+    state.settings.theme = 'mono';
+    state.settings.colorMode = 'dark';
+    state.settings.monoHue = '#2563eb';
+    writeBootCache(state);
+    const boot = readBootCache();
+    expect(boot.canvas).toBe(canvasFor('mono', 'dark', '#2563eb'));
   });
 });
 

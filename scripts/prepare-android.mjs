@@ -34,12 +34,23 @@ await build({ root, mode: 'android', publicDir: false, build: { emptyOutDir: tru
 // The PWA tags (manifest, apple-touch-icon) point at files from public/, which this build does not ship.
 const html = (await readFile('dist/index.html', 'utf8'))
   .replace(/[ \t]*<!-- pwa:start[\s\S]*?<!-- pwa:end -->\n?/, '')
-  .replace(/[ \t]*<link rel="icon"[^>]*>\n?/, '')
+  .replace(/[ \t]*<link rel="icon"[^>]*>\n?/g, '')
   .replace('<head>', '<head>\n    <meta name="kohei-runtime" content="android-local" />');
 if (html.includes('manifest.webmanifest')) throw new Error('PWA tags were not removed from the Android build.');
 await writeFile('dist/index.html', html);
 
-// Ship the CoP catalog JSONs (fetched at runtime by loadCopCatalog) without the PWA files in public/.
+// Ship the 6 transparent SVG brand assets (used by #kh-splash and Wordmark) + CoP catalog JSONs without the PWA files.
+const brandSvgs = [
+  'kohei-icon-light.svg',
+  'kohei-icon-dark.svg',
+  'kohei-logo-light.svg',
+  'kohei-logo-dark.svg',
+  'kohei-animation-light.svg',
+  'kohei-animation-dark.svg',
+];
+for (const file of brandSvgs) {
+  await cp(path.join('public', file), path.join('dist', file));
+}
 const copFiles = ['cop-mag-2025.json', 'cop-wag-2025.json'];
 await mkdir('dist/data', { recursive: true });
 for (const file of copFiles) {
@@ -57,6 +68,9 @@ if (await readFile(assets + 'public/index.html', 'utf8') !== html) throw new Err
 // Every script / stylesheet the shell references must have been synced too.
 for (const ref of html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)) {
   await readFile(assets + 'public/' + ref[1]).catch(() => { throw new Error(`Synced web bundle is missing ${ref[1]}.`); });
+}
+for (const file of brandSvgs) {
+  await readFile(assets + 'public/' + file).catch(() => { throw new Error(`Synced web bundle is missing ${file}.`); });
 }
 for (const file of copFiles) {
   await readFile(assets + 'public/data/' + file).catch(() => { throw new Error(`Synced web bundle is missing data/${file}.`); });
