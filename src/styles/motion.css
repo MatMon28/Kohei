@@ -64,8 +64,7 @@
 /* Horizontal page swipe (PageSwiper.tsx). */
 [data-surface] { touch-action: pan-y pinch-zoom; }
 .kh-page-dragging { user-select: none; -webkit-user-select: none; }
-.kh-page-dragging .kh-dock-wrap,
-.kh-page-dragging .kh-nav-wrap { opacity: 0; pointer-events: none; }
+.kh-page-dragging .kh-dock-wrap { opacity: 0; pointer-events: none; }
 html.kh-sheet-open, .kh-sheet-open body { overscroll-behavior: none; }
 .kh-sheet-open .kh-dock-wrap,
 .kh-sheet-open .kh-nav-wrap { visibility: hidden; pointer-events: none; }

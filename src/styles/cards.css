@@ -21,11 +21,10 @@ html[data-theme="classic"][data-mode="light"] .kh-tile {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--icon-btn-radius);
-  background: var(--tone-soft);
-  border: 1px solid color-mix(in srgb, var(--tone-ink) 14%, transparent);
+  background: transparent;
   color: var(--tone-ink);
 }
-.kh-tile-btn:hover { filter: brightness(0.96); }
+.kh-tile-btn:hover { background: color-mix(in srgb, var(--tone-ink) 10%, transparent); }
 /* The apparatus glyph sits directly on the tile in the tone ink (no plate); styles that want a plate re-add it in themed-cards.css. */
 .kh-tile-icon {
   flex: none;

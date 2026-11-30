@@ -273,10 +273,11 @@ describe('Component CSS parts', () => {
     expect(styles('themed-material.css')).toContain('corner-shape: squircle');
   });
 
-  it('keeps .kh-tile-icon transparent across cards.css and all themed-*.css parts', () => {
+  it('keeps .kh-tile-icon and .kh-tile-btn transparent across cards.css and all themed-*.css parts', () => {
     expect(styles('cards.css')).toMatch(/\.kh-tile-icon\s*\{[^}]*background:\s*transparent;/);
+    expect(styles('cards.css')).toMatch(/\.kh-tile-btn\s*\{[^}]*background:\s*transparent;/);
     for (const file of ['themed-cards.css', 'themed-overrides.css', 'themed-tones.css', 'themed-glass.css', 'themed-material.css']) {
-      expect(styles(file), file).not.toMatch(/\.kh-tile-icon\b[^}]*background(?:-color)?\s*:/);
+      expect(styles(file), file).not.toMatch(/\.kh-tile-(?:icon|btn)\b[^}]*background(?:-color)?\s*:/);
     }
   });
 
