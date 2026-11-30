@@ -3,6 +3,7 @@ import type {
   AppState, Apparatus, EnvironmentTag, Landing, Language, LearningStatus, NailedRule, Rating, RoutineAttempt, RoutineType,
   SkillAttempt, VaultAttempt,
 } from '../types';
+import { shiftDay } from './dates';
 
 export type AttemptKind = 'routine' | 'vault' | 'skill';
 
@@ -133,6 +134,35 @@ export function lastLoggedByTarget(state: AppState): Map<string, string> {
   const map = new Map<string, string>();
   for (const a of unifiedAttempts(state)) if (a.targetId) map.set(a.targetId, a.loggedAt);
   return map;
+}
+
+/**
+ * Targets logged on `shiftDay(date, -1)` on `apparatus` that have not yet been logged on `date`,
+ * excluding deleted or archived routines, vaults, and skills.
+ */
+export function yesterdaySuggestions(
+  state: AppState,
+  apparatus: Apparatus,
+  date: string,
+): { routines: AttemptGroup[]; skills: AttemptGroup[] } {
+  const prevDate = shiftDay(date, -1);
+  const all = unifiedAttempts(state);
+  const todayKeys = new Set(all.filter((a) => a.date === date && a.apparatus === apparatus).map(groupKey));
+  const prevAttempts = all.filter((a) => a.date === prevDate && a.apparatus === apparatus);
+  const groups = groupAttempts(prevAttempts).filter((group) => {
+    if (!group.targetId || todayKeys.has(group.key)) return false;
+    if (group.kind === 'skill') {
+      const exists = state.skills.some((s) => s.id === group.targetId) || Boolean(getCachedCopSkill(group.targetId));
+      if (!exists) return false;
+      return state.learningSkills.find((ls) => ls.skillId === group.targetId)?.status !== 'ARCHIVED';
+    }
+    const routine = state.routines.find((r) => r.id === group.targetId);
+    return Boolean(routine && !routine.isArchived);
+  });
+  return {
+    routines: groups.filter((g) => g.kind !== 'skill'),
+    skills: groups.filter((g) => g.kind === 'skill'),
+  };
 }
 
 export type StoredAttempt = RoutineAttempt | VaultAttempt | SkillAttempt;

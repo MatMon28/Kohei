@@ -1,19 +1,28 @@
-import { Archive, ArchiveRestore, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, BookOpen, Copy, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { deleteRoutine, restoreRoutineBundle, snapshotRoutineDelete, upsert } from '../../context/actions';
+import {
+  changeSkillPhase, deleteRoutine, deleteSkill, restoreRoutineBundle, restoreSkillBundle,
+  snapshotRoutineDelete, snapshotSkillDelete, upsert,
+} from '../../context/actions';
+import { LEARNING_STATUSES, STATUS_TONE } from '../../data/apparatus';
 import { calculateDScore, effectiveDScore } from '../../engine/dscore';
-import type { Apparatus, Routine } from '../../types';
+import type { Apparatus, Routine, Skill } from '../../types';
 import { unifiedAttempts, type UAttempt } from '../../utils/attempts';
+import { cn } from '../../utils/cn';
 import { uid } from '../../utils/ids';
 import { fmt, formatScore } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { HistoryByDay } from '../common/AttemptParts';
+import { Segmented } from '../common/Controls';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
+import { SkillRowCompact } from '../common/SkillRowCompact';
 import { VaultGroupLabel } from '../common/targetItems';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
+
+const pct = (list: UAttempt[]) => (list.length ? Math.round((list.filter((a) => a.nailed).length / list.length) * 100) : null);
 
 /** A saved routine or saved vault: compressed name + D-score, expanded elements / notes / actions / history. */
 function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttempt[] }) {
@@ -125,69 +134,197 @@ function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttemp
   );
 }
 
-function RoutinesTile({ apparatus, routines, attempts }: { apparatus: Apparatus; routines: Routine[]; attempts: UAttempt[] }) {
-  const { t, lang, apparatusName, isExpanded, toggleExpanded, openModal, allSkills } = useApp();
+/** One skill. Tapping its field expands quick phase switching and logged training history. */
+function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
+  const { state, t, lang, mutate, openModal, confirm, skillName } = useApp();
+  const [open, setOpen] = useState(false);
+  const learning = state.learningSkills.find((entry) => entry.skillId === skill.id);
+  const rate = pct(attempts);
+  const name = skillName(skill);
+
+  const remove = async () => {
+    if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.skillsTab.deleteMsg, { name, n: attempts.length }) })) {
+      const snap = snapshotSkillDelete(state, skill.id);
+      const now = new Date().toISOString();
+      mutate((s) => deleteSkill(s, skill.id, now));
+      if (snap) {
+        offerRemovalUndo(() => mutate((s) => restoreSkillBundle(s, snap)), { label: t.common.deleted });
+      }
+    }
+  };
+
+  return (
+    <ExpandRow open={open} onToggle={() => setOpen(!open)} className={cn(learning?.status === 'ARCHIVED' && 'opacity-70')}
+      header={(
+        <>
+          <SkillRowCompact
+            skill={skill}
+            symbolSize={36}
+            extraSub={learning ? <span className="font-bold" data-tone={STATUS_TONE[learning.status]}>{t.status[learning.status]}</span> : undefined}
+          />
+          <span className="flex-none text-right leading-tight">
+            <span className="block text-[0.9375rem] font-extrabold tabular-nums">{rate === null ? '–' : `${rate}%`}</span>
+            <span className="block text-[0.6875rem] font-bold tabular-nums text-muted">{attempts.filter((a) => a.nailed).length}/{attempts.length}</span>
+          </span>
+        </>
+      )}>
+      <div className="space-y-3 border-t border-line pt-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openModal({ type: 'skill', skillId: skill.id })}><Pencil size={14} /> {t.common.edit}</button>
+          <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => void remove()}><Trash2 size={14} /> {t.common.delete}</button>
+          {skill.hasLanding && <span className="kh-tag">{t.skillsTab.hasLanding}</span>}
+          {skill.isDismount && <span className="kh-tag">{t.skillsTab.isDismount}</span>}
+        </div>
+        {lang === 'it' && skill.nameIt && skill.nameEn !== skill.nameIt && <p className="text-xs font-medium text-muted">EN · {skill.nameEn}</p>}
+        {lang === 'en' && skill.nameIt && <p className="text-xs font-medium text-muted">IT · {skill.nameIt}</p>}
+        <div>
+          <div className="kh-label">{t.skillsTab.changePhase}</div>
+          <div role="group" aria-label={t.skillsTab.changePhase} className="flex flex-wrap gap-1.5">
+            {LEARNING_STATUSES.map((entry) => (
+              <button key={entry} type="button" className="kh-chip pressable" data-tone={STATUS_TONE[entry]}
+                aria-pressed={learning?.status === entry}
+                onClick={() => mutate((s) => changeSkillPhase(s, skill.id, entry, uid()))}>
+                {t.status[entry]}
+              </button>
+            ))}
+          </div>
+        </div>
+        {learning?.notes && <p className="whitespace-pre-wrap break-words text-[0.875rem] leading-snug text-muted">{learning.notes}</p>}
+        <div>
+          <div className="kh-label">{t.common.history}</div>
+          <HistoryByDay attempts={attempts} />
+        </div>
+      </div>
+    </ExpandRow>
+  );
+}
+
+function ApparatusWorkTile({
+  apparatus, routines, skills, routineAttempts, skillAttempts,
+}: {
+  apparatus: Apparatus;
+  routines: Routine[];
+  skills: Skill[];
+  routineAttempts: UAttempt[];
+  skillAttempts: UAttempt[];
+}) {
+  const { state, t, lang, apparatusName, isExpanded, toggleExpanded, openModal, allSkills, skillName } = useApp();
   const isVT = apparatus === 'VT';
   const key = `routines:${apparatus}`;
   const [showArchived, setShowArchived] = useState(false);
+
   const byRecent = [...routines].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
   const active = byRecent.filter((routine) => !routine.isArchived);
   const archived = byRecent.filter((routine) => routine.isArchived);
   const lead = active[0];
   const leadD = lead ? effectiveDScore(lead, allSkills, { discipline: lead.discipline, category: lead.category }) : undefined;
 
+  const archivedSkill = (skill: Skill) => state.learningSkills.find((entry) => entry.skillId === skill.id)?.status === 'ARCHIVED';
+  const orderedSkills = [...skills].sort((a, b) => Number(archivedSkill(a)) - Number(archivedSkill(b)) || skillName(a).localeCompare(skillName(b)));
+  const skillRate = pct(skillAttempts);
+
+  const [view, setView] = useState<'ROUTINE' | 'SKILL'>(() => (!active.length && skills.length > 0 ? 'SKILL' : 'ROUTINE'));
+
   return (
     <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
       expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)}
-      onAdd={() => openModal({ type: 'routine', apparatus })}
-      addLabel={`${isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor} · ${apparatusName(apparatus)}`}
-      summary={lead ? (
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 truncate">
-            <span className="font-bold">{lead.name}</span>
-            {isVT && lead.vaultGroup ? <span className="opacity-80"> · <VaultGroupLabel group={lead.vaultGroup} /></span> : null}
+      onAdd={() => openModal(view === 'SKILL' ? { type: 'addSkill', apparatus } : { type: 'routine', apparatus })}
+      addLabel={view === 'SKILL'
+        ? `${t.skillsTab.addSkillTitle} · ${apparatusName(apparatus)}`
+        : `${isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor} · ${apparatusName(apparatus)}`}
+      summary={(
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          {lead ? (
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="min-w-0 truncate">
+                <span className="font-bold">{lead.name}</span>
+                {isVT && lead.vaultGroup ? <span className="opacity-80"> · <VaultGroupLabel group={lead.vaultGroup} /></span> : null}
+              </span>
+              {leadD !== undefined && <span className="flex-none font-extrabold">D {formatScore(leadD, lang)}</span>}
+              {isVT && active.length > 1 && <span className="flex-none opacity-70">+{active.length - 1}</span>}
+            </span>
+          ) : (
+            <span className="opacity-55">{isVT ? t.routinesTab.noVault : t.routinesTab.noRoutine}</span>
+          )}
+          <span className={cn('flex-none', !skills.length && 'opacity-55')}>
+            · {skills.length === 1 ? t.skillsTab.one : fmt(t.skillsTab.count, { n: skills.length })}
+            {skillRate !== null ? ` · ${skillRate}%` : ''}
           </span>
-          {leadD !== undefined && <span className="flex-none font-extrabold">D {formatScore(leadD, lang)}</span>}
-          {isVT && active.length > 1 && <span className="flex-none opacity-70">+{active.length - 1}</span>}
         </span>
-      ) : <span className="opacity-55">{isVT ? t.routinesTab.noVault : t.routinesTab.noRoutine}</span>}>
-      {active.length ? (
-        <div className="space-y-1.5">
-          {active.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={attempts.filter((a) => a.targetId === routine.id)} />)}
-        </div>
-      ) : <EmptyHint>{isVT ? t.routinesTab.emptyVaults : t.routinesTab.emptyRoutines}</EmptyHint>}
-      {archived.length > 0 && (
-        <div className="mt-2">
-          <button type="button" className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold" data-on-tile="true"
-            onClick={() => setShowArchived(!showArchived)} aria-expanded={showArchived}>
-            {fmt(t.routinesTab.showArchived, { n: archived.length })}
-          </button>
-          {showArchived && (
-            <div className="mt-1.5 space-y-1.5">
-              {archived.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={attempts.filter((a) => a.targetId === routine.id)} />)}
+      )}>
+      <Segmented value={view} onChange={setView} onTile label={`${t.terms.routines} / ${t.terms.skills}`} className="mb-2"
+        options={[
+          { value: 'ROUTINE', label: `${isVT ? t.terms.vaults : t.terms.routines} · ${active.length}` },
+          { value: 'SKILL', label: `${t.terms.skills} · ${skills.length}` },
+        ]} />
+
+      {view === 'ROUTINE' ? (
+        <>
+          {active.length ? (
+            <div className="space-y-1.5">
+              {active.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={routineAttempts.filter((a) => a.targetId === routine.id)} />)}
+            </div>
+          ) : <EmptyHint>{isVT ? t.routinesTab.emptyVaults : t.routinesTab.emptyRoutines}</EmptyHint>}
+          {archived.length > 0 && (
+            <div className="mt-2">
+              <button type="button" className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold" data-on-tile="true"
+                onClick={() => setShowArchived(!showArchived)} aria-expanded={showArchived}>
+                {fmt(t.routinesTab.showArchived, { n: archived.length })}
+              </button>
+              {showArchived && (
+                <div className="mt-1.5 space-y-1.5">
+                  {archived.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={routineAttempts.filter((a) => a.targetId === routine.id)} />)}
+                </div>
+              )}
             </div>
           )}
-        </div>
+        </>
+      ) : (
+        <>
+          <div className="mb-2 flex justify-end">
+            <button type="button" className="kh-btn pressable" data-size="sm" data-variant="tone" data-tone={apparatus}
+              onClick={() => openModal({ type: 'copBrowser', apparatus })}>
+              <BookOpen size={14} /> {t.skillsTab.browseCop}
+            </button>
+          </div>
+          {orderedSkills.length ? (
+            <div className="space-y-1.5">
+              {orderedSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={skillAttempts.filter((a) => a.targetId === skill.id)} />)}
+            </div>
+          ) : <EmptyHint>{t.skillsTab.empty}</EmptyHint>}
+        </>
       )}
     </Tile>
   );
 }
 
-/** Routines tab: the same full-width tiles as Training, including a first-class tile for saved vaults (VT). */
+/** Unified Routines & Skills tab: full-width apparatus tiles with a Routines/Vaults | Skills switcher. */
 export function RoutinesView() {
-  const { state, t, apparatusList, openModal } = useApp();
+  const { state, t, apparatusList, openModal, allSkills } = useApp();
   const discipline = state.profile?.discipline ?? 'MAG';
-  const attempts = useMemo(() => unifiedAttempts(state).filter((a) => a.kind !== 'skill'), [state]);
+  const allAttempts = useMemo(() => unifiedAttempts(state), [state]);
+  const routineAttempts = useMemo(() => allAttempts.filter((a) => a.kind !== 'skill'), [allAttempts]);
+  const skillAttempts = useMemo(() => allAttempts.filter((a) => a.kind === 'skill'), [allAttempts]);
+  const workingIds = useMemo(() => {
+    const ids = new Set<string>(state.skills.map((s) => s.id));
+    for (const ls of state.learningSkills) ids.add(ls.skillId);
+    for (const a of state.skillAttempts) ids.add(a.skillId);
+    return ids;
+  }, [state.skills, state.learningSkills, state.skillAttempts]);
+
   return (
     <div className="anim-stagger space-y-2.5">
       {apparatusList.map((apparatus) => (
-        <RoutinesTile key={apparatus} apparatus={apparatus}
+        <ApparatusWorkTile key={apparatus} apparatus={apparatus}
           routines={state.routines.filter((routine) => routine.apparatus === apparatus && routine.discipline === discipline)}
-          attempts={attempts.filter((a) => a.apparatus === apparatus)} />
+          skills={allSkills.filter((skill) => skill.apparatus === apparatus && skill.discipline === discipline && workingIds.has(skill.id))}
+          routineAttempts={routineAttempts.filter((a) => a.apparatus === apparatus)}
+          skillAttempts={skillAttempts.filter((a) => a.apparatus === apparatus)} />
       ))}
       <ActionDock tab="routines" label={t.nav.routines}
         actions={[
           { id: 'new-routine', tone: 'SR', label: t.routinesTab.newRoutineFor, icon: <Plus size={22} strokeWidth={2.8} />, onClick: () => openModal({ type: 'routine', dockId: 'new-routine' }) },
+          { id: 'new-skill', tone: 'HB', label: t.skillsTab.addSkillTitle, icon: <Sparkles size={21} strokeWidth={2.2} />, onClick: () => openModal({ type: 'addSkill', dockId: 'new-skill' }) },
         ]} />
     </div>
   );

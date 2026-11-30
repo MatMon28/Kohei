@@ -1,4 +1,4 @@
-import { Dumbbell, ListOrdered, NotebookPen, Settings, Sparkles, TrendingUp, Trophy, User } from 'lucide-react';
+import { Construction, Dumbbell, NotebookPen, Settings, TrendingUp, Trophy, User } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { TAB_TONE, TABS } from '../../data/apparatus';
@@ -8,14 +8,13 @@ import { Wordmark } from './Brand';
 
 const TAB_ICON: Record<TabId, typeof NotebookPen> = {
   training: NotebookPen,
-  routines: ListOrdered,
-  skills: Sparkles,
+  routines: Construction,
   conditioning: Dumbbell,
   competition: Trophy,
   stats: TrendingUp,
 };
 
-/** Six icon-only tabs in a pill. The indicator follows the finger during a swipe (see PageSwiper). */
+/** Five icon-only tabs in a pill. The indicator follows the finger during a swipe (see PageSwiper). */
 function Tabs() {
   const { activeTab, setActiveTab, t } = useApp();
   const indicator = useRef<HTMLSpanElement>(null);

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { addAttempt, rememberLog } from '../../context/actions';
 import type { Apparatus, DockButton } from '../../types';
-import { groupAttempts, targetLabel, unifiedAttempts, type AttemptGroup, type UAttempt } from '../../utils/attempts';
+import { groupAttempts, targetLabel, unifiedAttempts, yesterdaySuggestions, type AttemptGroup, type UAttempt } from '../../utils/attempts';
 import { formatMinutes, nowOn } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
@@ -11,6 +11,7 @@ import { ActionDock, type DockAction } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { AttemptLine, MarkStrip } from '../common/AttemptParts';
 import { Segmented } from '../common/Controls';
+import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 import { ConditioningCard } from '../conditioning/ConditioningCard';
 import { DailyLogEditor } from './DailyLogEditor';
@@ -68,15 +69,53 @@ function GroupRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: 
   );
 }
 
-/** Full-width apparatus row of the diary: codes and compact nailed / total counts, no scores, no progress bars. */
+/** One suggested target from yesterday with 1-tap ✓ / ✗ quick-log buttons. */
+function SuggestedRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: Apparatus; date: string }) {
+  const { state, mutate, lang, t, resolveSkill } = useApp();
+  const name = targetLabel(state, group.kind, group.targetId, lang);
+  const skill = group.kind === 'skill' ? resolveSkill(group.targetId) : undefined;
+  if (!name) return null;
+
+  const quick = (nailed: boolean) => {
+    const id = uid();
+    const loggedAt = nowOn(date);
+    const environmentTag = state.settings.lastLogPreferences.byTarget[group.targetId]?.environmentTag
+      ?? group.attempts[group.attempts.length - 1]?.environmentTag;
+    mutate((s) => rememberLog(
+      addAttempt(s, { id, kind: group.kind, apparatus, targetId: group.targetId, date, loggedAt, nailed, routineType: group.routineType, environmentTag }),
+      apparatus, group.kind === 'skill' ? 'SKILL' : 'ROUTINE', group.targetId,
+    ));
+  };
+
+  return (
+    <div className="kh-inner flex min-h-[3.5rem] items-center gap-2 pl-3 pr-2">
+      {skill && <ShorthandSymbol skill={skill} size={32} />}
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        <span className="truncate text-[0.9375rem] font-bold">{name}</span>
+        {group.routineType && <span className="kh-tag flex-none" data-tone={apparatus}>{t.routineType[group.routineType]}</span>}
+      </span>
+      <button type="button" className="kh-verdict pressable" data-tone="OK" onClick={() => quick(true)} aria-label={`${t.training.quickNailed}: ${name}`} title={t.training.quickNailed}>
+        <Check size={20} strokeWidth={3} />
+      </button>
+      <button type="button" className="kh-verdict pressable" data-tone="FAIL" onClick={() => quick(false)} aria-label={`${t.training.quickMissed}: ${name}`} title={t.training.quickMissed}>
+        <X size={20} strokeWidth={3} />
+      </button>
+    </div>
+  );
+}
+
+/** Full-width apparatus row of the diary: full event name and compact nailed / total counts, no scores, no progress bars. */
 function ApparatusDayTile({ apparatus, attempts, date }: { apparatus: Apparatus; attempts: UAttempt[]; date: string }) {
   const { state, t, code, apparatusName, isExpanded, toggleExpanded, openModal } = useApp();
   const isVT = apparatus === 'VT';
   const routineAttempts = attempts.filter((a) => a.kind !== 'skill');
   const skillAttempts = attempts.filter((a) => a.kind === 'skill');
+  const suggestions = useMemo(() => yesterdaySuggestions(state, apparatus, date), [state, apparatus, date]);
+  const suggestedTotal = suggestions.routines.length + suggestions.skills.length;
   const preferredView = (): 'ROUTINE' | 'SKILL' => {
     if (routineAttempts.length && !skillAttempts.length) return 'ROUTINE';
     if (skillAttempts.length && !routineAttempts.length) return 'SKILL';
+    if (!attempts.length && suggestions.skills.length && !suggestions.routines.length) return 'SKILL';
     return state.settings.lastLogPreferences.byApparatus[apparatus]?.kind ?? 'ROUTINE';
   };
   const [view, setView] = useState<'ROUTINE' | 'SKILL'>(preferredView);
@@ -86,6 +125,7 @@ function ApparatusDayTile({ apparatus, attempts, date }: { apparatus: Apparatus;
     setView(preferredView());
   }
   const groups = groupAttempts(view === 'SKILL' ? skillAttempts : routineAttempts);
+  const suggestedGroups = view === 'SKILL' ? suggestions.skills : suggestions.routines;
   const count = (list: UAttempt[]) => `${list.filter((a) => a.nailed).length}/${list.length}`;
   const key = `training:${apparatus}`;
 
@@ -97,6 +137,9 @@ function ApparatusDayTile({ apparatus, attempts, date }: { apparatus: Apparatus;
         <span className="flex flex-wrap gap-x-3 gap-y-0.5">
           <span className={routineAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.R}</span> {count(routineAttempts)}</span>
           <span className={skillAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.S}</span> {count(skillAttempts)}</span>
+          {!attempts.length && suggestedTotal > 0 && (
+            <span className="opacity-65">· {fmt(t.training.suggested, { n: suggestedTotal })}</span>
+          )}
         </span>
       )}>
       <Segmented value={view} onChange={setView} onTile label={`${t.terms.routines} / ${t.terms.skills}`} className="mb-2"
@@ -104,11 +147,20 @@ function ApparatusDayTile({ apparatus, attempts, date }: { apparatus: Apparatus;
           { value: 'ROUTINE', label: `${isVT ? t.terms.vaults : t.terms.routines} · ${count(routineAttempts)}` },
           { value: 'SKILL', label: `${t.terms.skills} · ${count(skillAttempts)}` },
         ]} />
-      {groups.length ? (
+      {groups.length > 0 && (
         <div className="space-y-1.5">
           {groups.map((group) => <GroupRow key={group.key} group={group} apparatus={apparatus} date={date} />)}
         </div>
-      ) : (
+      )}
+      {suggestedGroups.length > 0 && (
+        <div className={groups.length ? 'mt-3' : undefined}>
+          <div className="kh-label">{t.training.fromYesterday}</div>
+          <div className="space-y-1.5">
+            {suggestedGroups.map((group) => <SuggestedRow key={group.key} group={group} apparatus={apparatus} date={date} />)}
+          </div>
+        </div>
+      )}
+      {!groups.length && !suggestedGroups.length && (
         <EmptyHint>{view === 'SKILL' ? t.training.emptySkills : isVT ? t.training.emptyVaults : t.training.emptyRoutines}</EmptyHint>
       )}
     </Tile>

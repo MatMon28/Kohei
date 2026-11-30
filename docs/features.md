@@ -10,7 +10,7 @@
 
 - **First launch:** with no saved profile a one-screen setup asks for Language (EN / IT), Athlete name, Discipline (MAG / WAG) and Category (Senior / Junior), then opens Training. A secondary button starts with a sample diary (`src/data/demoData.ts`).
 - **Header:** circular Profile button (name, MAG / WAG, Junior / Senior, default nailed rule), the `kohei` wordmark (tap = back to Training / scroll to top), circular Settings button.
-- **Six icon-only tabs** in a pill, swipeable left / right: Training, Routines, Skills, Conditioning, Competition, Stats.
+- **Five icon-only tabs** in a pill, swipeable left / right: Training, Routines & Skills, Conditioning, Competition, Stats.
 - **Full-width expandable tiles everywhere:** compressed by default, expand inline on tap. `+` sits next to the chevron. Apparatus tiles show the localised full event name with the summary underneath and never a progress bar.
 - **Search-first picker** wherever a skill, routine or vault is chosen: recent suggestions on focus, live filter on EN and IT names while typing, and `+ Create "[typed name]"`.
 - **Universal CRUD:** every attempt, conditioning session, daily log, routine, saved vault, skill and meet can be edited and deleted.
@@ -18,9 +18,9 @@
 
 ## A. Training (daily diary)
 
-- `< Date >` switcher (with horizontal swipe on the date pill to step previous/next day) and a month calendar that highlights days holding entries; it leads straight into the apparatus rows (no weekly goal bar).
-- **Apparatus row, compressed:** icon, full event name, and below it `R n/t` and `S n/t` (IT: `Es`, `El`) = nailed / total for routines-or-vaults and skills, `+`, chevron.
-- **Expanded:** segmented `Routines | Skills` (`Vaults | Skills` on VT) and one row per group.
+- `< Date >` switcher (with horizontal swipe on the date pill to step previous/next day, plus automatic rollover when a new calendar day starts while viewing today) and a month calendar that highlights days holding entries; it leads straight into the apparatus rows (no weekly goal bar).
+- **Apparatus row, compressed:** icon, full event name, and below it `R n/t` and `S n/t` (IT: `Es`, `El`) = nailed / total for routines-or-vaults and skills (plus a subtle `{n} from yesterday` hint when today is empty and unlogged day-before targets exist), `+`, chevron.
+- **Expanded:** segmented `Routines | Skills` (`Vaults | Skills` on VT), one row per group, and a **From yesterday** suggestion block for targets logged the previous day that haven't been logged today (excluding deleted/archived items) with 1-tap ✓ / ✗ quick-log buttons.
   - Attempts of the same day for the exact same routine, vault or skill form **one group**, even when logged in separate sessions.
   - Routines of different lengths (Full / Half / Long) are **separate groups**.
   - Different environments are **merged**; each attempt keeps its own environment tag.
@@ -34,20 +34,15 @@
   2. Large **✓ Nailed** / **✗ Missed** buttons save on tap (timestamp, last-used environment and routine length of that item). Below them the day's attempts for the target appear as a strip of ✓ / ✗; the newest is selected automatically and any can be tapped.
   3. Details of the selected attempt with a trash button in the corner: 1-5 execution score and landing (only for routines, vaults and skills with `hasLanding`), routine length (non-VT routines), environment, note. There is no Team / Individual here.
 
-## B. Routines & Vaults
+## B. Routines & Skills
 
-- One tile per apparatus **including VT**. Compressed: the most recently edited active routine and its D-score; on VT the saved vault with its group.
+- One tile per apparatus **including VT**, with a `Routines | Skills` (`Vaults | Skills` on VT) segmented switcher inside each expanded tile. Compressed: the most recently edited active routine/vault and its D-score alongside the apparatus's working skill count / hit-rate.
 - **Vault group display:** the group number alone in narrow rows (`III`), number and name when the row is wide enough (`III · Tsukahara / Kasamatsu`), by container query.
 - **Expanded routine:** ordered elements with their symbol, manual D-score, manual CV total, notes, Edit / Duplicate / Archive / Delete, and the chronological training history (by day, then individual attempts). No quick-log buttons on this tab.
 - **Saved vaults:** name, vault group (I-V), manual D-value, notes, history; same actions.
 - **Routine Builder:** name, apparatus, add skills via the visual **Element Selector** (`ElementSelectorModal`) with skill illustrations, shorthand symbols, group/difficulty filters, live D-Score and Element Group pills (`I–IV`), reorder with arrows/drag-and-drop, per-element manual connection value, manual D-score, notes. `+ Create` opens the New Skill form on top with a **Back** button.
 - Archived routines collapse into an `Archived (n)` group per tile.
-
-## C. Skills
-
-- One tile per apparatus. Compressed: skill count and overall hit-rate (text, no bar).
-- **Expanded:** each skill with its symbol, element group, difficulty letter / value, learning status (Wishlist, Learning, Competition Ready, Archived) and environment tags, plus its own hit-rate.
-- **Add / Browse CoP:** opens the visual **Element Selector** (`ElementSelectorModal`) with theme-colored skill illustrations and shorthands, group/difficulty filters, and `↗` skill detail inspection (`SkillDetailModal`).
+- **Skills view (inside each tile):** `Browse CoP` button (opens `ElementSelectorModal`) and working skills with symbol, element group, difficulty letter / value, learning status (Wishlist, Learning, Competition Ready, Archived), environment tags, and hit-rate.
 - **Tap a skill** to expand its quick **Change phase** chips and logged history (by day, then attempts with timestamps, details, earlier-phase badges when `learningStatus` differs from the current phase, edit / delete), with Edit / Delete for the skill itself.
 - **Skill form:** name, optional Italian name, apparatus, one of eight element icons (Salto, Twist, Strength / Hold, Swing, Circle / Flair, Flight / Release, Dance / Leap, Dismount), optional element group and difficulty, **Has landing** toggle, Dismount toggle, learning status, environments, notes. For non-custom (official) skills the landing flag and names are locked.
 

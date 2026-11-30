@@ -8,7 +8,7 @@
 
 ## Tabs and swipe
 
-- `TABS` and each tab's indicator tone are in `src/data/apparatus.ts`. `Header.tsx` draws the six icon-only buttons in `.kh-nav-pill` with one sliding indicator (`--tab-pos`).
+- `TABS` and each tab's indicator tone are in `src/data/apparatus.ts`. `Header.tsx` draws the five icon-only buttons in `.kh-nav-pill` with one sliding indicator (`--tab-pos`), using a "work in progress" (`Construction`) icon for the unified `routines` (Routines & Skills) tab.
 - `PageSwiper.tsx` mounts only the active page. During a horizontal drag it mounts the neighbour beside it, moves the rail with the finger and publishes the fractional position through `utils/pagePosition.ts`; the indicator subscribes and follows without a React render.
 - Tuning (same feel as kakcal): the page locks to the finger after 6 px of mostly horizontal travel, follows at 0.9, and commits after about 14 % of the width (44-72 px) or a flick faster than 0.22 px / ms. At the first / last tab the page resists.
 - On commit the neighbour is promoted (same React key, so its state survives), the page that was left becomes the neighbour on the other side, shifted by the scroll it had, and the window returns to the top.
@@ -22,8 +22,7 @@ Each page renders its own `<ActionDock tab=...>`; it draws only while that tab i
 | Page | Actions |
 | --- | --- |
 | Training | `settings.trainingDockButtons`, max 6: apparatus (icon) -> logging sheet; Daily log -> opens and scrolls to the tile; Conditioning -> new session |
-| Routines | one circular icon-only `+` button (unified Routine & Vault creation) |
-| Skills | one circular icon-only `+` button |
+| Routines & Skills | two icon-only buttons: `+` (new routine/vault) and skill icon (add skill) |
 | Conditioning | one circular icon-only `+` button |
 | Competition | one circular icon-only button (trophy with a plus) |
 | Stats | one circular icon-only filter button |

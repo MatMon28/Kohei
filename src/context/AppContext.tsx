@@ -86,13 +86,32 @@ export function AppProvider({ initial, children }: { initial: AppState; children
 
   const [activeTab, setActiveTabState] = useState<TabId>(() => {
     const saved = readUiState().activeTab;
-    return saved && (TABS as readonly string[]).includes(saved) ? saved : 'training';
+    const normalized = (saved as string | undefined) === 'skills' ? 'routines' : saved;
+    return normalized && (TABS as readonly string[]).includes(normalized) ? normalized : 'training';
   });
   const setActiveTab = useCallback((tab: TabId) => {
     setActiveTabState(tab);
     patchUiState({ activeTab: tab });
   }, []);
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
+  const lastTodayRef = useRef<string>(todayKey());
+  useEffect(() => {
+    const checkRollover = () => {
+      if (document.visibilityState === 'hidden') return;
+      const nowToday = todayKey();
+      const prevToday = lastTodayRef.current;
+      if (nowToday !== prevToday) {
+        lastTodayRef.current = nowToday;
+        setSelectedDate((current) => (current === prevToday ? nowToday : current));
+      }
+    };
+    document.addEventListener('visibilitychange', checkRollover);
+    window.addEventListener('focus', checkRollover);
+    return () => {
+      document.removeEventListener('visibilitychange', checkRollover);
+      window.removeEventListener('focus', checkRollover);
+    };
+  }, []);
   const [expanded, setExpandedSet] = useState<Set<string>>(() => new Set(readUiState().expandedTiles ?? []));
   const [modals, setModals] = useState<OpenModal[]>([]);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);

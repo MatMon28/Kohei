@@ -55,12 +55,11 @@ export const STATUS_TONE: Record<LearningStatus, string> = {
   ARCHIVED: 'NEUTRAL',
 };
 
-export const TABS: TabId[] = ['training', 'routines', 'skills', 'conditioning', 'competition', 'stats'];
+export const TABS: TabId[] = ['training', 'routines', 'conditioning', 'competition', 'stats'];
 /** Tone of each tab's indicator in the pill bar. */
 export const TAB_TONE: Record<TabId, string> = {
   training: 'FX',
   routines: 'SR',
-  skills: 'HB',
   conditioning: 'COND',
   competition: 'PB',
   stats: 'VT',

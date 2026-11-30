@@ -282,4 +282,4 @@ export interface AppState {
   competitions: Competition[];
 }
 
-export type TabId = 'training' | 'routines' | 'skills' | 'conditioning' | 'competition' | 'stats';
+export type TabId = 'training' | 'routines' | 'conditioning' | 'competition' | 'stats';

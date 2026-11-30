@@ -12,7 +12,7 @@ export const en = {
     dragToReorder: 'Drag to reorder',
   },
   nav: {
-    primary: 'Pages', training: 'Training', routines: 'Routines & Vaults', skills: 'Skills', conditioning: 'Conditioning',
+    primary: 'Pages', training: 'Training', routines: 'Routines & Skills', conditioning: 'Conditioning',
     competition: 'Competition', stats: 'Stats', profile: 'Profile', settings: 'Settings',
   },
   /** Compact labels on apparatus tiles. */
@@ -49,6 +49,7 @@ export const en = {
     logFor: 'Log {name}', quickNailed: 'Log a nailed attempt', quickMissed: 'Log a missed attempt', dock: 'Quick log',
     sessions: '{n} sessions', session: '1 session', noSessions: 'No sessions',
     conditioningEmpty: 'No conditioning logged this day. Tap + to add a session.', hasLogs: 'Has entries',
+    fromYesterday: 'From yesterday', suggested: '{n} from yesterday',
   },
   log: {
     searchRoutine: 'Search or create a routine…', searchVault: 'Search or create a vault…', searchSkill: 'Search or create a skill…',

@@ -7,7 +7,6 @@ import { ConditioningView } from './components/conditioning/ConditioningView';
 import { ModalHost } from './components/modals/ModalHost';
 import { Onboarding } from './components/onboarding/Onboarding';
 import { RoutinesView } from './components/routines/RoutinesView';
-import { SkillsView } from './components/skills/SkillsView';
 import { StatsView } from './components/stats/StatsView';
 import { TrainingView } from './components/training/TrainingView';
 import { AppProvider, useApp } from './context/AppContext';
@@ -19,14 +18,13 @@ function renderTab(tab: TabId) {
   switch (tab) {
     case 'training': return <TrainingView />;
     case 'routines': return <RoutinesView />;
-    case 'skills': return <SkillsView />;
     case 'conditioning': return <ConditioningView />;
     case 'competition': return <CompetitionView />;
     case 'stats': return <StatsView />;
   }
 }
 
-/** First launch shows the one-screen setup; afterwards the shell: header, six swipeable pages, dialogs. */
+/** First launch shows the one-screen setup; afterwards the shell: header, five swipeable pages, dialogs. */
 function Shell() {
   const { state, activeTab, setActiveTab } = useApp();
   const tab = useRef(activeTab);

@@ -14,7 +14,7 @@ export const it: typeof en = {
     dragToReorder: 'Trascina per riordinare',
   },
   nav: {
-    primary: 'Pagine', training: 'Allenamento', routines: 'Esercizi e Volteggi', skills: 'Elementi', conditioning: 'Preparazione fisica',
+    primary: 'Pagine', training: 'Allenamento', routines: 'Esercizi e Elementi', conditioning: 'Preparazione fisica',
     competition: 'Gare', stats: 'Statistiche', profile: 'Profilo', settings: 'Impostazioni',
   },
   short: { R: 'Es', S: 'El' },
@@ -50,6 +50,7 @@ export const it: typeof en = {
     logFor: 'Registra {name}', quickNailed: 'Registra un tentativo riuscito', quickMissed: 'Registra un tentativo sbagliato', dock: 'Registrazione rapida',
     sessions: '{n} sessioni', session: '1 sessione', noSessions: 'Nessuna sessione',
     conditioningEmpty: 'Nessuna preparazione fisica in questo giorno. Tocca + per aggiungere una sessione.', hasLogs: 'Con registrazioni',
+    fromYesterday: 'Da ieri', suggested: '{n} da ieri',
   },
   log: {
     searchRoutine: 'Cerca o crea un esercizio…', searchVault: 'Cerca o crea un volteggio…', searchSkill: 'Cerca o crea un elemento…',

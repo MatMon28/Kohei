@@ -43,9 +43,9 @@ try {
     await page.getByRole('group', { name: 'Discipline' }).isVisible() && await page.getByRole('group', { name: 'Category' }).isVisible());
   await page.getByRole('button', { name: 'Start training' }).click();
 
-  // 2. Shell: six tabs, MAG default dock = six apparatus buttons.
+  // 2. Shell: five tabs, MAG default dock = six apparatus buttons.
   await page.locator('.kh-dock').waitFor();
-  check('six icon-only tabs', await page.locator('.kh-tab').count() === 6);
+  check('five icon-only tabs', await page.locator('.kh-tab').count() === 5);
   check('MAG dock has six apparatus buttons', await page.locator('.kh-dock-btn').count() === 6);
   check('apparatus rows show full event names', (await page.locator('.kh-tile').first().innerText()).startsWith('Floor Exercise'));
 

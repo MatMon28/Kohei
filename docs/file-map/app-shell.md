@@ -10,7 +10,7 @@
 | --- | --- |
 | `index.html` | Document shell. Inline pre-paint script reads `kohei_boot` and sets `data-theme`, `data-mode`, `lang` and the canvas colour. The `<!-- pwa:start/end -->` block holds the manifest and iOS tags (removed by `prepare-android.mjs`). |
 | `src/main.tsx` | Registers the service worker (production, not inside the APK), awaits `loadState()` and renders `<App initial>`. |
-| `src/App.tsx` | `AppProvider` + `Shell`: onboarding when no profile, otherwise `Header`, `PageSwiper` with the six pages, `ModalHost`, `ConfirmHost`. Inside the APK it also handles the system Back button through `@capacitor/app`. |
+| `src/App.tsx` | `AppProvider` + `Shell`: onboarding when no profile, otherwise `Header`, `PageSwiper` with the five pages, `ModalHost`, `ConfirmHost`. Inside the APK it also handles the system Back button through `@capacitor/app`. |
 | `src/index.css` | Entry stylesheet: `@import`s only, in cascade order. |
 | `src/styles/fonts.css`, `theme-tokens.css`, `motion.css`, `chrome.css`, `cards.css` | See [../themes.md](../themes.md#files-import-order-in-srcindexcss-is-the-cascade-order-do-not-reorder). |
 | `src/types/index.ts` | Every data contract ([../data-model.md](../data-model.md)), `AppState`, `TabId`. |

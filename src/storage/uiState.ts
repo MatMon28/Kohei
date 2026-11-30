@@ -21,7 +21,10 @@ export function readUiState(): PersistedUiState {
     const raw = localStorage.getItem(UI_STATE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === 'object' ? (parsed as PersistedUiState) : {};
+    if (!parsed || typeof parsed !== 'object') return {};
+    const state = parsed as PersistedUiState;
+    if ((state as { activeTab?: string }).activeTab === 'skills') state.activeTab = 'routines';
+    return state;
   } catch {
     return {};
   }

@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { addAttempt, deleteAttempt, ensureLearningSkill, patchAttempt, rememberLog, restoreAttemptRecord } from '../../context/actions';
 import type { Apparatus, LogKind } from '../../types';
 import { unifiedAttempts, type AttemptKind } from '../../utils/attempts';
-import { formatDay, nowOn, timeOf } from '../../utils/dates';
+import { formatDay, nowOn, shiftDay, timeOf } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
@@ -33,7 +33,16 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const kind: AttemptKind = mode === 'SKILL' ? 'skill' : isVT ? 'vault' : 'routine';
-  const list = mode === 'SKILL' ? items.skills : isVT ? items.vaults : items.routines;
+  const rawList = mode === 'SKILL' ? items.skills : isVT ? items.vaults : items.routines;
+  const list = useMemo(() => {
+    const all = unifiedAttempts(state);
+    const hasLoggedToday = all.some((a) => a.date === date && a.apparatus === apparatus);
+    if (hasLoggedToday) return rawList;
+    const prevDate = shiftDay(date, -1);
+    const yesterdayIds = new Set(all.filter((a) => a.date === prevDate && a.apparatus === apparatus && a.kind === kind).map((a) => a.targetId));
+    if (!yesterdayIds.size) return rawList;
+    return rawList.map((item) => (yesterdayIds.has(item.id) ? { ...item, isPersonal: true, recency: `9999-${item.recency}` } : item));
+  }, [state, date, apparatus, kind, rawList]);
   const target = list.find((item) => item.id === targetId);
 
   const attempts = useMemo(
