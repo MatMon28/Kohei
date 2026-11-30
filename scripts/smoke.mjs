@@ -80,8 +80,10 @@ try {
   await page.getByRole('tab', { name: /Esercizi/i }).click().catch(() => page.locator('.kh-tab').nth(1).click());
   await page.locator('[data-dock-action="new-routine"]').click();
   await page.getByLabel('Nome esercizio').fill('CoP Smoke');
-  await page.getByPlaceholder('Cerca o crea un elemento…').fill('salto avanti 3/2');
-  await page.locator('[role="listbox"] [role="option"]').first().click();
+  await page.getByRole('button', { name: 'Scegli gli elementi' }).click();
+  await page.getByPlaceholder('Cerca elementi…').fill('salto avanti 3/2');
+  await page.getByRole('button', { name: 'Aggiungi elemento' }).first().click();
+  await page.getByRole('button', { name: 'Fatto' }).click();
   check('CoP skill added to RoutineBuilder', (await page.locator('ol li').count()) >= 1);
   await page.keyboard.press('Escape');
 

@@ -17,6 +17,7 @@ export type ModalSpec =
   | { type: 'log'; apparatus: Apparatus; date: string; dockId?: string }
   | { type: 'attempt'; kind: AttemptKind; attemptId: string }
   | { type: 'skill'; skillId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void; dockId?: string }
+  | { type: 'skillDetail'; skillId: string; stacked?: boolean }
   | { type: 'addSkill'; apparatus?: Apparatus; dockId?: string }
   | { type: 'copBrowser'; apparatus: Apparatus }
   | { type: 'routine'; routineId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void; dockId?: string }

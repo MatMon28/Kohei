@@ -74,11 +74,17 @@ function ApparatusDayTile({ apparatus, attempts, date }: { apparatus: Apparatus;
   const isVT = apparatus === 'VT';
   const routineAttempts = attempts.filter((a) => a.kind !== 'skill');
   const skillAttempts = attempts.filter((a) => a.kind === 'skill');
-  const [view, setView] = useState<'ROUTINE' | 'SKILL'>(() => {
+  const preferredView = (): 'ROUTINE' | 'SKILL' => {
     if (routineAttempts.length && !skillAttempts.length) return 'ROUTINE';
     if (skillAttempts.length && !routineAttempts.length) return 'SKILL';
     return state.settings.lastLogPreferences.byApparatus[apparatus]?.kind ?? 'ROUTINE';
-  });
+  };
+  const [view, setView] = useState<'ROUTINE' | 'SKILL'>(preferredView);
+  const [seenDate, setSeenDate] = useState(date);
+  if (seenDate !== date) {
+    setSeenDate(date);
+    setView(preferredView());
+  }
   const groups = groupAttempts(view === 'SKILL' ? skillAttempts : routineAttempts);
   const count = (list: UAttempt[]) => `${list.filter((a) => a.nailed).length}/${list.length}`;
   const key = `training:${apparatus}`;

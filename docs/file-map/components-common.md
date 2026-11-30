@@ -23,4 +23,5 @@
 | `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / delete), `MarkStrip`, `AttemptFields` (score, landing, length, environment, note), `HistoryByDay`, `useAttemptActions`. |
 | `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge). |
 | `ApparatusIcon.tsx` | Line glyphs of the eight apparatus. |
-| `ShorthandSymbol.tsx` | `<ShorthandSymbol/>` (official SVG -> custom icon -> EG + letter badge) and `ElementIcon` (the eight element icons). |
+| `ShorthandSymbol.tsx` | `<ShorthandSymbol/>` (theme-colored official shorthand mask -> custom icon -> EG + letter badge) and `ElementIcon` (the eight element icons). |
+| `SkillIllustration.tsx` | `<SkillIllustration/>` (theme-colored skill diagram mask via `.kh-mono-mask`, falling back to `<ShorthandSymbol/>`). |

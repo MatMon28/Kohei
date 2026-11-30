@@ -12,8 +12,10 @@
 | `LogAttemptModal.tsx` | `{ type: 'log', apparatus, date }` | Speed-first logging sheet: target, instant ✓ / ✗, live strip, details of the selected attempt. |
 | `AttemptEditModal.tsx` | `{ type: 'attempt', kind, attemptId }` | Edit one attempt: result, date, time, details, delete. |
 | `SkillFormModal.tsx` | `{ type: 'skill', skillId?, apparatus?, name?, stacked?, dockId?, onSaved? }` | New / edit skill: single-name custom skill form, or locked CoP technical metadata with editable personal status/tags/notes. |
-| `AddSkillPickerModal.tsx` | `{ type: 'addSkill', apparatus?, dockId? }` | Search-first picker to add a CoP or custom skill to the athlete's working list. |
-| `CopBrowserModal.tsx` | `{ type: 'copBrowser', apparatus }` | Apparatus CoP 2025-2028 element browser with EG filters and `+ Add` action. |
+| `SkillDetailModal.tsx` | `{ type: 'skillDetail', skillId, stacked? }` | Full skill inspection dialog with large skill illustration, shorthand symbol, bilingual names, CoP/custom metadata, and learning info. |
+| `ElementSelectorModal.tsx` | (shared component) | Visual Element Selector with skill illustrations, shorthand symbols, group/difficulty filters, multi/single-select, and live D-Score footer. |
+| `AddSkillPickerModal.tsx` | `{ type: 'addSkill', apparatus?, dockId? }` | Delegates to `ElementSelectorModal` (`mode="skills"`) to add/remove CoP or custom skills in the athlete's working list. |
+| `CopBrowserModal.tsx` | `{ type: 'copBrowser', apparatus }` | Delegates to `ElementSelectorModal` (`mode="skills"`) for one apparatus's CoP 2025-2028 catalog. |
 | `RoutineBuilderModal.tsx` | `{ type: 'routine' | 'vault', routineId?, apparatus?, name?, stacked?, dockId?, onSaved? }` | Unified Routine & Vault Builder: ordered elements with pointer-event DnD + arrows, VT group/D-value, manual CV and D-score, notes. |
 | `ConditioningModal.tsx` | `{ type: 'conditioning', logId?, date?, dockId? }` | Strength sets or artistic / choreography session. |
 | `MeetModal.tsx` | `{ type: 'meet', meetId?, dockId? }` | Meet form with `EventEditor` per competed event, one- / two-vault scoring, per-meet skill credit. |

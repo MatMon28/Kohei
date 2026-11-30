@@ -8,9 +8,9 @@ const mag = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/cop-mag-2025
 const wag = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/cop-wag-2025.json'), 'utf8')) as CopCatalogSkill[];
 
 describe('FIG 2025-2028 CoP JSON catalogs', () => {
-  it('contains all 286 MAG and 131 WAG elements with unique IDs and zero raw LaTeX', () => {
-    expect(mag).toHaveLength(286);
-    expect(wag).toHaveLength(131);
+  it('contains all 733 MAG and 573 WAG elements with unique IDs and zero raw LaTeX', () => {
+    expect(mag).toHaveLength(733);
+    expect(wag).toHaveLength(573);
 
     const seen = new Set<string>();
     for (const entry of [...mag, ...wag]) {
@@ -20,7 +20,12 @@ describe('FIG 2025-2028 CoP JSON catalogs', () => {
       expect(entry.nameEn.trim().length).toBeGreaterThan(0);
       expect(entry.nameIt.trim().length).toBeGreaterThan(0);
       expect(entry.difficultyValue).toBeGreaterThan(0);
-      expect(entry.shorthandSvgPath).toBeNull();
+      if (entry.shorthandSvgPath !== null) {
+        expect(entry.shorthandSvgPath).toMatch(/^\.\/cop-media\/shorthands\/(mag|wag)\/[A-Z]+\/.+\.svg$/);
+      }
+      if (entry.skillImagePath !== null && entry.skillImagePath !== undefined) {
+        expect(entry.skillImagePath).toMatch(/^\.\/cop-media\/skills\/(mag|wag)\/[A-Z]+\/.+\.svg$/);
+      }
 
       for (const text of [entry.nameEn, entry.nameIt, entry.eponym ?? '']) {
         expect(text).not.toMatch(/\$|\\frac|\\text|\^\s*\\circ/);
@@ -48,13 +53,13 @@ describe('FIG 2025-2028 CoP JSON catalogs', () => {
     expect(zapata?.copMeta?.isMultipleSalto).toBe(true);
     expect(zapata?.copMeta?.hasFullTwistOrMore).toBe(true);
 
-    const pak = wag.find((e) => e.id === 'cop-wag-UB-5.405');
+    const pak = wag.find((e) => e.id === 'cop-wag-UB-3.404');
     expect(pak?.copMeta?.isFlight).toBe(true);
     expect(pak?.copMeta?.flightDirection).toBe('HB_TO_LB');
 
-    const bilesFx = wag.find((e) => e.id === 'cop-wag-FX-4.1001');
+    const bilesFx = wag.find((e) => e.id === 'cop-wag-FX-5.1002');
     expect(bilesFx?.difficultyLetter).toBe('J');
     expect(bilesFx?.difficultyValue).toBe(1.0);
-    expect(bilesFx?.eponym).toBe('Biles II');
+    expect(bilesFx?.eponym).toContain('Biles II');
   });
 });

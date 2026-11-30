@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDown, ArrowUp, Check, GripVertical, Link2, SlidersHorizontal, Unlink2, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Check, GripVertical, Link2, Plus, Search, SlidersHorizontal, Unlink2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ensureLearningSkill, upsert } from '../../context/actions';
@@ -10,9 +10,8 @@ import { formatScore } from '../../utils/search';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { Field, NumField, SwitchRow } from '../common/Controls';
 import { Modal } from '../common/Modal';
-import { SearchPicker } from '../common/SearchPicker';
 import { SkillRowCompact } from '../common/SkillRowCompact';
-import { useTargetItems } from '../common/targetItems';
+import { ElementSelectorModal } from './ElementSelectorModal';
 
 interface SlotDraft {
   slotId: string;
@@ -60,7 +59,18 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   const [useManualDScore, setUseManualDScore] = useState<boolean>(existing?.useManualDScore ?? false);
   const [dScore, setDScore] = useState<number | undefined>(existing?.manualDScore);
   const [notes, setNotes] = useState(existing?.notes ?? '');
-  const items = useTargetItems(ap);
+  const [selectorOpen, setSelectorOpen] = useState(false);
+
+  const selectedCounts = useMemo(() => {
+    if (isVT) {
+      return new Map<string, number>(vaultSkillId ? [[vaultSkillId, 1]] : []);
+    }
+    const counts = new Map<string, number>();
+    for (const slot of slots) {
+      counts.set(slot.skillId, (counts.get(slot.skillId) ?? 0) + 1);
+    }
+    return counts;
+  }, [isVT, vaultSkillId, slots]);
 
   const addSkill = (skillId: string) => {
     setSlots((list) => [...list, { slotId: uid(), skillId }]);
@@ -188,7 +198,26 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
         {isVT ? (
           <>
             <Field label={t.routinesTab.pickCopVault} hint={t.common.optional}>
-              <SearchPicker items={items.copVaults} typicalDV={items.typicalDV} placeholder={t.routinesTab.pickCopVault} onPick={pickCopVault} />
+              <button
+                type="button"
+                className="kh-btn pressable w-full"
+                data-variant="tone"
+                data-tone="VT"
+                onClick={() => setSelectorOpen(true)}
+              >
+                <Search size={17} /> {t.routinesTab.pickCopVault}
+              </button>
+              {selectorOpen && (
+                <ElementSelectorModal
+                  mode="vault"
+                  apparatus="VT"
+                  selectedCounts={selectedCounts}
+                  onAdd={(skillId) => pickCopVault(skillId)}
+                  onRemove={() => setVaultSkillId(undefined)}
+                  stacked
+                  onClose={() => setSelectorOpen(false)}
+                />
+              )}
             </Field>
             <Field label={t.routinesTab.vaultGroup} hint={t.common.optional}>
               <div role="group" aria-label={t.routinesTab.vaultGroup} className="grid gap-1.5 sm:grid-cols-2">
@@ -358,8 +387,36 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
             </Field>
 
             <Field label={t.routinesTab.addSkill}>
-              <SearchPicker items={items.skills} typicalDV={items.typicalDV} placeholder={t.routinesTab.searchSkill} onPick={addSkill}
-                onCreate={(typed) => openModal({ type: 'skill', apparatus: ap, name: typed, stacked: true, onSaved: addSkill })} />
+              <button
+                type="button"
+                className="kh-btn pressable w-full"
+                data-variant="tone"
+                data-tone={ap}
+                onClick={() => setSelectorOpen(true)}
+              >
+                <Plus size={18} /> {t.selector.chooseElements}
+              </button>
+              {selectorOpen && (
+                <ElementSelectorModal
+                  mode="routine"
+                  apparatus={ap}
+                  selectedCounts={selectedCounts}
+                  onAdd={addSkill}
+                  onRemove={(skillId) => {
+                    setSlots((list) => {
+                      const idx = list.map((entry) => entry.skillId).lastIndexOf(skillId);
+                      if (idx === -1) return list;
+                      return [...list.slice(0, idx), ...list.slice(idx + 1)];
+                    });
+                  }}
+                  dScoreResult={dResult}
+                  totalSelectedCount={slots.length}
+                  shownDScore={shownD}
+                  onCreateCustom={(typed) => openModal({ type: 'skill', apparatus: ap, name: typed, stacked: true, onSaved: addSkill })}
+                  stacked
+                  onClose={() => setSelectorOpen(false)}
+                />
+              )}
             </Field>
 
             <div className="space-y-3 rounded-2xl bg-inset p-3.5">

@@ -258,4 +258,20 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
 @container (min-width: 26rem) { .kh-vg-name { display: inline; } }
 
 .kh-divide > * + * { border-top: 1px solid var(--border-default); }
+
+/* Theme-adaptive monochrome alpha mask: paints transparent line-art (skill diagrams & shorthands) with currentColor. */
+.kh-mono-mask {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: currentColor;
+  -webkit-mask-image: var(--mask-url);
+  mask-image: var(--mask-url);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
 }

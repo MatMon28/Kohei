@@ -22,7 +22,7 @@ function ScoreCell({ label, value }: { label: string; value: string }) {
 
 /** One event of a meet: compressed code + final score, expanded scorecard with routine traceability. */
 function EventRow({ event }: { event: CompetitionEvent }) {
-  const { state, t, lang, code, apparatusName, skillName } = useApp();
+  const { state, t, lang, code, apparatusName, skillName, resolveSkill } = useApp();
   const [open, setOpen] = useState(false);
   const routine = event.routineId ? state.routines.find((entry) => entry.id === event.routineId) : undefined;
   const vaults = event.apparatus === 'VT' ? event.vaults ?? [] : [];
@@ -74,11 +74,15 @@ function EventRow({ event }: { event: CompetitionEvent }) {
           {event.skillOverrides.length > 0 && (
             <ul className="space-y-1">
               {event.skillOverrides.map((override) => {
-                const skill = state.skills.find((entry) => entry.id === override.skillId);
+                const skill = resolveSkill(override.skillId);
                 return (
                   <li key={override.slotId} className="flex items-center justify-between gap-2 text-[0.8125rem]">
                     <span className="min-w-0 truncate font-semibold">{skill ? skillName(skill) : t.common.deletedItem}</span>
-                    <span className="kh-tag flex-none" data-tone={override.status === 'CREDITED' ? 'OK' : override.status === 'DOWNGRADED' ? 'PB' : 'FAIL'}>{t.comp[override.status]}</span>
+                    <span className="kh-tag flex-none" data-tone={override.status === 'CREDITED' ? 'OK' : override.status === 'DOWNGRADED' ? 'PB' : 'FAIL'}>
+                      {override.status === 'DOWNGRADED' && override.downgradedTo
+                        ? `${t.comp[override.status]} → ${override.downgradedTo}`
+                        : t.comp[override.status]}
+                    </span>
                   </li>
                 );
               })}

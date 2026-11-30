@@ -4,21 +4,81 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.join(ROOT, 'public', 'data');
+const MEDIA_ROOT = path.join(ROOT, 'public', 'cop-media');
+
+function indexMediaDir(kind, discipline) {
+  const disc = discipline.toLowerCase();
+  const baseDir = path.join(MEDIA_ROOT, kind, disc);
+  const byApparatus = new Map();
+  if (!fs.existsSync(baseDir)) return byApparatus;
+  for (const apEntry of fs.readdirSync(baseDir, { withFileTypes: true })) {
+    if (!apEntry.isDirectory()) continue;
+    const ap = apEntry.name.toUpperCase();
+    const files = fs.readdirSync(path.join(baseDir, apEntry.name));
+    byApparatus.set(ap, new Set(files));
+  }
+  return byApparatus;
+}
+
+function resolveMediaPath(mediaIndex, kind, discipline, apparatus, elementGroup, codeNumber, difficultyLetter) {
+  const files = mediaIndex.get(apparatus);
+  if (!files || !files.size) return null;
+  const disc = discipline.toLowerCase();
+
+  let candidates = [];
+  if (discipline === 'MAG') {
+    if (apparatus === 'VT' && /^\d+$/.test(codeNumber.trim())) {
+      const stem = `VT_GR${elementGroup}_${codeNumber.trim()}`;
+      candidates = [`${stem}.svg`, `${stem}_v2.svg`, `${stem}_v1.svg`];
+    } else {
+      const numPart = (codeNumber.split('.')[1] ?? '').trim();
+      if (numPart) {
+        const stem = apparatus === 'VT'
+          ? `VT_GR${elementGroup}_${elementGroup}${numPart.padStart(2, '0')}`
+          : `${apparatus}_GR${elementGroup}_${numPart.padStart(3, '0')}`;
+        candidates = [`${stem}.svg`, `${stem}_v2.svg`, `${stem}_v1.svg`];
+      }
+    }
+  } else {
+    if (apparatus === 'VT') {
+      candidates = [`VT_${codeNumber}.svg`];
+    } else if (difficultyLetter) {
+      candidates = [`${apparatus}_${codeNumber}_${difficultyLetter}.svg`];
+    }
+  }
+
+  for (const name of candidates) {
+    if (files.has(name)) {
+      return `./cop-media/${kind}/${disc}/${apparatus}/${name}`;
+    }
+  }
+
+  if (discipline === 'WAG' && apparatus !== 'VT') {
+    const prefix = `${apparatus}_${codeNumber}_`;
+    for (const file of files) {
+      if (file.startsWith(prefix)) {
+        return `./cop-media/${kind}/${disc}/${apparatus}/${file}`;
+      }
+    }
+  }
+
+  return null;
+}
 
 const MAG_FILES = [
-  { file: 'MAG_documentation/mag-cop-floor.md', apparatus: 'FX', order: 'IT_EN' },
-  { file: 'MAG_documentation/mag-cop-pommel-horse.md', apparatus: 'PH', order: 'IT_EN' },
-  { file: 'MAG_documentation/mag-cop-rings.md', apparatus: 'SR', order: 'IT_EN' },
-  { file: 'MAG_documentation/mag-cop-vault.md', apparatus: 'VT', order: 'IT_EN' },
-  { file: 'MAG_documentation/mag-cop-parallel-bars.md', apparatus: 'PB', order: 'IT_EN' },
-  { file: 'MAG_documentation/mag-cop-horizontal-bar.md', apparatus: 'HB', order: 'IT_EN' },
+  { file: 'MAG_documentation/MAG_all_skills/mag_floor_exercise_skills_2025_2028.md', apparatus: 'FX', order: 'EN_IT' },
+  { file: 'MAG_documentation/MAG_all_skills/mag_pommel_horse_skills_2025_2028.md', apparatus: 'PH', order: 'EN_IT' },
+  { file: 'MAG_documentation/MAG_all_skills/mag_rings_skills_2025_2028.md', apparatus: 'SR', order: 'EN_IT' },
+  { file: 'MAG_documentation/MAG_all_skills/mag_vault_skills_2025_2028.md', apparatus: 'VT', order: 'EN_IT' },
+  { file: 'MAG_documentation/MAG_all_skills/mag_parallel_bars_skills_2025_2028.md', apparatus: 'PB', order: 'EN_IT' },
+  { file: 'MAG_documentation/MAG_all_skills/mag_horizontal_bar_skills_2025_2028.md', apparatus: 'HB', order: 'EN_IT' },
 ];
 
 const WAG_FILES = [
-  { file: 'WAG_documentation/wag-cop-vault.md', apparatus: 'VT', order: 'EN_IT' },
-  { file: 'WAG_documentation/wag-cop-uneven-bars.md', apparatus: 'UB', order: 'EN_IT' },
-  { fileURLToPathPrefix: 'WAG_documentation/wag-cop-balance-beam.md', file: 'WAG_documentation/wag-cop-balance-beam.md', apparatus: 'BB', order: 'EN_IT' },
-  { file: 'WAG_documentation/wag-cop-floor.md', apparatus: 'FX', order: 'EN_IT' },
+  { file: 'WAG_documentation/WAG_all_skills/wag_vault_skills_2025_2028.md', apparatus: 'VT', order: 'EN_IT' },
+  { file: 'WAG_documentation/WAG_all_skills/wag_uneven_bars_skills_2025_2028.md', apparatus: 'UB', order: 'EN_IT' },
+  { file: 'WAG_documentation/WAG_all_skills/wag_balance_beam_skills_2025_2028.md', apparatus: 'BB', order: 'EN_IT' },
+  { file: 'WAG_documentation/WAG_all_skills/wag_floor_exercise_skills_2025_2028.md', apparatus: 'FX', order: 'EN_IT' },
 ];
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
@@ -51,6 +111,9 @@ function cleanLatexAndMarkdown(raw) {
     .replace(/\$?\s*\\frac\{3\}\{2\}\s*\$?/g, '3/2')
     .replace(/\$?\s*([><]?\d+(?:[.,/]\d+)?)\s*\^\\circ\s*\$?/g, '$1°')
     .replace(/\$?\s*(\d+)\s*\\text\{\s*s\s*\}\s*\$?/g, '$1s')
+    .replace(/\\to\b/g, '→')
+    .replace(/\\ge\b/g, '≥')
+    .replace(/\\le\b/g, '≤')
     .replace(/\(2"\)/g, '(2s)')
     .replace(/\$/g, '');
   return s.replace(/\s+/g, ' ').trim();
@@ -73,7 +136,7 @@ function parseDifficulty(cell, apparatus, file, lineNo) {
     }
     return { difficultyLetter: undefined, difficultyValue: Math.round(val * 100) / 100 };
   }
-  const m = cleaned.match(/^([A-J])\s*\(\s*([0-9]+[.,][0-9]+)\s*\)$/i);
+  const m = cleaned.match(/^([A-J])\s*\(\s*([0-9]+[.,][0-9]+)\s*\)/i);
   if (!m) {
     throw new Error(`Invalid non-VT difficulty "${cell}" at ${file}:${lineNo}`);
   }
@@ -120,8 +183,8 @@ function extractEponym(notesRaw, nameEn, nameIt, discipline) {
   return undefined;
 }
 
-function deriveCopMeta({ discipline, apparatus, elementGroup, nameEn, nameIt, isDismount }) {
-  const text = `${nameEn} ${nameIt}`.toLowerCase();
+function deriveCopMeta({ discipline, apparatus, elementGroup, nameEn, nameIt, eponym, notesRaw, isDismount }) {
+  const text = `${nameEn} ${nameIt} ${eponym ?? ''} ${notesRaw ?? ''}`.toLowerCase();
   const meta = {};
 
   if (apparatus === 'VT') {
@@ -164,10 +227,10 @@ function deriveCopMeta({ discipline, apparatus, elementGroup, nameEn, nameIt, is
 
   // Flight & direction (WAG UB, WAG BB, MAG HB)
   if (discipline === 'WAG' && apparatus === 'UB') {
-    if (/(hb to.*lb|sso? allo si|high bar to low bar|pak salto|bail|ezhova)/i.test(text)) {
+    if (/(hb[\s-]to[\s-].*lb|sso? allo si|high bar to low bar|pak\b|bail|ezhova)/i.test(text)) {
       meta.isFlight = true;
       meta.flightDirection = 'HB_TO_LB';
-    } else if (/(lb to.*hb|si allo ss|low bar to high bar|shaposhnikova|komova|maloney|chow|van leeuwen|ray|seitz)/i.test(text)) {
+    } else if (/(lb[\s-]to[\s-].*hb|si allo ss|low bar to high bar|shaposhnikova|komova|maloney|chow|van leeuwen|ray|seitz)/i.test(text)) {
       meta.isFlight = true;
       meta.flightDirection = 'LB_TO_HB';
     } else if (elementGroup === 5 || /(flight|volo|tkatchev|jaeger|gienger|deltchev|hindorff|markelov|ricna|church|nabieva|downie|biles)/i.test(text)) {
@@ -220,14 +283,23 @@ function deriveCopMeta({ discipline, apparatus, elementGroup, nameEn, nameIt, is
   return meta;
 }
 
-function parseMarkdownFile(discipline, entry) {
+function parseMarkdownFile(discipline, entry, skillMedia, shorthandMedia) {
   const abs = path.join(ROOT, entry.file);
   const lines = fs.readFileSync(abs, 'utf8').split(/\r?\n/);
   const rows = [];
   let inElementTable = false;
+  let tableFormat = 'COP_DOC';
+  let currentGroup = 0;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
+    const groupMatch = line.match(/^##\s+(?:Element\s+)?Group\s+([IVX]+|[1-6])(?:\.000)?\b/i);
+    if (groupMatch) {
+      const g = groupMatch[1].toUpperCase();
+      currentGroup = /^[1-6]$/.test(g) ? Number(g) : (ROMAN_MAP.get(g) ?? 0);
+      inElementTable = false;
+      continue;
+    }
     if (!line.startsWith('|')) {
       inElementTable = false;
       continue;
@@ -238,6 +310,12 @@ function parseMarkdownFile(discipline, entry) {
     // Header row detection
     if (/^(Codice|N\.\s*FIG)/i.test(cells[0])) {
       inElementTable = true;
+      tableFormat = 'COP_DOC';
+      continue;
+    }
+    if (/^(Code|Number)/i.test(cells[0])) {
+      inElementTable = true;
+      tableFormat = 'ALL_SKILLS';
       continue;
     }
     // Separator row
@@ -245,11 +323,18 @@ function parseMarkdownFile(discipline, entry) {
     if (!inElementTable) continue;
 
     const codeNumber = cleanLatexAndMarkdown(cells[0]);
-    const elementGroup = parseElementGroup(cells[1]);
-    const { difficultyLetter, difficultyValue } = parseDifficulty(cells[2], entry.apparatus, entry.file, i + 1);
+    const isAllSkills = tableFormat === 'ALL_SKILLS';
+    const elementGroup = isAllSkills
+      ? (entry.apparatus === 'VT' && /^\d+$/.test(codeNumber)
+        ? Number(codeNumber[0])
+        : (currentGroup || parseElementGroup(codeNumber.split('.')[0])))
+      : parseElementGroup(cells[1]);
+    const diffCell = isAllSkills ? cells[1] : cells[2];
+    const { difficultyLetter, difficultyValue } = parseDifficulty(diffCell, entry.apparatus, entry.file, i + 1);
     const nameIt = cleanLatexAndMarkdown(entry.order === 'IT_EN' ? cells[3] : cells[4]);
     const nameEn = cleanLatexAndMarkdown(entry.order === 'IT_EN' ? cells[4] : cells[3]);
     const notesRaw = cells[5] ?? '';
+    const namedRaw = isAllSkills ? cleanLatexAndMarkdown(cells[2]) : '';
 
     if (!codeNumber || !nameEn || !nameIt) {
       throw new Error(`Empty required field at ${entry.file}:${i + 1}`);
@@ -260,7 +345,9 @@ function parseMarkdownFile(discipline, entry) {
       }
     }
 
-    const eponym = extractEponym(notesRaw, nameEn, nameIt, discipline);
+    const eponym = isAllSkills
+      ? (namedRaw && namedRaw !== '—' && namedRaw !== '-' ? namedRaw : undefined)
+      : extractEponym(notesRaw, nameEn, nameIt, discipline);
     const isDismount =
       (discipline === 'MAG' && entry.apparatus !== 'FX' && entry.apparatus !== 'VT' && elementGroup === 4) ||
       (discipline === 'WAG' && (entry.apparatus === 'UB' || entry.apparatus === 'BB') && elementGroup === 6) ||
@@ -272,6 +359,8 @@ function parseMarkdownFile(discipline, entry) {
       elementGroup,
       nameEn,
       nameIt,
+      eponym,
+      notesRaw,
       isDismount,
     });
 
@@ -280,6 +369,25 @@ function parseMarkdownFile(discipline, entry) {
       isDismount ||
       (discipline === 'MAG' && entry.apparatus === 'FX' && elementGroup >= 2) ||
       (discipline === 'WAG' && entry.apparatus === 'FX' && copMeta.category === 'ACRO');
+
+    const skillImagePath = resolveMediaPath(
+      skillMedia,
+      'skills',
+      discipline,
+      entry.apparatus,
+      elementGroup,
+      codeNumber,
+      difficultyLetter,
+    );
+    const shorthandSvgPath = resolveMediaPath(
+      shorthandMedia,
+      'shorthands',
+      discipline,
+      entry.apparatus,
+      elementGroup,
+      codeNumber,
+      difficultyLetter,
+    );
 
     rows.push({
       id: `cop-${discipline.toLowerCase()}-${entry.apparatus}-${codeNumber}`,
@@ -295,7 +403,8 @@ function parseMarkdownFile(discipline, entry) {
       difficultyValue,
       isDismount,
       hasLanding,
-      shorthandSvgPath: null,
+      shorthandSvgPath,
+      skillImagePath,
       copMeta,
     });
   }
@@ -303,10 +412,12 @@ function parseMarkdownFile(discipline, entry) {
 }
 
 function buildCatalog(discipline, files) {
+  const skillMedia = indexMediaDir('skills', discipline);
+  const shorthandMedia = indexMediaDir('shorthands', discipline);
   const all = [];
   const seenIds = new Set();
   for (const entry of files) {
-    const parsed = parseMarkdownFile(discipline, entry);
+    const parsed = parseMarkdownFile(discipline, entry, skillMedia, shorthandMedia);
     if (!parsed.length) throw new Error(`Parsed 0 rows from ${entry.file}`);
     for (const row of parsed) {
       if (seenIds.has(row.id)) throw new Error(`Duplicate id "${row.id}" in ${entry.file}`);
@@ -342,5 +453,9 @@ if (isCheck) {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.writeFileSync(magPath, magJson, 'utf8');
   fs.writeFileSync(wagPath, wagJson, 'utf8');
-  console.log(`Built CoP catalogs: ${mag.length} MAG -> ${path.relative(ROOT, magPath)}, ${wag.length} WAG -> ${path.relative(ROOT, wagPath)}.`);
+  const magSkills = mag.filter((s) => s.skillImagePath).length;
+  const magShorts = mag.filter((s) => s.shorthandSvgPath).length;
+  const wagSkills = wag.filter((s) => s.skillImagePath).length;
+  const wagShorts = wag.filter((s) => s.shorthandSvgPath).length;
+  console.log(`Built CoP catalogs: ${mag.length} MAG (${magSkills} skill images, ${magShorts} shorthands) -> ${path.relative(ROOT, magPath)}, ${wag.length} WAG (${wagSkills} skill images, ${wagShorts} shorthands) -> ${path.relative(ROOT, wagPath)}.`);
 }

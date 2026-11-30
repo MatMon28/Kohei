@@ -40,13 +40,14 @@
 - **Vault group display:** the group number alone in narrow rows (`III`), number and name when the row is wide enough (`III · Tsukahara / Kasamatsu`), by container query.
 - **Expanded routine:** ordered elements with their symbol, manual D-score, manual CV total, notes, Edit / Duplicate / Archive / Delete, and the chronological training history (by day, then individual attempts). No quick-log buttons on this tab.
 - **Saved vaults:** name, vault group (I-V), manual D-value, notes, history; same actions.
-- **Routine Builder:** name, apparatus, add skills with the search-first picker, reorder with arrows, per-element manual connection value, manual D-score, notes. `+ Create` opens the New Skill form on top with a **Back** button.
+- **Routine Builder:** name, apparatus, add skills via the visual **Element Selector** (`ElementSelectorModal`) with skill illustrations, shorthand symbols, group/difficulty filters, live D-Score and Element Group pills (`I–IV`), reorder with arrows/drag-and-drop, per-element manual connection value, manual D-score, notes. `+ Create` opens the New Skill form on top with a **Back** button.
 - Archived routines collapse into an `Archived (n)` group per tile.
 
 ## C. Skills
 
 - One tile per apparatus. Compressed: skill count and overall hit-rate (text, no bar).
 - **Expanded:** each skill with its symbol, element group, difficulty letter / value, learning status (Wishlist, Learning, Competition Ready, Archived) and environment tags, plus its own hit-rate.
+- **Add / Browse CoP:** opens the visual **Element Selector** (`ElementSelectorModal`) with theme-colored skill illustrations and shorthands, group/difficulty filters, and `↗` skill detail inspection (`SkillDetailModal`).
 - **Tap a skill** to expand its logged history (by day, then attempts with timestamps, details, edit / delete), with Edit / Delete for the skill itself.
 - **Skill form:** name, optional Italian name, apparatus, one of eight element icons (Salto, Twist, Strength / Hold, Swing, Circle / Flair, Flight / Release, Dance / Leap, Dismount), optional element group and difficulty, **Has landing** toggle, Dismount toggle, learning status, environments, notes. For non-custom (official) skills the landing flag and names are locked.
 

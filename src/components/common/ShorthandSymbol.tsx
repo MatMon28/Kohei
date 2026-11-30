@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { ArrowDownToLine, BicepsFlexed, Bird, Music2, Orbit, RotateCw, Tornado } from 'lucide-react';
 import { ROMAN } from '../../data/apparatus';
 import type { ElementIconId, Skill } from '../../types';
@@ -36,7 +37,20 @@ export function ShorthandSymbol({ skill, size = 40, className }: { skill: Pick<S
   const style = { width: size, height: size };
   if (!skill) return <span className={box} style={style} aria-hidden="true">?</span>;
   if (skill.shorthandSvgPath) {
-    return <span className={box} style={style}><img src={skill.shorthandSvgPath} alt="" className="max-w-[80%] max-h-[80%] object-contain" loading="lazy" /></span>;
+    const maskUrl = `url("${skill.shorthandSvgPath}")`;
+    return (
+      <span
+        className={cn('flex-none block rounded-xl bg-tone-soft text-tone-ink p-1.5', className)}
+        style={style}
+        data-tone-ink
+      >
+        <span
+          className="kh-mono-mask"
+          style={{ WebkitMaskImage: maskUrl, maskImage: maskUrl } as CSSProperties}
+          aria-hidden="true"
+        />
+      </span>
+    );
   }
   if (skill.customIconId) {
     return <span className={box} style={style}><ElementIcon id={skill.customIconId} size={Math.round(size * 0.48)} /></span>;

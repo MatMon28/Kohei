@@ -87,6 +87,7 @@ export interface Skill {
   /** User-editable only when `source === 'CUSTOM'`. */
   hasLanding: boolean;
   shorthandSvgPath: string | null;
+  skillImagePath?: string | null;
   customIconId?: ElementIconId;
   copMeta?: CopMeta;
   tags: string[];
@@ -108,6 +109,7 @@ export interface CopCatalogSkill {
   isDismount: boolean;
   hasLanding: boolean;
   shorthandSvgPath: string | null;
+  skillImagePath?: string | null;
   copMeta?: CopMeta;
 }
 

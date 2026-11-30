@@ -62,6 +62,18 @@ self.addEventListener('fetch', (event) => {
   }
   const url = new URL(request.url);
   const base = new URL(scope);
+  if (url.origin === base.origin && url.pathname.includes('/cop-media/')) {
+    event.respondWith(caches.open(CACHE).then(async (cache) => {
+      const hit = await cache.match(request.url);
+      if (hit) return hit;
+      const response = await fetch(request);
+      if (response.ok && !response.headers.get('content-type')?.includes('text/html')) {
+        await cache.put(request.url, response.clone());
+      }
+      return response;
+    }));
+    return;
+  }
   if (request.mode !== 'navigate' || url.origin !== base.origin ||
       (url.pathname !== base.pathname && url.pathname !== new URL(SHELL).pathname)) return;
   event.respondWith((async () => {

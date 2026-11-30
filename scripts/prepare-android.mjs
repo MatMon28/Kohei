@@ -45,6 +45,9 @@ await mkdir('dist/data', { recursive: true });
 for (const file of copFiles) {
   await cp(path.join('public', 'data', file), path.join('dist', 'data', file));
 }
+if (existsSync('public/cop-media')) {
+  await cp('public/cop-media', 'dist/cop-media', { recursive: true });
+}
 
 const sync = spawnSync(process.execPath, [capacitorCli, 'sync', 'android'], { stdio: 'inherit' });
 if (sync.status !== 0) throw new Error('Capacitor sync failed. Run npm install and try again.');

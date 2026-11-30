@@ -1,16 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ensureLearningSkill } from '../../context/actions';
 import type { Apparatus } from '../../types';
 import { uid } from '../../utils/ids';
-import { Field } from '../common/Controls';
-import { Modal } from '../common/Modal';
-import { SearchPicker } from '../common/SearchPicker';
-import { useTargetItems } from '../common/targetItems';
+import { ElementSelectorModal } from './ElementSelectorModal';
 
 /**
- * Search-first picker opened by the Skills tab `+` action: searches both personal skills and the
- * FIG 2025-2028 CoP catalog to add an element to the athlete's working skills list.
+ * Visual Element Selector opened by the Skills tab `+` action: searches both personal skills and the
+ * FIG 2025-2028 CoP catalog to add or remove elements in the athlete's working skills list.
  */
 export function AddSkillPickerModal({
   apparatus,
@@ -21,54 +18,47 @@ export function AddSkillPickerModal({
   dockId?: string;
   onClose: () => void;
 }) {
-  const { mutate, t, apparatusList, code, apparatusName, openModal } = useApp();
+  const { state, mutate, apparatusList, resolveSkill, openModal } = useApp();
   const [ap, setAp] = useState<Apparatus>(apparatus ?? apparatusList[0]);
-  const items = useTargetItems(ap);
 
-  const pickSkill = (skillId: string) => {
+  const selectedCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of state.skills) counts.set(s.id, 1);
+    for (const ls of state.learningSkills) counts.set(ls.skillId, 1);
+    for (const sa of state.skillAttempts) counts.set(sa.skillId, 1);
+    return counts;
+  }, [state.skills, state.learningSkills, state.skillAttempts]);
+
+  const onAdd = (skillId: string) => {
     const learningId = uid();
     mutate((s) => ensureLearningSkill(s, skillId, learningId));
-    onClose();
+  };
+
+  const onRemove = (skillId: string) => {
+    const skill = resolveSkill(skillId);
+    const hasAttempts = state.skillAttempts.some((a) => a.skillId === skillId);
+    if (skill?.source === 'COP_2025_2028' && !hasAttempts) {
+      mutate((s) => ({
+        ...s,
+        learningSkills: s.learningSkills.filter((ls) => ls.skillId !== skillId),
+      }));
+    } else {
+      openModal({ type: 'skillDetail', skillId, stacked: true });
+    }
   };
 
   return (
-    <Modal
-      title={t.skillsTab.addSkillTitle}
-      eyebrow={`${code(ap)} · ${apparatusName(ap)}`}
-      onClose={onClose}
-      tone={ap}
+    <ElementSelectorModal
+      mode="skills"
+      apparatus={ap}
+      allowApparatusSwitch={!apparatus}
+      onChangeApparatus={setAp}
+      selectedCounts={selectedCounts}
+      onAdd={onAdd}
+      onRemove={onRemove}
+      onCreateCustom={(typed) => openModal({ type: 'skill', apparatus: ap, name: typed, stacked: true })}
       dockId={dockId}
-    >
-      <div className="space-y-4">
-        <Field label={t.common.apparatus}>
-          <div role="group" aria-label={t.common.apparatus} className="flex flex-wrap gap-1.5">
-            {apparatusList.map((entry) => (
-              <button
-                key={entry}
-                type="button"
-                className="kh-chip pressable"
-                data-tone={entry}
-                aria-pressed={entry === ap}
-                onClick={() => setAp(entry)}
-              >
-                {code(entry)}
-              </button>
-            ))}
-          </div>
-        </Field>
-        <SearchPicker
-          items={items.skills}
-          typicalDV={items.typicalDV}
-          placeholder={t.log.searchSkill}
-          alwaysOpen
-          autoFocus
-          onPick={pickSkill}
-          onCreate={(typed) => {
-            onClose();
-            openModal({ type: 'skill', apparatus: ap, name: typed });
-          }}
-        />
-      </div>
-    </Modal>
+      onClose={onClose}
+    />
   );
 }

@@ -137,7 +137,6 @@ export const EXPORT_GROUPS = [
       'src/components/modals/LogAttemptModal.tsx',
       'src/components/modals/AttemptEditModal.tsx',
       'src/components/modals/SkillFormModal.tsx',
-      'src/components/modals/VaultFormModal.tsx',
       'src/components/modals/RoutineBuilderModal.tsx',
       'src/components/modals/ConditioningModal.tsx',
       'src/components/modals/MeetModal.tsx',

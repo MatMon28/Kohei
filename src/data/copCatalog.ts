@@ -20,6 +20,7 @@ export function toSkill(entry: CopCatalogSkill): Skill {
     isDismount: entry.isDismount,
     hasLanding: entry.hasLanding,
     shorthandSvgPath: entry.shorthandSvgPath,
+    skillImagePath: entry.skillImagePath ?? null,
     copMeta: entry.copMeta,
     tags: [],
     createdAt: '',

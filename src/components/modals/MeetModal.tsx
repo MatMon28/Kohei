@@ -2,8 +2,9 @@ import { AlertTriangle, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { removeById, restoreCompetition, upsert } from '../../context/actions';
+import { DIFFICULTY_LETTERS } from '../../data/apparatus';
 import { calculateDScore, effectiveDScore, validateTwoVaults } from '../../engine/dscore';
-import type { Apparatus, Competition, CompetitionEvent, CompetitionVault, SkillOverride, SkillOverrideStatus } from '../../types';
+import type { Apparatus, Competition, CompetitionEvent, CompetitionVault, DifficultyLetter, SkillOverride, SkillOverrideStatus } from '../../types';
 import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt, formatScore, round3 } from '../../utils/search';
@@ -89,9 +90,17 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
       finalScore: nextD !== undefined && event.eScore !== undefined ? total(nextD, event.eScore, event.neutralDeduction) : event.finalScore,
     });
   };
-  const setOverride = (slotId: string, skillId: string, status: SkillOverrideStatus) => {
+  const setOverride = (slotId: string, skillId: string, status: SkillOverrideStatus, downgradedTo?: DifficultyLetter) => {
     const rest = event.skillOverrides.filter((override) => override.slotId !== slotId);
-    const skillOverrides = status === 'CREDITED' ? rest : [...rest, { slotId, skillId, status }];
+    let resolvedLetter = downgradedTo;
+    if (status === 'DOWNGRADED' && !resolvedLetter) {
+      const baseLetter = resolveSkill(skillId)?.difficultyLetter;
+      const idx = baseLetter ? DIFFICULTY_LETTERS.indexOf(baseLetter) : -1;
+      resolvedLetter = idx > 0 ? DIFFICULTY_LETTERS[idx - 1] : 'A';
+    }
+    const skillOverrides = status === 'CREDITED'
+      ? rest
+      : [...rest, { slotId, skillId, status, ...(status === 'DOWNGRADED' ? { downgradedTo: resolvedLetter } : {}) }];
     const nextD = routine && !manualDEdited ? computeRoutineD(routine, skillOverrides, event.fallCount) : event.dScore;
     onChange({
       ...event,
@@ -205,11 +214,25 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
                 <ul className="space-y-1">
                   {[...routine.slots].sort((a, b) => a.order - b.order).map((slot, index) => {
                     const skill = resolveSkill(slot.skillId);
-                    const status = event.skillOverrides.find((override) => override.slotId === slot.slotId)?.status ?? 'CREDITED';
+                    const override = event.skillOverrides.find((entry) => entry.slotId === slot.slotId);
+                    const status = override?.status ?? 'CREDITED';
                     return (
                       <li key={slot.slotId} className="flex items-center gap-2">
                         <span className="w-4 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
                         <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">{skill ? skillName(skill) : t.common.deletedItem}</span>
+                        {status === 'DOWNGRADED' && (
+                          <select
+                            className="kh-input w-16 flex-none !px-2 !text-[0.8125rem]"
+                            data-size="sm"
+                            value={override?.downgradedTo ?? 'A'}
+                            aria-label={`${t.comp.DOWNGRADED} · ${index + 1}`}
+                            onChange={(e) => setOverride(slot.slotId, slot.skillId, 'DOWNGRADED', e.target.value as DifficultyLetter)}
+                          >
+                            {DIFFICULTY_LETTERS.map((letter) => (
+                              <option key={letter} value={letter}>{letter}</option>
+                            ))}
+                          </select>
+                        )}
                         <select className="kh-input w-[9.5rem] flex-none !px-2 !text-[0.8125rem]" data-size="sm" value={status} aria-label={`${t.comp.overrides} · ${index + 1}`}
                           onChange={(change) => setOverride(slot.slotId, slot.skillId, change.target.value as SkillOverrideStatus)}>
                           {OVERRIDE_STATUSES.map((entry) => <option key={entry} value={entry}>{t.comp[entry]}</option>)}
@@ -233,7 +256,24 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
 
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
           <Field label={t.comp.falls}>
-            <Stepper value={event.fallCount} onChange={(fallCount) => onChange({ ...event, fallCount })} max={9} label={t.comp.falls} />
+            <Stepper
+              value={event.fallCount}
+              onChange={(fallCount) => {
+                const nextD = routine && !manualDEdited
+                  ? computeRoutineD(routine, event.skillOverrides, fallCount)
+                  : event.dScore;
+                onChange({
+                  ...event,
+                  fallCount,
+                  dScore: nextD,
+                  finalScore: nextD !== undefined && event.eScore !== undefined
+                    ? total(nextD, event.eScore, event.neutralDeduction)
+                    : event.finalScore,
+                });
+              }}
+              max={9}
+              label={t.comp.falls}
+            />
           </Field>
           <Field label={t.common.placement} hint={t.common.optional}>
             <NumField size="sm" className="w-20" value={event.placement} placeholder="#" ariaLabel={t.common.placement} onChange={(placement) => onChange({ ...event, placement: placement ? Math.round(placement) : undefined })} />
