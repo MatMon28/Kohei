@@ -23,11 +23,15 @@ export function SkillRowCompact({
   const name = skillName(skill);
   const subParts = [skill.codeNumber, skill.eponym].filter(Boolean).join(' · ');
 
+  const badge = skill.apparatus === 'VT'
+    ? (skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : undefined)
+    : skill.difficultyLetter;
+
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2.5">
       <ShorthandSymbol skill={skill} size={symbolSize} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.875rem] font-bold leading-snug">{name}</span>
+        <span className="block text-[0.875rem] font-bold leading-snug break-words">{name}</span>
         {(subParts || extraSub) && (
           <span className="block truncate text-xs font-medium text-muted">
             {subParts}
@@ -36,9 +40,9 @@ export function SkillRowCompact({
           </span>
         )}
       </span>
-      {skill.difficultyValue !== undefined && (
+      {badge && (
         <span className="kh-tag flex-none tabular-nums" data-tone={skill.apparatus}>
-          {formatScore(skill.difficultyValue, lang, skill.apparatus === 'VT' ? 2 : undefined)}
+          {badge}
         </span>
       )}
       {trailing}

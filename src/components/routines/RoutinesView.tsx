@@ -15,7 +15,7 @@ import { fmt, formatScore } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
-import { HistoryByDay } from '../common/AttemptParts';
+import { CollapsibleHistory } from '../common/AttemptParts';
 import { Segmented } from '../common/Controls';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillRowCompact } from '../common/SkillRowCompact';
@@ -116,6 +116,8 @@ function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttemp
         </dl>
         {routine.notes && <p className="whitespace-pre-wrap break-words rounded-2xl bg-inset px-3 py-2.5 text-[0.875rem] leading-snug">{routine.notes}</p>}
 
+        <CollapsibleHistory attempts={attempts} showLength={!routine.isVault} />
+
         <div className="flex flex-wrap gap-2">
           <button type="button" className="kh-btn pressable" data-size="sm" onClick={edit}><Pencil size={14} /> {t.common.edit}</button>
           <button type="button" className="kh-btn pressable" data-size="sm" onClick={duplicate}><Copy size={14} /> {t.common.duplicate}</button>
@@ -124,11 +126,6 @@ function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttemp
           </button>
           <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => void remove()}><Trash2 size={14} /> {t.common.delete}</button>
         </div>
-
-        <div>
-          <div className="kh-label">{t.common.history}</div>
-          <HistoryByDay attempts={attempts} showLength={!routine.isVault} />
-        </div>
       </div>
     </ExpandRow>
   );
@@ -136,7 +133,7 @@ function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttemp
 
 /** One skill. Tapping its field expands quick phase switching and logged training history. */
 function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
-  const { state, t, lang, mutate, openModal, confirm, skillName } = useApp();
+  const { state, t, mutate, openModal, confirm, skillName } = useApp();
   const [open, setOpen] = useState(false);
   const learning = state.learningSkills.find((entry) => entry.skillId === skill.id);
   const rate = pct(attempts);
@@ -169,14 +166,13 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
         </>
       )}>
       <div className="space-y-3 border-t border-line pt-3">
+        <CollapsibleHistory attempts={attempts} />
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openModal({ type: 'skill', skillId: skill.id })}><Pencil size={14} /> {t.common.edit}</button>
           <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => void remove()}><Trash2 size={14} /> {t.common.delete}</button>
           {skill.hasLanding && <span className="kh-tag">{t.skillsTab.hasLanding}</span>}
           {skill.isDismount && <span className="kh-tag">{t.skillsTab.isDismount}</span>}
         </div>
-        {lang === 'it' && skill.nameIt && skill.nameEn !== skill.nameIt && <p className="text-xs font-medium text-muted">EN · {skill.nameEn}</p>}
-        {lang === 'en' && skill.nameIt && <p className="text-xs font-medium text-muted">IT · {skill.nameIt}</p>}
         <div>
           <div className="kh-label">{t.skillsTab.changePhase}</div>
           <div role="group" aria-label={t.skillsTab.changePhase} className="flex flex-wrap gap-1.5">
@@ -190,10 +186,6 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
           </div>
         </div>
         {learning?.notes && <p className="whitespace-pre-wrap break-words text-[0.875rem] leading-snug text-muted">{learning.notes}</p>}
-        <div>
-          <div className="kh-label">{t.common.history}</div>
-          <HistoryByDay attempts={attempts} />
-        </div>
       </div>
     </ExpandRow>
   );
@@ -306,11 +298,11 @@ export function RoutinesView() {
   const routineAttempts = useMemo(() => allAttempts.filter((a) => a.kind !== 'skill'), [allAttempts]);
   const skillAttempts = useMemo(() => allAttempts.filter((a) => a.kind === 'skill'), [allAttempts]);
   const workingIds = useMemo(() => {
-    const ids = new Set<string>(state.skills.map((s) => s.id));
+    const ids = new Set<string>();
     for (const ls of state.learningSkills) ids.add(ls.skillId);
     for (const a of state.skillAttempts) ids.add(a.skillId);
     return ids;
-  }, [state.skills, state.learningSkills, state.skillAttempts]);
+  }, [state.learningSkills, state.skillAttempts]);
 
   return (
     <div className="anim-stagger space-y-2.5">

@@ -64,14 +64,22 @@
 /* Horizontal page swipe (PageSwiper.tsx). */
 [data-surface] { touch-action: pan-y pinch-zoom; }
 .kh-page-dragging { user-select: none; -webkit-user-select: none; }
-.kh-page-dragging .kh-dock-wrap { opacity: 0; pointer-events: none; }
+.kh-page-dragging .kh-dock-wrap,
+.kh-page-dragging .kh-nav-wrap { opacity: 0; pointer-events: none; }
 html.kh-sheet-open, .kh-sheet-open body { overscroll-behavior: none; }
-.kh-sheet-open .kh-dock-wrap { visibility: hidden; pointer-events: none; }
+.kh-sheet-open .kh-dock-wrap,
+.kh-sheet-open .kh-nav-wrap { visibility: hidden; pointer-events: none; }
 
-/* Scrolling down slides the dock below the screen edge; a small scroll up brings it back (ActionDock.tsx). */
-.kh-dock-wrap { transition: transform 280ms var(--ease-soft), opacity 120ms ease, visibility 0s linear 0s; }
+/* Scrolling down slides the dock below the screen edge and the nav pill above it; a small scroll up brings them back. */
+.kh-dock-wrap,
+.kh-nav-wrap { transition: transform 280ms var(--ease-soft), opacity 120ms ease, visibility 0s linear 0s; }
 .kh-dock-wrap[data-hidden="true"] {
   transform: translate3d(0, calc(100% + 3rem), 0);
+  visibility: hidden;
+  transition: transform 240ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 240ms;
+}
+.kh-nav-wrap[data-hidden="true"] {
+  transform: translate3d(0, calc(-100% - 2rem), 0);
   visibility: hidden;
   transition: transform 240ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 240ms;
 }
@@ -81,6 +89,6 @@ html.kh-sheet-open, .kh-sheet-open body { overscroll-behavior: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .anim-backdrop, .anim-dialog, .anim-dock, .anim-pop, .anim-day-next, .anim-day-prev, .anim-stagger > * { animation: none !important; }
-  .pressable, .kh-collapse, .kh-dock-wrap, .kh-tab-indicator { transition: none !important; }
+  .pressable, .kh-collapse, .kh-dock-wrap, .kh-nav-wrap, .kh-tab-indicator { transition: none !important; }
   body { transition: none; }
 }

@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteAttempt, rememberLog, restoreAttemptRecord, type AttemptPatch } from '../../context/actions';
@@ -8,6 +8,7 @@ import { formatDay, timeOf } from '../../utils/dates';
 import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ChipChoice, Field, Mark, RatingPicker, Segmented } from './Controls';
+import { Collapse } from './Collapse';
 import { ExpandRow } from './Tile';
 
 /** Edit / delete for one logged attempt (instant delete + 2s swipeable Undo toast). */
@@ -141,6 +142,29 @@ export function HistoryByDay({ attempts, showLength }: { attempts: UAttempt[]; s
           </div>
         </ExpandRow>
       ))}
+    </div>
+  );
+}
+
+/** Collapsible wrapper around `HistoryByDay`, collapsed by default. */
+export function CollapsibleHistory({ attempts, showLength = false }: { attempts: UAttempt[]; showLength?: boolean }) {
+  const { t } = useApp();
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button type="button" className="flex w-full items-center justify-between gap-2 py-1 text-left"
+        aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="flex items-center gap-2">
+          <span className="kh-label !mb-0">{t.common.history}</span>
+          <span className="kh-tag tabular-nums">{attempts.length}</span>
+        </span>
+        <ChevronDown size={15} className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      <Collapse open={open}>
+        <div className="pt-1.5">
+          <HistoryByDay attempts={attempts} showLength={showLength} />
+        </div>
+      </Collapse>
     </div>
   );
 }

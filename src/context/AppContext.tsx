@@ -16,7 +16,7 @@ import { emptyState } from './appStorage';
 export type ModalSpec =
   | { type: 'log'; apparatus: Apparatus; date: string; dockId?: string }
   | { type: 'attempt'; kind: AttemptKind; attemptId: string }
-  | { type: 'skill'; skillId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void; dockId?: string }
+  | { type: 'skill'; skillId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; addToLearning?: boolean; onSaved?: (id: string) => void; dockId?: string }
   | { type: 'skillDetail'; skillId: string; stacked?: boolean }
   | { type: 'addSkill'; apparatus?: Apparatus; dockId?: string }
   | { type: 'copBrowser'; apparatus: Apparatus }
@@ -196,7 +196,11 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     apparatusList: DISCIPLINE_APPARATUS[discipline],
     code: (apparatus) => APPARATUS[apparatus].code[lang],
     apparatusName: (apparatus) => APPARATUS[apparatus].name[lang],
-    skillName: (skill) => (lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn),
+    skillName: (skill) => {
+      const custom = state.learningSkills.find((ls) => ls.skillId === skill.id)?.customName?.trim();
+      if (custom) return custom;
+      return lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn;
+    },
     copCatalog, allSkills, resolveSkill,
     activeTab, setActiveTab, selectedDate, setSelectedDate,
     isExpanded: (key) => expanded.has(key), setExpanded, toggleExpanded,

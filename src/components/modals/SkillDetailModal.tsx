@@ -1,8 +1,10 @@
 import { Pencil } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ROMAN, STATUS_TONE, VAULT_GROUPS } from '../../data/apparatus';
+import type { Skill } from '../../types';
 import { formatScore } from '../../utils/search';
+import { ImageLightbox } from '../common/ImageLightbox';
 import { Modal } from '../common/Modal';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillIllustration } from '../common/SkillIllustration';
@@ -20,6 +22,7 @@ export function SkillDetailModal({
   const { state, t, lang, code, apparatusName, skillName, resolveSkill, openModal } = useApp();
   const skill = resolveSkill(skillId);
   const learning = state.learningSkills.find((entry) => entry.skillId === skillId);
+  const [lightboxSkill, setLightboxSkill] = useState<Skill | null>(null);
 
   useEffect(() => {
     if (!skill) onClose();
@@ -28,9 +31,6 @@ export function SkillDetailModal({
   if (!skill) return null;
 
   const primaryName = skillName(skill);
-  const secondaryName = lang === 'it'
-    ? (skill.nameEn && skill.nameEn !== primaryName ? skill.nameEn : undefined)
-    : (skill.nameIt && skill.nameIt !== primaryName ? skill.nameIt : undefined);
 
   const isVT = skill.apparatus === 'VT';
   const vaultGroupName = isVT && skill.elementGroup
@@ -71,9 +71,15 @@ export function SkillDetailModal({
       )}
     >
       <div className="space-y-4">
-        <div data-tone={skill.apparatus}>
+        <button
+          type="button"
+          className="block w-full rounded-xl transition-transform active:scale-[0.98]"
+          data-tone={skill.apparatus}
+          aria-label={t.selector.zoomIllustration}
+          onClick={() => setLightboxSkill(skill)}
+        >
           <SkillIllustration skill={skill} className="h-44 w-full" fallbackSize={96} />
-        </div>
+        </button>
 
         <div className="flex items-start gap-3" data-tone={skill.apparatus}>
           <ShorthandSymbol skill={skill} size={44} />
@@ -81,11 +87,6 @@ export function SkillDetailModal({
             <div className="text-base font-extrabold leading-snug break-words whitespace-normal text-ink">
               {primaryName}
             </div>
-            {secondaryName && (
-              <div className="text-xs font-semibold text-muted break-words whitespace-normal">
-                {secondaryName}
-              </div>
-            )}
           </div>
         </div>
 
@@ -134,6 +135,7 @@ export function SkillDetailModal({
           </div>
         )}
       </div>
+      <ImageLightbox skill={lightboxSkill} onClose={() => setLightboxSkill(null)} />
     </Modal>
   );
 }

@@ -119,11 +119,19 @@ export function changeSkillPhase(state: AppState, skillId: string, nextStatus: L
   };
 }
 
-export function saveSkill(state: AppState, skill: Skill, learning: { status: AppState['learningSkills'][number]['status']; environmentTags: EnvironmentTag[]; notes: string }, learningId: string): AppState {
+export function saveSkill(
+  state: AppState,
+  skill: Skill,
+  learning: { status: AppState['learningSkills'][number]['status']; environmentTags: EnvironmentTag[]; notes: string; customName?: string } | undefined,
+  learningId: string,
+): AppState {
   const existing = state.learningSkills.find((entry) => entry.skillId === skill.id);
-  const record = { id: existing?.id ?? learningId, skillId: skill.id, ...learning };
   // Official CoP skills stay in the read-only static catalog; only personal LearningSkill is stored in IDB.
   const skills = skill.source === 'COP_2025_2028' ? state.skills : upsert(state.skills, skill);
+  if (!learning) {
+    return { ...state, skills };
+  }
+  const record = { id: existing?.id ?? learningId, skillId: skill.id, ...learning };
   return {
     ...state,
     skills,

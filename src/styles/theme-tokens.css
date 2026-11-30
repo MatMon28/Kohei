@@ -33,7 +33,7 @@
 
 /* ---- Shape defaults shared by every style (a style block below only overrides what differs) ---- */
 html {
-  --font-ui: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-ui: 'Nunito', system-ui, sans-serif;
   --card-radius: 24px;
   --inner-radius: 16px;
   --pill-radius: 999px;

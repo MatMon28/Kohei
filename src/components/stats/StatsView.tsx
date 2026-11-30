@@ -72,7 +72,7 @@ const pctText = (r: Rate) => (r.pct === null ? '–' : `${r.pct}%`);
 function FilterModal({ filters, onChange, onReset, apparatus, onClose }: {
   filters: StatsFilters; onChange: (filters: StatsFilters) => void; onReset: () => void; apparatus: Apparatus | 'ALL'; onClose: () => void;
 }) {
-  const { state, t, lang, apparatusList, code, skillName, allSkills, resolveSkill } = useApp();
+  const { state, t, apparatusList, code, skillName, allSkills, resolveSkill } = useApp();
   const discipline = state.profile?.discipline ?? 'MAG';
   const skills = allSkills.filter((skill) => skill.discipline === discipline && apparatusList.includes(skill.apparatus) && (apparatus === 'ALL' || skill.apparatus === apparatus));
   return (
@@ -110,7 +110,7 @@ function FilterModal({ filters, onChange, onReset, apparatus, onClose }: {
           )}
           <SearchPicker placeholder={t.stats.searchSkill} excludeIds={filters.skillIds} onPick={(id) => onChange({ ...filters, skillIds: [...filters.skillIds, id] })}
             items={skills.map((skill) => ({
-              id: skill.id, label: skillName(skill), alt: lang === 'it' ? skill.nameEn : skill.nameIt, sub: code(skill.apparatus), recency: skill.createdAt,
+              id: skill.id, label: skillName(skill), alt: [skill.nameEn, skill.nameIt].filter(Boolean).join(' '), sub: code(skill.apparatus), recency: skill.createdAt,
               leading: <span data-tone={skill.apparatus}><ShorthandSymbol skill={skill} size={32} /></span>,
             }))} />
         </Field>

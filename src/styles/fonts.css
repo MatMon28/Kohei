@@ -1,12 +1,40 @@
 /* ---- Bundled typography (offline-first: no network fonts) ----
-   Latin subset only (English and Italian). Plus Jakarta Sans is the Classic / Aurora / Minimal / Glass UI face, Space Grotesk serves Pop, Playful and Mono,
-   Chakra Petch serves Angular, Roboto serves Material. Nunito Black draws the wordmark. One woff2 per face (docs/styles-guide.md). */
+   Latin subset only (English and Italian). Nunito is the Classic / Aurora / Minimal / Glass UI face and draws the wordmark, Space Grotesk serves Pop, Playful and Mono,
+   Chakra Petch serves Angular, Roboto serves Material. One woff2 per face (docs/styles-guide.md). */
 @font-face {
   font-family: 'Plus Jakarta Sans Variable';
   font-style: normal;
   font-display: swap;
   font-weight: 200 800;
   src: url('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/nunito/files/nunito-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/nunito/files/nunito-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/nunito/files/nunito-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/nunito/files/nunito-latin-700-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Nunito';

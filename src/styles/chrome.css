@@ -47,6 +47,7 @@ html:not([data-mode="light"]) .kh-logo-light { display: none; }
   border-radius: var(--nav-radius);
   background: var(--bg-card);
   border: var(--card-border);
+  box-shadow: var(--dock-shadow);
 }
 @media (min-width: 400px) { .kh-nav-pill { --tab-size: 2.75rem; --tab-gap: 0.375rem; } }
 .kh-tab {

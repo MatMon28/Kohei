@@ -50,7 +50,7 @@ export function useTargetItems(apparatus: Apparatus) {
     return {
       id: skill.id,
       label: skillName(skill),
-      alt: lang === 'it' ? skill.nameEn : skill.nameIt,
+      alt: [skill.nameEn, skill.nameIt].filter(Boolean).join(' '),
       sub: subParts || undefined,
       codeNumber: skill.codeNumber,
       eponym: skill.eponym,

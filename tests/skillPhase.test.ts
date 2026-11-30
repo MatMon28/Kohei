@@ -3,7 +3,7 @@ import { addAttempt, changeSkillPhase, saveSkill } from '../src/context/actions'
 import { emptyState } from '../src/context/appStorage';
 import { migrate, SCHEMA_VERSION } from '../src/storage/migrations';
 import type { AppState, Skill } from '../src/types';
-import { unifiedAttempts } from '../src/utils/attempts';
+import { skillLabel, unifiedAttempts } from '../src/utils/attempts';
 
 function baseState(): AppState {
   return emptyState({
@@ -104,11 +104,27 @@ describe('Skill phase tracking and historical tagging', () => {
     expect(next.learningSkills[0]?.status).toBe('LEARNING');
   });
 
-  it('migrates v2 state to SCHEMA_VERSION 3 non-destructively', () => {
+  it('migrates v2 state to SCHEMA_VERSION 4 non-destructively', () => {
     const state = { ...baseState(), schemaVersion: 2 };
     const migrated = migrate(state, 2);
-    expect(SCHEMA_VERSION).toBe(3);
-    expect(migrated.schemaVersion).toBe(3);
+    expect(SCHEMA_VERSION).toBe(4);
+    expect(migrated.schemaVersion).toBe(4);
     expect(migrated.skillAttempts).toEqual([]);
+  });
+
+  it('supports customName override on LearningSkill and resets when cleared', () => {
+    let state = baseState();
+    state = saveSkill(state, sampleSkill, { status: 'LEARNING', environmentTags: [], notes: '', customName: 'My Tsuk' }, 'ls-1');
+    expect(skillLabel(state, sampleSkill.id, 'en')).toBe('My Tsuk');
+
+    state = saveSkill(state, sampleSkill, { status: 'LEARNING', environmentTags: [], notes: '', customName: undefined }, 'ls-1');
+    expect(skillLabel(state, sampleSkill.id, 'en')).toBe('Double back tuck');
+  });
+
+  it('saves an inline routine skill without adding it to learningSkills when learning is omitted', () => {
+    let state = baseState();
+    state = saveSkill(state, sampleSkill, undefined, 'ls-unused');
+    expect(state.skills.map((s) => s.id)).toContain(sampleSkill.id);
+    expect(state.learningSkills).toHaveLength(0);
   });
 });

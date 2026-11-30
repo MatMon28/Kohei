@@ -54,13 +54,16 @@ const WORD_SYNONYMS: Record<string, string> = {
   teso: 'straight', stretched: 'straight', straight: 'straight', layout: 'straight',
 };
 
+const SYNONYM_ENTRIES = Object.entries(WORD_SYNONYMS);
+
 /**
  * Canonicalizes IT/EN gymnastics queries and element names into normalized tokens:
  * - Strips stop-words (`con`, `with`, `e`, `and`, ...)
  * - Maps twist/turn quantities (`1½`, `3/2`, `1.5`, `1 avvitamento e mezzo`, `uno e mezzo`, `540°` -> `twist_3_2`)
  * - Normalizes postures & directions (`raccolto`/`tucked`, `avanti`/`fwd`, ...)
+ * When `includeRaw` is true, also retains the raw normalized token alongside its canonical synonym.
  */
-export function canonicalizeSkillTokens(text: string): string[] {
+export function canonicalizeSkillTokens(text: string, includeRaw = false): string[] {
   let s = normalize(text)
     .replace(/1\s*½/g, ' 3/2 ')
     .replace(/2\s*½/g, ' 5/2 ')
@@ -94,6 +97,7 @@ export function canonicalizeSkillTokens(text: string): string[] {
     const mapped = WORD_SYNONYMS[tok] ?? tok;
     if (hasSpecificTwist && mapped === 'twist') continue;
     if (!out.includes(mapped)) out.push(mapped);
+    if (includeRaw && mapped !== tok && !out.includes(tok)) out.push(tok);
   }
   return out;
 }
@@ -191,9 +195,9 @@ export function rankSkillCandidates<T extends SkillSearchCandidate>(
     const codeNorm = item.codeNumber ? normalize(item.codeNumber) : '';
     const epNorm = item.eponym ? normalize(item.eponym) : '';
 
-    const itemTokens = canonicalizeSkillTokens(
-      [item.label, item.alt, item.codeNumber, item.eponym].filter(Boolean).join(' '),
-    );
+    const itemText = [item.label, item.alt, item.codeNumber, item.eponym].filter(Boolean).join(' ');
+    const itemCanonical = canonicalizeSkillTokens(itemText);
+    const itemTokens = canonicalizeSkillTokens(itemText, true);
 
     let tokenScore = 0;
     let matchedAll = true;
@@ -209,6 +213,14 @@ export function rankSkillCandidates<T extends SkillSearchCandidate>(
           best = Math.max(best, 7);
         } else if (qt.length >= 4 && it.length >= 4 && isEditDistanceAtMost1(qt, it)) {
           best = Math.max(best, 6);
+        }
+      }
+      if (best < 10 && qt.length >= 3) {
+        for (const [key, canonical] of SYNONYM_ENTRIES) {
+          if (key.startsWith(qt) && itemTokens.includes(canonical)) {
+            best = Math.max(best, 10);
+            break;
+          }
         }
       }
       if (best === 0) {
@@ -229,7 +241,7 @@ export function rankSkillCandidates<T extends SkillSearchCandidate>(
     else if (labelNorm.startsWith(qNorm) || altNorm.startsWith(qNorm)) score += 18;
 
     if (item.isPersonal) score += 12;
-    score += Math.max(0, 6 - Math.max(0, itemTokens.length - qTokens.length));
+    score += Math.max(0, 6 - Math.max(0, itemCanonical.length - qTokens.length));
     if (typicalDV !== null && item.difficultyValue !== undefined) {
       score += Math.max(0, 14 - Math.abs(item.difficultyValue - typicalDV) * 24);
     }

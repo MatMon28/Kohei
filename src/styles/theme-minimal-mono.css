@@ -5,7 +5,7 @@
    ========================================================================== */
 
 html[data-theme="minimal"] {
-  --font-ui: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-ui: 'Nunito', system-ui, sans-serif;
   --icon-btn-radius: 10px;
   --nav-radius: 13px;
   --nav-pill-radius: 9px;

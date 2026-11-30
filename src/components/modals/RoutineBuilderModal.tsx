@@ -1,7 +1,7 @@
 import { AlertTriangle, ArrowDown, ArrowUp, Check, GripVertical, Link2, Plus, Search, SlidersHorizontal, Unlink2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { ensureLearningSkill, upsert } from '../../context/actions';
+import { upsert } from '../../context/actions';
 import { ROMAN, VAULT_GROUPS } from '../../data/apparatus';
 import { calculateDScore, effectiveDScore } from '../../engine/dscore';
 import type { Apparatus, Routine, RoutineSlot } from '../../types';
@@ -74,11 +74,6 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
 
   const addSkill = (skillId: string) => {
     setSlots((list) => [...list, { slotId: uid(), skillId }]);
-    const resolved = resolveSkill(skillId);
-    if (resolved?.source === 'COP_2025_2028') {
-      const learningId = uid();
-      mutate((s) => ensureLearningSkill(s, skillId, learningId));
-    }
   };
 
   const pickCopVault = (skillId: string) => {
@@ -412,7 +407,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                   dScoreResult={dResult}
                   totalSelectedCount={slots.length}
                   shownDScore={shownD}
-                  onCreateCustom={(typed) => openModal({ type: 'skill', apparatus: ap, name: typed, stacked: true, onSaved: addSkill })}
+                  onCreateCustom={(typed) => openModal({ type: 'skill', apparatus: ap, name: typed, stacked: true, addToLearning: false, onSaved: addSkill })}
                   stacked
                   onClose={() => setSelectorOpen(false)}
                 />

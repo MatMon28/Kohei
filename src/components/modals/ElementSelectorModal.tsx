@@ -6,6 +6,7 @@ import type { DScoreResult } from '../../engine/dscore';
 import type { Apparatus, DifficultyLetter, Skill } from '../../types';
 import { fmt, formatScore, rankSkillCandidates } from '../../utils/search';
 import { Modal } from '../common/Modal';
+import { ImageLightbox } from '../common/ImageLightbox';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillIllustration } from '../common/SkillIllustration';
 
@@ -56,6 +57,7 @@ export function ElementSelectorModal({
 }: ElementSelectorModalProps) {
   const { t, lang, code, apparatusName, apparatusList, allSkills, skillName, openModal } = useApp();
   const [query, setQuery] = useState('');
+  const [lightboxSkill, setLightboxSkill] = useState<Skill | null>(null);
 
   const apparatusSkills = useMemo(
     () => allSkills.filter((skill) => skill.apparatus === apparatus),
@@ -131,7 +133,7 @@ export function ElementSelectorModal({
     const candidates = byFacet.map((skill) => ({
       id: skill.id,
       label: skillName(skill),
-      alt: lang === 'it' ? skill.nameEn : skill.nameIt,
+      alt: [skill.nameEn, skill.nameIt].filter(Boolean).join(' '),
       codeNumber: skill.codeNumber,
       eponym: skill.eponym,
       difficultyValue: skill.difficultyValue,
@@ -141,7 +143,7 @@ export function ElementSelectorModal({
     }));
 
     return rankSkillCandidates(typed, candidates, { limit: 500 }).map((c) => c.skill);
-  }, [apparatusSkills, allGroupsActive, allLettersActive, offGroups, offLetters, isVT, query, skillName, lang, selectedCounts]);
+  }, [apparatusSkills, allGroupsActive, allLettersActive, offGroups, offLetters, isVT, query, skillName, selectedCounts]);
 
   const title =
     mode === 'routine'
@@ -269,47 +271,53 @@ export function ElementSelectorModal({
           )}
         </div>
 
-        <div className="space-y-2">
-          <div
-            role="group"
-            aria-label={isVT ? t.routinesTab.vaultGroup : t.skillsTab.elementGroup}
-            className="flex flex-wrap gap-1.5"
-          >
-            {groupOptions.map((g) => {
-              const pressed = !offGroups.has(g);
-              const titleText = isVT
-                ? VAULT_GROUPS.find((vg) => vg.group === g)?.name[lang]
-                : fmt(t.selector.groupLabel, { g: ROMAN[g] });
-              return (
-                <button
-                  key={g}
-                  type="button"
-                  className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                  data-tone={apparatus}
-                  aria-pressed={pressed}
-                  title={titleText}
-                  onClick={() => toggleGroup(g)}
-                >
-                  {ROMAN[g]}
-                </button>
-              );
-            })}
+        <div className="space-y-2.5">
+          <div>
+            <div className="kh-label">{isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}</div>
+            <div
+              role="group"
+              aria-label={isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}
+              className="flex flex-wrap gap-1.5"
+            >
+              {groupOptions.map((g) => {
+                const pressed = !offGroups.has(g);
+                const titleText = isVT
+                  ? VAULT_GROUPS.find((vg) => vg.group === g)?.name[lang]
+                  : fmt(t.selector.groupLabel, { g: ROMAN[g] });
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
+                    data-tone={apparatus}
+                    aria-pressed={pressed}
+                    title={titleText}
+                    onClick={() => toggleGroup(g)}
+                  >
+                    {ROMAN[g]}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {!isVT && letterOptions.length > 0 && (
-            <div role="group" aria-label={t.skillsTab.difficulty} className="flex flex-wrap gap-1.5">
-              {letterOptions.map((letter) => (
-                <button
-                  key={letter}
-                  type="button"
-                  className="kh-chip pressable !min-h-8 !px-2.5 !text-xs tabular-nums"
-                  data-tone={apparatus}
-                  aria-pressed={!offLetters.has(letter)}
-                  onClick={() => toggleLetter(letter)}
-                >
-                  {letter}
-                </button>
-              ))}
+            <div>
+              <div className="kh-label">{t.selector.difficultyFilter}</div>
+              <div role="group" aria-label={t.selector.difficultyFilter} className="flex flex-wrap gap-1.5">
+                {letterOptions.map((letter) => (
+                  <button
+                    key={letter}
+                    type="button"
+                    className="kh-chip pressable !min-h-8 !px-2.5 !text-xs tabular-nums"
+                    data-tone={apparatus}
+                    aria-pressed={!offLetters.has(letter)}
+                    onClick={() => toggleLetter(letter)}
+                  >
+                    {letter}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -349,11 +357,9 @@ export function ElementSelectorModal({
               const count = selectedCounts.get(skill.id) ?? 0;
               const name = skillName(skill);
               const showEponym = Boolean(skill.eponym && skill.eponym !== name);
-              const dvText = isVT
+              const dvBadge = isVT
                 ? (skill.difficultyValue !== undefined ? `D ${formatScore(skill.difficultyValue, lang, 2)}` : '')
-                : [skill.difficultyLetter, skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 1) : undefined]
-                    .filter(Boolean)
-                    .join(' / ');
+                : (skill.difficultyLetter ?? '');
 
               return (
                 <div
@@ -363,17 +369,35 @@ export function ElementSelectorModal({
                     count > 0 ? 'border-tone-border' : 'border-line'
                   }`}
                 >
-                  <div className="flex flex-1 flex-col gap-2.5 p-3">
+                  <div
+                    className="flex flex-1 cursor-pointer flex-col gap-2.5 p-3"
+                    onClick={() => openModal({ type: 'skillDetail', skillId: skill.id, stacked: true })}
+                  >
                     <div className="flex items-start gap-3">
-                      <SkillIllustration skill={skill} className="size-20 flex-none" fallbackSize={64} />
+                      <button
+                        type="button"
+                        className="flex-none rounded-xl transition-transform active:scale-95"
+                        aria-label={t.selector.zoomIllustration}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLightboxSkill(skill);
+                        }}
+                      >
+                        <SkillIllustration skill={skill} className="size-20" fallbackSize={64} />
+                      </button>
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <div className="flex items-baseline justify-between gap-2 text-xs">
                           <span className="font-bold tabular-nums text-muted">
                             {skill.codeNumber ?? (skill.source === 'CUSTOM' ? t.selector.custom : '')}
                           </span>
-                          <span className="flex-none font-extrabold tabular-nums text-ink">
-                            {dvText}
-                          </span>
+                          {dvBadge && (
+                            <span
+                              className={isVT ? 'flex-none font-extrabold tabular-nums text-ink' : 'kh-tag flex-none !text-sm !font-black tabular-nums'}
+                              data-tone={isVT ? undefined : apparatus}
+                            >
+                              {dvBadge}
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex items-start gap-2">
@@ -453,6 +477,7 @@ export function ElementSelectorModal({
           </div>
         )}
       </div>
+      <ImageLightbox skill={lightboxSkill} onClose={() => setLightboxSkill(null)} />
     </Modal>
   );
 }

@@ -16,6 +16,8 @@ interface Props {
   name?: string;
   /** Opened on top of another dialog (routine builder, logging sheet): shows a Back button. */
   stacked?: boolean;
+  /** Whether saving should also create/update a LearningSkill record (false when creating inline for a routine). */
+  addToLearning?: boolean;
   dockId?: string;
   onSaved?: (id: string) => void;
   onClose: () => void;
@@ -25,16 +27,18 @@ interface Props {
  * New / edit skill.
  * - Custom skills use a single `name` field (no separate IT input) and allow editing all technical metadata.
  * - Official CoP skills (`source === 'COP_2025_2028'`) lock all technical metadata and allow editing only
- *   personal LearningSkill status, environments, and notes.
+ *   personal custom name, LearningSkill status, environments, and notes.
  */
-export function SkillFormModal({ skillId, apparatus, name, stacked, dockId, onSaved, onClose }: Props) {
-  const { state, mutate, t, apparatusList, code, apparatusName, resolveSkill } = useApp();
+export function SkillFormModal({ skillId, apparatus, name, stacked, addToLearning = true, dockId, onSaved, onClose }: Props) {
+  const { state, mutate, t, lang, apparatusList, code, apparatusName, resolveSkill } = useApp();
   const existing = skillId ? resolveSkill(skillId) : undefined;
   const learning = existing ? state.learningSkills.find((entry) => entry.skillId === existing.id) : undefined;
   const locked = Boolean(existing && existing.source !== 'CUSTOM');
+  const officialName = existing ? (lang === 'it' && existing.nameIt ? existing.nameIt : existing.nameEn) : '';
 
   const [ap, setAp] = useState<Apparatus>(existing?.apparatus ?? apparatus ?? apparatusList[0]);
   const [skillTitle, setSkillTitle] = useState(existing?.nameEn ?? name ?? '');
+  const [customName, setCustomName] = useState(learning?.customName ?? officialName);
   const [group, setGroup] = useState<string | undefined>(existing?.elementGroup ? String(existing.elementGroup) : undefined);
   const [letter, setLetter] = useState<DifficultyLetter | undefined>(existing?.difficultyLetter);
   const [value, setValue] = useState<number | undefined>(existing?.difficultyValue);
@@ -67,7 +71,14 @@ export function SkillFormModal({ skillId, apparatus, name, stacked, dockId, onSa
         createdAt: existing?.createdAt ?? new Date().toISOString(),
       };
     const learningId = uid();
-    mutate((s) => saveSkill(s, skill, { status, environmentTags: envTags, notes: notes.trim() }, learningId));
+    const trimmedCustom = customName.trim();
+    const normalizedCustom = locked && trimmedCustom && trimmedCustom !== officialName ? trimmedCustom : undefined;
+    mutate((s) => saveSkill(
+      s,
+      skill,
+      addToLearning ? { status, environmentTags: envTags, notes: notes.trim(), customName: normalizedCustom } : undefined,
+      learningId,
+    ));
     onSaved?.(id);
     onClose();
   };
@@ -84,6 +95,16 @@ export function SkillFormModal({ skillId, apparatus, name, stacked, dockId, onSa
             <p className="flex gap-2 rounded-2xl bg-tone-soft px-3 py-2.5 text-xs font-medium leading-snug text-tone-ink">
               <Lock size={14} className="mt-0.5 flex-none" aria-hidden="true" /> {t.skillsTab.copLockedNotice}
             </p>
+            <Field label={t.skillsTab.nameEn} hint={t.skillsTab.customCopNameHint}>
+              <input
+                className="kh-input"
+                value={customName}
+                onChange={(event) => setCustomName(event.target.value)}
+                placeholder={officialName}
+                maxLength={90}
+                aria-label={t.skillsTab.nameEn}
+              />
+            </Field>
           </>
         ) : (
           <>

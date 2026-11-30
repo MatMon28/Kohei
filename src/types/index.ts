@@ -116,6 +116,7 @@ export interface CopCatalogSkill {
 export interface LearningSkill {
   id: string;
   skillId: string;
+  customName?: string;
   status: LearningStatus;
   environmentTags: EnvironmentTag[];
   notes: string;

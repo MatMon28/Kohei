@@ -60,4 +60,17 @@ describe('smart skill search & ranking', () => {
     ], { typicalDV });
     expect(ranked[0].id).toBe('a-skill');
   });
+
+  it('matches partial synonym prefixes across Italian and English (dop -> doppio/double, dou -> double, racc -> raccolto)', () => {
+    const candidates = [
+      { id: '1', label: 'Salto avanti raccolto', alt: 'Forward salto tucked', recency: '' },
+      { id: '2', label: 'Doppio salto indietro', alt: 'Double salto backward', recency: '' },
+      { id: '3', label: 'Double back piked', alt: 'Doppio salto indietro carpiato', recency: '' },
+      { id: '4', label: 'My custom name', alt: 'Double salto backward Doppio salto indietro', recency: '' },
+    ];
+
+    expect(rankSkillCandidates('dop', candidates).map((c) => c.id)).toEqual(expect.arrayContaining(['2', '3', '4']));
+    expect(rankSkillCandidates('dou', candidates).map((c) => c.id)).toEqual(expect.arrayContaining(['2', '3', '4']));
+    expect(rankSkillCandidates('racc', candidates).map((c) => c.id)).toEqual(['1']);
+  });
 });

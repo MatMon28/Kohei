@@ -120,6 +120,8 @@ export function hitRate(list: UAttempt[], filter: NailedFilter): { nailed: numbe
 export function skillLabel(state: AppState, skillId: string, lang: Language): string | undefined {
   const skill = state.skills.find((item) => item.id === skillId) ?? getCachedCopSkill(skillId);
   if (!skill) return undefined;
+  const custom = state.learningSkills.find((entry) => entry.skillId === skillId)?.customName?.trim();
+  if (custom) return custom;
   return lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn;
 }
 
