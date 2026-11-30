@@ -11,11 +11,11 @@
 | `Header.tsx` | Top shell (Profile, wordmark, Settings) and the six-tab pill whose indicator follows `pagePosition`. |
 | `Brand.tsx` | `Wordmark`: lowercase `kohei`, the "o" drawn as a ring on straps. |
 | `PageSwiper.tsx` | Horizontal swipe between tabs; mounts the neighbour page during a drag; publishes the fractional position. |
-| `ActionDock.tsx` | Floating bottom bar per page (`DockAction`, `getDockTarget`), hides on scroll down. |
+| `ActionDock.tsx` | Floating bottom bar per page (`DockAction`, `getDockTarget`), icon-only buttons, transparent wrapper when `data-single="true"`, hides on scroll down. |
 | `Modal.tsx` | `Modal` (sheet / centred card, swipe-down, dock-suck exit, focus trap, Escape, Back), `ConfirmHost`, `PageUndoRemoval`, `getOpenModalCount()`, `closeTopModal()`. |
 | `dialogExit.ts` | Live-node Web Animations exit pipeline (`createDialogHost`, `armTapRescue`, `finishExitAnimations`). |
 | `UndoRemovalNotice.tsx` | 2-second swipeable Undo toast (`PageUndoRemoval` / inline inside top modal). |
-| `Tile.tsx` | `Tile` (the full-width expandable row with `+` next to the chevron), `ExpandRow` (expandable inner row), `EmptyHint`. |
+| `Tile.tsx` | `Tile` (the full-width expandable row with full event/section title, stacked summary, and `+` next to the chevron), `ExpandRow` (expandable inner row), `EmptyHint`. |
 | `Collapse.tsx` | Grid-based inline expand / collapse that mounts its children lazily. |
 | `SearchPicker.tsx` | The search-first picker: personal/recent first, natural-language bilingual & difficulty-aware ranking, `+ Create "[name]"`. |
 | `SkillRowCompact.tsx` | Compact single-row CoP / custom skill row (`[ShorthandSymbol] + Name + Code · Eponym + DV pill`). |

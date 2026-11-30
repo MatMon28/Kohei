@@ -2,7 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteAttempt, rememberLog, restoreAttemptRecord, type AttemptPatch } from '../../context/actions';
-import { ENVIRONMENTS, LANDINGS, ROUTINE_TYPES } from '../../data/apparatus';
+import { ENVIRONMENTS, LANDINGS, ROUTINE_TYPES, STATUS_TONE } from '../../data/apparatus';
 import type { UAttempt } from '../../utils/attempts';
 import { formatDay, timeOf } from '../../utils/dates';
 import { fmt } from '../../utils/search';
@@ -42,8 +42,14 @@ export function MarkStrip({ attempts, max = 10 }: { attempts: UAttempt[]; max?: 
 
 /** One attempt inside an expanded group: #n, ✓/✗, saved HH:mm, score, landing, environment, note, edit / delete. */
 export function AttemptLine({ attempt, index, showLength }: { attempt: UAttempt; index: number; showLength?: boolean }) {
-  const { t } = useApp();
+  const { state, t } = useApp();
   const { edit, remove } = useAttemptActions();
+  const currentPhase = attempt.kind === 'skill'
+    ? state.learningSkills.find((entry) => entry.skillId === attempt.targetId)?.status
+    : undefined;
+  const previousPhase = attempt.kind === 'skill' && attempt.learningStatus && attempt.learningStatus !== currentPhase
+    ? attempt.learningStatus
+    : undefined;
   return (
     <div className="flex items-start gap-2 py-2">
       <span className="w-6 flex-none pt-0.5 text-right text-xs font-bold tabular-nums text-muted">#{index}</span>
@@ -52,6 +58,7 @@ export function AttemptLine({ attempt, index, showLength }: { attempt: UAttempt;
         <div className="flex flex-wrap items-center gap-1">
           <span className="mr-0.5 text-[0.8125rem] font-extrabold tabular-nums">{timeOf(attempt.loggedAt)}</span>
           {showLength && attempt.routineType && <span className="kh-tag">{t.routineType[attempt.routineType]}</span>}
+          {previousPhase && <span className="kh-tag" data-tone={STATUS_TONE[previousPhase]}>{t.status[previousPhase]}</span>}
           {attempt.execution !== undefined && <span className="kh-tag" data-tone="PB">{fmt(t.log.score, { n: attempt.execution })}</span>}
           {attempt.landing && <span className="kh-tag" data-tone={attempt.landing === 'STUCK' ? 'OK' : attempt.landing === 'FALL' ? 'FAIL' : 'NEUTRAL'}>{t.landing[attempt.landing]}</span>}
           {attempt.environmentTag && <span className="kh-tag" data-tone="SR">{t.env[attempt.environmentTag]}</span>}

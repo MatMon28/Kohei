@@ -89,7 +89,7 @@ export const en = {
     value: 'Value', hasLanding: 'Has landing', hasLandingHint: 'Adds the 1–5 execution score and the landing selector when you log it.',
     lockedLanding: 'Set by the official skill definition.', isDismount: 'Dismount', envTags: 'Environments',
     learningNotes: 'Learning notes', deleteMsg: 'Delete “{name}”, its {n} logged attempts and remove it from every routine?',
-    dockLabel: 'Skill', noAttemptsYet: 'not logged yet', group: 'EG {n}',
+    dockLabel: 'Skill', noAttemptsYet: 'not logged yet', group: 'EG {n}', changePhase: 'Change phase',
   },
   cond: {
     empty: 'No conditioning sessions yet.', emptyHint: 'Log strength sets or choreography work from the button below.',

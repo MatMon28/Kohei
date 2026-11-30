@@ -47,7 +47,7 @@ try {
   await page.locator('.kh-dock').waitFor();
   check('six icon-only tabs', await page.locator('.kh-tab').count() === 6);
   check('MAG dock has six apparatus buttons', await page.locator('.kh-dock-btn').count() === 6);
-  check('apparatus rows show FIG short codes', (await page.locator('.kh-tile').first().innerText()).startsWith('FX'));
+  check('apparatus rows show full event names', (await page.locator('.kh-tile').first().innerText()).startsWith('Floor Exercise'));
 
   // 3. Search-first quick-create, then immediate-save logging.
   await page.locator('.kh-dock-btn').first().click();
@@ -73,7 +73,7 @@ try {
   await page.getByRole('button', { name: 'Italiano' }).click();
   await page.keyboard.press('Escape');
   const first = await page.locator('.kh-tile').first().innerText();
-  check('Italian short codes (CL) and labels (Es / El)', first.startsWith('CL') && first.includes('Es') && first.includes('El'));
+  check('Italian event names (Corpo Libero) and labels (Es / El)', first.startsWith('Corpo Libero') && first.includes('Es') && first.includes('El'));
   check('Lite Dark mode applied', await page.evaluate(() => document.documentElement.dataset.mode === 'lite-dark'));
 
   // 6. CoP natural-language search & RoutineBuilder link toggle.

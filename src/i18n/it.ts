@@ -90,7 +90,7 @@ export const it: typeof en = {
     value: 'Valore', hasLanding: 'Ha un arrivo', hasLandingHint: 'Aggiunge il voto di esecuzione 1–5 e il selettore dell’arrivo quando lo registri.',
     lockedLanding: 'Definito dall’elemento ufficiale.', isDismount: 'Uscita', envTags: 'Ambienti',
     learningNotes: 'Note di apprendimento', deleteMsg: 'Eliminare “{name}”, i suoi {n} tentativi e rimuoverlo da ogni esercizio?',
-    dockLabel: 'Elemento', noAttemptsYet: 'mai registrato', group: 'GE {n}',
+    dockLabel: 'Elemento', noAttemptsYet: 'mai registrato', group: 'GE {n}', changePhase: 'Cambia fase',
   },
   cond: {
     empty: 'Nessuna sessione di preparazione fisica.', emptyHint: 'Registra serie di forza o lavoro coreografico dal pulsante in basso.',

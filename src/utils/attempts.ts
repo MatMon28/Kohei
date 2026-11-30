@@ -1,6 +1,6 @@
 import { getCachedCopSkill } from '../data/copCatalog';
 import type {
-  AppState, Apparatus, EnvironmentTag, Landing, Language, NailedRule, Rating, RoutineAttempt, RoutineType,
+  AppState, Apparatus, EnvironmentTag, Landing, Language, LearningStatus, NailedRule, Rating, RoutineAttempt, RoutineType,
   SkillAttempt, VaultAttempt,
 } from '../types';
 
@@ -19,6 +19,7 @@ export interface UAttempt {
   /** Routine id, saved-vault id or skill id (empty when the routine was deleted). */
   targetId: string;
   routineType?: RoutineType;
+  learningStatus?: LearningStatus;
   nailed: boolean;
   landing?: Landing;
   execution?: Rating;
@@ -49,7 +50,7 @@ export function unifiedAttempts(state: AppState): UAttempt[] {
     })),
     ...state.skillAttempts.map((a): UAttempt => ({
       kind: 'skill', id: a.id, date: a.date, loggedAt: a.loggedAt, apparatus: a.apparatus, targetId: a.skillId,
-      nailed: a.nailed, landing: a.landing, execution: a.execution, environmentTag: a.environmentTag, notes: a.notes,
+      learningStatus: a.learningStatus, nailed: a.nailed, landing: a.landing, execution: a.execution, environmentTag: a.environmentTag, notes: a.notes,
       scorable: hasLanding(a.skillId),
     })),
   ].sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : a.loggedAt > b.loggedAt ? 1 : 0));

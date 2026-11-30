@@ -11,15 +11,15 @@
 - **First launch:** with no saved profile a one-screen setup asks for Language (EN / IT), Athlete name, Discipline (MAG / WAG) and Category (Senior / Junior), then opens Training. A secondary button starts with a sample diary (`src/data/demoData.ts`).
 - **Header:** circular Profile button (name, MAG / WAG, Junior / Senior, default nailed rule), the `kohei` wordmark (tap = back to Training / scroll to top), circular Settings button.
 - **Six icon-only tabs** in a pill, swipeable left / right: Training, Routines, Skills, Conditioning, Competition, Stats.
-- **Full-width expandable tiles everywhere:** compressed by default, expand inline on tap. `+` sits next to the chevron. Apparatus tiles show only the localised short code and never a progress bar.
+- **Full-width expandable tiles everywhere:** compressed by default, expand inline on tap. `+` sits next to the chevron. Apparatus tiles show the localised full event name with the summary underneath and never a progress bar.
 - **Search-first picker** wherever a skill, routine or vault is chosen: recent suggestions on focus, live filter on EN and IT names while typing, and `+ Create "[typed name]"`.
 - **Universal CRUD:** every attempt, conditioning session, daily log, routine, saved vault, skill and meet can be edited and deleted.
 - **Settings:** language, colour mode (System / Light / Dark), theme (Classic only), the Training dock buttons (add / remove / reorder, max 6, reset), week start, default whole-session and per-apparatus durations, storage info, load sample data, delete all data, and disabled placeholders for the deferred backup / Excel export.
 
 ## A. Training (daily diary)
 
-- `< Date >` switcher with a month calendar that highlights days holding entries; it leads straight into the apparatus rows (no weekly goal bar).
-- **Apparatus row, compressed:** icon, short code, `R n/t` and `S n/t` (IT: `Es`, `El`) = nailed / total for routines-or-vaults and skills, `+`, chevron.
+- `< Date >` switcher (with horizontal swipe on the date pill to step previous/next day) and a month calendar that highlights days holding entries; it leads straight into the apparatus rows (no weekly goal bar).
+- **Apparatus row, compressed:** icon, full event name, and below it `R n/t` and `S n/t` (IT: `Es`, `El`) = nailed / total for routines-or-vaults and skills, `+`, chevron.
 - **Expanded:** segmented `Routines | Skills` (`Vaults | Skills` on VT) and one row per group.
   - Attempts of the same day for the exact same routine, vault or skill form **one group**, even when logged in separate sessions.
   - Routines of different lengths (Full / Half / Long) are **separate groups**.
@@ -48,7 +48,7 @@
 - One tile per apparatus. Compressed: skill count and overall hit-rate (text, no bar).
 - **Expanded:** each skill with its symbol, element group, difficulty letter / value, learning status (Wishlist, Learning, Competition Ready, Archived) and environment tags, plus its own hit-rate.
 - **Add / Browse CoP:** opens the visual **Element Selector** (`ElementSelectorModal`) with theme-colored skill illustrations and shorthands, group/difficulty filters, and `↗` skill detail inspection (`SkillDetailModal`).
-- **Tap a skill** to expand its logged history (by day, then attempts with timestamps, details, edit / delete), with Edit / Delete for the skill itself.
+- **Tap a skill** to expand its quick **Change phase** chips and logged history (by day, then attempts with timestamps, details, earlier-phase badges when `learningStatus` differs from the current phase, edit / delete), with Edit / Delete for the skill itself.
 - **Skill form:** name, optional Italian name, apparatus, one of eight element icons (Salto, Twist, Strength / Hold, Swing, Circle / Flair, Flight / Release, Dance / Leap, Dismount), optional element group and difficulty, **Has landing** toggle, Dismount toggle, learning status, environments, notes. For non-custom (official) skills the landing flag and names are locked.
 
 ## D. Conditioning

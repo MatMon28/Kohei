@@ -25,11 +25,21 @@
   70% { transform: scale(1.12); opacity: 1; }
   100% { transform: scale(1); }
 }
+@keyframes kh-day-from-right {
+  from { opacity: 0; transform: translate3d(14px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes kh-day-from-left {
+  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
 
 .anim-backdrop { animation: kh-fade-in 180ms ease-out backwards; }
 .anim-dialog { animation: kh-dialog-in var(--dur-soft) var(--ease-soft) backwards; }
 .anim-dock { animation: kh-dock-in 220ms var(--ease-bounce) backwards; }
 .anim-pop { animation: kh-pop 260ms var(--ease-bounce) backwards; }
+.anim-day-next { animation: kh-day-from-right 180ms var(--ease-soft) backwards; }
+.anim-day-prev { animation: kh-day-from-left 180ms var(--ease-soft) backwards; }
 
 /* Staggered page reveal: rows rise in one after the other when a page is opened. */
 .anim-stagger > * { animation: kh-rise 320ms var(--ease-soft) backwards; }
@@ -70,7 +80,7 @@ html.kh-sheet-open, .kh-sheet-open body { overscroll-behavior: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-backdrop, .anim-dialog, .anim-dock, .anim-pop, .anim-stagger > * { animation: none !important; }
+  .anim-backdrop, .anim-dialog, .anim-dock, .anim-pop, .anim-day-next, .anim-day-prev, .anim-stagger > * { animation: none !important; }
   .pressable, .kh-collapse, .kh-dock-wrap, .kh-tab-indicator { transition: none !important; }
   body { transition: none; }
 }

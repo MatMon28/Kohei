@@ -184,6 +184,8 @@ export interface SkillAttempt {
   apparatus: Apparatus;
   skillId: string;
   nailed: boolean;
+  /** Preparation phase active when this attempt was logged (or backfilled on phase change). */
+  learningStatus?: LearningStatus;
   /** Only when `skill.hasLanding`. */
   landing?: Landing;
   /** Only when `skill.hasLanding`. */

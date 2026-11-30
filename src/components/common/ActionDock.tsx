@@ -8,11 +8,6 @@ export interface DockAction {
   icon: ReactNode;
   /** Accessible name and tooltip. */
   label: string;
-  /** Short text under the icon (apparatus codes on Training). */
-  caption?: string;
-  /** Render visible text next to the icon (page quick actions): `text`, or the label when no text is given. */
-  showLabel?: boolean;
-  text?: string;
   tone: string;
   onClick: () => void;
 }
@@ -80,12 +75,12 @@ export function ActionDock({ tab, label, actions }: { tab: TabId; label: string;
   return createPortal(
     <div className="kh-dock-wrap fixed bottom-[max(0.875rem,calc(env(safe-area-inset-bottom)+0.375rem))] sm:bottom-6 left-0 right-0 z-30 flex justify-center px-3 pointer-events-none"
       data-no-swipe data-hidden={hidden ? 'true' : undefined}>
-      <div role="group" aria-label={label} data-dock className="kh-dock anim-dock no-scrollbar pointer-events-auto" key={tab}>
+      <div role="group" aria-label={label} data-dock data-single={actions.length === 1 ? 'true' : undefined}
+        className="kh-dock anim-dock no-scrollbar pointer-events-auto" key={tab}>
         {actions.map((action) => (
-          <button key={action.id} type="button" data-dock-action={action.id} data-tone={action.tone} data-labelled={action.showLabel ? 'true' : undefined}
+          <button key={action.id} type="button" data-dock-action={action.id} data-tone={action.tone}
             className="kh-dock-btn pressable" onClick={action.onClick} title={action.label} aria-label={action.label} tabIndex={hidden ? -1 : undefined}>
             {action.icon}
-            {action.showLabel ? <span>{action.text ?? action.label}</span> : action.caption ? <span aria-hidden="true">{action.caption}</span> : null}
           </button>
         ))}
       </div>

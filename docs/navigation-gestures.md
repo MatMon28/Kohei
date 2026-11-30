@@ -13,22 +13,22 @@
 - Tuning (same feel as kakcal): the page locks to the finger after 6 px of mostly horizontal travel, follows at 0.9, and commits after about 14 % of the width (44-72 px) or a flick faster than 0.22 px / ms. At the first / last tab the page resists.
 - On commit the neighbour is promoted (same React key, so its state survives), the page that was left becomes the neighbour on the other side, shifted by the scroll it had, and the window returns to the top.
 - A tap on a tab scrolls to the top and fades the new page in from its side. `prefers-reduced-motion` removes every animation.
-- **Not swipeable:** anything inside `[data-no-swipe]` (dock, segmented controls, pickers, the daily-log editor, the stats controls), form fields, dialogs, and horizontally scrollable strips that can still scroll. Vertical scrolling stays native (`touch-action: pan-y`).
+- **Not swipeable:** anything inside `[data-no-swipe]` (dock, `DayNavigator` date pill which handles its own horizontal swipe to step days, segmented controls, pickers, the daily-log editor, the stats controls), form fields, dialogs, and horizontally scrollable strips that can still scroll. Vertical scrolling stays native (`touch-action: pan-y`).
 
 ## ActionDock
 
-Each page renders its own `<ActionDock tab=...>`; it draws only while that tab is active. It hides when the page scrolls down and returns after a small scroll up, and is hidden while a dialog is open or a swipe is in flight.
+Each page renders its own `<ActionDock tab=...>`; it draws only while that tab is active. It hides when the page scrolls down and returns after a small scroll up, and is hidden while a dialog is open or a swipe is in flight. All dock buttons are icon-only (`aria-label` + `title`), and when a dock has a single action (`data-single="true"`), the outer pill wrapper is transparent with no border/shadow/padding so the button sits directly on the canvas.
 
 | Page | Actions |
 | --- | --- |
-| Training | `settings.trainingDockButtons`, max 6: apparatus (icon + short code) -> logging sheet; Daily log -> opens and scrolls to the tile; Conditioning -> new session |
+| Training | `settings.trainingDockButtons`, max 6: apparatus (icon) -> logging sheet; Daily log -> opens and scrolls to the tile; Conditioning -> new session |
 | Routines | one circular icon-only `+` button (unified Routine & Vault creation) |
 | Skills | one circular icon-only `+` button |
-| Conditioning | `+ Conditioning` |
+| Conditioning | one circular icon-only `+` button |
 | Competition | one circular icon-only button (trophy with a plus) |
-| Stats | `Filter` (shows the number of active filters) |
+| Stats | one circular icon-only filter button |
 
-A `DockAction` has `label` (accessible name), optional `caption` (short text under the icon) or `showLabel` + `text` (visible label), and a `tone`.
+A `DockAction` has `label` (accessible name and tooltip), `icon`, `tone`, and `onClick`.
 
 ## Dialogs & Undo
 

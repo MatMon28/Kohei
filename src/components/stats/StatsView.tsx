@@ -379,8 +379,8 @@ export function StatsView() {
 
       <ActionDock tab="stats" label={t.nav.stats}
         actions={[{
-          id: 'filter', tone: 'VT', showLabel: true, label: t.stats.filters, text: activeFilters ? `${t.stats.filter} · ${activeFilters}` : t.stats.filter,
-          icon: <SlidersHorizontal size={19} strokeWidth={2.4} />, onClick: () => setFilterOpen(true),
+          id: 'filter', tone: 'VT', label: activeFilters ? `${t.stats.filters} · ${activeFilters}` : t.stats.filters,
+          icon: <SlidersHorizontal size={21} strokeWidth={2.4} />, onClick: () => setFilterOpen(true),
         }]} />
       {filterOpen && <FilterModal filters={filters} onChange={setFilters} onReset={() => setFilters(defaults())} apparatus={apparatus} onClose={() => setFilterOpen(false)} />}
     </div>

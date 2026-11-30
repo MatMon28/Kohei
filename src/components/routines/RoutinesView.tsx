@@ -126,7 +126,7 @@ function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttemp
 }
 
 function RoutinesTile({ apparatus, routines, attempts }: { apparatus: Apparatus; routines: Routine[]; attempts: UAttempt[] }) {
-  const { t, lang, code, apparatusName, isExpanded, toggleExpanded, openModal, allSkills } = useApp();
+  const { t, lang, apparatusName, isExpanded, toggleExpanded, openModal, allSkills } = useApp();
   const isVT = apparatus === 'VT';
   const key = `routines:${apparatus}`;
   const [showArchived, setShowArchived] = useState(false);
@@ -137,7 +137,7 @@ function RoutinesTile({ apparatus, routines, attempts }: { apparatus: Apparatus;
   const leadD = lead ? effectiveDScore(lead, allSkills, { discipline: lead.discipline, category: lead.category }) : undefined;
 
   return (
-    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={code(apparatus)} label={apparatusName(apparatus)}
+    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
       expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)}
       onAdd={() => openModal({ type: 'routine', apparatus })}
       addLabel={`${isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor} · ${apparatusName(apparatus)}`}

@@ -8,9 +8,9 @@ interface TileProps {
   /** `data-tone` value: an apparatus id, `COND` or `DAILY`. */
   tone: string;
   icon: ReactNode;
-  /** Localised short code (FX / CL ...) or a short title. */
+  /** Event / section title shown on the tile. */
   code: string;
-  /** Full name for assistive tech (the tile itself shows only the short code). */
+  /** Full name for assistive tech. */
   label: string;
   summary?: ReactNode;
   expanded: boolean;
@@ -19,14 +19,13 @@ interface TileProps {
   addLabel?: string;
   children: ReactNode;
   id?: string;
-  wideCode?: boolean;
 }
 
 /**
  * The app-wide full-width expandable row: compressed by default, expands inline on tap.
  * `+` sits directly next to the expand chevron on the right. No progress bars, by design.
  */
-export function Tile({ tone, icon, code, label, summary, expanded, onToggle, onAdd, addLabel, children, id, wideCode }: TileProps) {
+export function Tile({ tone, icon, code, label, summary, expanded, onToggle, onAdd, addLabel, children, id }: TileProps) {
   const { t } = useApp();
   return (
     <section id={id} data-tone={tone} className="kh-tile w-full" aria-label={label}>
@@ -34,17 +33,10 @@ export function Tile({ tone, icon, code, label, summary, expanded, onToggle, onA
         <button type="button" onClick={onToggle} aria-expanded={expanded}
           className="flex flex-1 min-w-0 items-center gap-3 py-3 text-left rounded-2xl">
           <span className="kh-tile-icon" data-tone-ink>{icon}</span>
-          {wideCode ? (
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[1.0625rem] font-extrabold leading-tight tracking-tight" data-tone-ink>{code}</span>
-              <span className="mt-0.5 block text-[0.8125rem] font-semibold leading-tight tabular-nums">{summary}</span>
-            </span>
-          ) : (
-            <>
-              <span className="w-[2.6rem] flex-none text-[1.375rem] font-extrabold leading-none tracking-tight" title={label} data-tone-ink>{code}</span>
-              <span className="min-w-0 flex-1 text-[0.8125rem] font-semibold leading-tight tabular-nums">{summary}</span>
-            </>
-          )}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[1.0625rem] font-extrabold leading-tight tracking-tight" data-tone-ink>{code}</span>
+            <span className="mt-0.5 block text-[0.8125rem] font-semibold leading-tight tabular-nums">{summary}</span>
+          </span>
         </button>
         {onAdd && (
           <button type="button" onClick={onAdd} className="kh-tile-btn pressable" aria-label={addLabel ?? t.common.add} title={addLabel ?? t.common.add}>

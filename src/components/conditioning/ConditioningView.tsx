@@ -38,7 +38,7 @@ export function ConditioningView() {
         </section>
       ))}
       <ActionDock tab="conditioning" label={t.nav.conditioning}
-        actions={[{ id: 'new-conditioning', tone: 'COND', showLabel: true, label: t.cond.newTitle, text: t.cond.dockLabel, icon: <Plus size={20} strokeWidth={2.8} />, onClick: () => openModal({ type: 'conditioning', dockId: 'new-conditioning' }) }]} />
+        actions={[{ id: 'new-conditioning', tone: 'COND', label: t.cond.newTitle, icon: <Plus size={22} strokeWidth={2.8} />, onClick: () => openModal({ type: 'conditioning', dockId: 'new-conditioning' }) }]} />
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { deleteSkill, restoreSkillBundle, snapshotSkillDelete } from '../../context/actions';
-import { STATUS_TONE } from '../../data/apparatus';
+import { changeSkillPhase, deleteSkill, restoreSkillBundle, snapshotSkillDelete } from '../../context/actions';
+import { LEARNING_STATUSES, STATUS_TONE } from '../../data/apparatus';
 import type { Apparatus, Skill } from '../../types';
 import { unifiedAttempts, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
+import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
@@ -59,6 +60,18 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
         </div>
         {lang === 'it' && skill.nameIt && skill.nameEn !== skill.nameIt && <p className="text-xs font-medium text-muted">EN · {skill.nameEn}</p>}
         {lang === 'en' && skill.nameIt && <p className="text-xs font-medium text-muted">IT · {skill.nameIt}</p>}
+        <div>
+          <div className="kh-label">{t.skillsTab.changePhase}</div>
+          <div role="group" aria-label={t.skillsTab.changePhase} className="flex flex-wrap gap-1.5">
+            {LEARNING_STATUSES.map((entry) => (
+              <button key={entry} type="button" className="kh-chip pressable" data-tone={STATUS_TONE[entry]}
+                aria-pressed={learning?.status === entry}
+                onClick={() => mutate((s) => changeSkillPhase(s, skill.id, entry, uid()))}>
+                {t.status[entry]}
+              </button>
+            ))}
+          </div>
+        </div>
         {learning?.notes && <p className="whitespace-pre-wrap break-words text-[0.875rem] leading-snug text-muted">{learning.notes}</p>}
         <div>
           <div className="kh-label">{t.common.history}</div>
@@ -70,13 +83,13 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
 }
 
 function SkillsTile({ apparatus, skills, attempts }: { apparatus: Apparatus; skills: Skill[]; attempts: UAttempt[] }) {
-  const { state, t, code, apparatusName, isExpanded, toggleExpanded, openModal, skillName } = useApp();
+  const { state, t, apparatusName, isExpanded, toggleExpanded, openModal, skillName } = useApp();
   const key = `skills:${apparatus}`;
   const rate = pct(attempts);
   const archived = (skill: Skill) => state.learningSkills.find((entry) => entry.skillId === skill.id)?.status === 'ARCHIVED';
   const ordered = [...skills].sort((a, b) => Number(archived(a)) - Number(archived(b)) || skillName(a).localeCompare(skillName(b)));
   return (
-    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={code(apparatus)} label={apparatusName(apparatus)}
+    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
       expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)}
       onAdd={() => openModal({ type: 'addSkill', apparatus })} addLabel={`${t.skillsTab.addSkillTitle} · ${apparatusName(apparatus)}`}
       summary={(

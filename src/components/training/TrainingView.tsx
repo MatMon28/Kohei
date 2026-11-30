@@ -90,7 +90,7 @@ function ApparatusDayTile({ apparatus, attempts, date }: { apparatus: Apparatus;
   const key = `training:${apparatus}`;
 
   return (
-    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={code(apparatus)} label={apparatusName(apparatus)}
+    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
       expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)}
       onAdd={() => openModal({ type: 'log', apparatus, date })} addLabel={fmt(t.training.logFor, { name: `${code(apparatus)} · ${apparatusName(apparatus)}` })}
       summary={(
@@ -121,7 +121,7 @@ function ConditioningDayTile({ date }: { date: string }) {
   const logs = state.conditioningLogs.filter((log) => log.date === date).sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : 1));
   const key = 'training:conditioning';
   return (
-    <Tile tone="COND" icon={<Dumbbell size={21} />} code={t.nav.conditioning} label={t.nav.conditioning} wideCode
+    <Tile tone="COND" icon={<Dumbbell size={21} />} code={t.nav.conditioning} label={t.nav.conditioning}
       expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)} onAdd={() => openModal({ type: 'conditioning', date })} addLabel={t.cond.newTitle}
       summary={<span className={logs.length ? undefined : 'opacity-55'}>{logs.length === 1 ? t.training.session : logs.length ? fmt(t.training.sessions, { n: logs.length }) : t.training.noSessions}</span>}>
       {logs.length ? (
@@ -146,7 +146,7 @@ function DailyLogTile({ date }: { date: string }) {
     meta.dayNotes && t.daily.hasNote,
   ].filter(Boolean) as string[] : [];
   return (
-    <Tile id="daily-log-tile" tone="DAILY" icon={<NotebookPen size={20} />} code={t.daily.title} label={t.daily.title} wideCode
+    <Tile id="daily-log-tile" tone="DAILY" icon={<NotebookPen size={20} />} code={t.daily.title} label={t.daily.title}
       expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)} onAdd={() => setExpanded(key, true)} addLabel={t.daily.open}
       summary={parts.length ? <span className="flex flex-wrap gap-x-2.5 gap-y-0.5">{parts.map((part) => <span key={part}>{part}</span>)}</span> : <span className="opacity-55">{t.daily.empty}</span>}>
       <DailyLogEditor date={date} />
@@ -163,7 +163,7 @@ export function TrainingView() {
   const actions: DockAction[] = dockButtons.flatMap((button): DockAction[] => {
     if (button === 'DAILY_LOG') {
       return [{
-        id: button, tone: 'DAILY', label: t.settings.DAILY_LOG, icon: <NotebookPen size={20} />,
+        id: button, tone: 'DAILY', label: t.settings.DAILY_LOG, icon: <NotebookPen size={21} />,
         onClick: () => {
           setExpanded('training:daily', true);
           requestAnimationFrame(() => document.getElementById('daily-log-tile')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -171,12 +171,12 @@ export function TrainingView() {
       }];
     }
     if (button === 'CONDITIONING') {
-      return [{ id: button, tone: 'COND', label: t.settings.CONDITIONING, icon: <Dumbbell size={20} />, onClick: () => openModal({ type: 'conditioning', date: selectedDate, dockId: button }) }];
+      return [{ id: button, tone: 'COND', label: t.settings.CONDITIONING, icon: <Dumbbell size={21} />, onClick: () => openModal({ type: 'conditioning', date: selectedDate, dockId: button }) }];
     }
     if (!apparatusList.includes(button)) return [];
     return [{
-      id: button, tone: button, label: fmt(t.training.logFor, { name: `${code(button)} · ${apparatusName(button)}` }), caption: code(button),
-      icon: <ApparatusIcon apparatus={button} size={19} />, onClick: () => openModal({ type: 'log', apparatus: button, date: selectedDate, dockId: button }),
+      id: button, tone: button, label: fmt(t.training.logFor, { name: `${code(button)} · ${apparatusName(button)}` }),
+      icon: <ApparatusIcon apparatus={button} size={21} />, onClick: () => openModal({ type: 'log', apparatus: button, date: selectedDate, dockId: button }),
     }];
   });
 

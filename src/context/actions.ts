@@ -1,5 +1,5 @@
 import type {
-  Apparatus, AppState, EnvironmentTag, Landing, LogKind, Rating, Routine, RoutineType, Skill, TrainingDayMeta,
+  Apparatus, AppState, EnvironmentTag, Landing, LearningStatus, LogKind, Rating, Routine, RoutineType, Skill, TrainingDayMeta,
 } from '../types';
 import type { AttemptKind } from '../utils/attempts';
 
@@ -34,7 +34,8 @@ export function addAttempt(state: AppState, a: NewAttempt): AppState {
     const vault = state.routines.find((routine) => routine.id === a.targetId);
     return { ...state, vaultAttempts: [...state.vaultAttempts, { ...base, vaultRoutineId: a.targetId, vaultName: vault?.name, vaultGroup: vault?.vaultGroup, dValue: vault?.manualDScore }] };
   }
-  return { ...state, skillAttempts: [...state.skillAttempts, { ...base, apparatus: a.apparatus, skillId: a.targetId }] };
+  const learningStatus = state.learningSkills.find((entry) => entry.skillId === a.targetId)?.status;
+  return { ...state, skillAttempts: [...state.skillAttempts, { ...base, apparatus: a.apparatus, skillId: a.targetId, ...(learningStatus ? { learningStatus } : {}) }] };
 }
 
 export interface AttemptPatch {
@@ -93,12 +94,42 @@ export function ensureLearningSkill(state: AppState, skillId: string, learningId
   };
 }
 
+function backfillSkillAttempts(skillAttempts: AppState['skillAttempts'], skillId: string, prevStatus: LearningStatus | undefined, nextStatus: LearningStatus) {
+  if (!prevStatus || prevStatus === nextStatus) return skillAttempts;
+  let changed = false;
+  const next = skillAttempts.map((entry) => {
+    if (entry.skillId === skillId && entry.learningStatus === undefined) {
+      changed = true;
+      return { ...entry, learningStatus: prevStatus };
+    }
+    return entry;
+  });
+  return changed ? next : skillAttempts;
+}
+
+export function changeSkillPhase(state: AppState, skillId: string, nextStatus: LearningStatus, learningId: string): AppState {
+  const existing = state.learningSkills.find((entry) => entry.skillId === skillId);
+  const record = existing
+    ? { ...existing, status: nextStatus }
+    : { id: learningId, skillId, status: nextStatus, environmentTags: [], notes: '' };
+  return {
+    ...state,
+    learningSkills: upsert(state.learningSkills, record),
+    skillAttempts: backfillSkillAttempts(state.skillAttempts, skillId, existing?.status, nextStatus),
+  };
+}
+
 export function saveSkill(state: AppState, skill: Skill, learning: { status: AppState['learningSkills'][number]['status']; environmentTags: EnvironmentTag[]; notes: string }, learningId: string): AppState {
   const existing = state.learningSkills.find((entry) => entry.skillId === skill.id);
   const record = { id: existing?.id ?? learningId, skillId: skill.id, ...learning };
   // Official CoP skills stay in the read-only static catalog; only personal LearningSkill is stored in IDB.
   const skills = skill.source === 'COP_2025_2028' ? state.skills : upsert(state.skills, skill);
-  return { ...state, skills, learningSkills: upsert(state.learningSkills, record) };
+  return {
+    ...state,
+    skills,
+    learningSkills: upsert(state.learningSkills, record),
+    skillAttempts: backfillSkillAttempts(state.skillAttempts, skill.id, existing?.status, learning.status),
+  };
 }
 
 /** Deletes the skill with its learning record and attempts, and removes it from every routine. */
