@@ -192,7 +192,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     >
                       <GripVertical size={15} />
                     </button>
-                    <span data-tone={dockTone(button)} className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink shadow-[inset_0_0_0_2px_var(--tone-border)]">{dockIcon(button)}</span>
+                    <span data-tone={dockTone(button)} className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink shadow-[inset_0_0_0_var(--tile-border-width)_var(--tone-border)]">{dockIcon(button)}</span>
                     <span className="min-w-0 flex-1 truncate text-xs font-extrabold">
                       {dockLabel(button)}{button !== 'DAILY_LOG' && button !== 'CONDITIONING' ? <span className="font-semibold text-muted"> · {apparatusName(button)}</span> : null}
                     </span>

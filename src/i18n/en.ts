@@ -90,7 +90,7 @@ export const en = {
     nameItPlaceholder: 'e.g. Doppio salto indietro raccolto', elementGroup: 'Element group', difficulty: 'Difficulty',
     value: 'Value', hasLanding: 'Has landing', hasLandingHint: 'Adds the 1–5 execution score and the landing selector when you log it.',
     lockedLanding: 'Set by the official skill definition.', isDismount: 'Dismount', envTags: 'Environments',
-    learningNotes: 'Learning notes', deleteMsg: 'Delete “{name}”, its {n} logged attempts and remove it from every routine?',
+    learningNotes: 'Learning notes', deleteMsg: 'Delete “{name}” and its {n} logged attempts? Routines keep this element.',
     dockLabel: 'Skill', noAttemptsYet: 'not logged yet', group: 'EG {n}', changePhase: 'Change phase',
   },
   cond: {

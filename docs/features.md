@@ -38,13 +38,13 @@
 
 - One tile per apparatus **including VT**, with a `Routines | Skills` (`Vaults | Skills` on VT) segmented switcher inside each expanded tile. Compressed: the most recently edited active routine/vault and its D-score alongside the apparatus's working skill count / hit-rate.
 - **Vault group display:** the group number alone in narrow rows (`III`), number and name when the row is wide enough (`III · Tsukahara / Kasamatsu`), by container query.
-- **Expanded routine:** ordered elements with their symbol, manual D-score, manual CV total, notes, Edit / Duplicate / Archive / Delete, and the chronological training history (by day, then individual attempts). No quick-log buttons on this tab.
-- **Saved vaults:** name, vault group (I-V), manual D-value, notes, history; same actions.
-- **Routine Builder:** name, apparatus, add skills via the visual **Element Selector** (`ElementSelectorModal`) with skill illustrations, shorthand symbols, group/difficulty filters, live D-Score and Element Group pills (`I–IV`), reorder with arrows/drag-and-drop, per-element manual connection value, manual D-score, notes. `+ Create` opens the New Skill form on top with a **Back** button.
+- **Expanded routine:** ordered elements with their symbol, manual D-score, manual CV total, notes, collapsible chronological training history (`CollapsibleHistory`), and Edit / Duplicate / Archive / Delete actions. No quick-log buttons on this tab.
+- **Saved vaults:** name, vault group (I-V), manual D-value, notes, collapsible history; same actions.
+- **Routine Builder:** name, apparatus, add skills via the visual **Element Selector** (`ElementSelectorModal`) with skill illustrations (tappable for `ImageLightbox`), shorthand symbols, labelled group (`gr {g}`) / difficulty filters, live D-Score and Element Group pills (`I–IV`), reorder with arrows/drag-and-drop, per-element manual connection value, manual D-score, notes. Adding a skill to a routine does not auto-add it to `learningSkills`. `+ Create` opens the New Skill form on top with a **Back** button (`addToLearning: false`).
 - Archived routines collapse into an `Archived (n)` group per tile.
-- **Skills view (inside each tile):** `Browse CoP` button (opens `ElementSelectorModal`) and working skills with symbol, element group, difficulty letter / value, learning status (Wishlist, Learning, Competition Ready, Archived), environment tags, and hit-rate.
-- **Tap a skill** to expand its quick **Change phase** chips and logged history (by day, then attempts with timestamps, details, earlier-phase badges when `learningStatus` differs from the current phase, edit / delete), with Edit / Delete for the skill itself.
-- **Skill form:** name, optional Italian name, apparatus, one of eight element icons (Salto, Twist, Strength / Hold, Swing, Circle / Flair, Flight / Release, Dance / Leap, Dismount), optional element group and difficulty, **Has landing** toggle, Dismount toggle, learning status, environments, notes. For non-custom (official) skills the landing flag and names are locked.
+- **Skills view (inside each tile):** `Browse CoP` button (opens `ElementSelectorModal`) and working skills (`learningSkills` / logged `skillAttempts`) with symbol, element group, difficulty letter (or D-value for VT), learning status (Wishlist, Learning, Competition Ready, Archived), environment tags, and hit-rate.
+- **Tap a skill** to expand its collapsible logged history (`CollapsibleHistory`), Edit / Delete actions, and quick **Change phase** chips.
+- **Skill form:** name, apparatus, one of eight element icons, optional element group and difficulty, **Has landing** toggle, Dismount toggle, learning status, environments, notes. For official CoP skills technical metadata is locked, while the athlete can customize the display name (`LearningSkill.customName`, clear to restore official name) alongside status, environments, and notes.
 
 ## D. Conditioning
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addAttempt, changeSkillPhase, saveSkill } from '../src/context/actions';
+import { addAttempt, changeSkillPhase, deleteSkill, saveSkill } from '../src/context/actions';
 import { emptyState } from '../src/context/appStorage';
 import { migrate, SCHEMA_VERSION } from '../src/storage/migrations';
 import type { AppState, Skill } from '../src/types';
@@ -126,5 +126,48 @@ describe('Skill phase tracking and historical tagging', () => {
     state = saveSkill(state, sampleSkill, undefined, 'ls-unused');
     expect(state.skills.map((s) => s.id)).toContain(sampleSkill.id);
     expect(state.learningSkills).toHaveLength(0);
+  });
+
+  it('deleteSkill removes learning record and attempts without removing the skill from routines', () => {
+    let state = baseState();
+    state = saveSkill(state, sampleSkill, { status: 'LEARNING', environmentTags: [], notes: '' }, 'ls-1');
+    state = addAttempt(state, {
+      id: 'att-del-1',
+      kind: 'skill',
+      apparatus: 'FX',
+      targetId: sampleSkill.id,
+      date: '2026-01-02',
+      loggedAt: '2026-01-02T10:00:00.000Z',
+      nailed: true,
+    });
+    state = {
+      ...state,
+      routines: [
+        {
+          id: 'r-keep',
+          name: 'Floor Routine',
+          discipline: 'MAG',
+          category: 'SENIOR',
+          apparatus: 'FX',
+          isVault: false,
+          slots: [{ slotId: 'slot-1', skillId: sampleSkill.id, order: 0 }],
+          notes: '',
+          isArchived: false,
+          updatedAt: '2026-01-02T10:00:00.000Z',
+        },
+      ],
+    };
+
+    const next = deleteSkill(state, sampleSkill.id);
+    expect(next.learningSkills).toHaveLength(0);
+    expect(next.skillAttempts).toHaveLength(0);
+    expect(next.routines[0]?.slots).toHaveLength(1);
+    expect(next.routines[0]?.slots[0]?.skillId).toBe(sampleSkill.id);
+    // Custom skill definition stays in state.skills while referenced by a routine
+    expect(next.skills.map((s) => s.id)).toContain(sampleSkill.id);
+
+    // Once no routine references it, deleteSkill removes the custom skill definition too
+    const nextUnused = deleteSkill({ ...next, routines: [] }, sampleSkill.id);
+    expect(nextUnused.skills.map((s) => s.id)).not.toContain(sampleSkill.id);
   });
 });

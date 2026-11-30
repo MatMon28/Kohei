@@ -36,11 +36,11 @@ html[data-theme="angular"] .kh-input,
 html[data-theme="material"] .kh-input { border-color: transparent; }
 html[data-theme="material"] .kh-input:focus { border-color: var(--text-primary); }
 
-/* Plated icons: styles that sit on translucent or neutral fields give the glyph a soft plate. */
-html[data-theme="aurora"] .kh-tile-icon,
-html[data-theme="glass"] .kh-tile-icon,
-html[data-theme="playful"] .kh-tile-icon { background: var(--tone-soft); }
-html[data-theme="angular"] .kh-tile-icon { background: color-mix(in srgb, var(--tone-ink) 12%, transparent); }
+/* Pop keeps its thick 2px / 3px verdict and rating outlines. */
+html[data-theme="pop"] .kh-verdict,
+html[data-theme="pop"] .kh-mark[data-size="lg"],
+html[data-theme="pop"] .kh-rate[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--tone-border); }
+html[data-theme="pop"] .kh-verdict-lg { border: 3px solid var(--tone-border); }
 
 /* Switch: the track and thumb keep the style's radius family. */
 html[data-theme="angular"] .kh-switch,

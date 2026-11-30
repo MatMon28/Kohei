@@ -91,7 +91,7 @@ export const it: typeof en = {
     nameItPlaceholder: 'es. Doppio salto indietro raccolto', elementGroup: 'Gruppo di elementi', difficulty: 'Difficoltà',
     value: 'Valore', hasLanding: 'Ha un arrivo', hasLandingHint: 'Aggiunge il voto di esecuzione 1–5 e il selettore dell’arrivo quando lo registri.',
     lockedLanding: 'Definito dall’elemento ufficiale.', isDismount: 'Uscita', envTags: 'Ambienti',
-    learningNotes: 'Note di apprendimento', deleteMsg: 'Eliminare “{name}”, i suoi {n} tentativi e rimuoverlo da ogni esercizio?',
+    learningNotes: 'Note di apprendimento', deleteMsg: 'Eliminare “{name}” e i suoi {n} tentativi? Gli esercizi manterranno questo elemento.',
     dockLabel: 'Elemento', noAttemptsYet: 'mai registrato', group: 'GE {n}', changePhase: 'Cambia fase',
   },
   cond: {

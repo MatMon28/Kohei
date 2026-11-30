@@ -273,6 +273,13 @@ describe('Component CSS parts', () => {
     expect(styles('themed-material.css')).toContain('corner-shape: squircle');
   });
 
+  it('keeps .kh-tile-icon transparent across cards.css and all themed-*.css parts', () => {
+    expect(styles('cards.css')).toMatch(/\.kh-tile-icon\s*\{[^}]*background:\s*transparent;/);
+    for (const file of ['themed-cards.css', 'themed-overrides.css', 'themed-tones.css', 'themed-glass.css', 'themed-material.css']) {
+      expect(styles(file), file).not.toMatch(/\.kh-tile-icon\b[^}]*background(?:-color)?\s*:/);
+    }
+  });
+
   it('keeps the pre-paint BG_MAP in index.html aligned with THEMES canvas colours', () => {
     const html = read('index.html');
     for (const id of THEME_IDS) for (const mode of MODES) expect(html, `${id} ${mode}`).toContain(THEMES[id].canvas[mode]);

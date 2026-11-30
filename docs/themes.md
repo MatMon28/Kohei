@@ -17,7 +17,7 @@
 
 | File | Holds |
 | --- | --- |
-| `styles/fonts.css` | Bundled `@font-face` rules: Plus Jakarta Sans, Space Grotesk, Chakra Petch, Roboto, Nunito. |
+| `styles/fonts.css` | Bundled `@font-face` rules: Nunito (400–900), Plus Jakarta Sans, Space Grotesk, Chakra Petch, Roboto. |
 | `styles/theme-tokens.css` | `@theme inline` mapping, shape defaults, the Classic Light / Lite Dark / Dark blocks, apparatus and section tokens, `data-tone` switches, base rules. |
 | `styles/theme-angular.css`, `theme-aurora.css`, `theme-pop.css`, `theme-playful.css`, `theme-minimal-mono.css`, `theme-glass.css`, `theme-material.css` | Tokens of the other eight styles (see [styles-guide.md](styles-guide.md)). |
 | `styles/motion.css` | Easing variables, entrance animations, `.pressable`, `.kh-collapse`, swipe and dock classes, reduced-motion overrides. |
@@ -29,7 +29,7 @@ Everything after `motion.css` is wrapped in `@layer components`, so a Tailwind u
 
 ## Tokens
 
-- **Surfaces and text** (`html[data-theme="<style>"][data-mode="light|lite-dark|dark"]`; Classic shown): `--bg-canvas` (`#EFE9DD` light, `#272A33` lite-dark, `#13151A` dark), `--bg-card`, `--bg-inset`, `--bg-hover`, `--border-default`, `--text-primary`, `--text-muted`, `--text-on-ink`, `--shadow-float`, `--scrim`, and the shape tokens `--card-radius` (24 px), `--inner-radius` (16 px), `--tile-border-width` (2 px), `--pill-radius`, `--icon-btn-radius`, `--nav-radius`, `--dock-radius`, `--card-border`, `--card-shadow`, `--clip-*`.
+- **Surfaces and text** (`html[data-theme="<style>"][data-mode="light|lite-dark|dark"]`; Classic shown): `--bg-canvas` (`#EFE9DD` light, `#272A33` lite-dark, `#13151A` dark), `--bg-card`, `--bg-inset`, `--bg-hover`, `--border-default`, `--text-primary`, `--text-muted`, `--text-on-ink`, `--shadow-float`, `--scrim`, and the shape tokens `--card-radius` (24 px), `--inner-radius` (16 px), `--tile-border-width` (0 px in Classic), `--pill-radius`, `--icon-btn-radius`, `--nav-radius`, `--dock-radius`, `--card-border`, `--card-shadow`, `--clip-*`.
 - **Palette** (`--pal-<name>-bg|border|ink|soft|accent`): green, rose, sky, peach, gold, lavender, teal, sand. Classic keeps the pastel fill with dark ink in **all three modes** (Dark and Lite Dark only darken the canvas and surfaces); `accent` is the on-surface tone used as text or bar fill on cards.
 - **Apparatus** (`--apparatus-<id>-bg|border|ink|soft|accent`):
 
@@ -46,7 +46,7 @@ Everything after `motion.css` is wrapped in `@layer components`, so a Tailwind u
 
 ## Typography and brand
 
-`--font-ui` (Plus Jakarta Sans in Classic; each style names its face) for the UI with `tabular-nums` on every figure; the `kohei` wordmark (`components/common/Brand.tsx`) renders the transparent light/dark SVG logos (`public/kohei-logo-light.svg` for `light`, `public/kohei-logo-dark.svg` for `lite-dark` and `dark`). The app icon (`public/kohei-icon-light.svg` / `public/kohei-icon-dark.svg`) and `#kh-favicon` follow the same mode mapping.
+`--font-ui` (Nunito in Classic, Aurora, Minimal and Glass; each style names its face) for the UI with `tabular-nums` on every figure; the `kohei` wordmark (`components/common/Brand.tsx`) renders the transparent light/dark SVG logos (`public/kohei-logo-light.svg` for `light`, `public/kohei-logo-dark.svg` for `lite-dark` and `dark`). The app icon (`public/kohei-icon-light.svg` / `public/kohei-icon-dark.svg`) and `#kh-favicon` follow the same mode mapping.
 
 ## Adding a theme
 

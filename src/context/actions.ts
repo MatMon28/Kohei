@@ -140,16 +140,14 @@ export function saveSkill(
   };
 }
 
-/** Deletes the skill with its learning record and attempts, and removes it from every routine. */
-export function deleteSkill(state: AppState, skillId: string, now: string): AppState {
+/** Deletes the skill's learning record and attempts (and its custom definition if unused by any routine). Routines keep their elements. */
+export function deleteSkill(state: AppState, skillId: string): AppState {
+  const usedInRoutine = state.routines.some((routine) => routine.slots.some((slot) => slot.skillId === skillId));
   return {
     ...state,
-    skills: removeById(state.skills, skillId),
+    skills: usedInRoutine ? state.skills : removeById(state.skills, skillId),
     learningSkills: state.learningSkills.filter((entry) => entry.skillId !== skillId),
     skillAttempts: state.skillAttempts.filter((entry) => entry.skillId !== skillId),
-    routines: state.routines.map((routine): Routine => (routine.slots.some((slot) => slot.skillId === skillId)
-      ? { ...routine, updatedAt: now, slots: routine.slots.filter((slot) => slot.skillId !== skillId).map((slot, index) => ({ ...slot, order: index })) }
-      : routine)),
   };
 }
 

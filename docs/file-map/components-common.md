@@ -8,10 +8,11 @@
 
 | File | Role |
 | --- | --- |
-| `Header.tsx` | Top shell (Profile, wordmark, Settings) and the six-tab pill whose indicator follows `pagePosition`. |
+| `Header.tsx` | Non-sticky top row (Profile, wordmark, Settings) and sticky scroll-hiding five-tab floating pill whose indicator follows `pagePosition`. |
 | `Brand.tsx` | `Wordmark`: lowercase `kohei`, the "o" drawn as a ring on straps. |
 | `PageSwiper.tsx` | Horizontal swipe between tabs; mounts the neighbour page during a drag; publishes the fractional position. |
 | `ActionDock.tsx` | Floating bottom bar per page (`DockAction`, `getDockTarget`), icon-only buttons, transparent wrapper when `data-single="true"`, hides on scroll down. |
+| `ImageLightbox.tsx` | Centered portal lightbox (`aria-modal="true"`) displaying a skill's illustration or shorthand at full size. |
 | `Modal.tsx` | `Modal` (sheet / centred card, swipe-down, dock-suck exit, focus trap, Escape, Back), `ConfirmHost`, `PageUndoRemoval`, `getOpenModalCount()`, `closeTopModal()`. |
 | `dialogExit.ts` | Live-node Web Animations exit pipeline (`createDialogHost`, `armTapRescue`, `finishExitAnimations`). |
 | `UndoRemovalNotice.tsx` | 2-second swipeable Undo toast (`PageUndoRemoval` / inline inside top modal). |
@@ -20,7 +21,7 @@
 | `SearchPicker.tsx` | The search-first picker: personal/recent first, natural-language bilingual & difficulty-aware ranking, `+ Create "[name]"`. |
 | `SkillRowCompact.tsx` | Compact single-row CoP / custom skill row (`[ShorthandSymbol] + Name + Code · Eponym + DV pill`). |
 | `targetItems.tsx` | `useTargetItems(apparatus)` -> personal + CoP picker items (skills, routines, saved vaults, CoP vaults) + `typicalDV`; `VaultGroupLabel`. |
-| `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / delete), `MarkStrip`, `AttemptFields` (score, landing, length, environment, note), `HistoryByDay`, `useAttemptActions`. |
+| `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / delete), `MarkStrip`, `AttemptFields` (score, landing, length, environment, note), `HistoryByDay`, `CollapsibleHistory`, `useAttemptActions`. |
 | `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge). |
 | `ApparatusIcon.tsx` | Line glyphs of the eight apparatus. |
 | `ShorthandSymbol.tsx` | `<ShorthandSymbol/>` (theme-colored official shorthand mask -> custom icon -> EG + letter badge) and `ElementIcon` (the eight element icons). |

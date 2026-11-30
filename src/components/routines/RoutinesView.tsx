@@ -142,8 +142,7 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
   const remove = async () => {
     if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.skillsTab.deleteMsg, { name, n: attempts.length }) })) {
       const snap = snapshotSkillDelete(state, skill.id);
-      const now = new Date().toISOString();
-      mutate((s) => deleteSkill(s, skill.id, now));
+      mutate((s) => deleteSkill(s, skill.id));
       if (snap) {
         offerRemovalUndo(() => mutate((s) => restoreSkillBundle(s, snap)), { label: t.common.deleted });
       }

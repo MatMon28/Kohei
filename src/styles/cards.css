@@ -11,6 +11,9 @@
   color: var(--tone-ink);
   container-type: inline-size;
 }
+html[data-theme="classic"][data-mode="light"] .kh-tile {
+  border: 1px solid color-mix(in srgb, var(--tone-ink) 10%, transparent);
+}
 .kh-tile-btn {
   flex: none;
   display: grid;
@@ -18,9 +21,11 @@
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--icon-btn-radius);
+  background: var(--tone-soft);
+  border: 1px solid color-mix(in srgb, var(--tone-ink) 14%, transparent);
   color: var(--tone-ink);
 }
-.kh-tile-btn:hover { background: color-mix(in srgb, var(--tone-ink) 10%, transparent); }
+.kh-tile-btn:hover { filter: brightness(0.96); }
 /* The apparatus glyph sits directly on the tile in the tone ink (no plate); styles that want a plate re-add it in themed-cards.css. */
 .kh-tile-icon {
   flex: none;
@@ -69,9 +74,9 @@
 .kh-btn:disabled { opacity: 0.45; }
 .kh-btn[data-variant="solid"] { background: var(--text-primary); color: var(--text-on-ink); }
 .kh-btn[data-variant="solid"]:hover:not(:disabled) { background: var(--text-primary); filter: brightness(1.15); }
-.kh-btn[data-variant="tone"] { background: var(--tone-bg); color: var(--tone-ink); box-shadow: inset 0 0 0 2px var(--tone-border); }
+.kh-btn[data-variant="tone"] { background: var(--tone-bg); color: var(--tone-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 16%, transparent); }
 .kh-btn[data-variant="tone"]:hover:not(:disabled) { background: var(--tone-bg); filter: brightness(0.97); }
-.kh-btn[data-variant="danger"] { background: var(--fail-bg); color: var(--fail-ink); box-shadow: inset 0 0 0 2px var(--fail-border); }
+.kh-btn[data-variant="danger"] { background: var(--fail-bg); color: var(--fail-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fail-ink) 16%, transparent); }
 .kh-btn[data-variant="danger"]:hover:not(:disabled) { background: var(--fail-bg); filter: brightness(0.97); }
 .kh-btn[data-size="sm"] { min-height: 2.25rem; padding: 0 0.875rem; font-size: 0.8125rem; }
 .kh-btn[data-size="lg"] { min-height: 3.25rem; font-size: 1.0625rem; font-weight: 800; }
@@ -98,7 +103,7 @@
   border-radius: var(--icon-btn-radius);
   background: var(--tone-bg);
   color: var(--tone-ink);
-  box-shadow: inset 0 0 0 2px var(--tone-border);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 14%, transparent);
 }
 .kh-verdict:hover:not(:disabled) { filter: brightness(0.96); }
 .kh-verdict-lg {
@@ -110,7 +115,7 @@
   border-radius: var(--inner-radius);
   background: var(--tone-bg);
   color: var(--tone-ink);
-  border: 3px solid var(--tone-border);
+  border: 1px solid color-mix(in srgb, var(--tone-ink) 14%, transparent);
   font-weight: 800;
   font-size: 1.0625rem;
 }
@@ -126,7 +131,7 @@
   color: var(--tone-ink);
 }
 .kh-mark[data-size="xs"] { width: 1rem; height: 1rem; }
-.kh-mark[data-size="lg"] { width: 2.5rem; height: 2.5rem; box-shadow: inset 0 0 0 2px var(--tone-border); }
+.kh-mark[data-size="lg"] { width: 2.5rem; height: 2.5rem; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 14%, transparent); }
 .kh-mark[data-selected="true"] { box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4.5px var(--text-primary); }
 
 /* Chips: toggles and read-only tags */
@@ -145,7 +150,7 @@
   box-shadow: inset 0 0 0 1px var(--border-default);
 }
 .kh-chip:hover:not(:disabled) { color: var(--text-primary); }
-.kh-chip[aria-pressed="true"] { background: var(--tone-bg); color: var(--tone-ink); box-shadow: inset 0 0 0 2px var(--tone-border); }
+.kh-chip[aria-pressed="true"] { background: var(--tone-bg); color: var(--tone-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 18%, transparent); }
 .kh-chip[aria-pressed="true"]:not([data-tone]) { background: var(--text-primary); color: var(--text-on-ink); box-shadow: none; }
 .kh-tag {
   display: inline-flex;
@@ -220,7 +225,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   font-variant-numeric: tabular-nums;
   box-shadow: inset 0 0 0 1px var(--border-default);
 }
-.kh-rate[aria-pressed="true"] { background: var(--tone-bg); color: var(--tone-ink); box-shadow: inset 0 0 0 2px var(--tone-border); }
+.kh-rate[aria-pressed="true"] { background: var(--tone-bg); color: var(--tone-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 18%, transparent); }
 .kh-rate[aria-pressed="true"]:not([data-tone]) { background: var(--text-primary); color: var(--text-on-ink); box-shadow: none; }
 
 .kh-switch {

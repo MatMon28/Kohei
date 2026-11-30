@@ -16,6 +16,7 @@
 | `utils/themes.ts` | Theme registry (`THEMES`, `THEME_LIST`), `resolveMode` (`light`/`lite-dark`/`dark`), `applyTheme`. |
 | `utils/spring.ts` | Damped spring CSS `linear()` curve generator (`SPRING`, `applyMotionTokens`, `prefersReducedMotion`). |
 | `utils/undoRemoval.ts` | 2-second `useSyncExternalStore` Undo queue (`offerRemovalUndo`, `undoRemoval`, `dismissRemoval`). |
+| `utils/useHideOnScroll.ts` | Shared `useHideOnScroll()` hook used by `ActionDock` and `Header` floating tab pill. |
 | `utils/usePointerReorder.ts` | Touch-friendly Pointer Events drag-and-drop reordering hook for grip handles. |
 | `utils/pagePosition.ts` | Tiny store of the fractional page position during a swipe. |
 | `utils/ids.ts`, `utils/cn.ts`, `utils/android.ts` | UUIDs, class-name join, `isAndroidApp()`. |

@@ -12,7 +12,7 @@ The styles are ported from the Kakcal app (`MatMon28/Kakcal`, `docs/styles-guide
 
 | Style | Visual language & typography | Tiles, cards, borders & elevation | Tone handling |
 | --- | --- | --- | --- |
-| **Classic** (baseline) | Warm oat canvas, soft pastels (`Plus Jakarta Sans`). | 24 px tiles, `2px` outline in the tile ink, flat cards (`--card-shadow: none`), bare outline glyphs (no icon plate), full-pill nav and dock. **Dark and Lite Dark keep pastel tiles with dark ink**; only the canvas and surfaces go dark. | Full-field pastel `--pal-*` families, identical fills in all three modes. |
+| **Classic** (baseline) | Warm oat canvas, soft pastels (`Plus Jakarta Sans`). | 24 px borderless pastel tiles (`--tile-border-width: 0px`, subtle 1 px hairline in Light), flat cards (`--card-shadow: none`), bare outline glyphs (no icon plate), full-pill nav and dock. **Dark and Lite Dark keep pastel tiles with dark ink**; only the canvas and surfaces go dark. | Full-field pastel `--pal-*` families, identical fills in all three modes. |
 | **Angular** | Tactical chamfered polygons (`Chakra Petch`). | `0px` radius + `--clip-lg/md/sm/xs/dock` chamfers, borderless (`--tile-border-width: 0`), no shadows. | Full-field tactical tones (orange / steel / amber). |
 | **Aurora** | Frosted glass on a lavender-violet gradient, mint + coral heroes (`Plus Jakarta Sans`). | 22 px, translucent surfaces with `backdrop-filter: blur(16px)`, soft shadows, opaque `prefers-reduced-transparency` fallbacks. | Full-field translucent tones (`rgba`) with opaque fallbacks. |
 | **Pop** | Neo-brutalist bold solids (`Space Grotesk`). | 20 px, `2px / 2.5px` outlines, hard offset shadows (`#000` Light, `#fde047` Lite Dark / Dark), 8 px controls. | Vibrant solids with near-black ink. |
@@ -46,7 +46,7 @@ Apparatus and sections point at the families: FX -> green, PH / BB -> rose, SR -
    - **Dark:** `#13151A`, `#1B1E26`, `#232733`, `#2C3140`, `#2A2F3D`, `#EDEBE6`.
 2. **Pastel families (all three modes):** green `#C9EFD3` / ink `#17432A`, rose `#F6D0D0` / `#702D32`, sky `#CFE7FE` / `#183F66`, peach `#FAE0B4` / `#6F4410`, gold `#F7E9AA` / `#5D4911`, lavender `#E2D6FF` / `#49346F`, teal `#CDEEEA` / `#0F4A47`, sand `#EADFCB` / `#4E3E22`. Border = the ink, so every tile has a dark outline of its own colour.
 3. **Dark rules:** a tile keeps dark ink on its pastel fill in every mode, so never use `--tone-ink` / `text-tone-ink` directly on `--bg-card` or `--bg-canvas`. Text that sits on a card uses `text-ink`, `text-muted`, or the bright on-surface tone `text-tone-accent` / `text-fail-accent` / `text-ok-accent` (the accent is the dark-mode-safe colour; `--pal-*-accent` is `>= 4.5:1` on `--bg-card` in all modes).
-4. **Geometry:** top-level tile `--card-radius` (24 px), nested `--inner-radius` (16 px), `2px` outline (`--tile-border-width`). Apparatus glyphs are the outline icons in `ApparatusIcon.tsx` (2 px round strokes on a 24 px grid), drawn directly on the tile in the tone ink with no plate behind them. Floor is a diamond, vault a table on its stem, bars and beam in perspective.
+4. **Geometry:** top-level tile `--card-radius` (24 px), nested `--inner-radius` (16 px), borderless (`--tile-border-width: 0px`, with a subtle 1 px hairline in Classic Light). Apparatus glyphs are the outline icons in `ApparatusIcon.tsx` (2 px round strokes on a 24 px grid), drawn directly on the tile in the tone ink with no plate behind them in any style. Floor is a diamond, vault a table on its stem, bars and beam in perspective.
 5. **Typography:** minimum `11px` labels, weights `500-800`, `tabular-nums` on every figure.
 
 ## Mandatory requirements for every style
@@ -75,7 +75,7 @@ Every new UI surface must work across all **9 styles** and **3 modes** from day 
 | `theme-tokens.css` | `@theme inline` mapping, shape defaults on `html`, Classic Light / Lite Dark / Dark, apparatus / section / verdict mapping for every style, `data-tone` switches, base rules. |
 | `theme-angular.css` ... `theme-material.css` (7 files; Minimal and Mono share `theme-minimal-mono.css`) | **Tokens only.** One shape block + three mode blocks per style (hex literals live here and in `theme-tokens.css`). Aurora and Glass add the reduced-transparency fallbacks. |
 | `motion.css`, `chrome.css`, `cards.css` | Classic structure of the app: animations, header / tabs / dock / dialogs, tiles / cards / controls. All read tokens. |
-| `themed-cards.css` | Shared non-Classic rules: elevation, nested-card outlines, control outlines, plated icons, Pop shadows. |
+| `themed-cards.css` | Shared non-Classic rules: elevation, nested-card outlines, control outlines, Pop shadows and verdict outlines. |
 | `themed-overrides.css` | Angular chamfers, Pop nav shadow, tab-indicator radius. |
 | `themed-tones.css` | Minimal's text-and-icon-only tone handling. |
 | `themed-glass.css` | Glass and Aurora backdrop, sheen, blur on floating chrome, reduced-transparency rules. |

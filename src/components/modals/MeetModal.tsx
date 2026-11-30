@@ -118,9 +118,9 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
   };
 
   return (
-    <section data-tone={event.apparatus} className="rounded-[20px] border-2 border-tone-border bg-card p-3">
+    <section data-tone={event.apparatus} className="rounded-[20px] border border-line bg-card p-3">
       <h3 className="mb-3 flex items-center gap-2">
-        <span className="kh-tile-icon !size-9 !bg-tone"><ApparatusIcon apparatus={event.apparatus} size={19} /></span>
+        <span className="kh-tile-icon !size-9 text-tone-accent"><ApparatusIcon apparatus={event.apparatus} size={19} /></span>
         <span className="text-lg font-extrabold leading-none">{code(event.apparatus)}</span>
         <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-muted">{apparatusName(event.apparatus)}</span>
         <span className="text-lg font-extrabold tabular-nums">{formatScore(event.finalScore, lang, 3)}</span>

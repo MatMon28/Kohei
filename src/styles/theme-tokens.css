@@ -44,7 +44,7 @@ html {
   --nav-pill-radius: 999px;
   --dock-radius: 999px;
   --dock-btn-radius: 999px;
-  --tile-border-width: 2px;
+  --tile-border-width: 0px;
   --card-border: 1px solid var(--border-default);
   --card-shadow: none;
   --dock-border: 1px solid var(--border-default);
