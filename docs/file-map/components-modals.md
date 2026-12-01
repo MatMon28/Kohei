@@ -20,7 +20,11 @@
 | `ConditioningModal.tsx` | `{ type: 'conditioning', logId?, date?, dockId? }` | Strength sets or artistic / choreography session. |
 | `MeetModal.tsx` | `{ type: 'meet', meetId?, dockId? }` | Meet form with `EventEditor` per competed event, one- / two-vault scoring, per-meet skill credit. |
 | `ProfileModal.tsx` | `{ type: 'profile' }` | Name, discipline, category, default nailed rule. |
-| `SettingsModal.tsx` | `{ type: 'settings' }` | Kakcal-parity grouped settings: Appearance (4 modes), Training & dock (DnD reorder), Profile & data. |
+| `SettingsModal.tsx` | `{ type: 'settings' }` | Kakcal-parity grouped settings: Appearance (4 modes), Training & dock (DnD reorder, durations & per-weekday schedule), Profile & data. |
+| `PlanTemplatesModal.tsx` | `{ type: 'planTemplates', initialTemplateId? }` | Manage and edit reusable plan templates (`N_DAYS` 1–14 or `WEEKDAYS` Mon–Sun). |
+| `SaveWeekAsPlanModal.tsx` | `{ type: 'saveWeekAsPlan', weekStart }` | Save a week's plan as a reusable template with optional generic slot conversion. |
+| `ApplyPlanModal.tsx` | `{ type: 'applyPlanTemplate', templateId, defaultStartDate? }` | Apply a reusable plan template (`Replace` / `Merge`) and bind generic slots. |
+| `CopyFromPastModal.tsx` | `{ type: 'copyFromPast', targetType, ... }` | Strictly pull-only copy from earlier weeks, days, or apparatus blocks. |
 | `settings/SettingsParts.tsx` | - | Collapsible `SettingsSection`, `SubSection`, `ToggleRow`, `ActionRow`. |
 
 `stacked: true` shows a Back button; `onSaved(id)` lets the dialog underneath select what was just created.

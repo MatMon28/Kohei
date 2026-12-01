@@ -6,7 +6,7 @@ import { defaultSettings, normalizeSettings } from '../context/appStorage';
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 type Migration = (state: AppState) => AppState;
 
@@ -24,6 +24,13 @@ const MIGRATIONS: Record<number, Migration> = {
   2: (state) => state,
   // v3 -> v4: LearningSkill.customName is optional; existing records keep using the catalog name.
   3: (state) => state,
+  // v4 -> v5: Planning stores (dayPlans, weekPlans, planTemplates).
+  4: (state) => ({
+    ...state,
+    dayPlans: state.dayPlans ?? [],
+    weekPlans: state.weekPlans ?? [],
+    planTemplates: state.planTemplates ?? [],
+  }),
 };
 
 export function migrate(state: AppState, storedVersion: number): AppState {

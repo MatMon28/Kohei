@@ -106,7 +106,13 @@ export function PageSwiper(props: PageSwiperProps) {
     if (!el || reducedMotion() || !el.animate) return;
     const tabs = latest.current.tabs;
     const side = tabs.indexOf(active) > tabs.indexOf(old) ? 1 : -1;
-    el.animate([{ opacity: 0, transform: translate(side * 16) }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,0,0,1)' });
+    const anim = el.animate([{ opacity: 0, transform: translate(side * 16) }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,0,0,1)' });
+    anim.onfinish = () => {
+      // Force Chromium/Blink to refresh hit-test regions inside overflow-x-clip after WAAPI de-promotion.
+      el.style.transform = 'translateZ(0)';
+      void el.offsetHeight;
+      el.style.transform = '';
+    };
   }, [active, rest]);
 
   useEffect(() => {

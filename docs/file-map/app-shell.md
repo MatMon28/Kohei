@@ -10,13 +10,13 @@
 | --- | --- |
 | `index.html` | Document shell. Inline pre-paint script reads `kohei_boot` and sets `data-theme`, `data-mode`, `lang` and the canvas colour. The `<!-- pwa:start/end -->` block holds the manifest and iOS tags (removed by `prepare-android.mjs`). |
 | `src/main.tsx` | Registers the service worker (production, not inside the APK), awaits `loadState()` and renders `<App initial>`. |
-| `src/App.tsx` | `AppProvider` + `Shell`: onboarding when no profile, otherwise `Header`, `PageSwiper` with the five pages, `ModalHost`, `ConfirmHost`. Inside the APK it also handles the system Back button through `@capacitor/app`. |
+| `src/App.tsx` | `AppProvider` + `Shell`: onboarding when no profile, otherwise `Header`, `PageSwiper` with the six pages, `ModalHost`, `ConfirmHost`. Inside the APK it also handles the system Back button through `@capacitor/app`. |
 | `src/index.css` | Entry stylesheet: `@import`s only, in cascade order. |
 | `src/styles/fonts.css`, `theme-tokens.css`, `motion.css`, `chrome.css`, `cards.css` | See [../themes.md](../themes.md#files-import-order-in-srcindexcss-is-the-cascade-order-do-not-reorder). |
 | `src/types/index.ts` | Every data contract ([../data-model.md](../data-model.md)), `AppState`, `TabId`. |
-| `src/context/AppContext.tsx` | `AppProvider` / `useApp()`: state, `mutate`, `replaceState`, `resetAll`, language helpers (`t`, `code`, `apparatusName`, `skillName`), active tab, diary day, expanded tiles, dialog stack (`ModalSpec`, `openModal`, `closeModal`), `confirm()`. Applies the theme and persists after each change. |
-| `src/context/actions.ts` | Pure state transitions: `addAttempt`, `patchAttempt`, `deleteAttempt`, `rememberLog`, `saveSkill`, `deleteSkill`, `deleteRoutine`, `patchDayMeta`, `deleteDayMeta`, `upsert`, `removeById`. |
-| `src/context/appStorage.ts` | Defaults and normalisers: `defaultSettings`, `defaultDock`, `normalizeDock` (max 6, valid for the discipline), `normalizeSettings`, `apparatusMinutes`, `emptyState`. |
+| `src/context/AppContext.tsx` | `AppProvider` / `useApp()`: state, `mutate`, `replaceState`, `resetAll`, language helpers (`t`, `code`, `apparatusName`, `skillName`), active tab, diary day, `openPlanForDate`, expanded tiles, dialog stack (`ModalSpec`, `openModal`, `closeModal`), `confirm()`. Applies the theme and persists after each change. |
+| `src/context/actions.ts` | Pure state transitions: `addAttempt`, `patchAttempt`, `deleteAttempt`, `rememberLog`, `saveSkill`, `deleteSkill`, `deleteRoutine`, `patchDayMeta`, `deleteDayMeta`, `upsertDayPlan`, `toggleRestDay`, `upsertWeekPlanMeta`, `upsertPlanTemplate`, `deletePlanTemplate`, `copyFromPastWeek`, `copyFromPastDay`, `copyApparatusFromPastDay`, `upsert`, `removeById`. |
+| `src/context/appStorage.ts` | Defaults and normalisers: `defaultSettings`, `defaultDock`, `normalizeDock` (max 6, valid for the discipline), `normalizeSettings`, `apparatusMinutes`, `weekdayDefaultMinutes`, `isWeekdayDefaultRest`, `emptyState`. |
 | `src/i18n/en.ts`, `it.ts`, `translations.ts` | String catalogue ([../i18n.md](../i18n.md)). |
 | `capacitor.config.json` | `appId app.kohei.diary`, `webDir dist`, no `server.url`, canvas background. |
 | `vite.config.ts` | React, Tailwind v4, `base: './'`, the `stampOfflineWorker` plugin, the hosted editor's optional source-tag plugin. |

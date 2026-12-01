@@ -1,4 +1,4 @@
-import { Dumbbell, NotebookPen, PencilRuler, Settings, TrendingUp, Trophy, User } from 'lucide-react';
+import { CalendarRange, Dumbbell, NotebookPen, PencilRuler, Settings, TrendingUp, Trophy, User } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { TAB_TONE, TABS } from '../../data/apparatus';
@@ -10,6 +10,7 @@ import { Wordmark } from './Brand';
 const TAB_ICON: Record<TabId, typeof NotebookPen> = {
   training: NotebookPen,
   routines: PencilRuler,
+  plan: CalendarRange,
   conditioning: Dumbbell,
   competition: Trophy,
   stats: TrendingUp,

@@ -6,15 +6,16 @@
 >
 > **Related:** [data-model.md](data-model.md), [architecture.md](architecture.md#state-flow), [pwa.md](pwa.md)
 
-## IndexedDB (`kohei`, version 1) — the source of truth
+## IndexedDB (`kohei`, version 2) — the source of truth
 
 | Store | Key | Contents |
 | --- | --- | --- |
 | `meta` | out-of-line | `schemaVersion`, `activeProfileId` |
 | `profiles` | `id` | `GymnastProfile` |
 | `settings` | `profileId` | `Settings` of that profile |
-| `skills`, `learningSkills`, `routines`, `routineAttempts`, `vaultAttempts`, `skillAttempts`, `conditioningLogs`, `competitions` | `key = <profileId>:<id>` | `{ key, profileId, value }`, index `profileId` |
-| `dayMeta` | `key = <profileId>:<YYYY-MM-DD>` | same shape, one daily log per day |
+| `skills`, `learningSkills`, `routines`, `routineAttempts`, `vaultAttempts`, `skillAttempts`, `conditioningLogs`, `competitions`, `planTemplates` | `key = <profileId>:<id>` | `{ key, profileId, value }`, index `profileId` |
+| `dayMeta`, `dayPlans` | `key = <profileId>:<YYYY-MM-DD>` | same shape, one daily log / plan per day |
+| `weekPlans` | `key = <profileId>:<YYYY-MM-DD>` | same shape, one weekly plan meta per `weekStart` |
 
 Everything is **namespaced by profile** (`profileId` on every record and in every key), which is what the future multi-athlete mode needs. v1 has one profile.
 
@@ -28,7 +29,7 @@ Everything is **namespaced by profile** (`profileId` on every record and in ever
 
 ## Schema versions
 
-`AppState.schemaVersion` is stored in `meta`. `src/storage/migrations.ts` holds `SCHEMA_VERSION` (4) and `MIGRATIONS[n]` (upgrades a state stored with version `n`). `migrate()` runs right after the read and also normalises settings (`normalizeSettings`: fills missing keys, validates the dock for the discipline, caps it at 6).
+`AppState.schemaVersion` is stored in `meta`. `src/storage/migrations.ts` holds `SCHEMA_VERSION` (5) and `MIGRATIONS[n]` (upgrades a state stored with version `n`). `migrate()` runs right after the read and also normalises settings (`normalizeSettings`: fills missing keys, validates the dock for the discipline, caps it at 6).
 
 To change a stored shape: bump `SCHEMA_VERSION`, add the step, update [data-model.md](data-model.md). A new object store additionally needs `DB_VERSION + 1` and a branch in `onupgradeneeded`. Never write a destructive step for attempt records.
 

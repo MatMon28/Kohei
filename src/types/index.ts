@@ -40,6 +40,13 @@ export interface LastLogPreferences {
   byTarget: Record<string, { routineType?: RoutineType; environmentTag?: EnvironmentTag }>;
 }
 
+export type WeekdayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+export interface WeekdayScheduleDefault {
+  mode: 'GENERIC' | 'CUSTOM';
+  customMinutes?: number;
+  isRest?: boolean;
+}
+
 export interface Settings {
   theme: ThemeId;
   /** Base hue (`#rrggbb`) of the Mono style; ignored by every other style. */
@@ -50,6 +57,7 @@ export interface Settings {
   trainingDockButtons: DockButton[];
   defaultSessionDurationMinutes: number;
   defaultApparatusDurationMinutes: Partial<Record<Apparatus, number>>;
+  weekdayScheduleDefaults?: Partial<Record<WeekdayKey, WeekdayScheduleDefault>>;
   lastLogPreferences: LastLogPreferences;
 }
 
@@ -267,6 +275,81 @@ export interface Competition {
   allAroundPlacement?: number;
 }
 
+export type TargetCountMode = 'ATTEMPTS' | 'NAILED';
+
+export interface PlannedRoutineTarget {
+  id: string;
+  routineId?: string;
+  label: string;
+  length?: RoutineType;
+  target: number;
+  countMode: TargetCountMode;
+  isGeneric?: boolean;
+}
+
+export interface PlannedSkillTarget {
+  id: string;
+  skillId?: string;
+  label: string;
+  environmentTag?: EnvironmentTag;
+  target: number;
+  countMode: TargetCountMode;
+  isGeneric?: boolean;
+}
+
+export interface PlannedChecklistItem {
+  id: string;
+  label: string;
+  minutes?: number;
+  done: boolean;
+}
+
+export type PlannedBlock =
+  | { id: string; kind: 'APPARATUS'; apparatus: Apparatus; minutes: number; routines: PlannedRoutineTarget[]; skills: PlannedSkillTarget[] }
+  | { id: string; kind: 'CONDITIONING'; mode: 'STRENGTH' | 'ARTISTIC_CHOREO'; durationMinutes: number; entries: Array<{ id: string; text: string }>; logged?: boolean }
+  | { id: string; kind: 'WARMUP' | 'REHAB' | 'OTHER'; title: string; done: boolean; items: PlannedChecklistItem[] };
+
+export interface PlannedSession {
+  id: string;
+  name: string;
+  durationMinutes: number;
+  blocks: PlannedBlock[];
+}
+
+/** Keyed by local YYYY-MM-DD day key. */
+export interface DayPlan {
+  date: string;
+  isRest: boolean;
+  sessions: PlannedSession[];
+}
+
+/** Keyed by weekStart YYYY-MM-DD (Monday or Sunday per settings). */
+export interface WeekPlanMeta {
+  weekStart: string;
+  targetSessions?: number;
+  targetConditioningSessions?: number;
+  /** Extra "anytime this week" reps added on top of scheduled daily sums, keyed by target key. */
+  extraTargetByRoutineKey?: Record<string, number>;
+  extraTargetBySkillKey?: Record<string, number>;
+  weeklyOnlyRoutines?: Partial<Record<Apparatus, PlannedRoutineTarget[]>>;
+  weeklyOnlySkills?: Partial<Record<Apparatus, PlannedSkillTarget[]>>;
+}
+
+export interface PlanTemplateDay {
+  label: string;
+  weekday?: WeekdayKey;
+  sessions: PlannedSession[];
+}
+
+export interface PlanTemplate {
+  id: string;
+  name: string;
+  discipline: Discipline;
+  shape: 'N_DAYS' | 'WEEKDAYS';
+  days: PlanTemplateDay[];
+  updatedAt: string;
+}
+
 /** Everything below `profile` belongs to that athlete (namespaced for future multi-athlete support). */
 export interface AppState {
   schemaVersion: number;
@@ -281,6 +364,9 @@ export interface AppState {
   conditioningLogs: ConditioningLog[];
   dayMeta: TrainingDayMeta[];
   competitions: Competition[];
+  dayPlans: DayPlan[];
+  weekPlans: WeekPlanMeta[];
+  planTemplates: PlanTemplate[];
 }
 
-export type TabId = 'training' | 'routines' | 'conditioning' | 'competition' | 'stats';
+export type TabId = 'training' | 'routines' | 'plan' | 'conditioning' | 'competition' | 'stats';

@@ -1,8 +1,9 @@
 import { DISCIPLINE_APPARATUS } from '../data/apparatus';
 import { SCHEMA_VERSION } from '../storage/migrations';
 import type { BootCache } from '../storage/bootCache';
+import { parseDay } from '../utils/dates';
 import { DEFAULT_MONO_HUE, normalizeMonoHue, normalizeTheme } from '../utils/themes';
-import type { Apparatus, AppState, Discipline, DockButton, Settings } from '../types';
+import type { Apparatus, AppState, Discipline, DockButton, Settings, WeekdayKey } from '../types';
 
 export const MAX_DOCK_BUTTONS = 6;
 export const DEFAULT_SESSION_MINUTES = 120;
@@ -46,11 +47,28 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     colorMode,
     trainingDockButtons: normalizeDock(stored.trainingDockButtons, discipline),
     defaultApparatusDurationMinutes: stored.defaultApparatusDurationMinutes ?? {},
+    weekdayScheduleDefaults: stored.weekdayScheduleDefaults ?? {},
     lastLogPreferences: {
       byApparatus: stored.lastLogPreferences?.byApparatus ?? {},
       byTarget: stored.lastLogPreferences?.byTarget ?? {},
     },
   };
+}
+
+const JS_DAY_TO_WEEKDAY: WeekdayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+export const weekdayKeyOf = (date: string): WeekdayKey => JS_DAY_TO_WEEKDAY[parseDay(date).getDay()];
+
+export function weekdayDefaultMinutes(settings: Settings, date: string): number {
+  const entry = settings.weekdayScheduleDefaults?.[weekdayKeyOf(date)];
+  if (entry?.mode === 'CUSTOM' && typeof entry.customMinutes === 'number' && entry.customMinutes > 0) {
+    return entry.customMinutes;
+  }
+  return settings.defaultSessionDurationMinutes;
+}
+
+export function isWeekdayDefaultRest(settings: Settings, date: string): boolean {
+  return Boolean(settings.weekdayScheduleDefaults?.[weekdayKeyOf(date)]?.isRest);
 }
 
 export const apparatusMinutes = (settings: Settings, apparatus: Apparatus): number =>
@@ -75,5 +93,8 @@ export function emptyState(boot: BootCache = {}): AppState {
     conditioningLogs: [],
     dayMeta: [],
     competitions: [],
+    dayPlans: [],
+    weekPlans: [],
+    planTemplates: [],
   };
 }

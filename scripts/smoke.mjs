@@ -43,9 +43,9 @@ try {
     await page.getByRole('group', { name: 'Discipline' }).isVisible() && await page.getByRole('group', { name: 'Category' }).isVisible());
   await page.getByRole('button', { name: 'Start training' }).click();
 
-  // 2. Shell: five tabs, MAG default dock = six apparatus buttons.
+  // 2. Shell: six tabs, MAG default dock = six apparatus buttons.
   await page.locator('.kh-dock').waitFor();
-  check('five icon-only tabs', await page.locator('.kh-tab').count() === 5);
+  check('six icon-only tabs', await page.locator('.kh-tab').count() === 6);
   check('MAG dock has six apparatus buttons', await page.locator('.kh-dock-btn').count() === 6);
   check('apparatus rows show full event names', (await page.locator('.kh-tile').first().innerText()).startsWith('Floor Exercise'));
 
@@ -86,13 +86,23 @@ try {
   await page.getByRole('button', { name: 'Fatto' }).click();
   check('CoP skill added to RoutineBuilder', (await page.locator('ol li').count()) >= 1);
   await page.keyboard.press('Escape');
+  // Unsaved-changes guard triggers on dirty RoutineBuilderModal; discard to close.
+  const discardBtn = page.getByRole('button', { name: 'Scarta' });
+  if (await discardBtn.isVisible().catch(() => false)) await discardBtn.click();
 
-  // 7. Offline shell.
+  // 7. Plan tab smoke check.
+  await page.locator('.kh-tab[data-tab-id="plan"]').click();
+  await page.getByRole('button', { name: 'Settimanale' }).waitFor();
+  check('Plan tab renders day-by-day and weekly views', await page.getByRole('button', { name: 'Giorno per giorno' }).isVisible());
+  await page.getByRole('button', { name: 'Settimanale' }).click();
+  check('Plan weekly view shows Planned sessions card', await page.getByText('Sessioni pianificate').isVisible());
+
+  // 8. Offline shell.
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForTimeout(800);
   await context.setOffline(true);
   await page.reload();
-  check('app shell loads offline', await page.locator('.kh-dock').isVisible().catch(() => false));
+  check('app shell loads offline', await page.locator('.kh-nav-pill').isVisible().catch(() => false));
   await context.setOffline(false);
 
   check('no console or page errors', errors.length === 0);

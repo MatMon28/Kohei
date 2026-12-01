@@ -25,7 +25,13 @@ export type ModalSpec =
   | { type: 'conditioning'; logId?: string; date?: string; dockId?: string }
   | { type: 'meet'; meetId?: string; dockId?: string }
   | { type: 'profile' }
-  | { type: 'settings' };
+  | { type: 'settings' }
+  | { type: 'planTemplates'; initialTemplateId?: string }
+  | { type: 'saveWeekAsPlan'; weekStart: string }
+  | { type: 'applyPlanTemplate'; templateId: string; defaultStartDate?: string }
+  | { type: 'copyFromPast'; targetType: 'week'; toWeekStart: string }
+  | { type: 'copyFromPast'; targetType: 'day'; toDate: string }
+  | { type: 'copyFromPast'; targetType: 'apparatus'; toDate: string; apparatus: Apparatus; targetSessionId?: string; replaceBlockId?: string };
 
 export type OpenModal = ModalSpec & { id: string };
 
@@ -55,6 +61,10 @@ interface AppContextValue {
   /** The diary day shown on the Training tab. */
   selectedDate: string;
   setSelectedDate: (day: string) => void;
+  /** Optional target date when jumping from Training -> Plan. */
+  planFocusDate: string | null;
+  clearPlanFocusDate: () => void;
+  openPlanForDate: (date: string) => void;
   isExpanded: (key: string) => boolean;
   setExpanded: (key: string, open: boolean) => void;
   toggleExpanded: (key: string) => void;
@@ -94,6 +104,12 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     patchUiState({ activeTab: tab });
   }, []);
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
+  const [planFocusDate, setPlanFocusDate] = useState<string | null>(null);
+  const clearPlanFocusDate = useCallback(() => setPlanFocusDate(null), []);
+  const openPlanForDate = useCallback((date: string) => {
+    setPlanFocusDate(date);
+    setActiveTab('plan');
+  }, [setActiveTab]);
   const lastTodayRef = useRef<string>(todayKey());
   useEffect(() => {
     const checkRollover = () => {
@@ -203,9 +219,10 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     },
     copCatalog, allSkills, resolveSkill,
     activeTab, setActiveTab, selectedDate, setSelectedDate,
+    planFocusDate, clearPlanFocusDate, openPlanForDate,
     isExpanded: (key) => expanded.has(key), setExpanded, toggleExpanded,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
-  }), [state, mutate, replaceState, resetAll, lang, discipline, copCatalog, allSkills, resolveSkill, activeTab, setActiveTab, selectedDate, expanded, setExpanded, toggleExpanded,
+  }), [state, mutate, replaceState, resetAll, lang, discipline, copCatalog, allSkills, resolveSkill, activeTab, setActiveTab, selectedDate, planFocusDate, clearPlanFocusDate, openPlanForDate, expanded, setExpanded, toggleExpanded,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

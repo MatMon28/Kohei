@@ -1,12 +1,16 @@
 import { useApp } from '../../context/AppContext';
 import { AddSkillPickerModal } from './AddSkillPickerModal';
+import { ApplyPlanModal } from './ApplyPlanModal';
 import { AttemptEditModal } from './AttemptEditModal';
 import { ConditioningModal } from './ConditioningModal';
 import { CopBrowserModal } from './CopBrowserModal';
+import { CopyFromPastModal } from './CopyFromPastModal';
 import { LogAttemptModal } from './LogAttemptModal';
 import { MeetModal } from './MeetModal';
+import { PlanTemplatesModal } from './PlanTemplatesModal';
 import { ProfileModal } from './ProfileModal';
 import { RoutineBuilderModal } from './RoutineBuilderModal';
+import { SaveWeekAsPlanModal } from './SaveWeekAsPlanModal';
 import { SettingsModal } from './SettingsModal';
 import { SkillDetailModal } from './SkillDetailModal';
 import { SkillFormModal } from './SkillFormModal';
@@ -31,6 +35,27 @@ export function ModalHost() {
           case 'meet': return <MeetModal key={modal.id} meetId={modal.meetId} dockId={modal.dockId} onClose={onClose} />;
           case 'profile': return <ProfileModal key={modal.id} onClose={onClose} />;
           case 'settings': return <SettingsModal key={modal.id} onClose={onClose} />;
+          case 'planTemplates': return <PlanTemplatesModal key={modal.id} initialTemplateId={modal.initialTemplateId} onClose={onClose} />;
+          case 'saveWeekAsPlan': return <SaveWeekAsPlanModal key={modal.id} weekStart={modal.weekStart} onClose={onClose} />;
+          case 'applyPlanTemplate': return <ApplyPlanModal key={modal.id} templateId={modal.templateId} defaultStartDate={modal.defaultStartDate} onClose={onClose} />;
+          case 'copyFromPast':
+            if (modal.targetType === 'week') {
+              return <CopyFromPastModal key={modal.id} targetType="week" toWeekStart={modal.toWeekStart} onClose={onClose} />;
+            }
+            if (modal.targetType === 'day') {
+              return <CopyFromPastModal key={modal.id} targetType="day" toDate={modal.toDate} onClose={onClose} />;
+            }
+            return (
+              <CopyFromPastModal
+                key={modal.id}
+                targetType="apparatus"
+                toDate={modal.toDate}
+                apparatus={modal.apparatus}
+                targetSessionId={modal.targetSessionId}
+                replaceBlockId={modal.replaceBlockId}
+                onClose={onClose}
+              />
+            );
         }
       })}
     </>

@@ -21,6 +21,12 @@ interface ModalProps {
   headerAction?: ReactNode;
   /** Id of the ActionDock button that opened this dialog: on close the dialog sucks into it. */
   dockId?: string;
+  /** Unsaved-changes guard: prompts Save / Discard / Cancel on close/Back/Escape/scrim/swipe when dirty. */
+  unsaved?: {
+    dirty: boolean;
+    onSave: () => void;
+    canSave?: boolean;
+  };
 }
 
 const openModalStack: Array<() => void> = [];
@@ -54,7 +60,7 @@ export { finishExitAnimations };
 const FOCUS_SELECTOR = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
 
 /** Bottom sheet on phones, centred card on wider screens. Supports swipe-down and dock-suck exit. */
-export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone, wide, headerAction, dockId }: ModalProps) {
+export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone, wide, headerAction, dockId, unsaved }: ModalProps) {
   const { t } = useApp();
   const top = useSyncExternalStore(subscribeToModals, getTopModal, getTopModal);
   const titleId = useId();
@@ -62,9 +68,25 @@ export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone,
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
+  const onBackRef = useRef(onBack);
+  const unsavedRef = useRef(unsaved);
   const dockIdRef = useRef(dockId);
   const swipedRef = useRef(false);
-  const [closeHandler] = useState(() => () => onCloseRef.current());
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [closeHandler] = useState(() => () => {
+    if (unsavedRef.current?.dirty) {
+      setConfirmOpen(true);
+    } else {
+      onCloseRef.current();
+    }
+  });
+  const handleBack = () => {
+    if (unsavedRef.current?.dirty) {
+      setConfirmOpen(true);
+    } else {
+      onBackRef.current?.();
+    }
+  };
   const sheetDrag = useRef<{ id: number; start: number; y: number; time: number; velocity: number; offset: number; active: boolean } | null>(null);
   const animations = useRef<Animation[]>([]);
 
@@ -72,8 +94,10 @@ export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone,
 
   useEffect(() => {
     onCloseRef.current = onClose;
+    onBackRef.current = onBack;
+    unsavedRef.current = unsaved;
     dockIdRef.current = dockId;
-  }, [onClose, dockId]);
+  }, [onClose, onBack, unsaved, dockId]);
 
   useLayoutEffect(() => {
     host.setContext({
@@ -175,7 +199,11 @@ export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone,
       if (!openModalStack.length) {
         document.body.style.overflow = '';
         document.documentElement.classList.remove('kh-sheet-open');
-        document.getElementById('root')?.removeAttribute('inert');
+        const root = document.getElementById('root');
+        if (root) {
+          root.removeAttribute('inert');
+          void root.offsetHeight;
+        }
       }
       if (wasTop && trigger?.isConnected && !panel.contains(trigger)) trigger.focus({ preventScroll: true });
     };
@@ -213,7 +241,7 @@ export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone,
     if (!dismiss) { settleBack(d.offset); return; }
     swipedRef.current = true;
     armTapRescue();
-    onCloseRef.current();
+    closeHandler();
     window.setTimeout(() => {
       if (!swipedRef.current || !panelRef.current?.isConnected) return;
       swipedRef.current = false;
@@ -261,34 +289,57 @@ export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone,
   };
 
   return createPortal(
-    <div ref={viewportRef} className="kh-dialog-viewport" data-no-swipe
-      aria-hidden={top !== undefined && top !== closeHandler ? true : undefined}>
-      <div ref={backdropRef} data-sheet-scrim className="kh-dialog-scrim anim-backdrop" onClick={onClose} aria-hidden="true" />
-      <div ref={panelRef} data-sheet-panel role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-tone={tone}
-        data-wide={wide ? 'true' : undefined} className="kh-dialog anim-dialog">
-        <div className="shrink-0 touch-none flex justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true" data-sheet-handle {...dragHandlers}>
-          <span className="h-1.5 w-12 rounded-full bg-inset" />
-        </div>
-        <header className="flex flex-none items-center gap-2 border-b border-line px-4 pb-3 pt-2 sm:px-6 sm:pt-5 sm:pb-4 touch-none" {...dragHandlers}>
-          {onBack && (
-            <button type="button" onClick={onBack} className="kh-icon-btn pressable -ml-1" aria-label={t.common.back} title={t.common.back}>
-              <ArrowLeft size={20} />
-            </button>
-          )}
-          <div className="min-w-0 flex-1">
-            {eyebrow && <div className="truncate text-[0.6875rem] font-extrabold uppercase tracking-[0.08em] text-muted">{eyebrow}</div>}
-            <h2 id={titleId} className="truncate text-xl font-extrabold leading-tight tracking-tight">{title}</h2>
+    <>
+      <div ref={viewportRef} className="kh-dialog-viewport" data-no-swipe
+        aria-hidden={top !== undefined && top !== closeHandler ? true : undefined}>
+        <div ref={backdropRef} data-sheet-scrim className="kh-dialog-scrim anim-backdrop" onClick={closeHandler} aria-hidden="true" />
+        <div ref={panelRef} data-sheet-panel role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-tone={tone}
+          data-wide={wide ? 'true' : undefined} className="kh-dialog anim-dialog">
+          <div className="shrink-0 touch-none flex justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true" data-sheet-handle {...dragHandlers}>
+            <span className="h-1.5 w-12 rounded-full bg-inset" />
           </div>
-          {headerAction}
-          <button type="button" onClick={onClose} className="kh-icon-btn pressable -mr-1" aria-label={t.common.close} title={t.common.close}>
-            <X size={20} />
-          </button>
-        </header>
-        <div className="kh-dialog-body min-h-0 flex-1" data-dialog-scroll>{children}</div>
-        {top !== undefined && top === closeHandler && <UndoRemovalNotice />}
-        {footer && <footer className="kh-dialog-footer flex-none">{footer}</footer>}
+          <header className="flex flex-none items-center gap-2 border-b border-line px-4 pb-3 pt-2 sm:px-6 sm:pt-5 sm:pb-4 touch-none" {...dragHandlers}>
+            {onBack && (
+              <button type="button" onClick={handleBack} className="kh-icon-btn pressable -ml-1" aria-label={t.common.back} title={t.common.back}>
+                <ArrowLeft size={20} />
+              </button>
+            )}
+            <div className="min-w-0 flex-1">
+              {eyebrow && <div className="truncate text-[0.6875rem] font-extrabold uppercase tracking-[0.08em] text-muted">{eyebrow}</div>}
+              <h2 id={titleId} className="truncate text-xl font-extrabold leading-tight tracking-tight">{title}</h2>
+            </div>
+            {headerAction}
+            <button type="button" onClick={closeHandler} className="kh-icon-btn pressable -mr-1" aria-label={t.common.close} title={t.common.close}>
+              <X size={20} />
+            </button>
+          </header>
+          <div className="kh-dialog-body min-h-0 flex-1" data-dialog-scroll>{children}</div>
+          {top !== undefined && top === closeHandler && <UndoRemovalNotice />}
+          {footer && <footer className="kh-dialog-footer flex-none">{footer}</footer>}
+        </div>
       </div>
-    </div>,
+      {confirmOpen && unsaved && (
+        <Modal
+          title={t.confirm.discardTitle}
+          onClose={() => setConfirmOpen(false)}
+          footer={(
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="kh-btn pressable flex-1" onClick={() => setConfirmOpen(false)}>{t.common.cancel}</button>
+              <button type="button" className="kh-btn pressable flex-1" data-variant="danger"
+                onClick={() => { setConfirmOpen(false); onCloseRef.current(); }}>
+                {t.confirm.discard}
+              </button>
+              <button type="button" className="kh-btn pressable flex-1" data-variant="solid" disabled={unsaved.canSave === false}
+                onClick={() => { setConfirmOpen(false); unsaved.onSave(); }}>
+                {t.common.save}
+              </button>
+            </div>
+          )}
+        >
+          <p className="text-[0.9375rem] leading-relaxed text-muted">{t.confirm.unsavedMsg}</p>
+        </Modal>
+      )}
+    </>,
     host.element,
   );
 }

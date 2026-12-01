@@ -9,6 +9,7 @@ import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt, formatScore, round3 } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Field, NumField, Segmented, Stepper } from '../common/Controls';
 import { Modal } from '../common/Modal';
@@ -330,8 +331,18 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
     }
   };
 
+  const { dirty } = useUnsavedGuard({
+    name,
+    date,
+    location,
+    context,
+    events,
+    aaPlacement,
+  });
+
   return (
     <Modal title={existing ? t.comp.editMeet : t.comp.newMeet} onClose={onClose} tone="PB" wide dockId={dockId}
+      unsaved={{ dirty, onSave: save, canSave: Boolean(name.trim()) }}
       footer={(
         <div className="flex items-center gap-2">
           {existing && <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete}><Trash2 size={17} /></button>}

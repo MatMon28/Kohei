@@ -1,7 +1,7 @@
 import { Plus, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { deleteDayMeta, patchDayMeta } from '../../context/actions';
-import { apparatusMinutes } from '../../context/appStorage';
+import { apparatusMinutes, weekdayDefaultMinutes } from '../../context/appStorage';
 import { SORENESS_AREAS } from '../../data/apparatus';
 import type { Apparatus, TrainingDayMeta } from '../../types';
 import { fmt } from '../../utils/search';
@@ -17,7 +17,7 @@ export function DailyLogEditor({ date }: { date: string }) {
   const meta: TrainingDayMeta = state.dayMeta.find((entry) => entry.date === date) ?? { date };
   const patch = (change: Partial<TrainingDayMeta>) => mutate((s) => patchDayMeta(s, date, change));
   const durations = meta.apparatusDurations ?? {};
-  const defaultSession = state.settings.defaultSessionDurationMinutes;
+  const defaultSession = weekdayDefaultMinutes(state.settings, date);
 
   const setApparatus = (apparatus: Apparatus, minutes: number | undefined) => {
     const next = { ...durations };

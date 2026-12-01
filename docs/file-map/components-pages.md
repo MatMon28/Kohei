@@ -9,10 +9,12 @@
 | File | Role |
 | --- | --- |
 | `onboarding/Onboarding.tsx` | One-screen first-launch setup; creates the profile and default settings; optional sample diary. |
-| `training/TrainingView.tsx` | Training tab: `ApparatusDayTile` (counts, `Routines | Skills`), `GroupRow` (grouped attempts, inline ✓ / ✗), `ConditioningDayTile`, `DailyLogTile`, and the Training dock built from `settings.trainingDockButtons`. |
+| `training/TrainingView.tsx` | Training tab: `TrainingPlanSummaryCard`, planned session/block rendering (`ApparatusDayTile`, `PlannedConditioningTile`, `PlannedChecklistTile`), Rest day & `Show all` filtering with auto-surfaced logged apparatus, `ConditioningDayTile`, `DailyLogTile`, and the Training dock built from `settings.trainingDockButtons`. |
 | `training/DayNavigator.tsx` | `< Date >` switcher with horizontal swipe-to-step gesture on the date pill and month calendar with highlighted days. |
-| `training/DailyLogEditor.tsx` | Daily log editor (wellness ratings, soreness areas, session and per-apparatus durations, notes, delete). |
+| `training/DailyLogEditor.tsx` | Daily log editor (wellness ratings, soreness areas, session duration using weekday defaults, per-apparatus durations, notes, delete). |
 | `routines/RoutinesView.tsx` | Unified Routines & Skills tab: `ApparatusWorkTile` per apparatus including VT with `Routines \| Skills` switcher, `RoutineRow` (elements, D-score, notes, Edit / Duplicate / Archive / Delete, history, archived group), `SkillRow` (status, tags, quick phase switcher, hit-rate, history, edit / delete), and `Browse CoP`; dock (`+ Routine`, `+ Skill`). |
+| `plan/PlanView.tsx` | Plan tab: week navigator, `Day by day | Weekly` subviews, stacked Mon–Sun day tiles with silent Rest Day toggle, weekly session & per-apparatus/conditioning roll-ups. |
+| `plan/PlanDayEditor.tsx` | Shared multi-session & reorderable block editor (`APPARATUS`, `CONDITIONING`, `WARMUP`, `REHAB`, `OTHER`) used by `PlanView` and `PlanTemplatesModal`. |
 | `conditioning/ConditioningView.tsx` | Chronological list grouped by day, dock (`+ Conditioning`). |
 | `conditioning/ConditioningCard.tsx` | One session (also used on the Training tile); `summarizeSets()`. |
 | `competition/CompetitionView.tsx` | `MeetCard` (compressed header + event finals, expandable scorecards), `EventRow`, the circular icon-only dock button. |

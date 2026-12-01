@@ -7,6 +7,7 @@ import { isoAt, nowOn, timeOf, todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { Field, NumField, Segmented, Stepper } from '../common/Controls';
 import { Modal } from '../common/Modal';
 
@@ -81,8 +82,18 @@ export function ConditioningModal({ logId, date, dockId, onClose }: { logId?: st
     onClose();
   };
 
+  const { dirty } = useUnsavedGuard({
+    mode,
+    day,
+    name,
+    sets: sets.map(({ key: _key, ...rest }) => rest),
+    duration,
+    notes,
+  });
+
   return (
     <Modal title={existing ? t.cond.editTitle : t.cond.newTitle} onClose={onClose} tone="COND" dockId={dockId}
+      unsaved={{ dirty, onSave: save, canSave: Boolean(name.trim()) }}
       footer={(
         <div className="flex gap-2">
           {existing && <button type="button" className="kh-btn pressable" data-variant="danger" onClick={remove} aria-label={t.common.delete}><Trash2 size={17} /></button>}

@@ -8,7 +8,7 @@
 
 ## Tabs and swipe
 
-- `TABS` and each tab's indicator tone are in `src/data/apparatus.ts`. `Header.tsx` renders the non-sticky top row (Profile, `kohei` wordmark, Settings) and a sticky floating `.kh-nav-wrap` / `.kh-nav-pill` with five icon-only buttons and one sliding indicator (`--tab-pos`), using `PencilRuler` for the unified `routines` (Routines & Skills) tab. Like the dock, `.kh-nav-wrap` hides on scroll down and returns on a small scroll up via `useHideOnScroll()`.
+- `TABS` and each tab's indicator tone are in `src/data/apparatus.ts`. `Header.tsx` renders the non-sticky top row (Profile, `kohei` wordmark, Settings) and a sticky floating `.kh-nav-wrap` / `.kh-nav-pill` with six icon-only buttons and one sliding indicator (`--tab-pos`), using `PencilRuler` for the unified `routines` (Routines & Skills) tab and `CalendarRange` for `plan`. Like the dock, `.kh-nav-wrap` hides on scroll down and returns on a small scroll up via `useHideOnScroll()`.
 - `PageSwiper.tsx` mounts only the active page. During a horizontal drag it mounts the neighbour beside it, moves the rail with the finger and publishes the fractional position through `utils/pagePosition.ts`; the indicator subscribes and follows without a React render.
 - Tuning (same feel as kakcal): the page locks to the finger after 6 px of mostly horizontal travel, follows at 0.9, and commits after about 14 % of the width (44-72 px) or a flick faster than 0.22 px / ms. At the first / last tab the page resists.
 - On commit the neighbour is promoted (same React key, so its state survives), the page that was left becomes the neighbour on the other side, shifted by the scroll it had, and the window returns to the top.
@@ -33,6 +33,6 @@ A `DockAction` has `label` (accessible name and tooltip), `icon`, `tone`, and `o
 
 **Android Back** (`App.tsx`, `@capacitor/app`, only inside the APK): closes the top dialog (`closeTopModal()`), else returns to Training, else leaves the app.
 
-`Modal.tsx` + `dialogExit.ts`: bottom sheet on phones, centred card from 640 px, swipe-down to close, live-node Web Animations dock-suck exit into `[data-dock-action="<dockId>"]`, `visualViewport` sizing, Escape and scrim close the top-most dialog, focus is trapped and returned to the trigger. Global dialogs go through `openModal()` and `ModalHost`; `confirm({ title, message })` returns a promise and is rendered by `ConfirmHost`.
+`Modal.tsx` + `dialogExit.ts`: bottom sheet on phones, centred card from 640 px, swipe-down to close, live-node Web Animations dock-suck exit into `[data-dock-action="<dockId>"]`, `visualViewport` sizing, Escape and scrim close the top-most dialog, focus is trapped and returned to the trigger. Passing `unsaved={{ dirty, onSave, canSave }}` (using `useUnsavedGuard`) prompts a 3-action `Save / Discard / Cancel` confirmation on close, Back, Escape, scrim tap, or swipe-down when edits are unsaved. Global dialogs go through `openModal()` and `ModalHost`; `confirm({ title, message })` returns a promise and is rendered by `ConfirmHost`.
 
 `UndoRemovalNotice.tsx`: 2-second swipeable Undo toast (`PageUndoRemoval` above the dock or inline inside the top modal) for instant deletes (attempts, conditioning logs) and post-confirm major entity deletes (routines, skills, meets).

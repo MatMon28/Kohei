@@ -7,7 +7,8 @@ import { useApp } from '../../context/AppContext';
 import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS } from '../../context/appStorage';
 import { buildDemoState } from '../../data/demoData';
 import { getStorageInfo, type StorageInfo } from '../../storage/repository';
-import type { ColorMode, DockButton, Settings } from '../../types';
+import type { ColorMode, DockButton, Settings, WeekdayKey, WeekdayScheduleDefault } from '../../types';
+import { orderedWeekdays } from '../../utils/planning';
 import { fmt } from '../../utils/search';
 import { MONO_HUES, THEME_LIST } from '../../utils/themes';
 import { usePointerReorder } from '../../utils/usePointerReorder';
@@ -50,7 +51,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const { dragIndex, dragOffsetY, getHandleProps, registerRow } = usePointerReorder(dock.length, reorderDock);
 
   const records = state.skills.length + state.routines.length + state.routineAttempts.length + state.vaultAttempts.length + state.skillAttempts.length +
-    state.conditioningLogs.length + state.dayMeta.length + state.competitions.length;
+    state.conditioningLogs.length + state.dayMeta.length + state.competitions.length +
+    state.dayPlans.length + state.weekPlans.length + state.planTemplates.length;
 
   const loadSample = async () => {
     if (await confirm({ title: t.confirm.sampleTitle, message: t.confirm.sampleMsg, confirmLabel: t.confirm.sampleConfirm, danger: false })) {
@@ -233,6 +235,73 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     onChange={(minutes) => patch({ defaultApparatusDurationMinutes: { ...settings.defaultApparatusDurationMinutes, [apparatus]: minutes } })} />
                 </div>
               ))}
+            </div>
+          </SubSection>
+
+          <SubSection title={t.settings.weeklySchedule} hint={t.settings.weeklyScheduleHint}>
+            <div className="space-y-1.5">
+              {orderedWeekdays(settings.weekStartsOnMonday).map((wd: WeekdayKey) => {
+                const entry: WeekdayScheduleDefault = settings.weekdayScheduleDefaults?.[wd] ?? { mode: 'GENERIC' };
+                const isRest = Boolean(entry.isRest);
+                const isCustom = entry.mode === 'CUSTOM';
+                const setWeekday = (next: WeekdayScheduleDefault) => {
+                  const map = { ...(settings.weekdayScheduleDefaults ?? {}) };
+                  map[wd] = next;
+                  patch({ weekdayScheduleDefaults: map });
+                };
+                return (
+                  <div key={wd} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-inset px-3 py-2">
+                    <span className="min-w-[5.5rem] text-xs font-extrabold">{t.plan.weekdays[wd]}</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
+                        data-tone={isRest ? 'DAILY' : undefined}
+                        aria-pressed={isRest}
+                        onClick={() => setWeekday({ ...entry, isRest: !isRest })}
+                      >
+                        <Moon size={13} /> {t.plan.rest}
+                      </button>
+                      {!isRest && (
+                        <>
+                          <button
+                            type="button"
+                            className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
+                            aria-pressed={!isCustom}
+                            onClick={() => setWeekday({ ...entry, mode: 'GENERIC' })}
+                          >
+                            {t.settings.scheduleDefault}
+                          </button>
+                          <button
+                            type="button"
+                            className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
+                            data-tone={isCustom ? 'HB' : undefined}
+                            aria-pressed={isCustom}
+                            onClick={() => setWeekday({
+                              ...entry,
+                              mode: 'CUSTOM',
+                              customMinutes: entry.customMinutes ?? settings.defaultSessionDurationMinutes,
+                            })}
+                          >
+                            {t.settings.scheduleCustom}
+                          </button>
+                          {isCustom && (
+                            <Stepper
+                              value={entry.customMinutes ?? settings.defaultSessionDurationMinutes}
+                              onChange={(customMinutes) => setWeekday({ ...entry, mode: 'CUSTOM', customMinutes })}
+                              step={15}
+                              min={15}
+                              max={480}
+                              suffix={t.common.min}
+                              label={`${t.plan.weekdays[wd]} ${t.settings.session}`}
+                            />
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </SubSection>
         </SettingsSection>

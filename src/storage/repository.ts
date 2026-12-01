@@ -8,9 +8,12 @@ import {
 } from './idb';
 import { migrate, SCHEMA_VERSION } from './migrations';
 
-/** Key of a record inside its store. Day logs are keyed by day, everything else by UUID. */
-const recordKey = (store: EntityStore, record: unknown): string =>
-  store === 'dayMeta' ? (record as { date: string }).date : (record as { id: string }).id;
+/** Key of a record inside its store. Day logs and day plans are keyed by day, week plans by weekStart, everything else by UUID. */
+const recordKey = (store: EntityStore, record: unknown): string => {
+  if (store === 'dayMeta' || store === 'dayPlans') return (record as { date: string }).date;
+  if (store === 'weekPlans') return (record as { weekStart: string }).weekStart;
+  return (record as { id: string }).id;
+};
 
 let idbAvailable = true;
 

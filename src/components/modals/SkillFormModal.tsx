@@ -5,6 +5,7 @@ import { saveSkill } from '../../context/actions';
 import { DIFFICULTY_LETTERS, ELEMENT_ICONS, ENVIRONMENTS, LEARNING_STATUSES, ROMAN, STATUS_TONE } from '../../data/apparatus';
 import type { Apparatus, DifficultyLetter, ElementIconId, EnvironmentTag, LearningStatus, Skill } from '../../types';
 import { uid } from '../../utils/ids';
+import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { ChipChoice, ChipMulti, Field, NumField, SwitchRow } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { ElementIcon } from '../common/ShorthandSymbol';
@@ -83,8 +84,24 @@ export function SkillFormModal({ skillId, apparatus, name, stacked, addToLearnin
     onClose();
   };
 
+  const { dirty } = useUnsavedGuard({
+    ap,
+    skillTitle,
+    customName,
+    group,
+    letter,
+    value,
+    icon,
+    hasLanding,
+    isDismount,
+    status,
+    envTags,
+    notes,
+  });
+
   return (
     <Modal title={existing ? t.skillsTab.editSkill : t.skillsTab.newSkill} onClose={onClose} onBack={stacked ? onClose : undefined} tone={ap} dockId={dockId}
+      unsaved={{ dirty, onSave: save, canSave: locked || Boolean(skillTitle.trim()) }}
       footer={<button type="button" className="kh-btn pressable w-full" data-variant="tone" data-size="lg" disabled={!locked && !skillTitle.trim()} onClick={save}>{t.common.save}</button>}>
       <div className="space-y-4">
         {locked && existing ? (

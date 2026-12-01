@@ -13,7 +13,7 @@ Conventions: UUID ids, `YYYY-MM-DD` local day keys, ISO timestamps. Schemas are 
 | Entity | Fields |
 | --- | --- |
 | `GymnastProfile` | `id`, `name`, `discipline (MAG\|WAG)`, `category (SENIOR\|JUNIOR)`, `language (en\|it)`, `defaultNailedRule (NO_FALL\|SCORE_4\|STUCK)`, `onboardingCompleted` |
-| `Settings` | `theme ('classic')`, `colorMode ('system'\|'light'\|'dark')`, `weekStartsOnMonday`, `trainingDockButtons[]` (ordered, max 6; apparatus ids, `'DAILY_LOG'`, `'CONDITIONING'`), `defaultSessionDurationMinutes` (120), `defaultApparatusDurationMinutes` (map, 30 when absent), `lastLogPreferences` |
+| `Settings` | `theme`, `monoHue`, `colorMode ('system'\|'light'\|'lite-dark'\|'dark')`, `weekStartsOnMonday`, `trainingDockButtons[]` (ordered, max 6; apparatus ids, `'DAILY_LOG'`, `'CONDITIONING'`), `defaultSessionDurationMinutes` (120), `defaultApparatusDurationMinutes` (map, 30 when absent), `weekdayScheduleDefaults?` (`Partial<Record<WeekdayKey, { mode: 'GENERIC'\|'CUSTOM', customMinutes?, isRest? }>>`), `lastLogPreferences` |
 | `LastLogPreferences` | `byApparatus[apparatus] = { kind: 'ROUTINE'\|'SKILL', targetId? }`, `byTarget[targetId] = { routineType?, environmentTag? }` |
 | `Skill` | `id`, `source (CUSTOM\|COP_2025_2028)`, `discipline`, `apparatus`, `codeNumber?`, `elementGroup? (1..4)`, `nameEn`, `nameIt?`, `difficultyLetter? (A..J)`, `difficultyValue?`, `isDismount?`, `hasLanding` (editable only for `CUSTOM`), `shorthandSvgPath (string\|null)`, `skillImagePath? (string\|null)`, `customIconId?`, `tags[]`, `createdAt` |
 | `LearningSkill` | `id`, `skillId`, `customName?`, `status (WISHLIST\|LEARNING\|COMPETITION_READY\|ARCHIVED)`, `environmentTags[]`, `notes` |
@@ -25,6 +25,9 @@ Conventions: UUID ids, `YYYY-MM-DD` local day keys, ISO timestamps. Schemas are 
 | `TrainingDayMeta` (daily log) | `date`, `totalDurationMinutes?`, `apparatusDurations?`, `energyBefore?`, `satisfaction?`, `soreness?` (1..5), `sorenessAreas?[]`, `dayNotes?` |
 | `Competition` | `id`, `name`, `date`, `location?`, `discipline`, `category`, `competitionContext (INDIVIDUAL\|TEAM)`, `events[]`, `allAroundTotal`, `allAroundPlacement?` |
 | `CompetitionEvent` | `apparatus`, `dScore?`, `eScore?`, `neutralDeduction?`, `finalScore?`, `fallCount`, `placement?`, `routineMode (NONE\|SAVED\|MODIFIED\|AD_HOC)`, `routineId?`, `skillOverrides[]` (`slotId`, `skillId`, `status`), `vaults?` (1 or 2 entries: `vaultRoutineId?`, `dScore?`, `eScore?`, `neutralDeduction?`, `score?`), `notes?` |
+| `DayPlan` | `date` (`YYYY-MM-DD`), `isRest`, `sessions[]` (`id`, `name`, `durationMinutes`, `blocks[]` of `APPARATUS`, `CONDITIONING`, or `WARMUP\|REHAB\|OTHER` checklists) |
+| `WeekPlanMeta` | `weekStart` (`YYYY-MM-DD`), `targetSessions?`, `targetConditioningSessions?`, `extraTargetByRoutineKey?`, `extraTargetBySkillKey?`, `weeklyOnlyRoutines?`, `weeklyOnlySkills?` |
+| `PlanTemplate` | `id`, `name`, `discipline`, `shape ('N_DAYS'\|'WEEKDAYS')`, `days[]` (`label`, `weekday?`, `sessions[]`), `updatedAt` |
 
 Enumerations: `Landing = STUCK | SMALL_STEP | BIG_STEP | BIG_ERROR | FALL`; `EnvironmentTag = COMP_SURFACE | SOFT_MAT | FOAM_PIT | SPOTTED | IN_ROUTINE`; `ElementIconId = SALTO | TWIST | STRENGTH | SWING | CIRCLE | FLIGHT | DANCE | DISMOUNT`; `SorenessArea = WRISTS | SHOULDERS | ELBOWS | LOWER_BACK | UPPER_BACK | HIPS | KNEES | ANKLES`. Apparatus ids are the FIG codes (`FX PH SR VT PB HB UB BB`); the Italian codes are display only.
 

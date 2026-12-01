@@ -8,6 +8,7 @@ import type { Apparatus, Routine, RoutineSlot } from '../../types';
 import { uid } from '../../utils/ids';
 import { formatScore } from '../../utils/search';
 import { usePointerReorder } from '../../utils/usePointerReorder';
+import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { Field, NumField, SwitchRow } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SkillRowCompact } from '../common/SkillRowCompact';
@@ -165,12 +166,24 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     ? (existing ? t.routinesTab.vaultEdit : t.routinesTab.vaultNew)
     : (existing ? t.routinesTab.builderEdit : t.routinesTab.builderNew);
 
+  const { dirty } = useUnsavedGuard({
+    ap,
+    title,
+    vaultGroup,
+    vaultSkillId,
+    slots,
+    useManualDScore,
+    dScore,
+    notes,
+  });
+
   const comp = dResult.components;
   const egLabel = discipline === 'MAG' ? t.dscore.eg : t.dscore.cr;
 
   return (
     <Modal title={modalTitle} eyebrow={`${code(ap)} · ${apparatusName(ap)}`} onClose={onClose}
       onBack={stacked ? onClose : undefined} tone={ap} wide={!isVT} dockId={dockId}
+      unsaved={{ dirty, onSave: save, canSave: Boolean(title.trim()) }}
       footer={<button type="button" className="kh-btn pressable w-full" data-variant="tone" data-size="lg" disabled={!title.trim()} onClick={save} title={title.trim() ? undefined : t.routinesTab.needName}>{t.common.save}</button>}>
       <div className="space-y-4">
         <Field label={isVT ? t.routinesTab.vaultName : t.routinesTab.routineName}>
@@ -378,7 +391,12 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                     );
                   })}
                 </ol>
-              ) : <p className="rounded-2xl bg-inset px-3 py-3 text-center text-[0.8125rem] font-medium text-muted">{t.routinesTab.noElements}</p>}
+              ) : (
+                <div className="rounded-2xl bg-inset px-3 py-3 text-center">
+                  <p className="text-[0.8125rem] font-medium text-muted">{t.routinesTab.noElements}</p>
+                  <p className="mt-1 text-xs font-medium text-muted opacity-85">{t.routinesTab.emptyRoutineHint}</p>
+                </div>
+              )}
             </Field>
 
             <Field label={t.routinesTab.addSkill}>
