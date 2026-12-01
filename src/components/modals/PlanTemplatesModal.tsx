@@ -13,17 +13,29 @@ import { Field, Segmented, Stepper, SwitchRow } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { PlanDayEditor } from './../plan/PlanDayEditor';
 
-function defaultDaysForShape(shape: PlanTemplate['shape'], count: number, mondayFirst: boolean, dayLabelFmt: (n: number) => string, weekdayLabels: Record<WeekdayKey, string>): PlanTemplateDay[] {
+function makeDefaultSession(name: string, durationMinutes: number) {
+  return [{ id: uid(), name, durationMinutes, blocks: [] }];
+}
+
+function defaultDaysForShape(
+  shape: PlanTemplate['shape'],
+  count: number,
+  mondayFirst: boolean,
+  dayLabelFmt: (n: number) => string,
+  weekdayLabels: Record<WeekdayKey, string>,
+  defaultSessionName: string,
+  defaultSessionMinutes: number,
+): PlanTemplateDay[] {
   if (shape === 'WEEKDAYS') {
     return orderedWeekdays(mondayFirst).slice(0, 5).map((wd) => ({
       label: weekdayLabels[wd],
       weekday: wd,
-      sessions: [],
+      sessions: makeDefaultSession(defaultSessionName, defaultSessionMinutes),
     }));
   }
   return Array.from({ length: count }, (_, i) => ({
     label: dayLabelFmt(i + 1),
-    sessions: [],
+    sessions: makeDefaultSession(defaultSessionName, defaultSessionMinutes),
   }));
 }
 
@@ -40,12 +52,15 @@ function TemplateEditorModal({
   const mondayFirst = state.settings.weekStartsOnMonday;
   const discipline = initial?.discipline ?? state.profile?.discipline ?? 'MAG';
 
+  const defaultSessionName = state.settings.sessionNameDefaults?.single || t.plan.trainingSession;
+  const defaultSessionMinutes = state.settings.defaultSessionDurationMinutes;
+
   const [name, setName] = useState(initial?.name ?? '');
   const [shape, setShape] = useState<PlanTemplate['shape']>(initial?.shape ?? 'WEEKDAYS');
   const [days, setDays] = useState<PlanTemplateDay[]>(() => (
     initial?.days.length
       ? initial.days
-      : defaultDaysForShape('WEEKDAYS', 5, mondayFirst, (n) => fmt(t.plan.dayN, { n }), t.plan.weekdays)
+      : defaultDaysForShape('WEEKDAYS', 5, mondayFirst, (n) => fmt(t.plan.dayN, { n }), t.plan.weekdays, defaultSessionName, defaultSessionMinutes)
   ));
   const [expandedDayIdx, setExpandedDayIdx] = useState<number | null>(0);
   const [expandedBlockByIdx, setExpandedBlockByIdx] = useState<Record<number, string | null>>({});
@@ -72,7 +87,7 @@ function TemplateEditorModal({
     } else {
       const extra: PlanTemplateDay[] = Array.from({ length: count - days.length }, (_, i) => ({
         label: fmt(t.plan.dayN, { n: days.length + i + 1 }),
-        sessions: [],
+        sessions: makeDefaultSession(defaultSessionName, defaultSessionMinutes),
       }));
       setDays([...days, ...extra]);
     }
@@ -85,7 +100,7 @@ function TemplateEditorModal({
       setDays(days.filter((d) => d.weekday !== wd));
     } else {
       const order = orderedWeekdays(mondayFirst);
-      const next = [...days, { label: t.plan.weekdays[wd], weekday: wd, sessions: [] }]
+      const next = [...days, { label: t.plan.weekdays[wd], weekday: wd, sessions: makeDefaultSession(defaultSessionName, defaultSessionMinutes) }]
         .sort((a, b) => order.indexOf(a.weekday ?? 'mon') - order.indexOf(b.weekday ?? 'mon'));
       setDays(next);
     }
@@ -203,7 +218,10 @@ function TemplateEditorModal({
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-extrabold">{day.label}</div>
                     <div className="text-xs font-medium text-muted">
-                      {day.sessions.length === 1 ? t.training.session : day.sessions.length ? fmt(t.training.sessions, { n: day.sessions.length }) : t.plan.unplannedDay}
+                      {(() => {
+                        const activeCount = day.sessions.filter((s) => s.blocks.length > 0).length;
+                        return activeCount === 1 ? t.training.session : activeCount ? fmt(t.training.sessions, { n: activeCount }) : t.plan.unplannedDay;
+                      })()}
                     </div>
                   </div>
                   <ChevronDown size={18} className={cn('text-muted transition-transform duration-200', open && 'rotate-180')} />
@@ -212,12 +230,11 @@ function TemplateEditorModal({
                   <div className="border-t border-line p-3">
                     <PlanDayEditor
                       sessions={day.sessions}
-                      defaultSessionMinutes={state.settings.defaultSessionDurationMinutes}
+                      defaultSessionMinutes={defaultSessionMinutes}
                       onChange={(sessions) => setDays((prev) => prev.map((entry, i) => (i === idx ? { ...entry, sessions } : entry)))}
                       expandedBlockId={expandedBlockByIdx[idx] ?? null}
                       onToggleBlock={(blockId) => setExpandedBlockByIdx((prev) => ({ ...prev, [idx]: prev[idx] === blockId ? null : blockId }))}
                       onExpandBlock={(blockId) => setExpandedBlockByIdx((prev) => ({ ...prev, [idx]: blockId }))}
-                      showTickWholeBlock={false}
                     />
                   </div>
                 </Collapse>

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDown, ArrowUp, Check, GripVertical, Link2, Plus, Search, SlidersHorizontal, Unlink2, X } from 'lucide-react';
+import { AlertTriangle, Check, GripVertical, Link2, Plus, Search, SlidersHorizontal, Unlink2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { upsert } from '../../context/actions';
@@ -336,8 +336,6 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                             )}
                           </span>
                           <span className="ml-auto flex flex-none items-center gap-1">
-                            <button type="button" className="kh-mini-btn pressable" disabled={index === 0} onClick={() => reorderSlot(index, index - 1)} aria-label={t.common.moveUp}><ArrowUp size={16} /></button>
-                            <button type="button" className="kh-mini-btn pressable" disabled={index === slots.length - 1} onClick={() => reorderSlot(index, index + 1)} aria-label={t.common.moveDown}><ArrowDown size={16} /></button>
                             <button type="button" className="kh-mini-btn pressable" onClick={() => setSlots((list) => list.filter((entry) => entry.slotId !== slot.slotId))} aria-label={t.common.remove}><X size={16} /></button>
                           </span>
                         </div>

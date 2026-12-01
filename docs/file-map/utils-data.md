@@ -17,7 +17,8 @@
 | `utils/spring.ts` | Damped spring CSS `linear()` curve generator (`SPRING`, `applyMotionTokens`, `prefersReducedMotion`). |
 | `utils/undoRemoval.ts` | 2-second `useSyncExternalStore` Undo queue (`offerRemovalUndo`, `undoRemoval`, `dismissRemoval`). |
 | `utils/useHideOnScroll.ts` | Shared `useHideOnScroll()` hook used by `ActionDock` and `Header` floating tab pill. |
-| `utils/usePointerReorder.ts` | Touch-friendly Pointer Events drag-and-drop reordering hook for grip handles. |
+| `utils/usePointerReorder.ts` | Touch-friendly Pointer Events drag-and-drop reordering hook for grip handles (multi-step, edge auto-scroll, two-finger scroll). |
+| `utils/scrollToTile.ts` | Smoothly scrolls to a tile/day top below the sticky navigation pill (`scrollToTileTop`). |
 | `utils/useUnsavedGuard.ts` | Draft dirty-state hook used with `Modal`'s 3-action unsaved-changes confirmation. |
 | `utils/planning.ts` | Pure planning helpers: week math, target keys, attempt matching, `summarizeDayPlan`, `aggregateWeekPlan`, cloning, generic slot collection & template application. |
 | `utils/pagePosition.ts` | Tiny store of the fractional page position during a swipe. |

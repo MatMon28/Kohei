@@ -58,6 +58,7 @@ export interface Settings {
   defaultSessionDurationMinutes: number;
   defaultApparatusDurationMinutes: Partial<Record<Apparatus, number>>;
   weekdayScheduleDefaults?: Partial<Record<WeekdayKey, WeekdayScheduleDefault>>;
+  sessionNameDefaults?: { single?: string; multi?: string[] };
   lastLogPreferences: LastLogPreferences;
 }
 
@@ -305,7 +306,7 @@ export interface PlannedChecklistItem {
 }
 
 export type PlannedBlock =
-  | { id: string; kind: 'APPARATUS'; apparatus: Apparatus; minutes: number; routines: PlannedRoutineTarget[]; skills: PlannedSkillTarget[] }
+  | { id: string; kind: 'APPARATUS'; apparatus: Apparatus; minutes: number; routines: PlannedRoutineTarget[]; skills: PlannedSkillTarget[]; done?: boolean }
   | { id: string; kind: 'CONDITIONING'; mode: 'STRENGTH' | 'ARTISTIC_CHOREO'; durationMinutes: number; entries: Array<{ id: string; text: string }>; logged?: boolean }
   | { id: string; kind: 'WARMUP' | 'REHAB' | 'OTHER'; title: string; done: boolean; items: PlannedChecklistItem[] };
 

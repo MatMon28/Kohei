@@ -48,6 +48,7 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     trainingDockButtons: normalizeDock(stored.trainingDockButtons, discipline),
     defaultApparatusDurationMinutes: stored.defaultApparatusDurationMinutes ?? {},
     weekdayScheduleDefaults: stored.weekdayScheduleDefaults ?? {},
+    sessionNameDefaults: stored.sessionNameDefaults,
     lastLogPreferences: {
       byApparatus: stored.lastLogPreferences?.byApparatus ?? {},
       byTarget: stored.lastLogPreferences?.byTarget ?? {},

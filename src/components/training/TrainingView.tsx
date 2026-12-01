@@ -1,5 +1,5 @@
 import {
-  CalendarRange, Check, ChevronDown, Dumbbell, Eye, EyeOff, Flame, HeartPulse, ListTodo, Moon, NotebookPen, X,
+  ArrowRight, CalendarRange, Check, ChevronDown, Dumbbell, Eye, EyeOff, Flame, HeartPulse, ListTodo, Moon, NotebookPen, X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -15,6 +15,7 @@ import { uid } from '../../utils/ids';
 import {
   aggregateWeekPlan, countMatchingRoutineAttempts, countMatchingSkillAttempts, summarizeDayPlan, weekStartOf,
 } from '../../utils/planning';
+import { scrollToTileTop } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
@@ -270,7 +271,7 @@ function ApparatusDayTile({
     : [];
 
   return (
-    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
+    <Tile id={plannedBlock ? `plan-block-${plannedBlock.id}` : undefined} tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
       expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)}
       onAdd={() => openModal({ type: 'log', apparatus, date })} addLabel={fmt(t.training.logFor, { name: `${code(apparatus)} · ${apparatusName(apparatus)}` })}
       summary={(
@@ -378,6 +379,7 @@ function PlannedConditioningTile({
 
   return (
     <Tile
+      id={`plan-block-${block.id}`}
       tone="COND"
       icon={<Dumbbell size={20} />}
       code={`${t.nav.conditioning} · ${t.cond[block.mode]}`}
@@ -426,6 +428,22 @@ function PlannedConditioningTile({
   );
 }
 
+function TaskCheckBox({ checked }: { checked: boolean }) {
+  return (
+    <span
+      data-tone={checked ? 'OK' : undefined}
+      className={cn(
+        'grid size-6 flex-none place-items-center rounded-lg border-2 transition-colors',
+        checked
+          ? 'border-tone-border bg-tone text-tone-ink'
+          : 'border-line bg-card',
+      )}
+    >
+      {checked && <Check size={14} strokeWidth={3.5} />}
+    </span>
+  );
+}
+
 function PlannedChecklistTile({
   sessionId,
   block,
@@ -450,17 +468,11 @@ function PlannedChecklistTile({
     mutate((s) => upsertDayPlan(s, nextPlan));
   };
 
-  const toggleWhole = () => {
-    const nextDone = !block.done;
-    updateBlock({
-      ...block,
-      done: nextDone,
-      items: block.items.map((item) => ({ ...item, done: nextDone })),
-    });
-  };
-
   const toggleItem = (itemId: string) => {
-    const items = block.items.map((item) => (item.id === itemId ? { ...item, done: !item.done } : item));
+    const items = block.items.map((item) => {
+      const currentDone = item.done || block.done;
+      return item.id === itemId ? { ...item, done: !currentDone } : { ...item, done: currentDone };
+    });
     const allDone = items.length > 0 && items.every((item) => item.done);
     updateBlock({ ...block, done: allDone, items });
   };
@@ -470,6 +482,7 @@ function PlannedChecklistTile({
 
   return (
     <Tile
+      id={`plan-block-${block.id}`}
       tone={tone}
       icon={icon}
       code={block.title || t.plan[block.kind]}
@@ -487,17 +500,7 @@ function PlannedChecklistTile({
       )}
     >
       <div className="kh-inner space-y-2 p-3">
-        <button
-          type="button"
-          className="kh-btn pressable w-full"
-          data-size="sm"
-          data-variant={block.done ? 'tone' : undefined}
-          data-tone="OK"
-          onClick={toggleWhole}
-        >
-          <Check size={15} strokeWidth={3} /> {t.plan.tickWholeBlock}
-        </button>
-        {block.items.length > 0 && (
+        {block.items.length > 0 ? (
           <div className="space-y-1.5">
             {block.items.map((item) => {
               const checked = item.done || block.done;
@@ -509,9 +512,7 @@ function PlannedChecklistTile({
                   aria-pressed={checked}
                   className="flex w-full items-center gap-2.5 rounded-2xl bg-inset px-3 py-2 text-left hover:bg-hover"
                 >
-                  <span className="kh-mark" data-tone={checked ? 'OK' : 'NEUTRAL'}>
-                    {checked && <Check size={13} strokeWidth={3.5} />}
-                  </span>
+                  <TaskCheckBox checked={checked} />
                   <span className={cn('min-w-0 flex-1 truncate text-sm font-bold', checked && 'line-through opacity-65')}>
                     {item.label}
                   </span>
@@ -522,16 +523,18 @@ function PlannedChecklistTile({
               );
             })}
           </div>
+        ) : (
+          <EmptyHint>{t.plan[block.kind]}</EmptyHint>
         )}
       </div>
     </Tile>
   );
 }
 
-/** Collapsible Training plan summary card at the top (collapsed by default). */
+/** Collapsible Training plan recap card at the top (expanded by default). */
 function TrainingPlanSummaryCard({ date }: { date: string }) {
-  const { state, t, apparatusList, openPlanForDate, resolveSkill, skillName } = useApp();
-  const [open, setOpen] = useState(false);
+  const { state, mutate, t, apparatusList, openPlanForDate, resolveSkill, skillName, apparatusName, code, setExpanded } = useApp();
+  const [open, setOpen] = useState(true);
 
   const mondayFirst = state.settings.weekStartsOnMonday;
   const weekStart = weekStartOf(date, mondayFirst);
@@ -564,9 +567,53 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
     [weekStart, state.dayPlans, weekMeta, allAttempts, apparatusList, state.conditioningLogs, routineNames],
   );
 
-  const weekPct = weekSummary.totalRepsTarget > 0
-    ? Math.min(100, Math.round((weekSummary.totalRepsDone / weekSummary.totalRepsTarget) * 100))
-    : 0;
+  const activeSessions = !effectiveRest && dayPlan
+    ? dayPlan.sessions.filter((s) => s.blocks.length > 0)
+    : [];
+
+  const dateSet = useMemo(() => new Set([date]), [date]);
+
+  const weeklyAnytimeItems = useMemo(() => {
+    const items: Array<{ key: string; apparatus: Apparatus; label: string; left: number; done: boolean }> = [];
+    for (const apRollup of weekSummary.byApparatus) {
+      for (const r of apRollup.routines) {
+        if (r.extra > 0 || r.weeklyOnlyId) {
+          const left = Math.max(0, r.weeklyTarget - r.done);
+          items.push({ key: `r:${r.key}`, apparatus: apRollup.apparatus, label: r.target.label, left, done: left === 0 });
+        }
+      }
+      for (const s of apRollup.skills) {
+        if (s.extra > 0 || s.weeklyOnlyId) {
+          const left = Math.max(0, s.weeklyTarget - s.done);
+          items.push({ key: `s:${s.key}`, apparatus: apRollup.apparatus, label: s.target.label, left, done: left === 0 });
+        }
+      }
+    }
+    return items;
+  }, [weekSummary]);
+
+  const patchBlock = (sessionId: string, blockId: string, updater: (b: PlannedBlock) => PlannedBlock) => {
+    if (!dayPlan) return;
+    const nextPlan: DayPlan = {
+      ...dayPlan,
+      sessions: dayPlan.sessions.map((sess) => (sess.id === sessionId
+        ? { ...sess, blocks: sess.blocks.map((b) => (b.id === blockId ? updater(b) : b)) }
+        : sess)),
+    };
+    mutate((s) => upsertDayPlan(s, nextPlan));
+  };
+
+  const jumpToBlock = (block: PlannedBlock) => {
+    const tileKey = block.kind === 'APPARATUS'
+      ? `training:block:${block.id}`
+      : block.kind === 'CONDITIONING'
+        ? `training:plan-cond:${block.id}`
+        : `training:plan-check:${block.id}`;
+    setExpanded(tileKey, true);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      scrollToTileTop(document.getElementById(`plan-block-${block.id}`));
+    }));
+  };
 
   return (
     <section className="kh-card overflow-hidden" data-tone="HB" data-no-swipe>
@@ -594,11 +641,9 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
                 )}
               </>
             )}
-            {weekSummary.totalRepsTarget > 0 ? (
-              <span>{fmt(t.training.weekReps, { done: weekSummary.totalRepsDone, target: weekSummary.totalRepsTarget })}</span>
-            ) : !effectiveRest && daySummary.repsTarget === 0 && daySummary.tasksTotal === 0 ? (
+            {!effectiveRest && daySummary.repsTarget === 0 && daySummary.tasksTotal === 0 && activeSessions.length === 0 && (
               <span>{t.training.noPlanSet}</span>
-            ) : null}
+            )}
           </span>
         </span>
         <ChevronDown size={18} className={cn('flex-none text-muted transition-transform duration-200', open && 'rotate-180')} />
@@ -606,38 +651,155 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
 
       <Collapse open={open}>
         <div className="space-y-3 border-t border-line px-3.5 pb-3.5 pt-3">
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-inset p-2.5">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-muted">{t.common.today}</div>
-              <div className="mt-1 text-base font-extrabold tabular-nums">
-                {effectiveRest ? t.plan.restDay : `${daySummary.repsDone}/${daySummary.repsTarget}`}
-              </div>
-              {!effectiveRest && daySummary.tasksTotal > 0 && (
-                <div className="text-xs font-semibold text-muted tabular-nums">
-                  {fmt(t.training.todayTasks, { done: daySummary.tasksDone, total: daySummary.tasksTotal })}
-                </div>
-              )}
-            </div>
-            <div className="rounded-2xl bg-inset p-2.5">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-muted">{t.stats.week}</div>
-              <div className="mt-1 text-base font-extrabold tabular-nums">
-                {weekSummary.totalRepsDone}/{weekSummary.totalRepsTarget}
-              </div>
-              <div className="text-xs font-semibold text-muted tabular-nums">
-                {fmt(t.plan.scheduledSessionsCount, { n: weekSummary.scheduledSessions })}
-              </div>
-            </div>
-          </div>
+          {effectiveRest ? (
+            <div className="rounded-2xl bg-inset px-3 py-2.5 text-xs font-semibold text-muted">{t.training.restDayHint}</div>
+          ) : activeSessions.length > 0 ? (
+            <div className="space-y-2">
+              {activeSessions.map((session) => (
+                <div key={session.id} className="space-y-1.5">
+                  {activeSessions.length > 1 && (
+                    <div className="px-1 text-[11px] font-extrabold uppercase tracking-wider text-muted">{session.name}</div>
+                  )}
+                  {session.blocks.map((block) => {
+                    if (block.kind === 'APPARATUS') {
+                      const rTarget = block.routines.reduce((s, r) => s + r.target, 0);
+                      const sTarget = block.skills.reduce((s, sk) => s + sk.target, 0);
+                      const rDone = block.routines.reduce((s, r) => s + Math.min(r.target, countMatchingRoutineAttempts(allAttempts, r, block.apparatus, dateSet, resolveRoutineName)), 0);
+                      const sDone = block.skills.reduce((s, sk) => s + Math.min(sk.target, countMatchingSkillAttempts(allAttempts, sk, block.apparatus, dateSet, resolveSkillName)), 0);
+                      const hasTargets = rTarget + sTarget > 0;
+                      const allMet = hasTargets && rDone >= rTarget && sDone >= sTarget;
+                      const checked = Boolean(block.done) || allMet;
+                      const parts: string[] = [];
+                      if (rTarget > 0) parts.push(`${t.short.R} ${rDone}/${rTarget}`);
+                      if (sTarget > 0) parts.push(`${t.short.S} ${sDone}/${sTarget}`);
+                      if (!parts.length) parts.push(`${block.minutes} ${t.common.min}`);
 
-          {weekSummary.totalRepsTarget > 0 && (
-            <div className="space-y-1">
-              <div className="flex justify-between text-xs font-bold text-muted tabular-nums">
-                <span>{t.training.weeklyProgress}</span>
-                <span>{weekPct}%</span>
-              </div>
-              <div className="kh-bar-track" data-tone="HB">
-                <div className="kh-bar-fill" data-tone="HB" style={{ width: `${weekPct}%` }} />
-              </div>
+                      return (
+                        <div key={block.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
+                          <button
+                            type="button"
+                            onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'APPARATUS' ? { ...b, done: !checked } : b))}
+                            aria-pressed={checked}
+                            aria-label={`${apparatusName(block.apparatus)} ${checked ? t.common.done : ''}`}
+                            className="flex-none p-0.5"
+                          >
+                            <TaskCheckBox checked={checked} />
+                          </button>
+                          <span data-tone={block.apparatus} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
+                            <ApparatusIcon apparatus={block.apparatus} size={15} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className={cn('block truncate text-sm font-extrabold', checked && 'line-through opacity-65')}>{apparatusName(block.apparatus)}</span>
+                            <span className="block truncate text-xs font-semibold text-muted tabular-nums">{parts.join(' · ')}</span>
+                          </span>
+                          <button
+                            type="button"
+                            className="kh-mini-btn pressable !size-8"
+                            onClick={() => jumpToBlock(block)}
+                            aria-label={apparatusName(block.apparatus)}
+                          >
+                            <ArrowRight size={15} />
+                          </button>
+                        </div>
+                      );
+                    }
+
+                    if (block.kind === 'CONDITIONING') {
+                      const checked = Boolean(block.logged);
+                      const title = `${t.nav.conditioning} · ${t.cond[block.mode]}`;
+                      return (
+                        <div key={block.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
+                          <button
+                            type="button"
+                            onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'CONDITIONING' ? { ...b, logged: !checked } : b))}
+                            aria-pressed={checked}
+                            aria-label={`${title} ${checked ? t.common.done : ''}`}
+                            className="flex-none p-0.5"
+                          >
+                            <TaskCheckBox checked={checked} />
+                          </button>
+                          <span data-tone="COND" className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
+                            <Dumbbell size={15} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className={cn('block truncate text-sm font-extrabold', checked && 'line-through opacity-65')}>{title}</span>
+                            <span className="block truncate text-xs font-semibold text-muted tabular-nums">{block.durationMinutes} {t.common.min}</span>
+                          </span>
+                          <button
+                            type="button"
+                            className="kh-mini-btn pressable !size-8"
+                            onClick={() => jumpToBlock(block)}
+                            aria-label={title}
+                          >
+                            <ArrowRight size={15} />
+                          </button>
+                        </div>
+                      );
+                    }
+
+                    const totalTasks = block.items.length;
+                    const doneTasks = block.items.filter((i) => i.done || block.done).length;
+                    const allItemsDone = totalTasks > 0 && block.items.every((i) => i.done);
+                    const checked = block.done || allItemsDone;
+                    const title = block.title || t.plan[block.kind];
+                    const tone = block.kind === 'WARMUP' ? 'DAILY' : block.kind === 'REHAB' ? 'OK' : 'NEUTRAL';
+                    const icon = block.kind === 'WARMUP' ? <Flame size={15} /> : block.kind === 'REHAB' ? <HeartPulse size={15} /> : <ListTodo size={15} />;
+
+                    return (
+                      <div key={block.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
+                        <button
+                          type="button"
+                          onClick={() => patchBlock(session.id, block.id, (b) => (
+                            b.kind === 'WARMUP' || b.kind === 'REHAB' || b.kind === 'OTHER'
+                              ? { ...b, done: !checked, items: b.items.map((i) => ({ ...i, done: !checked })) }
+                              : b
+                          ))}
+                          aria-pressed={checked}
+                          aria-label={`${title} ${checked ? t.common.done : ''}`}
+                          className="flex-none p-0.5"
+                        >
+                          <TaskCheckBox checked={checked} />
+                        </button>
+                        <span data-tone={tone} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
+                          {icon}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className={cn('block truncate text-sm font-extrabold', checked && 'line-through opacity-65')}>{title}</span>
+                          {totalTasks > 0 && (
+                            <span className="block truncate text-xs font-semibold text-muted tabular-nums">{doneTasks}/{totalTasks}</span>
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          className="kh-mini-btn pressable !size-8"
+                          onClick={() => jumpToBlock(block)}
+                          aria-label={title}
+                        >
+                          <ArrowRight size={15} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-2xl bg-inset px-3 py-2.5 text-xs font-semibold text-muted">{t.training.noPlanSet}</div>
+          )}
+
+          {weeklyAnytimeItems.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="px-1 text-[11px] font-extrabold uppercase tracking-wider text-muted">{t.training.planThisWeek}</div>
+              {weeklyAnytimeItems.map((item) => (
+                <div key={item.key} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-1.5">
+                  <TaskCheckBox checked={item.done} />
+                  <span className="kh-tag flex-none font-extrabold" data-tone={item.apparatus}>{code(item.apparatus)}</span>
+                  <span className={cn('min-w-0 flex-1 truncate text-xs font-bold', item.done && 'line-through opacity-65')}>{item.label}</span>
+                  <span className="flex-none text-xs font-extrabold tabular-nums text-muted">
+                    {item.done ? t.common.done : fmt(t.training.planLeftCount, { n: item.left })}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
 
@@ -704,7 +866,7 @@ export function TrainingView() {
 
   const dayPlan = state.dayPlans.find((d) => d.date === selectedDate);
   const effectiveRest = dayPlan ? dayPlan.isRest : isWeekdayDefaultRest(state.settings, selectedDate);
-  const hasActivePlan = Boolean(dayPlan && !effectiveRest && dayPlan.sessions.length > 0);
+  const hasActivePlan = Boolean(dayPlan && !effectiveRest && dayPlan.sessions.some((s) => s.blocks.length > 0));
 
   const plannedApparatusSet = useMemo(() => {
     const set = new Set<Apparatus>();
@@ -775,7 +937,7 @@ export function TrainingView() {
         </>
       ) : hasActivePlan && dayPlan ? (
         <>
-          {dayPlan.sessions.map((session) => (
+          {dayPlan.sessions.filter((s) => s.blocks.length > 0).map((session) => (
             <div key={session.id} className="space-y-2">
               <div className="flex items-center justify-between px-1 pt-1">
                 <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">

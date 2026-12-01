@@ -11,6 +11,7 @@ import { cn } from '../../utils/cn';
 import { formatDay, parseDay, shiftDay, todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { aggregateWeekPlan, summarizeDayPlan, weekDaysOf, weekStartOf, type WeeklyApparatusRollup } from '../../utils/planning';
+import { scrollToTileTop } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
@@ -312,7 +313,7 @@ export function PlanView() {
 
   useEffect(() => {
     if (!planFocusDate) return;
-    requestAnimationFrame(() => dayEls.current[planFocusDate]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+    requestAnimationFrame(() => requestAnimationFrame(() => scrollToTileTop(dayEls.current[planFocusDate])));
     clearPlanFocusDate();
   }, [planFocusDate, clearPlanFocusDate]);
 
@@ -374,7 +375,7 @@ export function PlanView() {
         setExpandedDay(candidate);
         const firstBlock = dp?.sessions.find((s) => s.blocks.length > 0)?.blocks[0]?.id ?? null;
         setExpandedBlockByDay((prev) => ({ ...prev, [candidate]: firstBlock }));
-        requestAnimationFrame(() => dayEls.current[candidate]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+        requestAnimationFrame(() => requestAnimationFrame(() => scrollToTileTop(dayEls.current[candidate])));
         return;
       }
     }
@@ -530,7 +531,7 @@ export function PlanView() {
                         })}
                         onNextBlock={(nextBlockId) => {
                           setExpandedBlockByDay((prev) => ({ ...prev, [date]: nextBlockId }));
-                          requestAnimationFrame(() => blockEls.current[nextBlockId]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+                          requestAnimationFrame(() => requestAnimationFrame(() => scrollToTileTop(blockEls.current[nextBlockId])));
                         }}
                         onFinishDay={() => finishDay(date)}
                         registerBlockEl={(blockId) => (el) => { blockEls.current[blockId] = el; }}

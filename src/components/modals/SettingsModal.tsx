@@ -1,5 +1,5 @@
 import {
-  ArrowDown, ArrowUp, Calendar, Check, Database, Download, Dumbbell, FileSpreadsheet,
+  Calendar, Check, Database, Download, Dumbbell, FileSpreadsheet,
   Globe, GripVertical, Monitor, Moon, NotebookPen, Palette, Plus, Sun, SunMoon, Trash2, User, X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -198,8 +198,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     <span className="min-w-0 flex-1 truncate text-xs font-extrabold">
                       {dockLabel(button)}{button !== 'DAILY_LOG' && button !== 'CONDITIONING' ? <span className="font-semibold text-muted"> · {apparatusName(button)}</span> : null}
                     </span>
-                    <button type="button" className="kh-mini-btn pressable !size-8" disabled={index === 0} onClick={() => reorderDock(index, index - 1)} aria-label={`${t.common.moveUp}: ${dockLabel(button)}`}><ArrowUp size={15} /></button>
-                    <button type="button" className="kh-mini-btn pressable !size-8" disabled={index === dock.length - 1} onClick={() => reorderDock(index, index + 1)} aria-label={`${t.common.moveDown}: ${dockLabel(button)}`}><ArrowDown size={15} /></button>
                     <button type="button" className="kh-mini-btn pressable !size-8" disabled={dock.length === 1} onClick={() => patch({ trainingDockButtons: dock.filter((entry) => entry !== button) })} aria-label={`${t.common.remove}: ${dockLabel(button)}`}><X size={15} /></button>
                   </li>
                 );

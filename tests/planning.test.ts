@@ -7,7 +7,7 @@ import type { DayPlan, PlanTemplate, Routine, Skill, WeekPlanMeta } from '../src
 import { unifiedAttempts } from '../src/utils/attempts';
 import {
   aggregateWeekPlan, applyPlanTemplateToDays, collectGenericSlots, countMatchingRoutineAttempts,
-  countMatchingSkillAttempts, routineTargetKey, skillTargetKey, weekDaysOf, weekStartOf,
+  countMatchingSkillAttempts, routineTargetKey, skillTargetKey, summarizeDayPlan, weekDaysOf, weekStartOf,
 } from '../src/utils/planning';
 
 function makeBaseState() {
@@ -251,7 +251,12 @@ describe('planning helpers & actions', () => {
     const day: DayPlan = {
       date: '2026-12-01',
       isRest: false,
-      sessions: [{ id: 's1', name: 'Morning', durationMinutes: 120, blocks: [] }],
+      sessions: [{
+        id: 's1',
+        name: 'Morning',
+        durationMinutes: 120,
+        blocks: [{ id: 'b1', kind: 'APPARATUS', apparatus: 'FX', minutes: 30, routines: [], skills: [] }],
+      }],
     };
     state = upsertDayPlan(state, day);
 
@@ -262,6 +267,21 @@ describe('planning helpers & actions', () => {
     state = toggleRestDay(state, '2026-12-01');
     expect(state.dayPlans[0].isRest).toBe(false);
     expect(state.dayPlans[0].sessions[0].name).toBe('Morning');
+
+    // Empty-block sessions do not mark a day as planned and are pruned by upsertDayPlan.
+    state = upsertDayPlan(state, {
+      date: '2026-12-02',
+      isRest: false,
+      sessions: [{ id: 's2', name: 'Training', durationMinutes: 120, blocks: [] }],
+    });
+    expect(state.dayPlans.find((d) => d.date === '2026-12-02')).toBeUndefined();
+    const emptySummary = summarizeDayPlan(
+      { date: '2026-12-02', isRest: false, sessions: [{ id: 's2', name: 'Training', durationMinutes: 120, blocks: [] }] },
+      [],
+      ['FX'],
+    );
+    expect(emptySummary.hasPlan).toBe(false);
+    expect(emptySummary.sessionCount).toBe(0);
   });
 
   it('enforces pull-only copy from past week, day, and apparatus', () => {

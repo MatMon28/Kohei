@@ -107,12 +107,14 @@ export const EXPORT_GROUPS = [
       'src/utils/ids.ts',
       'src/utils/notifications.ts',
       'src/utils/pagePosition.ts',
+      'src/utils/planning.ts',
       'src/utils/search.ts',
       'src/utils/spring.ts',
       'src/utils/stats.ts',
       'src/utils/undoRemoval.ts',
       'src/utils/useHideOnScroll.ts',
       'src/utils/usePointerReorder.ts',
+      'src/utils/useUnsavedGuard.ts',
     ],
   },
   {
@@ -153,6 +155,8 @@ export const EXPORT_GROUPS = [
       'src/components/conditioning/ConditioningView.tsx',
       'src/components/conditioning/ConditioningCard.tsx',
       'src/components/competition/CompetitionView.tsx',
+      'src/components/plan/PlanView.tsx',
+      'src/components/plan/PlanDayEditor.tsx',
       'src/components/stats/StatsView.tsx',
       'src/components/stats/charts.tsx',
     ],
@@ -173,6 +177,10 @@ export const EXPORT_GROUPS = [
       'src/components/modals/RoutineBuilderModal.tsx',
       'src/components/modals/ConditioningModal.tsx',
       'src/components/modals/MeetModal.tsx',
+      'src/components/modals/ApplyPlanModal.tsx',
+      'src/components/modals/CopyFromPastModal.tsx',
+      'src/components/modals/PlanTemplatesModal.tsx',
+      'src/components/modals/SaveWeekAsPlanModal.tsx',
       'src/components/modals/ProfileModal.tsx',
       'src/components/modals/SettingsModal.tsx',
       'src/components/modals/settings/SettingsParts.tsx',
@@ -426,6 +434,32 @@ ${rows}
 ${uncategorizedNote}`;
 }
 
+function inferGroupName(relPath) {
+  if (relPath.startsWith('src/styles/')) return '03-styles-and-themes';
+  if (relPath.startsWith('src/i18n/')) return '04-i18n';
+  if (relPath.startsWith('src/utils/') || relPath.startsWith('src/data/') || relPath.startsWith('src/engine/')) {
+    return '05-utils-data-and-engine';
+  }
+  if (relPath.startsWith('src/components/common/')) return '06-components-common';
+  if (relPath.startsWith('src/components/modals/')) return '08-components-modals';
+  if (relPath.startsWith('src/components/')) return '07-components-pages';
+  if (relPath.startsWith('scripts/') || relPath.startsWith('tests/')) return '09-scripts-and-tests';
+  if (relPath.startsWith('docs/file-map/')) return '11-docs-file-maps';
+  if (relPath.startsWith('docs/')) return '10-docs-architecture-and-guides';
+  if (relPath.startsWith('src/types/') || relPath.startsWith('src/context/') || relPath.startsWith('src/storage/')) {
+    return '02-types-context-and-storage';
+  }
+  return '01-app-shell-and-config';
+}
+
+function assignUncategorizedFiles(uncategorized) {
+  const byName = new Map(EXPORT_GROUPS.map((g) => [g.name, g]));
+  for (const relPath of uncategorized) {
+    const target = byName.get(inferGroupName(relPath)) ?? EXPORT_GROUPS[0];
+    target.files.push(relPath);
+  }
+}
+
 function main() {
   const checkOnly = process.argv.includes('--check');
   const uncategorized = findUncategorizedFiles();
@@ -439,6 +473,8 @@ function main() {
     console.log('All tracked code and doc files are categorized in scripts/export-agent-context.mjs.');
     return;
   }
+
+  assignUncategorizedFiles(uncategorized);
 
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -455,7 +491,7 @@ function main() {
     }
   }
 
-  const readme = generateReadme(outputs, uncategorized);
+  const readme = generateReadme(outputs, []);
   fs.writeFileSync(path.join(OUT_DIR, 'README.md'), readme, 'utf8');
 
   console.log(`Exported ${outputs.length} files + README.md to exports/agent-context/`);

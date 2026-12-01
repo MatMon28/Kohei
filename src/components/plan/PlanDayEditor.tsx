@@ -1,5 +1,5 @@
 import {
-  ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, Copy, Dumbbell, Flame, GripVertical,
+  ArrowRight, ChevronDown, Copy, Dumbbell, Flame, GripVertical,
   HeartPulse, ListTodo, Plus, Trash2, X,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -7,7 +7,7 @@ import { useApp } from '../../context/AppContext';
 import { apparatusMinutes } from '../../context/appStorage';
 import { ENVIRONMENTS, ROUTINE_TYPES } from '../../data/apparatus';
 import type {
-  Apparatus, EnvironmentTag, PlannedBlock, PlannedChecklistItem, PlannedRoutineTarget, PlannedSession,
+  Apparatus, EnvironmentTag, PlannedBlock, PlannedRoutineTarget, PlannedSession,
   PlannedSkillTarget, TargetCountMode,
 } from '../../types';
 import { cn } from '../../utils/cn';
@@ -16,7 +16,7 @@ import { fmt } from '../../utils/search';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { NumField, Segmented, Stepper, SwitchRow } from '../common/Controls';
+import { NumField, Segmented, Stepper } from '../common/Controls';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
 
@@ -186,15 +186,16 @@ function ApparatusBlockBody({
                       ))}
                     </div>
                   )}
-                  <button
-                    type="button"
-                    className="kh-chip pressable ml-auto !min-h-8 !px-2.5 !text-xs"
-                    data-tone={rt.countMode === 'NAILED' ? 'OK' : undefined}
-                    aria-pressed={rt.countMode === 'NAILED'}
-                    onClick={() => patchRoutine(rt.id, { countMode: rt.countMode === 'NAILED' ? 'ATTEMPTS' : 'NAILED' })}
-                  >
-                    {rt.countMode === 'NAILED' ? t.plan.nailedMode : t.plan.attemptsMode}
-                  </button>
+                  <Segmented<TargetCountMode>
+                    value={rt.countMode}
+                    onChange={(countMode) => patchRoutine(rt.id, { countMode })}
+                    label={rt.label}
+                    className="ml-auto !p-0.5 [&>button]:!min-h-8 [&>button]:!px-2.5 [&>button]:!text-xs"
+                    options={[
+                      { value: 'ATTEMPTS', label: t.plan.attemptsMode },
+                      { value: 'NAILED', label: t.plan.nailedMode },
+                    ]}
+                  />
                 </div>
               </div>
             ))}
@@ -242,15 +243,16 @@ function ApparatusBlockBody({
                       <option key={env} value={env}>{t.env[env]}</option>
                     ))}
                   </select>
-                  <button
-                    type="button"
-                    className="kh-chip pressable ml-auto !min-h-8 !px-2.5 !text-xs"
-                    data-tone={st.countMode === 'NAILED' ? 'OK' : undefined}
-                    aria-pressed={st.countMode === 'NAILED'}
-                    onClick={() => patchSkill(st.id, { countMode: st.countMode === 'NAILED' ? 'ATTEMPTS' : 'NAILED' })}
-                  >
-                    {st.countMode === 'NAILED' ? t.plan.nailedMode : t.plan.attemptsMode}
-                  </button>
+                  <Segmented<TargetCountMode>
+                    value={st.countMode}
+                    onChange={(countMode) => patchSkill(st.id, { countMode })}
+                    label={st.label}
+                    className="ml-auto !p-0.5 [&>button]:!min-h-8 [&>button]:!px-2.5 [&>button]:!text-xs"
+                    options={[
+                      { value: 'ATTEMPTS', label: t.plan.attemptsMode },
+                      { value: 'NAILED', label: t.plan.nailedMode },
+                    ]}
+                  />
                 </div>
               </div>
             ))}
@@ -366,30 +368,12 @@ function ChecklistBlockBody({
   block,
   onChange,
   onDelete,
-  showTickWholeBlock = true,
 }: {
   block: Extract<PlannedBlock, { kind: 'WARMUP' | 'REHAB' | 'OTHER' }>;
   onChange: (next: Extract<PlannedBlock, { kind: 'WARMUP' | 'REHAB' | 'OTHER' }>) => void;
   onDelete: () => void;
-  showTickWholeBlock?: boolean;
 }) {
   const { t } = useApp();
-  const [draftLabel, setDraftLabel] = useState('');
-  const [draftMin, setDraftMin] = useState<number | undefined>(undefined);
-
-  const addItem = () => {
-    const label = draftLabel.trim();
-    if (!label) return;
-    const item: PlannedChecklistItem = {
-      id: uid(),
-      label,
-      minutes: draftMin,
-      done: false,
-    };
-    onChange({ ...block, items: [...block.items, item] });
-    setDraftLabel('');
-    setDraftMin(undefined);
-  };
 
   return (
     <div className="space-y-3">
@@ -405,54 +389,27 @@ function ChecklistBlockBody({
           <Trash2 size={16} />
         </button>
       </div>
-      {showTickWholeBlock && (
-        <div className="rounded-2xl bg-inset px-3 py-2.5">
-          <SwitchRow
-            label={t.plan.tickWholeBlock}
-            checked={block.done}
-            onChange={(done) => onChange({
-              ...block,
-              done,
-              items: block.items.map((item) => ({ ...item, done })),
-            })}
-          />
-        </div>
-      )}
       <div className="space-y-1.5">
         <div className="kh-label !mb-0">{t.plan.checklistItems}</div>
         {block.items.map((item) => (
           <div key={item.id} className="flex items-center gap-1.5">
-            {showTickWholeBlock && (
-              <button
-                type="button"
-                className="kh-verdict pressable !size-9"
-                data-tone={item.done ? 'OK' : 'NEUTRAL'}
-                aria-pressed={item.done}
-                aria-label={`${item.label} ${item.done ? t.common.done : ''}`}
-                onClick={() => onChange({
-                  ...block,
-                  items: block.items.map((entry) => (entry.id === item.id ? { ...entry, done: !entry.done } : entry)),
-                })}
-              >
-                <Check size={16} strokeWidth={3} />
-              </button>
-            )}
             <input
               className="kh-input flex-1"
               data-size="sm"
               value={item.label}
+              placeholder={t.plan.checklistItemPlaceholder}
               onChange={(e) => onChange({
                 ...block,
                 items: block.items.map((entry) => (entry.id === item.id ? { ...entry, label: e.target.value } : entry)),
               })}
-              aria-label={item.label}
+              aria-label={item.label || t.plan.checklistItemPlaceholder}
             />
             <NumField
               size="sm"
               className="w-20 [&_input]:!px-2"
               value={item.minutes}
               placeholder={t.common.min}
-              ariaLabel={`${item.label} ${t.common.min}`}
+              ariaLabel={`${item.label || t.plan.checklistItemPlaceholder} ${t.common.min}`}
               onChange={(minutes) => onChange({
                 ...block,
                 items: block.items.map((entry) => (entry.id === item.id ? { ...entry, minutes } : entry)),
@@ -460,38 +417,25 @@ function ChecklistBlockBody({
             />
             <button
               type="button"
-              className="kh-mini-btn pressable"
+              className="kh-mini-btn pressable !text-fail-accent"
               onClick={() => onChange({ ...block, items: block.items.filter((entry) => entry.id !== item.id) })}
               aria-label={t.common.remove}
             >
-              <X size={15} />
+              <Trash2 size={15} />
             </button>
           </div>
         ))}
-        <div className="flex items-center gap-1.5">
-          <input
-            className="kh-input flex-1"
-            data-size="sm"
-            value={draftLabel}
-            placeholder={t.plan.checklistItemPlaceholder}
-            onChange={(e) => setDraftLabel(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') { e.preventDefault(); addItem(); }
-            }}
-            aria-label={t.plan.checklistItemPlaceholder}
-          />
-          <NumField
-            size="sm"
-            className="w-20 [&_input]:!px-2"
-            value={draftMin}
-            placeholder={t.common.min}
-            ariaLabel={t.common.min}
-            onChange={setDraftMin}
-          />
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={addItem} disabled={!draftLabel.trim()}>
-            <Plus size={15} />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="kh-btn pressable w-full"
+          data-size="sm"
+          onClick={() => onChange({
+            ...block,
+            items: [...block.items, { id: uid(), label: '', done: false }],
+          })}
+        >
+          <Plus size={14} /> {t.plan.addTask}
+        </button>
       </div>
     </div>
   );
@@ -507,7 +451,6 @@ function SessionBlocks({
   onNextBlock,
   onFinishDay,
   registerBlockEl,
-  showTickWholeBlock,
 }: {
   session: PlannedSession;
   allBlockIdsInDay: string[];
@@ -518,7 +461,6 @@ function SessionBlocks({
   onNextBlock?: (nextBlockId: string) => void;
   onFinishDay?: () => void;
   registerBlockEl?: (blockId: string) => (el: HTMLElement | null) => void;
-  showTickWholeBlock?: boolean;
 }) {
   const { t, apparatusName } = useApp();
 
@@ -607,24 +549,6 @@ function SessionBlocks({
               <button
                 type="button"
                 className="kh-tile-btn pressable !size-8"
-                disabled={index === 0}
-                onClick={() => reorderBlock(index, index - 1)}
-                aria-label={t.common.moveUp}
-              >
-                <ArrowUp size={15} />
-              </button>
-              <button
-                type="button"
-                className="kh-tile-btn pressable !size-8"
-                disabled={index === session.blocks.length - 1}
-                onClick={() => reorderBlock(index, index + 1)}
-                aria-label={t.common.moveDown}
-              >
-                <ArrowDown size={15} />
-              </button>
-              <button
-                type="button"
-                className="kh-tile-btn pressable !size-8"
                 onClick={() => onToggleBlock(block.id)}
                 aria-label={open ? t.common.collapse : t.common.expand}
                 aria-expanded={open}
@@ -656,7 +580,6 @@ function SessionBlocks({
                       block={block}
                       onChange={(next) => onUpdateBlocks(session.blocks.map((b) => (b.id === block.id ? next : b)))}
                       onDelete={() => onUpdateBlocks(session.blocks.filter((b) => b.id !== block.id))}
-                      showTickWholeBlock={showTickWholeBlock}
                     />
                   )}
 
@@ -668,7 +591,7 @@ function SessionBlocks({
                       data-tone={blockTone(block)}
                       onClick={() => onNextBlock(nextBlockId)}
                     >
-                      {t.plan.doneNextBlock} <ArrowRight size={16} />
+                      {t.common.next} <ArrowRight size={16} />
                     </button>
                   ) : onFinishDay ? (
                     <button
@@ -677,7 +600,7 @@ function SessionBlocks({
                       data-variant="solid"
                       onClick={onFinishDay}
                     >
-                      {t.plan.finishDayNextDay} <ArrowRight size={16} />
+                      {t.common.next} <ArrowRight size={16} />
                     </button>
                   ) : null}
                 </div>
@@ -702,7 +625,6 @@ export function PlanDayEditor({
   onNextBlock,
   onFinishDay,
   registerBlockEl,
-  showTickWholeBlock = true,
 }: {
   sessions: PlannedSession[];
   defaultSessionMinutes: number;
@@ -715,22 +637,64 @@ export function PlanDayEditor({
   onNextBlock?: (nextBlockId: string) => void;
   onFinishDay?: () => void;
   registerBlockEl?: (blockId: string) => (el: HTMLElement | null) => void;
-  showTickWholeBlock?: boolean;
 }) {
-  const { state, t, apparatusList, code, apparatusName, confirm } = useApp();
-  const allBlockIdsInDay = sessions.flatMap((s) => s.blocks.map((b) => b.id));
+  const { state, mutate, t, apparatusList, code, apparatusName, confirm } = useApp();
+  const [draftSessionId] = useState(() => uid());
+  const [firstRenamedManually, setFirstRenamedManually] = useState(false);
+
+  const defaultSingleName = state.settings.sessionNameDefaults?.single || t.plan.trainingSession;
+  const effectiveSessions: PlannedSession[] = sessions.length > 0
+    ? sessions
+    : [{
+      id: draftSessionId,
+      name: defaultSingleName,
+      durationMinutes: defaultSessionMinutes,
+      blocks: [],
+    }];
+
+  const allBlockIdsInDay = effectiveSessions.flatMap((s) => s.blocks.map((b) => b.id));
+
+  const rememberSessionName = (index: number, totalSessions: number, rawName: string) => {
+    const clean = rawName.trim();
+    if (!clean) return;
+    mutate((s) => {
+      const prev = s.settings.sessionNameDefaults ?? {};
+      if (totalSessions === 1) {
+        if (prev.single === clean) return s;
+        return { ...s, settings: { ...s.settings, sessionNameDefaults: { ...prev, single: clean } } };
+      }
+      const nextMulti = [...(prev.multi ?? [])];
+      if (nextMulti[index] === clean) return s;
+      nextMulti[index] = clean;
+      return { ...s, settings: { ...s.settings, sessionNameDefaults: { ...prev, multi: nextMulti } } };
+    });
+  };
 
   const addSession = () => {
-    const name = sessions.length === 0
-      ? t.plan.morningSession
-      : sessions.length === 1
-        ? t.plan.afternoonSession
-        : fmt(t.plan.sessionN, { n: sessions.length + 1 });
+    const multi = state.settings.sessionNameDefaults?.multi;
+    if (effectiveSessions.length === 1) {
+      const first = effectiveSessions[0];
+      const shouldAutoRenameFirst = !firstRenamedManually && first.name === defaultSingleName && Boolean(multi?.[0]);
+      const updatedFirst = shouldAutoRenameFirst ? { ...first, name: multi![0]! } : first;
+      const secondName = multi?.[1] || fmt(t.plan.trainingSessionN, { n: 2 });
+      onChange([
+        updatedFirst,
+        {
+          id: uid(),
+          name: secondName,
+          durationMinutes: defaultSessionMinutes,
+          blocks: [],
+        },
+      ]);
+      return;
+    }
+    const nextIdx = effectiveSessions.length;
+    const nextName = multi?.[nextIdx] || fmt(t.plan.trainingSessionN, { n: nextIdx + 1 });
     onChange([
-      ...sessions,
+      ...effectiveSessions,
       {
         id: uid(),
-        name,
+        name: nextName,
         durationMinutes: defaultSessionMinutes,
         blocks: [],
       },
@@ -745,11 +709,11 @@ export function PlanDayEditor({
       });
       if (!ok) return;
     }
-    onChange(sessions.filter((s) => s.id !== session.id));
+    onChange(effectiveSessions.filter((s) => s.id !== session.id));
   };
 
   const patchSession = (id: string, patch: Partial<PlannedSession>) =>
-    onChange(sessions.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+    onChange(effectiveSessions.map((s) => (s.id === id ? { ...s, ...patch } : s)));
 
   const toggleApparatusBlock = async (session: PlannedSession, ap: Apparatus) => {
     const existing = session.blocks.find((b) => b.kind === 'APPARATUS' && b.apparatus === ap);
@@ -822,30 +786,32 @@ export function PlanDayEditor({
         </button>
       </div>
 
-      {sessions.length === 0 ? (
-        <p className="rounded-2xl bg-inset px-3 py-4 text-center text-sm font-medium text-muted">{t.plan.emptyDay}</p>
-      ) : (
-        <div className="space-y-3">
-          {sessions.map((session) => (
-            <div key={session.id} className="space-y-3 rounded-2xl border border-line bg-inset/45 p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  className="kh-input min-w-[8rem] flex-1 !bg-card"
-                  data-size="sm"
-                  value={session.name}
-                  onChange={(e) => patchSession(session.id, { name: e.target.value })}
-                  aria-label={t.plan.sessionName}
-                  maxLength={50}
-                />
-                <Stepper
-                  value={session.durationMinutes}
-                  onChange={(durationMinutes) => patchSession(session.id, { durationMinutes })}
-                  step={15}
-                  min={15}
-                  max={480}
-                  suffix={t.common.min}
-                  label={t.plan.sessionDuration}
-                />
+      <div className="space-y-3">
+        {effectiveSessions.map((session, sessionIdx) => (
+          <div key={session.id} className="space-y-3 rounded-2xl border border-line bg-inset/45 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                className="kh-input min-w-[8rem] flex-1 !bg-card"
+                data-size="sm"
+                value={session.name}
+                onChange={(e) => {
+                  if (sessionIdx === 0 && effectiveSessions.length === 1) setFirstRenamedManually(true);
+                  patchSession(session.id, { name: e.target.value });
+                }}
+                onBlur={(e) => rememberSessionName(sessionIdx, effectiveSessions.length, e.target.value)}
+                aria-label={t.plan.sessionName}
+                maxLength={50}
+              />
+              <Stepper
+                value={session.durationMinutes}
+                onChange={(durationMinutes) => patchSession(session.id, { durationMinutes })}
+                step={15}
+                min={15}
+                max={480}
+                suffix={t.common.min}
+                label={t.plan.sessionDuration}
+              />
+              {(effectiveSessions.length > 1 || session.blocks.length > 0) && (
                 <button
                   type="button"
                   className="kh-mini-btn pressable !text-fail-accent"
@@ -854,7 +820,8 @@ export function PlanDayEditor({
                 >
                   <Trash2 size={16} />
                 </button>
-              </div>
+              )}
+            </div>
 
               <div className="space-y-1.5">
                 <div className="kh-label !mb-0">{t.plan.chooseEventsAndBlocks}</div>
@@ -924,12 +891,10 @@ export function PlanDayEditor({
                 onNextBlock={onNextBlock}
                 onFinishDay={onFinishDay}
                 registerBlockEl={registerBlockEl}
-                showTickWholeBlock={showTickWholeBlock}
               />
             </div>
           ))}
         </div>
-      )}
     </div>
   );
 }

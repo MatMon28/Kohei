@@ -1,10 +1,12 @@
 import { DISCIPLINE_APPARATUS } from './apparatus';
 import type {
-  Apparatus, AppState, Competition, ConditioningLog, ElementIconId, EnvironmentTag, Landing, LearningSkill, LearningStatus,
-  Rating, Routine, RoutineAttempt, Skill, SkillAttempt, SorenessArea, TrainingDayMeta, VaultAttempt,
+  Apparatus, AppState, Competition, ConditioningLog, DayPlan, ElementIconId, EnvironmentTag, Landing, LearningSkill,
+  LearningStatus, PlanTemplate, Rating, Routine, RoutineAttempt, Skill, SkillAttempt, SorenessArea, TrainingDayMeta,
+  VaultAttempt, WeekPlanMeta,
 } from '../types';
 import { parseDay, shiftDay, todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
+import { weekDaysOf, weekStartOf } from '../utils/planning';
 
 /**
  * Sample diary (onboarding "Start with sample data", Settings > Load sample data).
@@ -36,6 +38,7 @@ const MAG_SKILLS: SkillSeed[] = [
   ['HB', 'Release and regrasp', 'Volo con ripresa', 'FLIGHT', false, 'LEARNING'],
   ['HB', 'In-bar circle', 'Giro vicino alla sbarra', 'CIRCLE', false, 'LEARNING'],
   ['HB', 'Double layout dismount', 'Uscita doppio teso', 'DISMOUNT', true, 'WISHLIST'],
+  ['FX', 'Standing back tuck', 'Salto indietro da fermo', 'SALTO', true, 'ARCHIVED'],
 ];
 
 const WAG_SKILLS: SkillSeed[] = [
@@ -53,6 +56,7 @@ const WAG_SKILLS: SkillSeed[] = [
   ['FX', 'Back layout full twist', 'Salto teso con un avvitamento', 'TWIST', true, 'LEARNING'],
   ['FX', 'Front layout', 'Salto avanti teso', 'SALTO', true, 'COMPETITION_READY'],
   ['FX', 'Double pike', 'Doppio carpiato', 'SALTO', true, 'WISHLIST'],
+  ['FX', 'Standing back tuck', 'Salto indietro da fermo', 'SALTO', true, 'ARCHIVED'],
 ];
 
 const VAULTS: Array<[name: string, nameIt: string, group: 1 | 2 | 3 | 4 | 5]> = [
@@ -100,7 +104,7 @@ export function buildDemoState(base: AppState): AppState {
   const learningSkills: LearningSkill[] = skills.map((skill, index) => ({
     id: uid(), skillId: skill.id, status: seeds[index][5],
     environmentTags: seeds[index][5] === 'COMPETITION_READY' ? ['COMP_SURFACE'] : seeds[index][5] === 'LEARNING' ? ['SOFT_MAT', 'SPOTTED'] : [],
-    notes: '',
+    notes: index === 1 ? (it ? 'Tenere le braccia alte in spinta prima dell’avvitamento.' : 'Keep arms tall through takeoff before initiating twist.') : '',
   }));
   const statusOf = (skillId: string) => learningSkills.find((entry) => entry.skillId === skillId)?.status;
 
@@ -121,12 +125,24 @@ export function buildDemoState(base: AppState): AppState {
       notes: '', isArchived: false, updatedAt: at(shiftDay(today, -28), index),
     });
   });
-  const fx = skills.filter((skill) => skill.apparatus === 'FX');
+  const fx = skills.filter((skill) => skill.apparatus === 'FX' && statusOf(skill.id) !== 'ARCHIVED');
   routines.push({
     id: uid(), name: it ? 'Esercizio con novità' : 'Upgrade set', discipline, category, apparatus: 'FX', isVault: false, manualDScore: 4.6,
-    slots: fx.map((skill, order) => ({ slotId: uid(), skillId: skill.id, order, manualConnectionOverride: order === 1 ? { enabled: true, value: 0.1 } : undefined })),
+    slots: fx.map((skill, order) => ({
+      slotId: uid(),
+      skillId: skill.id,
+      order,
+      connectedToNext: order === 0 ? true : undefined,
+      manualConnectionOverride: order === 0 ? { enabled: true, value: 0.1 } : undefined,
+    })),
     notes: it ? 'Abbuono di collegamento tra il primo e il secondo elemento.' : 'Connection bonus between the first and second element.',
     isArchived: false, updatedAt: at(shiftDay(today, -12), 0),
+  });
+  routines.push({
+    id: uid(), name: it ? 'Esercizio stagione scorsa' : 'Last season set', discipline, category, apparatus: 'FX', isVault: false, manualDScore: 3.4,
+    slots: fx.slice(0, 2).map((skill, order) => ({ slotId: uid(), skillId: skill.id, order })),
+    notes: '',
+    isArchived: true, updatedAt: at(shiftDay(today, -90), 0),
   });
 
   const routineAttempts: RoutineAttempt[] = [];
@@ -147,7 +163,7 @@ export function buildDemoState(base: AppState): AppState {
   for (let offset = DAYS; offset >= 0; offset -= 1) {
     const day = shiftDay(today, -offset);
     const weekday = parseDay(day).getDay();
-    if (offset !== 0 && (weekday === 0 || weekday === 4)) continue; // rest days: Sunday and Thursday
+    if (offset > 1 && (weekday === 0 || weekday === 4)) continue; // rest days: Sunday and Thursday (keep today & yesterday)
     const progress = 1 - offset / DAYS; // consistency improves over the weeks
     const chance = 0.52 + progress * 0.3;
     const count = offset === 0 ? 3 : Math.min(apparatusList.length, 3 + Math.floor(random() * 2));
@@ -178,20 +194,21 @@ export function buildDemoState(base: AppState): AppState {
           vaultAttempts.push({ id: uid(), date: day, loggedAt: at(day, clock), vaultRoutineId: vault.id, vaultName: vault.name, vaultGroup: vault.vaultGroup, nailed, environmentTag: i < 2 ? 'SOFT_MAT' : 'COMP_SURFACE', ...details(nailed) });
         }
       } else {
-        const routine = routines.find((entry) => entry.apparatus === apparatus && !entry.isVault)!;
+        const routine = routines.find((entry) => entry.apparatus === apparatus && !entry.isVault && !entry.isArchived)!;
         const tries = 2 + Math.floor(random() * 3);
         for (let i = 0; i < tries; i += 1) {
           const half = i === 0 && random() < 0.5;
+          const long = !half && i === 1 && offset <= 5 && random() < 0.4;
           const nailed = random() < chance + (half ? 0.12 : -0.05);
           clock += 5 + Math.floor(random() * 4);
-          routineAttempts.push({ id: uid(), date: day, loggedAt: at(day, clock), apparatus, routineId: routine.id, routineType: half ? 'HALF' : 'FULL', nailed, environmentTag: 'COMP_SURFACE', ...details(nailed) });
+          routineAttempts.push({ id: uid(), date: day, loggedAt: at(day, clock), apparatus, routineId: routine.id, routineType: half ? 'HALF' : long ? 'LONG' : 'FULL', nailed, environmentTag: 'COMP_SURFACE', ...details(nailed) });
         }
       }
     }
 
     if (random() < 0.6 || offset === 0) {
       clock += 10;
-      if (discipline === 'MAG' || random() < 0.5) {
+      if (offset === 0 || discipline === 'MAG' || random() < 0.5) {
         const exercises: Array<[string, ConditioningLog['sets']]> = [
           [it ? 'Salita alla fune' : 'Rope climb', [{ reps: 2, restSeconds: 90 }, { reps: 2, restSeconds: 90 }, { reps: 1, restSeconds: 90 }]],
           [it ? 'Trazioni zavorrate' : 'Weighted pull-ups', [{ reps: 8, weightKg: 5, restSeconds: 60 }, { reps: 8, weightKg: 5, restSeconds: 60 }, { reps: 6, weightKg: 7.5, restSeconds: 60 }]],
@@ -203,7 +220,8 @@ export function buildDemoState(base: AppState): AppState {
           clock += 8;
           conditioningLogs.push({ id: uid(), date: day, loggedAt: at(day, clock), mode: 'STRENGTH', exerciseName: exercises[index][0], sets: exercises[index][1] });
         }
-      } else {
+      }
+      if (offset === 0 || (discipline === 'WAG' && random() >= 0.5) || random() < 0.25) {
         conditioningLogs.push({
           id: uid(), date: day, loggedAt: at(day, clock), mode: 'ARTISTIC_CHOREO', sets: [], durationMinutes: pick([20, 25, 30]),
           exerciseName: pick(it ? ['Coreografia trave', 'Passaggi di danza al corpo libero', 'Lavoro sui giri'] : ['Beam choreography', 'Floor dance passages', 'Turn technique']),
@@ -224,23 +242,43 @@ export function buildDemoState(base: AppState): AppState {
     });
   }
 
+  const savedVaults = routines.filter((entry) => entry.isVault);
   const meetNames = it
     ? [['Coppa Società', 'Torino'], ['Qualificazione Regionale', 'Milano'], ['Open Nazionale', 'Bologna']]
     : [['Club Cup', 'Leeds'], ['Regional Qualifier', 'Bristol'], ['National Open', 'Cardiff']];
   const competitions: Competition[] = meetNames.map(([name, location], index) => {
     const events = apparatusList.map((apparatus) => {
-      const routine = routines.find((entry) => entry.apparatus === apparatus && !entry.isVault);
+      const routine = routines.find((entry) => entry.apparatus === apparatus && !entry.isVault && !entry.isArchived);
       const fallCount = random() < 0.2 ? 1 : 0;
       const eScore = Math.round((7.7 + index * 0.25 + random() * 0.7 - fallCount) * 1000) / 1000;
       if (apparatus === 'VT') {
         // No D-value in the sample: only the panel's final score is recorded.
+        if (index === 2 && savedVaults.length >= 2) {
+          const s1 = 12.65;
+          const s2 = 12.45;
+          return {
+            apparatus,
+            finalScore: 12.55,
+            fallCount: 0,
+            routineMode: 'NONE' as const,
+            skillOverrides: [],
+            vaults: [
+              { vaultRoutineId: savedVaults[0].id, score: s1 },
+              { vaultRoutineId: savedVaults[1].id, score: s2 },
+            ],
+            placement: 2,
+          };
+        }
         const score = Math.round((12.1 + index * 0.25 + random() * 0.5) * 1000) / 1000;
-        return { apparatus, finalScore: score, fallCount: 0, routineMode: 'NONE' as const, skillOverrides: [], vaults: [{ vaultRoutineId: routines.find((entry) => entry.isVault)?.id, score }], placement: 2 + Math.floor(random() * 6) };
+        return { apparatus, finalScore: score, fallCount: 0, routineMode: 'NONE' as const, skillOverrides: [], vaults: [{ vaultRoutineId: savedVaults[0]?.id, score }], placement: 2 + Math.floor(random() * 6) };
       }
       const dScore = routine?.manualDScore ?? 4;
+      const overrideSlot = index === 2 && apparatus === 'FX' && routine?.slots[1]
+        ? [{ slotId: routine.slots[1].slotId, skillId: routine.slots[1].skillId, status: 'NOT_RECOGNIZED' as const }]
+        : [];
       return {
         apparatus, dScore, eScore, neutralDeduction: 0, finalScore: Math.round((dScore + eScore) * 1000) / 1000, fallCount,
-        routineMode: 'SAVED' as const, routineId: routine?.id, skillOverrides: [], placement: 1 + Math.floor(random() * 8),
+        routineMode: 'SAVED' as const, routineId: routine?.id, skillOverrides: overrideSlot, placement: 1 + Math.floor(random() * 8),
       };
     });
     return {
@@ -250,6 +288,279 @@ export function buildDemoState(base: AppState): AppState {
       allAroundPlacement: [7, 5, 3][index],
     };
   });
+
+  // Planning: current week (today + 2-session day + rest day), previous week (copyable), weekly targets, and templates.
+  const mondayFirst = base.settings.weekStartsOnMonday;
+  const currentWeekStart = weekStartOf(today, mondayFirst);
+  const currentWeekDates = weekDaysOf(currentWeekStart);
+  const prevWeekStart = shiftDay(currentWeekStart, -7);
+  const prevWeekDates = weekDaysOf(prevWeekStart);
+
+  const ap0 = apparatusList[0];
+  const ap1 = apparatusList[1] ?? apparatusList[0];
+  const ap2 = apparatusList[2] ?? apparatusList[0];
+  const r0 = routines.find((r) => r.apparatus === ap0 && !r.isVault && !r.isArchived);
+  const r1 = routines.find((r) => r.apparatus === ap1 && !r.isVault && !r.isArchived);
+  const s0 = skills.find((sk) => sk.apparatus === ap0 && statusOf(sk.id) !== 'ARCHIVED');
+  const s1 = skills.find((sk) => sk.apparatus === ap1 && statusOf(sk.id) !== 'ARCHIVED');
+  const s2 = skills.find((sk) => sk.apparatus === ap2 && statusOf(sk.id) !== 'ARCHIVED');
+
+  const restDate = currentWeekDates[6] !== today ? currentWeekDates[6] : currentWeekDates[5];
+  const twoSessionDate = currentWeekDates.find((d) => d !== today && d !== restDate) ?? shiftDay(today, 1);
+
+  const dayPlans: DayPlan[] = [
+    {
+      date: today,
+      isRest: false,
+      sessions: [{
+        id: uid(),
+        name: it ? 'Allenamento' : 'Training',
+        durationMinutes: 120,
+        blocks: [
+          {
+            id: uid(),
+            kind: 'WARMUP',
+            title: it ? 'Riscaldamento' : 'Warm-up',
+            done: false,
+            items: [
+              { id: uid(), label: it ? 'Corsa e mobilità articolare' : 'Jog & joint mobility', minutes: 8, done: true },
+              { id: uid(), label: it ? 'Verticali al muro 3×45s' : 'Wall handstands 3×45s', minutes: 6, done: false },
+              { id: uid(), label: it ? 'Preacrobatica di base' : 'Basic tumbling prep', minutes: 6, done: false },
+            ],
+          },
+          {
+            id: uid(),
+            kind: 'APPARATUS',
+            apparatus: ap0,
+            minutes: 35,
+            routines: r0 ? [{ id: uid(), routineId: r0.id, label: r0.name, length: 'FULL', target: 2, countMode: 'NAILED' }] : [],
+            skills: s0 ? [{ id: uid(), skillId: s0.id, label: it ? (s0.nameIt ?? s0.nameEn) : s0.nameEn, environmentTag: 'COMP_SURFACE', target: 4, countMode: 'ATTEMPTS' }] : [],
+          },
+          {
+            id: uid(),
+            kind: 'APPARATUS',
+            apparatus: ap1,
+            minutes: 30,
+            routines: r1 ? [{ id: uid(), routineId: r1.id, label: r1.name, length: 'HALF', target: 3, countMode: 'ATTEMPTS' }] : [],
+            skills: s1 ? [{ id: uid(), skillId: s1.id, label: it ? (s1.nameIt ?? s1.nameEn) : s1.nameEn, environmentTag: 'SOFT_MAT', target: 3, countMode: 'NAILED' }] : [],
+          },
+          {
+            id: uid(),
+            kind: 'CONDITIONING',
+            mode: 'STRENGTH',
+            durationMinutes: 25,
+            entries: [
+              { id: uid(), text: it ? 'Salita alla fune × 3' : 'Rope climb × 3' },
+              { id: uid(), text: it ? 'Tenute in squadra 4×20s' : 'L-sit holds 4×20s' },
+            ],
+          },
+          {
+            id: uid(),
+            kind: 'REHAB',
+            title: it ? 'Riabilitazione' : 'Rehab',
+            done: false,
+            items: [
+              { id: uid(), label: it ? 'Elastici cuffia dei rotatori' : 'Rotator cuff band work', minutes: 8, done: false },
+              { id: uid(), label: it ? 'Rinforzo polsi' : 'Wrist prehab', minutes: 5, done: false },
+            ],
+          },
+        ],
+      }],
+    },
+    {
+      date: twoSessionDate,
+      isRest: false,
+      sessions: [
+        {
+          id: uid(),
+          name: it ? 'Allenamento mattina' : 'Morning training',
+          durationMinutes: 90,
+          blocks: [
+            {
+              id: uid(),
+              kind: 'APPARATUS',
+              apparatus: ap2,
+              minutes: 40,
+              routines: [],
+              skills: s2 ? [{ id: uid(), skillId: s2.id, label: it ? (s2.nameIt ?? s2.nameEn) : s2.nameEn, target: 5, countMode: 'ATTEMPTS' }] : [],
+            },
+          ],
+        },
+        {
+          id: uid(),
+          name: it ? 'Allenamento pomeriggio' : 'Afternoon training',
+          durationMinutes: 120,
+          blocks: [
+            {
+              id: uid(),
+              kind: 'APPARATUS',
+              apparatus: ap0,
+              minutes: 45,
+              routines: r0 ? [{ id: uid(), routineId: r0.id, label: r0.name, length: 'FULL', target: 3, countMode: 'NAILED' }] : [],
+              skills: [],
+            },
+            {
+              id: uid(),
+              kind: 'CONDITIONING',
+              mode: 'ARTISTIC_CHOREO',
+              durationMinutes: 25,
+              entries: [{ id: uid(), text: it ? 'Coreografia e passaggi' : 'Choreography & dance' }],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      date: restDate,
+      isRest: true,
+      sessions: [],
+    },
+    // Previous week days so Copy past week / Copy from past day work out of the box.
+    {
+      date: prevWeekDates[0],
+      isRest: false,
+      sessions: [{
+        id: uid(),
+        name: it ? 'Allenamento' : 'Training',
+        durationMinutes: 120,
+        blocks: [
+          {
+            id: uid(),
+            kind: 'APPARATUS',
+            apparatus: ap0,
+            minutes: 35,
+            routines: r0 ? [{ id: uid(), routineId: r0.id, label: r0.name, length: 'FULL', target: 2, countMode: 'ATTEMPTS' }] : [],
+            skills: s0 ? [{ id: uid(), skillId: s0.id, label: it ? (s0.nameIt ?? s0.nameEn) : s0.nameEn, target: 4, countMode: 'ATTEMPTS' }] : [],
+          },
+          {
+            id: uid(),
+            kind: 'CONDITIONING',
+            mode: 'STRENGTH',
+            durationMinutes: 25,
+            entries: [{ id: uid(), text: it ? 'Trazioni zavorrate' : 'Weighted pull-ups' }],
+          },
+        ],
+      }],
+    },
+    {
+      date: prevWeekDates[2],
+      isRest: false,
+      sessions: [{
+        id: uid(),
+        name: it ? 'Allenamento' : 'Training',
+        durationMinutes: 120,
+        blocks: [
+          {
+            id: uid(),
+            kind: 'APPARATUS',
+            apparatus: ap1,
+            minutes: 35,
+            routines: r1 ? [{ id: uid(), routineId: r1.id, label: r1.name, length: 'HALF', target: 3, countMode: 'NAILED' }] : [],
+            skills: s1 ? [{ id: uid(), skillId: s1.id, label: it ? (s1.nameIt ?? s1.nameEn) : s1.nameEn, target: 3, countMode: 'ATTEMPTS' }] : [],
+          },
+        ],
+      }],
+    },
+  ];
+
+  const weekPlans: WeekPlanMeta[] = [
+    {
+      weekStart: currentWeekStart,
+      targetSessions: 6,
+      targetConditioningSessions: 3,
+      weeklyOnlyRoutines: {
+        [ap0]: [{ id: uid(), routineId: r0?.id, label: r0?.name ?? (it ? 'Esercizio completo' : 'Full routine'), length: 'FULL', target: 4, countMode: 'NAILED' }],
+      },
+      weeklyOnlySkills: {
+        [ap1]: [{ id: uid(), skillId: s1?.id, label: s1 ? (it ? (s1.nameIt ?? s1.nameEn) : s1.nameEn) : (it ? 'Elemento chiave' : 'Key skill'), target: 10, countMode: 'ATTEMPTS' }],
+      },
+    },
+  ];
+
+  const planTemplates: PlanTemplate[] = [
+    {
+      id: uid(),
+      name: it ? 'Settimana tipo (generica)' : 'Standard week (generic)',
+      discipline,
+      shape: 'WEEKDAYS',
+      updatedAt: at(shiftDay(today, -5), 0),
+      days: [
+        {
+          label: it ? 'Lunedì' : 'Monday',
+          weekday: 'mon',
+          sessions: [{
+            id: uid(),
+            name: it ? 'Allenamento' : 'Training',
+            durationMinutes: 120,
+            blocks: [{
+              id: uid(),
+              kind: 'APPARATUS',
+              apparatus: ap0,
+              minutes: 35,
+              routines: [{ id: uid(), label: it ? 'Esercizio gara' : 'Competition routine', length: 'FULL', target: 2, countMode: 'NAILED', isGeneric: true }],
+              skills: [{ id: uid(), label: it ? 'Elemento principale' : 'Primary skill', target: 5, countMode: 'ATTEMPTS', isGeneric: true }],
+            }],
+          }],
+        },
+        {
+          label: it ? 'Mercoledì' : 'Wednesday',
+          weekday: 'wed',
+          sessions: [{
+            id: uid(),
+            name: it ? 'Allenamento' : 'Training',
+            durationMinutes: 120,
+            blocks: [{
+              id: uid(),
+              kind: 'APPARATUS',
+              apparatus: ap1,
+              minutes: 35,
+              routines: [{ id: uid(), label: it ? 'Metà esercizio' : 'Half routine', length: 'HALF', target: 3, countMode: 'ATTEMPTS', isGeneric: true }],
+              skills: [],
+            }],
+          }],
+        },
+        {
+          label: it ? 'Venerdì' : 'Friday',
+          weekday: 'fri',
+          sessions: [{
+            id: uid(),
+            name: it ? 'Allenamento' : 'Training',
+            durationMinutes: 120,
+            blocks: [{
+              id: uid(),
+              kind: 'CONDITIONING',
+              mode: 'STRENGTH',
+              durationMinutes: 30,
+              entries: [{ id: uid(), text: it ? 'Forza specifica' : 'Specific strength' }],
+            }],
+          }],
+        },
+      ],
+    },
+    {
+      id: uid(),
+      name: it ? 'Ciclo 3 giorni' : '3-day cycle',
+      discipline,
+      shape: 'N_DAYS',
+      updatedAt: at(shiftDay(today, -3), 0),
+      days: [1, 2, 3].map((n) => ({
+        label: it ? `Giorno ${n}` : `Day ${n}`,
+        sessions: [{
+          id: uid(),
+          name: it ? 'Allenamento' : 'Training',
+          durationMinutes: 120,
+          blocks: [{
+            id: uid(),
+            kind: 'APPARATUS',
+            apparatus: apparatusList[(n - 1) % apparatusList.length],
+            minutes: 30,
+            routines: [],
+            skills: [],
+          }],
+        }],
+      })),
+    },
+  ];
 
   // Today's sample entries are moved so the latest one sits a few minutes in the past: anything logged now
   // lands after them, exactly as it would in a real session.
@@ -272,5 +583,6 @@ export function buildDemoState(base: AppState): AppState {
       },
     },
     skills, learningSkills, routines, routineAttempts, vaultAttempts, skillAttempts, conditioningLogs, dayMeta, competitions,
+    dayPlans, weekPlans, planTemplates,
   };
 }

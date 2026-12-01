@@ -150,7 +150,8 @@ export function summarizeDayPlan(
       tasksDone: 0,
     };
   }
-  const hasPlan = dayPlan.isRest || dayPlan.sessions.length > 0;
+  const activeSessions = dayPlan.sessions.filter((s) => s.blocks.length > 0);
+  const hasPlan = dayPlan.isRest || activeSessions.length > 0;
   if (dayPlan.isRest) {
     return {
       hasPlan,
@@ -205,7 +206,7 @@ export function summarizeDayPlan(
   return {
     hasPlan,
     isRest: false,
-    sessionCount: dayPlan.sessions.length,
+    sessionCount: activeSessions.length,
     activeApparatus,
     repsTarget,
     repsDone,
@@ -289,7 +290,7 @@ export function aggregateWeekPlan(
   };
 
   for (const dp of activeDays) {
-    scheduledSessions += dp.sessions.length;
+    scheduledSessions += dp.sessions.filter((s) => s.blocks.length > 0).length;
     for (const session of dp.sessions) {
       for (const block of session.blocks) {
         if (block.kind === 'CONDITIONING') {

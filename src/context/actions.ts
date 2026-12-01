@@ -276,8 +276,12 @@ export function restoreRoutineBundle(state: AppState, snap: RoutineDeleteSnapsho
 
 export function upsertDayPlan(state: AppState, dayPlan: DayPlan): AppState {
   const rest = state.dayPlans.filter((entry) => entry.date !== dayPlan.date);
-  if (!dayPlan.isRest && dayPlan.sessions.length === 0 && !isWeekdayDefaultRest(state.settings, dayPlan.date)) {
-    return { ...state, dayPlans: rest };
+  const hasAnyBlock = dayPlan.sessions.some((s) => s.blocks.length > 0);
+  if (!dayPlan.isRest && !hasAnyBlock) {
+    if (!isWeekdayDefaultRest(state.settings, dayPlan.date)) {
+      return { ...state, dayPlans: rest };
+    }
+    return { ...state, dayPlans: [...rest, { date: dayPlan.date, isRest: false, sessions: [] }] };
   }
   return { ...state, dayPlans: [...rest, dayPlan] };
 }
