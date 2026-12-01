@@ -1,8 +1,9 @@
 import { DISCIPLINE_APPARATUS } from './apparatus';
+import { BUILTIN_PREP_CATEGORIES } from './prepCategories';
 import type {
-  Apparatus, AppState, Competition, ConditioningLog, DayPlan, ElementIconId, EnvironmentTag, Landing, LearningSkill,
-  LearningStatus, PlanTemplate, Rating, Routine, RoutineAttempt, Skill, SkillAttempt, SorenessArea, TrainingDayMeta,
-  VaultAttempt, WeekPlanMeta,
+  Apparatus, AppState, Competition, DayPlan, ElementIconId, EnvironmentTag, Landing, LearningSkill,
+  LearningStatus, PlanTemplate, PrepCategory, PrepLog, PrepPlan, Rating, Routine, RoutineAttempt, Skill,
+  SkillAttempt, SorenessArea, TrainingDayMeta, VaultAttempt, WeekPlanMeta,
 } from '../types';
 import { parseDay, shiftDay, todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
@@ -145,10 +146,90 @@ export function buildDemoState(base: AppState): AppState {
     isArchived: true, updatedAt: at(shiftDay(today, -90), 0),
   });
 
+  const customMobilityCat: PrepCategory = {
+    id: 'custom_mobility',
+    nameEn: 'Mobility',
+    nameIt: 'Mobilità',
+    icon: 'STRETCH',
+    tone: 'VT',
+    isBuiltin: false,
+    order: BUILTIN_PREP_CATEGORIES.length,
+  };
+  const prepCategories: PrepCategory[] = [...BUILTIN_PREP_CATEGORIES.map((c) => ({ ...c })), customMobilityCat];
+
+  const prepPlans: PrepPlan[] = [
+    {
+      id: uid(),
+      categoryId: 'conditioning',
+      name: it ? 'Forza specifica sbarra & anelli' : 'Bar & Rings strength',
+      mode: 'SETS_REPS',
+      items: [
+        { id: uid(), name: it ? 'Salita alla fune' : 'Rope climb', sets: [{ reps: 2, restSeconds: 90 }, { reps: 2, restSeconds: 90 }] },
+        { id: uid(), name: it ? 'Trazioni zavorrate' : 'Weighted pull-ups', sets: [{ reps: 8, weightKg: 5, restSeconds: 60 }, { reps: 8, weightKg: 5, restSeconds: 60 }] },
+      ],
+      durationMinutes: 20,
+      isArchived: false,
+      updatedAt: at(shiftDay(today, -5), 0),
+    },
+    {
+      id: uid(),
+      categoryId: 'conditioning',
+      name: it ? 'Tabata Core' : 'Core Tabata',
+      mode: 'TABATA',
+      tabata: { workSeconds: 40, restSeconds: 20, rounds: 4, restBetweenRoundsSeconds: 60 },
+      items: [
+        { id: uid(), name: it ? 'Barchetta' : 'Hollow hold' },
+        { id: uid(), name: it ? 'Squadra V-up' : 'V-ups' },
+        { id: uid(), name: it ? 'Arco dorsale' : 'Arch rocks' },
+      ],
+      durationMinutes: 15,
+      isArchived: false,
+      updatedAt: at(shiftDay(today, -4), 0),
+    },
+    {
+      id: uid(),
+      categoryId: 'warmup',
+      name: it ? 'Riscaldamento generale' : 'General warm-up',
+      mode: 'TIMED',
+      items: [
+        { id: uid(), name: it ? 'Corsa e mobilità' : 'Jog & joint mobility', durationSeconds: 480 },
+        { id: uid(), name: it ? 'Verticali al muro' : 'Wall handstands', durationSeconds: 240 },
+        { id: uid(), name: it ? 'Preacrobatica' : 'Tumbling prep', durationSeconds: 360 },
+      ],
+      durationMinutes: 18,
+      isArchived: false,
+      updatedAt: at(shiftDay(today, -6), 0),
+    },
+    {
+      id: uid(),
+      categoryId: 'artistic_choreo',
+      name: it ? 'Coreografia & passaggi' : 'Choreography & dance',
+      mode: 'DURATION_FOCUS',
+      items: [],
+      durationMinutes: 25,
+      notes: it ? 'Focus su postura e passaggi artistici.' : 'Focus on posture and artistic transitions.',
+      isArchived: false,
+      updatedAt: at(shiftDay(today, -3), 0),
+    },
+    {
+      id: uid(),
+      categoryId: 'rehab',
+      name: it ? 'Prevenzione polsi & spalle' : 'Wrist & shoulder prehab',
+      mode: 'SIMPLE',
+      items: [
+        { id: uid(), name: it ? 'Elastici cuffia' : 'Rotator cuff bands', reps: 15 },
+        { id: uid(), name: it ? 'Rinforzo polsi' : 'Wrist curls', durationSeconds: 180 },
+      ],
+      durationMinutes: 12,
+      isArchived: false,
+      updatedAt: at(shiftDay(today, -2), 0),
+    },
+  ];
+
   const routineAttempts: RoutineAttempt[] = [];
   const vaultAttempts: VaultAttempt[] = [];
   const skillAttempts: SkillAttempt[] = [];
-  const conditioningLogs: ConditioningLog[] = [];
+  const prepLogs: PrepLog[] = [];
   const dayMeta: TrainingDayMeta[] = [];
 
   const details = (nailed: boolean): { landing?: Landing; execution?: Rating } => {
@@ -208,23 +289,36 @@ export function buildDemoState(base: AppState): AppState {
 
     if (random() < 0.6 || offset === 0) {
       clock += 10;
+      const condPlan = prepPlans[0];
+      const tabataPlan = prepPlans[1];
       if (offset === 0 || discipline === 'MAG' || random() < 0.5) {
-        const exercises: Array<[string, ConditioningLog['sets']]> = [
-          [it ? 'Salita alla fune' : 'Rope climb', [{ reps: 2, restSeconds: 90 }, { reps: 2, restSeconds: 90 }, { reps: 1, restSeconds: 90 }]],
-          [it ? 'Trazioni zavorrate' : 'Weighted pull-ups', [{ reps: 8, weightKg: 5, restSeconds: 60 }, { reps: 8, weightKg: 5, restSeconds: 60 }, { reps: 6, weightKg: 7.5, restSeconds: 60 }]],
-          [it ? 'Tenuta in planche' : 'Planche lean hold', [{ holdSeconds: 20, restSeconds: 45 }, { holdSeconds: 20, restSeconds: 45 }, { holdSeconds: 15, restSeconds: 45 }]],
-          [it ? 'Dip assistiti agli anelli' : 'Assisted ring dips', [{ reps: 10, weightKg: -10, restSeconds: 60 }, { reps: 10, weightKg: -10, restSeconds: 60 }]],
-        ];
-        const first = Math.floor(random() * exercises.length);
-        for (const index of [first, (first + 1 + Math.floor(random() * 3)) % exercises.length]) {
-          clock += 8;
-          conditioningLogs.push({ id: uid(), date: day, loggedAt: at(day, clock), mode: 'STRENGTH', exerciseName: exercises[index][0], sets: exercises[index][1] });
-        }
+        const chosen = offset % 2 === 0 ? condPlan : tabataPlan;
+        prepLogs.push({
+          id: uid(),
+          date: day,
+          loggedAt: at(day, clock),
+          categoryId: chosen.categoryId,
+          planId: chosen.id,
+          title: chosen.name,
+          mode: chosen.mode,
+          items: chosen.items.map((item) => ({ ...item, id: uid() })),
+          tabata: chosen.tabata ? { ...chosen.tabata } : undefined,
+          durationMinutes: chosen.durationMinutes,
+        });
       }
       if (offset === 0 || (discipline === 'WAG' && random() >= 0.5) || random() < 0.25) {
-        conditioningLogs.push({
-          id: uid(), date: day, loggedAt: at(day, clock), mode: 'ARTISTIC_CHOREO', sets: [], durationMinutes: pick([20, 25, 30]),
-          exerciseName: pick(it ? ['Coreografia trave', 'Passaggi di danza al corpo libero', 'Lavoro sui giri'] : ['Beam choreography', 'Floor dance passages', 'Turn technique']),
+        const choreoPlan = prepPlans[3];
+        clock += 6;
+        prepLogs.push({
+          id: uid(),
+          date: day,
+          loggedAt: at(day, clock),
+          categoryId: choreoPlan.categoryId,
+          planId: choreoPlan.id,
+          title: choreoPlan.name,
+          mode: choreoPlan.mode,
+          items: [],
+          durationMinutes: pick([20, 25, 30]),
         });
       }
     }
@@ -319,14 +413,13 @@ export function buildDemoState(base: AppState): AppState {
         blocks: [
           {
             id: uid(),
-            kind: 'WARMUP',
-            title: it ? 'Riscaldamento' : 'Warm-up',
-            done: false,
-            items: [
-              { id: uid(), label: it ? 'Corsa e mobilità articolare' : 'Jog & joint mobility', minutes: 8, done: true },
-              { id: uid(), label: it ? 'Verticali al muro 3×45s' : 'Wall handstands 3×45s', minutes: 6, done: false },
-              { id: uid(), label: it ? 'Preacrobatica di base' : 'Basic tumbling prep', minutes: 6, done: false },
-            ],
+            kind: 'PREP',
+            categoryId: 'warmup',
+            planId: prepPlans[2].id,
+            title: prepPlans[2].name,
+            mode: prepPlans[2].mode,
+            durationMinutes: 18,
+            items: prepPlans[2].items.map((item, idx) => ({ ...item, id: uid(), done: idx === 0 })),
           },
           {
             id: uid(),
@@ -346,23 +439,34 @@ export function buildDemoState(base: AppState): AppState {
           },
           {
             id: uid(),
-            kind: 'CONDITIONING',
-            mode: 'STRENGTH',
-            durationMinutes: 25,
-            entries: [
-              { id: uid(), text: it ? 'Salita alla fune × 3' : 'Rope climb × 3' },
-              { id: uid(), text: it ? 'Tenute in squadra 4×20s' : 'L-sit holds 4×20s' },
-            ],
+            kind: 'PREP',
+            categoryId: 'conditioning',
+            planId: prepPlans[0].id,
+            title: prepPlans[0].name,
+            mode: prepPlans[0].mode,
+            durationMinutes: 20,
+            items: prepPlans[0].items.map((item) => ({ ...item, id: uid() })),
           },
           {
             id: uid(),
-            kind: 'REHAB',
-            title: it ? 'Riabilitazione' : 'Rehab',
-            done: false,
-            items: [
-              { id: uid(), label: it ? 'Elastici cuffia dei rotatori' : 'Rotator cuff band work', minutes: 8, done: false },
-              { id: uid(), label: it ? 'Rinforzo polsi' : 'Wrist prehab', minutes: 5, done: false },
-            ],
+            kind: 'PREP',
+            categoryId: 'conditioning',
+            planId: prepPlans[1].id,
+            title: prepPlans[1].name,
+            mode: prepPlans[1].mode,
+            durationMinutes: 15,
+            tabata: prepPlans[1].tabata,
+            items: prepPlans[1].items.map((item) => ({ ...item, id: uid() })),
+          },
+          {
+            id: uid(),
+            kind: 'PREP',
+            categoryId: 'rehab',
+            planId: prepPlans[4].id,
+            title: prepPlans[4].name,
+            mode: prepPlans[4].mode,
+            durationMinutes: 12,
+            items: prepPlans[4].items.map((item) => ({ ...item, id: uid() })),
           },
         ],
       }],
@@ -401,10 +505,13 @@ export function buildDemoState(base: AppState): AppState {
             },
             {
               id: uid(),
-              kind: 'CONDITIONING',
-              mode: 'ARTISTIC_CHOREO',
+              kind: 'PREP',
+              categoryId: 'artistic_choreo',
+              planId: prepPlans[3].id,
+              title: prepPlans[3].name,
+              mode: 'DURATION_FOCUS',
               durationMinutes: 25,
-              entries: [{ id: uid(), text: it ? 'Coreografia e passaggi' : 'Choreography & dance' }],
+              items: [],
             },
           ],
         },
@@ -434,10 +541,12 @@ export function buildDemoState(base: AppState): AppState {
           },
           {
             id: uid(),
-            kind: 'CONDITIONING',
-            mode: 'STRENGTH',
+            kind: 'PREP',
+            categoryId: 'conditioning',
+            title: it ? 'Trazioni zavorrate' : 'Weighted pull-ups',
+            mode: 'SIMPLE',
             durationMinutes: 25,
-            entries: [{ id: uid(), text: it ? 'Trazioni zavorrate' : 'Weighted pull-ups' }],
+            items: [{ id: uid(), name: it ? 'Trazioni zavorrate' : 'Weighted pull-ups' }],
           },
         ],
       }],
@@ -528,10 +637,12 @@ export function buildDemoState(base: AppState): AppState {
             durationMinutes: 120,
             blocks: [{
               id: uid(),
-              kind: 'CONDITIONING',
-              mode: 'STRENGTH',
+              kind: 'PREP',
+              categoryId: 'conditioning',
+              title: it ? 'Forza specifica' : 'Specific strength',
+              mode: 'SIMPLE',
               durationMinutes: 30,
-              entries: [{ id: uid(), text: it ? 'Forza specifica' : 'Specific strength' }],
+              items: [{ id: uid(), name: it ? 'Forza specifica' : 'Specific strength' }],
             }],
           }],
         },
@@ -564,7 +675,7 @@ export function buildDemoState(base: AppState): AppState {
 
   // Today's sample entries are moved so the latest one sits a few minutes in the past: anything logged now
   // lands after them, exactly as it would in a real session.
-  const todays = [...routineAttempts, ...vaultAttempts, ...skillAttempts, ...conditioningLogs].filter((entry) => entry.date === today);
+  const todays = [...routineAttempts, ...vaultAttempts, ...skillAttempts, ...prepLogs].filter((entry) => entry.date === today);
   if (todays.length) {
     const latest = Math.max(...todays.map((entry) => Date.parse(entry.loggedAt)));
     const shift = latest - (Date.now() - 5 * 60_000);
@@ -582,7 +693,7 @@ export function buildDemoState(base: AppState): AppState {
         byTarget: Object.fromEntries(routines.map((routine) => [routine.id, { environmentTag: 'COMP_SURFACE' as const, ...(routine.isVault ? {} : { routineType: 'FULL' as const }) }])),
       },
     },
-    skills, learningSkills, routines, routineAttempts, vaultAttempts, skillAttempts, conditioningLogs, dayMeta, competitions,
+    skills, learningSkills, routines, routineAttempts, vaultAttempts, skillAttempts, prepCategories, prepPlans, prepLogs, dayMeta, competitions,
     dayPlans, weekPlans, planTemplates,
   };
 }

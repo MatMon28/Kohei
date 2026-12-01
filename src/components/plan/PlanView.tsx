@@ -339,12 +339,12 @@ export function PlanView() {
   const weekMeta: WeekPlanMeta = state.weekPlans.find((w) => w.weekStart === weekStart) ?? { weekStart };
   const weekAggregate = useMemo(
     () => aggregateWeekPlan(weekStart, state.dayPlans, weekMeta, allAttempts, apparatusList, {
-      conditioningLogs: state.conditioningLogs,
+      prepLogs: state.prepLogs,
       resolveRoutineName,
       resolveSkillName,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [weekStart, state.dayPlans, weekMeta, allAttempts, apparatusList, state.conditioningLogs, routineNames],
+    [weekStart, state.dayPlans, weekMeta, allAttempts, apparatusList, state.prepLogs, routineNames],
   );
 
   const openDay = (date: string, dp: DayPlan | undefined, isRest: boolean) => {
@@ -582,8 +582,8 @@ export function PlanView() {
           <Tile
             tone="COND"
             icon={<Dumbbell size={21} />}
-            code={t.nav.conditioning}
-            label={t.nav.conditioning}
+            code={t.nav.prep}
+            label={t.nav.prep}
             expanded={isExpanded('plan-week:COND')}
             onToggle={() => toggleExpanded('plan-week:COND')}
             summary={(

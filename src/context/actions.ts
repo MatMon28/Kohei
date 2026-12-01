@@ -1,6 +1,6 @@
 import type {
-  Apparatus, AppState, DayPlan, EnvironmentTag, Landing, LearningStatus, LogKind, PlanTemplate, Rating, Routine,
-  RoutineType, Skill, TrainingDayMeta, WeekPlanMeta,
+  Apparatus, AppState, DayPlan, EnvironmentTag, Landing, LearningStatus, LogKind, PlanTemplate, PrepCategory,
+  PrepLog, PrepPlan, Rating, Routine, RoutineType, Skill, TrainingDayMeta, WeekPlanMeta,
 } from '../types';
 import type { AttemptKind } from '../utils/attempts';
 import { cloneBlockWithNewIds, cloneSessionWithNewIds, weekDaysOf } from '../utils/planning';
@@ -203,8 +203,32 @@ export function restoreAttemptRecord(
   return { ...state, skillAttempts: appendIfMissing(state.skillAttempts, record as AppState['skillAttempts'][number]) };
 }
 
-export function restoreConditioningLog(state: AppState, log: AppState['conditioningLogs'][number]): AppState {
-  return { ...state, conditioningLogs: appendIfMissing(state.conditioningLogs, log) };
+export function restorePrepLog(state: AppState, log: PrepLog): AppState {
+  return { ...state, prepLogs: appendIfMissing(state.prepLogs, log) };
+}
+
+export function restorePrepPlan(state: AppState, plan: PrepPlan): AppState {
+  return { ...state, prepPlans: appendIfMissing(state.prepPlans, plan) };
+}
+
+export function deletePrepCategory(state: AppState, categoryId: string): AppState {
+  const cat = state.prepCategories.find((c) => c.id === categoryId);
+  if (!cat || cat.isBuiltin) return state;
+  return {
+    ...state,
+    prepCategories: state.prepCategories.filter((c) => c.id !== categoryId),
+    prepPlans: state.prepPlans.map((p) => (p.categoryId === categoryId ? { ...p, categoryId: 'other' } : p)),
+    prepLogs: state.prepLogs.map((l) => (l.categoryId === categoryId ? { ...l, categoryId: 'other' } : l)),
+    settings: {
+      ...state.settings,
+      visiblePrepCategories: state.settings.visiblePrepCategories.filter((id) => id !== categoryId),
+      trainingDockButtons: state.settings.trainingDockButtons.filter((b) => b !== `PREP:${categoryId}`),
+    },
+  };
+}
+
+export function upsertPrepCategory(state: AppState, category: PrepCategory): AppState {
+  return { ...state, prepCategories: upsert(state.prepCategories, category).sort((a, b) => a.order - b.order) };
 }
 
 export function restoreCompetition(state: AppState, meet: AppState['competitions'][number]): AppState {

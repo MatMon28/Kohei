@@ -1,0 +1,99 @@
+import { Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { removeById, restorePrepLog } from '../../context/actions';
+import { prepCategoryName } from '../../data/prepCategories';
+import type { PrepLog } from '../../types';
+import { timeOf } from '../../utils/dates';
+import { computePrepDurationMinutes, formatPrepDurationSeconds, formatPrepSet } from '../../utils/prep';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { ExpandRow } from '../common/Tile';
+import { PrepIcon } from '../common/PrepIcon';
+
+/** One logged Prep session, expandable to show items/sets, duration, notes, Edit and Delete + Undo. */
+export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showCategory?: boolean }) {
+  const { state, t, lang, mutate, openModal } = useApp();
+  const [open, setOpen] = useState(false);
+  const category = state.prepCategories.find((c) => c.id === log.categoryId);
+  const tone = category?.tone ?? 'COND';
+  const duration = log.durationMinutes ?? computePrepDurationMinutes(log);
+
+  const summaryParts: string[] = [t.prep.modes[log.mode]];
+  if (duration > 0) summaryParts.push(`${duration} ${t.common.min}`);
+  if (log.items.length > 0 && log.mode !== 'DURATION_FOCUS') {
+    summaryParts.push(log.items.length === 1 ? t.prep.oneItem : t.prep.itemsCount.replace('{n}', String(log.items.length)));
+  }
+  if (showCategory && category) summaryParts.unshift(prepCategoryName(category, lang));
+
+  const remove = () => {
+    mutate((s) => ({ ...s, prepLogs: removeById(s.prepLogs, log.id) }));
+    offerRemovalUndo(() => mutate((s) => restorePrepLog(s, log)), { label: t.common.deleted });
+  };
+
+  return (
+    <ExpandRow open={open} onToggle={() => setOpen(!open)}
+      header={(
+        <>
+          {showCategory && category && (
+            <span className="flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-tone text-tone-ink" data-tone={tone}>
+              <PrepIcon id={category.icon} size={15} />
+            </span>
+          )}
+          <span className="min-w-0 flex-1">
+            <span className="block break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{log.title}</span>
+            <span className="block break-words whitespace-normal text-[0.8125rem] font-semibold leading-snug text-muted tabular-nums">
+              {summaryParts.join(' · ')}
+            </span>
+          </span>
+          <span className="text-[0.75rem] font-bold text-muted tabular-nums">{timeOf(log.loggedAt)}</span>
+        </>
+      )}>
+      <div className="space-y-2.5 border-t border-line pt-2.5">
+        {log.mode === 'TABATA' && log.tabata && (
+          <div className="flex flex-wrap gap-1.5 text-xs font-bold text-muted tabular-nums">
+            <span className="kh-tag" data-tone={tone}>{log.tabata.workSeconds}s / {log.tabata.restSeconds}s</span>
+            <span className="kh-tag" data-tone={tone}>{log.tabata.rounds} ×</span>
+          </div>
+        )}
+        {log.mode === 'CIRCUIT' && log.circuit && (
+          <div className="flex flex-wrap gap-1.5 text-xs font-bold text-muted tabular-nums">
+            <span className="kh-tag" data-tone={tone}>{log.circuit.rounds} ×</span>
+          </div>
+        )}
+        {log.items.length > 0 && (
+          <ul className="space-y-1.5">
+            {log.items.map((item) => (
+              <li key={item.id} className="rounded-xl bg-inset px-2.5 py-2 text-sm">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="break-words whitespace-normal font-bold leading-snug">{item.name}</span>
+                  <span className="text-xs font-semibold text-muted tabular-nums">
+                    {[
+                      item.reps ? `${item.reps} ${t.prep.repsShort}` : null,
+                      item.durationSeconds ? formatPrepDurationSeconds(item.durationSeconds) : null,
+                    ].filter(Boolean).join(' · ')}
+                  </span>
+                </div>
+                {item.sets && item.sets.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {item.sets.map((set, index) => (
+                      <span key={index} className="kh-tag tabular-nums" data-tone={tone}>{formatPrepSet(set)}</span>
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {log.notes && <p className="break-words whitespace-pre-wrap text-[0.8125rem] font-medium text-muted">{log.notes}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openModal({ type: 'prepLog', logId: log.id })}>
+            <Pencil size={14} /> {t.common.edit}
+          </button>
+          <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={remove} aria-label={t.common.delete}>
+            <Trash2 size={14} />
+          </button>
+        </div>
+      </div>
+    </ExpandRow>
+  );
+}

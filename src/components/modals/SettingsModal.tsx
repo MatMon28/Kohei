@@ -1,13 +1,14 @@
 import {
-  Calendar, Check, Database, Download, Dumbbell, FileSpreadsheet,
+  Calendar, Check, Database, Download, FileSpreadsheet,
   Globe, GripVertical, Monitor, Moon, NotebookPen, Palette, Plus, Sun, SunMoon, Trash2, User, X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS } from '../../context/appStorage';
 import { buildDemoState } from '../../data/demoData';
+import { prepCategoryName } from '../../data/prepCategories';
 import { getStorageInfo, type StorageInfo } from '../../storage/repository';
-import type { ColorMode, DockButton, Settings, WeekdayKey, WeekdayScheduleDefault } from '../../types';
+import type { Apparatus, ColorMode, DockButton, Settings, WeekdayKey, WeekdayScheduleDefault } from '../../types';
 import { orderedWeekdays } from '../../utils/planning';
 import { fmt } from '../../utils/search';
 import { MONO_HUES, THEME_LIST } from '../../utils/themes';
@@ -15,6 +16,7 @@ import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Segmented, Stepper } from '../common/Controls';
 import { Modal } from '../common/Modal';
+import { PrepIcon } from '../common/PrepIcon';
 import { ActionRow, SettingsSection, SubSection, ToggleRow } from './settings/SettingsParts';
 
 const formatBytes = (bytes: number | undefined): string => {
@@ -35,11 +37,28 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   useEffect(() => { void getStorageInfo().then(setInfo); }, [state]);
 
   const dock = settings.trainingDockButtons;
-  const candidates: DockButton[] = [...apparatusList, 'DAILY_LOG', 'CONDITIONING'];
+  const prepCandidates: DockButton[] = state.prepCategories.map((c): DockButton => `PREP:${c.id}`);
+  const candidates: DockButton[] = [...apparatusList, 'DAILY_LOG', ...prepCandidates];
   const available = candidates.filter((button) => !dock.includes(button));
-  const dockLabel = (button: DockButton) => (button === 'DAILY_LOG' ? t.settings.DAILY_LOG : button === 'CONDITIONING' ? t.settings.CONDITIONING : code(button));
-  const dockTone = (button: DockButton) => (button === 'DAILY_LOG' ? 'DAILY' : button === 'CONDITIONING' ? 'COND' : button);
-  const dockIcon = (button: DockButton) => (button === 'DAILY_LOG' ? <NotebookPen size={16} /> : button === 'CONDITIONING' ? <Dumbbell size={16} /> : <ApparatusIcon apparatus={button} size={16} />);
+  const prepCatOf = (button: DockButton) => (button.startsWith('PREP:') ? state.prepCategories.find((c) => c.id === button.slice(5)) : undefined);
+  const dockLabel = (button: DockButton) => {
+    if (button === 'DAILY_LOG') return t.settings.DAILY_LOG;
+    const cat = prepCatOf(button);
+    if (cat) return prepCategoryName(cat, lang);
+    return code(button as Apparatus);
+  };
+  const dockTone = (button: DockButton) => {
+    if (button === 'DAILY_LOG') return 'DAILY';
+    const cat = prepCatOf(button);
+    if (cat) return cat.tone;
+    return button;
+  };
+  const dockIcon = (button: DockButton) => {
+    if (button === 'DAILY_LOG') return <NotebookPen size={16} />;
+    const cat = prepCatOf(button);
+    if (cat) return <PrepIcon id={cat.icon} size={16} />;
+    return <ApparatusIcon apparatus={button as Apparatus} size={16} />;
+  };
 
   const reorderDock = (from: number, to: number) => {
     if (from === to || from < 0 || to < 0 || from >= dock.length || to >= dock.length) return;
@@ -51,7 +70,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const { dragIndex, dragOffsetY, getHandleProps, registerRow } = usePointerReorder(dock.length, reorderDock);
 
   const records = state.skills.length + state.routines.length + state.routineAttempts.length + state.vaultAttempts.length + state.skillAttempts.length +
-    state.conditioningLogs.length + state.dayMeta.length + state.competitions.length +
+    state.prepPlans.length + state.prepLogs.length + state.dayMeta.length + state.competitions.length +
     state.dayPlans.length + state.weekPlans.length + state.planTemplates.length;
 
   const loadSample = async () => {
@@ -163,7 +182,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </SubSection>
         </SettingsSection>
 
-        <SettingsSection icon={<Dumbbell size={17} />} tone="COND" title={t.settings.trainingAndDock}>
+        <SettingsSection icon={<PrepIcon id="DUMBBELL" size={17} />} tone="COND" title={t.settings.trainingAndDock}>
           <SubSection title={t.settings.general}>
             <ToggleRow
               icon={<Calendar size={16} />}
@@ -195,8 +214,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                       <GripVertical size={15} />
                     </button>
                     <span data-tone={dockTone(button)} className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink shadow-[inset_0_0_0_var(--tile-border-width)_var(--tone-border)]">{dockIcon(button)}</span>
-                    <span className="min-w-0 flex-1 truncate text-xs font-extrabold">
-                      {dockLabel(button)}{button !== 'DAILY_LOG' && button !== 'CONDITIONING' ? <span className="font-semibold text-muted"> · {apparatusName(button)}</span> : null}
+                    <span className="min-w-0 flex-1 break-words whitespace-normal text-xs font-extrabold leading-snug">
+                      {dockLabel(button)}{button !== 'DAILY_LOG' && !button.startsWith('PREP:') ? <span className="font-semibold text-muted"> · {apparatusName(button as Apparatus)}</span> : null}
                     </span>
                     <button type="button" className="kh-mini-btn pressable !size-8" disabled={dock.length === 1} onClick={() => patch({ trainingDockButtons: dock.filter((entry) => entry !== button) })} aria-label={`${t.common.remove}: ${dockLabel(button)}`}><X size={15} /></button>
                   </li>
@@ -215,6 +234,31 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             )}
             {dock.length >= MAX_DOCK_BUTTONS && available.length > 0 && <p className="text-xs font-medium text-muted">{t.settings.dockFull}</p>}
             <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => patch({ trainingDockButtons: defaultDock(state.profile?.discipline ?? 'MAG') })}>{t.settings.resetDock}</button>
+          </SubSection>
+
+          <SubSection title={t.settings.trainingTiles} hint={t.settings.trainingTilesHint}>
+            <div className="flex flex-wrap gap-1.5">
+              {state.prepCategories.map((cat) => {
+                const active = settings.visiblePrepCategories.includes(cat.id);
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    className="kh-chip pressable"
+                    data-tone={cat.tone}
+                    aria-pressed={active}
+                    onClick={() => {
+                      const next = active
+                        ? settings.visiblePrepCategories.filter((id) => id !== cat.id)
+                        : [...settings.visiblePrepCategories, cat.id];
+                      patch({ visiblePrepCategories: next });
+                    }}
+                  >
+                    <PrepIcon id={cat.icon} size={14} /> {prepCategoryName(cat, lang)}
+                  </button>
+                );
+              })}
+            </div>
           </SubSection>
 
           <SubSection title={t.settings.durations}>

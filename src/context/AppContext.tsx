@@ -22,7 +22,9 @@ export type ModalSpec =
   | { type: 'copBrowser'; apparatus: Apparatus }
   | { type: 'routine'; routineId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void; dockId?: string }
   | { type: 'vault'; routineId?: string; name?: string; stacked?: boolean; onSaved?: (id: string) => void; dockId?: string }
-  | { type: 'conditioning'; logId?: string; date?: string; dockId?: string }
+  | { type: 'prepPlan'; planId?: string; categoryId?: string; duplicateFromId?: string; dockId?: string }
+  | { type: 'prepLog'; logId?: string; categoryId?: string; planId?: string; date?: string; blockContext?: { sessionId: string; blockId: string }; dockId?: string }
+  | { type: 'prepCategories'; dockId?: string }
   | { type: 'meet'; meetId?: string; dockId?: string }
   | { type: 'profile' }
   | { type: 'settings' }
@@ -95,9 +97,9 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const replaceState = useCallback((next: AppState) => setState(next), []);
 
   const [activeTab, setActiveTabState] = useState<TabId>(() => {
-    const saved = readUiState().activeTab;
-    const normalized = (saved as string | undefined) === 'skills' ? 'routines' : saved;
-    return normalized && (TABS as readonly string[]).includes(normalized) ? normalized : 'training';
+    const saved = readUiState().activeTab as string | undefined;
+    const normalized = saved === 'skills' ? 'routines' : saved === 'conditioning' ? 'prep' : saved;
+    return normalized && (TABS as readonly string[]).includes(normalized) ? (normalized as TabId) : 'training';
   });
   const setActiveTab = useCallback((tab: TabId) => {
     setActiveTabState(tab);

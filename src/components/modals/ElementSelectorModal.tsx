@@ -193,7 +193,7 @@ export function ElementSelectorModal({
             )}
           </>
         ) : mode === 'vault' ? (
-          <div className="truncate text-xs font-bold text-muted tabular-nums">
+          <div className="break-words whitespace-normal leading-snug text-xs font-bold text-muted tabular-nums">
             {selectedVaultSkill
               ? `${skillName(selectedVaultSkill)}${selectedVaultSkill.difficultyValue !== undefined ? ` · D ${formatScore(selectedVaultSkill.difficultyValue, lang, 2)}` : ''}`
               : t.common.none}

@@ -1,6 +1,6 @@
 /** Minimal promise wrapper around IndexedDB (no dependency). One database, one object store per entity. */
 export const DB_NAME = 'kohei';
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 export const STORE_META = 'meta';         // out-of-line keys: schemaVersion, activeProfileId
 export const STORE_PROFILES = 'profiles'; // keyPath `id`
@@ -8,7 +8,7 @@ export const STORE_SETTINGS = 'settings'; // keyPath `profileId`
 /** Entity stores: keyPath `key`, every record carries `profileId` (namespaced for multi-athlete support). */
 export const ENTITY_STORES = [
   'skills', 'learningSkills', 'routines', 'routineAttempts', 'vaultAttempts', 'skillAttempts',
-  'conditioningLogs', 'dayMeta', 'competitions', 'dayPlans', 'weekPlans', 'planTemplates',
+  'prepCategories', 'prepPlans', 'prepLogs', 'dayMeta', 'competitions', 'dayPlans', 'weekPlans', 'planTemplates',
 ] as const;
 export type EntityStore = (typeof ENTITY_STORES)[number];
 

@@ -31,9 +31,9 @@ export function SkillRowCompact({
     <span className="flex min-w-0 flex-1 items-center gap-2.5">
       <ShorthandSymbol skill={skill} size={symbolSize} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[0.875rem] font-bold leading-snug break-words">{name}</span>
+        <span className="block text-[0.875rem] font-bold leading-snug break-words whitespace-normal">{name}</span>
         {(subParts || extraSub) && (
-          <span className="block truncate text-xs font-medium text-muted">
+          <span className="block break-words whitespace-normal leading-snug text-xs font-medium text-muted">
             {subParts}
             {subParts && extraSub ? ' · ' : null}
             {extraSub}

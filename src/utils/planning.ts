@@ -1,6 +1,6 @@
 import type {
-  Apparatus, ConditioningLog, DayPlan, EnvironmentTag, PlannedBlock, PlannedRoutineTarget, PlannedSession,
-  PlannedSkillTarget, PlanTemplate, Routine, RoutineType, Skill, TargetCountMode, WeekdayKey, WeekPlanMeta,
+  Apparatus, DayPlan, EnvironmentTag, PlannedBlock, PlannedRoutineTarget, PlannedSession,
+  PlannedSkillTarget, PlanTemplate, PrepLog, Routine, RoutineType, Skill, TargetCountMode, WeekdayKey, WeekPlanMeta,
 } from '../types';
 import type { UAttempt } from './attempts';
 import { parseDay, shiftDay } from './dates';
@@ -190,13 +190,13 @@ export function summarizeDayPlan(
           const done = countMatchingSkillAttempts(attempts, st, block.apparatus, dates, resolveSkillName);
           repsDone += Math.min(st.target, done);
         }
-      } else if (block.kind === 'WARMUP' || block.kind === 'REHAB' || block.kind === 'OTHER') {
+      } else if (block.kind === 'PREP') {
         if (block.items.length > 0) {
           tasksTotal += block.items.length;
-          tasksDone += block.items.filter((item) => item.done || block.done).length;
+          tasksDone += block.items.filter((item) => item.done || block.done || Boolean(block.loggedId)).length;
         } else {
           tasksTotal += 1;
-          if (block.done) tasksDone += 1;
+          if (block.done || block.loggedId) tasksDone += 1;
         }
       }
     }
@@ -263,7 +263,7 @@ export function aggregateWeekPlan(
   attempts: UAttempt[],
   apparatusList: Apparatus[],
   options?: {
-    conditioningLogs?: ConditioningLog[];
+    prepLogs?: PrepLog[];
     resolveRoutineName?: (id: string) => string | string[] | undefined;
     resolveSkillName?: (id: string) => string | string[] | undefined;
   },
@@ -293,7 +293,7 @@ export function aggregateWeekPlan(
     scheduledSessions += dp.sessions.filter((s) => s.blocks.length > 0).length;
     for (const session of dp.sessions) {
       for (const block of session.blocks) {
-        if (block.kind === 'CONDITIONING') {
+        if (block.kind === 'PREP') {
           scheduledConditioningSessions += 1;
           continue;
         }
@@ -416,10 +416,10 @@ export function aggregateWeekPlan(
     scheduledConditioningSessions,
     weekMeta?.targetConditioningSessions ?? scheduledConditioningSessions,
   );
-  const doneConditioningSessions = options?.conditioningLogs
-    ? options.conditioningLogs.filter((log) => dateSet.has(log.date)).length
+  const doneConditioningSessions = options?.prepLogs
+    ? options.prepLogs.filter((log) => dateSet.has(log.date)).length
     : activeDays.reduce(
-      (sum, dp) => sum + dp.sessions.reduce((s, sess) => s + sess.blocks.filter((b) => b.kind === 'CONDITIONING' && b.logged).length, 0),
+      (sum, dp) => sum + dp.sessions.reduce((s, sess) => s + sess.blocks.filter((b) => b.kind === 'PREP' && (b.done || Boolean(b.loggedId))).length, 0),
       0,
     );
 
@@ -437,6 +437,12 @@ export function aggregateWeekPlan(
   };
 }
 
+export function computeSessionCalculatedMinutes(session: PlannedSession): number {
+  return session.blocks.reduce((sum, block) => (
+    sum + (block.kind === 'APPARATUS' ? block.minutes : block.durationMinutes)
+  ), 0);
+}
+
 export function cloneBlockWithNewIds(block: PlannedBlock, resetDone = true): PlannedBlock {
   if (block.kind === 'APPARATUS') {
     return {
@@ -446,18 +452,11 @@ export function cloneBlockWithNewIds(block: PlannedBlock, resetDone = true): Pla
       skills: block.skills.map((st) => ({ ...st, id: uid() })),
     };
   }
-  if (block.kind === 'CONDITIONING') {
-    return {
-      ...block,
-      id: uid(),
-      entries: block.entries.map((entry) => ({ ...entry, id: uid() })),
-      logged: resetDone ? false : block.logged,
-    };
-  }
   return {
     ...block,
     id: uid(),
     done: resetDone ? false : block.done,
+    loggedId: resetDone ? undefined : block.loggedId,
     items: block.items.map((item) => ({ ...item, id: uid(), done: resetDone ? false : item.done })),
   };
 }

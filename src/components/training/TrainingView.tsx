@@ -1,12 +1,13 @@
 import {
-  ArrowRight, CalendarRange, Check, ChevronDown, Dumbbell, Eye, EyeOff, Flame, HeartPulse, ListTodo, Moon, NotebookPen, X,
+  ArrowRight, CalendarRange, Check, ChevronDown, Eye, EyeOff, Moon, NotebookPen, Pencil, X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { addAttempt, rememberLog, upsert, upsertDayPlan } from '../../context/actions';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
+import { prepCategoryName } from '../../data/prepCategories';
 import type {
-  Apparatus, ConditioningLog, DayPlan, DockButton, PlannedBlock, PlannedRoutineTarget, PlannedSkillTarget,
+  Apparatus, DayPlan, DockButton, PlannedBlock, PlannedRoutineTarget, PlannedSkillTarget, PrepCategory, PrepLog,
 } from '../../types';
 import { groupAttempts, targetLabel, unifiedAttempts, yesterdaySuggestions, type AttemptGroup, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
@@ -22,9 +23,10 @@ import { ApparatusIcon } from '../common/ApparatusIcon';
 import { AttemptLine, MarkStrip } from '../common/AttemptParts';
 import { Collapse } from '../common/Collapse';
 import { Segmented } from '../common/Controls';
+import { PrepIcon } from '../common/PrepIcon';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
-import { ConditioningCard } from '../conditioning/ConditioningCard';
+import { PrepLogCard } from '../prep/PrepLogCard';
 import { DailyLogEditor } from './DailyLogEditor';
 import { DayNavigator } from './DayNavigator';
 
@@ -54,7 +56,7 @@ function GroupRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: 
       header={(
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
-            <span className="truncate text-[0.9375rem] font-bold">{name ?? t.common.deletedItem}</span>
+            <span className="break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{name ?? t.common.deletedItem}</span>
             {group.routineType && <span className="kh-tag flex-none" data-tone={apparatus}>{t.routineType[group.routineType]}</span>}
           </span>
           <span className="mt-0.5 flex items-center gap-2">
@@ -102,7 +104,7 @@ function SuggestedRow({ group, apparatus, date }: { group: AttemptGroup; apparat
     <div className="kh-inner flex min-h-[3.5rem] items-center gap-2 pl-3 pr-2">
       {skill && <ShorthandSymbol skill={skill} size={32} />}
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span className="truncate text-[0.9375rem] font-bold">{name}</span>
+        <span className="break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{name}</span>
         {group.routineType && <span className="kh-tag flex-none" data-tone={apparatus}>{t.routineType[group.routineType]}</span>}
       </span>
       <button type="button" className="kh-verdict pressable" data-tone="OK" onClick={() => quick(true)} aria-label={`${t.training.quickNailed}: ${name}`} title={t.training.quickNailed}>
@@ -193,7 +195,7 @@ function PlannedTargetRow({
     <div className="kh-inner flex min-h-[3.5rem] items-center gap-2 pl-3 pr-2">
       <div className="min-w-0 flex-1 py-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="truncate text-[0.9375rem] font-bold">{target.label}</span>
+          <span className="break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{target.label}</span>
           {kind === 'ROUTINE' && !isVT && routineTarget?.length && (
             <span className="kh-tag flex-none" data-tone={apparatus}>{t.routineType[routineTarget.length]}</span>
           )}
@@ -343,86 +345,171 @@ function ApparatusDayTile({
   );
 }
 
-function PlannedConditioningTile({
+function PrepCategoryDayTile({
+  category,
   date,
-  sessionId,
-  block,
+  plannedBlocks,
+  logs,
   dayPlan,
 }: {
+  category: PrepCategory;
   date: string;
-  sessionId: string;
-  block: Extract<PlannedBlock, { kind: 'CONDITIONING' }>;
-  dayPlan: DayPlan;
+  plannedBlocks: Array<{ sessionId: string; block: Extract<PlannedBlock, { kind: 'PREP' }> }>;
+  logs: PrepLog[];
+  dayPlan?: DayPlan;
 }) {
-  const { mutate, t, isExpanded, toggleExpanded, openModal } = useApp();
-  const key = `training:plan-cond:${block.id}`;
+  const { t, lang, isExpanded, toggleExpanded, mutate, openModal } = useApp();
+  const key = `training:prep:${category.id}`;
+  const catName = prepCategoryName(category, lang);
 
-  const logSessionNow = () => {
-    const record: ConditioningLog = {
-      id: uid(),
-      date,
-      loggedAt: nowOn(date),
-      mode: block.mode,
-      exerciseName: block.entries[0]?.text || t.cond[block.mode],
-      sets: [],
-      durationMinutes: block.durationMinutes,
-      notes: block.entries.length > 1 ? block.entries.map((e) => e.text).join('\n') : undefined,
-    };
+  const toggleItemDone = (sessionId: string, block: Extract<PlannedBlock, { kind: 'PREP' }>, itemId: string) => {
+    if (!dayPlan) return;
+    const nextItems = block.items.map((i) => (i.id === itemId ? { ...i, done: !i.done } : i));
+    const allDone = nextItems.length > 0 && nextItems.every((i) => i.done);
     const nextPlan: DayPlan = {
       ...dayPlan,
       sessions: dayPlan.sessions.map((sess) => (sess.id === sessionId
-        ? { ...sess, blocks: sess.blocks.map((b) => (b.id === block.id && b.kind === 'CONDITIONING' ? { ...b, logged: true } : b)) }
+        ? {
+            ...sess,
+            blocks: sess.blocks.map((b) => (b.id === block.id && b.kind === 'PREP' ? { ...b, items: nextItems, done: allDone } : b)),
+          }
         : sess)),
     };
-    mutate((s) => upsertDayPlan({ ...s, conditioningLogs: upsert(s.conditioningLogs, record) }, nextPlan));
+    mutate((s) => upsertDayPlan(s, nextPlan));
   };
+
+  const quickLogBlock = (sessionId: string, block: Extract<PlannedBlock, { kind: 'PREP' }>) => {
+    const logId = uid();
+    const record: PrepLog = {
+      id: logId,
+      date,
+      loggedAt: nowOn(date),
+      categoryId: block.categoryId,
+      planId: block.planId,
+      title: block.title || catName,
+      mode: block.mode,
+      items: block.items.map((i) => ({ ...i })),
+      tabata: block.tabata,
+      circuit: block.circuit,
+      durationMinutes: block.durationMinutes || undefined,
+    };
+    mutate((s) => {
+      let next: typeof s = { ...s, prepLogs: upsert(s.prepLogs, record) };
+      if (dayPlan) {
+        next = upsertDayPlan(next, {
+          ...dayPlan,
+          sessions: dayPlan.sessions.map((sess) => (sess.id === sessionId
+            ? {
+                ...sess,
+                blocks: sess.blocks.map((b) => (b.id === block.id && b.kind === 'PREP' ? { ...b, done: true, loggedId: logId } : b)),
+              }
+            : sess)),
+        });
+      }
+      return next;
+    });
+  };
+
+  const summaryParts: string[] = [];
+  if (plannedBlocks.length > 0) {
+    const doneBlocks = plannedBlocks.filter(({ block }) => block.done || Boolean(block.loggedId)).length;
+    summaryParts.push(`${doneBlocks}/${plannedBlocks.length}`);
+  }
+  if (logs.length > 0) {
+    summaryParts.push(logs.length === 1 ? t.training.session : fmt(t.training.sessions, { n: logs.length }));
+  }
 
   return (
     <Tile
-      id={`plan-block-${block.id}`}
-      tone="COND"
-      icon={<Dumbbell size={20} />}
-      code={`${t.nav.conditioning} · ${t.cond[block.mode]}`}
-      label={t.nav.conditioning}
+      id={`prep-cat-${category.id}`}
+      tone={category.tone}
+      icon={<PrepIcon id={category.icon} size={20} />}
+      code={catName}
+      label={catName}
       expanded={isExpanded(key)}
       onToggle={() => toggleExpanded(key)}
-      onAdd={() => openModal({ type: 'conditioning', date })}
-      addLabel={t.cond.newTitle}
+      onAdd={() => openModal({ type: 'prepLog', categoryId: category.id, date })}
+      addLabel={`${t.prep.logTitle} · ${catName}`}
       summary={(
-        <span className="flex items-center gap-2">
-          <span>{formatMinutes(block.durationMinutes)}</span>
-          {block.logged && <span className="kh-tag" data-tone="OK">{t.common.done}</span>}
+        <span className={summaryParts.length ? undefined : 'opacity-55'}>
+          {summaryParts.length ? summaryParts.join(' · ') : t.training.noSessions}
         </span>
       )}
     >
-      <div className="kh-inner space-y-2.5 p-3">
-        {block.entries.length > 0 && (
-          <ul className="space-y-1 text-sm font-semibold">
-            {block.entries.map((entry) => (
-              <li key={entry.id} className="rounded-xl bg-inset px-2.5 py-1.5">{entry.text}</li>
-            ))}
-          </ul>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="kh-btn pressable flex-1"
-            data-size="sm"
-            data-variant={block.logged ? undefined : 'tone'}
-            data-tone="COND"
-            onClick={logSessionNow}
-          >
-            <Check size={15} /> {block.logged ? t.training.loggedAgain : t.training.logPlannedCond}
-          </button>
-          <button
-            type="button"
-            className="kh-btn pressable"
-            data-size="sm"
-            onClick={() => openModal({ type: 'conditioning', date })}
-          >
-            {t.common.add}
-          </button>
-        </div>
+      <div className="space-y-2.5">
+        {plannedBlocks.map(({ sessionId, block }) => {
+          const isLogged = Boolean(block.loggedId) || Boolean(block.done);
+          return (
+            <div key={block.id} className="kh-inner space-y-2 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="break-words whitespace-normal text-sm font-extrabold leading-snug">
+                    {block.title || catName}
+                  </div>
+                  <div className="text-xs font-semibold text-muted tabular-nums">
+                    {t.prep.modes[block.mode]} · {block.durationMinutes} {t.common.min}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    className="kh-btn pressable"
+                    data-size="sm"
+                    data-variant={isLogged ? undefined : 'tone'}
+                    data-tone={category.tone}
+                    onClick={() => quickLogBlock(sessionId, block)}
+                  >
+                    <Check size={14} /> {isLogged ? t.prep.loggedBadge : t.prep.logAction}
+                  </button>
+                  <button
+                    type="button"
+                    className="kh-mini-btn pressable"
+                    onClick={() => openModal({
+                      type: 'prepLog',
+                      categoryId: block.categoryId,
+                      planId: block.planId,
+                      date,
+                      blockContext: { sessionId, blockId: block.id },
+                    })}
+                    aria-label={t.common.edit}
+                  >
+                    <Pencil size={14} />
+                  </button>
+                </div>
+              </div>
+
+              {block.items.length > 0 && (
+                <div className="space-y-1">
+                  {block.items.map((item) => {
+                    const checked = Boolean(item.done || block.done);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => toggleItemDone(sessionId, block, item.id)}
+                        aria-pressed={checked}
+                        className="flex w-full items-center gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
+                      >
+                        <TaskCheckBox checked={checked} />
+                        <span className={cn('min-w-0 flex-1 break-words whitespace-normal text-xs font-bold leading-snug', checked && 'line-through opacity-65')}>
+                          {item.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {logs.length > 0 ? (
+          <div className="space-y-1.5">
+            {logs.map((log) => <PrepLogCard key={log.id} log={log} />)}
+          </div>
+        ) : plannedBlocks.length === 0 ? (
+          <EmptyHint>{t.prep.emptyDay}</EmptyHint>
+        ) : null}
       </div>
     </Tile>
   );
@@ -444,96 +531,9 @@ function TaskCheckBox({ checked }: { checked: boolean }) {
   );
 }
 
-function PlannedChecklistTile({
-  sessionId,
-  block,
-  dayPlan,
-}: {
-  sessionId: string;
-  block: Extract<PlannedBlock, { kind: 'WARMUP' | 'REHAB' | 'OTHER' }>;
-  dayPlan: DayPlan;
-}) {
-  const { mutate, t, isExpanded, toggleExpanded } = useApp();
-  const key = `training:plan-check:${block.id}`;
-  const tone = block.kind === 'WARMUP' ? 'DAILY' : block.kind === 'REHAB' ? 'OK' : 'NEUTRAL';
-  const icon = block.kind === 'WARMUP' ? <Flame size={20} /> : block.kind === 'REHAB' ? <HeartPulse size={20} /> : <ListTodo size={20} />;
-
-  const updateBlock = (nextBlock: Extract<PlannedBlock, { kind: 'WARMUP' | 'REHAB' | 'OTHER' }>) => {
-    const nextPlan: DayPlan = {
-      ...dayPlan,
-      sessions: dayPlan.sessions.map((sess) => (sess.id === sessionId
-        ? { ...sess, blocks: sess.blocks.map((b) => (b.id === block.id ? nextBlock : b)) }
-        : sess)),
-    };
-    mutate((s) => upsertDayPlan(s, nextPlan));
-  };
-
-  const toggleItem = (itemId: string) => {
-    const items = block.items.map((item) => {
-      const currentDone = item.done || block.done;
-      return item.id === itemId ? { ...item, done: !currentDone } : { ...item, done: currentDone };
-    });
-    const allDone = items.length > 0 && items.every((item) => item.done);
-    updateBlock({ ...block, done: allDone, items });
-  };
-
-  const doneCount = block.items.filter((i) => i.done || block.done).length;
-  const totalCount = block.items.length;
-
-  return (
-    <Tile
-      id={`plan-block-${block.id}`}
-      tone={tone}
-      icon={icon}
-      code={block.title || t.plan[block.kind]}
-      label={block.title || t.plan[block.kind]}
-      expanded={isExpanded(key)}
-      onToggle={() => toggleExpanded(key)}
-      summary={(
-        <span className="flex items-center gap-2">
-          {totalCount > 0 ? (
-            <span>{doneCount}/{totalCount}</span>
-          ) : (
-            <span>{block.done ? t.common.done : t.plan[block.kind]}</span>
-          )}
-        </span>
-      )}
-    >
-      <div className="kh-inner space-y-2 p-3">
-        {block.items.length > 0 ? (
-          <div className="space-y-1.5">
-            {block.items.map((item) => {
-              const checked = item.done || block.done;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => toggleItem(item.id)}
-                  aria-pressed={checked}
-                  className="flex w-full items-center gap-2.5 rounded-2xl bg-inset px-3 py-2 text-left hover:bg-hover"
-                >
-                  <TaskCheckBox checked={checked} />
-                  <span className={cn('min-w-0 flex-1 truncate text-sm font-bold', checked && 'line-through opacity-65')}>
-                    {item.label}
-                  </span>
-                  {item.minutes !== undefined && (
-                    <span className="text-xs font-semibold tabular-nums text-muted">{item.minutes} {t.common.min}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyHint>{t.plan[block.kind]}</EmptyHint>
-        )}
-      </div>
-    </Tile>
-  );
-}
-
 /** Collapsible Training plan recap card at the top (expanded by default). */
 function TrainingPlanSummaryCard({ date }: { date: string }) {
-  const { state, mutate, t, apparatusList, openPlanForDate, resolveSkill, skillName, apparatusName, code, setExpanded } = useApp();
+  const { state, mutate, t, lang, apparatusList, openPlanForDate, resolveSkill, skillName, apparatusName, code, setExpanded } = useApp();
   const [open, setOpen] = useState(true);
 
   const mondayFirst = state.settings.weekStartsOnMonday;
@@ -559,12 +559,12 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
 
   const weekSummary = useMemo(
     () => aggregateWeekPlan(weekStart, state.dayPlans, weekMeta, allAttempts, apparatusList, {
-      conditioningLogs: state.conditioningLogs,
+      prepLogs: state.prepLogs,
       resolveRoutineName,
       resolveSkillName,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [weekStart, state.dayPlans, weekMeta, allAttempts, apparatusList, state.conditioningLogs, routineNames],
+    [weekStart, state.dayPlans, weekMeta, allAttempts, apparatusList, state.prepLogs, routineNames],
   );
 
   const activeSessions = !effectiveRest && dayPlan
@@ -604,14 +604,18 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
   };
 
   const jumpToBlock = (block: PlannedBlock) => {
-    const tileKey = block.kind === 'APPARATUS'
-      ? `training:block:${block.id}`
-      : block.kind === 'CONDITIONING'
-        ? `training:plan-cond:${block.id}`
-        : `training:plan-check:${block.id}`;
+    if (block.kind === 'APPARATUS') {
+      const tileKey = `training:block:${block.id}`;
+      setExpanded(tileKey, true);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        scrollToTileTop(document.getElementById(`plan-block-${block.id}`));
+      }));
+      return;
+    }
+    const tileKey = `training:prep:${block.categoryId}`;
     setExpanded(tileKey, true);
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      scrollToTileTop(document.getElementById(`plan-block-${block.id}`));
+      scrollToTileTop(document.getElementById(`prep-cat-${block.categoryId}`));
     }));
   };
 
@@ -704,56 +708,15 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
                       );
                     }
 
-                    if (block.kind === 'CONDITIONING') {
-                      const checked = Boolean(block.logged);
-                      const title = `${t.nav.conditioning} · ${t.cond[block.mode]}`;
-                      return (
-                        <div key={block.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
-                          <button
-                            type="button"
-                            onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'CONDITIONING' ? { ...b, logged: !checked } : b))}
-                            aria-pressed={checked}
-                            aria-label={`${title} ${checked ? t.common.done : ''}`}
-                            className="flex-none p-0.5"
-                          >
-                            <TaskCheckBox checked={checked} />
-                          </button>
-                          <span data-tone="COND" className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
-                            <Dumbbell size={15} />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className={cn('block truncate text-sm font-extrabold', checked && 'line-through opacity-65')}>{title}</span>
-                            <span className="block truncate text-xs font-semibold text-muted tabular-nums">{block.durationMinutes} {t.common.min}</span>
-                          </span>
-                          <button
-                            type="button"
-                            className="kh-mini-btn pressable !size-8"
-                            onClick={() => jumpToBlock(block)}
-                            aria-label={title}
-                          >
-                            <ArrowRight size={15} />
-                          </button>
-                        </div>
-                      );
-                    }
-
-                    const totalTasks = block.items.length;
-                    const doneTasks = block.items.filter((i) => i.done || block.done).length;
-                    const allItemsDone = totalTasks > 0 && block.items.every((i) => i.done);
-                    const checked = block.done || allItemsDone;
-                    const title = block.title || t.plan[block.kind];
-                    const tone = block.kind === 'WARMUP' ? 'DAILY' : block.kind === 'REHAB' ? 'OK' : 'NEUTRAL';
-                    const icon = block.kind === 'WARMUP' ? <Flame size={15} /> : block.kind === 'REHAB' ? <HeartPulse size={15} /> : <ListTodo size={15} />;
-
+                    const cat = state.prepCategories.find((c) => c.id === block.categoryId);
+                    const checked = Boolean(block.done || block.loggedId);
+                    const title = block.title || (cat ? prepCategoryName(cat, lang) : t.nav.prep);
+                    const tone = cat?.tone ?? 'COND';
                     return (
                       <div key={block.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
                         <button
                           type="button"
-                          onClick={() => patchBlock(session.id, block.id, (b) => (
-                            b.kind === 'WARMUP' || b.kind === 'REHAB' || b.kind === 'OTHER'
-                              ? { ...b, done: !checked, items: b.items.map((i) => ({ ...i, done: !checked })) }
-                              : b
-                          ))}
+                          onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'PREP' ? { ...b, done: !checked } : b))}
                           aria-pressed={checked}
                           aria-label={`${title} ${checked ? t.common.done : ''}`}
                           className="flex-none p-0.5"
@@ -761,13 +724,13 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
                           <TaskCheckBox checked={checked} />
                         </button>
                         <span data-tone={tone} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
-                          {icon}
+                          <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={15} />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className={cn('block truncate text-sm font-extrabold', checked && 'line-through opacity-65')}>{title}</span>
-                          {totalTasks > 0 && (
-                            <span className="block truncate text-xs font-semibold text-muted tabular-nums">{doneTasks}/{totalTasks}</span>
-                          )}
+                          <span className={cn('block break-words whitespace-normal text-sm font-extrabold leading-snug', checked && 'line-through opacity-65')}>{title}</span>
+                          <span className="block break-words whitespace-normal text-xs font-semibold text-muted tabular-nums">
+                            {t.prep.modes[block.mode]} · {block.durationMinutes} {t.common.min}
+                          </span>
                         </span>
                         <button
                           type="button"
@@ -819,22 +782,6 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
   );
 }
 
-/** Conditioning summary of the day (the dedicated Conditioning tab holds the full chronological list). */
-function ConditioningDayTile({ date }: { date: string }) {
-  const { state, t, isExpanded, toggleExpanded, openModal } = useApp();
-  const logs = state.conditioningLogs.filter((log) => log.date === date).sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : 1));
-  const key = 'training:conditioning';
-  return (
-    <Tile tone="COND" icon={<Dumbbell size={21} />} code={t.nav.conditioning} label={t.nav.conditioning}
-      expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)} onAdd={() => openModal({ type: 'conditioning', date })} addLabel={t.cond.newTitle}
-      summary={<span className={logs.length ? undefined : 'opacity-55'}>{logs.length === 1 ? t.training.session : logs.length ? fmt(t.training.sessions, { n: logs.length }) : t.training.noSessions}</span>}>
-      {logs.length ? (
-        <div className="space-y-1.5">{logs.map((log) => <ConditioningCard key={log.id} log={log} inner />)}</div>
-      ) : <EmptyHint>{t.training.conditioningEmpty}</EmptyHint>}
-    </Tile>
-  );
-}
-
 /** Daily log: notes, wellness and training duration. Compact summary, expands to the editor. */
 function DailyLogTile({ date }: { date: string }) {
   const { state, t, isExpanded, toggleExpanded, setExpanded } = useApp();
@@ -860,7 +807,7 @@ function DailyLogTile({ date }: { date: string }) {
 
 /** Training tab (daily diary): date switcher, collapsible plan summary, planned order or all apparatus, and dock. */
 export function TrainingView() {
-  const { state, t, apparatusList, selectedDate, openModal, setExpanded, code, apparatusName, openPlanForDate } = useApp();
+  const { state, t, lang, apparatusList, selectedDate, openModal, setExpanded, code, apparatusName, openPlanForDate } = useApp();
   const dayAttempts = useMemo(() => unifiedAttempts(state).filter((a) => a.date === selectedDate), [state, selectedDate]);
   const [showAll, setShowAll] = useState(false);
 
@@ -904,13 +851,23 @@ export function TrainingView() {
         },
       }];
     }
-    if (button === 'CONDITIONING') {
-      return [{ id: button, tone: 'COND', label: t.settings.CONDITIONING, icon: <Dumbbell size={21} />, onClick: () => openModal({ type: 'conditioning', date: selectedDate, dockId: button }) }];
+    if (button.startsWith('PREP:')) {
+      const catId = button.slice(5);
+      const cat = state.prepCategories.find((c) => c.id === catId);
+      if (!cat) return [];
+      return [{
+        id: button,
+        tone: cat.tone,
+        label: prepCategoryName(cat, lang),
+        icon: <PrepIcon id={cat.icon} size={21} />,
+        onClick: () => openModal({ type: 'prepLog', categoryId: cat.id, date: selectedDate, dockId: button }),
+      }];
     }
-    if (!apparatusList.includes(button)) return [];
+    if (!apparatusList.includes(button as Apparatus)) return [];
+    const ap = button as Apparatus;
     return [{
-      id: button, tone: button, label: fmt(t.training.logFor, { name: `${code(button)} · ${apparatusName(button)}` }),
-      icon: <ApparatusIcon apparatus={button} size={21} />, onClick: () => openModal({ type: 'log', apparatus: button, date: selectedDate, dockId: button }),
+      id: button, tone: ap, label: fmt(t.training.logFor, { name: `${code(ap)} · ${apparatusName(ap)}` }),
+      icon: <ApparatusIcon apparatus={ap} size={21} />, onClick: () => openModal({ type: 'log', apparatus: ap, date: selectedDate, dockId: button }),
     }];
   });
 
@@ -957,25 +914,7 @@ export function TrainingView() {
                     />
                   );
                 }
-                if (block.kind === 'CONDITIONING') {
-                  return (
-                    <PlannedConditioningTile
-                      key={block.id}
-                      date={selectedDate}
-                      sessionId={session.id}
-                      block={block}
-                      dayPlan={dayPlan}
-                    />
-                  );
-                }
-                return (
-                  <PlannedChecklistTile
-                    key={block.id}
-                    sessionId={session.id}
-                    block={block}
-                    dayPlan={dayPlan}
-                  />
-                );
+                return null;
               })}
             </div>
           ))}
@@ -989,7 +928,28 @@ export function TrainingView() {
         ))
       )}
 
-      <ConditioningDayTile date={selectedDate} />
+      {state.prepCategories.map((cat) => {
+        const plannedForCat = (!effectiveRest && dayPlan ? dayPlan.sessions : []).flatMap((sess) =>
+          sess.blocks
+            .filter((b): b is Extract<PlannedBlock, { kind: 'PREP' }> => b.kind === 'PREP' && b.categoryId === cat.id)
+            .map((block) => ({ sessionId: sess.id, block })),
+        );
+        const logsForCat = state.prepLogs
+          .filter((l) => l.date === selectedDate && l.categoryId === cat.id)
+          .sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : 1));
+        const visible = plannedForCat.length > 0 || logsForCat.length > 0 || state.settings.visiblePrepCategories.includes(cat.id);
+        if (!visible) return null;
+        return (
+          <PrepCategoryDayTile
+            key={cat.id}
+            category={cat}
+            date={selectedDate}
+            plannedBlocks={plannedForCat}
+            logs={logsForCat}
+            dayPlan={dayPlan}
+          />
+        );
+      })}
       <DailyLogTile date={selectedDate} />
 
       {(effectiveRest || hasActivePlan) && hiddenApparatus.length > 0 && (

@@ -13,7 +13,7 @@ Conventions: UUID ids, `YYYY-MM-DD` local day keys, ISO timestamps. Schemas are 
 | Entity | Fields |
 | --- | --- |
 | `GymnastProfile` | `id`, `name`, `discipline (MAG\|WAG)`, `category (SENIOR\|JUNIOR)`, `language (en\|it)`, `defaultNailedRule (NO_FALL\|SCORE_4\|STUCK)`, `onboardingCompleted` |
-| `Settings` | `theme`, `monoHue`, `colorMode ('system'\|'light'\|'lite-dark'\|'dark')`, `weekStartsOnMonday`, `trainingDockButtons[]` (ordered, max 6; apparatus ids, `'DAILY_LOG'`, `'CONDITIONING'`), `defaultSessionDurationMinutes` (120), `defaultApparatusDurationMinutes` (map, 30 when absent), `weekdayScheduleDefaults?` (`Partial<Record<WeekdayKey, { mode: 'GENERIC'\|'CUSTOM', customMinutes?, isRest? }>>`), `sessionNameDefaults?` (`{ single?, multi? }`), `lastLogPreferences` |
+| `Settings` | `theme`, `monoHue`, `colorMode ('system'\|'light'\|'lite-dark'\|'dark')`, `weekStartsOnMonday`, `trainingDockButtons[]` (ordered, max 6; apparatus ids, `'DAILY_LOG'`, `'PREP:<categoryId>'`), `visiblePrepCategories[]` (default `['conditioning']`), `defaultSessionDurationMinutes` (120), `defaultApparatusDurationMinutes` (map, 30 when absent), `weekdayScheduleDefaults?` (`Partial<Record<WeekdayKey, { mode: 'GENERIC'\|'CUSTOM', customMinutes?, isRest? }>>`), `sessionNameDefaults?` (`{ single?, multi? }`), `lastLogPreferences` |
 | `LastLogPreferences` | `byApparatus[apparatus] = { kind: 'ROUTINE'\|'SKILL', targetId? }`, `byTarget[targetId] = { routineType?, environmentTag? }` |
 | `Skill` | `id`, `source (CUSTOM\|COP_2025_2028)`, `discipline`, `apparatus`, `codeNumber?`, `elementGroup? (1..4)`, `nameEn`, `nameIt?`, `difficultyLetter? (A..J)`, `difficultyValue?`, `isDismount?`, `hasLanding` (editable only for `CUSTOM`), `shorthandSvgPath (string\|null)`, `skillImagePath? (string\|null)`, `customIconId?`, `tags[]`, `createdAt` |
 | `LearningSkill` | `id`, `skillId`, `customName?`, `status (WISHLIST\|LEARNING\|COMPETITION_READY\|ARCHIVED)`, `environmentTags[]`, `notes` |
@@ -21,11 +21,13 @@ Conventions: UUID ids, `YYYY-MM-DD` local day keys, ISO timestamps. Schemas are 
 | `RoutineAttempt` | `id`, `date`, `loggedAt`, `apparatus`, `routineId?`, `routineType (FULL\|HALF\|LONG)`, `nailed`, `landing?`, `execution? (1..5)`, `environmentTag?`, `notes?` |
 | `VaultAttempt` | `id`, `date`, `loggedAt`, `vaultRoutineId?`, `vaultName?`, `vaultGroup?`, `dValue?` (snapshot of the saved vault at log time), `nailed`, `landing?`, `execution?`, `environmentTag?`, `notes?` |
 | `SkillAttempt` | `id`, `date`, `loggedAt`, `apparatus`, `skillId`, `nailed`, `learningStatus?` (recorded at log time or backfilled on phase change), `landing?` / `execution?` (only when `skill.hasLanding`), `environmentTag?`, `notes?` |
-| `ConditioningLog` | `id`, `date`, `loggedAt`, `mode (STRENGTH\|ARTISTIC_CHOREO)`, `exerciseName`, `sets[]` (`reps?`, `holdSeconds?`, `weightKg?` with `+` added / `-` assisted, `restSeconds?`), `durationMinutes?`, `notes?` |
+| `PrepCategory` | `id`, `nameEn`, `nameIt?`, `icon (PrepIconId)`, `tone (PrepTone)`, `isBuiltin?`, `order` (7 built-in + custom categories) |
+| `PrepPlan` | `id`, `categoryId`, `name`, `mode ('SIMPLE'\|'TIMED'\|'SETS_REPS'\|'TABATA'\|'CIRCUIT'\|'DURATION_FOCUS')`, `items[]` (`PrepExerciseItem`), `tabata?`, `circuit?`, `durationMinutes?`, `notes?`, `isArchived`, `updatedAt` |
+| `PrepLog` | `id`, `date`, `loggedAt`, `categoryId`, `planId?`, `title`, `mode`, `items[]`, `tabata?`, `circuit?`, `durationMinutes?`, `notes?` |
 | `TrainingDayMeta` (daily log) | `date`, `totalDurationMinutes?`, `apparatusDurations?`, `energyBefore?`, `satisfaction?`, `soreness?` (1..5), `sorenessAreas?[]`, `dayNotes?` |
 | `Competition` | `id`, `name`, `date`, `location?`, `discipline`, `category`, `competitionContext (INDIVIDUAL\|TEAM)`, `events[]`, `allAroundTotal`, `allAroundPlacement?` |
 | `CompetitionEvent` | `apparatus`, `dScore?`, `eScore?`, `neutralDeduction?`, `finalScore?`, `fallCount`, `placement?`, `routineMode (NONE\|SAVED\|MODIFIED\|AD_HOC)`, `routineId?`, `skillOverrides[]` (`slotId`, `skillId`, `status`), `vaults?` (1 or 2 entries: `vaultRoutineId?`, `dScore?`, `eScore?`, `neutralDeduction?`, `score?`), `notes?` |
-| `DayPlan` | `date` (`YYYY-MM-DD`), `isRest`, `sessions[]` (`id`, `name`, `durationMinutes`, `blocks[]` of `APPARATUS` with optional `done`, `CONDITIONING`, or `WARMUP\|REHAB\|OTHER` checklists) |
+| `DayPlan` | `date` (`YYYY-MM-DD`), `isRest`, `sessions[]` (`id`, `name`, `durationMinutes`, `isDurationManual?`, `blocks[]` of `APPARATUS` with optional `done`, or unified `PREP` blocks) |
 | `WeekPlanMeta` | `weekStart` (`YYYY-MM-DD`), `targetSessions?`, `targetConditioningSessions?`, `extraTargetByRoutineKey?`, `extraTargetBySkillKey?`, `weeklyOnlyRoutines?`, `weeklyOnlySkills?` |
 | `PlanTemplate` | `id`, `name`, `discipline`, `shape ('N_DAYS'\|'WEEKDAYS')`, `days[]` (`label`, `weekday?`, `sessions[]`), `updatedAt` |
 

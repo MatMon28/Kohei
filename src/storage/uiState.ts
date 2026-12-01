@@ -23,7 +23,9 @@ export function readUiState(): PersistedUiState {
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object') return {};
     const state = parsed as PersistedUiState;
-    if ((state as { activeTab?: string }).activeTab === 'skills') state.activeTab = 'routines';
+    const legacyTab = (state as { activeTab?: string }).activeTab;
+    if (legacyTab === 'skills') state.activeTab = 'routines';
+    if (legacyTab === 'conditioning') state.activeTab = 'prep';
     return state;
   } catch {
     return {};

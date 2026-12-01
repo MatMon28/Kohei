@@ -17,7 +17,9 @@
 | `AddSkillPickerModal.tsx` | `{ type: 'addSkill', apparatus?, dockId? }` | Delegates to `ElementSelectorModal` (`mode="skills"`) to add/remove CoP or custom skills in the athlete's working list. |
 | `CopBrowserModal.tsx` | `{ type: 'copBrowser', apparatus }` | Delegates to `ElementSelectorModal` (`mode="skills"`) for one apparatus's CoP 2025-2028 catalog. |
 | `RoutineBuilderModal.tsx` | `{ type: 'routine' | 'vault', routineId?, apparatus?, name?, stacked?, dockId?, onSaved? }` | Unified Routine & Vault Builder: ordered elements with pointer-event DnD + arrows, VT group/D-value, manual CV and D-score, notes. |
-| `ConditioningModal.tsx` | `{ type: 'conditioning', logId?, date?, dockId? }` | Strength sets or artistic / choreography session. |
+| `PrepPlanModal.tsx` | `{ type: 'prepPlan', planId?, categoryId?, duplicateFromId?, dockId? }` | Progressive Prep plan builder (`SIMPLE`, `TIMED`, `SETS_REPS`, `TABATA`, `CIRCUIT`, `DURATION_FOCUS`) with pointer DnD. |
+| `PrepLogModal.tsx` | `{ type: 'prepLog', logId?, categoryId?, planId?, date?, blockContext?, dockId? }` | Log or edit a Prep session (pick a saved `PrepPlan` or log one-off). |
+| `PrepCategoryModal.tsx` | `{ type: 'prepCategories', dockId? }` | Manage built-in and custom Prep categories (name, icon, tone). |
 | `MeetModal.tsx` | `{ type: 'meet', meetId?, dockId? }` | Meet form with `EventEditor` per competed event, one- / two-vault scoring, per-meet skill credit. |
 | `ProfileModal.tsx` | `{ type: 'profile' }` | Name, discipline, category, default nailed rule. |
 | `SettingsModal.tsx` | `{ type: 'settings' }` | Kakcal-parity grouped settings: Appearance (4 modes), Training & dock (DnD reorder, durations & per-weekday schedule), Profile & data. |

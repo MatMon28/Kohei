@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, BookOpen, Copy, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, BookOpen, Copy, Pencil, Plus, RotateCcw, Search, Sparkles, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -8,14 +8,15 @@ import {
 import { LEARNING_STATUSES, STATUS_TONE } from '../../data/apparatus';
 import { calculateDScore, effectiveDScore } from '../../engine/dscore';
 import type { Apparatus, Routine, Skill } from '../../types';
-import { unifiedAttempts, type UAttempt } from '../../utils/attempts';
+import { unifiedAttempts, type AttemptKind, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
+import { formatDay } from '../../utils/dates';
 import { uid } from '../../utils/ids';
-import { fmt, formatScore } from '../../utils/search';
+import { fmt, formatScore, matches } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
-import { CollapsibleHistory } from '../common/AttemptParts';
+import { AttemptLine, CollapsibleHistory, MarkStrip } from '../common/AttemptParts';
 import { Segmented } from '../common/Controls';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillRowCompact } from '../common/SkillRowCompact';
@@ -60,8 +61,8 @@ function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttemp
       header={(
         <>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[0.9375rem] font-bold">{routine.name}</span>
-            <span className="block truncate text-[0.8125rem] font-semibold text-muted">
+            <span className="block break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{routine.name}</span>
+            <span className="block break-words whitespace-normal text-[0.8125rem] font-semibold leading-snug text-muted">
               {routine.isVault
                 ? (routine.vaultGroup ? <>{t.routinesTab.group} <VaultGroupLabel group={routine.vaultGroup} /></> : t.terms.vault)
                 : fmt(t.routinesTab.elementCount, { n: slots.length })}
@@ -227,7 +228,7 @@ function ApparatusWorkTile({
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           {lead ? (
             <span className="flex min-w-0 items-center gap-1.5">
-              <span className="min-w-0 truncate">
+              <span className="min-w-0 break-words whitespace-normal leading-snug">
                 <span className="font-bold">{lead.name}</span>
                 {isVT && lead.vaultGroup ? <span className="opacity-80"> · <VaultGroupLabel group={lead.vaultGroup} /></span> : null}
               </span>
@@ -289,9 +290,203 @@ function ApparatusWorkTile({
   );
 }
 
-/** Unified Routines & Skills tab: full-width apparatus tiles with a Routines/Vaults | Skills switcher. */
+function HistoryDayRow({ day, attempts, resolveTargetName }: {
+  day: string;
+  attempts: UAttempt[];
+  resolveTargetName: (a: UAttempt) => string;
+}) {
+  const { lang, code } = useApp();
+  const [open, setOpen] = useState(false);
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, { label: string; apparatus: Apparatus; items: UAttempt[] }>();
+    for (const a of attempts) {
+      const key = `${a.apparatus}:${a.kind}:${a.targetId ?? a.id}`;
+      const existing = map.get(key);
+      if (existing) existing.items.push(a);
+      else map.set(key, { label: resolveTargetName(a), apparatus: a.apparatus, items: [a] });
+    }
+    return [...map.values()];
+  }, [attempts, resolveTargetName]);
+
+  return (
+    <ExpandRow
+      open={open}
+      onToggle={() => setOpen(!open)}
+      header={(
+        <>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-extrabold">{formatDay(day, lang)}</span>
+            <span className="block text-xs font-semibold text-muted tabular-nums">{attempts.length}</span>
+          </span>
+          <MarkStrip attempts={attempts} />
+        </>
+      )}
+    >
+      <div className="space-y-3 border-t border-line pt-2.5">
+        {grouped.map((g, idx) => (
+          <div key={idx} className="space-y-0.5">
+            <div className="flex items-center gap-1.5 pb-1">
+              <span className="kh-tag flex-none" data-tone={g.apparatus}>{code(g.apparatus)}</span>
+              <span className="min-w-0 flex-1 break-words whitespace-normal text-sm font-bold leading-snug">{g.label}</span>
+            </div>
+            <div className="divide-y divide-line rounded-xl bg-inset px-2.5">
+              {g.items.map((a, i) => (
+                <AttemptLine key={a.id} attempt={a} index={i + 1} showLength={a.kind === 'routine'} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </ExpandRow>
+  );
+}
+
+function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
+  const { state, t, apparatusList, code, skillName, resolveSkill } = useApp();
+  const [query, setQuery] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [kindFilter, setKindFilter] = useState<AttemptKind | 'ALL'>('ALL');
+  const [apparatusFilter, setApparatusFilter] = useState<Apparatus | 'ALL'>('ALL');
+
+  const routineById = useMemo(() => new Map(state.routines.map((r) => [r.id, r])), [state.routines]);
+
+  const vaultById = useMemo(() => new Map(state.vaultAttempts.map((v) => [v.id, v])), [state.vaultAttempts]);
+
+  const resolveTargetName = useMemo(() => (a: UAttempt): string => {
+    if (a.kind === 'skill') {
+      const sk = a.targetId ? resolveSkill(a.targetId) : undefined;
+      return sk ? skillName(sk) : t.common.deletedItem;
+    }
+    const r = a.targetId ? routineById.get(a.targetId) : undefined;
+    return r?.name ?? vaultById.get(a.id)?.vaultName ?? t.common.deletedItem;
+  }, [resolveSkill, skillName, routineById, vaultById, t.common.deletedItem]);
+
+  const hasFilters = Boolean(query.trim() || fromDate || toDate || kindFilter !== 'ALL' || apparatusFilter !== 'ALL');
+  const reset = () => { setQuery(''); setFromDate(''); setToDate(''); setKindFilter('ALL'); setApparatusFilter('ALL'); };
+
+  const days = useMemo(() => {
+    const filtered = allAttempts.filter((a) => {
+      if (kindFilter !== 'ALL' && a.kind !== kindFilter) return false;
+      if (apparatusFilter !== 'ALL' && a.apparatus !== apparatusFilter) return false;
+      if (fromDate && a.date < fromDate) return false;
+      if (toDate && a.date > toDate) return false;
+      if (query.trim()) {
+        const target = resolveTargetName(a);
+        if (!matches(query, target, a.notes ?? '')) return false;
+      }
+      return true;
+    });
+    const map = new Map<string, UAttempt[]>();
+    for (const a of filtered) (map.get(a.date) ?? map.set(a.date, []).get(a.date)!).push(a);
+    return [...map.entries()]
+      .sort(([a], [b]) => (a < b ? 1 : -1))
+      .map(([day, list]) => [day, [...list].sort((a, b) => (a.loggedAt < b.loggedAt ? 1 : -1))] as const);
+  }, [allAttempts, kindFilter, apparatusFilter, fromDate, toDate, query, resolveTargetName]);
+
+  return (
+    <div className="space-y-4">
+      <div className="kh-card space-y-3 p-3.5">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              type="text"
+              className="kh-input !pl-8 !pr-8"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.routinesTab.historySearch}
+            />
+            {query && (
+              <button
+                type="button"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+                onClick={() => setQuery('')}
+                aria-label={t.common.clear}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          {hasFilters && (
+            <button type="button" className="kh-chip pressable flex-none" onClick={reset}>
+              <RotateCcw size={13} /> {t.prep.resetFilters}
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block">
+            <span className="kh-label">{t.common.from}</span>
+            <input type="date" className="kh-input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="kh-label">{t.common.to}</span>
+            <input type="date" className="kh-input" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+          </label>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {([
+            { value: 'ALL', label: t.common.all },
+            { value: 'routine', label: t.terms.routines },
+            { value: 'vault', label: t.terms.vaults },
+            { value: 'skill', label: t.terms.skills },
+          ] as const).map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              className="kh-chip pressable"
+              aria-pressed={kindFilter === opt.value}
+              onClick={() => setKindFilter(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            className="kh-chip pressable"
+            aria-pressed={apparatusFilter === 'ALL'}
+            onClick={() => setApparatusFilter('ALL')}
+          >
+            {t.common.all}
+          </button>
+          {apparatusList.map((ap) => (
+            <button
+              key={ap}
+              type="button"
+              className="kh-chip pressable"
+              data-tone={ap}
+              aria-pressed={apparatusFilter === ap}
+              onClick={() => setApparatusFilter(apparatusFilter === ap ? 'ALL' : ap)}
+            >
+              {code(ap)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {days.length ? (
+        <div className="space-y-2">
+          {days.map(([day, list]) => (
+            <HistoryDayRow key={day} day={day} attempts={list} resolveTargetName={resolveTargetName} />
+          ))}
+        </div>
+      ) : (
+        <EmptyHint>{allAttempts.length === 0 ? t.common.noHistory : t.routinesTab.historyEmpty}</EmptyHint>
+      )}
+    </div>
+  );
+}
+
+/** Unified Routines & Skills tab: Routines & Skills | History switcher. */
 export function RoutinesView() {
   const { state, t, apparatusList, openModal, allSkills } = useApp();
+  const [subview, setSubview] = useState<'routines' | 'history'>('routines');
   const discipline = state.profile?.discipline ?? 'MAG';
   const allAttempts = useMemo(() => unifiedAttempts(state), [state]);
   const routineAttempts = useMemo(() => allAttempts.filter((a) => a.kind !== 'skill'), [allAttempts]);
@@ -304,14 +499,33 @@ export function RoutinesView() {
   }, [state.learningSkills, state.skillAttempts]);
 
   return (
-    <div className="anim-stagger space-y-2.5">
-      {apparatusList.map((apparatus) => (
-        <ApparatusWorkTile key={apparatus} apparatus={apparatus}
-          routines={state.routines.filter((routine) => routine.apparatus === apparatus && routine.discipline === discipline)}
-          skills={allSkills.filter((skill) => skill.apparatus === apparatus && skill.discipline === discipline && workingIds.has(skill.id))}
-          routineAttempts={routineAttempts.filter((a) => a.apparatus === apparatus)}
-          skillAttempts={skillAttempts.filter((a) => a.apparatus === apparatus)} />
-      ))}
+    <div className="space-y-4">
+      <div className="flex justify-center">
+        <Segmented
+          value={subview}
+          onChange={setSubview}
+          label={t.nav.routines}
+          options={[
+            { value: 'routines', label: t.routinesTab.subRoutines },
+            { value: 'history', label: t.routinesTab.subHistory },
+          ]}
+        />
+      </div>
+
+      {subview === 'routines' ? (
+        <div className="anim-stagger space-y-2.5">
+          {apparatusList.map((apparatus) => (
+            <ApparatusWorkTile key={apparatus} apparatus={apparatus}
+              routines={state.routines.filter((routine) => routine.apparatus === apparatus && routine.discipline === discipline)}
+              skills={allSkills.filter((skill) => skill.apparatus === apparatus && skill.discipline === discipline && workingIds.has(skill.id))}
+              routineAttempts={routineAttempts.filter((a) => a.apparatus === apparatus)}
+              skillAttempts={skillAttempts.filter((a) => a.apparatus === apparatus)} />
+          ))}
+        </div>
+      ) : (
+        <RoutinesHistorySubview allAttempts={allAttempts} />
+      )}
+
       <ActionDock tab="routines" label={t.nav.routines}
         actions={[
           { id: 'new-routine', tone: 'SR', label: t.routinesTab.newRoutineFor, icon: <Plus size={22} strokeWidth={2.8} />, onClick: () => openModal({ type: 'routine', dockId: 'new-routine' }) },

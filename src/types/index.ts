@@ -13,7 +13,7 @@ export type NailedRule = 'NO_FALL' | 'SCORE_4' | 'STUCK';
 export type ThemeId = 'classic' | 'angular' | 'aurora' | 'pop' | 'playful' | 'minimal' | 'mono' | 'glass' | 'material';
 export type ColorMode = 'system' | 'light' | 'lite-dark' | 'dark';
 export type ResolvedMode = 'light' | 'lite-dark' | 'dark';
-export type DockButton = Apparatus | 'DAILY_LOG' | 'CONDITIONING';
+export type DockButton = Apparatus | 'DAILY_LOG' | `PREP:${string}`;
 
 export type RoutineType = 'FULL' | 'HALF' | 'LONG';
 export type Landing = 'STUCK' | 'SMALL_STEP' | 'BIG_STEP' | 'BIG_ERROR' | 'FALL';
@@ -55,6 +55,8 @@ export interface Settings {
   weekStartsOnMonday: boolean;
   /** Ordered, max length 6. */
   trainingDockButtons: DockButton[];
+  /** Prep category ids always shown as tiles on the Training tab even when not planned. */
+  visiblePrepCategories: string[];
   defaultSessionDurationMinutes: number;
   defaultApparatusDurationMinutes: Partial<Record<Apparatus, number>>;
   weekdayScheduleDefaults?: Partial<Record<WeekdayKey, WeekdayScheduleDefault>>;
@@ -204,7 +206,22 @@ export interface SkillAttempt {
   notes?: string;
 }
 
-export interface ConditioningSet {
+export type PrepTone = 'FX' | 'PH' | 'SR' | 'VT' | 'PB' | 'HB' | 'COND' | 'DAILY' | 'NEUTRAL';
+export type PrepIconId = 'DUMBBELL' | 'MUSIC' | 'FLAME' | 'STRETCH' | 'SHIELD' | 'HEART_PULSE' | 'TIMER' | 'ZAP' | 'TARGET' | 'LIST';
+
+export interface PrepCategory {
+  id: string;
+  nameEn: string;
+  nameIt?: string;
+  icon: PrepIconId;
+  tone: PrepTone;
+  isBuiltin?: boolean;
+  order: number;
+}
+
+export type PrepPlanMode = 'SIMPLE' | 'TIMED' | 'SETS_REPS' | 'TABATA' | 'CIRCUIT' | 'DURATION_FOCUS';
+
+export interface PrepSet {
   reps?: number;
   holdSeconds?: number;
   /** `+` added weight, `-` assisted. */
@@ -212,13 +229,54 @@ export interface ConditioningSet {
   restSeconds?: number;
 }
 
-export interface ConditioningLog {
+export interface PrepExerciseItem {
+  id: string;
+  name: string;
+  reps?: number;
+  durationSeconds?: number;
+  sets?: PrepSet[];
+  restSeconds?: number;
+  notes?: string;
+}
+
+export interface PrepTabataConfig {
+  workSeconds: number;
+  restSeconds: number;
+  rounds: number;
+  restBetweenRoundsSeconds?: number;
+}
+
+export interface PrepCircuitConfig {
+  rounds: number;
+  restBetweenRoundsSeconds?: number;
+}
+
+export interface PrepPlan {
+  id: string;
+  categoryId: string;
+  name: string;
+  mode: PrepPlanMode;
+  items: PrepExerciseItem[];
+  tabata?: PrepTabataConfig;
+  circuit?: PrepCircuitConfig;
+  /** Total duration in minutes (explicit for DURATION_FOCUS, or auto-computed/overridden). */
+  durationMinutes?: number;
+  notes?: string;
+  isArchived: boolean;
+  updatedAt: string;
+}
+
+export interface PrepLog {
   id: string;
   date: string;
   loggedAt: string;
-  mode: 'STRENGTH' | 'ARTISTIC_CHOREO';
-  exerciseName: string;
-  sets: ConditioningSet[];
+  categoryId: string;
+  planId?: string;
+  title: string;
+  mode: PrepPlanMode;
+  items: Array<PrepExerciseItem & { done?: boolean }>;
+  tabata?: PrepTabataConfig;
+  circuit?: PrepCircuitConfig;
   durationMinutes?: number;
   notes?: string;
 }
@@ -298,22 +356,28 @@ export interface PlannedSkillTarget {
   isGeneric?: boolean;
 }
 
-export interface PlannedChecklistItem {
-  id: string;
-  label: string;
-  minutes?: number;
-  done: boolean;
-}
-
 export type PlannedBlock =
   | { id: string; kind: 'APPARATUS'; apparatus: Apparatus; minutes: number; routines: PlannedRoutineTarget[]; skills: PlannedSkillTarget[]; done?: boolean }
-  | { id: string; kind: 'CONDITIONING'; mode: 'STRENGTH' | 'ARTISTIC_CHOREO'; durationMinutes: number; entries: Array<{ id: string; text: string }>; logged?: boolean }
-  | { id: string; kind: 'WARMUP' | 'REHAB' | 'OTHER'; title: string; done: boolean; items: PlannedChecklistItem[] };
+  | {
+      id: string;
+      kind: 'PREP';
+      categoryId: string;
+      planId?: string;
+      title: string;
+      mode: PrepPlanMode;
+      durationMinutes: number;
+      items: Array<PrepExerciseItem & { done?: boolean }>;
+      tabata?: PrepTabataConfig;
+      circuit?: PrepCircuitConfig;
+      done?: boolean;
+      loggedId?: string;
+    };
 
 export interface PlannedSession {
   id: string;
   name: string;
   durationMinutes: number;
+  isDurationManual?: boolean;
   blocks: PlannedBlock[];
 }
 
@@ -362,7 +426,9 @@ export interface AppState {
   routineAttempts: RoutineAttempt[];
   vaultAttempts: VaultAttempt[];
   skillAttempts: SkillAttempt[];
-  conditioningLogs: ConditioningLog[];
+  prepCategories: PrepCategory[];
+  prepPlans: PrepPlan[];
+  prepLogs: PrepLog[];
   dayMeta: TrainingDayMeta[];
   competitions: Competition[];
   dayPlans: DayPlan[];
@@ -370,4 +436,4 @@ export interface AppState {
   planTemplates: PlanTemplate[];
 }
 
-export type TabId = 'training' | 'routines' | 'plan' | 'conditioning' | 'competition' | 'stats';
+export type TabId = 'training' | 'routines' | 'plan' | 'prep' | 'competition' | 'stats';

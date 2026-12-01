@@ -1,12 +1,13 @@
-import type { AppState } from '../types';
+import type { AppState, PlannedBlock } from '../types';
 import { defaultSettings, normalizeSettings } from '../context/appStorage';
+import { ensureBuiltinPrepCategories } from '../data/prepCategories';
 
 /**
  * Versioned schema. Bump SCHEMA_VERSION and append a step to MIGRATIONS whenever a stored shape changes.
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 type Migration = (state: AppState) => AppState;
 
@@ -31,6 +32,27 @@ const MIGRATIONS: Record<number, Migration> = {
     weekPlans: state.weekPlans ?? [],
     planTemplates: state.planTemplates ?? [],
   }),
+  // v5 -> v6: Unified Prep model (prepCategories, prepPlans, prepLogs); drop legacy non-apparatus plan blocks.
+  5: (state) => {
+    const keepBlock = (block: PlannedBlock) => block.kind === 'APPARATUS' || block.kind === 'PREP';
+    return {
+      ...state,
+      prepCategories: ensureBuiltinPrepCategories(state.prepCategories),
+      prepPlans: state.prepPlans ?? [],
+      prepLogs: state.prepLogs ?? [],
+      dayPlans: (state.dayPlans ?? []).map((dp) => ({
+        ...dp,
+        sessions: dp.sessions.map((sess) => ({ ...sess, blocks: sess.blocks.filter(keepBlock) })),
+      })),
+      planTemplates: (state.planTemplates ?? []).map((tpl) => ({
+        ...tpl,
+        days: tpl.days.map((d) => ({
+          ...d,
+          sessions: d.sessions.map((sess) => ({ ...sess, blocks: sess.blocks.filter(keepBlock) })),
+        })),
+      })),
+    };
+  },
 };
 
 export function migrate(state: AppState, storedVersion: number): AppState {
@@ -40,5 +62,13 @@ export function migrate(state: AppState, storedVersion: number): AppState {
     if (step) next = step(next);
   }
   const discipline = next.profile?.discipline ?? 'MAG';
-  return { ...next, schemaVersion: SCHEMA_VERSION, settings: normalizeSettings(next.settings ?? defaultSettings(discipline), discipline) };
+  const prepCategories = ensureBuiltinPrepCategories(next.prepCategories);
+  return {
+    ...next,
+    schemaVersion: SCHEMA_VERSION,
+    prepCategories,
+    prepPlans: next.prepPlans ?? [],
+    prepLogs: next.prepLogs ?? [],
+    settings: normalizeSettings(next.settings ?? defaultSettings(discipline), discipline, prepCategories.map((c) => c.id)),
+  };
 }

@@ -1,43 +1,37 @@
 import {
-  ArrowRight, ChevronDown, Copy, Dumbbell, Flame, GripVertical,
-  HeartPulse, ListTodo, Plus, Trash2, X,
+  ArrowRight, ChevronDown, Copy, GripVertical, Plus, RotateCcw, Trash2, X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apparatusMinutes } from '../../context/appStorage';
 import { ENVIRONMENTS, ROUTINE_TYPES } from '../../data/apparatus';
+import { prepCategoryName } from '../../data/prepCategories';
 import type {
   Apparatus, EnvironmentTag, PlannedBlock, PlannedRoutineTarget, PlannedSession,
-  PlannedSkillTarget, TargetCountMode,
+  PlannedSkillTarget, PrepCategory, PrepPlanMode, TargetCountMode,
 } from '../../types';
 import { cn } from '../../utils/cn';
 import { uid } from '../../utils/ids';
+import { computeSessionCalculatedMinutes } from '../../utils/planning';
+import { computePrepDurationMinutes, PREP_PLAN_MODES } from '../../utils/prep';
 import { fmt } from '../../utils/search';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { NumField, Segmented, Stepper } from '../common/Controls';
+import { Segmented, Stepper } from '../common/Controls';
+import { PrepIcon } from '../common/PrepIcon';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
 
-function blockTone(block: PlannedBlock): string {
-  switch (block.kind) {
-    case 'APPARATUS': return block.apparatus;
-    case 'CONDITIONING': return 'COND';
-    case 'WARMUP': return 'DAILY';
-    case 'REHAB': return 'OK';
-    case 'OTHER': return 'NEUTRAL';
-  }
+function blockTone(block: PlannedBlock, categories: PrepCategory[]): string {
+  if (block.kind === 'APPARATUS') return block.apparatus;
+  return categories.find((c) => c.id === block.categoryId)?.tone ?? 'COND';
 }
 
-function blockIcon(block: PlannedBlock) {
-  switch (block.kind) {
-    case 'APPARATUS': return <ApparatusIcon apparatus={block.apparatus} size={18} />;
-    case 'CONDITIONING': return <Dumbbell size={18} />;
-    case 'WARMUP': return <Flame size={18} />;
-    case 'REHAB': return <HeartPulse size={18} />;
-    case 'OTHER': return <ListTodo size={18} />;
-  }
+function blockIcon(block: PlannedBlock, categories: PrepCategory[]) {
+  if (block.kind === 'APPARATUS') return <ApparatusIcon apparatus={block.apparatus} size={18} />;
+  const icon = categories.find((c) => c.id === block.categoryId)?.icon ?? 'DUMBBELL';
+  return <PrepIcon id={icon} size={18} />;
 }
 
 function ApparatusBlockBody({
@@ -270,45 +264,91 @@ function ApparatusBlockBody({
   );
 }
 
-function ConditioningBlockBody({
+function PrepBlockBody({
   block,
   onChange,
   onDelete,
 }: {
-  block: Extract<PlannedBlock, { kind: 'CONDITIONING' }>;
-  onChange: (next: Extract<PlannedBlock, { kind: 'CONDITIONING' }>) => void;
+  block: Extract<PlannedBlock, { kind: 'PREP' }>;
+  onChange: (next: Extract<PlannedBlock, { kind: 'PREP' }>) => void;
   onDelete: () => void;
 }) {
-  const { t } = useApp();
-  const [draftEntry, setDraftEntry] = useState('');
+  const { state, t } = useApp();
+  const [draftName, setDraftName] = useState('');
 
-  const addEntry = () => {
-    const text = draftEntry.trim();
-    if (!text) return;
-    onChange({ ...block, entries: [...block.entries, { id: uid(), text }] });
-    setDraftEntry('');
+  const categoryPlans = state.prepPlans.filter((p) => !p.isArchived && p.categoryId === block.categoryId);
+  const pickerItems = categoryPlans.map((p) => ({
+    id: p.id,
+    label: p.name,
+    sub: `${t.prep.modes[p.mode]} · ${computePrepDurationMinutes(p)} ${t.common.min}`,
+    recency: p.updatedAt,
+  }));
+
+  const applyPlan = (planId: string) => {
+    const plan = state.prepPlans.find((p) => p.id === planId);
+    if (!plan) return;
+    onChange({
+      ...block,
+      planId: plan.id,
+      title: plan.name,
+      mode: plan.mode,
+      durationMinutes: computePrepDurationMinutes(plan) || block.durationMinutes,
+      items: plan.items.map((item) => ({ ...item, id: uid(), sets: item.sets?.map((s) => ({ ...s })) })),
+      tabata: plan.tabata ? { ...plan.tabata } : undefined,
+      circuit: plan.circuit ? { ...plan.circuit } : undefined,
+    });
   };
+
+  const addItem = () => {
+    const name = draftName.trim();
+    if (!name) return;
+    onChange({ ...block, items: [...block.items, { id: uid(), name }] });
+    setDraftName('');
+  };
+
+  const tone = state.prepCategories.find((c) => c.id === block.categoryId)?.tone ?? 'COND';
 
   return (
     <div className="space-y-3">
+      {pickerItems.length > 0 && (
+        <SearchPicker
+          items={pickerItems}
+          onPick={applyPlan}
+          placeholder={t.plan.pickPrepPlan}
+        />
+      )}
+
       <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <Segmented
-            value={block.mode}
-            onChange={(mode) => onChange({ ...block, mode })}
-            label={t.cond.mode}
-            options={[
-              { value: 'STRENGTH', label: t.cond.STRENGTH },
-              { value: 'ARTISTIC_CHOREO', label: t.cond.ARTISTIC_CHOREO },
-            ]}
-          />
-        </div>
+        <input
+          className="kh-input flex-1"
+          data-size="sm"
+          value={block.title}
+          onChange={(e) => onChange({ ...block, title: e.target.value })}
+          placeholder={t.plan.blockTitle}
+          aria-label={t.plan.blockTitle}
+        />
         <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={onDelete} aria-label={t.common.remove}>
           <Trash2 size={16} />
         </button>
       </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {PREP_PLAN_MODES.map((m: PrepPlanMode) => (
+          <button
+            key={m}
+            type="button"
+            className="kh-chip pressable !h-7 !px-2.5 !text-xs"
+            data-tone={tone}
+            aria-pressed={block.mode === m}
+            onClick={() => onChange({ ...block, mode: m })}
+          >
+            {t.prep.modes[m]}
+          </button>
+        ))}
+      </div>
+
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-extrabold uppercase tracking-[0.05em] text-muted">{t.cond.duration}</span>
+        <span className="text-xs font-extrabold uppercase tracking-[0.05em] text-muted">{t.prep.durationMinutes}</span>
         <Stepper
           value={block.durationMinutes}
           onChange={(durationMinutes) => onChange({ ...block, durationMinutes })}
@@ -316,127 +356,53 @@ function ConditioningBlockBody({
           min={5}
           max={240}
           suffix={t.common.min}
-          label={t.cond.duration}
+          label={t.prep.durationMinutes}
         />
       </div>
-      <div className="space-y-1.5">
-        <div className="kh-label !mb-0">{t.plan.condEntries}</div>
-        {block.entries.map((entry) => (
-          <div key={entry.id} className="flex items-center gap-1.5">
+
+      {block.mode !== 'DURATION_FOCUS' && (
+        <div className="space-y-1.5">
+          <div className="kh-label !mb-0">{t.prep.exercises}</div>
+          {block.items.map((item) => (
+            <div key={item.id} className="flex items-center gap-1.5">
+              <input
+                className="kh-input flex-1"
+                data-size="sm"
+                value={item.name}
+                onChange={(e) => onChange({
+                  ...block,
+                  items: block.items.map((entry) => (entry.id === item.id ? { ...entry, name: e.target.value } : entry)),
+                })}
+                aria-label={t.prep.exercisePlaceholder}
+              />
+              <button
+                type="button"
+                className="kh-mini-btn pressable"
+                onClick={() => onChange({ ...block, items: block.items.filter((entry) => entry.id !== item.id) })}
+                aria-label={t.common.remove}
+              >
+                <X size={15} />
+              </button>
+            </div>
+          ))}
+          <div className="flex items-center gap-1.5">
             <input
               className="kh-input flex-1"
               data-size="sm"
-              value={entry.text}
-              onChange={(e) => onChange({
-                ...block,
-                entries: block.entries.map((item) => (item.id === entry.id ? { ...item, text: e.target.value } : item)),
-              })}
-              aria-label={t.plan.condEntryPlaceholder}
+              value={draftName}
+              placeholder={t.prep.exercisePlaceholder}
+              onChange={(e) => setDraftName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { e.preventDefault(); addItem(); }
+              }}
+              aria-label={t.prep.exercisePlaceholder}
             />
-            <button
-              type="button"
-              className="kh-mini-btn pressable"
-              onClick={() => onChange({ ...block, entries: block.entries.filter((item) => item.id !== entry.id) })}
-              aria-label={t.common.remove}
-            >
-              <X size={15} />
+            <button type="button" className="kh-btn pressable" data-size="sm" onClick={addItem} disabled={!draftName.trim()}>
+              <Plus size={15} /> {t.common.add}
             </button>
           </div>
-        ))}
-        <div className="flex items-center gap-1.5">
-          <input
-            className="kh-input flex-1"
-            data-size="sm"
-            value={draftEntry}
-            placeholder={t.plan.condEntryPlaceholder}
-            onChange={(e) => setDraftEntry(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') { e.preventDefault(); addEntry(); }
-            }}
-            aria-label={t.plan.condEntryPlaceholder}
-          />
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={addEntry} disabled={!draftEntry.trim()}>
-            <Plus size={15} /> {t.common.add}
-          </button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function ChecklistBlockBody({
-  block,
-  onChange,
-  onDelete,
-}: {
-  block: Extract<PlannedBlock, { kind: 'WARMUP' | 'REHAB' | 'OTHER' }>;
-  onChange: (next: Extract<PlannedBlock, { kind: 'WARMUP' | 'REHAB' | 'OTHER' }>) => void;
-  onDelete: () => void;
-}) {
-  const { t } = useApp();
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <input
-          className="kh-input flex-1"
-          data-size="sm"
-          value={block.title}
-          onChange={(e) => onChange({ ...block, title: e.target.value })}
-          aria-label={t.plan.blockTitle}
-        />
-        <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={onDelete} aria-label={t.common.remove}>
-          <Trash2 size={16} />
-        </button>
-      </div>
-      <div className="space-y-1.5">
-        <div className="kh-label !mb-0">{t.plan.checklistItems}</div>
-        {block.items.map((item) => (
-          <div key={item.id} className="flex items-center gap-1.5">
-            <input
-              className="kh-input flex-1"
-              data-size="sm"
-              value={item.label}
-              placeholder={t.plan.checklistItemPlaceholder}
-              onChange={(e) => onChange({
-                ...block,
-                items: block.items.map((entry) => (entry.id === item.id ? { ...entry, label: e.target.value } : entry)),
-              })}
-              aria-label={item.label || t.plan.checklistItemPlaceholder}
-            />
-            <NumField
-              size="sm"
-              className="w-20 [&_input]:!px-2"
-              value={item.minutes}
-              placeholder={t.common.min}
-              ariaLabel={`${item.label || t.plan.checklistItemPlaceholder} ${t.common.min}`}
-              onChange={(minutes) => onChange({
-                ...block,
-                items: block.items.map((entry) => (entry.id === item.id ? { ...entry, minutes } : entry)),
-              })}
-            />
-            <button
-              type="button"
-              className="kh-mini-btn pressable !text-fail-accent"
-              onClick={() => onChange({ ...block, items: block.items.filter((entry) => entry.id !== item.id) })}
-              aria-label={t.common.remove}
-            >
-              <Trash2 size={15} />
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          className="kh-btn pressable w-full"
-          data-size="sm"
-          onClick={() => onChange({
-            ...block,
-            items: [...block.items, { id: uid(), label: '', done: false }],
-          })}
-        >
-          <Plus size={14} /> {t.plan.addTask}
-        </button>
-      </div>
+      )}
     </div>
   );
 }
@@ -462,7 +428,7 @@ function SessionBlocks({
   onFinishDay?: () => void;
   registerBlockEl?: (blockId: string) => (el: HTMLElement | null) => void;
 }) {
-  const { t, apparatusName } = useApp();
+  const { state, t, lang, apparatusName } = useApp();
 
   const reorderBlock = (from: number, to: number) => {
     if (from === to || from < 0 || to < 0 || from >= session.blocks.length || to >= session.blocks.length) return;
@@ -476,8 +442,8 @@ function SessionBlocks({
 
   const blockTitle = (block: PlannedBlock): string => {
     if (block.kind === 'APPARATUS') return apparatusName(block.apparatus);
-    if (block.kind === 'CONDITIONING') return `${t.nav.conditioning} · ${t.cond[block.mode]}`;
-    return block.title || t.plan[block.kind];
+    const cat = state.prepCategories.find((c) => c.id === block.categoryId);
+    return block.title || (cat ? prepCategoryName(cat, lang) : t.nav.prep);
   };
 
   const blockSummary = (block: PlannedBlock): string => {
@@ -489,14 +455,9 @@ function SessionBlocks({
       if (sSum) parts.push(`${sSum} ${t.short.S}`);
       return parts.join(' · ');
     }
-    if (block.kind === 'CONDITIONING') {
-      return `${block.durationMinutes} ${t.common.min}${block.entries.length ? ` · ${block.entries.length}` : ''}`;
-    }
-    if (block.items.length) {
-      const done = block.items.filter((i) => i.done || block.done).length;
-      return `${done}/${block.items.length}`;
-    }
-    return block.done ? t.common.done : t.plan[block.kind];
+    const parts = [`${block.durationMinutes} ${t.common.min}`, t.prep.modes[block.mode]];
+    if (block.items.length) parts.push(`${block.items.length}`);
+    return parts.join(' · ');
   };
 
   if (!session.blocks.length) {
@@ -520,7 +481,7 @@ function SessionBlocks({
           <div
             key={block.id}
             ref={setRefs}
-            data-tone={blockTone(block)}
+            data-tone={blockTone(block, state.prepCategories)}
             style={dragging ? { transform: `translate3d(0, ${dragOffsetY}px, 0)`, zIndex: 10, position: 'relative' } : undefined}
             className={cn('kh-tile transition-shadow', dragging && 'shadow-lg ring-2 ring-tone-border')}
           >
@@ -540,10 +501,10 @@ function SessionBlocks({
                 aria-expanded={open}
                 className="flex min-w-0 flex-1 items-center gap-2.5 py-2 text-left"
               >
-                <span className="kh-tile-icon !size-8" data-tone-ink>{blockIcon(block)}</span>
+                <span className="kh-tile-icon !size-8" data-tone-ink>{blockIcon(block, state.prepCategories)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[0.9375rem] font-extrabold leading-tight" data-tone-ink>{blockTitle(block)}</span>
-                  <span className="mt-0.5 block truncate text-xs font-semibold opacity-80">{blockSummary(block)}</span>
+                  <span className="block break-words whitespace-normal text-[0.9375rem] font-extrabold leading-tight" data-tone-ink>{blockTitle(block)}</span>
+                  <span className="mt-0.5 block break-words whitespace-normal text-xs font-semibold opacity-80">{blockSummary(block)}</span>
                 </span>
               </button>
               <button
@@ -568,15 +529,8 @@ function SessionBlocks({
                       onCopyPastApparatus={onCopyPastApparatus ? () => onCopyPastApparatus(block.apparatus, block.id) : undefined}
                     />
                   )}
-                  {block.kind === 'CONDITIONING' && (
-                    <ConditioningBlockBody
-                      block={block}
-                      onChange={(next) => onUpdateBlocks(session.blocks.map((b) => (b.id === block.id ? next : b)))}
-                      onDelete={() => onUpdateBlocks(session.blocks.filter((b) => b.id !== block.id))}
-                    />
-                  )}
-                  {(block.kind === 'WARMUP' || block.kind === 'REHAB' || block.kind === 'OTHER') && (
-                    <ChecklistBlockBody
+                  {block.kind === 'PREP' && (
+                    <PrepBlockBody
                       block={block}
                       onChange={(next) => onUpdateBlocks(session.blocks.map((b) => (b.id === block.id ? next : b)))}
                       onDelete={() => onUpdateBlocks(session.blocks.filter((b) => b.id !== block.id))}
@@ -588,7 +542,7 @@ function SessionBlocks({
                       type="button"
                       className="kh-btn pressable w-full"
                       data-variant="tone"
-                      data-tone={blockTone(block)}
+                      data-tone={blockTone(block, state.prepCategories)}
                       onClick={() => onNextBlock(nextBlockId)}
                     >
                       {t.common.next} <ArrowRight size={16} />
@@ -638,7 +592,7 @@ export function PlanDayEditor({
   onFinishDay?: () => void;
   registerBlockEl?: (blockId: string) => (el: HTMLElement | null) => void;
 }) {
-  const { state, mutate, t, apparatusList, code, apparatusName, confirm } = useApp();
+  const { state, mutate, t, lang, apparatusList, code, apparatusName, confirm } = useApp();
   const [draftSessionId] = useState(() => uid());
   const [firstRenamedManually, setFirstRenamedManually] = useState(false);
 
@@ -740,35 +694,17 @@ export function PlanDayEditor({
     onExpandBlock(created.id);
   };
 
-  const toggleConditioningBlock = async (session: PlannedSession) => {
-    const existing = session.blocks.find((b) => b.kind === 'CONDITIONING');
-    if (existing && existing.kind === 'CONDITIONING') {
-      if (existing.entries.length > 0) {
-        const ok = await confirm({
-          title: t.confirm.deleteTitle,
-          message: fmt(t.plan.removeBlockMsg, { name: t.nav.conditioning }),
-        });
-        if (!ok) return;
-      }
-      patchSession(session.id, { blocks: session.blocks.filter((b) => b.id !== existing.id) });
-      return;
-    }
+  const addPrepBlock = (session: PlannedSession, cat: PrepCategory) => {
     const created: PlannedBlock = {
       id: uid(),
-      kind: 'CONDITIONING',
-      mode: state.profile?.discipline === 'WAG' ? 'ARTISTIC_CHOREO' : 'STRENGTH',
-      durationMinutes: 30,
-      entries: [],
+      kind: 'PREP',
+      categoryId: cat.id,
+      title: prepCategoryName(cat, lang),
+      mode: 'SIMPLE',
+      durationMinutes: 20,
+      items: [],
     };
-    patchSession(session.id, { blocks: [...session.blocks, created] });
-    onExpandBlock(created.id);
-  };
-
-  const addChecklistBlock = (session: PlannedSession, kind: 'WARMUP' | 'REHAB' | 'OTHER') => {
-    const title = kind === 'WARMUP' ? t.plan.warmupDefault : kind === 'REHAB' ? t.plan.rehabDefault : t.plan.otherDefault;
-    const created: PlannedBlock = { id: uid(), kind, title, done: false, items: [] };
-    // Warm-up inserts at index 0 by default; Rehab / Other append.
-    const blocks = kind === 'WARMUP' ? [created, ...session.blocks] : [...session.blocks, created];
+    const blocks = cat.id === 'warmup' ? [created, ...session.blocks] : [...session.blocks, created];
     patchSession(session.id, { blocks });
     onExpandBlock(created.id);
   };
@@ -787,7 +723,10 @@ export function PlanDayEditor({
       </div>
 
       <div className="space-y-3">
-        {effectiveSessions.map((session, sessionIdx) => (
+        {effectiveSessions.map((session, sessionIdx) => {
+          const calculatedMinutes = computeSessionCalculatedMinutes(session);
+          const displayedMinutes = session.isDurationManual ? session.durationMinutes : (calculatedMinutes || session.durationMinutes);
+          return (
           <div key={session.id} className="space-y-3 rounded-2xl border border-line bg-inset/45 p-3">
             <div className="flex flex-wrap items-center gap-2">
               <input
@@ -802,15 +741,29 @@ export function PlanDayEditor({
                 aria-label={t.plan.sessionName}
                 maxLength={50}
               />
-              <Stepper
-                value={session.durationMinutes}
-                onChange={(durationMinutes) => patchSession(session.id, { durationMinutes })}
-                step={15}
-                min={15}
-                max={480}
-                suffix={t.common.min}
-                label={t.plan.sessionDuration}
-              />
+              <div className="flex flex-col items-end">
+                <Stepper
+                  value={displayedMinutes}
+                  onChange={(durationMinutes) => patchSession(session.id, { durationMinutes, isDurationManual: true })}
+                  step={15}
+                  min={5}
+                  max={480}
+                  suffix={t.common.min}
+                  label={t.plan.sessionDuration}
+                />
+                {session.isDurationManual && (
+                  <div className="mt-1 flex items-center gap-1.5 text-[0.6875rem] font-bold text-muted tabular-nums">
+                    <span>{fmt(t.plan.calculatedDuration, { n: calculatedMinutes })}</span>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-0.5 text-ink underline-offset-2 hover:underline"
+                      onClick={() => patchSession(session.id, { isDurationManual: false, durationMinutes: calculatedMinutes })}
+                    >
+                      <RotateCcw size={11} /> {t.plan.resetDuration}
+                    </button>
+                  </div>
+                )}
+              </div>
               {(effectiveSessions.length > 1 || session.blocks.length > 0) && (
                 <button
                   type="button"
@@ -843,39 +796,22 @@ export function PlanDayEditor({
                       </button>
                     );
                   })}
-                  <button
-                    type="button"
-                    className="kh-chip pressable"
-                    data-tone="COND"
-                    aria-pressed={session.blocks.some((b) => b.kind === 'CONDITIONING')}
-                    onClick={() => void toggleConditioningBlock(session)}
-                  >
-                    <Dumbbell size={14} /> {t.cond.dockLabel}
-                  </button>
-                  <button
-                    type="button"
-                    className="kh-chip pressable"
-                    data-tone="DAILY"
-                    onClick={() => addChecklistBlock(session, 'WARMUP')}
-                  >
-                    <Plus size={14} /> {t.plan.WARMUP}
-                  </button>
-                  <button
-                    type="button"
-                    className="kh-chip pressable"
-                    data-tone="OK"
-                    onClick={() => addChecklistBlock(session, 'REHAB')}
-                  >
-                    <Plus size={14} /> {t.plan.REHAB}
-                  </button>
-                  <button
-                    type="button"
-                    className="kh-chip pressable"
-                    data-tone="NEUTRAL"
-                    onClick={() => addChecklistBlock(session, 'OTHER')}
-                  >
-                    <Plus size={14} /> {t.plan.OTHER}
-                  </button>
+                  {state.prepCategories.map((cat) => {
+                    const count = session.blocks.filter((b) => b.kind === 'PREP' && b.categoryId === cat.id).length;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        className="kh-chip pressable"
+                        data-tone={cat.tone}
+                        aria-pressed={count > 0}
+                        onClick={() => addPrepBlock(session, cat)}
+                      >
+                        <PrepIcon id={cat.icon} size={14} /> {prepCategoryName(cat, lang)}
+                        {count > 0 && <span className="ml-0.5 opacity-80 tabular-nums">· {count}</span>}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -884,7 +820,10 @@ export function PlanDayEditor({
                 allBlockIdsInDay={allBlockIdsInDay}
                 expandedBlockId={expandedBlockId}
                 onToggleBlock={onToggleBlock}
-                onUpdateBlocks={(blocks) => patchSession(session.id, { blocks })}
+                onUpdateBlocks={(blocks) => patchSession(session.id, {
+                  blocks,
+                  ...(session.isDurationManual ? {} : { durationMinutes: computeSessionCalculatedMinutes({ ...session, blocks }) || session.durationMinutes }),
+                })}
                 onCopyPastApparatus={onCopyPastApparatus
                   ? (ap, blockId) => onCopyPastApparatus(ap, session.id, blockId)
                   : undefined}
@@ -893,7 +832,8 @@ export function PlanDayEditor({
                 registerBlockEl={registerBlockEl}
               />
             </div>
-          ))}
+          );
+        })}
         </div>
     </div>
   );

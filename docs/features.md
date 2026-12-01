@@ -10,10 +10,10 @@
 
 - **First launch:** with no saved profile a one-screen setup asks for Language (EN / IT), Athlete name, Discipline (MAG / WAG) and Category (Senior / Junior), then opens Training. A secondary button starts with a sample diary (`src/data/demoData.ts`).
 - **Header:** circular Profile button (name, MAG / WAG, Junior / Senior, default nailed rule), the `kohei` wordmark (tap = back to Training / scroll to top), circular Settings button.
-- **Six icon-only tabs** in a pill, swipeable left / right: Training, Routines & Skills, Plan, Conditioning, Competition, Stats.
+- **Six icon-only tabs** in a pill, swipeable left / right: Training, Routines & Skills, Plan, Prep, Competition, Stats.
 - **Full-width expandable tiles everywhere:** compressed by default, expand inline on tap. `+` sits next to the chevron. Apparatus tiles show the localised full event name with the summary underneath and never a progress bar.
 - **Search-first picker** wherever a skill, routine or vault is chosen: recent suggestions on focus, live filter on EN and IT names while typing, and `+ Create "[typed name]"`.
-- **Universal CRUD & unsaved-changes guard:** every attempt, conditioning session, daily log, routine, saved vault, skill, plan, template and meet can be edited and deleted. Form dialogs (`RoutineBuilderModal`, `SkillFormModal`, `ConditioningModal`, `MeetModal`, and Plan template/save/apply modals) guard unsaved edits with a 3-action prompt (`Save`, `Discard`, `Cancel`) on close/Back/Escape/scrim/swipe; silent inline toggles (such as Rest day) save immediately without prompting.
+- **Universal CRUD & unsaved-changes guard:** every attempt, prep session, daily log, routine, saved vault, skill, plan, template and meet can be edited and deleted. Form dialogs (`RoutineBuilderModal`, `SkillFormModal`, `PrepPlanModal`, `PrepLogModal`, `MeetModal`, and Plan template/save/apply modals) guard unsaved edits with a 3-action prompt (`Save`, `Discard`, `Cancel`) on close/Back/Escape/scrim/swipe; silent inline toggles (such as Rest day) save immediately without prompting.
 - **Settings:** language, colour mode (System / Light / Lite Dark / Dark), 9 styles (with Mono hue picker), the Training dock buttons (add / remove / reorder, max 6, reset), week start, default whole-session, per-apparatus, and per-weekday schedule defaults (Rest / Default / Custom minutes), storage info, load sample data, delete all data, and disabled placeholders for the deferred backup / Excel export.
 
 ## A. Training (daily diary)
@@ -55,12 +55,11 @@
 - **Weekly view:** `Planned sessions` target card, per-apparatus collapsible cards listing each individual routine and skill across Mon–Sun with extra/anytime weekly targets and `+ Add weekly routine/skill`, plus a Weekly Conditioning card.
 - **Reusable plans:** create/edit templates (`N_DAYS` 1–14 or `WEEKDAYS` Mon–Sun), save an existing week (optionally converting specific routines/skills to generic slots), and apply a template (`Replace` / `Merge`) while binding generic slots.
 
-## D. Conditioning
+## D. Prep
 
-- Chronological list, most recent day on top, each session expandable with edit / delete.
-- **Strength mode:** exercise name, set rows (reps or hold seconds, ± kg added / assisted, rest), *Duplicate last set*, notes. Picking a recent exercise pre-fills its last sets.
-- **Artistic / Choreo mode:** activity name, duration, notes.
-- The mode defaults to Strength for MAG and Artistic / Choreo for WAG; both are always available.
+- **Plans | History** segmented switcher.
+- **Plans:** expandable tiles per `PrepCategory` (7 built-in + custom categories via `PrepCategoryModal`), listing active & archived `PrepPlan`s (`SIMPLE`, `TIMED`, `SETS_REPS`, `TABATA`, `CIRCUIT`, `DURATION_FOCUS`) with per-plan `PrepLog` history and Edit / Duplicate / Archive / Delete actions.
+- **History:** search, date range, category, and mode filters over chronological day-by-day `PrepLog`s with Edit & Delete + 2s Undo.
 
 ## E. Competition
 

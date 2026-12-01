@@ -11,7 +11,7 @@ const TAB_ICON: Record<TabId, typeof NotebookPen> = {
   training: NotebookPen,
   routines: PencilRuler,
   plan: CalendarRange,
-  conditioning: Dumbbell,
+  prep: Dumbbell,
   competition: Trophy,
   stats: TrendingUp,
 };

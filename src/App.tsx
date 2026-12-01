@@ -3,10 +3,10 @@ import { closeTopModal, ConfirmHost, PageUndoRemoval } from './components/common
 import { Header } from './components/common/Header';
 import { PageSwiper } from './components/common/PageSwiper';
 import { CompetitionView } from './components/competition/CompetitionView';
-import { ConditioningView } from './components/conditioning/ConditioningView';
 import { ModalHost } from './components/modals/ModalHost';
 import { Onboarding } from './components/onboarding/Onboarding';
 import { PlanView } from './components/plan/PlanView';
+import { PrepView } from './components/prep/PrepView';
 import { RoutinesView } from './components/routines/RoutinesView';
 import { StatsView } from './components/stats/StatsView';
 import { TrainingView } from './components/training/TrainingView';
@@ -20,7 +20,7 @@ function renderTab(tab: TabId) {
     case 'training': return <TrainingView />;
     case 'routines': return <RoutinesView />;
     case 'plan': return <PlanView />;
-    case 'conditioning': return <ConditioningView />;
+    case 'prep': return <PrepView />;
     case 'competition': return <CompetitionView />;
     case 'stats': return <StatsView />;
   }

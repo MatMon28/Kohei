@@ -13,7 +13,7 @@ function CalendarModal({ onClose }: { onClose: () => void }) {
   const [cursor, setCursor] = useState(() => { const d = parseDay(selectedDate); return { year: d.getFullYear(), month: d.getMonth() }; });
   const marked = useMemo(() => new Set<string>([
     ...unifiedAttempts(state).map((a) => a.date),
-    ...state.conditioningLogs.map((log) => log.date),
+    ...state.prepLogs.map((log) => log.date),
     ...state.dayMeta.map((meta) => meta.date),
   ]), [state]);
 

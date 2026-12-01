@@ -1,4 +1,5 @@
 import { DISCIPLINE_APPARATUS } from '../data/apparatus';
+import { BUILTIN_PREP_CATEGORIES } from '../data/prepCategories';
 import { SCHEMA_VERSION } from '../storage/migrations';
 import type { BootCache } from '../storage/bootCache';
 import { parseDay } from '../utils/dates';
@@ -8,6 +9,7 @@ import type { Apparatus, AppState, Discipline, DockButton, Settings, WeekdayKey 
 export const MAX_DOCK_BUTTONS = 6;
 export const DEFAULT_SESSION_MINUTES = 120;
 export const DEFAULT_APPARATUS_MINUTES = 30;
+export const DEFAULT_VISIBLE_PREP_CATEGORIES = ['conditioning'];
 
 /** MAG: one button per apparatus (6). WAG: one per apparatus (4). */
 export const defaultDock = (discipline: Discipline): DockButton[] => [...DISCIPLINE_APPARATUS[discipline]];
@@ -19,6 +21,7 @@ export function defaultSettings(discipline: Discipline): Settings {
     colorMode: 'system',
     weekStartsOnMonday: true,
     trainingDockButtons: defaultDock(discipline),
+    visiblePrepCategories: [...DEFAULT_VISIBLE_PREP_CATEGORIES],
     defaultSessionDurationMinutes: DEFAULT_SESSION_MINUTES,
     defaultApparatusDurationMinutes: {},
     lastLogPreferences: { byApparatus: {}, byTarget: {} },
@@ -26,26 +29,42 @@ export function defaultSettings(discipline: Discipline): Settings {
 }
 
 /** Dock buttons valid for the discipline, de-duplicated, at most 6. Falls back to the default when empty. */
-export function normalizeDock(buttons: DockButton[] | undefined, discipline: Discipline): DockButton[] {
-  const allowed = new Set<DockButton>([...DISCIPLINE_APPARATUS[discipline], 'DAILY_LOG', 'CONDITIONING']);
-  const clean = [...new Set(buttons ?? [])].filter((button) => allowed.has(button)).slice(0, MAX_DOCK_BUTTONS);
+export function normalizeDock(buttons: Array<DockButton | 'CONDITIONING'> | undefined, discipline: Discipline, validCategoryIds?: string[]): DockButton[] {
+  const allowedApparatus = new Set<string>(DISCIPLINE_APPARATUS[discipline]);
+  const validCats = new Set<string>(validCategoryIds ?? BUILTIN_PREP_CATEGORIES.map((c) => c.id));
+  const mapped: DockButton[] = [];
+  for (const raw of buttons ?? []) {
+    const button = raw === 'CONDITIONING' ? 'PREP:conditioning' : raw;
+    if (button === 'DAILY_LOG' || allowedApparatus.has(button)) {
+      mapped.push(button as DockButton);
+    } else if (button.startsWith('PREP:')) {
+      const catId = button.slice(5);
+      if (validCats.has(catId)) mapped.push(button);
+    }
+  }
+  const clean = [...new Set(mapped)].slice(0, MAX_DOCK_BUTTONS);
   return clean.length ? clean : defaultDock(discipline);
 }
 
 /** Fills anything a stored (older or partial) settings object is missing. */
-export function normalizeSettings(stored: Partial<Settings>, discipline: Discipline): Settings {
+export function normalizeSettings(stored: Partial<Settings>, discipline: Discipline, validCategoryIds?: string[]): Settings {
   const base = defaultSettings(discipline);
   const colorMode =
     stored.colorMode === 'light' || stored.colorMode === 'lite-dark' || stored.colorMode === 'dark' || stored.colorMode === 'system'
       ? stored.colorMode
       : base.colorMode;
+  const validCats = new Set<string>(validCategoryIds ?? BUILTIN_PREP_CATEGORIES.map((c) => c.id));
+  const visiblePrepCategories = Array.isArray(stored.visiblePrepCategories)
+    ? [...new Set(stored.visiblePrepCategories.filter((id) => validCats.has(id)))]
+    : [...DEFAULT_VISIBLE_PREP_CATEGORIES];
   return {
     ...base,
     ...stored,
     theme: normalizeTheme(stored.theme),
     monoHue: normalizeMonoHue(stored.monoHue),
     colorMode,
-    trainingDockButtons: normalizeDock(stored.trainingDockButtons, discipline),
+    trainingDockButtons: normalizeDock(stored.trainingDockButtons, discipline, validCategoryIds),
+    visiblePrepCategories,
     defaultApparatusDurationMinutes: stored.defaultApparatusDurationMinutes ?? {},
     weekdayScheduleDefaults: stored.weekdayScheduleDefaults ?? {},
     sessionNameDefaults: stored.sessionNameDefaults,
@@ -91,7 +110,9 @@ export function emptyState(boot: BootCache = {}): AppState {
     routineAttempts: [],
     vaultAttempts: [],
     skillAttempts: [],
-    conditioningLogs: [],
+    prepCategories: BUILTIN_PREP_CATEGORIES.map((c) => ({ ...c })),
+    prepPlans: [],
+    prepLogs: [],
     dayMeta: [],
     competitions: [],
     dayPlans: [],
