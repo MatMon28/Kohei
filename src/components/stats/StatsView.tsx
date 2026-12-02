@@ -184,7 +184,7 @@ export function StatsView() {
   return (
     <div className="anim-stagger space-y-2.5">
       {/* Top controls */}
-      <div className="kh-card space-y-3 p-3" data-no-swipe>
+      <div className="kh-card space-y-3 p-3">
         <Segmented value={timeframe} onChange={setTimeframe} label={t.stats.timeframe}
           options={[{ value: 'week', label: t.stats.week }, { value: 'month', label: t.stats.month }, { value: 'custom', label: t.stats.custom }]} />
         {timeframe === 'custom' && (

@@ -11,8 +11,9 @@ export type Language = 'en' | 'it';
 export type Apparatus = 'FX' | 'PH' | 'SR' | 'VT' | 'PB' | 'HB' | 'UB' | 'BB';
 export type NailedRule = 'NO_FALL' | 'SCORE_4' | 'STUCK';
 export type ThemeId = 'classic' | 'angular' | 'aurora' | 'pop' | 'playful' | 'minimal' | 'mono' | 'glass' | 'material';
-export type ColorMode = 'system' | 'light' | 'lite-dark' | 'dark';
+export type ColorMode = 'light' | 'lite-dark' | 'dark';
 export type ResolvedMode = 'light' | 'lite-dark' | 'dark';
+export type TrainingTileLayout = 'LIST' | 'GRID';
 export type DockButton = Apparatus | 'DAILY_LOG' | `PREP:${string}`;
 
 export type RoutineType = 'FULL' | 'HALF' | 'LONG';
@@ -57,6 +58,12 @@ export interface Settings {
   trainingDockButtons: DockButton[];
   /** Prep category ids always shown as tiles on the Training tab even when not planned. */
   visiblePrepCategories: string[];
+  /** Apparatus ids hidden from the main Training list (moved under Show all (+N)). */
+  hiddenApparatus?: Apparatus[];
+  /** Whether the Daily Log tile is shown in the main Training list (default true). */
+  showDailyLog?: boolean;
+  /** Training page tile layout: 1-column ('LIST') or 2-column ('GRID'). */
+  trainingTileLayout?: TrainingTileLayout;
   defaultSessionDurationMinutes: number;
   defaultApparatusDurationMinutes: Partial<Record<Apparatus, number>>;
   weekdayScheduleDefaults?: Partial<Record<WeekdayKey, WeekdayScheduleDefault>>;

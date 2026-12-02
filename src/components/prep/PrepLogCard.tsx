@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Maximize2, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { removeById, restorePrepLog } from '../../context/actions';
@@ -9,11 +9,13 @@ import { computePrepDurationMinutes, formatPrepDurationSeconds, formatPrepSet } 
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ExpandRow } from '../common/Tile';
 import { PrepIcon } from '../common/PrepIcon';
+import { PrepFullscreenSheet } from './PrepFullscreenSheet';
 
 /** One logged Prep session, expandable to show items/sets, duration, notes, Edit and Delete + Undo. */
 export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showCategory?: boolean }) {
   const { state, t, lang, mutate, openModal } = useApp();
   const [open, setOpen] = useState(false);
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const category = state.prepCategories.find((c) => c.id === log.categoryId);
   const tone = category?.tone ?? 'COND';
   const duration = log.durationMinutes ?? computePrepDurationMinutes(log);
@@ -86,6 +88,9 @@ export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showC
         )}
         {log.notes && <p className="break-words whitespace-pre-wrap text-[0.8125rem] font-medium text-muted">{log.notes}</p>}
         <div className="flex justify-end gap-2">
+          <button type="button" className="kh-mini-btn pressable" onClick={() => setFullscreenOpen(true)} aria-label={t.prep.expandList} title={t.prep.expandList}>
+            <Maximize2 size={14} />
+          </button>
           <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openModal({ type: 'prepLog', logId: log.id })}>
             <Pencil size={14} /> {t.common.edit}
           </button>
@@ -94,6 +99,19 @@ export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showC
           </button>
         </div>
       </div>
+      <PrepFullscreenSheet
+        open={fullscreenOpen}
+        onClose={() => setFullscreenOpen(false)}
+        title={log.title}
+        subtitle={summaryParts.join(' · ')}
+        icon={category?.icon ?? 'DUMBBELL'}
+        tone={tone}
+        mode={log.mode}
+        items={log.items}
+        tabata={log.tabata}
+        circuit={log.circuit}
+        notes={log.notes}
+      />
     </ExpandRow>
   );
 }

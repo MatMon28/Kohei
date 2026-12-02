@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { emptyState } from '../src/context/appStorage';
+import { emptyState, normalizeSettings } from '../src/context/appStorage';
 import { readBootCache, writeBootCache } from '../src/storage/bootCache';
 import {
-  applyTheme, canvasFor, getBestContrastText, getContrastRatio, getMonoVariables, MONO_HUES, normalizeMonoHue, normalizeTheme, THEME_IDS, THEME_LIST, THEMES,
+  applyTheme, canvasFor, getBestContrastText, getContrastRatio, getMonoVariables, MONO_HUES, normalizeMonoHue, normalizeTheme, resolveMode, THEME_IDS, THEME_LIST, THEMES,
 } from '../src/utils/themes';
 
 // jsdom replaces URL, so paths are resolved from the project root (where `vitest run` is started).
@@ -108,6 +108,13 @@ describe('Theme registry', () => {
     writeBootCache(state);
     const boot = readBootCache();
     expect(boot.canvas).toBe(canvasFor('mono', 'dark', '#2563eb'));
+  });
+
+  it('normalizes legacy "system" colorMode to "light"', () => {
+    expect(resolveMode('system')).toBe('light');
+    const normalized = normalizeSettings({ colorMode: 'system' as never }, 'MAG');
+    expect(normalized.colorMode).toBe('light');
+    expect(emptyState({ colorMode: 'system' as never }).settings.colorMode).toBe('light');
   });
 });
 

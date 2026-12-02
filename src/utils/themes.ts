@@ -221,9 +221,9 @@ export function getMonoVariables(baseHex: string, mode: ResolvedMode): Record<st
   return vars;
 }
 
-export function resolveMode(mode: ColorMode): ResolvedMode {
-  if (mode !== 'system') return mode;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+export function resolveMode(mode: ColorMode | 'system' | string | undefined): ResolvedMode {
+  if (mode === 'lite-dark' || mode === 'dark') return mode;
+  return 'light';
 }
 
 /** Inline custom properties written by the Mono style; removed again when another style is applied. */

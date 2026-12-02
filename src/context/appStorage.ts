@@ -18,10 +18,13 @@ export function defaultSettings(discipline: Discipline): Settings {
   return {
     theme: 'classic',
     monoHue: DEFAULT_MONO_HUE,
-    colorMode: 'system',
+    colorMode: 'light',
     weekStartsOnMonday: true,
     trainingDockButtons: defaultDock(discipline),
     visiblePrepCategories: [...DEFAULT_VISIBLE_PREP_CATEGORIES],
+    hiddenApparatus: [],
+    showDailyLog: true,
+    trainingTileLayout: 'LIST',
     defaultSessionDurationMinutes: DEFAULT_SESSION_MINUTES,
     defaultApparatusDurationMinutes: {},
     lastLogPreferences: { byApparatus: {}, byTarget: {} },
@@ -50,13 +53,19 @@ export function normalizeDock(buttons: Array<DockButton | 'CONDITIONING'> | unde
 export function normalizeSettings(stored: Partial<Settings>, discipline: Discipline, validCategoryIds?: string[]): Settings {
   const base = defaultSettings(discipline);
   const colorMode =
-    stored.colorMode === 'light' || stored.colorMode === 'lite-dark' || stored.colorMode === 'dark' || stored.colorMode === 'system'
+    stored.colorMode === 'lite-dark' || stored.colorMode === 'dark'
       ? stored.colorMode
-      : base.colorMode;
+      : 'light';
+  const allowedApparatus = new Set<string>(DISCIPLINE_APPARATUS[discipline]);
   const validCats = new Set<string>(validCategoryIds ?? BUILTIN_PREP_CATEGORIES.map((c) => c.id));
   const visiblePrepCategories = Array.isArray(stored.visiblePrepCategories)
     ? [...new Set(stored.visiblePrepCategories.filter((id) => validCats.has(id)))]
     : [...DEFAULT_VISIBLE_PREP_CATEGORIES];
+  const hiddenApparatus = Array.isArray(stored.hiddenApparatus)
+    ? [...new Set(stored.hiddenApparatus.filter((ap) => allowedApparatus.has(ap)))]
+    : [];
+  const showDailyLog = stored.showDailyLog ?? true;
+  const trainingTileLayout = stored.trainingTileLayout === 'GRID' ? 'GRID' : 'LIST';
   return {
     ...base,
     ...stored,
@@ -65,6 +74,9 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     colorMode,
     trainingDockButtons: normalizeDock(stored.trainingDockButtons, discipline, validCategoryIds),
     visiblePrepCategories,
+    hiddenApparatus,
+    showDailyLog,
+    trainingTileLayout,
     defaultApparatusDurationMinutes: stored.defaultApparatusDurationMinutes ?? {},
     weekdayScheduleDefaults: stored.weekdayScheduleDefaults ?? {},
     sessionNameDefaults: stored.sessionNameDefaults,
@@ -97,7 +109,9 @@ export const apparatusMinutes = (settings: Settings, apparatus: Apparatus): numb
 /** State before onboarding. The bootstrap cache only pre-selects the style, the Mono hue and the colour mode. */
 export function emptyState(boot: BootCache = {}): AppState {
   const settings = defaultSettings('MAG');
-  if (boot.colorMode) settings.colorMode = boot.colorMode;
+  if (boot.colorMode === 'light' || boot.colorMode === 'lite-dark' || boot.colorMode === 'dark') {
+    settings.colorMode = boot.colorMode;
+  }
   if (boot.theme) settings.theme = normalizeTheme(boot.theme);
   if (boot.monoHue) settings.monoHue = normalizeMonoHue(boot.monoHue);
   return {

@@ -42,21 +42,53 @@ export function SettingsSection({
       </button>
       <div className="kh-collapse" data-open={open ? 'true' : undefined}>
         <div inert={!open || undefined}>
-          <div className="space-y-5 px-4 pb-4 pt-1">{children}</div>
+          <div className="space-y-2.5 px-3.5 pb-3.5 pt-1">{children}</div>
         </div>
       </div>
     </section>
   );
 }
 
-export function SubSection({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+export function SubSection({
+  title,
+  hint,
+  icon,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  icon?: ReactNode;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="space-y-2">
-      <div>
-        <span className="block text-[11px] font-extrabold uppercase tracking-wider text-muted">{title}</span>
-        {hint && <p className="mt-0.5 text-[11px] font-medium leading-snug text-muted">{hint}</p>}
+    <div className="kh-inner overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left"
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          {icon && <span className="flex-none text-muted" aria-hidden="true">{icon}</span>}
+          <span className="truncate text-[11px] font-extrabold uppercase tracking-wider text-muted">{title}</span>
+        </span>
+        <ChevronDown
+          size={15}
+          className={cn('flex-none text-muted transition-transform duration-200', open && 'rotate-180')}
+          aria-hidden="true"
+        />
+      </button>
+      <div className="kh-collapse" data-open={open ? 'true' : undefined}>
+        <div inert={!open || undefined}>
+          <div className="space-y-2 border-t border-line px-3 pb-3 pt-2.5">
+            {hint && <p className="text-[11px] font-medium leading-snug text-muted">{hint}</p>}
+            <div className="space-y-1.5">{children}</div>
+          </div>
+        </div>
       </div>
-      <div className="space-y-1.5">{children}</div>
     </div>
   );
 }

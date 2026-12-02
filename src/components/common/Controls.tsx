@@ -18,7 +18,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, o
   value: T; options: Array<{ value: T; label: ReactNode }>; onChange: (value: T) => void; label: string; onTile?: boolean; className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={cn('kh-seg', className)} data-on-tile={onTile ? 'true' : undefined} data-no-swipe>
+    <div role="group" aria-label={label} className={cn('kh-seg', className)} data-on-tile={onTile ? 'true' : undefined}>
       {options.map((option) => (
         <button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
           {option.label}

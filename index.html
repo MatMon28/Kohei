@@ -50,18 +50,14 @@
             material: { light: '#fff7ff', 'lite-dark': '#2b2930', dark: '#141218' }
           };
           var boot = JSON.parse(localStorage.getItem('kohei_boot') || '{}');
-          var pref = boot.colorMode || 'system';
-          var mode = pref === 'lite-dark'
-            ? 'lite-dark'
-            : (pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches))
-              ? 'dark'
-              : 'light';
+          var pref = boot.colorMode;
+          var mode = pref === 'lite-dark' ? 'lite-dark' : pref === 'dark' ? 'dark' : 'light';
           var theme = BG_MAP[boot.theme] ? boot.theme : 'classic';
           var root = document.documentElement;
           root.setAttribute('data-theme', theme);
           root.setAttribute('data-mode', mode);
           if (boot.language) root.setAttribute('lang', boot.language);
-          var bg = (boot.theme === theme && boot.colorMode === pref && typeof boot.canvas === 'string' && /^#[0-9a-fA-F]{6}$/.test(boot.canvas))
+          var bg = (boot.theme === theme && boot.colorMode === mode && typeof boot.canvas === 'string' && /^#[0-9a-fA-F]{6}$/.test(boot.canvas))
             ? boot.canvas
             : BG_MAP[theme][mode];
           root.style.setProperty('--bg-canvas', bg);

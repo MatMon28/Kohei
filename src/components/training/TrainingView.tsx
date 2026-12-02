@@ -1,7 +1,7 @@
 import {
-  ArrowRight, CalendarRange, Check, ChevronDown, Eye, EyeOff, Moon, NotebookPen, Pencil, X,
+  ArrowRight, CalendarRange, Check, ChevronDown, Eye, EyeOff, Maximize2, Moon, NotebookPen, Pencil, X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { addAttempt, rememberLog, upsert, upsertDayPlan } from '../../context/actions';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
@@ -27,6 +27,7 @@ import { PrepIcon } from '../common/PrepIcon';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 import { PrepLogCard } from '../prep/PrepLogCard';
+import { PrepFullscreenSheet } from '../prep/PrepFullscreenSheet';
 import { DailyLogEditor } from './DailyLogEditor';
 import { DayNavigator } from './DayNavigator';
 
@@ -229,12 +230,14 @@ function ApparatusDayTile({
   date,
   plannedBlock,
   tileKey,
+  compact = false,
 }: {
   apparatus: Apparatus;
   attempts: UAttempt[];
   date: string;
   plannedBlock?: Extract<PlannedBlock, { kind: 'APPARATUS' }>;
   tileKey?: string;
+  compact?: boolean;
 }) {
   const { state, t, code, apparatusName, isExpanded, toggleExpanded, openModal, resolveSkill, skillName } = useApp();
   const isVT = apparatus === 'VT';
@@ -273,9 +276,24 @@ function ApparatusDayTile({
     : [];
 
   return (
-    <Tile id={plannedBlock ? `plan-block-${plannedBlock.id}` : undefined} tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
-      expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)}
-      onAdd={() => openModal({ type: 'log', apparatus, date })} addLabel={fmt(t.training.logFor, { name: `${code(apparatus)} · ${apparatusName(apparatus)}` })}
+    <Tile
+      id={plannedBlock ? `plan-block-${plannedBlock.id}` : `apparatus-tile-${apparatus}`}
+      tone={apparatus}
+      icon={<ApparatusIcon apparatus={apparatus} />}
+      code={apparatusName(apparatus)}
+      label={apparatusName(apparatus)}
+      compact={compact}
+      expanded={isExpanded(key)}
+      onToggle={() => toggleExpanded(key)}
+      onAdd={() => openModal({ type: 'log', apparatus, date })}
+      addLabel={fmt(t.training.logFor, { name: `${code(apparatus)} · ${apparatusName(apparatus)}` })}
+      compactSummary={(
+        <span className="flex items-center gap-1 truncate">
+          <span className={routineAttempts.length ? undefined : 'opacity-65'}>{t.short.R} {count(routineAttempts)}</span>
+          <span className="opacity-55">·</span>
+          <span className={skillAttempts.length ? undefined : 'opacity-65'}>{t.short.S} {count(skillAttempts)}</span>
+        </span>
+      )}
       summary={(
         <span className="flex flex-wrap gap-x-3 gap-y-0.5">
           <span className={routineAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.R}</span> {count(routineAttempts)}</span>
@@ -351,14 +369,17 @@ function PrepCategoryDayTile({
   plannedBlocks,
   logs,
   dayPlan,
+  compact = false,
 }: {
   category: PrepCategory;
   date: string;
   plannedBlocks: Array<{ sessionId: string; block: Extract<PlannedBlock, { kind: 'PREP' }> }>;
   logs: PrepLog[];
   dayPlan?: DayPlan;
+  compact?: boolean;
 }) {
   const { t, lang, isExpanded, toggleExpanded, mutate, openModal } = useApp();
+  const [fullscreenBlockId, setFullscreenBlockId] = useState<string | null>(null);
   const key = `training:prep:${category.id}`;
   const catName = prepCategoryName(category, lang);
 
@@ -410,14 +431,19 @@ function PrepCategoryDayTile({
     });
   };
 
+  const doneBlocks = plannedBlocks.filter(({ block }) => block.done || Boolean(block.loggedId)).length;
   const summaryParts: string[] = [];
   if (plannedBlocks.length > 0) {
-    const doneBlocks = plannedBlocks.filter(({ block }) => block.done || Boolean(block.loggedId)).length;
     summaryParts.push(`${doneBlocks}/${plannedBlocks.length}`);
   }
   if (logs.length > 0) {
     summaryParts.push(logs.length === 1 ? t.training.session : fmt(t.training.sessions, { n: logs.length }));
   }
+  const compactCount = plannedBlocks.length > 0
+    ? `${doneBlocks}/${plannedBlocks.length}`
+    : logs.length > 0
+      ? String(logs.length)
+      : '0';
 
   return (
     <Tile
@@ -426,10 +452,12 @@ function PrepCategoryDayTile({
       icon={<PrepIcon id={category.icon} size={20} />}
       code={catName}
       label={catName}
+      compact={compact}
       expanded={isExpanded(key)}
       onToggle={() => toggleExpanded(key)}
       onAdd={() => openModal({ type: 'prepLog', categoryId: category.id, date })}
       addLabel={`${t.prep.logTitle} · ${catName}`}
+      compactSummary={<span className={summaryParts.length ? undefined : 'opacity-65'}>{compactCount}</span>}
       summary={(
         <span className={summaryParts.length ? undefined : 'opacity-55'}>
           {summaryParts.length ? summaryParts.join(' · ') : t.training.noSessions}
@@ -460,6 +488,15 @@ function PrepCategoryDayTile({
                     onClick={() => quickLogBlock(sessionId, block)}
                   >
                     <Check size={14} /> {isLogged ? t.prep.loggedBadge : t.prep.logAction}
+                  </button>
+                  <button
+                    type="button"
+                    className="kh-mini-btn pressable"
+                    onClick={() => setFullscreenBlockId(block.id)}
+                    aria-label={t.prep.expandList}
+                    title={t.prep.expandList}
+                  >
+                    <Maximize2 size={14} />
                   </button>
                   <button
                     type="button"
@@ -511,6 +548,26 @@ function PrepCategoryDayTile({
           <EmptyHint>{t.prep.emptyDay}</EmptyHint>
         ) : null}
       </div>
+      {(() => {
+        const active = fullscreenBlockId ? plannedBlocks.find((entry) => entry.block.id === fullscreenBlockId) : undefined;
+        if (!active) return null;
+        return (
+          <PrepFullscreenSheet
+            open
+            onClose={() => setFullscreenBlockId(null)}
+            title={active.block.title || catName}
+            subtitle={`${t.prep.modes[active.block.mode]} · ${active.block.durationMinutes} ${t.common.min}`}
+            icon={category.icon}
+            tone={category.tone}
+            mode={active.block.mode}
+            items={active.block.items}
+            tabata={active.block.tabata}
+            circuit={active.block.circuit}
+            allDone={Boolean(active.block.done)}
+            onToggleItem={(itemId) => toggleItemDone(active.sessionId, active.block, itemId)}
+          />
+        );
+      })()}
     </Tile>
   );
 }
@@ -532,7 +589,15 @@ function TaskCheckBox({ checked }: { checked: boolean }) {
 }
 
 /** Collapsible Training plan recap card at the top (expanded by default). */
-function TrainingPlanSummaryCard({ date }: { date: string }) {
+function TrainingPlanSummaryCard({
+  date,
+  compact = false,
+  onRevealHidden,
+}: {
+  date: string;
+  compact?: boolean;
+  onRevealHidden?: () => void;
+}) {
   const { state, mutate, t, lang, apparatusList, openPlanForDate, resolveSkill, skillName, apparatusName, code, setExpanded } = useApp();
   const [open, setOpen] = useState(true);
 
@@ -605,10 +670,13 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
 
   const jumpToBlock = (block: PlannedBlock) => {
     if (block.kind === 'APPARATUS') {
+      if ((state.settings.hiddenApparatus ?? []).includes(block.apparatus)) {
+        onRevealHidden?.();
+      }
       const tileKey = `training:block:${block.id}`;
       setExpanded(tileKey, true);
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        scrollToTileTop(document.getElementById(`plan-block-${block.id}`));
+        scrollToTileTop(document.getElementById(`plan-block-${block.id}`) ?? document.getElementById(`apparatus-tile-${block.apparatus}`));
       }));
       return;
     }
@@ -619,38 +687,75 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
     }));
   };
 
+  const jumpToApparatus = (apparatus: Apparatus) => {
+    if ((state.settings.hiddenApparatus ?? []).includes(apparatus)) {
+      onRevealHidden?.();
+    }
+    const plannedAppBlock = activeSessions
+      .flatMap((s) => s.blocks)
+      .find((b): b is Extract<PlannedBlock, { kind: 'APPARATUS' }> => b.kind === 'APPARATUS' && b.apparatus === apparatus);
+    if (plannedAppBlock) {
+      setExpanded(`training:block:${plannedAppBlock.id}`, true);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        scrollToTileTop(document.getElementById(`plan-block-${plannedAppBlock.id}`) ?? document.getElementById(`apparatus-tile-${apparatus}`));
+      }));
+      return;
+    }
+    setExpanded(`training:${apparatus}`, true);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      scrollToTileTop(document.getElementById(`apparatus-tile-${apparatus}`));
+    }));
+  };
+
+  const isHalf = compact && !open;
+
   return (
-    <section className="kh-card overflow-hidden" data-tone="HB" data-no-swipe>
+    <section
+      className={cn('kh-card overflow-hidden', compact && (open ? 'col-span-2' : 'col-span-1'))}
+      data-tone="HB"
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex min-h-[3.5rem] w-full items-center gap-2.5 px-3.5 py-2.5 text-left"
+        className={cn('flex w-full items-center text-left', isHalf ? 'min-h-[3.75rem] gap-2 px-2.5 py-2.5' : 'min-h-[3.5rem] gap-2.5 px-3.5 py-2.5')}
       >
         <span className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
           <CalendarRange size={16} />
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-extrabold">{t.training.planSummaryTitle}</span>
-          <span className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs font-semibold text-muted tabular-nums">
-            {effectiveRest ? (
-              <span>{t.plan.restDay}</span>
-            ) : (
-              <>
-                {daySummary.repsTarget > 0 && (
-                  <span>{fmt(t.training.todayReps, { done: daySummary.repsDone, target: daySummary.repsTarget })}</span>
-                )}
-                {daySummary.tasksTotal > 0 && (
-                  <span>{fmt(t.training.todayTasks, { done: daySummary.tasksDone, total: daySummary.tasksTotal })}</span>
-                )}
-              </>
-            )}
-            {!effectiveRest && daySummary.repsTarget === 0 && daySummary.tasksTotal === 0 && activeSessions.length === 0 && (
-              <span>{t.training.noPlanSet}</span>
-            )}
+        {isHalf ? (
+          <span className="min-w-0 flex-1 truncate text-xs font-extrabold tabular-nums">
+            {effectiveRest
+              ? t.plan.rest
+              : daySummary.tasksTotal > 0
+                ? `${daySummary.tasksDone}/${daySummary.tasksTotal}`
+                : daySummary.repsTarget > 0
+                  ? `${daySummary.repsDone}/${daySummary.repsTarget}`
+                  : t.training.planSummaryTitle}
           </span>
-        </span>
-        <ChevronDown size={18} className={cn('flex-none text-muted transition-transform duration-200', open && 'rotate-180')} />
+        ) : (
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-extrabold">{t.training.planSummaryTitle}</span>
+            <span className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs font-semibold text-muted tabular-nums">
+              {effectiveRest ? (
+                <span>{t.plan.restDay}</span>
+              ) : (
+                <>
+                  {daySummary.repsTarget > 0 && (
+                    <span>{fmt(t.training.todayReps, { done: daySummary.repsDone, target: daySummary.repsTarget })}</span>
+                  )}
+                  {daySummary.tasksTotal > 0 && (
+                    <span>{fmt(t.training.todayTasks, { done: daySummary.tasksDone, total: daySummary.tasksTotal })}</span>
+                  )}
+                </>
+              )}
+              {!effectiveRest && daySummary.repsTarget === 0 && daySummary.tasksTotal === 0 && activeSessions.length === 0 && (
+                <span>{t.training.noPlanSet}</span>
+              )}
+            </span>
+          </span>
+        )}
+        {!isHalf && <ChevronDown size={18} className={cn('flex-none text-muted transition-transform duration-200', open && 'rotate-180')} />}
       </button>
 
       <Collapse open={open}>
@@ -689,20 +794,20 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
                           >
                             <TaskCheckBox checked={checked} />
                           </button>
-                          <span data-tone={block.apparatus} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
-                            <ApparatusIcon apparatus={block.apparatus} size={15} />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className={cn('block truncate text-sm font-extrabold', checked && 'line-through opacity-65')}>{apparatusName(block.apparatus)}</span>
-                            <span className="block truncate text-xs font-semibold text-muted tabular-nums">{parts.join(' · ')}</span>
-                          </span>
                           <button
                             type="button"
-                            className="kh-mini-btn pressable !size-8"
                             onClick={() => jumpToBlock(block)}
                             aria-label={apparatusName(block.apparatus)}
+                            className="pressable flex min-w-0 flex-1 items-center gap-2 rounded-xl py-0.5 text-left"
                           >
-                            <ArrowRight size={15} />
+                            <span data-tone={block.apparatus} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
+                              <ApparatusIcon apparatus={block.apparatus} size={15} />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className={cn('block truncate text-sm font-extrabold', checked && 'line-through opacity-65')}>{apparatusName(block.apparatus)}</span>
+                              <span className="block truncate text-xs font-semibold text-muted tabular-nums">{parts.join(' · ')}</span>
+                            </span>
+                            <ArrowRight size={15} className="flex-none text-muted" aria-hidden="true" />
                           </button>
                         </div>
                       );
@@ -723,22 +828,22 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
                         >
                           <TaskCheckBox checked={checked} />
                         </button>
-                        <span data-tone={tone} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
-                          <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={15} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className={cn('block break-words whitespace-normal text-sm font-extrabold leading-snug', checked && 'line-through opacity-65')}>{title}</span>
-                          <span className="block break-words whitespace-normal text-xs font-semibold text-muted tabular-nums">
-                            {t.prep.modes[block.mode]} · {block.durationMinutes} {t.common.min}
-                          </span>
-                        </span>
                         <button
                           type="button"
-                          className="kh-mini-btn pressable !size-8"
                           onClick={() => jumpToBlock(block)}
                           aria-label={title}
+                          className="pressable flex min-w-0 flex-1 items-center gap-2 rounded-xl py-0.5 text-left"
                         >
-                          <ArrowRight size={15} />
+                          <span data-tone={tone} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
+                            <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={15} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className={cn('block break-words whitespace-normal text-sm font-extrabold leading-snug', checked && 'line-through opacity-65')}>{title}</span>
+                            <span className="block break-words whitespace-normal text-xs font-semibold text-muted tabular-nums">
+                              {t.prep.modes[block.mode]} · {block.durationMinutes} {t.common.min}
+                            </span>
+                          </span>
+                          <ArrowRight size={15} className="flex-none text-muted" aria-hidden="true" />
                         </button>
                       </div>
                     );
@@ -754,14 +859,19 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
             <div className="space-y-1.5">
               <div className="px-1 text-[11px] font-extrabold uppercase tracking-wider text-muted">{t.training.planThisWeek}</div>
               {weeklyAnytimeItems.map((item) => (
-                <div key={item.key} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-1.5">
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => jumpToApparatus(item.apparatus)}
+                  className="pressable flex w-full items-center gap-2 rounded-2xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
+                >
                   <TaskCheckBox checked={item.done} />
                   <span className="kh-tag flex-none font-extrabold" data-tone={item.apparatus}>{code(item.apparatus)}</span>
                   <span className={cn('min-w-0 flex-1 truncate text-xs font-bold', item.done && 'line-through opacity-65')}>{item.label}</span>
                   <span className="flex-none text-xs font-extrabold tabular-nums text-muted">
                     {item.done ? t.common.done : fmt(t.training.planLeftCount, { n: item.left })}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -783,7 +893,7 @@ function TrainingPlanSummaryCard({ date }: { date: string }) {
 }
 
 /** Daily log: notes, wellness and training duration. Compact summary, expands to the editor. */
-function DailyLogTile({ date }: { date: string }) {
+function DailyLogTile({ date, compact = false }: { date: string; compact?: boolean }) {
   const { state, t, isExpanded, toggleExpanded, setExpanded } = useApp();
   const meta = state.dayMeta.find((entry) => entry.date === date);
   const key = 'training:daily';
@@ -797,9 +907,20 @@ function DailyLogTile({ date }: { date: string }) {
     meta.dayNotes && t.daily.hasNote,
   ].filter(Boolean) as string[] : [];
   return (
-    <Tile id="daily-log-tile" tone="DAILY" icon={<NotebookPen size={20} />} code={t.daily.title} label={t.daily.title}
-      expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)} onAdd={() => setExpanded(key, true)} addLabel={t.daily.open}
-      summary={parts.length ? <span className="flex flex-wrap gap-x-2.5 gap-y-0.5">{parts.map((part) => <span key={part}>{part}</span>)}</span> : <span className="opacity-55">{t.daily.empty}</span>}>
+    <Tile
+      id="daily-log-tile"
+      tone="DAILY"
+      icon={<NotebookPen size={20} />}
+      code={t.daily.title}
+      label={t.daily.title}
+      compact={compact}
+      expanded={isExpanded(key)}
+      onToggle={() => toggleExpanded(key)}
+      onAdd={() => setExpanded(key, true)}
+      addLabel={t.daily.open}
+      compactSummary={parts.length ? <span>{parts.slice(0, 2).join(' · ')}</span> : <span className="opacity-55">—</span>}
+      summary={parts.length ? <span className="flex flex-wrap gap-x-2.5 gap-y-0.5">{parts.map((part) => <span key={part}>{part}</span>)}</span> : <span className="opacity-55">{t.daily.empty}</span>}
+    >
       <DailyLogEditor date={date} />
     </Tile>
   );
@@ -810,6 +931,10 @@ export function TrainingView() {
   const { state, t, lang, apparatusList, selectedDate, openModal, setExpanded, code, apparatusName, openPlanForDate } = useApp();
   const dayAttempts = useMemo(() => unifiedAttempts(state).filter((a) => a.date === selectedDate), [state, selectedDate]);
   const [showAll, setShowAll] = useState(false);
+
+  const isGrid = state.settings.trainingTileLayout === 'GRID';
+  const disabledApparatusSet = useMemo(() => new Set(state.settings.hiddenApparatus ?? []), [state.settings.hiddenApparatus]);
+  const showDailyLog = state.settings.showDailyLog ?? true;
 
   const dayPlan = state.dayPlans.find((d) => d.date === selectedDate);
   const effectiveRest = dayPlan ? dayPlan.isRest : isWeekdayDefaultRest(state.settings, selectedDate);
@@ -829,16 +954,18 @@ export function TrainingView() {
 
   const loggedApparatusSet = useMemo(() => new Set(dayAttempts.map((a) => a.apparatus)), [dayAttempts]);
 
-  // Auto-surface unplanned apparatus that already have attempts logged today.
+  // Auto-surface unplanned apparatus that already have attempts logged today (unless disabled in Settings).
   const unplannedLoggedApparatus = useMemo(
-    () => apparatusList.filter((ap) => !plannedApparatusSet.has(ap) && loggedApparatusSet.has(ap)),
-    [apparatusList, plannedApparatusSet, loggedApparatusSet],
+    () => apparatusList.filter((ap) => !disabledApparatusSet.has(ap) && !plannedApparatusSet.has(ap) && loggedApparatusSet.has(ap)),
+    [apparatusList, disabledApparatusSet, plannedApparatusSet, loggedApparatusSet],
   );
 
-  const hiddenApparatus = useMemo(
-    () => apparatusList.filter((ap) => !plannedApparatusSet.has(ap) && !loggedApparatusSet.has(ap)),
-    [apparatusList, plannedApparatusSet, loggedApparatusSet],
-  );
+  const hiddenApparatus = useMemo(() => {
+    if (effectiveRest || hasActivePlan) {
+      return apparatusList.filter((ap) => disabledApparatusSet.has(ap) || (!plannedApparatusSet.has(ap) && !loggedApparatusSet.has(ap)));
+    }
+    return apparatusList.filter((ap) => disabledApparatusSet.has(ap));
+  }, [apparatusList, disabledApparatusSet, effectiveRest, hasActivePlan, plannedApparatusSet, loggedApparatusSet]);
 
   const dockButtons: DockButton[] = state.settings.trainingDockButtons;
   const actions: DockAction[] = dockButtons.flatMap((button): DockAction[] => {
@@ -874,99 +1001,120 @@ export function TrainingView() {
   return (
     <div className="anim-stagger space-y-2.5">
       <DayNavigator />
-      <TrainingPlanSummaryCard date={selectedDate} />
 
-      {effectiveRest ? (
-        <>
-          <section className="kh-tile flex items-center gap-3 px-4 py-3.5" data-tone="DAILY">
-            <span className="kh-tile-icon" data-tone-ink><Moon size={20} /></span>
-            <div className="min-w-0 flex-1">
-              <div className="text-base font-extrabold" data-tone-ink>{t.plan.restDay}</div>
-              <div className="text-xs font-semibold opacity-80">{t.training.restDayHint}</div>
-            </div>
-            <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openPlanForDate(selectedDate)}>
-              {t.training.openPlan}
-            </button>
-          </section>
-          {unplannedLoggedApparatus.map((apparatus) => (
-            <ApparatusDayTile key={apparatus} apparatus={apparatus} date={selectedDate} attempts={dayAttempts.filter((a) => a.apparatus === apparatus)} />
-          ))}
-        </>
-      ) : hasActivePlan && dayPlan ? (
-        <>
-          {dayPlan.sessions.filter((s) => s.blocks.length > 0).map((session) => (
-            <div key={session.id} className="space-y-2">
-              <div className="flex items-center justify-between px-1 pt-1">
-                <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
-                  {session.name} · {formatMinutes(session.durationMinutes)}
-                </span>
+      <div className={isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'}>
+        <TrainingPlanSummaryCard date={selectedDate} compact={isGrid} onRevealHidden={() => setShowAll(true)} />
+
+        {effectiveRest ? (
+          <>
+            <section className={cn('kh-tile flex items-center gap-3 px-4 py-3.5', isGrid && 'col-span-2')} data-tone="DAILY">
+              <span className="kh-tile-icon" data-tone-ink><Moon size={20} /></span>
+              <div className="min-w-0 flex-1">
+                <div className="text-base font-extrabold" data-tone-ink>{t.plan.restDay}</div>
+                <div className="text-xs font-semibold opacity-80">{t.training.restDayHint}</div>
               </div>
-              {session.blocks.map((block) => {
-                if (block.kind === 'APPARATUS') {
-                  return (
-                    <ApparatusDayTile
-                      key={block.id}
-                      apparatus={block.apparatus}
-                      date={selectedDate}
-                      attempts={dayAttempts.filter((a) => a.apparatus === block.apparatus)}
-                      plannedBlock={block}
-                      tileKey={`training:block:${block.id}`}
-                    />
-                  );
-                }
-                return null;
-              })}
-            </div>
-          ))}
-          {unplannedLoggedApparatus.map((apparatus) => (
-            <ApparatusDayTile key={apparatus} apparatus={apparatus} date={selectedDate} attempts={dayAttempts.filter((a) => a.apparatus === apparatus)} />
-          ))}
-        </>
-      ) : (
-        apparatusList.map((apparatus) => (
-          <ApparatusDayTile key={apparatus} apparatus={apparatus} date={selectedDate} attempts={dayAttempts.filter((a) => a.apparatus === apparatus)} />
-        ))
-      )}
+              <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openPlanForDate(selectedDate)}>
+                {t.training.openPlan}
+              </button>
+            </section>
+            {unplannedLoggedApparatus.map((apparatus) => (
+              <ApparatusDayTile key={apparatus} apparatus={apparatus} date={selectedDate} attempts={dayAttempts.filter((a) => a.apparatus === apparatus)} compact={isGrid} />
+            ))}
+          </>
+        ) : hasActivePlan && dayPlan ? (
+          <>
+            {dayPlan.sessions.filter((s) => s.blocks.length > 0).map((session) => (
+              <Fragment key={session.id}>
+                <div className={cn('flex items-center justify-between px-1 pt-1', isGrid && 'col-span-2')}>
+                  <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
+                    {session.name} · {formatMinutes(session.durationMinutes)}
+                  </span>
+                </div>
+                {session.blocks.map((block) => {
+                  if (block.kind === 'APPARATUS' && !disabledApparatusSet.has(block.apparatus)) {
+                    return (
+                      <ApparatusDayTile
+                        key={block.id}
+                        apparatus={block.apparatus}
+                        date={selectedDate}
+                        attempts={dayAttempts.filter((a) => a.apparatus === block.apparatus)}
+                        plannedBlock={block}
+                        tileKey={`training:block:${block.id}`}
+                        compact={isGrid}
+                      />
+                    );
+                  }
+                  return null;
+                })}
+              </Fragment>
+            ))}
+            {unplannedLoggedApparatus.map((apparatus) => (
+              <ApparatusDayTile key={apparatus} apparatus={apparatus} date={selectedDate} attempts={dayAttempts.filter((a) => a.apparatus === apparatus)} compact={isGrid} />
+            ))}
+          </>
+        ) : (
+          apparatusList
+            .filter((ap) => !disabledApparatusSet.has(ap))
+            .map((apparatus) => (
+              <ApparatusDayTile key={apparatus} apparatus={apparatus} date={selectedDate} attempts={dayAttempts.filter((a) => a.apparatus === apparatus)} compact={isGrid} />
+            ))
+        )}
 
-      {state.prepCategories.map((cat) => {
-        const plannedForCat = (!effectiveRest && dayPlan ? dayPlan.sessions : []).flatMap((sess) =>
-          sess.blocks
-            .filter((b): b is Extract<PlannedBlock, { kind: 'PREP' }> => b.kind === 'PREP' && b.categoryId === cat.id)
-            .map((block) => ({ sessionId: sess.id, block })),
-        );
-        const logsForCat = state.prepLogs
-          .filter((l) => l.date === selectedDate && l.categoryId === cat.id)
-          .sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : 1));
-        const visible = plannedForCat.length > 0 || logsForCat.length > 0 || state.settings.visiblePrepCategories.includes(cat.id);
-        if (!visible) return null;
-        return (
-          <PrepCategoryDayTile
-            key={cat.id}
-            category={cat}
-            date={selectedDate}
-            plannedBlocks={plannedForCat}
-            logs={logsForCat}
-            dayPlan={dayPlan}
-          />
-        );
-      })}
-      <DailyLogTile date={selectedDate} />
+        {state.prepCategories.map((cat) => {
+          const plannedForCat = (!effectiveRest && dayPlan ? dayPlan.sessions : []).flatMap((sess) =>
+            sess.blocks
+              .filter((b): b is Extract<PlannedBlock, { kind: 'PREP' }> => b.kind === 'PREP' && b.categoryId === cat.id)
+              .map((block) => ({ sessionId: sess.id, block })),
+          );
+          const logsForCat = state.prepLogs
+            .filter((l) => l.date === selectedDate && l.categoryId === cat.id)
+            .sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : 1));
+          const visible = plannedForCat.length > 0 || logsForCat.length > 0 || state.settings.visiblePrepCategories.includes(cat.id);
+          if (!visible) return null;
+          return (
+            <PrepCategoryDayTile
+              key={cat.id}
+              category={cat}
+              date={selectedDate}
+              plannedBlocks={plannedForCat}
+              logs={logsForCat}
+              dayPlan={dayPlan}
+              compact={isGrid}
+            />
+          );
+        })}
 
-      {(effectiveRest || hasActivePlan) && hiddenApparatus.length > 0 && (
-        <div className="space-y-2.5">
-          {showAll && hiddenApparatus.map((apparatus) => (
-            <ApparatusDayTile key={apparatus} apparatus={apparatus} date={selectedDate} attempts={dayAttempts.filter((a) => a.apparatus === apparatus)} />
-          ))}
-          <button
-            type="button"
-            className="kh-btn pressable w-full"
-            onClick={() => setShowAll((v) => !v)}
-          >
-            {showAll ? <EyeOff size={16} /> : <Eye size={16} />}
-            {showAll ? t.training.hideUnplanned : fmt(t.training.showAllApparatus, { n: hiddenApparatus.length })}
-          </button>
-        </div>
-      )}
+        {showDailyLog && <DailyLogTile date={selectedDate} compact={isGrid} />}
+
+        {hiddenApparatus.length > 0 && (
+          <>
+            {showAll && hiddenApparatus.map((apparatus) => {
+              const plannedBlock = (!effectiveRest && hasActivePlan && dayPlan)
+                ? dayPlan.sessions.flatMap((s) => s.blocks).find((b): b is Extract<PlannedBlock, { kind: 'APPARATUS' }> => b.kind === 'APPARATUS' && b.apparatus === apparatus)
+                : undefined;
+              return (
+                <ApparatusDayTile
+                  key={apparatus}
+                  apparatus={apparatus}
+                  date={selectedDate}
+                  attempts={dayAttempts.filter((a) => a.apparatus === apparatus)}
+                  plannedBlock={plannedBlock}
+                  tileKey={plannedBlock ? `training:block:${plannedBlock.id}` : undefined}
+                  compact={isGrid}
+                />
+              );
+            })}
+            <button
+              type="button"
+              className={cn('kh-btn pressable w-full', isGrid && 'col-span-2')}
+              onClick={() => setShowAll((v) => !v)}
+            >
+              {showAll ? <EyeOff size={16} /> : <Eye size={16} />}
+              {showAll ? t.training.hideUnplanned : fmt(t.training.showAllApparatus, { n: hiddenApparatus.length })}
+            </button>
+          </>
+        )}
+      </div>
 
       <ActionDock tab="training" label={t.training.dock} actions={actions} />
     </div>

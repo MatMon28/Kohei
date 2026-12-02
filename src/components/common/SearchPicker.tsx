@@ -69,7 +69,7 @@ export function SearchPicker({ items, onPick, onCreate, placeholder, alwaysOpen,
   const pick = (id: string) => { setQuery(''); onPick(id); };
 
   return (
-    <div data-no-swipe>
+    <div>
       <div className="relative">
         <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
         <input type="search" className="kh-input pl-10" value={query} placeholder={placeholder} aria-label={placeholder} autoFocus={autoFocus}

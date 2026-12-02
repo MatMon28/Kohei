@@ -132,7 +132,7 @@ function WeeklyApparatusTile({
         )
       }
     >
-      <div className="kh-inner space-y-3 p-3" data-no-swipe>
+      <div className="kh-inner space-y-3 p-3">
         {rollup.routines.length > 0 && (
           <div className="space-y-1.5">
             <div className="kh-label !mb-0">{isVT ? t.terms.vaults : t.terms.routines}</div>
@@ -385,7 +385,7 @@ export function PlanView() {
   return (
     <div className="anim-stagger space-y-2.5">
       {/* Header Card (no top stats strip) */}
-      <section className="kh-card space-y-3 p-3.5" data-no-swipe>
+      <section className="kh-card space-y-3 p-3.5">
         <div className="flex items-center justify-between gap-2">
           <button type="button" className="kh-icon-btn pressable" onClick={() => setWeekStart(shiftDay(weekStart, -7))} aria-label={t.plan.prevWeek}>
             <ChevronLeft size={20} />
@@ -546,7 +546,7 @@ export function PlanView() {
       ) : (
         <div className="space-y-2.5">
           {/* Planned sessions card (replaces planned time) */}
-          <section className="kh-card flex flex-wrap items-center justify-between gap-3 p-4" data-no-swipe>
+          <section className="kh-card flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="min-w-0 flex-1">
               <div className="text-base font-extrabold">{t.plan.plannedSessions}</div>
               <div className="mt-0.5 text-xs font-semibold text-muted tabular-nums">
@@ -595,7 +595,7 @@ export function PlanView() {
               </span>
             )}
           >
-            <div className="kh-inner flex flex-wrap items-center justify-between gap-3 p-3" data-no-swipe>
+            <div className="kh-inner flex flex-wrap items-center justify-between gap-3 p-3">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-extrabold">{t.plan.conditioningSessions}</div>
                 <div className="mt-0.5 text-xs font-semibold text-muted tabular-nums">

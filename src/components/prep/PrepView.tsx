@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, ChevronDown, Copy, FolderCog, Pencil, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronDown, Copy, FolderCog, Maximize2, Pencil, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { removeById, restorePrepPlan, upsert } from '../../context/actions';
@@ -14,12 +14,14 @@ import { Collapse } from '../common/Collapse';
 import { Segmented } from '../common/Controls';
 import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
+import { PrepFullscreenSheet } from './PrepFullscreenSheet';
 import { PrepLogCard } from './PrepLogCard';
 
 function PrepPlanRow({ plan, category, logs }: { plan: PrepPlan; category: PrepCategory; logs: PrepLog[] }) {
   const { t, lang, mutate, openModal, confirm } = useApp();
   const [open, setOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const duration = computePrepDurationMinutes(plan);
 
   const duplicate = () => {
@@ -129,6 +131,9 @@ function PrepPlanRow({ plan, category, logs }: { plan: PrepPlan; category: PrepC
         )}
         {plan.notes && <p className="break-words whitespace-pre-wrap text-[0.8125rem] font-medium text-muted">{plan.notes}</p>}
         <div className="flex flex-wrap gap-2">
+          <button type="button" className="kh-mini-btn pressable" onClick={() => setFullscreenOpen(true)} aria-label={t.prep.expandList} title={t.prep.expandList}>
+            <Maximize2 size={14} />
+          </button>
           <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openModal({ type: 'prepPlan', planId: plan.id })}>
             <Pencil size={14} /> {t.common.edit}
           </button>
@@ -171,6 +176,22 @@ function PrepPlanRow({ plan, category, logs }: { plan: PrepPlan; category: PrepC
           </div>
         )}
       </div>
+      <PrepFullscreenSheet
+        open={fullscreenOpen}
+        onClose={() => setFullscreenOpen(false)}
+        title={plan.name}
+        subtitle={[
+          t.prep.modes[plan.mode],
+          duration > 0 ? `${duration} ${t.common.min}` : null,
+        ].filter(Boolean).join(' · ')}
+        icon={category.icon}
+        tone={category.tone}
+        mode={plan.mode}
+        items={plan.items}
+        tabata={plan.tabata}
+        circuit={plan.circuit}
+        notes={plan.notes}
+      />
     </ExpandRow>
   );
 }

@@ -22,7 +22,7 @@
 | `PrepCategoryModal.tsx` | `{ type: 'prepCategories', dockId? }` | Manage built-in and custom Prep categories (name, icon, tone). |
 | `MeetModal.tsx` | `{ type: 'meet', meetId?, dockId? }` | Meet form with `EventEditor` per competed event, one- / two-vault scoring, per-meet skill credit. |
 | `ProfileModal.tsx` | `{ type: 'profile' }` | Name, discipline, category, default nailed rule. |
-| `SettingsModal.tsx` | `{ type: 'settings' }` | Kakcal-parity grouped settings: Appearance (4 modes), Training & dock (DnD reorder, durations & per-weekday schedule), Profile & data. |
+| `SettingsModal.tsx` | `{ type: 'settings' }` | 5-section collapsed settings: Language, Theme (3 modes + compact 2-col styles + Mono hue), Training Schedule, Training Page (quick-add dock, visible tiles icon grid, 1/2-col layout), Profile & data. |
 | `PlanTemplatesModal.tsx` | `{ type: 'planTemplates', initialTemplateId? }` | Manage and edit reusable plan templates (`N_DAYS` 1–14 or `WEEKDAYS` Mon–Sun). |
 | `SaveWeekAsPlanModal.tsx` | `{ type: 'saveWeekAsPlan', weekStart }` | Save a week's plan as a reusable template with optional generic slot conversion. |
 | `ApplyPlanModal.tsx` | `{ type: 'applyPlanTemplate', templateId, defaultStartDate? }` | Apply a reusable plan template (`Replace` / `Merge`) and bind generic slots. |

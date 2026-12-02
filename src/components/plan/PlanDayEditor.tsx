@@ -710,7 +710,7 @@ export function PlanDayEditor({
   };
 
   return (
-    <div className="space-y-3" data-no-swipe>
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {onCopyPastDay && (
           <button type="button" className="kh-btn pressable" data-size="sm" onClick={onCopyPastDay}>

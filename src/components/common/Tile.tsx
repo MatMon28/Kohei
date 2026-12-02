@@ -13,6 +13,10 @@ interface TileProps {
   /** Full name for assistive tech. */
   label: string;
   summary?: ReactNode;
+  /** Compact summary used when `compact && !expanded` (2-column grid mode). */
+  compactSummary?: ReactNode;
+  /** Enables 2-column grid behaviour (`col-span-1` collapsed, `col-span-2` expanded). */
+  compact?: boolean;
   expanded: boolean;
   onToggle: () => void;
   onAdd?: () => void;
@@ -22,30 +26,56 @@ interface TileProps {
 }
 
 /**
- * The app-wide full-width expandable row: compressed by default, expands inline on tap.
- * `+` sits directly next to the expand chevron on the right. No progress bars, by design.
+ * The app-wide expandable row: compressed by default, expands inline on tap.
+ * `+` sits directly next to the expand chevron on the right (chevron hidden in compact 2-col mode).
  */
-export function Tile({ tone, icon, code, label, summary, expanded, onToggle, onAdd, addLabel, children, id }: TileProps) {
+export function Tile({
+  tone, icon, code, label, summary, compactSummary, compact = false, expanded, onToggle, onAdd, addLabel, children, id,
+}: TileProps) {
   const { t } = useApp();
+  const isHalf = compact && !expanded;
   return (
-    <section id={id} data-tone={tone} className="kh-tile w-full" aria-label={label}>
-      <div className="flex items-center gap-1 pl-3 pr-2 min-h-[4.25rem]">
-        <button type="button" onClick={onToggle} aria-expanded={expanded}
-          className="flex flex-1 min-w-0 items-center gap-3 py-3 text-left rounded-2xl">
+    <section
+      id={id}
+      data-tone={tone}
+      className={cn('kh-tile w-full', compact && (expanded ? 'col-span-2' : 'col-span-1'))}
+      aria-label={label}
+    >
+      <div className={cn('flex items-center gap-1', isHalf ? 'min-h-[3.75rem] pl-2.5 pr-1.5' : 'min-h-[4.25rem] pl-3 pr-2')}>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          className={cn('flex flex-1 min-w-0 items-center text-left rounded-2xl', isHalf ? 'gap-2 py-2.5' : 'gap-3 py-3')}
+        >
           <span className="kh-tile-icon" data-tone-ink>{icon}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[1.0625rem] font-extrabold leading-tight tracking-tight" data-tone-ink>{code}</span>
-            <span className="mt-0.5 block text-[0.8125rem] font-semibold leading-tight tabular-nums">{summary}</span>
-          </span>
+          {isHalf ? (
+            <span className="min-w-0 flex-1 truncate text-xs font-extrabold leading-tight tabular-nums" data-tone-ink>
+              {compactSummary ?? summary}
+            </span>
+          ) : (
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[1.0625rem] font-extrabold leading-tight tracking-tight" data-tone-ink>{code}</span>
+              <span className="mt-0.5 block text-[0.8125rem] font-semibold leading-tight tabular-nums">{summary}</span>
+            </span>
+          )}
         </button>
         {onAdd && (
-          <button type="button" onClick={onAdd} className="kh-tile-btn pressable" aria-label={addLabel ?? t.common.add} title={addLabel ?? t.common.add}>
-            <Plus size={22} strokeWidth={2.5} />
+          <button
+            type="button"
+            onClick={onAdd}
+            className={cn('kh-tile-btn pressable', isHalf && '!size-9')}
+            aria-label={addLabel ?? t.common.add}
+            title={addLabel ?? t.common.add}
+          >
+            <Plus size={isHalf ? 19 : 22} strokeWidth={2.5} />
           </button>
         )}
-        <button type="button" onClick={onToggle} className="kh-tile-btn pressable" aria-label={expanded ? t.common.collapse : t.common.expand} aria-expanded={expanded}>
-          <ChevronDown size={22} strokeWidth={2.5} className={cn('transition-transform duration-200', expanded && 'rotate-180')} />
-        </button>
+        {!isHalf && (
+          <button type="button" onClick={onToggle} className="kh-tile-btn pressable" aria-label={expanded ? t.common.collapse : t.common.expand} aria-expanded={expanded}>
+            <ChevronDown size={22} strokeWidth={2.5} className={cn('transition-transform duration-200', expanded && 'rotate-180')} />
+          </button>
+        )}
       </div>
       <Collapse open={expanded}>
         <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3">{children}</div>

@@ -148,11 +148,6 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const { theme, colorMode, monoHue } = state.settings;
   useEffect(() => {
     applyTheme(theme, colorMode, monoHue);
-    if (colorMode !== 'system') return;
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => applyTheme(theme, 'system', monoHue);
-    media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
   }, [theme, colorMode, monoHue]);
 
   const lang: Language = state.profile?.language ?? 'en';

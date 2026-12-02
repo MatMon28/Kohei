@@ -1,6 +1,6 @@
 import {
-  Calendar, Check, Database, Download, FileSpreadsheet,
-  Globe, GripVertical, Monitor, Moon, NotebookPen, Palette, Plus, Sun, SunMoon, Trash2, User, X,
+  Calendar, Check, ChevronDown, Database, Download, FileSpreadsheet,
+  Globe, GripVertical, LayoutGrid, Moon, NotebookPen, Palette, Plus, Sun, SunMoon, Trash2, User, X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -8,16 +8,18 @@ import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS } from '../../context/a
 import { buildDemoState } from '../../data/demoData';
 import { prepCategoryName } from '../../data/prepCategories';
 import { getStorageInfo, type StorageInfo } from '../../storage/repository';
-import type { Apparatus, ColorMode, DockButton, Settings, WeekdayKey, WeekdayScheduleDefault } from '../../types';
+import type { Apparatus, ColorMode, DockButton, Settings, TrainingTileLayout, WeekdayKey, WeekdayScheduleDefault } from '../../types';
+import { cn } from '../../utils/cn';
 import { orderedWeekdays } from '../../utils/planning';
 import { fmt } from '../../utils/search';
 import { MONO_HUES, THEME_LIST } from '../../utils/themes';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
+import { Collapse } from '../common/Collapse';
 import { Segmented, Stepper } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
-import { ActionRow, SettingsSection, SubSection, ToggleRow } from './settings/SettingsParts';
+import { ActionRow, SettingsSection, SubSection } from './settings/SettingsParts';
 
 const formatBytes = (bytes: number | undefined): string => {
   if (bytes === undefined) return '–';
@@ -26,14 +28,15 @@ const formatBytes = (bytes: number | undefined): string => {
 };
 
 /**
- * Settings (Kakcal parity): grouped collapsible sections for Appearance (Light | Lite Dark | Dark | System),
- * Training & Dock (pointer-event DnD + arrow fallbacks), and Profile & Data.
+ * Settings: 5 top-level collapsed sections (Language, Theme, Training Schedule, Training Page, Profile & Data),
+ * with collapsible subsections all starting collapsed by default and icon-first controls.
  */
 export function SettingsModal({ onClose }: { onClose: () => void }) {
-  const { state, mutate, replaceState, resetAll, t, lang, apparatusList, code, apparatusName, confirm, openModal } = useApp();
+  const { state, mutate, replaceState, resetAll, t, lang, apparatusList, apparatusName, confirm, openModal } = useApp();
   const { settings } = state;
   const patch = (change: Partial<Settings>) => mutate((s) => ({ ...s, settings: { ...s.settings, ...change } }));
   const [info, setInfo] = useState<StorageInfo | null>(null);
+  const [durationsOpen, setDurationsOpen] = useState(false);
   useEffect(() => { void getStorageInfo().then(setInfo); }, [state]);
 
   const dock = settings.trainingDockButtons;
@@ -45,7 +48,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     if (button === 'DAILY_LOG') return t.settings.DAILY_LOG;
     const cat = prepCatOf(button);
     if (cat) return prepCategoryName(cat, lang);
-    return code(button as Apparatus);
+    return apparatusName(button as Apparatus);
   };
   const dockTone = (button: DockButton) => {
     if (button === 'DAILY_LOG') return 'DAILY';
@@ -53,11 +56,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     if (cat) return cat.tone;
     return button;
   };
-  const dockIcon = (button: DockButton) => {
-    if (button === 'DAILY_LOG') return <NotebookPen size={16} />;
+  const dockIcon = (button: DockButton, size = 16) => {
+    if (button === 'DAILY_LOG') return <NotebookPen size={size} />;
     const cat = prepCatOf(button);
-    if (cat) return <PrepIcon id={cat.icon} size={16} />;
-    return <ApparatusIcon apparatus={button as Apparatus} size={16} />;
+    if (cat) return <PrepIcon id={cat.icon} size={size} />;
+    return <ApparatusIcon apparatus={button as Apparatus} size={size} />;
   };
 
   const reorderDock = (from: number, to: number) => {
@@ -89,15 +92,29 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     { value: 'light', label: t.settings.light, icon: <Sun size={14} /> },
     { value: 'lite-dark', label: t.settings.liteDark, icon: <SunMoon size={14} /> },
     { value: 'dark', label: t.settings.dark, icon: <Moon size={14} /> },
-    { value: 'system', label: t.settings.system, icon: <Monitor size={14} /> },
   ];
+
+  const hiddenApparatusSet = new Set(settings.hiddenApparatus ?? []);
+  const showDailyLog = settings.showDailyLog ?? true;
+  const tileLayout: TrainingTileLayout = settings.trainingTileLayout === 'GRID' ? 'GRID' : 'LIST';
 
   return (
     <Modal title={t.settings.title} onClose={onClose} wide
       footer={<button type="button" className="kh-btn pressable w-full" data-variant="solid" onClick={onClose}>{t.common.done}</button>}>
-      <div className="space-y-4">
-        <SettingsSection icon={<Palette size={17} />} tone="HB" title={t.settings.appearance} defaultOpen>
-          <SubSection title={t.settings.mode}>
+      <div className="space-y-3">
+        {/* 1. Language */}
+        <SettingsSection icon={<Globe size={17} />} tone="SR" title={t.settings.language} defaultOpen={false}>
+          <Segmented
+            value={lang}
+            label={t.settings.language}
+            options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]}
+            onChange={(language) => mutate((s) => (s.profile ? { ...s, profile: { ...s.profile, language } } : s))}
+          />
+        </SettingsSection>
+
+        {/* 2. Theme */}
+        <SettingsSection icon={<Palette size={17} />} tone="HB" title={t.settings.appearance} defaultOpen={false}>
+          <SubSection title={t.settings.mode} defaultOpen={false}>
             <div role="group" aria-label={t.settings.mode} className="flex gap-1.5">
               {modes.map((m) => {
                 const active = settings.colorMode === m.value;
@@ -121,8 +138,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </div>
           </SubSection>
 
-          <SubSection title={t.settings.theme} hint={t.settings.themeHint}>
-            <div role="group" aria-label={t.settings.theme} className="grid grid-cols-2 gap-2">
+          <SubSection title={t.settings.theme} defaultOpen={false}>
+            <div role="group" aria-label={t.settings.theme} className="grid grid-cols-2 gap-1.5">
               {THEME_LIST.map((theme) => {
                 const active = settings.theme === theme.id;
                 return (
@@ -131,16 +148,15 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => patch({ theme: theme.id })}
-                    className={`pressable flex min-w-0 flex-col gap-1.5 rounded-2xl border-2 p-2.5 text-left transition-colors ${active ? 'border-ink bg-card' : 'border-line bg-inset hover:bg-hover'}`}
+                    className={`pressable flex min-w-0 flex-col gap-1 rounded-xl border-2 px-2.5 py-2 text-left transition-colors ${active ? 'border-ink bg-card' : 'border-line bg-inset hover:bg-hover'}`}
                   >
                     <span className="flex items-center gap-1" aria-hidden="true">
                       {theme.swatches.map((swatch) => (
-                        <span key={swatch} className="size-4 rounded-full border border-line" style={{ backgroundColor: swatch }} />
+                        <span key={swatch} className="size-3.5 rounded-full border border-line" style={{ backgroundColor: swatch }} />
                       ))}
-                      {active && <Check size={14} className="ml-auto text-ink" strokeWidth={3} />}
+                      {active && <Check size={13} className="ml-auto text-ink" strokeWidth={3} />}
                     </span>
-                    <span className="truncate text-sm font-extrabold text-ink">{theme.name[lang]}</span>
-                    <span className="truncate text-[11px] font-semibold text-muted">{theme.tag[lang]}</span>
+                    <span className="truncate text-xs font-extrabold text-ink">{theme.name[lang]}</span>
                     {active && <span className="sr-only">{t.settings.themeSelected}</span>}
                   </button>
                 );
@@ -149,7 +165,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </SubSection>
 
           {settings.theme === 'mono' && (
-            <SubSection title={t.settings.monoHue} hint={t.settings.monoHueHint}>
+            <SubSection title={t.settings.monoHue} hint={t.settings.monoHueHint} defaultOpen={false}>
               <div role="group" aria-label={t.settings.monoHue} className="flex flex-wrap gap-2">
                 {MONO_HUES.map((hue) => {
                   const active = settings.monoHue === hue.hex;
@@ -170,30 +186,133 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               </div>
             </SubSection>
           )}
+        </SettingsSection>
 
-          <SubSection title={t.settings.language}>
-            <div className="flex items-center gap-2">
-              <span data-tone="SR" className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink" aria-hidden="true"><Globe size={16} /></span>
-              <div className="min-w-0 flex-1">
-                <Segmented value={lang} label={t.settings.language} options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]}
-                  onChange={(language) => mutate((s) => (s.profile ? { ...s, profile: { ...s.profile, language } } : s))} />
+        {/* 3. Training Schedule */}
+        <SettingsSection icon={<Calendar size={17} />} tone="DAILY" title={t.settings.trainingSchedule} defaultOpen={false}>
+          <SubSection title={t.settings.weekStart} defaultOpen={false}>
+            <Segmented
+              value={settings.weekStartsOnMonday ? 'MON' : 'SUN'}
+              label={t.settings.weekStart}
+              options={[
+                { value: 'MON', label: t.settings.monday },
+                { value: 'SUN', label: t.settings.sunday },
+              ]}
+              onChange={(val) => patch({ weekStartsOnMonday: val === 'MON' })}
+            />
+          </SubSection>
+
+          <SubSection title={t.settings.weeklySchedule} hint={t.settings.weeklyScheduleHint} defaultOpen={false}>
+            <div className="space-y-1.5">
+              {orderedWeekdays(settings.weekStartsOnMonday).map((wd: WeekdayKey) => {
+                const entry: WeekdayScheduleDefault = settings.weekdayScheduleDefaults?.[wd] ?? { mode: 'GENERIC' };
+                const isRest = Boolean(entry.isRest);
+                const setWeekday = (next: WeekdayScheduleDefault) => {
+                  const map = { ...(settings.weekdayScheduleDefaults ?? {}) };
+                  map[wd] = next;
+                  patch({ weekdayScheduleDefaults: map });
+                };
+                return (
+                  <div key={wd} className="space-y-2 rounded-2xl bg-inset px-3 py-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate text-xs font-extrabold">{t.plan.weekdays[wd]}</span>
+                      <Segmented
+                        value={isRest ? 'REST' : 'TRAIN'}
+                        label={t.plan.weekdays[wd]}
+                        className="!w-auto"
+                        options={[
+                          { value: 'REST', label: t.plan.rest },
+                          { value: 'TRAIN', label: t.settings.train },
+                        ]}
+                        onChange={(val) => {
+                          if (val === 'REST') {
+                            setWeekday({ ...entry, isRest: true });
+                          } else {
+                            setWeekday({
+                              ...entry,
+                              isRest: false,
+                              mode: 'CUSTOM',
+                              customMinutes: entry.customMinutes ?? settings.defaultSessionDurationMinutes,
+                            });
+                          }
+                        }}
+                      />
+                    </div>
+                    {!isRest && (
+                      <div className="flex justify-end">
+                        <Stepper
+                          value={entry.customMinutes ?? settings.defaultSessionDurationMinutes}
+                          onChange={(customMinutes) => setWeekday({ ...entry, isRest: false, mode: 'CUSTOM', customMinutes })}
+                          step={15}
+                          min={15}
+                          max={480}
+                          suffix={t.common.min}
+                          label={`${t.plan.weekdays[wd]} ${t.settings.session}`}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </SubSection>
+
+          <SubSection title={t.settings.durations} defaultOpen={false}>
+            <div className="rounded-2xl bg-inset overflow-hidden">
+              <div className="flex items-center justify-between gap-2 px-3 py-2">
+                <button
+                  type="button"
+                  onClick={() => setDurationsOpen((v) => !v)}
+                  aria-expanded={durationsOpen}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left"
+                >
+                  <ChevronDown
+                    size={15}
+                    className={cn('flex-none text-muted transition-transform duration-200', durationsOpen && 'rotate-180')}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate text-xs font-extrabold">{t.settings.session}</span>
+                </button>
+                <Stepper
+                  value={settings.defaultSessionDurationMinutes}
+                  onChange={(defaultSessionDurationMinutes) => patch({ defaultSessionDurationMinutes })}
+                  step={15}
+                  min={15}
+                  max={480}
+                  suffix={t.common.min}
+                  label={t.settings.session}
+                />
               </div>
+              <Collapse open={durationsOpen}>
+                <div className="space-y-1.5 border-t border-line px-2.5 pb-2.5 pt-2">
+                  {apparatusList.map((apparatus) => (
+                    <div key={apparatus} className="flex items-center justify-between gap-2 rounded-xl bg-card px-2.5 py-1.5">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span data-tone={apparatus} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
+                          <ApparatusIcon apparatus={apparatus} size={15} />
+                        </span>
+                        <span className="truncate text-xs font-bold text-ink">{apparatusName(apparatus)}</span>
+                      </span>
+                      <Stepper
+                        value={apparatusMinutes(settings, apparatus)}
+                        step={5}
+                        min={5}
+                        max={240}
+                        suffix={t.common.min}
+                        label={apparatusName(apparatus)}
+                        onChange={(minutes) => patch({ defaultApparatusDurationMinutes: { ...settings.defaultApparatusDurationMinutes, [apparatus]: minutes } })}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </Collapse>
             </div>
           </SubSection>
         </SettingsSection>
 
-        <SettingsSection icon={<PrepIcon id="DUMBBELL" size={17} />} tone="COND" title={t.settings.trainingAndDock}>
-          <SubSection title={t.settings.general}>
-            <ToggleRow
-              icon={<Calendar size={16} />}
-              tone="DAILY"
-              title={t.settings.week}
-              on={settings.weekStartsOnMonday}
-              onToggle={() => patch({ weekStartsOnMonday: !settings.weekStartsOnMonday })}
-            />
-          </SubSection>
-
-          <SubSection title={t.settings.dock} hint={`${t.settings.dockHint} (${fmt(t.settings.dockCount, { n: dock.length })})`}>
+        {/* 4. Training Page */}
+        <SettingsSection icon={<LayoutGrid size={17} />} tone="COND" title={t.settings.trainingPage} defaultOpen={false}>
+          <SubSection title={t.settings.dock} hint={`${t.settings.dockHint} (${fmt(t.settings.dockCount, { n: dock.length })})`} defaultOpen={false}>
             <ol className="space-y-1.5">
               {dock.map((button, index) => {
                 const dragging = dragIndex === index;
@@ -215,7 +334,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     </button>
                     <span data-tone={dockTone(button)} className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink shadow-[inset_0_0_0_var(--tile-border-width)_var(--tone-border)]">{dockIcon(button)}</span>
                     <span className="min-w-0 flex-1 break-words whitespace-normal text-xs font-extrabold leading-snug">
-                      {dockLabel(button)}{button !== 'DAILY_LOG' && !button.startsWith('PREP:') ? <span className="font-semibold text-muted"> · {apparatusName(button as Apparatus)}</span> : null}
+                      {dockLabel(button)}
                     </span>
                     <button type="button" className="kh-mini-btn pressable !size-8" disabled={dock.length === 1} onClick={() => patch({ trainingDockButtons: dock.filter((entry) => entry !== button) })} aria-label={`${t.common.remove}: ${dockLabel(button)}`}><X size={15} /></button>
                   </li>
@@ -225,9 +344,9 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             {available.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {available.map((button) => (
-                  <button key={button} type="button" className="kh-chip pressable" disabled={dock.length >= MAX_DOCK_BUTTONS} title={dock.length >= MAX_DOCK_BUTTONS ? t.settings.dockFull : undefined}
+                  <button key={button} type="button" className="kh-chip pressable" data-tone={dockTone(button)} disabled={dock.length >= MAX_DOCK_BUTTONS} title={dock.length >= MAX_DOCK_BUTTONS ? t.settings.dockFull : undefined}
                     onClick={() => { if (dock.length < MAX_DOCK_BUTTONS) patch({ trainingDockButtons: [...dock, button] }); }}>
-                    <Plus size={14} strokeWidth={2.8} /> {dockLabel(button)}
+                    <Plus size={13} strokeWidth={2.8} /> {dockIcon(button, 14)} {dockLabel(button)}
                   </button>
                 ))}
               </div>
@@ -236,16 +355,43 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => patch({ trainingDockButtons: defaultDock(state.profile?.discipline ?? 'MAG') })}>{t.settings.resetDock}</button>
           </SubSection>
 
-          <SubSection title={t.settings.trainingTiles} hint={t.settings.trainingTilesHint}>
-            <div className="flex flex-wrap gap-1.5">
+          <SubSection title={t.settings.trainingTiles} hint={t.settings.trainingTilesHint} defaultOpen={false}>
+            <div className="grid grid-cols-3 gap-1.5">
+              {apparatusList.map((ap) => {
+                const active = !hiddenApparatusSet.has(ap);
+                return (
+                  <button
+                    key={ap}
+                    type="button"
+                    data-tone={active ? ap : undefined}
+                    aria-pressed={active}
+                    onClick={() => {
+                      const next = active
+                        ? [...(settings.hiddenApparatus ?? []), ap]
+                        : (settings.hiddenApparatus ?? []).filter((item) => item !== ap);
+                      patch({ hiddenApparatus: next });
+                    }}
+                    className={cn(
+                      'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                      active
+                        ? 'border-tone-border bg-tone text-tone-ink'
+                        : 'border-line bg-inset text-muted opacity-65 hover:bg-hover',
+                    )}
+                  >
+                    <span data-tone-ink={active ? '' : undefined}><ApparatusIcon apparatus={ap} size={18} /></span>
+                    <span className="line-clamp-2 text-[11px] font-extrabold leading-tight">{apparatusName(ap)}</span>
+                  </button>
+                );
+              })}
+
               {state.prepCategories.map((cat) => {
                 const active = settings.visiblePrepCategories.includes(cat.id);
+                const label = prepCategoryName(cat, lang);
                 return (
                   <button
                     key={cat.id}
                     type="button"
-                    className="kh-chip pressable"
-                    data-tone={cat.tone}
+                    data-tone={active ? cat.tone : undefined}
                     aria-pressed={active}
                     onClick={() => {
                       const next = active
@@ -253,103 +399,53 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                         : [...settings.visiblePrepCategories, cat.id];
                       patch({ visiblePrepCategories: next });
                     }}
+                    className={cn(
+                      'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                      active
+                        ? 'border-tone-border bg-tone text-tone-ink'
+                        : 'border-line bg-inset text-muted opacity-65 hover:bg-hover',
+                    )}
                   >
-                    <PrepIcon id={cat.icon} size={14} /> {prepCategoryName(cat, lang)}
+                    <span data-tone-ink={active ? '' : undefined}><PrepIcon id={cat.icon} size={18} /></span>
+                    <span className="line-clamp-2 text-[11px] font-extrabold leading-tight">{label}</span>
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                data-tone={showDailyLog ? 'DAILY' : undefined}
+                aria-pressed={showDailyLog}
+                onClick={() => patch({ showDailyLog: !showDailyLog })}
+                className={cn(
+                  'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                  showDailyLog
+                    ? 'border-tone-border bg-tone text-tone-ink'
+                    : 'border-line bg-inset text-muted opacity-65 hover:bg-hover',
+                )}
+              >
+                <span data-tone-ink={showDailyLog ? '' : undefined}><NotebookPen size={18} /></span>
+                <span className="line-clamp-2 text-[11px] font-extrabold leading-tight">{t.daily.title}</span>
+              </button>
             </div>
           </SubSection>
 
-          <SubSection title={t.settings.durations}>
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-inset px-3 py-2">
-              <span className="text-xs font-extrabold">{t.settings.session}</span>
-              <Stepper value={settings.defaultSessionDurationMinutes} onChange={(defaultSessionDurationMinutes) => patch({ defaultSessionDurationMinutes })} step={15} min={15} max={480} suffix={t.common.min} label={t.settings.session} />
-            </div>
-            <div className="space-y-1.5">
-              {apparatusList.map((apparatus) => (
-                <div key={apparatus} className="flex items-center justify-between gap-3 rounded-2xl bg-inset px-3 py-2">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="kh-tag !h-7 w-11 flex-none justify-center !text-[0.8125rem] font-extrabold" data-tone={apparatus}>{code(apparatus)}</span>
-                    <span className="truncate text-xs font-bold text-muted">{apparatusName(apparatus)}</span>
-                  </span>
-                  <Stepper value={apparatusMinutes(settings, apparatus)} step={5} min={5} max={240} suffix={t.common.min} label={apparatusName(apparatus)}
-                    onChange={(minutes) => patch({ defaultApparatusDurationMinutes: { ...settings.defaultApparatusDurationMinutes, [apparatus]: minutes } })} />
-                </div>
-              ))}
-            </div>
-          </SubSection>
-
-          <SubSection title={t.settings.weeklySchedule} hint={t.settings.weeklyScheduleHint}>
-            <div className="space-y-1.5">
-              {orderedWeekdays(settings.weekStartsOnMonday).map((wd: WeekdayKey) => {
-                const entry: WeekdayScheduleDefault = settings.weekdayScheduleDefaults?.[wd] ?? { mode: 'GENERIC' };
-                const isRest = Boolean(entry.isRest);
-                const isCustom = entry.mode === 'CUSTOM';
-                const setWeekday = (next: WeekdayScheduleDefault) => {
-                  const map = { ...(settings.weekdayScheduleDefaults ?? {}) };
-                  map[wd] = next;
-                  patch({ weekdayScheduleDefaults: map });
-                };
-                return (
-                  <div key={wd} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-inset px-3 py-2">
-                    <span className="min-w-[5.5rem] text-xs font-extrabold">{t.plan.weekdays[wd]}</span>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                        data-tone={isRest ? 'DAILY' : undefined}
-                        aria-pressed={isRest}
-                        onClick={() => setWeekday({ ...entry, isRest: !isRest })}
-                      >
-                        <Moon size={13} /> {t.plan.rest}
-                      </button>
-                      {!isRest && (
-                        <>
-                          <button
-                            type="button"
-                            className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                            aria-pressed={!isCustom}
-                            onClick={() => setWeekday({ ...entry, mode: 'GENERIC' })}
-                          >
-                            {t.settings.scheduleDefault}
-                          </button>
-                          <button
-                            type="button"
-                            className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                            data-tone={isCustom ? 'HB' : undefined}
-                            aria-pressed={isCustom}
-                            onClick={() => setWeekday({
-                              ...entry,
-                              mode: 'CUSTOM',
-                              customMinutes: entry.customMinutes ?? settings.defaultSessionDurationMinutes,
-                            })}
-                          >
-                            {t.settings.scheduleCustom}
-                          </button>
-                          {isCustom && (
-                            <Stepper
-                              value={entry.customMinutes ?? settings.defaultSessionDurationMinutes}
-                              onChange={(customMinutes) => setWeekday({ ...entry, mode: 'CUSTOM', customMinutes })}
-                              step={15}
-                              min={15}
-                              max={480}
-                              suffix={t.common.min}
-                              label={`${t.plan.weekdays[wd]} ${t.settings.session}`}
-                            />
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+          <SubSection title={t.settings.tileLayout} defaultOpen={false}>
+            <Segmented
+              value={tileLayout}
+              label={t.settings.tileLayout}
+              options={[
+                { value: 'LIST', label: t.settings.tileLayoutOneCol },
+                { value: 'GRID', label: t.settings.tileLayoutTwoCol },
+              ]}
+              onChange={(trainingTileLayout) => patch({ trainingTileLayout })}
+            />
           </SubSection>
         </SettingsSection>
 
-        <SettingsSection icon={<Database size={17} />} tone="VT" title={t.settings.profileAndData}>
-          <SubSection title={t.profile.title}>
+        {/* 5. Profile & Data */}
+        <SettingsSection icon={<Database size={17} />} tone="VT" title={t.settings.profileAndData} defaultOpen={false}>
+          <SubSection title={t.profile.title} defaultOpen={false}>
             <ActionRow
               icon={<User size={16} />}
               tone="SR"
@@ -359,7 +455,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             />
           </SubSection>
 
-          <SubSection title={t.settings.storage} hint={t.settings.storageHint}>
+          <SubSection title={t.settings.storage} hint={t.settings.storageHint} defaultOpen={false}>
             <dl className="grid grid-cols-3 gap-2 text-center">
               {[[t.settings.engine, info?.engine ?? '…'], [t.settings.used, formatBytes(info?.usedBytes)], [t.settings.records, String(records)]].map(([label, value]) => (
                 <div key={label} className="rounded-2xl bg-inset px-2 py-2.5">
@@ -374,7 +470,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </div>
           </SubSection>
 
-          <SubSection title={t.settings.backup}>
+          <SubSection title={t.settings.backup} defaultOpen={false}>
             {[[t.settings.backupJson, <Download size={16} key="json" />], [t.settings.exportXlsx, <FileSpreadsheet size={16} key="xlsx" />]].map(([label, icon]) => (
               <div key={String(label)} className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-inset px-3 py-2.5 opacity-70" aria-disabled="true">
                 <span className="grid size-8 flex-none place-items-center rounded-full bg-card text-muted">{icon}</span>

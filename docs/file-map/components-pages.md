@@ -16,7 +16,8 @@
 | `plan/PlanView.tsx` | Plan tab: week navigator, `Day by day | Weekly` subviews, stacked Mon–Sun day tiles with silent Rest Day toggle, weekly session & per-apparatus/conditioning roll-ups. |
 | `plan/PlanDayEditor.tsx` | Shared multi-session & reorderable block editor (`APPARATUS`, `CONDITIONING`, `WARMUP`, `REHAB`, `OTHER`) used by `PlanView` and `PlanTemplatesModal`. |
 | `prep/PrepView.tsx` | Prep tab: `Plans \| History` switcher, category tiles with `PrepPlan`s, filterable chronological `PrepLog` history, dock (`+ Plan`, `Categories`). |
-| `prep/PrepLogCard.tsx` | Expandable `PrepLog` card with items/sets, duration, notes, edit and delete + Undo. |
+| `prep/PrepLogCard.tsx` | Expandable `PrepLog` card with items/sets, duration, notes, full-screen view, edit and delete + Undo. |
+| `prep/PrepFullscreenSheet.tsx` | Full-screen (`100dvh`) portal overlay for Prep plans, Prep logs, and interactive planned Prep blocks. |
 | `competition/CompetitionView.tsx` | `MeetCard` (compressed header + event finals, expandable scorecards), `EventRow`, the circular icon-only dock button. |
 | `stats/StatsView.tsx` | Timeframe and apparatus controls, the five `StatCard`s in order, `FilterModal`, dock (`Filter`). |
 | `stats/charts.tsx` | `LineChart` (responsive SVG with HTML labels and dots) and `BarRow`. |

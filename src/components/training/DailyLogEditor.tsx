@@ -27,7 +27,7 @@ export function DailyLogEditor({ date }: { date: string }) {
   const hasAny = state.dayMeta.some((entry) => entry.date === date);
 
   return (
-    <div className="kh-inner space-y-5 p-4" data-no-swipe>
+    <div className="kh-inner space-y-5 p-4">
       <Field label={t.daily.energy} hint="1–5">
         <RatingPicker value={meta.energyBefore} onChange={(energyBefore) => patch({ energyBefore })} label={t.daily.energy} tone="PB" />
       </Field>

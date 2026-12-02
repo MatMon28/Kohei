@@ -13,7 +13,7 @@
 - Tuning (same feel as kakcal): the page locks to the finger after 6 px of mostly horizontal travel, follows at 0.9, and commits after about 14 % of the width (44-72 px) or a flick faster than 0.22 px / ms. At the first / last tab the page resists.
 - On commit the neighbour is promoted (same React key, so its state survives), the page that was left becomes the neighbour on the other side, shifted by the scroll it had, and the window returns to the top.
 - A tap on a tab scrolls to the top and fades the new page in from its side. `prefers-reduced-motion` removes every animation.
-- **Not swipeable:** anything inside `[data-no-swipe]` (dock, `DayNavigator` date pill which handles its own horizontal swipe to step days, segmented controls, pickers, the daily-log editor, the stats controls), form fields, dialogs, and horizontally scrollable strips that can still scroll. Vertical scrolling stays native (`touch-action: pan-y`).
+- **Not swipeable:** only genuine horizontal gesture conflicts carry `[data-no-swipe]` (`DayNavigator` date pill, `UndoRemovalNotice` toast, `ActionDock`, `Header` tab pill, pointer-reorder grip handles, and modals/lightboxes), plus form fields and horizontally scrollable strips that can still scroll. Segmented controls, pickers, the Training plan card, the daily-log editor, Plan cards, and Stats controls remain swipeable. Vertical scrolling stays native (`touch-action: pan-y`).
 
 ## ActionDock
 
