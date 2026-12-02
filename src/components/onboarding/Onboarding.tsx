@@ -12,9 +12,9 @@ import { Wordmark } from '../common/Brand';
 import { Field, Segmented } from '../common/Controls';
 
 /** One-screen first-launch setup: language, athlete name, discipline and category, then straight into Training. */
-export function Onboarding() {
+export function Onboarding({ initialLanguage }: { initialLanguage?: Language } = {}) {
   const { state, replaceState } = useApp();
-  const [language, setLanguage] = useState<Language>(() => (navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en'));
+  const [language, setLanguage] = useState<Language>(() => initialLanguage ?? (navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en'));
   const [name, setName] = useState('');
   const [discipline, setDiscipline] = useState<Discipline>('MAG');
   const [category, setCategory] = useState<Category>('SENIOR');

@@ -16,6 +16,7 @@ export interface PersistedUiState {
   stats?: PersistedStatsUi;
   logDetailsExpanded?: boolean;
   seenPageTips?: TabId[];
+  installGuideSeen?: boolean;
 }
 
 export function readUiState(): PersistedUiState {

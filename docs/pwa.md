@@ -26,7 +26,7 @@
 
 - Service workers and install need `https://` or `http://localhost`. Over plain HTTP the app still works as a normal page, without offline support.
 - An update is picked up on the next launch after the worker has installed (`skipWaiting` + `clients.claim`).
-- There is no in-app install button in v1; use the browser's own *Install* / *Add to Home Screen*.
+- On the first browser visit (before onboarding is completed, outside standalone mode / the Capacitor APK), `PwaInstallScreen.tsx` shows device-specific Home Screen install instructions (iOS Safari, Android, Desktop) and captures `beforeinstallprompt` via `src/utils/pwaInstall.ts` when available. Dismissing it records `installGuideSeen` in `kohei_ui_state`.
 
 ## Verify
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { closeTopModal, ConfirmHost, PageUndoRemoval } from './components/common/Modal';
 import { Header } from './components/common/Header';
 import { PageFirstVisitTip } from './components/common/PageFirstVisitTip';
@@ -6,6 +6,7 @@ import { PageSwiper } from './components/common/PageSwiper';
 import { CompetitionView } from './components/competition/CompetitionView';
 import { ModalHost } from './components/modals/ModalHost';
 import { Onboarding } from './components/onboarding/Onboarding';
+import { PwaInstallScreen } from './components/onboarding/PwaInstallScreen';
 import { PlanView } from './components/plan/PlanView';
 import { PrepView } from './components/prep/PrepView';
 import { RoutinesView } from './components/routines/RoutinesView';
@@ -13,8 +14,18 @@ import { StatsView } from './components/stats/StatsView';
 import { TrainingView } from './components/training/TrainingView';
 import { AppProvider, useApp } from './context/AppContext';
 import { TABS } from './data/apparatus';
-import type { AppState, TabId } from './types';
+import { patchUiState, readUiState } from './storage/uiState';
+import type { AppState, Language, TabId } from './types';
 import { isAndroidApp } from './utils/android';
+import { isStandaloneApp } from './utils/pwaInstall';
+
+function shouldShowInstallGate(onboardingCompleted: boolean): boolean {
+  if (onboardingCompleted || isStandaloneApp() || isAndroidApp() || import.meta.env.VITE_ANDROID_RELEASE === 'true') {
+    return false;
+  }
+  if (new URLSearchParams(window.location.search).get('view') === 'app') return false;
+  return !readUiState().installGuideSeen;
+}
 
 function renderTab(tab: TabId) {
   switch (tab) {
@@ -32,6 +43,8 @@ function Shell() {
   const { state, activeTab, setActiveTab } = useApp();
   const tab = useRef(activeTab);
   useEffect(() => { tab.current = activeTab; }, [activeTab]);
+  const [installGateOpen, setInstallGateOpen] = useState(() => shouldShowInstallGate(Boolean(state.profile?.onboardingCompleted)));
+  const [bootLang, setBootLang] = useState<Language>(() => (navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en'));
 
   // Android system Back: close the top dialog, else return to Training, else leave the app.
   useEffect(() => {
@@ -50,7 +63,19 @@ function Shell() {
   }, [setActiveTab]);
 
   if (!state.profile?.onboardingCompleted) {
-    return (<><Onboarding /><ConfirmHost /></>);
+    if (installGateOpen) {
+      return (
+        <PwaInstallScreen
+          language={bootLang}
+          onLanguageChange={setBootLang}
+          onContinue={() => {
+            patchUiState({ installGuideSeen: true });
+            setInstallGateOpen(false);
+          }}
+        />
+      );
+    }
+    return (<><Onboarding initialLanguage={bootLang} /><ConfirmHost /></>);
   }
   return (
     <>

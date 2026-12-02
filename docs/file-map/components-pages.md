@@ -9,6 +9,7 @@
 | File | Role |
 | --- | --- |
 | `onboarding/Onboarding.tsx` | One-screen first-launch setup; creates the profile and default settings; optional sample diary. |
+| `onboarding/PwaInstallScreen.tsx` | First-visit browser PWA install instructions (iOS, Android, Desktop) shown once before `Onboarding` when not in standalone mode or the APK. |
 | `training/TrainingView.tsx` | Training tab: `TrainingPlanSummaryCard`, planned session/block rendering (`ApparatusDayTile`, `PlannedConditioningTile`, `PlannedChecklistTile`), Rest day & `Show all` filtering with auto-surfaced logged apparatus, `ConditioningDayTile`, `DailyLogTile`, and the Training dock built from `settings.trainingDockButtons`. |
 | `training/DayNavigator.tsx` | `< Date >` switcher with horizontal swipe-to-step gesture on the date pill and month calendar with highlighted days. |
 | `training/DailyLogEditor.tsx` | Daily log editor (wellness ratings, soreness areas, session duration using weekday defaults, per-apparatus durations, notes, delete). |
