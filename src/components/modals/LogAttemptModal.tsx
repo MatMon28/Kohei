@@ -2,6 +2,7 @@ import { Check, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { addAttempt, deleteAttempt, ensureLearningSkill, patchAttempt, rememberLog, restoreAttemptRecord } from '../../context/actions';
+import { patchUiState, readUiState } from '../../storage/uiState';
 import type { Apparatus, LogKind } from '../../types';
 import { unifiedAttempts, type AttemptKind } from '../../utils/attempts';
 import { formatDay, nowOn, shiftDay, timeOf } from '../../utils/dates';
@@ -31,6 +32,15 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
   const [mode, setMode] = useState<LogKind>(remembered?.kind ?? 'ROUTINE');
   const [targetId, setTargetId] = useState<string | undefined>(remembered?.targetId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState<boolean>(() => readUiState().logDetailsExpanded ?? false);
+
+  const toggleDetails = () => {
+    setDetailsOpen((prev) => {
+      const next = !prev;
+      patchUiState({ logDetailsExpanded: next });
+      return next;
+    });
+  };
 
   const kind: AttemptKind = mode === 'SKILL' ? 'skill' : isVT ? 'vault' : 'routine';
   const rawList = mode === 'SKILL' ? items.skills : isVT ? items.vaults : items.routines;
@@ -184,7 +194,14 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
                 <Trash2 size={18} />
               </button>
             </div>
-            <AttemptFields key={selected.id} attempt={selected} onPatch={(patch) => mutate((s) => patchAttempt(s, selected.kind, selected.id, patch))} />
+            <AttemptFields
+              key={selected.id}
+              attempt={selected}
+              onPatch={(patch) => mutate((s) => patchAttempt(s, selected.kind, selected.id, patch))}
+              collapsibleDetails
+              detailsOpen={detailsOpen}
+              onToggleDetails={toggleDetails}
+            />
           </div>
         ) : attempts.length > 0 ? (
           <p className="text-center text-[0.8125rem] font-medium text-muted">{t.log.detailsHint}</p>

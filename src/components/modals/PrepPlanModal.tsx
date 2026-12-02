@@ -72,7 +72,7 @@ export function PrepPlanModal({
     });
   }, []);
 
-  const { dragIndex, dragOffsetY, getHandleProps, registerRow } = usePointerReorder(items.length, reorderItem);
+  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(items.length, reorderItem);
 
   const patchItem = (id: string, patch: Partial<PrepExerciseItem>) =>
     setItems((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)));
@@ -187,6 +187,7 @@ export function PrepPlanModal({
       title={existing ? t.prep.editPlan : t.prep.newPlan}
       onClose={onClose}
       tone={tone}
+      wide
       dockId={dockId}
       unsaved={{ dirty, onSave: save, canSave: Boolean(name.trim()) }}
       footer={(
@@ -313,8 +314,8 @@ export function PrepPlanModal({
                   <div
                     key={item.id}
                     ref={registerRow(idx)}
-                    style={isDragging ? { transform: `translateY(${dragOffsetY}px)`, zIndex: 20, position: 'relative' } : undefined}
-                    className="kh-inner space-y-2 p-2.5"
+                    {...getRowDragProps(idx)}
+                    className={`kh-inner space-y-2 p-2.5 transition-shadow ${isDragging ? 'shadow-lg ring-2 ring-tone-border' : ''}`}
                   >
                     <div className="flex items-center gap-2">
                       <button

@@ -6,6 +6,7 @@ import type { Skill } from '../../types';
 import { formatScore } from '../../utils/search';
 import { ImageLightbox } from '../common/ImageLightbox';
 import { Modal } from '../common/Modal';
+import { SelectorActionBar, type SelectorMode } from '../common/SelectorActionBar';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillIllustration } from '../common/SkillIllustration';
 
@@ -13,16 +14,30 @@ import { SkillIllustration } from '../common/SkillIllustration';
 export function SkillDetailModal({
   skillId,
   stacked,
+  selectorMode,
+  selectedCount = 0,
+  onAdd,
+  onRemove,
   onClose,
 }: {
   skillId: string;
   stacked?: boolean;
+  selectorMode?: SelectorMode;
+  selectedCount?: number;
+  onAdd?: (skillId: string) => void;
+  onRemove?: (skillId: string) => void;
   onClose: () => void;
 }) {
   const { state, t, lang, code, apparatusName, skillName, resolveSkill, openModal } = useApp();
   const skill = resolveSkill(skillId);
   const learning = state.learningSkills.find((entry) => entry.skillId === skillId);
   const [lightboxSkill, setLightboxSkill] = useState<Skill | null>(null);
+  const [localCount, setLocalCount] = useState(selectedCount);
+  const [seenSelectedCount, setSeenSelectedCount] = useState(selectedCount);
+  if (seenSelectedCount !== selectedCount) {
+    setSeenSelectedCount(selectedCount);
+    setLocalCount(selectedCount);
+  }
 
   useEffect(() => {
     if (!skill) onClose();
@@ -51,22 +66,39 @@ export function SkillDetailModal({
       onBack={stacked ? onClose : undefined}
       onClose={onClose}
       footer={(
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className="kh-btn pressable"
-            onClick={() => openModal({ type: 'skill', skillId: skill.id, stacked: true })}
-          >
-            <Pencil size={16} /> {t.common.edit}
-          </button>
-          <button
-            type="button"
-            className="kh-btn pressable flex-1"
-            data-variant="solid"
-            onClick={onClose}
-          >
-            {t.common.done}
-          </button>
+        <div className="space-y-2">
+          {onAdd && selectorMode && (
+            <SelectorActionBar
+              standalone
+              mode={selectorMode}
+              count={localCount}
+              onAdd={() => {
+                onAdd(skill.id);
+                onClose();
+              }}
+              onRemove={onRemove ? () => {
+                onRemove(skill.id);
+                setLocalCount((c) => Math.max(0, c - 1));
+              } : undefined}
+            />
+          )}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="kh-btn pressable"
+              onClick={() => openModal({ type: 'skill', skillId: skill.id, stacked: true })}
+            >
+              <Pencil size={16} /> {t.common.edit}
+            </button>
+            <button
+              type="button"
+              className="kh-btn pressable flex-1"
+              data-variant="solid"
+              onClick={onClose}
+            >
+              {t.common.done}
+            </button>
+          </div>
         </div>
       )}
     >
@@ -135,7 +167,21 @@ export function SkillDetailModal({
           </div>
         )}
       </div>
-      <ImageLightbox skill={lightboxSkill} onClose={() => setLightboxSkill(null)} />
+      <ImageLightbox
+        skill={lightboxSkill}
+        mode={selectorMode}
+        selectedCount={localCount}
+        onAdd={onAdd ? (id) => {
+          onAdd(id);
+          setLightboxSkill(null);
+          onClose();
+        } : undefined}
+        onRemove={onRemove ? (id) => {
+          onRemove(id);
+          setLocalCount((c) => Math.max(0, c - 1));
+        } : undefined}
+        onClose={() => setLightboxSkill(null)}
+      />
     </Modal>
   );
 }

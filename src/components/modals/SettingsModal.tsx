@@ -70,7 +70,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     next.splice(to, 0, button);
     patch({ trainingDockButtons: next });
   };
-  const { dragIndex, dragOffsetY, getHandleProps, registerRow } = usePointerReorder(dock.length, reorderDock);
+  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(dock.length, reorderDock);
 
   const records = state.skills.length + state.routines.length + state.routineAttempts.length + state.vaultAttempts.length + state.skillAttempts.length +
     state.prepPlans.length + state.prepLogs.length + state.dayMeta.length + state.competitions.length +
@@ -320,7 +320,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   <li
                     key={button}
                     ref={registerRow(index)}
-                    style={dragging ? { transform: `translate3d(0, ${dragOffsetY}px, 0)`, zIndex: 10, position: 'relative' } : undefined}
+                    {...getRowDragProps(index)}
                     className={`flex items-center gap-1.5 rounded-2xl bg-inset p-1.5 transition-shadow ${dragging ? 'shadow-lg ring-2 ring-tone-border' : ''}`}
                   >
                     <button

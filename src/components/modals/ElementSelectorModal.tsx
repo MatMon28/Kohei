@@ -1,12 +1,14 @@
 import { ArrowUpRight, Check, Plus, RotateCcw, Search, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { DIFFICULTY_LETTERS, ROMAN, VAULT_GROUPS } from '../../data/apparatus';
 import type { DScoreResult } from '../../engine/dscore';
 import type { Apparatus, DifficultyLetter, Skill } from '../../types';
+import { cn } from '../../utils/cn';
 import { fmt, formatScore, rankSkillCandidates } from '../../utils/search';
-import { Modal } from '../common/Modal';
 import { ImageLightbox } from '../common/ImageLightbox';
+import { Modal } from '../common/Modal';
+import { SelectorActionBar } from '../common/SelectorActionBar';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillIllustration } from '../common/SkillIllustration';
 
@@ -81,20 +83,132 @@ export function ElementSelectorModal({
     return DIFFICULTY_LETTERS.filter((letter) => present.has(letter));
   }, [isVT, apparatusSkills]);
 
-  const [offGroups, setOffGroups] = useState<Set<number>>(() => new Set());
-  const [offLetters, setOffLetters] = useState<Set<DifficultyLetter>>(() => new Set());
+  const [selectedGroups, setSelectedGroups] = useState<Set<number>>(() => new Set());
+  const [selectedLetters, setSelectedLetters] = useState<Set<DifficultyLetter>>(() => new Set());
   const [seenApparatus, setSeenApparatus] = useState(apparatus);
   if (seenApparatus !== apparatus) {
     setSeenApparatus(apparatus);
-    setOffGroups(new Set());
-    setOffLetters(new Set());
+    setSelectedGroups(new Set());
+    setSelectedLetters(new Set());
   }
 
-  const allGroupsActive = offGroups.size === 0;
-  const allLettersActive = offLetters.size === 0;
+  const bodyRootRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const mainSearchInputRef = useRef<HTMLInputElement>(null);
+  const stickySearchInputRef = useRef<HTMLInputElement>(null);
+  const savedScrollTopRef = useRef<number | null>(null);
+  const searchConfirmedRef = useRef<boolean>(false);
+  const programmaticUntilRef = useRef<number>(0);
+  const lastScrollTopRef = useRef<number>(0);
+  const upAccumRef = useRef<number>(0);
+  const downAccumRef = useRef<number>(0);
+  const queryRef = useRef<string>(query);
+  useEffect(() => { queryRef.current = query; }, [query]);
+
+  const [stickyVisible, setStickyVisible] = useState(false);
+
+  const getScroller = () => bodyRootRef.current?.closest<HTMLElement>('[data-dialog-scroll]') ?? null;
+
+  useEffect(() => {
+    const scroller = getScroller();
+    if (!scroller) return;
+    lastScrollTopRef.current = scroller.scrollTop;
+
+    const onScroll = () => {
+      const st = scroller.scrollTop;
+      const now = performance.now();
+      if (now < programmaticUntilRef.current) {
+        lastScrollTopRef.current = st;
+        return;
+      }
+
+      const delta = st - lastScrollTopRef.current;
+      lastScrollTopRef.current = st;
+      if (Math.abs(delta) < 0.5) return;
+
+      if (queryRef.current.trim().length > 0) {
+        searchConfirmedRef.current = true;
+      }
+
+      const headerEl = headerRef.current;
+      const headerOutOfView = headerEl
+        ? headerEl.getBoundingClientRect().bottom <= scroller.getBoundingClientRect().top + 4
+        : false;
+
+      if (!headerOutOfView) {
+        upAccumRef.current = 0;
+        downAccumRef.current = 0;
+        setStickyVisible(false);
+        return;
+      }
+
+      if (delta < 0) {
+        upAccumRef.current += -delta;
+        downAccumRef.current = 0;
+        if (upAccumRef.current >= 10) setStickyVisible(true);
+      } else {
+        downAccumRef.current += delta;
+        upAccumRef.current = 0;
+        if (downAccumRef.current >= 8) setStickyVisible(false);
+      }
+    };
+
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => scroller.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const confirmSearch = () => {
+    searchConfirmedRef.current = true;
+  };
+
+  const handleQueryChange = (next: string, fromSticky = false) => {
+    if (query.length === 0 && next.length > 0) {
+      const scroller = getScroller();
+      if (scroller) {
+        savedScrollTopRef.current = scroller.scrollTop;
+        searchConfirmedRef.current = false;
+        if (scroller.scrollTop > 0) {
+          programmaticUntilRef.current = performance.now() + 100;
+          scroller.scrollTop = 0;
+          lastScrollTopRef.current = 0;
+        }
+      }
+      setStickyVisible(false);
+      upAccumRef.current = 0;
+      downAccumRef.current = 0;
+      if (fromSticky) {
+        requestAnimationFrame(() => {
+          const input = mainSearchInputRef.current;
+          if (input) {
+            input.focus({ preventScroll: true });
+            const len = input.value.length;
+            input.setSelectionRange(len, len);
+          }
+        });
+      }
+    }
+    setQuery(next);
+  };
+
+  const handleClearQuery = () => {
+    setQuery('');
+    const scroller = getScroller();
+    if (!searchConfirmedRef.current && savedScrollTopRef.current !== null && scroller) {
+      const restoreTo = savedScrollTopRef.current;
+      savedScrollTopRef.current = null;
+      programmaticUntilRef.current = performance.now() + 100;
+      scroller.scrollTop = restoreTo;
+      lastScrollTopRef.current = restoreTo;
+    } else {
+      savedScrollTopRef.current = null;
+    }
+  };
+
+  const hasActiveFilters = selectedGroups.size > 0 || selectedLetters.size > 0;
 
   const toggleGroup = (g: number) => {
-    setOffGroups((prev) => {
+    confirmSearch();
+    setSelectedGroups((prev) => {
       const next = new Set(prev);
       if (next.has(g)) next.delete(g);
       else next.add(g);
@@ -103,7 +217,8 @@ export function ElementSelectorModal({
   };
 
   const toggleLetter = (letter: DifficultyLetter) => {
-    setOffLetters((prev) => {
+    confirmSearch();
+    setSelectedLetters((prev) => {
       const next = new Set(prev);
       if (next.has(letter)) next.delete(letter);
       else next.add(letter);
@@ -112,16 +227,40 @@ export function ElementSelectorModal({
   };
 
   const resetFilters = () => {
-    setOffGroups(new Set());
-    setOffLetters(new Set());
+    confirmSearch();
+    setSelectedGroups(new Set());
+    setSelectedLetters(new Set());
+  };
+
+  const handleAdd = (skillId: string) => {
+    confirmSearch();
+    onAdd(skillId);
+  };
+
+  const handleRemove = (skillId: string) => {
+    confirmSearch();
+    onRemove(skillId);
+  };
+
+  const openDetail = (skillId: string, count: number) => {
+    confirmSearch();
+    openModal({
+      type: 'skillDetail',
+      skillId,
+      stacked: true,
+      selectorMode: mode,
+      selectedCount: count,
+      onAddFromSelector: handleAdd,
+      onRemoveFromSelector: handleRemove,
+    });
   };
 
   const filteredSkills = useMemo(() => {
     const byFacet = apparatusSkills.filter((skill) => {
-      const gOk = skill.elementGroup === undefined ? allGroupsActive : !offGroups.has(skill.elementGroup);
+      const gOk = selectedGroups.size === 0 ? true : (skill.elementGroup !== undefined && selectedGroups.has(skill.elementGroup));
       if (!gOk) return false;
-      if (!isVT) {
-        const lOk = skill.difficultyLetter === undefined ? allLettersActive : !offLetters.has(skill.difficultyLetter);
+      if (!isVT && selectedLetters.size > 0) {
+        const lOk = skill.difficultyLetter !== undefined && selectedLetters.has(skill.difficultyLetter);
         if (!lOk) return false;
       }
       return true;
@@ -143,7 +282,7 @@ export function ElementSelectorModal({
     }));
 
     return rankSkillCandidates(typed, candidates, { limit: 500 }).map((c) => c.skill);
-  }, [apparatusSkills, allGroupsActive, allLettersActive, offGroups, offLetters, isVT, query, skillName, selectedCounts]);
+  }, [apparatusSkills, selectedGroups, selectedLetters, isVT, query, skillName, selectedCounts]);
 
   const title =
     mode === 'routine'
@@ -227,124 +366,213 @@ export function ElementSelectorModal({
       footer={footer}
       onClose={onClose}
     >
-      <div className="space-y-3" data-no-swipe>
-        {allowApparatusSwitch && onChangeApparatus && (
-          <div role="group" aria-label={t.common.apparatus} className="flex flex-wrap gap-1.5">
-            {apparatusList.map((entry) => (
-              <button
-                key={entry}
-                type="button"
-                className="kh-chip pressable"
-                data-tone={entry}
-                aria-pressed={entry === apparatus}
-                onClick={() => onChangeApparatus(entry)}
-              >
-                {code(entry)}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="relative">
-          <Search
-            size={18}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            className="kh-input pl-10 pr-10"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t.selector.searchElements}
-            aria-label={t.selector.searchElements}
-          />
-          {query && (
-            <button
-              type="button"
-              className="kh-mini-btn pressable absolute right-2 top-1/2 -translate-y-1/2 !size-7"
-              aria-label={t.common.close}
-              onClick={() => setQuery('')}
-            >
-              <X size={15} />
-            </button>
-          )}
-        </div>
-
-        <div className="space-y-2.5">
-          <div>
-            <div className="kh-label">{isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}</div>
-            <div
-              role="group"
-              aria-label={isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}
-              className="flex flex-wrap gap-1.5"
-            >
-              {groupOptions.map((g) => {
-                const pressed = !offGroups.has(g);
-                const titleText = isVT
-                  ? VAULT_GROUPS.find((vg) => vg.group === g)?.name[lang]
-                  : fmt(t.selector.groupLabel, { g: ROMAN[g] });
-                return (
-                  <button
-                    key={g}
-                    type="button"
-                    className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                    data-tone={apparatus}
-                    aria-pressed={pressed}
-                    title={titleText}
-                    onClick={() => toggleGroup(g)}
-                  >
-                    {ROMAN[g]}
-                  </button>
-                );
-              })}
+      <div ref={bodyRootRef} className="space-y-3" data-no-swipe>
+        {/* Scroll-up sticky quick-filter bar (zero layout height when hidden) */}
+        <div className="sticky -top-[1.125rem] sm:-top-[1.375rem] z-20 -mx-[1.125rem] sm:-mx-6 h-0 overflow-visible">
+          <div
+            aria-hidden={!stickyVisible}
+            inert={!stickyVisible || undefined}
+            style={{ backgroundColor: 'var(--bg-card-solid)' }}
+            className={cn(
+              'space-y-1.5 border-b border-line px-[1.125rem] py-2 shadow-md sm:px-6 transition-all duration-200 motion-reduce:transition-none',
+              stickyVisible ? 'translate-y-0 opacity-100 pointer-events-auto' : '-translate-y-3 opacity-0 pointer-events-none',
+            )}
+          >
+            <div className="relative">
+              <Search
+                size={16}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                aria-hidden="true"
+              />
+              <input
+                ref={stickySearchInputRef}
+                type="search"
+                className="kh-input !min-h-9 !pl-9 !pr-9 !text-sm"
+                value={query}
+                onChange={(e) => handleQueryChange(e.target.value, true)}
+                onKeyDown={(e) => { if (e.key === 'Enter') confirmSearch(); }}
+                placeholder={t.selector.searchElements}
+                aria-label={t.selector.searchElements}
+                tabIndex={stickyVisible ? undefined : -1}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="kh-mini-btn pressable absolute right-1.5 top-1/2 -translate-y-1/2 !size-6"
+                  aria-label={t.common.close}
+                  onClick={handleClearQuery}
+                  tabIndex={stickyVisible ? undefined : -1}
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
-          </div>
-
-          {!isVT && letterOptions.length > 0 && (
-            <div>
-              <div className="kh-label">{t.selector.difficultyFilter}</div>
-              <div role="group" aria-label={t.selector.difficultyFilter} className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
+              {groupOptions.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  className="kh-chip pressable !min-h-7 !px-2 !text-[11px]"
+                  data-tone={apparatus}
+                  aria-pressed={selectedGroups.has(g)}
+                  onClick={() => toggleGroup(g)}
+                  tabIndex={stickyVisible ? undefined : -1}
+                >
+                  {ROMAN[g]}
+                </button>
+              ))}
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="kh-chip pressable !min-h-7 !px-2 !text-[11px]"
+                  onClick={resetFilters}
+                  tabIndex={stickyVisible ? undefined : -1}
+                >
+                  <RotateCcw size={11} /> {t.selector.resetFilters}
+                </button>
+              )}
+            </div>
+            {!isVT && letterOptions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1">
                 {letterOptions.map((letter) => (
                   <button
                     key={letter}
                     type="button"
-                    className="kh-chip pressable !min-h-8 !px-2.5 !text-xs tabular-nums"
+                    className="kh-chip pressable !min-h-7 !px-2 !text-[11px] tabular-nums"
                     data-tone={apparatus}
-                    aria-pressed={!offLetters.has(letter)}
+                    aria-pressed={selectedLetters.has(letter)}
                     onClick={() => toggleLetter(letter)}
+                    tabIndex={stickyVisible ? undefined : -1}
                   >
                     {letter}
                   </button>
                 ))}
               </div>
+            )}
+          </div>
+        </div>
+
+        <div ref={headerRef} className="space-y-3">
+          {allowApparatusSwitch && onChangeApparatus && (
+            <div role="group" aria-label={t.common.apparatus} className="flex flex-wrap gap-1.5">
+              {apparatusList.map((entry) => (
+                <button
+                  key={entry}
+                  type="button"
+                  className="kh-chip pressable"
+                  data-tone={entry}
+                  aria-pressed={entry === apparatus}
+                  onClick={() => { confirmSearch(); onChangeApparatus(entry); }}
+                >
+                  {code(entry)}
+                </button>
+              ))}
             </div>
           )}
 
-          {(!allGroupsActive || !allLettersActive || onCreateCustom) && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(!allGroupsActive || !allLettersActive) && (
-                <button
-                  type="button"
-                  className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                  onClick={resetFilters}
-                >
-                  <RotateCcw size={13} /> {t.selector.resetFilters}
-                </button>
-              )}
-              {onCreateCustom && (
-                <button
-                  type="button"
-                  className="kh-btn pressable"
-                  data-size="sm"
-                  onClick={() => onCreateCustom(query.trim())}
-                >
-                  <Plus size={14} strokeWidth={2.8} />
-                  {query.trim() ? `${t.common.add} "${query.trim()}"` : t.selector.createCustom}
-                </button>
-              )}
+          <div className="relative">
+            <Search
+              size={18}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+              aria-hidden="true"
+            />
+            <input
+              ref={mainSearchInputRef}
+              type="search"
+              className="kh-input pl-10 pr-10"
+              value={query}
+              onChange={(e) => handleQueryChange(e.target.value, false)}
+              onKeyDown={(e) => { if (e.key === 'Enter') confirmSearch(); }}
+              placeholder={t.selector.searchElements}
+              aria-label={t.selector.searchElements}
+            />
+            {query && (
+              <button
+                type="button"
+                className="kh-mini-btn pressable absolute right-2 top-1/2 -translate-y-1/2 !size-7"
+                aria-label={t.common.close}
+                onClick={handleClearQuery}
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+
+          <div className="space-y-2.5">
+            <div>
+              <div className="kh-label">{isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}</div>
+              <div
+                role="group"
+                aria-label={isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}
+                className="flex flex-wrap gap-1.5"
+              >
+                {groupOptions.map((g) => {
+                  const pressed = selectedGroups.has(g);
+                  const titleText = isVT
+                    ? VAULT_GROUPS.find((vg) => vg.group === g)?.name[lang]
+                    : fmt(t.selector.groupLabel, { g: ROMAN[g] });
+                  return (
+                    <button
+                      key={g}
+                      type="button"
+                      className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
+                      data-tone={apparatus}
+                      aria-pressed={pressed}
+                      title={titleText}
+                      onClick={() => toggleGroup(g)}
+                    >
+                      {ROMAN[g]}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          )}
+
+            {!isVT && letterOptions.length > 0 && (
+              <div>
+                <div className="kh-label">{t.selector.difficultyFilter}</div>
+                <div role="group" aria-label={t.selector.difficultyFilter} className="flex flex-wrap gap-1.5">
+                  {letterOptions.map((letter) => (
+                    <button
+                      key={letter}
+                      type="button"
+                      className="kh-chip pressable !min-h-8 !px-2.5 !text-xs tabular-nums"
+                      data-tone={apparatus}
+                      aria-pressed={selectedLetters.has(letter)}
+                      onClick={() => toggleLetter(letter)}
+                    >
+                      {letter}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(hasActiveFilters || onCreateCustom) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
+                    onClick={resetFilters}
+                  >
+                    <RotateCcw size={13} /> {t.selector.resetFilters}
+                  </button>
+                )}
+                {onCreateCustom && (
+                  <button
+                    type="button"
+                    className="kh-btn pressable"
+                    data-size="sm"
+                    onClick={() => { confirmSearch(); onCreateCustom(query.trim()); }}
+                  >
+                    <Plus size={14} strokeWidth={2.8} />
+                    {query.trim() ? `${t.common.add} "${query.trim()}"` : t.selector.createCustom}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {filteredSkills.length === 0 ? (
@@ -371,7 +599,7 @@ export function ElementSelectorModal({
                 >
                   <div
                     className="flex flex-1 cursor-pointer flex-col gap-2.5 p-3"
-                    onClick={() => openModal({ type: 'skillDetail', skillId: skill.id, stacked: true })}
+                    onClick={() => openDetail(skill.id, count)}
                   >
                     <div className="flex items-start gap-3">
                       <button
@@ -380,6 +608,7 @@ export function ElementSelectorModal({
                         aria-label={t.selector.zoomIllustration}
                         onClick={(e) => {
                           e.stopPropagation();
+                          confirmSearch();
                           setLightboxSkill(skill);
                         }}
                       >
@@ -425,7 +654,7 @@ export function ElementSelectorModal({
                             title={t.selector.viewDetails}
                             onClick={(e) => {
                               e.stopPropagation();
-                              openModal({ type: 'skillDetail', skillId: skill.id, stacked: true });
+                              openDetail(skill.id, count);
                             }}
                           >
                             <ArrowUpRight size={16} />
@@ -435,49 +664,26 @@ export function ElementSelectorModal({
                     </div>
                   </div>
 
-                  <div className={`border-t ${count > 0 ? 'border-tone-border' : 'border-line'}`}>
-                    {count === 0 ? (
-                      <button
-                        type="button"
-                        className="flex min-h-10 w-full items-center justify-center gap-1.5 bg-inset px-3 text-xs font-extrabold text-ink transition-colors hover:bg-hover"
-                        onClick={() => onAdd(skill.id)}
-                      >
-                        <Plus size={15} strokeWidth={2.8} />
-                        {mode === 'vault' ? t.selector.selectVault : t.selector.addElement}
-                      </button>
-                    ) : (
-                      <div className="flex items-stretch bg-tone text-tone-ink">
-                        <button
-                          type="button"
-                          className="flex min-h-10 flex-1 items-center justify-center gap-1.5 px-3 text-xs font-extrabold hover:brightness-95"
-                          onClick={() => onRemove(skill.id)}
-                        >
-                          <Check size={15} strokeWidth={3} />
-                          {mode === 'routine' && count > 1
-                            ? fmt(t.selector.addedCount, { n: count })
-                            : t.selector.added}
-                        </button>
-                        {mode === 'routine' && (
-                          <button
-                            type="button"
-                            className="flex w-11 flex-none items-center justify-center border-l border-tone-border hover:brightness-95"
-                            aria-label={t.selector.addDuplicate}
-                            title={t.selector.addDuplicate}
-                            onClick={() => onAdd(skill.id)}
-                          >
-                            <Plus size={16} strokeWidth={2.8} />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                  <SelectorActionBar
+                    mode={mode}
+                    count={count}
+                    onAdd={() => handleAdd(skill.id)}
+                    onRemove={() => handleRemove(skill.id)}
+                  />
                 </div>
               );
             })}
           </div>
         )}
       </div>
-      <ImageLightbox skill={lightboxSkill} onClose={() => setLightboxSkill(null)} />
+      <ImageLightbox
+        skill={lightboxSkill}
+        mode={mode}
+        selectedCount={lightboxSkill ? (selectedCounts.get(lightboxSkill.id) ?? 0) : 0}
+        onAdd={handleAdd}
+        onRemove={handleRemove}
+        onClose={() => setLightboxSkill(null)}
+      />
     </Modal>
   );
 }

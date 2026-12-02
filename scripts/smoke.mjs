@@ -43,9 +43,18 @@ try {
     await page.getByRole('group', { name: 'Discipline' }).isVisible() && await page.getByRole('group', { name: 'Category' }).isVisible());
   await page.getByRole('button', { name: 'Start training' }).click();
 
-  // 2. Shell: six tabs, MAG default dock = six apparatus buttons.
+  // 2. Shell: six tabs, active tab shows label without horizontal overflow, first-visit tip dismissible, MAG default dock = six apparatus buttons.
   await page.locator('.kh-dock').waitFor();
-  check('six icon-only tabs', await page.locator('.kh-tab').count() === 6);
+  check('six tabs in nav pill', await page.locator('.kh-tab').count() === 6);
+  check('active tab shows label inside viewport', await page.evaluate(() => {
+    const pill = document.querySelector('.kh-nav-pill');
+    const active = document.querySelector('.kh-tab[aria-current="page"]');
+    return Boolean(pill && active && active.textContent?.trim() && pill.getBoundingClientRect().right <= window.innerWidth);
+  }));
+  const gotItBtn = page.getByRole('button', { name: 'Got it' });
+  const tipDismissible = await gotItBtn.isVisible().catch(() => false);
+  if (tipDismissible) await gotItBtn.click();
+  check('first-visit tip appears and dismisses', tipDismissible && !(await gotItBtn.isVisible().catch(() => false)));
   check('MAG dock has six apparatus buttons', await page.locator('.kh-dock-btn').count() === 6);
   check('apparatus rows show full event names', (await page.locator('.kh-tile').first().innerText()).startsWith('Floor Exercise'));
 
@@ -69,19 +78,23 @@ try {
 
   // 5. Localisation & Lite Dark mode persistence.
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Theme' }).first().click();
   await page.getByRole('button', { name: 'Lite Dark' }).click();
+  await page.getByRole('button', { name: 'Language' }).click();
   await page.getByRole('button', { name: 'Italiano' }).click();
   await page.keyboard.press('Escape');
   const first = await page.locator('.kh-tile').first().innerText();
   check('Italian event names (Corpo Libero) and labels (Es / El)', first.startsWith('Corpo Libero') && first.includes('Es') && first.includes('El'));
   check('Lite Dark mode applied', await page.evaluate(() => document.documentElement.dataset.mode === 'lite-dark'));
 
-  // 6. CoP natural-language search & RoutineBuilder link toggle.
+  // 6. CoP natural-language search, unselected default filters & RoutineBuilder.
   await page.getByRole('tab', { name: /Esercizi/i }).click().catch(() => page.locator('.kh-tab').nth(1).click());
+  check('Routines switcher shows Attrezzi | Storico', await page.getByRole('button', { name: 'Attrezzi' }).isVisible());
   await page.locator('[data-dock-action="new-routine"]').click();
   await page.getByLabel('Nome esercizio').fill('CoP Smoke');
   await page.getByRole('button', { name: 'Scegli gli elementi' }).click();
-  await page.getByPlaceholder('Cerca elementi…').fill('salto avanti 3/2');
+  check('ElementSelector group filters start unselected', await page.getByRole('group', { name: 'Gruppo' }).locator('button[aria-pressed="true"]').count() === 0);
+  await page.getByRole('searchbox', { name: 'Cerca elementi…' }).fill('salto avanti 3/2');
   await page.getByRole('button', { name: 'Aggiungi elemento' }).first().click();
   await page.getByRole('button', { name: 'Fatto' }).click();
   check('CoP skill added to RoutineBuilder', (await page.locator('ol li').count()) >= 1);
@@ -93,6 +106,9 @@ try {
   // 7. Plan tab smoke check.
   await page.locator('.kh-tab[data-tab-id="plan"]').click();
   await page.getByRole('button', { name: 'Settimanale' }).waitFor();
+  check('Plan tab shows I miei piani and hides Save week when empty',
+    await page.getByRole('button', { name: 'I miei piani' }).isVisible() &&
+    !(await page.getByRole('button', { name: 'Salva settimana come piano' }).isVisible().catch(() => false)));
   check('Plan tab renders day-by-day and weekly views', await page.getByRole('button', { name: 'Giorno per giorno' }).isVisible());
   await page.getByRole('button', { name: 'Settimanale' }).click();
   check('Plan weekly view shows Planned sessions card', await page.getByText('Sessioni pianificate').isVisible());

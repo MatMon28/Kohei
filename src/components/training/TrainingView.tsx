@@ -1,5 +1,5 @@
 import {
-  ArrowRight, Check, ChevronDown, Eye, EyeOff, Maximize2, Moon, NotebookPen, Pencil, X,
+  ArrowRight, Check, ChevronDown, Eye, EyeOff, Maximize2, Moon, NotebookPen, Pencil, Plus, X,
 } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -358,7 +358,20 @@ function ApparatusDayTile({
         </div>
       )}
       {!groups.length && !suggestedGroups.length && !plannedItems.length && (
-        <EmptyHint>{view === 'SKILL' ? t.training.emptySkills : isVT ? t.training.emptyVaults : t.training.emptyRoutines}</EmptyHint>
+        <EmptyHint
+          action={(
+            <button
+              type="button"
+              className="kh-btn pressable"
+              data-size="sm"
+              onClick={() => openModal({ type: 'log', apparatus, date })}
+            >
+              <Plus size={14} strokeWidth={2.8} /> {fmt(t.training.logFor, { name: code(apparatus) })}
+            </button>
+          )}
+        >
+          {view === 'SKILL' ? t.training.emptySkills : isVT ? t.training.emptyVaults : t.training.emptyRoutines}
+        </EmptyHint>
       )}
     </Tile>
   );
@@ -546,7 +559,20 @@ function PrepCategoryDayTile({
             {logs.map((log) => <PrepLogCard key={log.id} log={log} />)}
           </div>
         ) : plannedBlocks.length === 0 ? (
-          <EmptyHint>{t.prep.emptyDay}</EmptyHint>
+          <EmptyHint
+            action={(
+              <button
+                type="button"
+                className="kh-btn pressable"
+                data-size="sm"
+                onClick={() => openModal({ type: 'prepLog', categoryId: category.id, date })}
+              >
+                <Plus size={14} strokeWidth={2.8} /> {t.prep.logTitle}
+              </button>
+            )}
+          >
+            {t.prep.emptyDay}
+          </EmptyHint>
         ) : null}
       </div>
       {(() => {
@@ -707,6 +733,10 @@ function TrainingPlanSummaryCard({
       scrollToTileTop(document.getElementById(`apparatus-tile-${apparatus}`));
     }));
   };
+
+  if (!effectiveRest && activeSessions.length === 0 && weeklyAnytimeItems.length === 0) {
+    return null;
+  }
 
   const isHalf = compact && !open;
 

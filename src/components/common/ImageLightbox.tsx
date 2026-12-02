@@ -3,13 +3,28 @@ import { useEffect, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import type { Skill } from '../../types';
+import { SelectorActionBar, type SelectorMode } from './SelectorActionBar';
 import { ShorthandSymbol } from './ShorthandSymbol';
 
 /**
  * Lightweight centered lightbox for inspecting a skill's illustration (or shorthand fallback)
- * at full size using semantic theme tokens.
+ * at full size using semantic theme tokens, with optional selector add/remove actions.
  */
-export function ImageLightbox({ skill, onClose }: { skill: Skill | null; onClose: () => void }) {
+export function ImageLightbox({
+  skill,
+  mode,
+  selectedCount = 0,
+  onAdd,
+  onRemove,
+  onClose,
+}: {
+  skill: Skill | null;
+  mode?: SelectorMode;
+  selectedCount?: number;
+  onAdd?: (skillId: string) => void;
+  onRemove?: (skillId: string) => void;
+  onClose: () => void;
+}) {
   const { t, skillName } = useApp();
 
   useEffect(() => {
@@ -73,6 +88,19 @@ export function ImageLightbox({ skill, onClose }: { skill: Skill | null; onClose
           </div>
         ) : (
           <ShorthandSymbol skill={skill} size={180} />
+        )}
+
+        {onAdd && mode && (
+          <SelectorActionBar
+            standalone
+            mode={mode}
+            count={selectedCount}
+            onAdd={() => {
+              onAdd(skill.id);
+              onClose();
+            }}
+            onRemove={onRemove ? () => onRemove(skill.id) : undefined}
+          />
         )}
       </div>
     </div>,

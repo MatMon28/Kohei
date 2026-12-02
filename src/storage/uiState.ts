@@ -14,6 +14,8 @@ export interface PersistedUiState {
   activeTab?: TabId;
   expandedTiles?: string[];
   stats?: PersistedStatsUi;
+  logDetailsExpanded?: boolean;
+  seenPageTips?: TabId[];
 }
 
 export function readUiState(): PersistedUiState {

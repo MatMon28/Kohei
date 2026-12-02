@@ -438,7 +438,7 @@ function SessionBlocks({
     onUpdateBlocks(next);
   };
 
-  const { dragIndex, dragOffsetY, getHandleProps, registerRow } = usePointerReorder(session.blocks.length, reorderBlock);
+  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(session.blocks.length, reorderBlock);
 
   const blockTitle = (block: PlannedBlock): string => {
     if (block.kind === 'APPARATUS') return apparatusName(block.apparatus);
@@ -482,7 +482,7 @@ function SessionBlocks({
             key={block.id}
             ref={setRefs}
             data-tone={blockTone(block, state.prepCategories)}
-            style={dragging ? { transform: `translate3d(0, ${dragOffsetY}px, 0)`, zIndex: 10, position: 'relative' } : undefined}
+            {...getRowDragProps(index)}
             className={cn('kh-tile transition-shadow', dragging && 'shadow-lg ring-2 ring-tone-border')}
           >
             <div className="flex min-h-[3.75rem] items-center gap-1 pl-2 pr-1.5">

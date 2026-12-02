@@ -17,7 +17,15 @@ export type ModalSpec =
   | { type: 'log'; apparatus: Apparatus; date: string; dockId?: string }
   | { type: 'attempt'; kind: AttemptKind; attemptId: string }
   | { type: 'skill'; skillId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; addToLearning?: boolean; onSaved?: (id: string) => void; dockId?: string }
-  | { type: 'skillDetail'; skillId: string; stacked?: boolean }
+  | {
+      type: 'skillDetail';
+      skillId: string;
+      stacked?: boolean;
+      selectorMode?: 'routine' | 'vault' | 'skills';
+      selectedCount?: number;
+      onAddFromSelector?: (skillId: string) => void;
+      onRemoveFromSelector?: (skillId: string) => void;
+    }
   | { type: 'addSkill'; apparatus?: Apparatus; dockId?: string }
   | { type: 'copBrowser'; apparatus: Apparatus }
   | { type: 'routine'; routineId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void; dockId?: string }
@@ -70,6 +78,8 @@ interface AppContextValue {
   isExpanded: (key: string) => boolean;
   setExpanded: (key: string, open: boolean) => void;
   toggleExpanded: (key: string) => void;
+  seenPageTips: TabId[];
+  dismissPageTip: (tab: TabId) => void;
 
   modals: OpenModal[];
   openModal: (spec: ModalSpec) => void;
@@ -131,6 +141,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     };
   }, []);
   const [expanded, setExpandedSet] = useState<Set<string>>(() => new Set(readUiState().expandedTiles ?? []));
+  const [seenPageTips, setSeenPageTips] = useState<TabId[]>(() => readUiState().seenPageTips ?? []);
   const [modals, setModals] = useState<OpenModal[]>([]);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
 
@@ -140,6 +151,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     persisted.current = fresh;
     setModals([]);
     setExpandedSet(new Set());
+    setSeenPageTips([]);
     setActiveTabState('training');
     setSelectedDate(todayKey());
     setState(fresh);
@@ -167,6 +179,14 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       const next = new Set(current);
       if (next.has(key)) next.delete(key); else next.add(key);
       patchUiState({ expandedTiles: [...next] });
+      return next;
+    });
+  }, []);
+  const dismissPageTip = useCallback((tab: TabId) => {
+    setSeenPageTips((current) => {
+      if (current.includes(tab)) return current;
+      const next = [...current, tab];
+      patchUiState({ seenPageTips: next });
       return next;
     });
   }, []);
@@ -218,8 +238,9 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     activeTab, setActiveTab, selectedDate, setSelectedDate,
     planFocusDate, clearPlanFocusDate, openPlanForDate,
     isExpanded: (key) => expanded.has(key), setExpanded, toggleExpanded,
+    seenPageTips, dismissPageTip,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
-  }), [state, mutate, replaceState, resetAll, lang, discipline, copCatalog, allSkills, resolveSkill, activeTab, setActiveTab, selectedDate, planFocusDate, clearPlanFocusDate, openPlanForDate, expanded, setExpanded, toggleExpanded,
+  }), [state, mutate, replaceState, resetAll, lang, discipline, copCatalog, allSkills, resolveSkill, activeTab, setActiveTab, selectedDate, planFocusDate, clearPlanFocusDate, openPlanForDate, expanded, setExpanded, toggleExpanded, seenPageTips, dismissPageTip,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

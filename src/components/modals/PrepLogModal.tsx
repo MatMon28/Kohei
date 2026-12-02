@@ -135,6 +135,7 @@ export function PrepLogModal({
       title={existing ? t.prep.editLogTitle : t.prep.logTitle}
       onClose={onClose}
       tone={tone}
+      wide
       dockId={dockId}
       unsaved={{ dirty, onSave: save, canSave: Boolean(title.trim()) }}
       footer={(

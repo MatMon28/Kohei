@@ -231,7 +231,20 @@ function PrepCategoryTile({ category }: { category: PrepCategory }) {
           ))}
         </div>
       ) : (
-        <EmptyHint>{t.prep.emptyCategory}</EmptyHint>
+        <EmptyHint
+          action={(
+            <button
+              type="button"
+              className="kh-btn pressable"
+              data-size="sm"
+              onClick={() => openModal({ type: 'prepPlan', categoryId: category.id })}
+            >
+              <Plus size={14} strokeWidth={2.8} /> {t.prep.newPlan}
+            </button>
+          )}
+        >
+          {t.prep.emptyCategory}
+        </EmptyHint>
       )}
       {archived.length > 0 && (
         <div className="pt-1">
@@ -393,6 +406,7 @@ export function PrepView() {
           value={subview}
           onChange={setSubview}
           label={t.nav.prep}
+          uniform
           options={[
             { value: 'plans', label: t.prep.subPlans },
             { value: 'history', label: t.prep.subHistory },

@@ -159,6 +159,14 @@ export function CompetitionView() {
           <span className="kh-tile-icon mx-auto mb-3 !size-14"><Trophy size={26} /></span>
           <p className="text-lg font-extrabold">{t.comp.empty}</p>
           <p className="mx-auto mt-1 max-w-xs text-sm font-medium opacity-80">{t.comp.emptyHint}</p>
+          <button
+            type="button"
+            className="kh-btn pressable mt-4"
+            data-variant="solid"
+            onClick={() => openModal({ type: 'meet', dockId: 'new-meet' })}
+          >
+            <Plus size={16} strokeWidth={2.8} /> {t.comp.newMeet}
+          </button>
         </div>
       )}
       {meets.map((meet) => <MeetCard key={meet.id} meet={meet} />)}

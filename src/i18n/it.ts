@@ -63,7 +63,7 @@ export const it: typeof en = {
     success: 'Riuscito', fail: 'Sbagliato', pickFirst: 'Scegli cosa registrare per iniziare.', tapHint: 'Ogni tocco salva subito un tentativo.',
     strip: 'Tentativi di oggi', attemptN: 'Tentativo n. {n}', deleteAttempt: 'Elimina questo tentativo', execution: 'Voto di esecuzione',
     note: 'Nota', notePlaceholder: 'Qualcosa da ricordare…', editAttempt: 'Modifica tentativo', result: 'Esito',
-    detailsHint: 'Seleziona un tentativo qui sopra per aggiungere dettagli.', score: 'Voto {n}',
+    detailsHint: 'Seleziona un tentativo qui sopra per aggiungere dettagli.', score: 'Voto {n}', moreDetails: 'Altri dettagli',
   },
   daily: {
     title: 'Diario del giorno', energy: 'Energia prima dell’allenamento', satisfaction: 'Soddisfazione per l’allenamento', soreness: 'Indolenzimento',
@@ -87,7 +87,9 @@ export const it: typeof en = {
     manualCvTotal: 'Totale abbuoni manuali', showArchived: 'Archiviati ({n})', savedVaults: '{n} salvati', needName: 'Inserisci un nome per salvare.',
     pickCopVault: 'Cerca volteggio ufficiale CoP…',
     emptyRoutineHint: 'Gli elementi sono facoltativi — puoi salvare un esercizio solo con il nome per pianificare velocemente.',
-    subRoutines: 'Esercizi e Elementi', subHistory: 'Storico',
+    copyFromExisting: 'Copia da esistente', copyRoutinePick: 'Scegli un esercizio per accodarne gli elementi',
+    copyVaultPick: 'Scegli un volteggio per copiarne i dati',
+    subRoutines: 'Attrezzi', subHistory: 'Storico',
     historySearch: 'Cerca esercizio, volteggio, elemento o note…', historyEmpty: 'Nessun tentativo corrisponde ai filtri.',
   },
   skillsTab: {
@@ -211,7 +213,7 @@ export const it: typeof en = {
   plan: {
     prevWeek: 'Settimana precedente', nextWeek: 'Settimana successiva', weeksAhead: '+{n} sett.', weeksAgo: '{n} sett. fa',
     todaysWeek: 'Questa settimana', dayByDay: 'Giorno per giorno', weekly: 'Settimanale',
-    reusablePlans: 'Piani riutilizzabili', saveWeekAsPlan: 'Salva settimana come piano', copyPastWeek: 'Copia settimana passata',
+    reusablePlans: 'I miei piani', saveWeekAsPlan: 'Salva settimana come piano', copyPastWeek: 'Copia settimana passata',
     copyFromPastDay: 'Copia da giorno passato', copyApFromPast: 'Copia {code} da passato',
     restDay: 'Giorno di riposo', rest: 'Riposo', toggleRestDay: 'Attiva/disattiva giorno di riposo',
     unplannedDay: 'Nessuna sessione pianificata', plannedTag: 'Pianificato', addSession: 'Aggiungi sessione',
@@ -284,5 +286,16 @@ export const it: typeof en = {
     custom: 'Personale',
     officialCop: 'CoP FIG 2025–2028',
     searchElements: 'Cerca elementi…',
+  },
+  firstVisit: {
+    gotIt: 'Ho capito',
+    tips: {
+      training: { title: 'Allenamento del giorno', body: 'Tocca un attrezzo o + nella barra in basso per registrare i tentativi con un tocco.' },
+      routines: { title: 'Attrezzi ed elementi', body: 'Componi esercizi con Nota D in tempo reale o aggiungi elementi dal Codice CoP 2025–2028.' },
+      plan: { title: 'Piano settimanale', body: 'Organizza le sessioni giorno per giorno, imposta i riposi o salva e riutilizza i tuoi piani.' },
+      prep: { title: 'Preparazione fisica', body: 'Crea piani di forza, condizionamento o mobilità e tieni traccia delle sessioni svolte.' },
+      competition: { title: 'Gare', body: 'Registra le gare con note D/E, penalità neutre e totale del Concorso Generale.' },
+      stats: { title: 'Statistiche e trend', body: 'Analizza percentuali di riuscita, tempo per attrezzo, benessere e punteggi di gara.' },
+    },
   },
 };

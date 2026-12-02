@@ -422,9 +422,11 @@ export function PlanView() {
           <button type="button" className="kh-chip pressable" onClick={() => openModal({ type: 'planTemplates' })}>
             <BookmarkCheck size={14} /> {t.plan.reusablePlans}
           </button>
-          <button type="button" className="kh-chip pressable" onClick={() => openModal({ type: 'saveWeekAsPlan', weekStart })}>
-            <BookmarkPlus size={14} /> {t.plan.saveWeekAsPlan}
-          </button>
+          {weekAggregate.scheduledSessions > 0 && (
+            <button type="button" className="kh-chip pressable" onClick={() => openModal({ type: 'saveWeekAsPlan', weekStart })}>
+              <BookmarkPlus size={14} /> {t.plan.saveWeekAsPlan}
+            </button>
+          )}
           <button type="button" className="kh-chip pressable" onClick={() => openModal({ type: 'copyFromPast', targetType: 'week', toWeekStart: weekStart })}>
             <Copy size={14} /> {t.plan.copyPastWeek}
           </button>
@@ -445,17 +447,18 @@ export function PlanView() {
               <section
                 key={date}
                 ref={(el) => { dayEls.current[date] = el; }}
-                className={cn('kh-card overflow-hidden', isRest && 'opacity-80')}
+                data-tone={isRest ? 'SR' : undefined}
+                className={cn('kh-card overflow-hidden', isRest && 'border-tone-border bg-tone-soft text-tone-ink')}
                 aria-label={formatDay(date, lang)}
               >
                 <div className="flex min-h-[4rem] items-center gap-2 px-3 py-2">
                   {isRest ? (
                     <div className="min-w-0 flex-1 py-1">
-                      <div className="truncate text-[0.9375rem] font-extrabold capitalize">
+                      <div className="truncate text-[0.9375rem] font-extrabold capitalize" data-tone-ink>
                         {isToday ? `${t.common.today} · ` : ''}{formatDay(date, lang)}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span className="kh-tag" data-tone="DAILY">{t.plan.restDay}</span>
+                        <span className="kh-tag" data-tone="SR">{t.plan.restDay}</span>
                       </div>
                     </div>
                   ) : (
@@ -474,7 +477,14 @@ export function PlanView() {
                             {summary.sessionCount === 1 ? t.training.session : fmt(t.training.sessions, { n: summary.sessionCount })}
                           </span>
                         ) : (
-                          <span className="text-xs font-medium text-muted">{t.plan.unplannedDay}</span>
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-medium text-muted">{t.plan.unplannedDay}</span>
+                            {!open && (
+                              <span className="kh-tag font-extrabold" data-tone="HB">
+                                <Plus size={11} strokeWidth={3} aria-hidden="true" /> {t.plan.addSession}
+                              </span>
+                            )}
+                          </span>
                         )}
                         {summary.activeApparatus.map((ap) => (
                           <span key={ap} className="kh-tag font-extrabold" data-tone={ap}>{code(ap)}</span>
@@ -486,7 +496,7 @@ export function PlanView() {
                   <button
                     type="button"
                     className="kh-chip pressable !min-h-9 !px-2.5"
-                    data-tone={isRest ? 'DAILY' : undefined}
+                    data-tone={isRest ? 'SR' : undefined}
                     aria-pressed={isRest}
                     aria-label={t.plan.toggleRestDay}
                     title={t.plan.toggleRestDay}

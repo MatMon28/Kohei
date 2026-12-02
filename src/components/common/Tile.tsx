@@ -104,6 +104,11 @@ export function ExpandRow({ header, trailing, open, onToggle, children, classNam
   );
 }
 
-export function EmptyHint({ children }: { children: ReactNode }) {
-  return <p className="px-3 py-4 text-center text-sm font-medium opacity-75">{children}</p>;
+export function EmptyHint({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="px-3 py-4 text-center">
+      <p className="text-sm font-medium opacity-75">{children}</p>
+      {action && <div className="mt-2.5 flex justify-center">{action}</div>}
+    </div>
+  );
 }

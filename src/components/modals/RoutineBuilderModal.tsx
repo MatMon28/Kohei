@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, GripVertical, Link2, Plus, Search, SlidersHorizontal, Unlink2, X } from 'lucide-react';
+import { AlertTriangle, Check, Copy, GripVertical, Link2, Plus, Search, SlidersHorizontal, Unlink2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { upsert } from '../../context/actions';
@@ -6,7 +6,7 @@ import { ROMAN, VAULT_GROUPS } from '../../data/apparatus';
 import { calculateDScore, effectiveDScore } from '../../engine/dscore';
 import type { Apparatus, Routine, RoutineSlot } from '../../types';
 import { uid } from '../../utils/ids';
-import { formatScore } from '../../utils/search';
+import { fmt, formatScore } from '../../utils/search';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { Field, NumField, SwitchRow } from '../common/Controls';
@@ -61,6 +61,39 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   const [dScore, setDScore] = useState<number | undefined>(existing?.manualDScore);
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [selectorOpen, setSelectorOpen] = useState(false);
+  const [copyPickerOpen, setCopyPickerOpen] = useState(false);
+
+  const copyableRoutines = useMemo(
+    () => (existing
+      ? []
+      : state.routines
+        .filter((r) => r.apparatus === ap && r.discipline === discipline)
+        .sort((a, b) => Number(a.isArchived) - Number(b.isArchived) || (a.updatedAt < b.updatedAt ? 1 : -1))),
+    [existing, state.routines, ap, discipline],
+  );
+
+  const copyFromRoutine = (src: Routine) => {
+    if (isVT) {
+      setVaultSkillId(src.slots[0]?.skillId);
+      setVaultGroup(src.vaultGroup);
+      setDScore(src.manualDScore);
+      if (src.notes?.trim()) {
+        setNotes((prev) => (prev.trim() ? `${prev.trim()}\n${src.notes.trim()}` : src.notes.trim()));
+      }
+    } else {
+      const appended: SlotDraft[] = [...src.slots]
+        .sort((a, b) => a.order - b.order)
+        .map((slot) => ({
+          slotId: uid(),
+          skillId: slot.skillId,
+          connectedToNext: slot.connectedToNext,
+          auto: slot.autoConnectionBonus,
+          cv: slot.manualConnectionOverride?.enabled ? slot.manualConnectionOverride.value : undefined,
+        }));
+      setSlots((prev) => [...prev, ...appended]);
+    }
+    setCopyPickerOpen(false);
+  };
 
   const selectedCounts = useMemo(() => {
     if (isVT) {
@@ -95,7 +128,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     next.splice(to, 0, slot);
     return next;
   });
-  const { dragIndex, dragOffsetY, getHandleProps, registerRow } = usePointerReorder(slots.length, reorderSlot);
+  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(slots.length, reorderSlot);
 
   const draftRoutine: Routine = useMemo(() => ({
     id: existing?.id ?? 'draft',
@@ -182,7 +215,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
 
   return (
     <Modal title={modalTitle} eyebrow={`${code(ap)} · ${apparatusName(ap)}`} onClose={onClose}
-      onBack={stacked ? onClose : undefined} tone={ap} wide={!isVT} dockId={dockId}
+      onBack={stacked ? onClose : undefined} tone={ap} wide dockId={dockId}
       unsaved={{ dirty, onSave: save, canSave: Boolean(title.trim()) }}
       footer={<button type="button" className="kh-btn pressable w-full" data-variant="tone" data-size="lg" disabled={!title.trim()} onClick={save} title={title.trim() ? undefined : t.routinesTab.needName}>{t.common.save}</button>}>
       <div className="space-y-4">
@@ -197,10 +230,69 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
             <div role="group" aria-label={t.common.apparatus} className="flex flex-wrap gap-1.5">
               {choices.map((entry) => (
                 <button key={entry} type="button" className="kh-chip pressable" data-tone={entry} aria-pressed={entry === ap} aria-label={`${code(entry)} · ${apparatusName(entry)}`} title={apparatusName(entry)}
-                  onClick={() => { if (entry !== ap) { setAp(entry); setSlots([]); setVaultGroup(undefined); setVaultSkillId(undefined); } }}>{code(entry)}</button>
+                  onClick={() => { if (entry !== ap) { setAp(entry); setSlots([]); setVaultGroup(undefined); setVaultSkillId(undefined); setCopyPickerOpen(false); } }}>{code(entry)}</button>
               ))}
             </div>
           </Field>
+        )}
+
+        {!existing && copyableRoutines.length > 0 && (
+          <div>
+            <button
+              type="button"
+              className="kh-btn pressable w-full"
+              data-size="sm"
+              aria-expanded={copyPickerOpen}
+              onClick={() => setCopyPickerOpen((v) => !v)}
+            >
+              <Copy size={15} /> {t.routinesTab.copyFromExisting}
+            </button>
+            {copyPickerOpen && (
+              <div className="mt-2 space-y-1.5 rounded-2xl border border-line bg-inset p-2.5">
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <span className="kh-label !mb-0">
+                    {isVT ? t.routinesTab.copyVaultPick : t.routinesTab.copyRoutinePick}
+                  </span>
+                  <button
+                    type="button"
+                    className="kh-mini-btn pressable !size-6"
+                    aria-label={t.common.close}
+                    onClick={() => setCopyPickerOpen(false)}
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+                <div className="max-h-48 space-y-1 overflow-y-auto">
+                  {copyableRoutines.map((src) => {
+                    const srcD = effectiveDScore(src, allSkills, { discipline: src.discipline, category: src.category });
+                    return (
+                      <button
+                        key={src.id}
+                        type="button"
+                        onClick={() => copyFromRoutine(src)}
+                        className="flex w-full items-center gap-2 rounded-xl bg-card px-3 py-2 text-left transition-colors hover:bg-hover"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-ink">{src.name}</span>
+                          <span className="block truncate text-xs font-semibold text-muted">
+                            {src.isVault
+                              ? (src.vaultGroup ? `${t.routinesTab.group} ${ROMAN[src.vaultGroup]}` : t.terms.vault)
+                              : fmt(t.routinesTab.elementCount, { n: src.slots.length })}
+                            {src.isArchived ? ` · ${t.status.ARCHIVED}` : ''}
+                          </span>
+                        </span>
+                        {srcD !== undefined && (
+                          <span className="kh-tag flex-none tabular-nums" data-tone={ap}>
+                            D {formatScore(srcD, lang)}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         )}
 
         {isVT ? (
@@ -314,7 +406,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                       <li
                         key={slot.slotId}
                         ref={registerRow(index)}
-                        style={dragging ? { transform: `translate3d(0, ${dragOffsetY}px, 0)`, zIndex: 10, position: 'relative' } : undefined}
+                        {...getRowDragProps(index)}
                         className="space-y-1"
                       >
                         <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-2xl bg-inset p-1.5 transition-shadow ${dragging ? 'shadow-lg ring-2 ring-tone-border' : ''} ${line && !line.counted ? 'opacity-65' : ''}`}>

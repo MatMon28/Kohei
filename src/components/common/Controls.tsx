@@ -14,11 +14,11 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 /** Segmented control. `onTile` tints it with the surrounding tile's tone instead of the neutral ink. */
-export function Segmented<T extends string>({ value, options, onChange, label, onTile, className }: {
-  value: T; options: Array<{ value: T; label: ReactNode }>; onChange: (value: T) => void; label: string; onTile?: boolean; className?: string;
+export function Segmented<T extends string>({ value, options, onChange, label, onTile, uniform, className }: {
+  value: T; options: Array<{ value: T; label: ReactNode }>; onChange: (value: T) => void; label: string; onTile?: boolean; uniform?: boolean; className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={cn('kh-seg', className)} data-on-tile={onTile ? 'true' : undefined}>
+    <div role="group" aria-label={label} className={cn('kh-seg', className)} data-on-tile={onTile ? 'true' : undefined} data-uniform={uniform ? 'true' : undefined}>
       {options.map((option) => (
         <button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
           {option.label}

@@ -62,7 +62,7 @@ export const en = {
     success: 'Nailed', fail: 'Missed', pickFirst: 'Pick a target to start logging.', tapHint: 'Each tap saves an attempt immediately.',
     strip: 'Attempts today', attemptN: 'Attempt #{n}', deleteAttempt: 'Delete this attempt', execution: 'Execution score',
     note: 'Note', notePlaceholder: 'Anything worth remembering…', editAttempt: 'Edit attempt', result: 'Result',
-    detailsHint: 'Select an attempt above to add details.', score: 'Score {n}',
+    detailsHint: 'Select an attempt above to add details.', score: 'Score {n}', moreDetails: 'More details',
   },
   daily: {
     title: 'Daily log', energy: 'Energy before training', satisfaction: 'Satisfaction for the training', soreness: 'Soreness',
@@ -86,7 +86,9 @@ export const en = {
     manualCvTotal: 'Manual CV total', showArchived: 'Archived ({n})', savedVaults: '{n} saved', needName: 'Give it a name to save.',
     pickCopVault: 'Search official CoP vault…',
     emptyRoutineHint: 'Elements are optional — you can save a name-only routine for quick planning.',
-    subRoutines: 'Routines & Skills', subHistory: 'History',
+    copyFromExisting: 'Copy from existing', copyRoutinePick: 'Pick a routine to append its elements',
+    copyVaultPick: 'Pick a vault to copy its details',
+    subRoutines: 'Apparatus', subHistory: 'History',
     historySearch: 'Search routine, vault, skill or notes…', historyEmpty: 'No attempts match these filters.',
   },
   skillsTab: {
@@ -210,7 +212,7 @@ export const en = {
   plan: {
     prevWeek: 'Previous week', nextWeek: 'Next week', weeksAhead: '+{n} wk', weeksAgo: '{n} wk ago',
     todaysWeek: 'Today’s week', dayByDay: 'Day by day', weekly: 'Weekly',
-    reusablePlans: 'Reusable plans', saveWeekAsPlan: 'Save week as plan', copyPastWeek: 'Copy past week',
+    reusablePlans: 'My plans', saveWeekAsPlan: 'Save week as plan', copyPastWeek: 'Copy past week',
     copyFromPastDay: 'Copy from past day', copyApFromPast: 'Copy {code} from past',
     restDay: 'Rest day', rest: 'Rest', toggleRestDay: 'Toggle rest day',
     unplannedDay: 'No sessions planned', plannedTag: 'Planned', addSession: 'Add session',
@@ -283,5 +285,16 @@ export const en = {
     custom: 'Custom',
     officialCop: 'FIG CoP 2025–2028',
     searchElements: 'Search elements…',
+  },
+  firstVisit: {
+    gotIt: 'Got it',
+    tips: {
+      training: { title: 'Daily training', body: 'Tap any apparatus tile or + in the dock below to log attempts with one tap.' },
+      routines: { title: 'Apparatus & skills', body: 'Build routines with live D-Score or add elements from the official CoP 2025–2028 catalog.' },
+      plan: { title: 'Weekly plan', body: 'Organize sessions day by day, set rest days, or save and reuse your favorite plans.' },
+      prep: { title: 'Physical prep', body: 'Create strength, conditioning, or flexibility plans and track your completed sessions.' },
+      competition: { title: 'Competitions', body: 'Record meets with D/E scores, neutral deductions, and All-Around totals across events.' },
+      stats: { title: 'Stats & trends', body: 'Track nailed percentages, training time, wellness, and meet scores over any timeframe.' },
+    },
   },
 };

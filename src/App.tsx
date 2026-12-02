@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { closeTopModal, ConfirmHost, PageUndoRemoval } from './components/common/Modal';
 import { Header } from './components/common/Header';
+import { PageFirstVisitTip } from './components/common/PageFirstVisitTip';
 import { PageSwiper } from './components/common/PageSwiper';
 import { CompetitionView } from './components/competition/CompetitionView';
 import { ModalHost } from './components/modals/ModalHost';
@@ -55,6 +56,7 @@ function Shell() {
     <>
       <Header />
       <main data-surface className="mx-auto max-w-3xl px-3 pb-36 pt-3 sm:px-4">
+        <PageFirstVisitTip tab={activeTab} />
         <PageSwiper tabs={TABS} active={activeTab} onChange={setActiveTab} render={renderTab} />
       </main>
       <ModalHost />

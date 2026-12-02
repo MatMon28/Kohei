@@ -188,6 +188,16 @@ html[data-theme="classic"][data-mode="light"] .kh-tile {
   text-overflow: ellipsis;
 }
 .kh-seg > button[aria-pressed="true"] { background: var(--text-primary); color: var(--text-on-ink); }
+.kh-seg[data-uniform="true"] {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  max-width: 100%;
+}
+.kh-seg[data-uniform="true"] > button {
+  overflow: visible;
+  text-overflow: clip;
+}
 .kh-seg[data-on-tile="true"] { background: color-mix(in srgb, var(--tone-ink) 10%, transparent); }
 .kh-seg[data-on-tile="true"] > button { color: var(--tone-ink); }
 .kh-seg[data-on-tile="true"] > button[aria-pressed="true"] { background: var(--tone-ink); color: var(--tone-bg); }

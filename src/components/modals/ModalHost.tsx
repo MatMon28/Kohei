@@ -28,7 +28,19 @@ export function ModalHost() {
           case 'log': return <LogAttemptModal key={modal.id} apparatus={modal.apparatus} date={modal.date} dockId={modal.dockId} onClose={onClose} />;
           case 'attempt': return <AttemptEditModal key={modal.id} kind={modal.kind} attemptId={modal.attemptId} onClose={onClose} />;
           case 'skill': return <SkillFormModal key={modal.id} skillId={modal.skillId} apparatus={modal.apparatus} name={modal.name} stacked={modal.stacked} addToLearning={modal.addToLearning} dockId={modal.dockId} onSaved={modal.onSaved} onClose={onClose} />;
-          case 'skillDetail': return <SkillDetailModal key={modal.id} skillId={modal.skillId} stacked={modal.stacked} onClose={onClose} />;
+          case 'skillDetail':
+            return (
+              <SkillDetailModal
+                key={modal.id}
+                skillId={modal.skillId}
+                stacked={modal.stacked}
+                selectorMode={modal.selectorMode}
+                selectedCount={modal.selectedCount}
+                onAdd={modal.onAddFromSelector}
+                onRemove={modal.onRemoveFromSelector}
+                onClose={onClose}
+              />
+            );
           case 'addSkill': return <AddSkillPickerModal key={modal.id} apparatus={modal.apparatus} dockId={modal.dockId} onClose={onClose} />;
           case 'copBrowser': return <CopBrowserModal key={modal.id} apparatus={modal.apparatus} onClose={onClose} />;
           case 'routine': return <RoutineBuilderModal key={modal.id} routineId={modal.routineId} apparatus={modal.apparatus} name={modal.name} stacked={modal.stacked} dockId={modal.dockId} onSaved={modal.onSaved} onClose={onClose} />;

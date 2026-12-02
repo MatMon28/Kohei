@@ -256,7 +256,22 @@ function ApparatusWorkTile({
             <div className="space-y-1.5">
               {active.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={routineAttempts.filter((a) => a.targetId === routine.id)} />)}
             </div>
-          ) : <EmptyHint>{isVT ? t.routinesTab.emptyVaults : t.routinesTab.emptyRoutines}</EmptyHint>}
+          ) : (
+            <EmptyHint
+              action={(
+                <button
+                  type="button"
+                  className="kh-btn pressable"
+                  data-size="sm"
+                  onClick={() => openModal({ type: 'routine', apparatus })}
+                >
+                  <Plus size={14} strokeWidth={2.8} /> {isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor}
+                </button>
+              )}
+            >
+              {isVT ? t.routinesTab.emptyVaults : t.routinesTab.emptyRoutines}
+            </EmptyHint>
+          )}
           {archived.length > 0 && (
             <div className="mt-2">
               <button type="button" className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold" data-on-tile="true"
@@ -273,17 +288,44 @@ function ApparatusWorkTile({
         </>
       ) : (
         <>
-          <div className="mb-2 flex justify-end">
-            <button type="button" className="kh-btn pressable" data-size="sm" data-variant="tone" data-tone={apparatus}
-              onClick={() => openModal({ type: 'copBrowser', apparatus })}>
-              <BookOpen size={14} /> {t.skillsTab.browseCop}
-            </button>
-          </div>
+          {orderedSkills.length > 0 && (
+            <div className="mb-2 flex justify-end">
+              <button type="button" className="kh-btn pressable" data-size="sm" data-variant="tone" data-tone={apparatus}
+                onClick={() => openModal({ type: 'copBrowser', apparatus })}>
+                <BookOpen size={14} /> {t.skillsTab.browseCop}
+              </button>
+            </div>
+          )}
           {orderedSkills.length ? (
             <div className="space-y-1.5">
               {orderedSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={skillAttempts.filter((a) => a.targetId === skill.id)} />)}
             </div>
-          ) : <EmptyHint>{t.skillsTab.empty}</EmptyHint>}
+          ) : (
+            <EmptyHint
+              action={(
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    className="kh-btn pressable"
+                    data-size="sm"
+                    onClick={() => openModal({ type: 'copBrowser', apparatus })}
+                  >
+                    <BookOpen size={14} /> {t.skillsTab.browseCop}
+                  </button>
+                  <button
+                    type="button"
+                    className="kh-btn pressable"
+                    data-size="sm"
+                    onClick={() => openModal({ type: 'addSkill', apparatus })}
+                  >
+                    <Plus size={14} strokeWidth={2.8} /> {t.skillsTab.addSkillTitle}
+                  </button>
+                </div>
+              )}
+            >
+              {t.skillsTab.empty}
+            </EmptyHint>
+          )}
         </>
       )}
     </Tile>
@@ -505,6 +547,7 @@ export function RoutinesView() {
           value={subview}
           onChange={setSubview}
           label={t.nav.routines}
+          uniform
           options={[
             { value: 'routines', label: t.routinesTab.subRoutines },
             { value: 'history', label: t.routinesTab.subHistory },

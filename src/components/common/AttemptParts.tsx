@@ -73,25 +73,32 @@ export function AttemptLine({ attempt, index, showLength }: { attempt: UAttempt;
 }
 
 /** The optional extra details of one attempt. Used by the logging sheet (step 3) and the edit dialog. */
-export function AttemptFields({ attempt, onPatch }: { attempt: UAttempt; onPatch: (patch: AttemptPatch) => void }) {
+export function AttemptFields({
+  attempt,
+  onPatch,
+  collapsibleDetails = false,
+  detailsOpen = true,
+  onToggleDetails,
+}: {
+  attempt: UAttempt;
+  onPatch: (patch: AttemptPatch) => void;
+  collapsibleDetails?: boolean;
+  detailsOpen?: boolean;
+  onToggleDetails?: () => void;
+}) {
   const { t, mutate } = useApp();
   const remember = (extra: Parameters<typeof rememberLog>[4]) => {
     if (!attempt.targetId) return;
     mutate((state) => rememberLog(state, attempt.apparatus, attempt.kind === 'skill' ? 'SKILL' : 'ROUTINE', attempt.targetId, extra));
   };
-  return (
+
+  const extraFields = (
     <div className="space-y-4">
-      {/* Score and landing only exist for routines, vaults and skills that have a landing. */}
       {attempt.scorable && (
-        <>
-          <Field label={t.log.execution} hint="1–5">
-            <RatingPicker value={attempt.execution} onChange={(execution) => onPatch({ execution })} label={t.log.execution} tone="PB" />
-          </Field>
-          <Field label={t.landing.title}>
-            <ChipChoice value={attempt.landing} onChange={(landing) => onPatch({ landing })} label={t.landing.title}
-              options={LANDINGS.map((value) => ({ value, label: t.landing[value] }))} />
-          </Field>
-        </>
+        <Field label={t.landing.title}>
+          <ChipChoice value={attempt.landing} onChange={(landing) => onPatch({ landing })} label={t.landing.title}
+            options={LANDINGS.map((value) => ({ value, label: t.landing[value] }))} />
+        </Field>
       )}
       {attempt.kind === 'routine' && (
         <Field label={t.routineType.title}>
@@ -108,6 +115,36 @@ export function AttemptFields({ attempt, onPatch }: { attempt: UAttempt; onPatch
         <textarea className="kh-input" rows={2} value={attempt.notes ?? ''} placeholder={t.log.notePlaceholder}
           onChange={(event) => onPatch({ notes: event.target.value || undefined })} />
       </Field>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      {/* Execution score stays visible for all scorable attempts (routines, vaults, skills with landing). */}
+      {attempt.scorable && (
+        <Field label={t.log.execution} hint="1–5">
+          <RatingPicker value={attempt.execution} onChange={(execution) => onPatch({ execution })} label={t.log.execution} tone="PB" />
+        </Field>
+      )}
+
+      {collapsibleDetails ? (
+        <div>
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-2 rounded-xl bg-inset px-3 py-2 text-left text-xs font-extrabold uppercase tracking-[0.04em] text-muted hover:bg-hover"
+            aria-expanded={detailsOpen}
+            onClick={onToggleDetails}
+          >
+            <span>{t.log.moreDetails}</span>
+            <ChevronDown size={15} className={`transition-transform duration-200 ${detailsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+          <Collapse open={detailsOpen}>
+            <div className="pt-3">{extraFields}</div>
+          </Collapse>
+        </div>
+      ) : (
+        extraFields
+      )}
     </div>
   );
 }
