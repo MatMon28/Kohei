@@ -1,5 +1,5 @@
-import { CalendarRange, Dumbbell, NotebookPen, PencilRuler, Settings, TrendingUp, Trophy, User } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { PencilRuler, Settings, TrendingUp, User } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { TAB_TONE, TABS } from '../../data/apparatus';
 import type { TabId } from '../../types';
@@ -7,12 +7,30 @@ import { getPagePosition, subscribePagePosition } from '../../utils/pagePosition
 import { useHideOnScroll } from '../../utils/useHideOnScroll';
 import { Wordmark } from './Brand';
 
-const TAB_ICON: Record<TabId, typeof NotebookPen> = {
-  training: NotebookPen,
+type TabGlyphProps = { size?: number; strokeWidth?: number; className?: string };
+
+function glyph(children: ReactNode) {
+  return function TabGlyph({ size = 20, strokeWidth = 2.2, className }: TabGlyphProps) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth}
+        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={className}>
+        {children}
+      </svg>
+    );
+  };
+}
+
+export const TrainingTabIcon = glyph(<><rect x="5" y="3.5" width="14" height="17" rx="1.5" /><path d="M9 8.5h6" /><path d="M9 12.5h6" /><path d="M9 16.5h3.5" /></>);
+export const PlanTabIcon = glyph(<><rect x="3.5" y="5" width="17" height="15.5" rx="1.5" /><path d="M3.5 9.5h17" /><path d="M8 3v3" /><path d="M16 3v3" /><path d="M8 14h8" /></>);
+export const PrepTabIcon = glyph(<path d="M13 3 5 13.5h6L10 21l9-11h-6L13 3Z" />);
+export const CompetitionTabIcon = glyph(<><rect x="9" y="6" width="6" height="13" rx="1" /><rect x="3" y="11" width="6" height="8" rx="1" /><rect x="15" y="13.5" width="6" height="5.5" rx="1" /></>);
+
+const TAB_ICON: Record<TabId, ComponentType<TabGlyphProps>> = {
+  training: TrainingTabIcon,
   routines: PencilRuler,
-  plan: CalendarRange,
-  prep: Dumbbell,
-  competition: Trophy,
+  plan: PlanTabIcon,
+  prep: PrepTabIcon,
+  competition: CompetitionTabIcon,
   stats: TrendingUp,
 };
 

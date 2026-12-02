@@ -29,7 +29,7 @@ const formatBytes = (bytes: number | undefined): string => {
 
 /**
  * Settings: 5 top-level collapsed sections (Language, Theme, Training Schedule, Training Page, Profile & Data),
- * with collapsible subsections all starting collapsed by default and icon-first controls.
+ * with subsections expanded by default and icon-first controls.
  */
 export function SettingsModal({ onClose }: { onClose: () => void }) {
   const { state, mutate, replaceState, resetAll, t, lang, apparatusList, apparatusName, confirm, openModal } = useApp();
@@ -114,7 +114,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
         {/* 2. Theme */}
         <SettingsSection icon={<Palette size={17} />} tone="HB" title={t.settings.appearance} defaultOpen={false}>
-          <SubSection title={t.settings.mode} defaultOpen={false}>
+          <SubSection title={t.settings.mode}>
             <div role="group" aria-label={t.settings.mode} className="flex gap-1.5">
               {modes.map((m) => {
                 const active = settings.colorMode === m.value;
@@ -138,7 +138,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </div>
           </SubSection>
 
-          <SubSection title={t.settings.theme} defaultOpen={false}>
+          <SubSection title={t.settings.theme}>
             <div role="group" aria-label={t.settings.theme} className="grid grid-cols-2 gap-1.5">
               {THEME_LIST.map((theme) => {
                 const active = settings.theme === theme.id;
@@ -165,7 +165,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </SubSection>
 
           {settings.theme === 'mono' && (
-            <SubSection title={t.settings.monoHue} hint={t.settings.monoHueHint} defaultOpen={false}>
+            <SubSection title={t.settings.monoHue} hint={t.settings.monoHueHint}>
               <div role="group" aria-label={t.settings.monoHue} className="flex flex-wrap gap-2">
                 {MONO_HUES.map((hue) => {
                   const active = settings.monoHue === hue.hex;
@@ -190,7 +190,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
         {/* 3. Training Schedule */}
         <SettingsSection icon={<Calendar size={17} />} tone="DAILY" title={t.settings.trainingSchedule} defaultOpen={false}>
-          <SubSection title={t.settings.weekStart} defaultOpen={false}>
+          <SubSection title={t.settings.weekStart}>
             <Segmented
               value={settings.weekStartsOnMonday ? 'MON' : 'SUN'}
               label={t.settings.weekStart}
@@ -202,7 +202,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             />
           </SubSection>
 
-          <SubSection title={t.settings.weeklySchedule} hint={t.settings.weeklyScheduleHint} defaultOpen={false}>
+          <SubSection title={t.settings.weeklySchedule} hint={t.settings.weeklyScheduleHint}>
             <div className="space-y-1.5">
               {orderedWeekdays(settings.weekStartsOnMonday).map((wd: WeekdayKey) => {
                 const entry: WeekdayScheduleDefault = settings.weekdayScheduleDefaults?.[wd] ?? { mode: 'GENERIC' };
@@ -257,7 +257,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </div>
           </SubSection>
 
-          <SubSection title={t.settings.durations} defaultOpen={false}>
+          <SubSection title={t.settings.durations}>
             <div className="rounded-2xl bg-inset overflow-hidden">
               <div className="flex items-center justify-between gap-2 px-3 py-2">
                 <button
@@ -312,7 +312,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
         {/* 4. Training Page */}
         <SettingsSection icon={<LayoutGrid size={17} />} tone="COND" title={t.settings.trainingPage} defaultOpen={false}>
-          <SubSection title={t.settings.dock} hint={`${t.settings.dockHint} (${fmt(t.settings.dockCount, { n: dock.length })})`} defaultOpen={false}>
+          <SubSection title={t.settings.dock} hint={`${t.settings.dockHint} (${fmt(t.settings.dockCount, { n: dock.length })})`}>
             <ol className="space-y-1.5">
               {dock.map((button, index) => {
                 const dragging = dragIndex === index;
@@ -355,7 +355,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => patch({ trainingDockButtons: defaultDock(state.profile?.discipline ?? 'MAG') })}>{t.settings.resetDock}</button>
           </SubSection>
 
-          <SubSection title={t.settings.trainingTiles} hint={t.settings.trainingTilesHint} defaultOpen={false}>
+          <SubSection title={t.settings.trainingTiles} hint={t.settings.trainingTilesHint}>
             <div className="grid grid-cols-3 gap-1.5">
               {apparatusList.map((ap) => {
                 const active = !hiddenApparatusSet.has(ap);
@@ -430,7 +430,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </div>
           </SubSection>
 
-          <SubSection title={t.settings.tileLayout} defaultOpen={false}>
+          <SubSection title={t.settings.tileLayout}>
             <Segmented
               value={tileLayout}
               label={t.settings.tileLayout}
@@ -445,7 +445,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
         {/* 5. Profile & Data */}
         <SettingsSection icon={<Database size={17} />} tone="VT" title={t.settings.profileAndData} defaultOpen={false}>
-          <SubSection title={t.profile.title} defaultOpen={false}>
+          <SubSection title={t.profile.title}>
             <ActionRow
               icon={<User size={16} />}
               tone="SR"
@@ -455,7 +455,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             />
           </SubSection>
 
-          <SubSection title={t.settings.storage} hint={t.settings.storageHint} defaultOpen={false}>
+          <SubSection title={t.settings.storage} hint={t.settings.storageHint}>
             <dl className="grid grid-cols-3 gap-2 text-center">
               {[[t.settings.engine, info?.engine ?? '…'], [t.settings.used, formatBytes(info?.usedBytes)], [t.settings.records, String(records)]].map(([label, value]) => (
                 <div key={label} className="rounded-2xl bg-inset px-2 py-2.5">
@@ -470,7 +470,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </div>
           </SubSection>
 
-          <SubSection title={t.settings.backup} defaultOpen={false}>
+          <SubSection title={t.settings.backup}>
             {[[t.settings.backupJson, <Download size={16} key="json" />], [t.settings.exportXlsx, <FileSpreadsheet size={16} key="xlsx" />]].map(([label, icon]) => (
               <div key={String(label)} className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-inset px-3 py-2.5 opacity-70" aria-disabled="true">
                 <span className="grid size-8 flex-none place-items-center rounded-full bg-card text-muted">{icon}</span>

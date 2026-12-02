@@ -1,5 +1,5 @@
 import {
-  BookmarkCheck, BookmarkPlus, CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, Copy, Dumbbell, Moon, Plus, X,
+  BookmarkCheck, BookmarkPlus, CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, Copy, Moon, Plus, X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -16,6 +16,7 @@ import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { Segmented, Stepper } from '../common/Controls';
+import { PrepTabIcon } from '../common/Header';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
 import { Tile } from '../common/Tile';
@@ -581,7 +582,7 @@ export function PlanView() {
           {/* Weekly Conditioning tile */}
           <Tile
             tone="COND"
-            icon={<Dumbbell size={21} />}
+            icon={<PrepTabIcon size={21} />}
             code={t.nav.prep}
             label={t.nav.prep}
             expanded={isExpanded('plan-week:COND')}

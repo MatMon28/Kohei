@@ -1,5 +1,5 @@
 import {
-  ArrowRight, CalendarRange, Check, ChevronDown, Eye, EyeOff, Maximize2, Moon, NotebookPen, Pencil, X,
+  ArrowRight, Check, ChevronDown, Eye, EyeOff, Maximize2, Moon, NotebookPen, Pencil, X,
 } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -23,6 +23,7 @@ import { ApparatusIcon } from '../common/ApparatusIcon';
 import { AttemptLine, MarkStrip } from '../common/AttemptParts';
 import { Collapse } from '../common/Collapse';
 import { Segmented } from '../common/Controls';
+import { PlanTabIcon } from '../common/Header';
 import { PrepIcon } from '../common/PrepIcon';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
@@ -721,7 +722,7 @@ function TrainingPlanSummaryCard({
         className={cn('flex w-full items-center text-left', isHalf ? 'min-h-[3.75rem] gap-2 px-2.5 py-2.5' : 'min-h-[3.5rem] gap-2.5 px-3.5 py-2.5')}
       >
         <span className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
-          <CalendarRange size={16} />
+          <PlanTabIcon size={16} />
         </span>
         {isHalf ? (
           <span className="min-w-0 flex-1 truncate text-xs font-extrabold tabular-nums">
@@ -884,7 +885,7 @@ function TrainingPlanSummaryCard({
             data-tone="HB"
             onClick={() => openPlanForDate(date)}
           >
-            <CalendarRange size={15} /> {t.training.openPlan}
+            <PlanTabIcon size={15} /> {t.training.openPlan}
           </button>
         </div>
       </Collapse>

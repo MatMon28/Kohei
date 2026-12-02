@@ -53,7 +53,7 @@ export function SubSection({
   title,
   hint,
   icon,
-  defaultOpen = false,
+  defaultOpen = true,
   children,
 }: {
   title: string;
