@@ -181,9 +181,9 @@ export function FocusWorkspace() {
       onPointerUp={endResize}
       onPointerCancel={endResize}
       style={{ touchAction: 'none' }}
-      className="flex h-4 w-full flex-none cursor-row-resize items-center justify-center select-none"
+      className="flex h-6 w-full flex-none cursor-row-resize items-center justify-center select-none"
     >
-      <span className="h-1 w-10 rounded-full bg-line" />
+      <span className="h-1.5 w-12 rounded-full bg-muted/40" />
     </div>
   );
 

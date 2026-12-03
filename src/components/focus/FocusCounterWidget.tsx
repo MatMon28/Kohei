@@ -129,7 +129,12 @@ export function FocusCounterWidget({
 
   // ---- HALF / FULL / COEXIST COMPACT VIEW ----
   return (
-    <section data-tone="DAILY" data-focus-widget="counter" className="kh-tile flex h-full min-h-0 flex-col overflow-hidden">
+    <section
+      data-tone="DAILY"
+      data-focus-widget="counter"
+      style={{ containerType: 'size' }}
+      className="kh-tile flex h-full min-h-0 flex-col overflow-hidden"
+    >
       <FocusWidgetHeader
         title={t.focus.counterTitle}
         icon={<Hash size={15} />}
@@ -159,7 +164,7 @@ export function FocusCounterWidget({
             data-tone-ink
             className={cn(
               'font-extrabold tabular-nums tracking-tight leading-none select-none',
-              coexistCompact ? 'text-4xl' : isFull ? 'text-7xl sm:text-8xl' : 'text-5xl sm:text-6xl',
+              coexistCompact ? 'text-[clamp(2rem,24cqh,3.25rem)]' : 'text-[clamp(2.75rem,28cqh,7.5rem)]',
             )}
           >
             {count}

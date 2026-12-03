@@ -101,6 +101,8 @@ interface FocusContextValue {
   triggerAutoRest: () => void;
 
   setTabataConfig: (config: FocusTabataConfig) => void;
+  tabataSetupOpen: boolean;
+  setTabataSetupOpen: (open: boolean) => void;
   toggleTabata: () => void;
   resetTabata: () => void;
   skipTabataPhase: () => void;
@@ -219,6 +221,8 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     wakeRef.current?.setActive(anyRunning);
   }, [anyRunning]);
 
+  const [tabataSetupOpen, setTabataSetupOpen] = useState(false);
+
   // Audio cue tracking refs (never fire twice for the same second/phase).
   const lastCdBeepRef = useRef<number | null>(null);
   const lastTabataBeepRef = useRef<string | null>(null);
@@ -294,6 +298,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
             }
           }
         }
+        sessionRef.current = { ...cur, timer: reconciled.timer };
         setSession((prev) => ({
           ...prev,
           timer: reconcileTimers(prev.timer, now).timer,
@@ -342,6 +347,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     const day = selectedDate || todayKey();
     setActiveTab('training');
     setSelectedDate(day);
+    setTabataSetupOpen(false);
     activateNativeDistractionBlocking();
     setSession((prev) => ({
       ...createDefaultFocusSession(day, state.settings.focusLastChallengeSetup, state.profile?.name),
@@ -373,6 +379,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         rounds: Math.max(1, Math.round(config.rounds || 4)),
         prepSeconds: Math.max(0, Math.round(prepSeconds)),
       };
+      setTabataSetupOpen(false);
       setActiveTab('training');
       setSelectedDate(day);
       activateNativeDistractionBlocking();
@@ -405,6 +412,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       danger: false,
     });
     if (!ok) return false;
+    setTabataSetupOpen(false);
     void stopFocusPinning();
     void disableFocusDnd();
     clearFocusSession();
@@ -462,6 +470,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   }, [enabledWidgets]);
 
   const closeTool = useCallback((tool: FocusToolId) => {
+    if (tool === 'timer') setTabataSetupOpen(false);
     setSession((prev) => ({
       ...prev,
       toolOpen: { ...prev.toolOpen, [tool]: false },
@@ -495,6 +504,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
 
   // ---- Timer actions ----
   const setTimerMode = useCallback((mode: FocusTimerMode) => {
+    setTabataSetupOpen(false);
     setSession((prev) => ({
       ...prev,
       timer: { ...prev.timer, mode },
@@ -690,6 +700,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleTabata = useCallback(() => {
+    setTabataSetupOpen(false);
     unlockFocusAudio();
     const now = Date.now();
     emitClock(now);
@@ -738,6 +749,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetTabata = useCallback(() => {
+    setTabataSetupOpen(false);
     lastTabataBeepRef.current = null;
     lastTabataBellRef.current = null;
     setSession((prev) => {
@@ -1299,6 +1311,8 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       removeCountdownPreset,
       triggerAutoRest,
       setTabataConfig,
+      tabataSetupOpen,
+      setTabataSetupOpen,
       toggleTabata,
       resetTabata,
       skipTabataPhase,
@@ -1346,6 +1360,8 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       removeCountdownPreset,
       triggerAutoRest,
       setTabataConfig,
+      tabataSetupOpen,
+      setTabataSetupOpen,
       toggleTabata,
       resetTabata,
       skipTabataPhase,

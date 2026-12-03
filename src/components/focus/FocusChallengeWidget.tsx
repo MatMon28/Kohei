@@ -196,7 +196,12 @@ export function FocusChallengeWidget({
   };
 
   return (
-    <section data-tone="PB" data-focus-widget="challenge" className="kh-tile flex h-full min-h-0 flex-col overflow-hidden">
+    <section
+      data-tone="PB"
+      data-focus-widget="challenge"
+      style={{ containerType: 'size' }}
+      className="kh-tile flex h-full min-h-0 flex-col overflow-hidden"
+    >
       <FocusWidgetHeader
         title={t.focus.challengeTitle}
         icon={<Trophy size={15} />}
@@ -214,8 +219,9 @@ export function FocusChallengeWidget({
       >
         {/* STEP 1: QUICK SETUP (inside .kh-inner so labels sit on --bg-card) */}
         {ch.step === 'SETUP' && (
-          <div className={cn('kh-inner flex flex-1 flex-col justify-between gap-3 p-3', coexistCompact && 'flex-none')}>
-            <Field label={t.focus.challengeMode}>
+          <div className={cn('kh-inner flex min-h-0 flex-1 flex-col gap-3 p-3', coexistCompact && 'flex-none')}>
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
+              <Field label={t.focus.challengeMode}>
               <Segmented
                 value={setup.mode}
                 label={t.focus.challengeMode}
@@ -349,11 +355,13 @@ export function FocusChallengeWidget({
               </div>
             </div>
 
+            </div>
+
             <button
               type="button"
               data-variant="solid"
               onClick={startChallenge}
-              className="kh-btn pressable w-full"
+              className="kh-btn pressable w-full flex-none"
               data-size="lg"
             >
               <Play size={17} /> {t.focus.startChallenge}
@@ -474,7 +482,7 @@ export function FocusChallengeWidget({
                   <div
                     className={cn(
                       'font-extrabold tabular-nums tracking-tight leading-none',
-                      coexistCompact ? 'text-2xl' : isFull ? 'text-5xl sm:text-6xl' : 'text-4xl',
+                      coexistCompact ? 'text-2xl' : 'text-[clamp(2rem,16cqh,5rem)]',
                     )}
                   >
                     {timedRunning

@@ -77,7 +77,7 @@ export function playWorkStartBell(muted: boolean): void {
 }
 
 /**
- * Plays a clearly distinct, longer ringing end-of-work bell/chime (~1.5s)
+ * Plays a clearly distinct, longer ringing end-of-work bell/chime (~2.0s)
  * when a Work interval or Countdown finishes.
  */
 export function playWorkEndChime(muted: boolean): void {
@@ -86,16 +86,17 @@ export function playWorkEndChime(muted: boolean): void {
   if (!ctx) return;
   try {
     const now = ctx.currentTime;
-    // Double-strike descending bell/gong with metallic harmonics and ~1.4s decay
+    // Double-strike descending bell/gong with metallic harmonics and two-stage ~1.85s decay
     const strikes = [
-      { freq: 659.25, start: 0, dur: 0.75, amp: 0.30 },    // E5
-      { freq: 440.0, start: 0.24, dur: 1.35, amp: 0.34 },  // A4 long ring
+      { freq: 880.0, start: 0, gain: 0.30 },     // A5
+      { freq: 659.25, start: 0.28, gain: 0.34 }, // E5 long ring
     ];
     for (const strike of strikes) {
       const partials = [
-        { ratio: 1, gain: strike.amp, dur: strike.dur },
-        { ratio: 2.0, gain: strike.amp * 0.45, dur: strike.dur * 0.75 },
-        { ratio: 2.756, gain: strike.amp * 0.28, dur: strike.dur * 0.55 },
+        { ratio: 1, gain: strike.gain, sustain: 0.65, end: 1.85 },
+        { ratio: 2.0, gain: strike.gain * 0.45, sustain: 0.45, end: 1.35 },
+        { ratio: 2.756, gain: strike.gain * 0.28, sustain: 0.30, end: 0.95 },
+        { ratio: 4.07, gain: strike.gain * 0.14, sustain: 0.18, end: 0.60 },
       ];
       for (const p of partials) {
         const osc = ctx.createOscillator();
@@ -104,11 +105,12 @@ export function playWorkEndChime(muted: boolean): void {
         osc.frequency.setValueAtTime(strike.freq * p.ratio, now + strike.start);
         gain.gain.setValueAtTime(0.0001, now + strike.start);
         gain.gain.exponentialRampToValueAtTime(p.gain, now + strike.start + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + strike.start + p.dur);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, p.gain * 0.25), now + strike.start + p.sustain);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + strike.start + p.end);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now + strike.start);
-        osc.stop(now + strike.start + p.dur + 0.02);
+        osc.stop(now + strike.start + p.end + 0.02);
       }
     }
   } catch { /* ignore audio errors in restricted environments */ }
