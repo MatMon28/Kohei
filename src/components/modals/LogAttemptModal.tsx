@@ -5,7 +5,7 @@ import { useFocus } from '../../context/FocusContext';
 import { addAttempt, deleteAttempt, ensureLearningSkill, patchAttempt, rememberLog, restoreAttemptRecord } from '../../context/actions';
 import { patchUiState, readUiState } from '../../storage/uiState';
 import type { Apparatus, LogKind } from '../../types';
-import { unifiedAttempts, type AttemptKind } from '../../utils/attempts';
+import { getAttemptIndex, type AttemptKind } from '../../utils/attempts';
 import { formatDay, nowOn, shiftDay, timeOf } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
@@ -46,22 +46,24 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
     });
   };
 
+  const { byDate, byApparatus } = getAttemptIndex(state);
   const kind: AttemptKind = mode === 'SKILL' ? 'skill' : isVT ? 'vault' : 'routine';
   const rawList = mode === 'SKILL' ? items.skills : isVT ? items.vaults : items.routines;
   const list = useMemo(() => {
-    const all = unifiedAttempts(state);
-    const hasLoggedToday = all.some((a) => a.date === date && a.apparatus === apparatus);
+    const todayAttempts = byDate.get(date) ?? [];
+    const hasLoggedToday = todayAttempts.some((a) => a.apparatus === apparatus);
     if (hasLoggedToday) return rawList;
     const prevDate = shiftDay(date, -1);
-    const yesterdayIds = new Set(all.filter((a) => a.date === prevDate && a.apparatus === apparatus && a.kind === kind).map((a) => a.targetId));
+    const prevAttempts = byDate.get(prevDate) ?? [];
+    const yesterdayIds = new Set(prevAttempts.filter((a) => a.apparatus === apparatus && a.kind === kind).map((a) => a.targetId));
     if (!yesterdayIds.size) return rawList;
     return rawList.map((item) => (yesterdayIds.has(item.id) ? { ...item, isPersonal: true, recency: `9999-${item.recency}` } : item));
-  }, [state, date, apparatus, kind, rawList]);
+  }, [byDate, date, apparatus, kind, rawList]);
   const target = list.find((item) => item.id === targetId);
 
   const attempts = useMemo(
-    () => (target ? unifiedAttempts(state).filter((a) => a.date === date && a.kind === kind && a.targetId === target.id) : []),
-    [state, date, kind, target],
+    () => (target ? (byDate.get(date) ?? []).filter((a) => a.kind === kind && a.targetId === target.id) : []),
+    [byDate, date, kind, target],
   );
   const selected = attempts.find((a) => a.id === selectedId) ?? null;
   const selectedIndex = selected ? attempts.indexOf(selected) + 1 : 0;
@@ -89,9 +91,18 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
     // Fall back to the target last logged in that mode on this apparatus.
     const nextKind: AttemptKind = next === 'SKILL' ? 'skill' : isVT ? 'vault' : 'routine';
     const pool = next === 'SKILL' ? items.skills : isVT ? items.vaults : items.routines;
-    const last = [...unifiedAttempts(state)].reverse().find((a) => a.apparatus === apparatus && a.kind === nextKind && pool.some((item) => item.id === a.targetId));
-    setTargetId(last?.targetId);
-    mutate((s) => rememberLog(s, apparatus, next, last?.targetId));
+    const poolIds = new Set(pool.map((item) => item.id));
+    const apAttempts = byApparatus.get(apparatus) ?? [];
+    let lastTargetId: string | undefined;
+    for (let i = apAttempts.length - 1; i >= 0; i -= 1) {
+      const a = apAttempts[i];
+      if (a.kind === nextKind && poolIds.has(a.targetId)) {
+        lastTargetId = a.targetId;
+        break;
+      }
+    }
+    setTargetId(lastTargetId);
+    mutate((s) => rememberLog(s, apparatus, next, lastTargetId));
   };
 
   const create = (name: string) => {

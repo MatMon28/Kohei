@@ -2,7 +2,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
-import { unifiedAttempts } from '../../utils/attempts';
+import { getAttemptIndex } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { dayKey, formatDay, formatMonth, parseDay, shiftDay, todayKey, weekdayLabels } from '../../utils/dates';
 import { Modal } from '../common/Modal';
@@ -13,11 +13,13 @@ function CalendarModal({ onClose }: { onClose: () => void }) {
   const { state, selectedDate, setSelectedDate, lang, t } = useApp();
   const monday = state.settings.weekStartsOnMonday;
   const [cursor, setCursor] = useState(() => { const d = parseDay(selectedDate); return { year: d.getFullYear(), month: d.getMonth() }; });
-  const marked = useMemo(() => new Set<string>([
-    ...unifiedAttempts(state).map((a) => a.date),
-    ...state.prepLogs.map((log) => log.date),
-    ...state.dayMeta.map((meta) => meta.date),
-  ]), [state]);
+  const { loggedDates } = getAttemptIndex(state);
+  const marked = useMemo(() => {
+    const dates = new Set<string>(loggedDates);
+    for (const log of state.prepLogs) dates.add(log.date);
+    for (const meta of state.dayMeta) dates.add(meta.date);
+    return dates;
+  }, [loggedDates, state.prepLogs, state.dayMeta]);
 
   const first = new Date(cursor.year, cursor.month, 1);
   const offset = (first.getDay() - (monday ? 1 : 0) + 7) % 7;

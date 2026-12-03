@@ -13,8 +13,8 @@ import { ChipMulti, Field, RatingPicker, Stepper } from '../common/Controls';
  * Settings), per-apparatus durations (30 min by default, customisable in Settings) and free-text notes.
  */
 export function DailyLogEditor({ date }: { date: string }) {
-  const { state, mutate, t, apparatusList, code, apparatusName, confirm } = useApp();
-  const meta: TrainingDayMeta = state.dayMeta.find((entry) => entry.date === date) ?? { date };
+  const { state, mutate, t, apparatusList, code, apparatusName, confirm, dayMetaByDate } = useApp();
+  const meta: TrainingDayMeta = dayMetaByDate.get(date) ?? { date };
   const patch = (change: Partial<TrainingDayMeta>) => mutate((s) => patchDayMeta(s, date, change));
   const durations = meta.apparatusDurations ?? {};
   const defaultSession = weekdayDefaultMinutes(state.settings, date);
@@ -24,7 +24,7 @@ export function DailyLogEditor({ date }: { date: string }) {
     if (minutes === undefined) delete next[apparatus]; else next[apparatus] = minutes;
     patch({ apparatusDurations: Object.keys(next).length ? next : undefined });
   };
-  const hasAny = state.dayMeta.some((entry) => entry.date === date);
+  const hasAny = dayMetaByDate.has(date);
 
   return (
     <div className="kh-inner space-y-5 p-4">

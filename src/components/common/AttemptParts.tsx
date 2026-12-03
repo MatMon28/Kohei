@@ -43,10 +43,10 @@ export function MarkStrip({ attempts, max = 10 }: { attempts: UAttempt[]; max?: 
 
 /** One attempt inside an expanded group: #n, ✓/✗, saved HH:mm, score, landing, environment, note, edit / delete. */
 export function AttemptLine({ attempt, index, showLength }: { attempt: UAttempt; index: number; showLength?: boolean }) {
-  const { state, t } = useApp();
+  const { learningSkillById, t } = useApp();
   const { edit, remove } = useAttemptActions();
   const currentPhase = attempt.kind === 'skill'
-    ? state.learningSkills.find((entry) => entry.skillId === attempt.targetId)?.status
+    ? learningSkillById.get(attempt.targetId)?.status
     : undefined;
   const previousPhase = attempt.kind === 'skill' && attempt.learningStatus && attempt.learningStatus !== currentPhase
     ? attempt.learningStatus
@@ -156,16 +156,26 @@ export function AttemptFields({
 export function HistoryByDay({ attempts, showLength }: { attempts: UAttempt[]; showLength?: boolean }) {
   const { t, lang } = useApp();
   const [open, setOpen] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(10);
   const days = useMemo(() => {
     const map = new Map<string, UAttempt[]>();
-    for (const a of attempts) map.set(a.date, [...(map.get(a.date) ?? []), a]);
+    for (const a of attempts) {
+      let list = map.get(a.date);
+      if (!list) {
+        list = [];
+        map.set(a.date, list);
+      }
+      list.push(a);
+    }
     return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
   }, [attempts]);
 
   if (!days.length) return <p className="rounded-2xl bg-inset px-3 py-3 text-center text-[0.8125rem] font-medium text-muted">{t.common.noHistory}</p>;
+  const visibleDays = days.slice(0, visibleCount);
+  const remaining = days.length - visibleDays.length;
   return (
     <div className="space-y-1.5">
-      {days.map(([day, list]) => (
+      {visibleDays.map(([day, list]) => (
         <ExpandRow key={day} className="!bg-inset" open={open === day} onToggle={() => setOpen(open === day ? null : day)}
           header={(
             <>
@@ -179,6 +189,16 @@ export function HistoryByDay({ attempts, showLength }: { attempts: UAttempt[]; s
           </div>
         </ExpandRow>
       ))}
+      {remaining > 0 && (
+        <button
+          type="button"
+          className="kh-btn pressable w-full"
+          data-size="sm"
+          onClick={() => setVisibleCount((count) => count + 15)}
+        >
+          {fmt(t.common.showMoreLeft, { n: remaining })}
+        </button>
+      )}
     </div>
   );
 }

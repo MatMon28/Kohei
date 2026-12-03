@@ -1,4 +1,4 @@
-import { useApp } from '../../context/AppContext';
+import { useAppUi } from '../../context/AppContext';
 import { AddSkillPickerModal } from './AddSkillPickerModal';
 import { ApplyPlanModal } from './ApplyPlanModal';
 import { AttemptEditModal } from './AttemptEditModal';
@@ -19,7 +19,7 @@ import { SkillFormModal } from './SkillFormModal';
 
 /** Renders the stack of global dialogs opened with `openModal` (later entries sit on top). */
 export function ModalHost() {
-  const { modals, closeModal } = useApp();
+  const { modals, closeModal } = useAppUi();
   return (
     <>
       {modals.map((modal) => {

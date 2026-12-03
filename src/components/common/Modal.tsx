@@ -2,7 +2,7 @@ import { ArrowLeft, X } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useLayoutEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useApp } from '../../context/AppContext';
+import { useApp, useAppState, useAppUi } from '../../context/AppContext';
 import { prefersReducedMotion, SPRING } from '../../utils/spring';
 import { armTapRescue, createDialogHost, finishExitAnimations, type ExitContext } from './dialogExit';
 import { UndoRemovalNotice } from './UndoRemovalNotice';
@@ -355,10 +355,11 @@ export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone,
   );
 }
 
-/** Host of the promise-based `confirm()` from the app context. */
-export function ConfirmHost() {
-  const { pendingConfirm, resolveConfirm, t } = useApp();
-  if (!pendingConfirm) return null;
+function ConfirmDialog({ pendingConfirm, resolveConfirm }: {
+  pendingConfirm: { title: string; message?: string; confirmLabel?: string; danger?: boolean };
+  resolveConfirm: (ok: boolean) => void;
+}) {
+  const { t } = useAppState();
   return (
     <Modal title={pendingConfirm.title} onClose={() => resolveConfirm(false)}
       footer={(
@@ -372,4 +373,11 @@ export function ConfirmHost() {
       <p className="text-[0.9375rem] leading-relaxed text-muted">{pendingConfirm.message}</p>
     </Modal>
   );
+}
+
+/** Host of the promise-based `confirm()` from the app context. */
+export function ConfirmHost() {
+  const { pendingConfirm, resolveConfirm } = useAppUi();
+  if (!pendingConfirm) return null;
+  return <ConfirmDialog pendingConfirm={pendingConfirm} resolveConfirm={resolveConfirm} />;
 }

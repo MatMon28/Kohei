@@ -4,13 +4,13 @@ import { useApp } from '../../context/AppContext';
 import { ROUTINE_TYPES } from '../../data/apparatus';
 import { prepCategoryName } from '../../data/prepCategories';
 import { patchUiState, readUiState } from '../../storage/uiState';
-import type { Apparatus } from '../../types';
-import { filterFromRule, groupAttempts, targetLabel, unifiedAttempts, type UAttempt } from '../../utils/attempts';
+import type { Apparatus, TrainingDayMeta } from '../../types';
+import { filterFromRule, getAttemptIndex, groupAttempts, targetLabel, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { formatDay, formatMinutes, shiftDay, todayKey } from '../../utils/dates';
 import { fmt, formatScore } from '../../utils/search';
 import {
-  dailyRates, inRange, prepStats, previousRange, rate, resolveRange, splitAttempts, trainingTime, wellness, type Rate, type StatsFilters, type Timeframe,
+  dailyRates, prepStats, previousRange, rate, resolveRange, splitAttempts, trainingTime, wellness, type Rate, type StatsFilters, type Timeframe,
 } from '../../utils/stats';
 import { ActionDock } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
@@ -128,7 +128,7 @@ function FilterModal({ filters, onChange, onReset, apparatus, onClose }: {
 
 /** Stats tab: timeframe + apparatus selectors on top, then the five cards in their fixed order. */
 export function StatsView() {
-  const { state, t, lang, apparatusList, code, apparatusName } = useApp();
+  const { state, t, lang, apparatusList, code, apparatusName, dayMetaByDate } = useApp();
   const today = todayKey();
   const savedStats = useMemo(() => readUiState().stats, []);
   const defaults = (): StatsFilters => ({ ...filterFromRule(state.profile?.defaultNailedRule ?? 'NO_FALL'), lengths: [], skillIds: [], context: 'ALL' });
@@ -148,17 +148,33 @@ export function StatsView() {
 
   const range = useMemo(() => resolveRange(timeframe, custom, today), [timeframe, custom, today]);
   const prev = useMemo(() => previousRange(range), [range]);
-  const shown = apparatus === 'ALL' ? apparatusList : apparatusList.filter((entry) => entry === apparatus);
+  const shown = useMemo(
+    () => (apparatus === 'ALL' ? apparatusList : apparatusList.filter((entry) => entry === apparatus)),
+    [apparatus, apparatusList],
+  );
 
   const prep = useMemo(
     () => prepStats(state.prepLogs, state.prepCategories, range, prev),
     [state.prepLogs, state.prepCategories, range, prev],
   );
 
+  const { byDate } = getAttemptIndex(state);
   const data = useMemo(() => {
-    const all = unifiedAttempts(state).filter((a) => shown.includes(a.apparatus));
-    const now = splitAttempts(all.filter((a) => inRange(a.date, range)), filters);
-    const before = splitAttempts(all.filter((a) => inRange(a.date, prev)), filters);
+    const shownSet = new Set(shown);
+    const nowAttempts: UAttempt[] = [];
+    for (const day of range.days) {
+      for (const a of byDate.get(day) ?? []) {
+        if (shownSet.has(a.apparatus)) nowAttempts.push(a);
+      }
+    }
+    const prevAttempts: UAttempt[] = [];
+    for (const day of prev.days) {
+      for (const a of byDate.get(day) ?? []) {
+        if (shownSet.has(a.apparatus)) prevAttempts.push(a);
+      }
+    }
+    const now = splitAttempts(nowAttempts, filters);
+    const before = splitAttempts(prevAttempts, filters);
     const both = (part: { routines: UAttempt[]; skills: UAttempt[] }) => [...part.routines, ...part.skills];
     const daySet = new Set(both(now).map((a) => a.date));
     if (apparatus === 'ALL') {
@@ -170,11 +186,14 @@ export function StatsView() {
       progressionBefore: dailyRates(both(before), prev.days, filters),
       trainingDays: daySet.size,
     };
-  }, [state, shown, range, prev, filters, apparatus, prep.dates]);
+  }, [byDate, shown, range, prev, filters, apparatus, prep.dates]);
 
-  const metas = state.dayMeta.filter((meta) => inRange(meta.date, range));
+  const metas = useMemo(
+    () => range.days.map((day) => dayMetaByDate.get(day)).filter((meta): meta is TrainingDayMeta => Boolean(meta)),
+    [range.days, dayMetaByDate],
+  );
   const time = trainingTime(metas, apparatusList, apparatus);
-  const well = useMemo(() => wellness(state, range), [state, range]);
+  const well = useMemo(() => wellness(state, range, dayMetaByDate), [state, range, dayMetaByDate]);
   const maxMinutes = Math.max(1, ...time.perApparatus.map((entry) => entry.minutes), time.unassigned);
 
   const discipline = state.profile?.discipline ?? 'MAG';

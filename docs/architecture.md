@@ -35,11 +35,11 @@ docs/                              this documentation
 ## State flow
 
 1. `main.tsx` awaits `loadState()` (IndexedDB) and only then renders `<App initial>`, so a returning athlete never sees the onboarding flash. The inline script in `index.html` has already applied the colour mode from the bootstrap cache.
-2. `AppProvider` (`context/AppContext.tsx`) holds one immutable `AppState`. Components read it with `useApp()` and change it with `mutate(fn)`, where `fn` is a pure transition from `context/actions.ts`. Ids and timestamps are created by the caller, never inside the transition (React may run an updater twice).
-3. After each render an effect calls `persistState(prev, next)`: it compares the two states **by reference** and writes only the changed records, in one transaction, then refreshes the bootstrap cache.
-4. Derived views are computed on read: `utils/attempts.ts` unifies the three attempt stores into `UAttempt` (cached per state object), groups them and applies the nailed rule; `utils/stats.ts` builds ranges, rates and trends.
+2. `AppProvider` (`context/AppContext.tsx`) holds one immutable `AppState` alongside ephemeral UI state, split internally into `AppStateContext` (`useAppState()`) and `AppUiContext` (`useAppUi()`), with `useApp()` combining both. `AppStateContext` also exposes memoized O(1) lookup maps (`learningSkillById`, `dayPlanByDate`, `dayMetaByDate`). Components change data state with `mutate(fn)`, where `fn` is a pure transition from `context/actions.ts`. Ids and timestamps are created by the caller, never inside the transition (React may run an updater twice).
+3. After each render an effect calls `persistState(prev, next)`: it compares the two states **by reference** and writes only the changed records, in one transaction, then refreshes the bootstrap cache only when `profile` or boot-relevant settings (`theme`, `monoHue`, `colorMode`, `trainingDockButtons`) changed.
+4. Derived views are computed on read: `utils/attempts.ts` exports `getAttemptIndex(state)` (memoized on `[routineAttempts, vaultAttempts, skillAttempts, skills, copCatalogRevision]`) providing `all`, `byDate`, `byApparatus`, `byTargetId`, `lastLoggedByTarget`, and `loggedDates`, plus grouping and nailed-rule helpers; `utils/stats.ts` builds ranges, rates and trends.
 
-The same context also carries UI state: active tab, the diary day, which tiles are expanded (kept across tab changes), the stack of open dialogs and the promise-based `confirm()`.
+UI-only chrome (`ModalHost`, `ConfirmHost`, `PageFirstVisitTip`, `ActionDock`) reads from `useAppUi()` so data mutations do not re-render inactive or closed chrome.
 
 ## Dialogs
 

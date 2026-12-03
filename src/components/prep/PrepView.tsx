@@ -1,5 +1,5 @@
 import { Archive, ArchiveRestore, ChevronDown, Copy, Crown, Hash, Maximize2, Pencil, Plus, RotateCcw, Search, Trash2, Trophy, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   deleteFocusChallengeLog,
@@ -447,6 +447,34 @@ function PrepHistorySubview() {
 
   const totalAnyLogs = state.prepLogs.length + state.focusCounterLogs.length + state.focusChallengeLogs.length;
 
+  const filterKey = `${query}\u0000${fromDate}\u0000${toDate}\u0000${typeFilter}\u0000${categoryId}\u0000${mode}`;
+  const [seenFilterKey, setSeenFilterKey] = useState(filterKey);
+  const [visibleCount, setVisibleCount] = useState(25);
+  if (seenFilterKey !== filterKey) {
+    setSeenFilterKey(filterKey);
+    setVisibleCount(25);
+  }
+
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const hasMore = visibleCount < days.length;
+  useEffect(() => {
+    if (!hasMore || typeof IntersectionObserver === 'undefined') return;
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((count) => count + 25);
+        }
+      },
+      { rootMargin: '400px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, visibleCount]);
+
+  const visibleDays = days.slice(0, visibleCount);
+
   return (
     <div className="space-y-4">
       <div className="kh-card space-y-3 p-3.5">
@@ -553,7 +581,7 @@ function PrepHistorySubview() {
 
       {days.length ? (
         <div className="space-y-4">
-          {days.map(([day, list]) => (
+          {visibleDays.map(([day, list]) => (
             <section key={day} className="space-y-1.5">
               <div className="px-1 text-xs font-extrabold uppercase tracking-wider text-muted">{formatDay(day, lang)}</div>
               <div className="space-y-1.5">
@@ -565,6 +593,7 @@ function PrepHistorySubview() {
               </div>
             </section>
           ))}
+          {hasMore && <div ref={sentinelRef} aria-hidden="true" />}
         </div>
       ) : (
         <EmptyHint>{totalAnyLogs === 0 ? t.prep.noLogsYet : t.prep.historyEmpty}</EmptyHint>

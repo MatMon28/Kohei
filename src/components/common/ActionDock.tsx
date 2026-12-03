@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useApp } from '../../context/AppContext';
+import { useAppState, useAppUi } from '../../context/AppContext';
 import { normalizeFocusModeSettings } from '../../context/appStorage';
 import { useFocus } from '../../context/FocusContext';
 import type { TabId } from '../../types';
@@ -29,12 +29,8 @@ export function getDockTarget(dockId?: string): DockTarget | null {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, width: rect.width, height: rect.height, pulse: el };
 }
 
-/**
- * Context-aware floating bottom bar. Each page owns its dock; it is drawn only while that page is the active tab,
- * so the neighbour page that is mounted during a swipe never shows a second bar.
- */
-export function ActionDock({ tab, label, actions }: { tab: TabId; label: string; actions: DockAction[] }) {
-  const { activeTab, state } = useApp();
+function ActionDockPortal({ tab, label, actions }: { tab: TabId; label: string; actions: DockAction[] }) {
+  const { state } = useAppState();
   const { focusActive, session } = useFocus();
   const scrollHidden = useHideOnScroll();
   const hideDockInFull = normalizeFocusModeSettings(state.settings.focusMode).hideDockInFull;
@@ -42,7 +38,6 @@ export function ActionDock({ tab, label, actions }: { tab: TabId; label: string;
     (id) => session.toolOpen[id] && session.toolSize[id] === 'FULL',
   );
   const hidden = focusActive && hideDockInFull && anyFull ? true : (focusActive ? false : scrollHidden);
-  if (activeTab !== tab || !actions.length) return null;
   return createPortal(
     <div className="kh-dock-wrap fixed bottom-[max(0.875rem,calc(env(safe-area-inset-bottom)+0.375rem))] sm:bottom-6 left-0 right-0 z-30 flex justify-center px-3 pointer-events-none"
       data-no-swipe data-hidden={hidden ? 'true' : undefined}>
@@ -58,4 +53,14 @@ export function ActionDock({ tab, label, actions }: { tab: TabId; label: string;
     </div>,
     document.body,
   );
+}
+
+/**
+ * Context-aware floating bottom bar. Each page owns its dock; it is drawn only while that page is the active tab,
+ * so the neighbour page that is mounted during a swipe never shows a second bar.
+ */
+export function ActionDock({ tab, label, actions }: { tab: TabId; label: string; actions: DockAction[] }) {
+  const { activeTab } = useAppUi();
+  if (activeTab !== tab || !actions.length) return null;
+  return <ActionDockPortal tab={tab} label={label} actions={actions} />;
 }

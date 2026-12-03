@@ -1,16 +1,10 @@
 import { Sparkles, X } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useAppState, useAppUi } from '../../context/AppContext';
 import { TAB_TONE } from '../../data/apparatus';
 import type { TabId } from '../../types';
 
-/**
- * Compact, non-blocking first-visit tip shown once per tab until dismissed.
- * Persists dismissed tabs in `kohei_ui_state.seenPageTips` (cleared on resetAll).
- */
-export function PageFirstVisitTip({ tab }: { tab: TabId }) {
-  const { t, seenPageTips, dismissPageTip } = useApp();
-  if (seenPageTips.includes(tab)) return null;
-
+function PageFirstVisitTipCard({ tab, onDismiss }: { tab: TabId; onDismiss: () => void }) {
+  const { t } = useAppState();
   const tip = t.firstVisit.tips[tab];
   const tone = TAB_TONE[tab];
 
@@ -37,7 +31,7 @@ export function PageFirstVisitTip({ tab }: { tab: TabId }) {
             data-size="sm"
             data-variant="tone"
             data-tone={tone}
-            onClick={() => dismissPageTip(tab)}
+            onClick={onDismiss}
           >
             {t.firstVisit.gotIt}
           </button>
@@ -47,10 +41,20 @@ export function PageFirstVisitTip({ tab }: { tab: TabId }) {
         type="button"
         className="kh-mini-btn pressable -mr-1 -mt-1 !size-7"
         aria-label={t.common.close}
-        onClick={() => dismissPageTip(tab)}
+        onClick={onDismiss}
       >
         <X size={15} />
       </button>
     </aside>
   );
+}
+
+/**
+ * Compact, non-blocking first-visit tip shown once per tab until dismissed.
+ * Persists dismissed tabs in `kohei_ui_state.seenPageTips` (cleared on resetAll).
+ */
+export function PageFirstVisitTip({ tab }: { tab: TabId }) {
+  const { seenPageTips, dismissPageTip } = useAppUi();
+  if (seenPageTips.includes(tab)) return null;
+  return <PageFirstVisitTipCard tab={tab} onDismiss={() => dismissPageTip(tab)} />;
 }

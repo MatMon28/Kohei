@@ -11,7 +11,7 @@ export const it: typeof en = {
     createNamed: 'Crea “{name}”', recent: 'Recenti', noMatches: 'Nessun risultato.', typeToCreate: 'Scrivi un nome per cercare o creare.',
     nailed: 'Riuscito', missed: 'Sbagliato', copySuffix: 'copia', deletedItem: 'Elemento eliminato', deleted: 'Eliminato', undo: 'Annulla', apparatus: 'Attrezzo',
     attempts: 'tentativi', location: 'Luogo', placement: 'Piazzamento', from: 'Dal', to: 'Al', show: 'Mostra', hide: 'Nascondi',
-    dragToReorder: 'Trascina per riordinare', next: 'Avanti',
+    dragToReorder: 'Trascina per riordinare', next: 'Avanti', showMoreLeft: 'Mostra altri ({n} rimasti)',
   },
   nav: {
     primary: 'Pagine', training: 'Allenamento', routines: 'Attrezzi', plan: 'Piano', prep: 'Preparazione',

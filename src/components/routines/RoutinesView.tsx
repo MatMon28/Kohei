@@ -1,5 +1,5 @@
 import { Archive, ArchiveRestore, BookOpen, Copy, Pencil, Plus, RotateCcw, Search, Sparkles, Trash2, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   changeSkillPhase, deleteRoutine, deleteSkill, restoreRoutineBundle, restoreSkillBundle,
@@ -8,7 +8,7 @@ import {
 import { LEARNING_STATUSES, STATUS_TONE } from '../../data/apparatus';
 import { calculateDScore, effectiveDScore } from '../../engine/dscore';
 import type { Apparatus, Routine, Skill } from '../../types';
-import { unifiedAttempts, type AttemptKind, type UAttempt } from '../../utils/attempts';
+import { getAttemptIndex, type AttemptKind, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { formatDay } from '../../utils/dates';
 import { uid } from '../../utils/ids';
@@ -22,6 +22,8 @@ import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillRowCompact } from '../common/SkillRowCompact';
 import { VaultGroupLabel } from '../common/targetItems';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
+
+const EMPTY_ATTEMPTS: UAttempt[] = [];
 
 const pct = (list: UAttempt[]) => (list.length ? Math.round((list.filter((a) => a.nailed).length / list.length) * 100) : null);
 
@@ -134,9 +136,9 @@ function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttemp
 
 /** One skill. Tapping its field expands quick phase switching and logged training history. */
 function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
-  const { state, t, mutate, openModal, confirm, skillName } = useApp();
+  const { state, t, mutate, openModal, confirm, skillName, learningSkillById } = useApp();
   const [open, setOpen] = useState(false);
-  const learning = state.learningSkills.find((entry) => entry.skillId === skill.id);
+  const learning = learningSkillById.get(skill.id);
   const rate = pct(attempts);
   const name = skillName(skill);
 
@@ -192,15 +194,15 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
 }
 
 function ApparatusWorkTile({
-  apparatus, routines, skills, routineAttempts, skillAttempts,
+  apparatus, routines, skills, apparatusAttempts, byTargetId,
 }: {
   apparatus: Apparatus;
   routines: Routine[];
   skills: Skill[];
-  routineAttempts: UAttempt[];
-  skillAttempts: UAttempt[];
+  apparatusAttempts: UAttempt[];
+  byTargetId: Map<string, UAttempt[]>;
 }) {
-  const { state, t, lang, apparatusName, isExpanded, toggleExpanded, openModal, allSkills, skillName } = useApp();
+  const { t, lang, apparatusName, isExpanded, toggleExpanded, openModal, allSkills, skillName, learningSkillById } = useApp();
   const isVT = apparatus === 'VT';
   const key = `routines:${apparatus}`;
   const [showArchived, setShowArchived] = useState(false);
@@ -212,10 +214,11 @@ function ApparatusWorkTile({
   const lead = active[0];
   const leadD = lead ? effectiveDScore(lead, allSkills, { discipline: lead.discipline, category: lead.category }) : undefined;
 
-  const archivedSkill = (skill: Skill) => state.learningSkills.find((entry) => entry.skillId === skill.id)?.status === 'ARCHIVED';
+  const archivedSkill = (skill: Skill) => learningSkillById.get(skill.id)?.status === 'ARCHIVED';
   const orderedSkills = [...skills].sort((a, b) => Number(archivedSkill(a)) - Number(archivedSkill(b)) || skillName(a).localeCompare(skillName(b)));
   const activeSkills = orderedSkills.filter((skill) => !archivedSkill(skill));
   const archivedSkills = orderedSkills.filter((skill) => archivedSkill(skill));
+  const skillAttempts = useMemo(() => apparatusAttempts.filter((a) => a.kind === 'skill'), [apparatusAttempts]);
   const skillRate = pct(skillAttempts);
 
   const [view, setView] = useState<'ROUTINE' | 'SKILL'>(() => (!active.length && activeSkills.length > 0 ? 'SKILL' : 'ROUTINE'));
@@ -257,7 +260,7 @@ function ApparatusWorkTile({
         <>
           {active.length ? (
             <div className="space-y-1.5">
-              {active.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={routineAttempts.filter((a) => a.targetId === routine.id)} />)}
+              {active.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={byTargetId.get(routine.id) ?? EMPTY_ATTEMPTS} />)}
             </div>
           ) : (
             <EmptyHint
@@ -283,7 +286,7 @@ function ApparatusWorkTile({
               </button>
               {showArchived && (
                 <div className="mt-1.5 space-y-1.5">
-                  {archived.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={routineAttempts.filter((a) => a.targetId === routine.id)} />)}
+                  {archived.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={byTargetId.get(routine.id) ?? EMPTY_ATTEMPTS} />)}
                 </div>
               )}
             </div>
@@ -301,7 +304,7 @@ function ApparatusWorkTile({
           )}
           {activeSkills.length ? (
             <div className="space-y-1.5">
-              {activeSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={skillAttempts.filter((a) => a.targetId === skill.id)} />)}
+              {activeSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={byTargetId.get(skill.id) ?? EMPTY_ATTEMPTS} />)}
             </div>
           ) : (
             <EmptyHint
@@ -337,7 +340,7 @@ function ApparatusWorkTile({
               </button>
               {showArchivedSkills && (
                 <div className="mt-1.5 space-y-1.5">
-                  {archivedSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={skillAttempts.filter((a) => a.targetId === skill.id)} />)}
+                  {archivedSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={byTargetId.get(skill.id) ?? EMPTY_ATTEMPTS} />)}
                 </div>
               )}
             </div>
@@ -443,6 +446,34 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
       .map(([day, list]) => [day, [...list].sort((a, b) => (a.loggedAt < b.loggedAt ? 1 : -1))] as const);
   }, [allAttempts, kindFilter, apparatusFilter, fromDate, toDate, query, resolveTargetName]);
 
+  const filterKey = `${query}\u0000${fromDate}\u0000${toDate}\u0000${kindFilter}\u0000${apparatusFilter}`;
+  const [seenFilterKey, setSeenFilterKey] = useState(filterKey);
+  const [visibleCount, setVisibleCount] = useState(25);
+  if (seenFilterKey !== filterKey) {
+    setSeenFilterKey(filterKey);
+    setVisibleCount(25);
+  }
+
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const hasMore = visibleCount < days.length;
+  useEffect(() => {
+    if (!hasMore || typeof IntersectionObserver === 'undefined') return;
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((count) => count + 25);
+        }
+      },
+      { rootMargin: '400px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, visibleCount]);
+
+  const visibleDays = days.slice(0, visibleCount);
+
   return (
     <div className="space-y-4">
       <div className="kh-card space-y-3 p-3.5">
@@ -530,9 +561,10 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
 
       {days.length ? (
         <div className="space-y-2">
-          {days.map(([day, list]) => (
+          {visibleDays.map(([day, list]) => (
             <HistoryDayRow key={day} day={day} attempts={list} resolveTargetName={resolveTargetName} />
           ))}
+          {hasMore && <div ref={sentinelRef} aria-hidden="true" />}
         </div>
       ) : (
         <EmptyHint>{allAttempts.length === 0 ? t.common.noHistory : t.routinesTab.historyEmpty}</EmptyHint>
@@ -546,9 +578,7 @@ export function RoutinesView() {
   const { state, t, apparatusList, openModal, allSkills } = useApp();
   const [subview, setSubview] = useState<'routines' | 'history'>('routines');
   const discipline = state.profile?.discipline ?? 'MAG';
-  const allAttempts = useMemo(() => unifiedAttempts(state), [state]);
-  const routineAttempts = useMemo(() => allAttempts.filter((a) => a.kind !== 'skill'), [allAttempts]);
-  const skillAttempts = useMemo(() => allAttempts.filter((a) => a.kind === 'skill'), [allAttempts]);
+  const { all: allAttempts, byApparatus, byTargetId } = getAttemptIndex(state);
   const workingIds = useMemo(() => {
     const ids = new Set<string>();
     for (const ls of state.learningSkills) ids.add(ls.skillId);
@@ -577,8 +607,8 @@ export function RoutinesView() {
             <ApparatusWorkTile key={apparatus} apparatus={apparatus}
               routines={state.routines.filter((routine) => routine.apparatus === apparatus && routine.discipline === discipline)}
               skills={allSkills.filter((skill) => skill.apparatus === apparatus && skill.discipline === discipline && workingIds.has(skill.id))}
-              routineAttempts={routineAttempts.filter((a) => a.apparatus === apparatus)}
-              skillAttempts={skillAttempts.filter((a) => a.apparatus === apparatus)} />
+              apparatusAttempts={byApparatus.get(apparatus) ?? EMPTY_ATTEMPTS}
+              byTargetId={byTargetId} />
           ))}
         </div>
       ) : (

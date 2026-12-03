@@ -10,12 +10,12 @@ import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories'
 import type {
   Apparatus, DayPlan, DockButton, PlannedBlock, PlannedRoutineTarget, PlannedSkillTarget, PrepCategory, PrepLog, TrainingTileLayout,
 } from '../../types';
-import { groupAttempts, targetLabel, unifiedAttempts, yesterdaySuggestions, type AttemptGroup, type UAttempt } from '../../utils/attempts';
+import { getAttemptIndex, groupAttempts, targetLabel, yesterdaySuggestions, type AttemptGroup, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { formatMinutes, nowOn } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import {
-  aggregateWeekPlan, allocateApparatusSessionProgress, countMatchingRoutineAttempts, countMatchingSkillAttempts, orderPlannedTrainingTiles, summarizeDayPlan, weekStartOf,
+  aggregateWeekPlan, allocateApparatusSessionProgress, countMatchingRoutineAttempts, countMatchingSkillAttempts, orderPlannedTrainingTiles, summarizeDayPlan, weekDaysOf, weekStartOf,
 } from '../../utils/planning';
 import { scrollToTileTop } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
@@ -32,6 +32,8 @@ import { PrepLogCard } from '../prep/PrepLogCard';
 import { PrepFullscreenSheet } from '../prep/PrepFullscreenSheet';
 import { DailyLogEditor } from './DailyLogEditor';
 import { DayNavigator } from './DayNavigator';
+
+const EMPTY_ATTEMPTS: UAttempt[] = [];
 
 /**
  * One grouped row: every attempt of the same routine + length, vault or skill logged that day.
@@ -736,16 +738,21 @@ function TrainingPlanSummaryCard({
   onRevealHidden?: () => void;
   onRequestScroll?: (elementId: string) => void;
 }) {
-  const { state, mutate, t, lang, apparatusList, openPlanForDate, resolveSkill, skillName, apparatusName, code, setExpanded } = useApp();
+  const { state, mutate, t, lang, apparatusList, openPlanForDate, resolveSkill, skillName, apparatusName, code, setExpanded, dayPlanByDate } = useApp();
   const [open, setOpen] = useState(true);
 
   const mondayFirst = state.settings.weekStartsOnMonday;
   const weekStart = weekStartOf(date, mondayFirst);
-  const dayPlan = state.dayPlans.find((d) => d.date === date);
+  const dayPlan = dayPlanByDate.get(date);
   const effectiveRest = dayPlan ? dayPlan.isRest : isWeekdayDefaultRest(state.settings, date);
   const weekMeta = state.weekPlans.find((w) => w.weekStart === weekStart);
 
-  const allAttempts = useMemo(() => unifiedAttempts(state), [state]);
+  const { byDate } = getAttemptIndex(state);
+  const dayAttempts = byDate.get(date) ?? EMPTY_ATTEMPTS;
+  const weekAttempts = useMemo(
+    () => weekDaysOf(weekStart).flatMap((d) => byDate.get(d) ?? EMPTY_ATTEMPTS),
+    [byDate, weekStart],
+  );
   const routineNames = useMemo(() => new Map(state.routines.map((r) => [r.id, r.name])), [state.routines]);
   const resolveRoutineName = (id: string) => routineNames.get(id);
   const resolveSkillName = (id: string) => {
@@ -755,19 +762,19 @@ function TrainingPlanSummaryCard({
   };
 
   const daySummary = useMemo(
-    () => summarizeDayPlan(effectiveRest ? { date, isRest: true, sessions: [] } : dayPlan, allAttempts, apparatusList, resolveRoutineName, resolveSkillName),
+    () => summarizeDayPlan(effectiveRest ? { date, isRest: true, sessions: [] } : dayPlan, dayAttempts, apparatusList, resolveRoutineName, resolveSkillName),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dayPlan, effectiveRest, date, allAttempts, apparatusList, routineNames],
+    [dayPlan, effectiveRest, date, dayAttempts, apparatusList, routineNames],
   );
 
   const weekSummary = useMemo(
-    () => aggregateWeekPlan(weekStart, state.dayPlans, weekMeta, allAttempts, apparatusList, {
+    () => aggregateWeekPlan(weekStart, dayPlanByDate, weekMeta, weekAttempts, apparatusList, {
       prepLogs: state.prepLogs,
       resolveRoutineName,
       resolveSkillName,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [weekStart, state.dayPlans, weekMeta, allAttempts, apparatusList, state.prepLogs, routineNames],
+    [weekStart, dayPlanByDate, weekMeta, weekAttempts, apparatusList, state.prepLogs, routineNames],
   );
 
   const activeSessions = !effectiveRest && dayPlan
@@ -898,8 +905,8 @@ function TrainingPlanSummaryCard({
                     if (block.kind === 'APPARATUS') {
                       const rTarget = block.routines.reduce((s, r) => s + r.target, 0);
                       const sTarget = block.skills.reduce((s, sk) => s + sk.target, 0);
-                      const rDone = block.routines.reduce((s, r) => s + Math.min(r.target, countMatchingRoutineAttempts(allAttempts, r, block.apparatus, dateSet, resolveRoutineName)), 0);
-                      const sDone = block.skills.reduce((s, sk) => s + Math.min(sk.target, countMatchingSkillAttempts(allAttempts, sk, block.apparatus, dateSet, resolveSkillName)), 0);
+                      const rDone = block.routines.reduce((s, r) => s + Math.min(r.target, countMatchingRoutineAttempts(dayAttempts, r, block.apparatus, dateSet, resolveRoutineName)), 0);
+                      const sDone = block.skills.reduce((s, sk) => s + Math.min(sk.target, countMatchingSkillAttempts(dayAttempts, sk, block.apparatus, dateSet, resolveSkillName)), 0);
                       const hasTargets = rTarget + sTarget > 0;
                       const allMet = hasTargets && rDone >= rTarget && sDone >= sTarget;
                       const checked = Boolean(block.done) || allMet;
@@ -1029,8 +1036,8 @@ function DailyLogTile({
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
-  const { state, t, isExpanded, toggleExpanded, setExpanded } = useApp();
-  const meta = state.dayMeta.find((entry) => entry.date === date);
+  const { t, isExpanded, toggleExpanded, setExpanded, dayMetaByDate } = useApp();
+  const meta = dayMetaByDate.get(date);
   const key = 'training:daily';
   const perApparatus = Object.values(meta?.apparatusDurations ?? {}).reduce((sum, minutes) => sum + (minutes ?? 0), 0);
   const minutes = meta?.totalDurationMinutes ?? (perApparatus || undefined);
@@ -1066,9 +1073,10 @@ export function TrainingView() {
   const {
     state, mutate, t, lang, apparatusList, selectedDate, openModal,
     isExpanded, setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
-    code, apparatusName, openPlanForDate, resolveSkill, skillName,
+    code, apparatusName, openPlanForDate, resolveSkill, skillName, dayPlanByDate,
   } = useApp();
-  const dayAttempts = useMemo(() => unifiedAttempts(state).filter((a) => a.date === selectedDate), [state, selectedDate]);
+  const { byDate } = getAttemptIndex(state);
+  const dayAttempts = byDate.get(selectedDate) ?? EMPTY_ATTEMPTS;
   const [showAll, setShowAll] = useState(false);
   const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
 
@@ -1098,7 +1106,7 @@ export function TrainingView() {
   const disabledApparatusSet = useMemo(() => new Set(state.settings.hiddenApparatus ?? []), [state.settings.hiddenApparatus]);
   const showDailyLog = state.settings.showDailyLog ?? true;
 
-  const dayPlan = state.dayPlans.find((d) => d.date === selectedDate);
+  const dayPlan = dayPlanByDate.get(selectedDate);
   const effectiveRest = dayPlan ? dayPlan.isRest : isWeekdayDefaultRest(state.settings, selectedDate);
   const hasActivePlan = Boolean(dayPlan && !effectiveRest && dayPlan.sessions.some((s) => s.blocks.length > 0));
 

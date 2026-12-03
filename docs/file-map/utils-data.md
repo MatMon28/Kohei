@@ -8,7 +8,7 @@
 
 | File | Role |
 | --- | --- |
-| `utils/attempts.ts` | `UAttempt`, `unifiedAttempts`, `findAttempt`, `groupKey`, `groupAttempts`, `NailedFilter`, `filterFromRule`, `countsAsNailed`, `hitRate`, `targetLabel`, `skillLabel`, `lastLoggedByTarget`. |
+| `utils/attempts.ts` | `UAttempt`, `AttemptIndex`, `getAttemptIndex`, `unifiedAttempts`, `findAttempt`, `groupKey`, `groupAttempts`, `NailedFilter`, `filterFromRule`, `countsAsNailed`, `hitRate`, `targetLabel`, `skillLabel`, `lastLoggedByTarget`, `yesterdaySuggestions`. |
 | `utils/stats.ts` | `resolveRange`, `previousRange`, `inRange`, `rate`, `dailyRates`, `splitAttempts`, `trainingTime`, `wellness`, `StatsFilters`. |
 | `utils/dates.ts` | Day keys, `shiftDay`, `rangeDays`, `formatDay`, `formatMonth`, `weekdayLabels`, `timeOf`, `isoAt`, `nowOn`, `formatMinutes`. |
 | `utils/search.ts` | `normalize`, `matches`, `canonicalizeSkillTokens`, `computeAthleteDifficultyProfile`, `rankSkillCandidates`, `fmt`, `parseNum`, `round3`, `formatScore`. |

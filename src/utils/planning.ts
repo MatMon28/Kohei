@@ -301,7 +301,7 @@ export interface DayPlanSummary {
 
 export function summarizeDayPlan(
   dayPlan: DayPlan | undefined,
-  attempts: UAttempt[],
+  attempts: readonly UAttempt[] | ReadonlyMap<string, readonly UAttempt[]>,
   apparatusList: Apparatus[],
   resolveRoutineName?: (id: string) => string | string[] | undefined,
   resolveSkillName?: (id: string) => string | string[] | undefined,
@@ -336,6 +336,9 @@ export function summarizeDayPlan(
   const seenAp = new Set<Apparatus>();
   const extraAp: Apparatus[] = [];
   const dates = new Set([dayPlan.date]);
+  const dayAttempts: UAttempt[] = Array.isArray(attempts)
+    ? attempts.filter((a) => a.date === dayPlan.date)
+    : [...((attempts as ReadonlyMap<string, readonly UAttempt[]>).get(dayPlan.date) ?? [])];
   let repsTarget = 0;
   let repsDone = 0;
   let tasksTotal = 0;
@@ -350,12 +353,12 @@ export function summarizeDayPlan(
         }
         for (const rt of block.routines) {
           repsTarget += rt.target;
-          const done = countMatchingRoutineAttempts(attempts, rt, block.apparatus, dates, resolveRoutineName);
+          const done = countMatchingRoutineAttempts(dayAttempts, rt, block.apparatus, dates, resolveRoutineName);
           repsDone += Math.min(rt.target, done);
         }
         for (const st of block.skills) {
           repsTarget += st.target;
-          const done = countMatchingSkillAttempts(attempts, st, block.apparatus, dates, resolveSkillName);
+          const done = countMatchingSkillAttempts(dayAttempts, st, block.apparatus, dates, resolveSkillName);
           repsDone += Math.min(st.target, done);
         }
       } else if (block.kind === 'PREP') {
@@ -426,9 +429,9 @@ export interface WeekPlanAggregate {
 
 export function aggregateWeekPlan(
   weekStart: string,
-  dayPlans: DayPlan[],
+  dayPlans: readonly DayPlan[] | ReadonlyMap<string, DayPlan>,
   weekMeta: WeekPlanMeta | undefined,
-  attempts: UAttempt[],
+  attempts: readonly UAttempt[] | ReadonlyMap<string, readonly UAttempt[]>,
   apparatusList: Apparatus[],
   options?: {
     prepLogs?: PrepLog[];
@@ -438,7 +441,12 @@ export function aggregateWeekPlan(
 ): WeekPlanAggregate {
   const dates = weekDaysOf(weekStart);
   const dateSet = new Set(dates);
-  const activeDays = dayPlans.filter((dp) => dateSet.has(dp.date) && !dp.isRest);
+  const activeDays: DayPlan[] = Array.isArray(dayPlans)
+    ? dayPlans.filter((dp) => dateSet.has(dp.date) && !dp.isRest)
+    : dates.map((d) => (dayPlans as ReadonlyMap<string, DayPlan>).get(d)).filter((dp): dp is DayPlan => Boolean(dp && !dp.isRest));
+  const weekAttempts: UAttempt[] = Array.isArray(attempts)
+    ? attempts.filter((a) => dateSet.has(a.date))
+    : dates.flatMap((d) => (attempts as ReadonlyMap<string, readonly UAttempt[]>).get(d) ?? []);
 
   let scheduledSessions = 0;
   let scheduledConditioningSessions = 0;
@@ -539,7 +547,7 @@ export function aggregateWeekPlan(
         const extraFromMap = weekMeta?.extraTargetByRoutineKey?.[key] ?? 0;
         const extra = entry.weeklyOnlyTarget + Math.max(0, extraFromMap);
         const weeklyTarget = entry.scheduled + extra;
-        const done = countMatchingRoutineAttempts(attempts, entry.target, ap, dateSet, options?.resolveRoutineName);
+        const done = countMatchingRoutineAttempts(weekAttempts, entry.target, ap, dateSet, options?.resolveRoutineName);
         routines.push({
           key,
           target: entry.target,
@@ -559,7 +567,7 @@ export function aggregateWeekPlan(
         const extraFromMap = weekMeta?.extraTargetBySkillKey?.[key] ?? 0;
         const extra = entry.weeklyOnlyTarget + Math.max(0, extraFromMap);
         const weeklyTarget = entry.scheduled + extra;
-        const done = countMatchingSkillAttempts(attempts, entry.target, ap, dateSet, options?.resolveSkillName);
+        const done = countMatchingSkillAttempts(weekAttempts, entry.target, ap, dateSet, options?.resolveSkillName);
         skills.push({
           key,
           target: entry.target,

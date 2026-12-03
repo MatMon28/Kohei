@@ -128,7 +128,7 @@ export function isEditDistanceAtMost1(a: string, b: string): boolean {
 
 /** Computes the athlete's typical difficulty value (median DV) for personalized ranking. */
 export function computeAthleteDifficultyProfile(
-  state: AppState,
+  state: Pick<AppState, 'learningSkills' | 'routines' | 'skillAttempts'>,
   resolveSkill: (id: string) => Skill | undefined,
   apparatus?: Apparatus,
 ): number | null {

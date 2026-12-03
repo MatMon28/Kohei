@@ -30,16 +30,47 @@ export interface UAttempt {
   scorable: boolean;
 }
 
-const cache = new WeakMap<AppState, { rev: number; list: UAttempt[] }>();
+export interface AttemptIndex {
+  all: UAttempt[];
+  byDate: Map<string, UAttempt[]>;
+  byApparatus: Map<Apparatus, UAttempt[]>;
+  byTargetId: Map<string, UAttempt[]>;
+  lastLoggedByTarget: Map<string, string>;
+  loggedDates: Set<string>;
+}
 
-/** Every attempt of the athlete, oldest first. Cached per state object and CoP catalog revision. */
-export function unifiedAttempts(state: AppState): UAttempt[] {
+interface CachedAttemptIndex {
+  routineAttempts: AppState['routineAttempts'];
+  vaultAttempts: AppState['vaultAttempts'];
+  skillAttempts: AppState['skillAttempts'];
+  skills: AppState['skills'];
+  rev: number;
+  index: AttemptIndex;
+}
+
+let lastAttemptIndex: CachedAttemptIndex | null = null;
+
+/**
+ * Indexed view of all logged attempts, oldest first.
+ * Memoized strictly on `[routineAttempts, vaultAttempts, skillAttempts, skills, copCatalogRevision]`
+ * so unrelated state changes (dayMeta, dayPlans, settings, UI) never trigger a rebuild.
+ */
+export function getAttemptIndex(state: AppState): AttemptIndex {
   const rev = getCopCatalogRevision();
-  const hit = cache.get(state);
-  if (hit && hit.rev === rev) return hit.list;
+  if (
+    lastAttemptIndex &&
+    lastAttemptIndex.routineAttempts === state.routineAttempts &&
+    lastAttemptIndex.vaultAttempts === state.vaultAttempts &&
+    lastAttemptIndex.skillAttempts === state.skillAttempts &&
+    lastAttemptIndex.skills === state.skills &&
+    lastAttemptIndex.rev === rev
+  ) {
+    return lastAttemptIndex.index;
+  }
+
   const landingSkills = new Set(state.skills.filter((skill) => skill.hasLanding).map((skill) => skill.id));
   const hasLanding = (skillId: string) => landingSkills.has(skillId) || (getCachedCopSkill(skillId)?.hasLanding ?? false);
-  const list: UAttempt[] = [
+  const all: UAttempt[] = [
     ...state.routineAttempts.map((a): UAttempt => ({
       kind: 'routine', id: a.id, date: a.date, loggedAt: a.loggedAt, apparatus: a.apparatus, targetId: a.routineId ?? '',
       routineType: a.routineType, nailed: a.nailed, landing: a.landing, execution: a.execution,
@@ -56,8 +87,65 @@ export function unifiedAttempts(state: AppState): UAttempt[] {
       scorable: hasLanding(a.skillId),
     })),
   ].sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : a.loggedAt > b.loggedAt ? 1 : 0));
-  cache.set(state, { rev, list });
-  return list;
+
+  const byDate = new Map<string, UAttempt[]>();
+  const byApparatus = new Map<Apparatus, UAttempt[]>();
+  const byTargetId = new Map<string, UAttempt[]>();
+  const lastLoggedByTargetMap = new Map<string, string>();
+  const loggedDates = new Set<string>();
+
+  for (const a of all) {
+    loggedDates.add(a.date);
+
+    let dateList = byDate.get(a.date);
+    if (!dateList) {
+      dateList = [];
+      byDate.set(a.date, dateList);
+    }
+    dateList.push(a);
+
+    let apList = byApparatus.get(a.apparatus);
+    if (!apList) {
+      apList = [];
+      byApparatus.set(a.apparatus, apList);
+    }
+    apList.push(a);
+
+    if (a.targetId) {
+      let targetList = byTargetId.get(a.targetId);
+      if (!targetList) {
+        targetList = [];
+        byTargetId.set(a.targetId, targetList);
+      }
+      targetList.push(a);
+      lastLoggedByTargetMap.set(a.targetId, a.loggedAt);
+    }
+  }
+
+  const index: AttemptIndex = {
+    all,
+    byDate,
+    byApparatus,
+    byTargetId,
+    lastLoggedByTarget: lastLoggedByTargetMap,
+    loggedDates,
+  };
+
+  lastAttemptIndex = {
+    routineAttempts: state.routineAttempts,
+    vaultAttempts: state.vaultAttempts,
+    skillAttempts: state.skillAttempts,
+    skills: state.skills,
+    rev,
+    index,
+  };
+
+  return index;
+}
+
+/** Every attempt of the athlete, oldest first. Cached per attempt stores and CoP catalog revision. */
+export function unifiedAttempts(state: AppState): UAttempt[] {
+  return getAttemptIndex(state).all;
 }
 
 export function findAttempt(state: AppState, kind: AttemptKind, id: string): UAttempt | undefined {
@@ -134,9 +222,7 @@ export function targetLabel(state: AppState, kind: AttemptKind, targetId: string
 
 /** Most recent `loggedAt` per target id, for "recent" suggestions in pickers. */
 export function lastLoggedByTarget(state: AppState): Map<string, string> {
-  const map = new Map<string, string>();
-  for (const a of unifiedAttempts(state)) if (a.targetId) map.set(a.targetId, a.loggedAt);
-  return map;
+  return getAttemptIndex(state).lastLoggedByTarget;
 }
 
 /**
@@ -149,9 +235,11 @@ export function yesterdaySuggestions(
   date: string,
 ): { routines: AttemptGroup[]; skills: AttemptGroup[] } {
   const prevDate = shiftDay(date, -1);
-  const all = unifiedAttempts(state);
-  const todayKeys = new Set(all.filter((a) => a.date === date && a.apparatus === apparatus).map(groupKey));
-  const prevAttempts = all.filter((a) => a.date === prevDate && a.apparatus === apparatus);
+  const { byDate } = getAttemptIndex(state);
+  const todayAttempts = byDate.get(date) ?? [];
+  const prevDayAttempts = byDate.get(prevDate) ?? [];
+  const todayKeys = new Set(todayAttempts.filter((a) => a.apparatus === apparatus).map(groupKey));
+  const prevAttempts = prevDayAttempts.filter((a) => a.apparatus === apparatus);
   const groups = groupAttempts(prevAttempts).filter((group) => {
     if (!group.targetId || todayKeys.has(group.key)) return false;
     if (group.kind === 'skill') {

@@ -5,7 +5,7 @@ import { translations, type Translations } from '../i18n/translations';
 import { writeBootCache } from '../storage/bootCache';
 import { persistState, wipeStorage } from '../storage/repository';
 import { patchUiState, readUiState } from '../storage/uiState';
-import type { Apparatus, AppState, CopCatalogSkill, Language, Skill, TabId } from '../types';
+import type { Apparatus, AppState, CopCatalogSkill, DayPlan, Language, LearningSkill, Skill, TabId, TrainingDayMeta } from '../types';
 import type { AttemptKind } from '../utils/attempts';
 import { todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
@@ -49,7 +49,7 @@ export type OpenModal = ModalSpec & { id: string };
 export interface ConfirmOptions { title: string; message?: string; confirmLabel?: string; danger?: boolean }
 interface PendingConfirm extends ConfirmOptions { resolve: (ok: boolean) => void }
 
-interface AppContextValue {
+export interface AppStateContextValue {
   state: AppState;
   /** Applies a pure transition (see context/actions.ts). Persisted to IndexedDB after the render. */
   mutate: (fn: (state: AppState) => AppState) => void;
@@ -66,7 +66,12 @@ interface AppContextValue {
   copCatalog: CopCatalogSkill[];
   allSkills: Skill[];
   resolveSkill: (id: string) => Skill | undefined;
+  learningSkillById: Map<string, LearningSkill>;
+  dayPlanByDate: Map<string, DayPlan>;
+  dayMetaByDate: Map<string, TrainingDayMeta>;
+}
 
+export interface AppUiContextValue {
   activeTab: TabId;
   setActiveTab: (tab: TabId) => void;
   /** The diary day shown on the Training tab. */
@@ -92,18 +97,44 @@ interface AppContextValue {
   resolveConfirm: (ok: boolean) => void;
 }
 
-const AppContext = createContext<AppContextValue | null>(null);
+type AppContextValue = AppStateContextValue & AppUiContextValue;
+
+const AppStateContext = createContext<AppStateContextValue | null>(null);
+const AppUiContext = createContext<AppUiContextValue | null>(null);
 
 export function AppProvider({ initial, children }: { initial: AppState; children: ReactNode }) {
   const [state, setState] = useState<AppState>(initial);
   const persisted = useRef<AppState>(initial);
+  const prevBootRef = useRef({
+    profile: initial.profile,
+    theme: initial.settings.theme,
+    monoHue: initial.settings.monoHue,
+    colorMode: initial.settings.colorMode,
+    trainingDockButtons: initial.settings.trainingDockButtons,
+  });
 
   // Write-through persistence: only the records whose reference changed are written.
   useEffect(() => {
     if (persisted.current === state) return;
     void persistState(persisted.current, state);
     persisted.current = state;
-    writeBootCache(state);
+    const prevBoot = prevBootRef.current;
+    if (
+      prevBoot.profile !== state.profile ||
+      prevBoot.theme !== state.settings.theme ||
+      prevBoot.monoHue !== state.settings.monoHue ||
+      prevBoot.colorMode !== state.settings.colorMode ||
+      prevBoot.trainingDockButtons !== state.settings.trainingDockButtons
+    ) {
+      prevBootRef.current = {
+        profile: state.profile,
+        theme: state.settings.theme,
+        monoHue: state.settings.monoHue,
+        colorMode: state.settings.colorMode,
+        trainingDockButtons: state.settings.trainingDockButtons,
+      };
+      writeBootCache(state);
+    }
   }, [state]);
 
   const mutate = useCallback((fn: (current: AppState) => AppState) => setState(fn), []);
@@ -156,12 +187,20 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     await wipeStorage();
     const fresh = emptyState();
     persisted.current = fresh;
+    prevBootRef.current = {
+      profile: fresh.profile,
+      theme: fresh.settings.theme,
+      monoHue: fresh.settings.monoHue,
+      colorMode: fresh.settings.colorMode,
+      trainingDockButtons: fresh.settings.trainingDockButtons,
+    };
     applyTheme(fresh.settings.theme, fresh.settings.colorMode, fresh.settings.monoHue);
     setModals([]);
     setExpandedSet(new Set());
     setSeenPageTips([]);
     setActiveTabState('training');
     setSelectedDate(todayKey());
+    setPlanFocusDate(null);
     setState(fresh);
   }, []);
 
@@ -249,30 +288,78 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     [personalById, copById],
   );
 
-  const value = useMemo<AppContextValue>(() => ({
+  const learningSkillById = useMemo(
+    () => new Map(state.learningSkills.map((ls) => [ls.skillId, ls])),
+    [state.learningSkills],
+  );
+  const dayPlanByDate = useMemo(
+    () => new Map(state.dayPlans.map((dp) => [dp.date, dp])),
+    [state.dayPlans],
+  );
+  const dayMetaByDate = useMemo(
+    () => new Map(state.dayMeta.map((dm) => [dm.date, dm])),
+    [state.dayMeta],
+  );
+
+  const code = useCallback((apparatus: Apparatus) => APPARATUS[apparatus].code[lang], [lang]);
+  const apparatusName = useCallback((apparatus: Apparatus) => APPARATUS[apparatus].name[lang], [lang]);
+  const skillName = useCallback((skill: Skill) => {
+    const custom = learningSkillById.get(skill.id)?.customName?.trim();
+    if (custom) return custom;
+    return lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn;
+  }, [learningSkillById, lang]);
+
+  const isExpanded = useCallback((key: string) => expanded.has(key), [expanded]);
+
+  const stateValue = useMemo<AppStateContextValue>(() => ({
     state, mutate, replaceState, resetAll, lang, t: translations[lang],
     apparatusList: DISCIPLINE_APPARATUS[discipline],
-    code: (apparatus) => APPARATUS[apparatus].code[lang],
-    apparatusName: (apparatus) => APPARATUS[apparatus].name[lang],
-    skillName: (skill) => {
-      const custom = state.learningSkills.find((ls) => ls.skillId === skill.id)?.customName?.trim();
-      if (custom) return custom;
-      return lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn;
-    },
+    code, apparatusName, skillName,
     copCatalog, allSkills, resolveSkill,
+    learningSkillById, dayPlanByDate, dayMetaByDate,
+  }), [
+    state, mutate, replaceState, resetAll, lang, discipline,
+    code, apparatusName, skillName,
+    copCatalog, allSkills, resolveSkill,
+    learningSkillById, dayPlanByDate, dayMetaByDate,
+  ]);
+
+  const uiValue = useMemo<AppUiContextValue>(() => ({
     activeTab, setActiveTab, selectedDate, setSelectedDate,
     planFocusDate, clearPlanFocusDate, openPlanForDate,
-    isExpanded: (key) => expanded.has(key), setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
+    isExpanded, setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
     seenPageTips, dismissPageTip,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
-  }), [state, mutate, replaceState, resetAll, lang, discipline, copCatalog, allSkills, resolveSkill, activeTab, setActiveTab, selectedDate, planFocusDate, clearPlanFocusDate, openPlanForDate, expanded, setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded, seenPageTips, dismissPageTip,
-    modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm]);
+  }), [
+    activeTab, setActiveTab, selectedDate, planFocusDate, clearPlanFocusDate, openPlanForDate,
+    isExpanded, setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
+    seenPageTips, dismissPageTip,
+    modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
+  ]);
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <AppStateContext.Provider value={stateValue}>
+      <AppUiContext.Provider value={uiValue}>
+        {children}
+      </AppUiContext.Provider>
+    </AppStateContext.Provider>
+  );
+}
+
+export function useAppState(): AppStateContextValue {
+  const value = useContext(AppStateContext);
+  if (!value) throw new Error('useAppState must be used inside <AppProvider>');
+  return value;
+}
+
+export function useAppUi(): AppUiContextValue {
+  const value = useContext(AppUiContext);
+  if (!value) throw new Error('useAppUi must be used inside <AppProvider>');
+  return value;
 }
 
 export function useApp(): AppContextValue {
-  const value = useContext(AppContext);
-  if (!value) throw new Error('useApp must be used inside <AppProvider>');
-  return value;
+  const stateCtx = useAppState();
+  const uiCtx = useAppUi();
+  return useMemo(() => ({ ...stateCtx, ...uiCtx }), [stateCtx, uiCtx]);
 }

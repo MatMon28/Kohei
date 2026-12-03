@@ -6,7 +6,7 @@ import { useApp } from '../../context/AppContext';
 import { toggleRestDay, upsertDayPlan, upsertWeekPlanMeta } from '../../context/actions';
 import { isWeekdayDefaultRest, weekdayDefaultMinutes } from '../../context/appStorage';
 import type { DayPlan, PlannedRoutineTarget, PlannedSkillTarget, WeekPlanMeta } from '../../types';
-import { unifiedAttempts } from '../../utils/attempts';
+import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { dayKey, formatDay, formatMonth, parseDay, shiftDay, todayKey, weekdayLabels } from '../../utils/dates';
 import { uid } from '../../utils/ids';
@@ -411,11 +411,13 @@ function WeeklyApparatusTile({
   );
 }
 
+const EMPTY_ATTEMPTS: UAttempt[] = [];
+
 /** Plan tab (Version B: stacked Mon–Sun day tiles + Weekly roll-up view). */
 export function PlanView() {
   const {
     state, mutate, lang, t, apparatusList, apparatusName, openModal, resolveSkill, skillName,
-    planFocusDate, clearPlanFocusDate, isExpanded, toggleExpanded,
+    planFocusDate, clearPlanFocusDate, isExpanded, toggleExpanded, dayPlanByDate,
   } = useApp();
   const mondayFirst = state.settings.weekStartsOnMonday;
   const today = todayKey();
@@ -440,7 +442,7 @@ export function PlanView() {
       const targetWeek = weekStartOf(planFocusDate, mondayFirst);
       setWeekStart(targetWeek);
       setSubview('DAY');
-      const dp = state.dayPlans.find((d) => d.date === planFocusDate);
+      const dp = dayPlanByDate.get(planFocusDate);
       const effectiveRest = dp ? dp.isRest : isWeekdayDefaultRest(state.settings, planFocusDate);
       if (!effectiveRest) {
         setExpandedDay(planFocusDate);
@@ -459,7 +461,11 @@ export function PlanView() {
   }, [planFocusDate, clearPlanFocusDate]);
 
   const weekDates = useMemo(() => weekDaysOf(weekStart), [weekStart]);
-  const allAttempts = useMemo(() => unifiedAttempts(state), [state]);
+  const { byDate } = getAttemptIndex(state);
+  const weekAttempts = useMemo(
+    () => weekDates.flatMap((d) => byDate.get(d) ?? EMPTY_ATTEMPTS),
+    [byDate, weekDates],
+  );
   const routineNames = useMemo(() => new Map(state.routines.map((r) => [r.id, r.name])), [state.routines]);
   const resolveRoutineName = (id: string) => routineNames.get(id);
   const resolveSkillName = (id: string) => {
@@ -479,13 +485,13 @@ export function PlanView() {
 
   const weekMeta: WeekPlanMeta = state.weekPlans.find((w) => w.weekStart === weekStart) ?? { weekStart };
   const weekAggregate = useMemo(
-    () => aggregateWeekPlan(weekStart, state.dayPlans, weekMeta, allAttempts, apparatusList, {
+    () => aggregateWeekPlan(weekStart, dayPlanByDate, weekMeta, weekAttempts, apparatusList, {
       prepLogs: state.prepLogs,
       resolveRoutineName,
       resolveSkillName,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [weekStart, state.dayPlans, weekMeta, allAttempts, apparatusList, state.prepLogs, routineNames],
+    [weekStart, dayPlanByDate, weekMeta, weekAttempts, apparatusList, state.prepLogs, routineNames],
   );
 
   const openDay = (date: string, dp: DayPlan | undefined, isRest: boolean) => {
@@ -500,7 +506,7 @@ export function PlanView() {
   };
 
   const handleToggleRest = (date: string) => {
-    const dp = state.dayPlans.find((d) => d.date === date);
+    const dp = dayPlanByDate.get(date);
     const currentRest = dp ? dp.isRest : isWeekdayDefaultRest(state.settings, date);
     if (!currentRest && expandedDay === date) setExpandedDay(null);
     mutate((s) => toggleRestDay(s, date));
@@ -510,7 +516,7 @@ export function PlanView() {
     const idx = weekDates.indexOf(currentDate);
     for (let i = idx + 1; i < weekDates.length; i += 1) {
       const candidate = weekDates[i];
-      const dp = state.dayPlans.find((d) => d.date === candidate);
+      const dp = dayPlanByDate.get(candidate);
       const isRest = dp ? dp.isRest : isWeekdayDefaultRest(state.settings, candidate);
       if (!isRest) {
         setExpandedDay(candidate);
@@ -587,10 +593,10 @@ export function PlanView() {
       {subview === 'DAY' ? (
         <div className="space-y-2">
           {weekDates.map((date) => {
-            const dp = state.dayPlans.find((d) => d.date === date);
+            const dp = dayPlanByDate.get(date);
             const isRest = dp ? dp.isRest : isWeekdayDefaultRest(state.settings, date);
             const open = !isRest && expandedDay === date;
-            const summary = summarizeDayPlan(dp, allAttempts, apparatusList, resolveRoutineName, resolveSkillName);
+            const summary = summarizeDayPlan(dp, byDate.get(date) ?? EMPTY_ATTEMPTS, apparatusList, resolveRoutineName, resolveSkillName);
             const isToday = date === today;
             const sessions = dp?.sessions ?? [];
 

@@ -9,7 +9,7 @@ export const en = {
     createNamed: 'Create “{name}”', recent: 'Recent', noMatches: 'No matches.', typeToCreate: 'Type a name to search or create.',
     nailed: 'Nailed', missed: 'Missed', copySuffix: 'copy', deletedItem: 'Deleted item', deleted: 'Deleted', undo: 'Undo', apparatus: 'Apparatus',
     attempts: 'attempts', location: 'Location', placement: 'Placement', from: 'From', to: 'To', show: 'Show', hide: 'Hide',
-    dragToReorder: 'Drag to reorder', next: 'Next',
+    dragToReorder: 'Drag to reorder', next: 'Next', showMoreLeft: 'Show more ({n} left)',
   },
   nav: {
     primary: 'Pages', training: 'Training', routines: 'Apparatus', plan: 'Plan', prep: 'Prep',

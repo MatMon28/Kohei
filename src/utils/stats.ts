@@ -94,8 +94,8 @@ const average = (values: Array<number | null>): number | null => {
   return known.length ? Math.round((known.reduce((sum, value) => sum + value, 0) / known.length) * 10) / 10 : null;
 };
 
-export function wellness(state: AppState, range: StatsRange): WellnessStats {
-  const byDay = new Map(state.dayMeta.map((meta) => [meta.date, meta]));
+export function wellness(state: AppState, range: StatsRange, dayMetaByDate?: ReadonlyMap<string, TrainingDayMeta>): WellnessStats {
+  const byDay = dayMetaByDate ?? new Map(state.dayMeta.map((meta) => [meta.date, meta]));
   const series = (pick: (meta: TrainingDayMeta) => number | undefined) => range.days.map((day) => { const meta = byDay.get(day); return meta ? pick(meta) ?? null : null; });
   const energy = series((meta) => meta.energyBefore);
   const satisfaction = series((meta) => meta.satisfaction);
