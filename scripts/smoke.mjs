@@ -132,8 +132,8 @@ try {
   check('disabled Training Mode widget stays hidden in Header', disabledTimerHiddenInHeader);
 
   // 6. CoP natural-language search, unselected default filters & RoutineBuilder.
-  await page.getByRole('tab', { name: /Esercizi/i }).click().catch(() => page.locator('.kh-tab').nth(1).click());
-  check('Routines switcher shows Attrezzi | Storico', await page.getByRole('button', { name: 'Attrezzi' }).isVisible());
+  await page.getByRole('tab', { name: /Attrezzi/i }).click().catch(() => page.locator('.kh-tab').nth(1).click());
+  check('Routines switcher shows Attrezzi | Storico', await page.getByRole('main').getByRole('button', { name: 'Attrezzi' }).isVisible());
   await page.locator('[data-dock-action="new-routine"]').click();
   await page.getByLabel('Nome esercizio').fill('CoP Smoke');
   await page.getByRole('button', { name: 'Scegli gli elementi' }).click();

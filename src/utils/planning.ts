@@ -209,6 +209,85 @@ export function allocateApparatusSessionProgress(
   };
 }
 
+export type PlannedTrainingTileItem =
+  | { kind: 'APPARATUS'; apparatus: Apparatus }
+  | { kind: 'PREP'; categoryId: string };
+
+/**
+ * Order planned Training tiles interleaving APPARATUS and PREP blocks.
+ * When a day has multiple sessions, rotates sessions so the first incomplete
+ * session leads, shifting completed earlier sessions after it.
+ */
+export function orderPlannedTrainingTiles(
+  dayPlan: DayPlan,
+  attempts: UAttempt[],
+  disabledApparatusSet: Set<Apparatus>,
+  validCategoryIds: Set<string>,
+  resolveRoutineName?: (id: string) => string | string[] | undefined,
+  resolveSkillName?: (id: string) => string | string[] | undefined,
+): PlannedTrainingTileItem[] {
+  const activeSessions = dayPlan.sessions.filter((s) => s.blocks.length > 0);
+  if (activeSessions.length === 0) return [];
+
+  const entriesByApparatus = new Map<Apparatus, Array<{ sessionId: string; block: Extract<PlannedBlock, { kind: 'APPARATUS' }> }>>();
+  for (const session of activeSessions) {
+    for (const block of session.blocks) {
+      if (block.kind !== 'APPARATUS') continue;
+      const list = entriesByApparatus.get(block.apparatus) ?? [];
+      list.push({ sessionId: session.id, block });
+      entriesByApparatus.set(block.apparatus, list);
+    }
+  }
+
+  const progressByApparatus = new Map<Apparatus, { routines: Map<string, number>; skills: Map<string, number> }>();
+  for (const [ap, entries] of entriesByApparatus.entries()) {
+    progressByApparatus.set(
+      ap,
+      allocateApparatusSessionProgress(entries, attempts, ap, dayPlan.date, resolveRoutineName, resolveSkillName),
+    );
+  }
+
+  const isBlockDone = (sessionId: string, block: PlannedBlock): boolean => {
+    if (block.kind === 'PREP') {
+      return Boolean(block.done || block.loggedId || (block.items.length > 0 && block.items.every((i) => i.done)));
+    }
+    if (block.done) return true;
+    if (block.routines.length === 0 && block.skills.length === 0) return false;
+    const progress = progressByApparatus.get(block.apparatus);
+    if (!progress) return false;
+    const routinesDone = block.routines.every((rt) => (progress.routines.get(`${sessionId}:${block.id}:${rt.id}`) ?? 0) >= rt.target);
+    const skillsDone = block.skills.every((st) => (progress.skills.get(`${sessionId}:${block.id}:${st.id}`) ?? 0) >= st.target);
+    return routinesDone && skillsDone;
+  };
+
+  const firstIncomplete = activeSessions.findIndex((s) => s.blocks.some((b) => !isBlockDone(s.id, b)));
+  const startIdx = firstIncomplete === -1 ? 0 : firstIncomplete;
+  const orderedSessions = [
+    ...activeSessions.slice(startIdx),
+    ...activeSessions.slice(0, startIdx),
+  ];
+
+  const seenApparatus = new Set<Apparatus>();
+  const seenPrep = new Set<string>();
+  const out: PlannedTrainingTileItem[] = [];
+
+  for (const session of orderedSessions) {
+    for (const block of session.blocks) {
+      if (block.kind === 'APPARATUS') {
+        if (disabledApparatusSet.has(block.apparatus) || seenApparatus.has(block.apparatus)) continue;
+        seenApparatus.add(block.apparatus);
+        out.push({ kind: 'APPARATUS', apparatus: block.apparatus });
+      } else if (block.kind === 'PREP') {
+        if (!validCategoryIds.has(block.categoryId) || seenPrep.has(block.categoryId)) continue;
+        seenPrep.add(block.categoryId);
+        out.push({ kind: 'PREP', categoryId: block.categoryId });
+      }
+    }
+  }
+
+  return out;
+}
+
 export interface DayPlanSummary {
   hasPlan: boolean;
   isRest: boolean;

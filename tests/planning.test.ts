@@ -7,7 +7,7 @@ import type { DayPlan, PlanTemplate, Routine, Skill, WeekPlanMeta } from '../src
 import { unifiedAttempts } from '../src/utils/attempts';
 import {
   aggregateWeekPlan, allocateApparatusSessionProgress, applyPlanTemplateToDays, collectGenericSlots, countMatchingRoutineAttempts,
-  countMatchingSkillAttempts, routineTargetKey, skillTargetKey, summarizeDayPlan, weekDaysOf, weekStartOf,
+  countMatchingSkillAttempts, orderPlannedTrainingTiles, routineTargetKey, skillTargetKey, summarizeDayPlan, weekDaysOf, weekStartOf,
 } from '../src/utils/planning';
 
 function makeBaseState() {
@@ -424,5 +424,64 @@ describe('planning helpers & actions', () => {
     expect(progress.routines.get('pm:b-pm:rt-pm')).toBe(1);
     expect(progress.skills.get('am:b-am:st-am')).toBe(1);
     expect(progress.skills.get('pm:b-pm:st-pm')).toBe(0);
+  });
+
+  it('orders planned Training tiles interleaving APPARATUS and PREP blocks and shifts to Session 2 when Session 1 completes', () => {
+    const dayPlan: DayPlan = {
+      date: '2026-12-03',
+      isRest: false,
+      sessions: [
+        {
+          id: 's1',
+          name: 'Morning',
+          durationMinutes: 90,
+          blocks: [
+            { id: 'b1', kind: 'PREP', categoryId: 'warmup', title: 'Warm-up', mode: 'SIMPLE', durationMinutes: 15, items: [], done: false },
+            { id: 'b2', kind: 'APPARATUS', apparatus: 'FX', minutes: 30, routines: [{ id: 'rt1', routineId: 'r1', label: 'Comp', length: 'FULL', target: 1, countMode: 'ATTEMPTS' }], skills: [] },
+          ],
+        },
+        {
+          id: 's2',
+          name: 'Afternoon',
+          durationMinutes: 90,
+          blocks: [
+            { id: 'b3', kind: 'APPARATUS', apparatus: 'VT', minutes: 25, routines: [], skills: [] },
+            { id: 'b4', kind: 'PREP', categoryId: 'conditioning', title: 'Core', mode: 'SIMPLE', durationMinutes: 20, items: [], done: false },
+            { id: 'b5', kind: 'APPARATUS', apparatus: 'FX', minutes: 20, routines: [], skills: [] },
+          ],
+        },
+      ],
+    };
+
+    const validCats = new Set(['warmup', 'conditioning']);
+    const initialOrder = orderPlannedTrainingTiles(dayPlan, [], new Set(), validCats);
+    expect(initialOrder).toEqual([
+      { kind: 'PREP', categoryId: 'warmup' },
+      { kind: 'APPARATUS', apparatus: 'FX' },
+      { kind: 'APPARATUS', apparatus: 'VT' },
+      { kind: 'PREP', categoryId: 'conditioning' },
+    ]);
+
+    // Complete Session 1: mark warmup done and log 1 FX routine attempt.
+    const completedS1Plan: DayPlan = {
+      ...dayPlan,
+      sessions: dayPlan.sessions.map((s) => (s.id === 's1'
+        ? {
+            ...s,
+            blocks: s.blocks.map((b) => (b.id === 'b1' ? { ...b, done: true } : b)),
+          }
+        : s)),
+    };
+    const state = makeBaseState();
+    state.routineAttempts = [
+      { id: 'a1', date: '2026-12-03', loggedAt: '2026-12-03T10:00:00Z', apparatus: 'FX', routineId: 'r1', routineType: 'FULL', nailed: true },
+    ];
+    const shiftedOrder = orderPlannedTrainingTiles(completedS1Plan, unifiedAttempts(state), new Set(), validCats);
+    expect(shiftedOrder).toEqual([
+      { kind: 'APPARATUS', apparatus: 'VT' },
+      { kind: 'PREP', categoryId: 'conditioning' },
+      { kind: 'APPARATUS', apparatus: 'FX' },
+      { kind: 'PREP', categoryId: 'warmup' },
+    ]);
   });
 });

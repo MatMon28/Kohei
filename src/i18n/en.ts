@@ -12,7 +12,7 @@ export const en = {
     dragToReorder: 'Drag to reorder', next: 'Next',
   },
   nav: {
-    primary: 'Pages', training: 'Training', routines: 'Routines & Skills', plan: 'Plan', prep: 'Prep',
+    primary: 'Pages', training: 'Training', routines: 'Apparatus', plan: 'Plan', prep: 'Prep',
     competition: 'Competition', stats: 'Stats', profile: 'Profile', settings: 'Settings',
   },
   /** Compact labels on apparatus tiles. */
@@ -54,7 +54,7 @@ export const en = {
     planSummaryTitle: 'Training plan', todayReps: '{done}/{target} today', todayTasks: '{done}/{total} tasks',
     planThisWeek: 'This week', planLeftCount: '{n} left',
     weekReps: '{done}/{target} week', noPlanSet: 'No plan set', weeklyProgress: 'Weekly progress',
-    openPlan: 'Open Plan', restDayHint: 'Recovery day. Tap Show all below if you still log anything.',
+    openPlan: 'Edit plan', restDayHint: 'Recovery day. Tap Show all below if you still log anything.',
     hideUnplanned: 'Hide unplanned', showAllApparatus: 'Show all apparatus (+{n})',
   },
   log: {
@@ -172,13 +172,19 @@ export const en = {
     dock: 'Quick add buttons', dockHint: 'Up to 6. Drag the grip to reorder.',
     dockCount: '{n} / 6', DAILY_LOG: 'Daily log', dockFull: 'The dock is full (6). Remove a button first.',
     trainingTiles: 'Visible tiles', trainingTilesHint: 'Planned or logged blocks always appear on Training.',
-    tileLayout: 'Tile layout', tileLayoutOneCol: '1-column', tileLayoutTwoCol: '2-column',
+    tileLayout: 'Tile layout', tileLayoutOneCol: '1-column', tileLayoutTwoCol: '2-column', tileLayoutExpanded: 'All expanded',
     resetDock: 'Reset to default', durations: 'Training duration', session: 'Total', perApparatus: 'Per apparatus',
     weeklySchedule: 'Training days',
     weeklyScheduleHint: 'Set rest days or custom session durations per weekday.',
-    train: 'Train',
+    train: 'Training',
     weekStart: 'Week start', monday: 'Monday', sunday: 'Sunday',
     trainingSchedule: 'Training Schedule', trainingPage: 'Training Page',
+    prepPage: 'Prep Page',
+    prepCategoriesTitle: 'Categories & visibility',
+    prepCategoriesHint: 'Tap a category to show or hide its tile on the Prep tab.',
+    prepNewCategory: 'New category',
+    prepShowAllCategories: 'More categories',
+    prepShowAllModes: 'More modes',
     trainingMode: {
       title: 'Training Mode',
       widgetsTitle: 'Widgets',
@@ -230,7 +236,7 @@ export const en = {
   },
   plan: {
     prevWeek: 'Previous week', nextWeek: 'Next week', weeksAhead: '+{n} wk', weeksAgo: '{n} wk ago',
-    todaysWeek: 'Today’s week', dayByDay: 'Day by day', weekly: 'Weekly',
+    todaysWeek: 'Today’s week', pickWeek: 'Pick a week', dayByDay: 'Day by day', weekly: 'Weekly',
     reusablePlans: 'My plans', saveWeekAsPlan: 'Save week as plan', copyPastWeek: 'Copy past week',
     copyFromPastDay: 'Copy from past day', copyApFromPast: 'Copy {code} from past',
     restDay: 'Rest day', rest: 'Rest', toggleRestDay: 'Toggle rest day',

@@ -1,21 +1,21 @@
 import {
-  ArrowRight, Check, ChevronDown, Eye, EyeOff, Maximize2, Moon, NotebookPen, Pencil, Plus, Timer, X,
+  ArrowRight, Check, ChevronDown, Columns2, Eye, EyeOff, LayoutList, ListTree, Maximize2, Moon, NotebookPen, Pencil, Plus, Timer, X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
 import { addAttempt, rememberLog, upsert, upsertDayPlan } from '../../context/actions';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
-import { prepCategoryName } from '../../data/prepCategories';
+import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type {
-  Apparatus, DayPlan, DockButton, PlannedBlock, PlannedRoutineTarget, PlannedSkillTarget, PrepCategory, PrepLog,
+  Apparatus, DayPlan, DockButton, PlannedBlock, PlannedRoutineTarget, PlannedSkillTarget, PrepCategory, PrepLog, TrainingTileLayout,
 } from '../../types';
 import { groupAttempts, targetLabel, unifiedAttempts, yesterdaySuggestions, type AttemptGroup, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { formatMinutes, nowOn } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import {
-  aggregateWeekPlan, allocateApparatusSessionProgress, countMatchingRoutineAttempts, countMatchingSkillAttempts, summarizeDayPlan, weekStartOf,
+  aggregateWeekPlan, allocateApparatusSessionProgress, countMatchingRoutineAttempts, countMatchingSkillAttempts, orderPlannedTrainingTiles, summarizeDayPlan, weekStartOf,
 } from '../../utils/planning';
 import { scrollToTileTop } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
@@ -246,12 +246,18 @@ function ApparatusDayTile({
   date,
   plannedEntries,
   compact = false,
+  hasActivePlan = false,
+  expandedOverride,
+  onToggleOverride,
 }: {
   apparatus: Apparatus;
   attempts: UAttempt[];
   date: string;
   plannedEntries?: PlannedApparatusSessionEntry[];
   compact?: boolean;
+  hasActivePlan?: boolean;
+  expandedOverride?: boolean;
+  onToggleOverride?: () => void;
 }) {
   const { state, t, code, apparatusName, isExpanded, toggleExpanded, openModal, resolveSkill, skillName } = useApp();
   const isVT = apparatus === 'VT';
@@ -276,6 +282,13 @@ function ApparatusDayTile({
   if (seenDate !== date) {
     setSeenDate(date);
     setView(preferredView());
+  }
+  const yesterdayResetKey = `${date}:${Boolean(hasActivePlan)}`;
+  const [seenYesterdayKey, setSeenYesterdayKey] = useState(yesterdayResetKey);
+  const [showYesterday, setShowYesterday] = useState(() => !hasActivePlan);
+  if (seenYesterdayKey !== yesterdayResetKey) {
+    setSeenYesterdayKey(yesterdayResetKey);
+    setShowYesterday(!hasActivePlan);
   }
   const groups = groupAttempts(view === 'SKILL' ? skillAttempts : routineAttempts);
   const suggestedGroups = view === 'SKILL' ? suggestions.skills : suggestions.routines;
@@ -307,8 +320,8 @@ function ApparatusDayTile({
       code={apparatusName(apparatus)}
       label={apparatusName(apparatus)}
       compact={compact}
-      expanded={isExpanded(key)}
-      onToggle={() => toggleExpanded(key)}
+      expanded={expandedOverride ?? isExpanded(key)}
+      onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
       onAdd={() => openModal({ type: 'log', apparatus, date })}
       addLabel={fmt(t.training.logFor, { name: `${code(apparatus)} · ${apparatusName(apparatus)}` })}
       compactSummary={(
@@ -388,10 +401,26 @@ function ApparatusDayTile({
       )}
       {suggestedGroups.length > 0 && (
         <div className={groups.length || visibleEntries.length ? 'mt-3' : undefined}>
-          <div className="kh-label">{t.training.fromYesterday}</div>
-          <div className="space-y-1.5">
-            {suggestedGroups.map((group) => <SuggestedRow key={group.key} group={group} apparatus={apparatus} date={date} />)}
-          </div>
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-2 py-1 text-left"
+            onClick={() => setShowYesterday((v) => !v)}
+            aria-expanded={showYesterday}
+          >
+            <span className="flex items-center gap-1.5">
+              <span className="kh-label !mb-0">{t.training.fromYesterday}</span>
+              <span className="kh-tag text-[0.6875rem]">{suggestedGroups.length}</span>
+            </span>
+            <ChevronDown
+              size={14}
+              className={cn('text-muted transition-transform duration-150', !showYesterday && '-rotate-90')}
+            />
+          </button>
+          <Collapse open={showYesterday}>
+            <div className="mt-1 space-y-1.5">
+              {suggestedGroups.map((group) => <SuggestedRow key={group.key} group={group} apparatus={apparatus} date={date} />)}
+            </div>
+          </Collapse>
         </div>
       )}
       {!groups.length && !suggestedGroups.length && !visibleEntries.length && (
@@ -421,6 +450,8 @@ function PrepCategoryDayTile({
   logs,
   dayPlan,
   compact = false,
+  expandedOverride,
+  onToggleOverride,
 }: {
   category: PrepCategory;
   date: string;
@@ -428,11 +459,14 @@ function PrepCategoryDayTile({
   logs: PrepLog[];
   dayPlan?: DayPlan;
   compact?: boolean;
+  expandedOverride?: boolean;
+  onToggleOverride?: () => void;
 }) {
   const { state, t, lang, isExpanded, toggleExpanded, mutate, openModal } = useApp();
   const { launchTabataInFocus } = useFocus();
   const timerWidgetEnabled = (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer');
   const [fullscreenBlockId, setFullscreenBlockId] = useState<string | null>(null);
+  const [collapsedBlocks, setCollapsedBlocks] = useState<Record<string, boolean>>({});
   const key = `training:prep:${category.id}`;
   const catName = prepCategoryName(category, lang);
 
@@ -506,8 +540,8 @@ function PrepCategoryDayTile({
       code={catName}
       label={catName}
       compact={compact}
-      expanded={isExpanded(key)}
-      onToggle={() => toggleExpanded(key)}
+      expanded={expandedOverride ?? isExpanded(key)}
+      onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
       onAdd={() => openModal({ type: 'prepLog', categoryId: category.id, date })}
       addLabel={`${t.prep.logTitle} · ${catName}`}
       compactSummary={<span className={summaryParts.length ? undefined : 'opacity-65'}>{compactCount}</span>}
@@ -520,6 +554,7 @@ function PrepCategoryDayTile({
       <div className="space-y-2.5">
         {plannedBlocks.map(({ sessionId, block }) => {
           const isLogged = Boolean(block.loggedId) || Boolean(block.done);
+          const isListCollapsed = Boolean(collapsedBlocks[block.id]);
           return (
             <div key={block.id} className="kh-inner space-y-2 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -586,29 +621,43 @@ function PrepCategoryDayTile({
                   >
                     <Pencil size={14} />
                   </button>
+                  {block.items.length > 0 && (
+                    <button
+                      type="button"
+                      className="kh-mini-btn pressable"
+                      onClick={() => setCollapsedBlocks((prev) => ({ ...prev, [block.id]: !prev[block.id] }))}
+                      aria-expanded={!isListCollapsed}
+                      aria-label={isListCollapsed ? t.common.expand : t.common.collapse}
+                      title={isListCollapsed ? t.common.expand : t.common.collapse}
+                    >
+                      <ChevronDown size={14} className={cn('transition-transform duration-150', isListCollapsed && '-rotate-90')} />
+                    </button>
+                  )}
                 </div>
               </div>
 
               {block.items.length > 0 && (
-                <div className="space-y-1">
-                  {block.items.map((item) => {
-                    const checked = Boolean(item.done || block.done);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => toggleItemDone(sessionId, block, item.id)}
-                        aria-pressed={checked}
-                        className="flex w-full items-center gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
-                      >
-                        <TaskCheckBox checked={checked} />
-                        <span className={cn('min-w-0 flex-1 break-words whitespace-normal text-xs font-bold leading-snug', checked && 'line-through opacity-65')}>
-                          {item.name}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <Collapse open={!isListCollapsed}>
+                  <div className="space-y-1">
+                    {block.items.map((item) => {
+                      const checked = Boolean(item.done || block.done);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => toggleItemDone(sessionId, block, item.id)}
+                          aria-pressed={checked}
+                          className="flex w-full items-center gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
+                        >
+                          <TaskCheckBox checked={checked} />
+                          <span className={cn('min-w-0 flex-1 break-words whitespace-normal text-xs font-bold leading-snug', checked && 'line-through opacity-65')}>
+                            {item.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Collapse>
               )}
             </div>
           );
@@ -969,7 +1018,17 @@ function TrainingPlanSummaryCard({
 }
 
 /** Daily log: notes, wellness and training duration. Compact summary, expands to the editor. */
-function DailyLogTile({ date, compact = false }: { date: string; compact?: boolean }) {
+function DailyLogTile({
+  date,
+  compact = false,
+  expandedOverride,
+  onToggleOverride,
+}: {
+  date: string;
+  compact?: boolean;
+  expandedOverride?: boolean;
+  onToggleOverride?: () => void;
+}) {
   const { state, t, isExpanded, toggleExpanded, setExpanded } = useApp();
   const meta = state.dayMeta.find((entry) => entry.date === date);
   const key = 'training:daily';
@@ -990,8 +1049,8 @@ function DailyLogTile({ date, compact = false }: { date: string; compact?: boole
       code={t.daily.title}
       label={t.daily.title}
       compact={compact}
-      expanded={isExpanded(key)}
-      onToggle={() => toggleExpanded(key)}
+      expanded={expandedOverride ?? isExpanded(key)}
+      onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
       onAdd={() => setExpanded(key, true)}
       addLabel={t.daily.open}
       compactSummary={parts.length ? <span>{parts.slice(0, 2).join(' · ')}</span> : <span className="opacity-55">—</span>}
@@ -1004,7 +1063,11 @@ function DailyLogTile({ date, compact = false }: { date: string; compact?: boole
 
 /** Training tab (daily diary): date switcher, collapsible plan summary, planned order or all apparatus, and dock. */
 export function TrainingView() {
-  const { state, t, lang, apparatusList, selectedDate, openModal, setExpanded, code, apparatusName, openPlanForDate } = useApp();
+  const {
+    state, mutate, t, lang, apparatusList, selectedDate, openModal,
+    isExpanded, setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
+    code, apparatusName, openPlanForDate, resolveSkill, skillName,
+  } = useApp();
   const dayAttempts = useMemo(() => unifiedAttempts(state).filter((a) => a.date === selectedDate), [state, selectedDate]);
   const [showAll, setShowAll] = useState(false);
   const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
@@ -1026,13 +1089,22 @@ export function TrainingView() {
     };
   }, [pendingScrollId, showAll]);
 
-  const isGrid = state.settings.trainingTileLayout === 'GRID';
+  const layout: TrainingTileLayout =
+    state.settings.trainingTileLayout === 'GRID' || state.settings.trainingTileLayout === 'EXPANDED'
+      ? state.settings.trainingTileLayout
+      : 'LIST';
+  const isGrid = layout === 'GRID';
+  const isAllExpanded = layout === 'EXPANDED';
   const disabledApparatusSet = useMemo(() => new Set(state.settings.hiddenApparatus ?? []), [state.settings.hiddenApparatus]);
   const showDailyLog = state.settings.showDailyLog ?? true;
 
   const dayPlan = state.dayPlans.find((d) => d.date === selectedDate);
   const effectiveRest = dayPlan ? dayPlan.isRest : isWeekdayDefaultRest(state.settings, selectedDate);
   const hasActivePlan = Boolean(dayPlan && !effectiveRest && dayPlan.sessions.some((s) => s.blocks.length > 0));
+
+  const routineNames = useMemo(() => new Map(state.routines.map((r) => [r.id, r.name])), [state.routines]);
+  const validCategoryIds = useMemo(() => new Set(state.prepCategories.map((c) => c.id)), [state.prepCategories]);
+  const categoriesById = useMemo(() => new Map(state.prepCategories.map((c) => [c.id, c])), [state.prepCategories]);
 
   const plannedByApparatus = useMemo(() => {
     const map = new Map<Apparatus, PlannedApparatusSessionEntry[]>();
@@ -1050,6 +1122,68 @@ export function TrainingView() {
     return map;
   }, [hasActivePlan, dayPlan]);
 
+  const orderedPlannedTiles = useMemo(() => {
+    if (!hasActivePlan || !dayPlan) return [];
+    const resolveRoutineName = (id: string) => routineNames.get(id);
+    const resolveSkillName = (id: string) => {
+      const sk = resolveSkill(id);
+      if (!sk) return undefined;
+      return [skillName(sk), sk.nameEn, sk.nameIt].filter((v): v is string => Boolean(v));
+    };
+    return orderPlannedTrainingTiles(
+      dayPlan,
+      dayAttempts,
+      disabledApparatusSet,
+      validCategoryIds,
+      resolveRoutineName,
+      resolveSkillName,
+    );
+  }, [hasActivePlan, dayPlan, dayAttempts, disabledApparatusSet, validCategoryIds, routineNames, resolveSkill, skillName]);
+
+  const plannedPrepCategoryIds = useMemo(
+    () => new Set(orderedPlannedTiles.filter((item): item is { kind: 'PREP'; categoryId: string } => item.kind === 'PREP').map((item) => item.categoryId)),
+    [orderedPlannedTiles],
+  );
+
+  const plannedPrepBlocksByCategory = useMemo(() => {
+    const map = new Map<string, Array<{ sessionId: string; block: Extract<PlannedBlock, { kind: 'PREP' }> }>>();
+    if (!effectiveRest && dayPlan) {
+      for (const sess of dayPlan.sessions) {
+        for (const block of sess.blocks) {
+          if (block.kind !== 'PREP') continue;
+          const list = map.get(block.categoryId) ?? [];
+          list.push({ sessionId: sess.id, block });
+          map.set(block.categoryId, list);
+        }
+      }
+    }
+    return map;
+  }, [effectiveRest, dayPlan]);
+
+  const prepLogsByCategory = useMemo(() => {
+    const map = new Map<string, PrepLog[]>();
+    for (const log of state.prepLogs) {
+      if (log.date !== selectedDate) continue;
+      const list = map.get(log.categoryId) ?? [];
+      list.push(log);
+      map.set(log.categoryId, list);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : 1));
+    }
+    return map;
+  }, [state.prepLogs, selectedDate]);
+
+  const remainingPrepCategories = useMemo(
+    () => sortPrepCategories(state.prepCategories).filter((cat) => {
+      if (hasActivePlan && plannedPrepCategoryIds.has(cat.id)) return false;
+      const logsForCat = prepLogsByCategory.get(cat.id) ?? [];
+      const plannedForCat = plannedPrepBlocksByCategory.get(cat.id) ?? [];
+      return plannedForCat.length > 0 || logsForCat.length > 0 || state.settings.visiblePrepCategories.includes(cat.id);
+    }),
+    [state.prepCategories, hasActivePlan, plannedPrepCategoryIds, prepLogsByCategory, plannedPrepBlocksByCategory, state.settings.visiblePrepCategories],
+  );
+
   const plannedApparatusSet = useMemo(() => new Set(plannedByApparatus.keys()), [plannedByApparatus]);
 
   const loggedApparatusSet = useMemo(() => new Set(dayAttempts.map((a) => a.apparatus)), [dayAttempts]);
@@ -1066,6 +1200,49 @@ export function TrainingView() {
     }
     return apparatusList.filter((ap) => disabledApparatusSet.has(ap));
   }, [apparatusList, disabledApparatusSet, effectiveRest, hasActivePlan, plannedApparatusSet, loggedApparatusSet]);
+
+  const visibleTileKeys = useMemo(() => {
+    const keys: string[] = [];
+    if (effectiveRest) {
+      for (const ap of unplannedLoggedApparatus) keys.push(`training:${ap}`);
+    } else if (hasActivePlan && dayPlan) {
+      for (const item of orderedPlannedTiles) {
+        keys.push(item.kind === 'APPARATUS' ? `training:${item.apparatus}` : `training:prep:${item.categoryId}`);
+      }
+      for (const ap of unplannedLoggedApparatus) keys.push(`training:${ap}`);
+    } else {
+      for (const ap of apparatusList) {
+        if (!disabledApparatusSet.has(ap)) keys.push(`training:${ap}`);
+      }
+    }
+    for (const cat of remainingPrepCategories) keys.push(`training:prep:${cat.id}`);
+    if (showDailyLog) keys.push('training:daily');
+    if (showAll) {
+      for (const ap of hiddenApparatus) keys.push(`training:${ap}`);
+    }
+    return keys;
+  }, [
+    effectiveRest, hasActivePlan, dayPlan, orderedPlannedTiles, unplannedLoggedApparatus,
+    apparatusList, disabledApparatusSet, remainingPrepCategories, showDailyLog, showAll, hiddenApparatus,
+  ]);
+
+  const tileExpanded = (key: string) => isAllExpanded || isExpanded(key);
+  const handleToggleTile = (key: string) => {
+    if (isAllExpanded) {
+      mutate((s) => ({ ...s, settings: { ...s.settings, trainingTileLayout: 'LIST' } }));
+      setExpandedMany(visibleTileKeys.map((k) => [k, k !== key]));
+      return;
+    }
+    toggleExpanded(key);
+  };
+
+  const handleLayoutChange = (nextLayout: TrainingTileLayout) => {
+    if (nextLayout === layout) return;
+    mutate((s) => ({ ...s, settings: { ...s.settings, trainingTileLayout: nextLayout } }));
+    if (nextLayout === 'LIST' || nextLayout === 'GRID') {
+      clearTrainingExpanded();
+    }
+  };
 
   const dockButtons: DockButton[] = state.settings.trainingDockButtons;
   const actions: DockAction[] = dockButtons.flatMap((button): DockAction[] => {
@@ -1098,18 +1275,92 @@ export function TrainingView() {
     }];
   });
 
+  const renderApparatusTile = (apparatus: Apparatus, entries?: PlannedApparatusSessionEntry[]) => {
+    const key = `training:${apparatus}`;
+    return (
+      <ApparatusDayTile
+        key={apparatus}
+        apparatus={apparatus}
+        date={selectedDate}
+        attempts={dayAttempts.filter((a) => a.apparatus === apparatus)}
+        plannedEntries={entries}
+        compact={isGrid}
+        hasActivePlan={hasActivePlan}
+        expandedOverride={tileExpanded(key)}
+        onToggleOverride={() => handleToggleTile(key)}
+      />
+    );
+  };
+
+  const renderPrepTile = (cat: PrepCategory) => {
+    const key = `training:prep:${cat.id}`;
+    return (
+      <PrepCategoryDayTile
+        key={cat.id}
+        category={cat}
+        date={selectedDate}
+        plannedBlocks={plannedPrepBlocksByCategory.get(cat.id) ?? []}
+        logs={prepLogsByCategory.get(cat.id) ?? []}
+        dayPlan={dayPlan}
+        compact={isGrid}
+        expandedOverride={tileExpanded(key)}
+        onToggleOverride={() => handleToggleTile(key)}
+      />
+    );
+  };
+
   return (
     <div className="anim-stagger space-y-2.5">
       <DayNavigator />
 
-      <div className={isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'}>
-        <TrainingPlanSummaryCard
-          date={selectedDate}
-          compact={isGrid}
-          onRevealHidden={() => setShowAll(true)}
-          onRequestScroll={setPendingScrollId}
-        />
+      <TrainingPlanSummaryCard
+        date={selectedDate}
+        onRevealHidden={() => setShowAll(true)}
+        onRequestScroll={setPendingScrollId}
+      />
 
+      <div className="flex justify-end">
+        <div role="radiogroup" aria-label={t.settings.tileLayout} className="kh-seg">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={layout === 'GRID'}
+            aria-pressed={layout === 'GRID'}
+            aria-label={t.settings.tileLayoutTwoCol}
+            title={t.settings.tileLayoutTwoCol}
+            className="!px-2.5 !py-1.5"
+            onClick={() => handleLayoutChange('GRID')}
+          >
+            <Columns2 size={16} strokeWidth={2} />
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={layout === 'LIST'}
+            aria-pressed={layout === 'LIST'}
+            aria-label={t.settings.tileLayoutOneCol}
+            title={t.settings.tileLayoutOneCol}
+            className="!px-2.5 !py-1.5"
+            onClick={() => handleLayoutChange('LIST')}
+          >
+            <LayoutList size={16} strokeWidth={2} />
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={layout === 'EXPANDED'}
+            aria-pressed={layout === 'EXPANDED'}
+            aria-label={t.settings.tileLayoutExpanded}
+            title={t.settings.tileLayoutExpanded}
+            className="!px-2.5 !py-1.5"
+            onClick={() => handleLayoutChange('EXPANDED')}
+          >
+            <ListTree size={16} strokeWidth={2} />
+          </button>
+        </div>
+      </div>
+
+      <div className={isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'}>
         {effectiveRest ? (
           <>
             <section className={cn('kh-tile flex items-center gap-3 px-4 py-3.5', isGrid && 'col-span-2')} data-tone="DAILY">
@@ -1122,74 +1373,39 @@ export function TrainingView() {
                 {t.training.openPlan}
               </button>
             </section>
-            {unplannedLoggedApparatus.map((apparatus) => (
-              <ApparatusDayTile key={apparatus} apparatus={apparatus} date={selectedDate} attempts={dayAttempts.filter((a) => a.apparatus === apparatus)} compact={isGrid} />
-            ))}
+            {unplannedLoggedApparatus.map((apparatus) => renderApparatusTile(apparatus))}
           </>
         ) : hasActivePlan && dayPlan ? (
           <>
-            {[...plannedByApparatus.entries()]
-              .filter(([apparatus]) => !disabledApparatusSet.has(apparatus))
-              .map(([apparatus, entries]) => (
-                <ApparatusDayTile
-                  key={apparatus}
-                  apparatus={apparatus}
-                  date={selectedDate}
-                  attempts={dayAttempts.filter((a) => a.apparatus === apparatus)}
-                  plannedEntries={entries}
-                  compact={isGrid}
-                />
-              ))}
-            {unplannedLoggedApparatus.map((apparatus) => (
-              <ApparatusDayTile key={apparatus} apparatus={apparatus} date={selectedDate} attempts={dayAttempts.filter((a) => a.apparatus === apparatus)} compact={isGrid} />
-            ))}
+            {orderedPlannedTiles.map((item) => {
+              if (item.kind === 'APPARATUS') {
+                return renderApparatusTile(item.apparatus, plannedByApparatus.get(item.apparatus));
+              }
+              const cat = categoriesById.get(item.categoryId);
+              return cat ? renderPrepTile(cat) : null;
+            })}
+            {unplannedLoggedApparatus.map((apparatus) => renderApparatusTile(apparatus))}
           </>
         ) : (
           apparatusList
             .filter((ap) => !disabledApparatusSet.has(ap))
-            .map((apparatus) => (
-              <ApparatusDayTile key={apparatus} apparatus={apparatus} date={selectedDate} attempts={dayAttempts.filter((a) => a.apparatus === apparatus)} compact={isGrid} />
-            ))
+            .map((apparatus) => renderApparatusTile(apparatus))
         )}
 
-        {state.prepCategories.map((cat) => {
-          const plannedForCat = (!effectiveRest && dayPlan ? dayPlan.sessions : []).flatMap((sess) =>
-            sess.blocks
-              .filter((b): b is Extract<PlannedBlock, { kind: 'PREP' }> => b.kind === 'PREP' && b.categoryId === cat.id)
-              .map((block) => ({ sessionId: sess.id, block })),
-          );
-          const logsForCat = state.prepLogs
-            .filter((l) => l.date === selectedDate && l.categoryId === cat.id)
-            .sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : 1));
-          const visible = plannedForCat.length > 0 || logsForCat.length > 0 || state.settings.visiblePrepCategories.includes(cat.id);
-          if (!visible) return null;
-          return (
-            <PrepCategoryDayTile
-              key={cat.id}
-              category={cat}
-              date={selectedDate}
-              plannedBlocks={plannedForCat}
-              logs={logsForCat}
-              dayPlan={dayPlan}
-              compact={isGrid}
-            />
-          );
-        })}
+        {remainingPrepCategories.map((cat) => renderPrepTile(cat))}
 
-        {showDailyLog && <DailyLogTile date={selectedDate} compact={isGrid} />}
+        {showDailyLog && (
+          <DailyLogTile
+            date={selectedDate}
+            compact={isGrid}
+            expandedOverride={tileExpanded('training:daily')}
+            onToggleOverride={() => handleToggleTile('training:daily')}
+          />
+        )}
 
         {hiddenApparatus.length > 0 && (
           <>
-            {showAll && hiddenApparatus.map((apparatus) => (
-              <ApparatusDayTile
-                key={apparatus}
-                apparatus={apparatus}
-                date={selectedDate}
-                attempts={dayAttempts.filter((a) => a.apparatus === apparatus)}
-                plannedEntries={plannedByApparatus.get(apparatus)}
-                compact={isGrid}
-              />
-            ))}
+            {showAll && hiddenApparatus.map((apparatus) => renderApparatusTile(apparatus, plannedByApparatus.get(apparatus)))}
             <button
               type="button"
               className={cn('kh-btn pressable w-full', isGrid && 'col-span-2')}

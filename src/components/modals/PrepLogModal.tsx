@@ -1,17 +1,16 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { removeById, restorePrepLog, upsert } from '../../context/actions';
-import { prepCategoryName } from '../../data/prepCategories';
+import { recordPrepMru, removeById, restorePrepLog, upsert } from '../../context/actions';
 import type { PlannedBlock, PrepExerciseItem, PrepLog, PrepPlan, PrepPlanMode } from '../../types';
 import { isoAt, nowOn, timeOf, todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
-import { computePrepDurationMinutes, PREP_PLAN_MODES, prepPlanToLog } from '../../utils/prep';
+import { computePrepDurationMinutes, prepPlanToLog } from '../../utils/prep';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { Field, NumField } from '../common/Controls';
 import { Modal } from '../common/Modal';
-import { PrepIcon } from '../common/PrepIcon';
+import { PrepCategoryPicker, PrepModePicker } from '../prep/PrepCompactPickers';
 
 export function PrepLogModal({
   logId, categoryId: initialCategoryId, planId: initialPlanId, date, blockContext, dockId, onClose,
@@ -24,7 +23,7 @@ export function PrepLogModal({
   dockId?: string;
   onClose: () => void;
 }) {
-  const { state, t, lang, mutate } = useApp();
+  const { state, t, mutate } = useApp();
   const existing = logId ? state.prepLogs.find((l) => l.id === logId) : undefined;
   const initialPlan = !existing && initialPlanId ? state.prepPlans.find((p) => p.id === initialPlanId) : undefined;
 
@@ -139,7 +138,10 @@ export function PrepLogModal({
           };
         }
       }
-      return next;
+      return {
+        ...next,
+        settings: recordPrepMru(next.settings, categoryId, mode),
+      };
     });
     onClose();
   };
@@ -194,20 +196,7 @@ export function PrepLogModal({
         </div>
 
         <Field label={t.prep.category}>
-          <div className="flex flex-wrap gap-1.5">
-            {state.prepCategories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className="kh-chip pressable"
-                data-tone={cat.tone}
-                aria-pressed={categoryId === cat.id}
-                onClick={() => setCategoryId(cat.id)}
-              >
-                <PrepIcon id={cat.icon} size={14} /> {prepCategoryName(cat, lang)}
-              </button>
-            ))}
-          </div>
+          <PrepCategoryPicker value={categoryId} onChange={setCategoryId} />
         </Field>
 
         {!existing && categoryPlans.length > 0 && (
@@ -241,20 +230,7 @@ export function PrepLogModal({
         </Field>
 
         <Field label={t.prep.mode}>
-          <div className="flex flex-wrap gap-1.5">
-            {PREP_PLAN_MODES.map((m) => (
-              <button
-                key={m}
-                type="button"
-                className="kh-chip pressable"
-                data-tone={tone}
-                aria-pressed={mode === m}
-                onClick={() => setMode(m)}
-              >
-                {t.prep.modes[m]}
-              </button>
-            ))}
-          </div>
+          <PrepModePicker value={mode} tone={tone} onChange={setMode} />
         </Field>
 
         {mode !== 'DURATION_FOCUS' && (

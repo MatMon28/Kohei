@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeDock } from '../src/context/appStorage';
-import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories } from '../src/data/prepCategories';
-import type { PlannedSession, PrepLog } from '../src/types';
+import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories, sortPrepCategories } from '../src/data/prepCategories';
+import { emptyState } from '../src/context/appStorage';
+import { migrate, SCHEMA_VERSION } from '../src/storage/migrations';
+import type { PlannedSession, PrepCategory, PrepLog } from '../src/types';
 import { computeSessionCalculatedMinutes } from '../src/utils/planning';
 import { computePrepDurationMinutes, formatPrepSet } from '../src/utils/prep';
 import { prepStats, previousRange, resolveRange } from '../src/utils/stats';
@@ -106,5 +108,34 @@ describe('prep duration & formatting', () => {
     const cond = stats.byCategory.find((c) => c.category.id === 'conditioning');
     expect(cond?.count).toBe(2);
     expect(cond?.minutes).toBe(55);
+  });
+
+  it('sorts Prep categories in canonical colour order (Warm-up 1st, Conditioning 2nd) and migrates v7 -> v8', () => {
+    const custom: PrepCategory = {
+      id: 'custom_sr', nameEn: 'Custom Sky', nameIt: 'Personalizzata', icon: 'ZAP', tone: 'SR', isBuiltin: false, order: 99,
+    };
+    const sorted = sortPrepCategories([...BUILTIN_PREP_CATEGORIES, custom]);
+    expect(sorted[0].id).toBe('warmup');
+    expect(sorted[0].tone).toBe('FX');
+    expect(sorted[1].id).toBe('conditioning');
+    expect(sorted[1].tone).toBe('COND');
+    const flexIdx = sorted.findIndex((c) => c.id === 'flexibility');
+    const customIdx = sorted.findIndex((c) => c.id === 'custom_sr');
+    expect(customIdx).toBe(flexIdx + 1);
+
+    const legacy = emptyState();
+    legacy.schemaVersion = 7;
+    legacy.prepCategories = [
+      { id: 'conditioning', nameEn: 'Conditioning', nameIt: 'Preparazione fisica', icon: 'DUMBBELL', tone: 'COND', isBuiltin: true, order: 0 },
+      { id: 'warmup', nameEn: 'Warm-up', nameIt: 'Riscaldamento', icon: 'FLAME', tone: 'DAILY', isBuiltin: true, order: 2 },
+      { id: 'rehab', nameEn: 'Rehab', nameIt: 'Riabilitazione', icon: 'HEART_PULSE', tone: 'FX', isBuiltin: true, order: 5 },
+      custom,
+    ];
+    const migrated = migrate(legacy, 7);
+    expect(migrated.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(migrated.prepCategories[0].id).toBe('warmup');
+    expect(migrated.prepCategories[0].tone).toBe('FX');
+    expect(migrated.prepCategories.find((c) => c.id === 'rehab')?.tone).toBe('PH');
+    expect(migrated.prepCategories.some((c) => c.id === 'custom_sr')).toBe(true);
   });
 });

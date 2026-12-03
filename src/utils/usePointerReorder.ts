@@ -382,8 +382,7 @@ export function usePointerReorder(count: number, onReorder: (from: number, to: n
       if (event.cancelable) event.preventDefault();
       beginDrag(event.pointerId, index, event.clientY, event.currentTarget);
     },
-    onLostPointerCapture: (event: React.PointerEvent<HTMLElement>) => stopDrag(event.pointerId),
-  }), [beginDrag, cancelLongPress, stopDrag]);
+  }), [beginDrag, cancelLongPress]);
 
   const getRowDragProps = useCallback((index: number) => ({
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
@@ -443,8 +442,7 @@ export function usePointerReorder(count: number, onReorder: (from: number, to: n
     onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
       if (dragRef.current || longPressRef.current) event.preventDefault();
     },
-    onLostPointerCapture: (event: React.PointerEvent<HTMLElement>) => stopDrag(event.pointerId),
-  }), [beginDrag, cancelLongPress, stopDrag]);
+  }), [beginDrag, cancelLongPress]);
 
   return { dragIndex, getHandleProps, getRowDragProps, registerRow };
 }

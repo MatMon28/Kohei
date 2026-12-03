@@ -1,18 +1,17 @@
 import { Copy, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { removeById, restorePrepPlan, upsert } from '../../context/actions';
-import { prepCategoryName } from '../../data/prepCategories';
+import { recordPrepMru, removeById, restorePrepPlan, upsert } from '../../context/actions';
 import type { PrepExerciseItem, PrepPlan, PrepPlanMode, PrepSet } from '../../types';
 import { uid } from '../../utils/ids';
-import { computePrepDurationMinutes, PREP_PLAN_MODES } from '../../utils/prep';
+import { computePrepDurationMinutes } from '../../utils/prep';
 import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { Field, NumField } from '../common/Controls';
 import { Modal } from '../common/Modal';
-import { PrepIcon } from '../common/PrepIcon';
+import { PrepCategoryPicker, PrepModePicker } from '../prep/PrepCompactPickers';
 
 const blankItem = (mode: PrepPlanMode): PrepExerciseItem => ({
   id: uid(),
@@ -26,7 +25,7 @@ export function PrepPlanModal({
 }: {
   planId?: string; categoryId?: string; duplicateFromId?: string; dockId?: string; onClose: () => void;
 }) {
-  const { state, t, lang, mutate } = useApp();
+  const { state, t, mutate } = useApp();
   const existing = planId ? state.prepPlans.find((p) => p.id === planId) : undefined;
   const source = existing ?? (duplicateFromId ? state.prepPlans.find((p) => p.id === duplicateFromId) : undefined);
 
@@ -166,7 +165,11 @@ export function PrepPlanModal({
       isArchived: existing?.isArchived ?? false,
       updatedAt: new Date().toISOString(),
     };
-    mutate((s) => ({ ...s, prepPlans: upsert(s.prepPlans, plan) }));
+    mutate((s) => ({
+      ...s,
+      prepPlans: upsert(s.prepPlans, plan),
+      settings: recordPrepMru(s.settings, categoryId, mode),
+    }));
     onClose();
   };
 
@@ -225,37 +228,11 @@ export function PrepPlanModal({
         </Field>
 
         <Field label={t.prep.category}>
-          <div className="flex flex-wrap gap-1.5">
-            {state.prepCategories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className="kh-chip pressable"
-                data-tone={cat.tone}
-                aria-pressed={categoryId === cat.id}
-                onClick={() => setCategoryId(cat.id)}
-              >
-                <PrepIcon id={cat.icon} size={14} /> {prepCategoryName(cat, lang)}
-              </button>
-            ))}
-          </div>
+          <PrepCategoryPicker value={categoryId} onChange={setCategoryId} />
         </Field>
 
         <Field label={t.prep.mode}>
-          <div className="flex flex-wrap gap-1.5">
-            {PREP_PLAN_MODES.map((m) => (
-              <button
-                key={m}
-                type="button"
-                className="kh-chip pressable"
-                data-tone={tone}
-                aria-pressed={mode === m}
-                onClick={() => switchMode(m)}
-              >
-                {t.prep.modes[m]}
-              </button>
-            ))}
-          </div>
+          <PrepModePicker value={mode} tone={tone} onChange={switchMode} />
         </Field>
 
         {mode === 'TABATA' && (

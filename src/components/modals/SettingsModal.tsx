@@ -1,14 +1,14 @@
 import {
-  BellOff, Calendar, Check, ChevronDown, Database, Download, FileSpreadsheet,
-  Globe, GripVertical, Hash, LayoutGrid, Lock, Moon, NotebookPen, Palette, PanelBottomClose, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, User, X,
+  BellOff, Calendar, Check, ChevronDown, Clock, Database, Download, FileSpreadsheet,
+  Globe, GripVertical, Hash, LayoutGrid, Lock, Moon, NotebookPen, Palette, PanelBottomClose, Pencil, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, User, X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS, normalizeFocusModeSettings } from '../../context/appStorage';
 import { buildDemoState } from '../../data/demoData';
-import { prepCategoryName } from '../../data/prepCategories';
+import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import { getStorageInfo, type StorageInfo } from '../../storage/repository';
-import type { Apparatus, ColorMode, DockButton, FocusModeSettings, FocusWidgetId, Settings, TrainingTileLayout, WeekdayKey, WeekdayScheduleDefault } from '../../types';
+import type { Apparatus, ColorMode, DockButton, FocusModeSettings, FocusWidgetId, Settings, WeekdayKey, WeekdayScheduleDefault } from '../../types';
 import { isAndroidApp } from '../../utils/android';
 import { cn } from '../../utils/cn';
 import { hasFocusDndAccess, requestFocusDndAccess } from '../../utils/focusNative';
@@ -18,11 +18,13 @@ import { MONO_HUES, THEME_LIST } from '../../utils/themes';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { Segmented, Stepper } from '../common/Controls';
+import { Segmented } from '../common/Controls';
 import { GymnasticsGripIcon } from '../common/GymnasticsGripIcon';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
+import { DurationKeypadModal } from './settings/DurationKeypadModal';
 import { ActionRow, SettingsSection, SubSection, ToggleRow } from './settings/SettingsParts';
+import { SettingsPrepSection } from './settings/SettingsPrepSection';
 
 const formatBytes = (bytes: number | undefined): string => {
   if (bytes === undefined) return '–';
@@ -41,6 +43,18 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [info, setInfo] = useState<StorageInfo | null>(null);
   const [durationsOpen, setDurationsOpen] = useState(false);
   const [dndNeedsAccess, setDndNeedsAccess] = useState(false);
+  const [durationEditor, setDurationEditor] = useState<{
+    title: string;
+    initialMinutes: number;
+    min: number;
+    max: number;
+    tone?: string;
+    onSave: (minutes: number) => void;
+  } | null>(null);
+  const formatDurationHm = (minutes: number) => {
+    const safe = Math.max(0, Math.round(minutes));
+    return `${Math.floor(safe / 60)}h ${String(safe % 60).padStart(2, '0')} ${t.common.min}`;
+  };
   const androidApp = isAndroidApp();
   useEffect(() => { void getStorageInfo().then(setInfo); }, [state]);
 
@@ -146,7 +160,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   const hiddenApparatusSet = new Set(settings.hiddenApparatus ?? []);
   const showDailyLog = settings.showDailyLog ?? true;
-  const tileLayout: TrainingTileLayout = settings.trainingTileLayout === 'GRID' ? 'GRID' : 'LIST';
 
   return (
     <Modal title={t.settings.title} onClose={onClose} wide
@@ -253,23 +266,34 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </SubSection>
 
           <SubSection title={t.settings.weeklySchedule} hint={t.settings.weeklyScheduleHint}>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {orderedWeekdays(settings.weekStartsOnMonday).map((wd: WeekdayKey) => {
                 const entry: WeekdayScheduleDefault = settings.weekdayScheduleDefaults?.[wd] ?? { mode: 'GENERIC' };
                 const isRest = Boolean(entry.isRest);
+                const dayMinutes = entry.customMinutes ?? settings.defaultSessionDurationMinutes;
                 const setWeekday = (next: WeekdayScheduleDefault) => {
                   const map = { ...(settings.weekdayScheduleDefaults ?? {}) };
                   map[wd] = next;
                   patch({ weekdayScheduleDefaults: map });
                 };
                 return (
-                  <div key={wd} className="space-y-2 rounded-2xl bg-inset px-3 py-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 truncate text-xs font-extrabold">{t.plan.weekdays[wd]}</span>
+                  <div
+                    key={wd}
+                    data-tone={isRest ? 'SR' : 'FX'}
+                    className="space-y-2 rounded-2xl border border-tone-border bg-tone px-3 py-2.5 text-tone-ink"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="flex-none" data-tone-ink>
+                          {isRest ? <Moon size={15} /> : <Clock size={15} />}
+                        </span>
+                        <span className="text-xs font-extrabold" data-tone-ink>{t.plan.weekdays[wd]}</span>
+                      </span>
                       <Segmented
                         value={isRest ? 'REST' : 'TRAIN'}
                         label={t.plan.weekdays[wd]}
-                        className="!w-auto"
+                        onTile
+                        className="!w-auto shrink-0"
                         options={[
                           { value: 'REST', label: t.plan.rest },
                           { value: 'TRAIN', label: t.settings.train },
@@ -290,19 +314,32 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     </div>
                     {!isRest && (
                       <div className="flex justify-end">
-                        <Stepper
-                          value={entry.customMinutes ?? settings.defaultSessionDurationMinutes}
-                          onChange={(customMinutes) => setWeekday(
-                            customMinutes === settings.defaultSessionDurationMinutes
-                              ? { ...entry, isRest: false, mode: 'GENERIC', customMinutes: undefined }
-                              : { ...entry, isRest: false, mode: 'CUSTOM', customMinutes },
-                          )}
-                          step={15}
-                          min={15}
-                          max={480}
-                          suffix={t.common.min}
-                          label={`${t.plan.weekdays[wd]} ${t.settings.session}`}
-                        />
+                        <button
+                          type="button"
+                          className="kh-btn pressable tabular-nums"
+                          data-size="sm"
+                          data-variant="tone"
+                          data-tone="FX"
+                          onClick={() =>
+                            setDurationEditor({
+                              title: `${t.plan.weekdays[wd]} · ${t.settings.session}`,
+                              initialMinutes: dayMinutes,
+                              min: 15,
+                              max: 480,
+                              tone: 'FX',
+                              onSave: (customMinutes) =>
+                                setWeekday(
+                                  customMinutes === settings.defaultSessionDurationMinutes
+                                    ? { ...entry, isRest: false, mode: 'GENERIC', customMinutes: undefined }
+                                    : { ...entry, isRest: false, mode: 'CUSTOM', customMinutes },
+                                ),
+                            })
+                          }
+                        >
+                          <Clock size={13} />
+                          <span>{formatDurationHm(dayMinutes)}</span>
+                          <Pencil size={12} className="opacity-70" />
+                        </button>
                       </div>
                     )}
                   </div>
@@ -312,8 +349,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </SubSection>
 
           <SubSection title={t.settings.durations}>
-            <div className="rounded-2xl bg-inset overflow-hidden">
-              <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <div className="rounded-2xl border border-line bg-inset overflow-hidden">
+              <div className="flex items-center justify-between gap-2 px-3 py-2.5">
                 <button
                   type="button"
                   onClick={() => setDurationsOpen((v) => !v)}
@@ -327,37 +364,65 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   />
                   <span className="truncate text-xs font-extrabold">{t.settings.session}</span>
                 </button>
-                <Stepper
-                  value={settings.defaultSessionDurationMinutes}
-                  onChange={(defaultSessionDurationMinutes) => patch({ defaultSessionDurationMinutes })}
-                  step={15}
-                  min={15}
-                  max={480}
-                  suffix={t.common.min}
-                  label={t.settings.session}
-                />
+                <button
+                  type="button"
+                  className="kh-btn pressable tabular-nums"
+                  data-size="sm"
+                  data-variant="tone"
+                  data-tone="DAILY"
+                  onClick={() =>
+                    setDurationEditor({
+                      title: t.settings.session,
+                      initialMinutes: settings.defaultSessionDurationMinutes,
+                      min: 15,
+                      max: 480,
+                      tone: 'DAILY',
+                      onSave: (defaultSessionDurationMinutes) => patch({ defaultSessionDurationMinutes }),
+                    })
+                  }
+                >
+                  <Clock size={13} />
+                  <span>{formatDurationHm(settings.defaultSessionDurationMinutes)}</span>
+                  <Pencil size={12} className="opacity-70" />
+                </button>
               </div>
               <Collapse open={durationsOpen}>
                 <div className="space-y-1.5 border-t border-line px-2.5 pb-2.5 pt-2">
-                  {apparatusList.map((apparatus) => (
-                    <div key={apparatus} className="flex items-center justify-between gap-2 rounded-xl bg-card px-2.5 py-1.5">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span data-tone={apparatus} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
-                          <ApparatusIcon apparatus={apparatus} size={15} />
+                  {apparatusList.map((apparatus) => {
+                    const apMins = apparatusMinutes(settings, apparatus);
+                    return (
+                      <div key={apparatus} className="flex items-center justify-between gap-2 rounded-xl bg-card px-2.5 py-1.5">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span data-tone={apparatus} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
+                            <ApparatusIcon apparatus={apparatus} size={15} />
+                          </span>
+                          <span className="truncate text-xs font-bold text-ink">{apparatusName(apparatus)}</span>
                         </span>
-                        <span className="truncate text-xs font-bold text-ink">{apparatusName(apparatus)}</span>
-                      </span>
-                      <Stepper
-                        value={apparatusMinutes(settings, apparatus)}
-                        step={5}
-                        min={5}
-                        max={240}
-                        suffix={t.common.min}
-                        label={apparatusName(apparatus)}
-                        onChange={(minutes) => patch({ defaultApparatusDurationMinutes: { ...settings.defaultApparatusDurationMinutes, [apparatus]: minutes } })}
-                      />
-                    </div>
-                  ))}
+                        <button
+                          type="button"
+                          className="kh-btn pressable tabular-nums"
+                          data-size="sm"
+                          data-variant="tone"
+                          data-tone={apparatus}
+                          onClick={() =>
+                            setDurationEditor({
+                              title: apparatusName(apparatus),
+                              initialMinutes: apMins,
+                              min: 5,
+                              max: 240,
+                              tone: apparatus,
+                              onSave: (minutes) =>
+                                patch({ defaultApparatusDurationMinutes: { ...settings.defaultApparatusDurationMinutes, [apparatus]: minutes } }),
+                            })
+                          }
+                        >
+                          <Clock size={13} />
+                          <span>{formatDurationHm(apMins)}</span>
+                          <Pencil size={12} className="opacity-70" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </Collapse>
             </div>
@@ -438,7 +503,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 );
               })}
 
-              {state.prepCategories.map((cat) => {
+              {sortPrepCategories(state.prepCategories).map((cat) => {
                 const active = settings.visiblePrepCategories.includes(cat.id);
                 const label = prepCategoryName(cat, lang);
                 return (
@@ -483,21 +548,12 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               </button>
             </div>
           </SubSection>
-
-          <SubSection title={t.settings.tileLayout}>
-            <Segmented
-              value={tileLayout}
-              label={t.settings.tileLayout}
-              options={[
-                { value: 'LIST', label: t.settings.tileLayoutOneCol },
-                { value: 'GRID', label: t.settings.tileLayoutTwoCol },
-              ]}
-              onChange={(trainingTileLayout) => patch({ trainingTileLayout })}
-            />
-          </SubSection>
         </SettingsSection>
 
-        {/* 5. Training Mode (Focus widgets + Android Pinning / DND) */}
+        {/* 5. Prep Page */}
+        <SettingsPrepSection patch={patch} />
+
+        {/* 6. Training Mode (Focus widgets + Android Pinning / DND) */}
         <SettingsSection icon={<GymnasticsGripIcon size={17} />} tone="FX" title={t.settings.trainingMode.title} defaultOpen={false}>
           <SubSection title={t.settings.trainingMode.widgetsTitle} hint={t.settings.trainingMode.widgetsHint}>
             {(
@@ -605,6 +661,17 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
         <p className="text-center text-xs font-semibold text-muted">{fmt(t.settings.version, { n: state.schemaVersion })}</p>
       </div>
+      {durationEditor && (
+        <DurationKeypadModal
+          title={durationEditor.title}
+          initialMinutes={durationEditor.initialMinutes}
+          min={durationEditor.min}
+          max={durationEditor.max}
+          tone={durationEditor.tone}
+          onSave={durationEditor.onSave}
+          onClose={() => setDurationEditor(null)}
+        />
+      )}
     </Modal>
   );
 }

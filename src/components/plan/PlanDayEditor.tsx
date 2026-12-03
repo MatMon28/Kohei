@@ -5,20 +5,21 @@ import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apparatusMinutes } from '../../context/appStorage';
 import { ENVIRONMENTS, ROUTINE_TYPES } from '../../data/apparatus';
-import { prepCategoryName } from '../../data/prepCategories';
+import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type {
   Apparatus, EnvironmentTag, PlannedBlock, PlannedRoutineTarget, PlannedSession,
-  PlannedSkillTarget, PrepCategory, PrepPlanMode, TargetCountMode,
+  PlannedSkillTarget, PrepCategory, TargetCountMode,
 } from '../../types';
 import { cn } from '../../utils/cn';
 import { uid } from '../../utils/ids';
 import { computeSessionCalculatedMinutes } from '../../utils/planning';
-import { computePrepDurationMinutes, PREP_PLAN_MODES } from '../../utils/prep';
+import { computePrepDurationMinutes } from '../../utils/prep';
 import { fmt } from '../../utils/search';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { Segmented, Stepper } from '../common/Controls';
+import { PrepModePicker } from '../prep/PrepCompactPickers';
 import { PrepIcon } from '../common/PrepIcon';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
@@ -273,7 +274,7 @@ function PrepBlockBody({
   onChange: (next: Extract<PlannedBlock, { kind: 'PREP' }>) => void;
   onDelete: () => void;
 }) {
-  const { state, t } = useApp();
+  const { state, mutate, t } = useApp();
   const [draftName, setDraftName] = useState('');
 
   const categoryPlans = state.prepPlans.filter((p) => !p.isArchived && p.categoryId === block.categoryId);
@@ -332,20 +333,21 @@ function PrepBlockBody({
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {PREP_PLAN_MODES.map((m: PrepPlanMode) => (
-          <button
-            key={m}
-            type="button"
-            className="kh-chip pressable !h-7 !px-2.5 !text-xs"
-            data-tone={tone}
-            aria-pressed={block.mode === m}
-            onClick={() => onChange({ ...block, mode: m })}
-          >
-            {t.prep.modes[m]}
-          </button>
-        ))}
-      </div>
+      <PrepModePicker
+        value={block.mode}
+        tone={tone}
+        compact
+        onChange={(m) => {
+          onChange({ ...block, mode: m });
+          mutate((s) => ({
+            ...s,
+            settings: {
+              ...s.settings,
+              recentPrepModes: [m, ...(s.settings.recentPrepModes ?? []).filter((x) => x !== m)].slice(0, 10),
+            },
+          }));
+        }}
+      />
 
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-extrabold uppercase tracking-[0.05em] text-muted">{t.prep.durationMinutes}</span>
@@ -592,7 +594,7 @@ export function PlanDayEditor({
   onFinishDay?: () => void;
   registerBlockEl?: (blockId: string) => (el: HTMLElement | null) => void;
 }) {
-  const { state, mutate, t, lang, apparatusList, code, apparatusName, confirm } = useApp();
+  const { state, mutate, t, lang, apparatusList, apparatusName, confirm } = useApp();
   const [draftSessionId] = useState(() => uid());
   const [firstRenamedManually, setFirstRenamedManually] = useState(false);
 
@@ -788,15 +790,15 @@ export function PlanDayEditor({
                         className="kh-chip pressable"
                         data-tone={ap}
                         aria-pressed={active}
-                        aria-label={`${code(ap)} · ${apparatusName(ap)}`}
+                        aria-label={apparatusName(ap)}
                         title={apparatusName(ap)}
                         onClick={() => void toggleApparatusBlock(session, ap)}
                       >
-                        {code(ap)}
+                        <ApparatusIcon apparatus={ap} size={15} />
                       </button>
                     );
                   })}
-                  {state.prepCategories.map((cat) => {
+                  {sortPrepCategories(state.prepCategories).map((cat) => {
                     const count = session.blocks.filter((b) => b.kind === 'PREP' && b.categoryId === cat.id).length;
                     return (
                       <button

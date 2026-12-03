@@ -1,5 +1,5 @@
 import {
-  BookmarkCheck, BookmarkPlus, CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, Copy, Moon, Plus, X,
+  BookmarkCheck, BookmarkPlus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Copy, Moon, Plus, X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -8,7 +8,7 @@ import { isWeekdayDefaultRest, weekdayDefaultMinutes } from '../../context/appSt
 import type { DayPlan, PlannedRoutineTarget, PlannedSkillTarget, WeekPlanMeta } from '../../types';
 import { unifiedAttempts } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
-import { formatDay, parseDay, shiftDay, todayKey } from '../../utils/dates';
+import { dayKey, formatDay, formatMonth, parseDay, shiftDay, todayKey, weekdayLabels } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { aggregateWeekPlan, summarizeDayPlan, weekDaysOf, weekStartOf, type WeeklyApparatusRollup } from '../../utils/planning';
 import { scrollToTileTop } from '../../utils/scrollToTile';
@@ -17,10 +17,147 @@ import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { Segmented, Stepper } from '../common/Controls';
 import { PrepTabIcon } from '../common/Header';
+import { Modal } from '../common/Modal';
+import { ReturnToTodayButton, useFitsSideButton } from '../common/ReturnToTodayButton';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
 import { Tile } from '../common/Tile';
 import { PlanDayEditor } from './PlanDayEditor';
+
+function WeekCalendarModal({
+  weekStart,
+  currentWeekStart,
+  onSelectWeek,
+  onClose,
+}: {
+  weekStart: string;
+  currentWeekStart: string;
+  onSelectWeek: (ws: string) => void;
+  onClose: () => void;
+}) {
+  const { state, lang, t } = useApp();
+  const monday = state.settings.weekStartsOnMonday;
+  const [cursor, setCursor] = useState(() => {
+    const d = parseDay(weekStart);
+    return { year: d.getFullYear(), month: d.getMonth() };
+  });
+
+  const plannedDays = useMemo(() => {
+    const set = new Set<string>();
+    for (const dp of state.dayPlans) {
+      if (!dp.isRest && dp.sessions.some((s) => s.blocks.length > 0)) {
+        set.add(dp.date);
+      }
+    }
+    return set;
+  }, [state.dayPlans]);
+
+  const weeks = useMemo(() => {
+    const first = dayKey(new Date(cursor.year, cursor.month, 1));
+    const last = dayKey(new Date(cursor.year, cursor.month + 1, 0));
+    const start = weekStartOf(first, monday);
+    const end = weekStartOf(last, monday);
+    const rows: Array<{ weekStart: string; days: string[] }> = [];
+    let ws = start;
+    while (ws <= end) {
+      rows.push({ weekStart: ws, days: weekDaysOf(ws) });
+      ws = shiftDay(ws, 7);
+    }
+    return rows;
+  }, [cursor.year, cursor.month, monday]);
+
+  const today = todayKey();
+  const step = (delta: number) => setCursor(({ year, month }) => {
+    const d = new Date(year, month + delta, 1);
+    return { year: d.getFullYear(), month: d.getMonth() };
+  });
+  const pick = (day: string) => {
+    onSelectWeek(weekStartOf(day, monday));
+    onClose();
+  };
+
+  return (
+    <Modal
+      title={t.plan.pickWeek}
+      onClose={onClose}
+      footer={(
+        <button
+          type="button"
+          className="kh-btn pressable w-full"
+          data-variant="solid"
+          onClick={() => {
+            onSelectWeek(currentWeekStart);
+            onClose();
+          }}
+        >
+          {t.plan.todaysWeek}
+        </button>
+      )}
+    >
+      <div className="mb-3 flex items-center justify-between">
+        <button type="button" className="kh-icon-btn pressable" onClick={() => step(-1)} aria-label={t.plan.prevWeek}>
+          <ChevronLeft size={20} />
+        </button>
+        <div className="text-base font-extrabold capitalize">{formatMonth(cursor.year, cursor.month, lang)}</div>
+        <button type="button" className="kh-icon-btn pressable" onClick={() => step(1)} aria-label={t.plan.nextWeek}>
+          <ChevronRight size={20} />
+        </button>
+      </div>
+      <div className="space-y-1 text-center">
+        <div className="grid grid-cols-7 gap-1 pb-1">
+          {weekdayLabels(lang, monday).map((label, i) => (
+            <div key={i} className="text-[0.6875rem] font-extrabold uppercase text-muted">{label}</div>
+          ))}
+        </div>
+        {weeks.map((row) => {
+          const isSelectedWeek = row.weekStart === weekStart;
+          return (
+            <div
+              key={row.weekStart}
+              className={cn(
+                'grid grid-cols-7 gap-1 rounded-full p-0.5 transition-colors',
+                isSelectedWeek && 'bg-ink text-on-ink',
+              )}
+            >
+              {row.days.map((day) => {
+                const inMonth = Number(day.slice(5, 7)) - 1 === cursor.month;
+                const hasPlan = plannedDays.has(day);
+                const isToday = day === today;
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => pick(day)}
+                    aria-pressed={isSelectedWeek}
+                    aria-label={formatDay(day, lang)}
+                    className={cn(
+                      'pressable relative mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full text-[0.9375rem] font-bold tabular-nums',
+                      !isSelectedWeek && 'hover:bg-inset',
+                      !inMonth && !isSelectedWeek && 'opacity-40',
+                      !inMonth && isSelectedWeek && 'opacity-75',
+                      isToday && (isSelectedWeek ? 'ring-2 ring-on-ink/70 ring-inset' : 'ring-2 ring-ink ring-inset'),
+                    )}
+                  >
+                    {Number(day.slice(8))}
+                    {hasPlan && (
+                      <span
+                        className={cn(
+                          'absolute bottom-1 size-1 rounded-full',
+                          isSelectedWeek ? 'bg-on-ink' : 'bg-ok-accent',
+                        )}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </Modal>
+  );
+}
 
 function WeeklyApparatusTile({
   rollup,
@@ -277,7 +414,7 @@ function WeeklyApparatusTile({
 /** Plan tab (Version B: stacked Mon–Sun day tiles + Weekly roll-up view). */
 export function PlanView() {
   const {
-    state, mutate, lang, t, apparatusList, code, openModal, resolveSkill, skillName,
+    state, mutate, lang, t, apparatusList, apparatusName, openModal, resolveSkill, skillName,
     planFocusDate, clearPlanFocusDate, isExpanded, toggleExpanded,
   } = useApp();
   const mondayFirst = state.settings.weekStartsOnMonday;
@@ -285,11 +422,14 @@ export function PlanView() {
   const currentWeekStart = weekStartOf(today, mondayFirst);
 
   const [weekStart, setWeekStart] = useState<string>(() => currentWeekStart);
+  const [weekCalendar, setWeekCalendar] = useState(false);
   const [subview, setSubview] = useState<'DAY' | 'WEEKLY'>('DAY');
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
   const [expandedBlockByDay, setExpandedBlockByDay] = useState<Record<string, string | null>>({});
   const [seenFocusDate, setSeenFocusDate] = useState<string | null>(null);
 
+  const weekNavRef = useRef<HTMLDivElement | null>(null);
+  const fitsSide = useFitsSideButton(weekNavRef);
   const dayEls = useRef<Record<string, HTMLElement | null>>({});
   const blockEls = useRef<Record<string, HTMLElement | null>>({});
 
@@ -387,26 +527,37 @@ export function PlanView() {
     <div className="anim-stagger space-y-2.5">
       {/* Header Card (no top stats strip) */}
       <section className="kh-card space-y-3 p-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <button type="button" className="kh-icon-btn pressable" onClick={() => setWeekStart(shiftDay(weekStart, -7))} aria-label={t.plan.prevWeek}>
-            <ChevronLeft size={20} />
-          </button>
-          <div className="min-w-0 flex-1 text-center">
-            <div className="truncate text-[0.9375rem] font-extrabold">{weekRangeLabel}</div>
-            {weekOffsetLabel && <div className="text-[11px] font-bold text-muted">{weekOffsetLabel}</div>}
-          </div>
-          <button type="button" className="kh-icon-btn pressable" onClick={() => setWeekStart(shiftDay(weekStart, 7))} aria-label={t.plan.nextWeek}>
-            <ChevronRight size={20} />
-          </button>
-        </div>
-
-        {weekStart !== currentWeekStart && (
-          <div className="flex justify-center">
-            <button type="button" className="kh-chip pressable" onClick={() => setWeekStart(currentWeekStart)}>
-              <CalendarCheck size={14} /> {t.plan.todaysWeek}
+        <div ref={weekNavRef} className="space-y-1.5">
+          <div className="flex items-center justify-center gap-2">
+            {weekStart !== currentWeekStart && fitsSide && (
+              <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
+            )}
+            <button type="button" className="kh-icon-btn pressable" onClick={() => setWeekStart(shiftDay(weekStart, -7))} aria-label={t.plan.prevWeek}>
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setWeekCalendar(true)}
+              aria-label={t.plan.pickWeek}
+              title={t.plan.pickWeek}
+              className="pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-inset px-3.5 py-1.5 text-center hover:bg-hover"
+            >
+              <CalendarDays size={16} className="shrink-0 text-muted" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="truncate text-[0.9375rem] font-extrabold leading-tight">{weekRangeLabel}</div>
+                {weekOffsetLabel && <div className="text-[11px] font-bold leading-tight text-muted">{weekOffsetLabel}</div>}
+              </div>
+            </button>
+            <button type="button" className="kh-icon-btn pressable" onClick={() => setWeekStart(shiftDay(weekStart, 7))} aria-label={t.plan.nextWeek}>
+              <ChevronRight size={20} />
             </button>
           </div>
-        )}
+          {weekStart !== currentWeekStart && !fitsSide && (
+            <div className="flex justify-center">
+              <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
+            </div>
+          )}
+        </div>
 
         <Segmented
           value={subview}
@@ -487,7 +638,15 @@ export function PlanView() {
                           </span>
                         )}
                         {summary.activeApparatus.map((ap) => (
-                          <span key={ap} className="kh-tag font-extrabold" data-tone={ap}>{code(ap)}</span>
+                          <span
+                            key={ap}
+                            className="kh-tag inline-flex items-center justify-center"
+                            data-tone={ap}
+                            aria-label={apparatusName(ap)}
+                            title={apparatusName(ap)}
+                          >
+                            <ApparatusIcon apparatus={ap} size={13} />
+                          </span>
                         ))}
                       </div>
                     </button>
@@ -632,6 +791,14 @@ export function PlanView() {
             </div>
           </Tile>
         </div>
+      )}
+      {weekCalendar && (
+        <WeekCalendarModal
+          weekStart={weekStart}
+          currentWeekStart={currentWeekStart}
+          onSelectWeek={setWeekStart}
+          onClose={() => setWeekCalendar(false)}
+        />
       )}
     </div>
   );

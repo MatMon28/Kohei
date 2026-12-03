@@ -78,6 +78,8 @@ interface AppContextValue {
   openPlanForDate: (date: string) => void;
   isExpanded: (key: string) => boolean;
   setExpanded: (key: string, open: boolean) => void;
+  setExpandedMany: (entries: Array<[string, boolean]>) => void;
+  clearTrainingExpanded: () => void;
   toggleExpanded: (key: string) => void;
   seenPageTips: TabId[];
   dismissPageTip: (tab: TabId) => void;
@@ -141,7 +143,9 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       window.removeEventListener('focus', checkRollover);
     };
   }, []);
-  const [expanded, setExpandedSet] = useState<Set<string>>(() => new Set(readUiState().expandedTiles ?? []));
+  const [expanded, setExpandedSet] = useState<Set<string>>(
+    () => new Set((readUiState().expandedTiles ?? []).filter((k) => !k.startsWith('training:'))),
+  );
   const [seenPageTips, setSeenPageTips] = useState<TabId[]>(() => readUiState().seenPageTips ?? []);
   const [modals, setModals] = useState<OpenModal[]>([]);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
@@ -174,6 +178,23 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       if (current.has(key) === open) return current;
       const next = new Set(current);
       if (open) next.add(key); else next.delete(key);
+      patchUiState({ expandedTiles: [...next].filter((k) => !k.startsWith('training:')) });
+      return next;
+    });
+  }, []);
+  const setExpandedMany = useCallback((entries: Array<[string, boolean]>) => {
+    setExpandedSet((current) => {
+      const next = new Set(current);
+      for (const [key, open] of entries) {
+        if (open) next.add(key); else next.delete(key);
+      }
+      patchUiState({ expandedTiles: [...next].filter((k) => !k.startsWith('training:')) });
+      return next;
+    });
+  }, []);
+  const clearTrainingExpanded = useCallback(() => {
+    setExpandedSet((current) => {
+      const next = new Set([...current].filter((k) => !k.startsWith('training:')));
       patchUiState({ expandedTiles: [...next] });
       return next;
     });
@@ -182,7 +203,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     setExpandedSet((current) => {
       const next = new Set(current);
       if (next.has(key)) next.delete(key); else next.add(key);
-      patchUiState({ expandedTiles: [...next] });
+      patchUiState({ expandedTiles: [...next].filter((k) => !k.startsWith('training:')) });
       return next;
     });
   }, []);
@@ -241,10 +262,10 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     copCatalog, allSkills, resolveSkill,
     activeTab, setActiveTab, selectedDate, setSelectedDate,
     planFocusDate, clearPlanFocusDate, openPlanForDate,
-    isExpanded: (key) => expanded.has(key), setExpanded, toggleExpanded,
+    isExpanded: (key) => expanded.has(key), setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
     seenPageTips, dismissPageTip,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
-  }), [state, mutate, replaceState, resetAll, lang, discipline, copCatalog, allSkills, resolveSkill, activeTab, setActiveTab, selectedDate, planFocusDate, clearPlanFocusDate, openPlanForDate, expanded, setExpanded, toggleExpanded, seenPageTips, dismissPageTip,
+  }), [state, mutate, replaceState, resetAll, lang, discipline, copCatalog, allSkills, resolveSkill, activeTab, setActiveTab, selectedDate, planFocusDate, clearPlanFocusDate, openPlanForDate, expanded, setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded, seenPageTips, dismissPageTip,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

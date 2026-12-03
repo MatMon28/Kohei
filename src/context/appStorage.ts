@@ -1,10 +1,11 @@
 import { DISCIPLINE_APPARATUS } from '../data/apparatus';
-import { BUILTIN_PREP_CATEGORIES } from '../data/prepCategories';
+import { BUILTIN_PREP_CATEGORIES, sortPrepCategories } from '../data/prepCategories';
 import { SCHEMA_VERSION } from '../storage/migrations';
 import type { BootCache } from '../storage/bootCache';
 import { parseDay } from '../utils/dates';
+import { PREP_PLAN_MODES } from '../utils/prep';
 import { DEFAULT_MONO_HUE, normalizeMonoHue, normalizeTheme } from '../utils/themes';
-import type { Apparatus, AppState, Discipline, DockButton, FocusModeSettings, FocusWidgetId, Settings, WeekdayKey } from '../types';
+import type { Apparatus, AppState, Discipline, DockButton, FocusModeSettings, FocusWidgetId, PrepPlanMode, Settings, WeekdayKey } from '../types';
 
 export const MAX_DOCK_BUTTONS = 6;
 export const DEFAULT_SESSION_MINUTES = 120;
@@ -30,6 +31,19 @@ export function normalizeFocusModeSettings(stored?: Partial<FocusModeSettings>):
 /** MAG: one button per apparatus (6). WAG: one per apparatus (4). */
 export const defaultDock = (discipline: Discipline): DockButton[] => [...DISCIPLINE_APPARATUS[discipline]];
 
+export const defaultPrepDock = (validCategoryIds?: string[]): string[] => {
+  if (validCategoryIds && validCategoryIds.length > 0) {
+    return validCategoryIds.slice(0, MAX_DOCK_BUTTONS);
+  }
+  return sortPrepCategories(BUILTIN_PREP_CATEGORIES).slice(0, MAX_DOCK_BUTTONS).map((c) => c.id);
+};
+
+export function normalizePrepDock(buttons: string[] | undefined, validCategoryIds?: string[]): string[] {
+  const validCats = new Set<string>(validCategoryIds ?? BUILTIN_PREP_CATEGORIES.map((c) => c.id));
+  const clean = [...new Set((buttons ?? []).filter((id) => validCats.has(id)))].slice(0, MAX_DOCK_BUTTONS);
+  return clean.length ? clean : defaultPrepDock(validCategoryIds);
+}
+
 export function defaultSettings(discipline: Discipline): Settings {
   return {
     theme: 'classic',
@@ -37,6 +51,10 @@ export function defaultSettings(discipline: Discipline): Settings {
     colorMode: 'light',
     weekStartsOnMonday: true,
     trainingDockButtons: defaultDock(discipline),
+    prepDockButtons: defaultPrepDock(),
+    hiddenPrepCategories: [],
+    recentPrepCategories: [],
+    recentPrepModes: [],
     visiblePrepCategories: [...DEFAULT_VISIBLE_PREP_CATEGORIES],
     hiddenApparatus: [],
     showDailyLog: true,
@@ -84,12 +102,26 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     ? [...new Set(stored.hiddenApparatus.filter((ap) => allowedApparatus.has(ap)))]
     : [];
   const showDailyLog = stored.showDailyLog ?? true;
-  const trainingTileLayout = stored.trainingTileLayout === 'GRID' ? 'GRID' : 'LIST';
+  const trainingTileLayout =
+    stored.trainingTileLayout === 'GRID' || stored.trainingTileLayout === 'EXPANDED'
+      ? stored.trainingTileLayout
+      : 'LIST';
   const focusTimerPresets = Array.isArray(stored.focusTimerPresets)
     ? [...new Set(stored.focusTimerPresets.filter((n) => typeof n === 'number' && Number.isFinite(n) && n > 0).map((n) => Math.round(n)))]
     : [...DEFAULT_FOCUS_TIMER_PRESETS];
   const focusTabataPresets = Array.isArray(stored.focusTabataPresets)
     ? stored.focusTabataPresets.filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string')
+    : [];
+  const allowedModes = new Set<PrepPlanMode>(PREP_PLAN_MODES);
+  const prepDockButtons = normalizePrepDock(stored.prepDockButtons, validCategoryIds);
+  const hiddenPrepCategories = Array.isArray(stored.hiddenPrepCategories)
+    ? [...new Set(stored.hiddenPrepCategories.filter((id) => validCats.has(id)))]
+    : [];
+  const recentPrepCategories = Array.isArray(stored.recentPrepCategories)
+    ? [...new Set(stored.recentPrepCategories.filter((id) => validCats.has(id)))]
+    : [];
+  const recentPrepModes = Array.isArray(stored.recentPrepModes)
+    ? [...new Set(stored.recentPrepModes.filter((m): m is PrepPlanMode => allowedModes.has(m)))]
     : [];
   return {
     ...base,
@@ -98,6 +130,10 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     monoHue: normalizeMonoHue(stored.monoHue),
     colorMode,
     trainingDockButtons: normalizeDock(stored.trainingDockButtons, discipline, validCategoryIds),
+    prepDockButtons,
+    hiddenPrepCategories,
+    recentPrepCategories,
+    recentPrepModes,
     visiblePrepCategories,
     hiddenApparatus,
     showDailyLog,

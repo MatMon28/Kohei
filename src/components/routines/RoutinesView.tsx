@@ -204,6 +204,7 @@ function ApparatusWorkTile({
   const isVT = apparatus === 'VT';
   const key = `routines:${apparatus}`;
   const [showArchived, setShowArchived] = useState(false);
+  const [showArchivedSkills, setShowArchivedSkills] = useState(false);
 
   const byRecent = [...routines].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
   const active = byRecent.filter((routine) => !routine.isArchived);
@@ -213,9 +214,11 @@ function ApparatusWorkTile({
 
   const archivedSkill = (skill: Skill) => state.learningSkills.find((entry) => entry.skillId === skill.id)?.status === 'ARCHIVED';
   const orderedSkills = [...skills].sort((a, b) => Number(archivedSkill(a)) - Number(archivedSkill(b)) || skillName(a).localeCompare(skillName(b)));
+  const activeSkills = orderedSkills.filter((skill) => !archivedSkill(skill));
+  const archivedSkills = orderedSkills.filter((skill) => archivedSkill(skill));
   const skillRate = pct(skillAttempts);
 
-  const [view, setView] = useState<'ROUTINE' | 'SKILL'>(() => (!active.length && skills.length > 0 ? 'SKILL' : 'ROUTINE'));
+  const [view, setView] = useState<'ROUTINE' | 'SKILL'>(() => (!active.length && activeSkills.length > 0 ? 'SKILL' : 'ROUTINE'));
 
   return (
     <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
@@ -238,8 +241,8 @@ function ApparatusWorkTile({
           ) : (
             <span className="opacity-55">{isVT ? t.routinesTab.noVault : t.routinesTab.noRoutine}</span>
           )}
-          <span className={cn('flex-none', !skills.length && 'opacity-55')}>
-            · {skills.length === 1 ? t.skillsTab.one : fmt(t.skillsTab.count, { n: skills.length })}
+          <span className={cn('flex-none', !activeSkills.length && 'opacity-55')}>
+            · {activeSkills.length === 1 ? t.skillsTab.one : fmt(t.skillsTab.count, { n: activeSkills.length })}
             {skillRate !== null ? ` · ${skillRate}%` : ''}
           </span>
         </span>
@@ -247,7 +250,7 @@ function ApparatusWorkTile({
       <Segmented value={view} onChange={setView} onTile label={`${t.terms.routines} / ${t.terms.skills}`} className="mb-2"
         options={[
           { value: 'ROUTINE', label: `${isVT ? t.terms.vaults : t.terms.routines} · ${active.length}` },
-          { value: 'SKILL', label: `${t.terms.skills} · ${skills.length}` },
+          { value: 'SKILL', label: `${t.terms.skills} · ${activeSkills.length}` },
         ]} />
 
       {view === 'ROUTINE' ? (
@@ -288,7 +291,7 @@ function ApparatusWorkTile({
         </>
       ) : (
         <>
-          {orderedSkills.length > 0 && (
+          {activeSkills.length > 0 && (
             <div className="mb-2 flex justify-end">
               <button type="button" className="kh-btn pressable" data-size="sm" data-variant="tone" data-tone={apparatus}
                 onClick={() => openModal({ type: 'copBrowser', apparatus })}>
@@ -296,9 +299,9 @@ function ApparatusWorkTile({
               </button>
             </div>
           )}
-          {orderedSkills.length ? (
+          {activeSkills.length ? (
             <div className="space-y-1.5">
-              {orderedSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={skillAttempts.filter((a) => a.targetId === skill.id)} />)}
+              {activeSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={skillAttempts.filter((a) => a.targetId === skill.id)} />)}
             </div>
           ) : (
             <EmptyHint
@@ -325,6 +328,19 @@ function ApparatusWorkTile({
             >
               {t.skillsTab.empty}
             </EmptyHint>
+          )}
+          {archivedSkills.length > 0 && (
+            <div className="mt-2">
+              <button type="button" className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold" data-on-tile="true"
+                onClick={() => setShowArchivedSkills(!showArchivedSkills)} aria-expanded={showArchivedSkills}>
+                {fmt(t.routinesTab.showArchived, { n: archivedSkills.length })}
+              </button>
+              {showArchivedSkills && (
+                <div className="mt-1.5 space-y-1.5">
+                  {archivedSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={skillAttempts.filter((a) => a.targetId === skill.id)} />)}
+                </div>
+              )}
+            </div>
           )}
         </>
       )}

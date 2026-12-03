@@ -104,11 +104,11 @@ describe('Skill phase tracking and historical tagging', () => {
     expect(next.learningSkills[0]?.status).toBe('LEARNING');
   });
 
-  it('migrates v2 state to SCHEMA_VERSION 7 non-destructively', () => {
+  it('migrates v2 state to SCHEMA_VERSION 8 non-destructively', () => {
     const state = { ...baseState(), schemaVersion: 2 };
     const migrated = migrate(state, 2);
-    expect(SCHEMA_VERSION).toBe(7);
-    expect(migrated.schemaVersion).toBe(7);
+    expect(SCHEMA_VERSION).toBe(8);
+    expect(migrated.schemaVersion).toBe(8);
     expect(migrated.skillAttempts).toEqual([]);
     expect(migrated.dayPlans).toEqual([]);
     expect(migrated.weekPlans).toEqual([]);

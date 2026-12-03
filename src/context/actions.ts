@@ -1,6 +1,6 @@
 import type {
   Apparatus, AppState, DayPlan, EnvironmentTag, FocusChallengeLog, FocusCounterLog, Landing, LearningStatus,
-  LogKind, PlanTemplate, PrepCategory, PrepLog, PrepPlan, Rating, Routine, RoutineType, Skill, TrainingDayMeta,
+  LogKind, PlanTemplate, PrepCategory, PrepLog, PrepPlan, PrepPlanMode, Rating, Routine, RoutineType, Settings, Skill, TrainingDayMeta,
   WeekPlanMeta,
 } from '../types';
 import type { AttemptKind } from '../utils/attempts';
@@ -236,6 +236,20 @@ export function restoreFocusChallengeLog(state: AppState, log: FocusChallengeLog
   return { ...state, focusChallengeLogs: appendIfMissing(state.focusChallengeLogs, log) };
 }
 
+export function recordPrepMru(settings: Settings, categoryId?: string, mode?: PrepPlanMode): Settings {
+  const recentPrepCategories = categoryId
+    ? [categoryId, ...(settings.recentPrepCategories ?? []).filter((id) => id !== categoryId)].slice(0, 10)
+    : settings.recentPrepCategories;
+  const recentPrepModes = mode
+    ? [mode, ...(settings.recentPrepModes ?? []).filter((m) => m !== mode)].slice(0, 10)
+    : settings.recentPrepModes;
+  return {
+    ...settings,
+    recentPrepCategories,
+    recentPrepModes,
+  };
+}
+
 export function deletePrepCategory(state: AppState, categoryId: string): AppState {
   const cat = state.prepCategories.find((c) => c.id === categoryId);
   if (!cat || cat.isBuiltin) return state;
@@ -248,6 +262,9 @@ export function deletePrepCategory(state: AppState, categoryId: string): AppStat
       ...state.settings,
       visiblePrepCategories: state.settings.visiblePrepCategories.filter((id) => id !== categoryId),
       trainingDockButtons: state.settings.trainingDockButtons.filter((b) => b !== `PREP:${categoryId}`),
+      prepDockButtons: (state.settings.prepDockButtons ?? []).filter((id) => id !== categoryId),
+      hiddenPrepCategories: (state.settings.hiddenPrepCategories ?? []).filter((id) => id !== categoryId),
+      recentPrepCategories: (state.settings.recentPrepCategories ?? []).filter((id) => id !== categoryId),
     },
   };
 }

@@ -1,13 +1,13 @@
 import type { AppState, PlannedBlock } from '../types';
 import { defaultSettings, normalizeSettings } from '../context/appStorage';
-import { ensureBuiltinPrepCategories } from '../data/prepCategories';
+import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories } from '../data/prepCategories';
 
 /**
  * Versioned schema. Bump SCHEMA_VERSION and append a step to MIGRATIONS whenever a stored shape changes.
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 type Migration = (state: AppState) => AppState;
 
@@ -59,6 +59,19 @@ const MIGRATIONS: Record<number, Migration> = {
     focusCounterLogs: state.focusCounterLogs ?? [],
     focusChallengeLogs: state.focusChallengeLogs ?? [],
   }),
+  // v7 -> v8: Canonical Prep colour-spectrum order (Warm-up -> FX, Rehab -> PH, updated order).
+  7: (state) => {
+    const builtinById = new Map(BUILTIN_PREP_CATEGORIES.map((c) => [c.id, c]));
+    const updated = (state.prepCategories ?? []).map((cat) => {
+      const builtin = builtinById.get(cat.id);
+      if (!builtin) return cat;
+      return { ...cat, tone: builtin.tone, order: builtin.order };
+    });
+    return {
+      ...state,
+      prepCategories: ensureBuiltinPrepCategories(updated),
+    };
+  },
 };
 
 export function migrate(state: AppState, storedVersion: number): AppState {

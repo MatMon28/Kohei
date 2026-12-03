@@ -23,7 +23,7 @@ Each page renders its own `<ActionDock tab=...>`; it draws only while that tab i
 | Page | Actions |
 | --- | --- |
 | Training | `settings.trainingDockButtons`, max 6: apparatus (icon) -> logging sheet; Daily log -> opens and scrolls to the tile; Conditioning -> new session |
-| Routines & Skills | two icon-only buttons: `+` (new routine/vault) and skill icon (add skill) |
+| Apparatus | two icon-only buttons: `+` (new routine/vault) and skill icon (add skill) |
 | Conditioning | one circular icon-only `+` button |
 | Competition | one circular icon-only button (trophy with a plus) |
 | Stats | one circular icon-only filter button |

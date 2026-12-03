@@ -13,7 +13,7 @@ export type NailedRule = 'NO_FALL' | 'SCORE_4' | 'STUCK';
 export type ThemeId = 'classic' | 'angular' | 'aurora' | 'pop' | 'playful' | 'minimal' | 'mono' | 'glass' | 'material';
 export type ColorMode = 'light' | 'lite-dark' | 'dark';
 export type ResolvedMode = 'light' | 'lite-dark' | 'dark';
-export type TrainingTileLayout = 'LIST' | 'GRID';
+export type TrainingTileLayout = 'GRID' | 'LIST' | 'EXPANDED';
 export type DockButton = Apparatus | 'DAILY_LOG' | `PREP:${string}`;
 export type FocusWidgetId = 'timer' | 'counter' | 'challenge';
 
@@ -68,6 +68,14 @@ export interface Settings {
   weekStartsOnMonday: boolean;
   /** Ordered, max length 6. */
   trainingDockButtons: DockButton[];
+  /** Ordered Prep category ids for the Prep tab dock (max length 6). */
+  prepDockButtons?: string[];
+  /** Prep category ids hidden on the Prep tab only (default []). */
+  hiddenPrepCategories?: string[];
+  /** MRU Prep category ids (most recent first). */
+  recentPrepCategories?: string[];
+  /** MRU PrepPlanModes (most recent first). */
+  recentPrepModes?: PrepPlanMode[];
   /** Prep category ids always shown as tiles on the Training tab even when not planned. */
   visiblePrepCategories: string[];
   /** Apparatus ids hidden from the main Training list (moved under Show all (+N)). */

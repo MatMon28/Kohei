@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, ChevronDown, Copy, Crown, FolderCog, Hash, Maximize2, Pencil, Plus, RotateCcw, Search, Trash2, Trophy, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronDown, Copy, Crown, Hash, Maximize2, Pencil, Plus, RotateCcw, Search, Trash2, Trophy, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -10,7 +10,7 @@ import {
   restorePrepPlan,
   upsert,
 } from '../../context/actions';
-import { prepCategoryName } from '../../data/prepCategories';
+import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type { FocusChallengeLog, FocusCounterLog, PrepCategory, PrepLog, PrepPlan, PrepPlanMode } from '../../types';
 import { formatDay, timeOf } from '../../utils/dates';
 import { formatTimedSeconds } from '../../utils/focusChallenge';
@@ -517,7 +517,7 @@ function PrepHistorySubview() {
               <button type="button" className="kh-chip pressable" aria-pressed={categoryId === 'ALL'} onClick={() => setCategoryId('ALL')}>
                 {t.common.all}
               </button>
-              {state.prepCategories.map((cat) => (
+              {sortPrepCategories(state.prepCategories).map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
@@ -575,8 +575,26 @@ function PrepHistorySubview() {
 
 /** Dedicated Prep tab: Plans (grouped by category) and History (filterable chronological logs). */
 export function PrepView() {
-  const { state, t, openModal } = useApp();
+  const { state, t, lang, openModal } = useApp();
   const [subview, setSubview] = useState<'plans' | 'history'>('plans');
+  const hiddenSet = new Set(state.settings.hiddenPrepCategories ?? []);
+  const sortedCategories = sortPrepCategories(state.prepCategories);
+  const visibleCategories = sortedCategories.filter((cat) => !hiddenSet.has(cat.id));
+  const dockIds = (state.settings.prepDockButtons && state.settings.prepDockButtons.length > 0
+    ? state.settings.prepDockButtons
+    : sortedCategories.slice(0, 6).map((c) => c.id));
+  const dockActions = dockIds.flatMap((catId) => {
+    const cat = state.prepCategories.find((c) => c.id === catId);
+    if (!cat) return [];
+    const dockId = `prep-dock:${cat.id}`;
+    return [{
+      id: dockId,
+      tone: cat.tone,
+      label: prepCategoryName(cat, lang),
+      icon: <PrepIcon id={cat.icon} size={20} />,
+      onClick: () => openModal({ type: 'prepPlan', categoryId: cat.id, dockId }),
+    }];
+  });
 
   return (
     <div className="space-y-4">
@@ -595,7 +613,7 @@ export function PrepView() {
 
       {subview === 'plans' ? (
         <div className="space-y-3">
-          {state.prepCategories.map((category) => (
+          {visibleCategories.map((category) => (
             <PrepCategoryTile key={category.id} category={category} />
           ))}
         </div>
@@ -606,22 +624,7 @@ export function PrepView() {
       <ActionDock
         tab="prep"
         label={t.nav.prep}
-        actions={[
-          {
-            id: 'prep-new-plan',
-            tone: 'COND',
-            label: t.prep.newPlan,
-            icon: <Plus size={20} strokeWidth={2.5} />,
-            onClick: () => openModal({ type: 'prepPlan', dockId: 'prep-new-plan' }),
-          },
-          {
-            id: 'prep-categories',
-            tone: 'NEUTRAL',
-            label: t.prep.manageCategories,
-            icon: <FolderCog size={19} />,
-            onClick: () => openModal({ type: 'prepCategories', dockId: 'prep-categories' }),
-          },
-        ]}
+        actions={dockActions}
       />
     </div>
   );
