@@ -209,7 +209,7 @@ export const en = {
       MISSING_DISMOUNT: 'No dismount element selected.',
       MISSING_FX_DISMOUNT: 'Floor routine should end with a multiple salto.',
       SR_STRENGTH_CONSECUTIVE_CAP: 'More than 3 consecutive strength holds on Rings (excess excluded).',
-      PB_STRENGTH_TOTAL_CAP: 'More than 3 strength holds on Parallel Bars (excess excluded).',
+      SPECIAL_REPETITION_CAP: 'Apparatus special repetition limit exceeded (excess excluded).',
       WAG_DANCE_ACRO_IMBALANCE: 'Counted elements require at least 3 Dance and 3 Acro (max 5 of either).',
       CUSTOM_MISSING_DV: 'A custom skill is missing its difficulty value.',
       MISSING_SKILL_REF: 'A skill reference could not be resolved.',

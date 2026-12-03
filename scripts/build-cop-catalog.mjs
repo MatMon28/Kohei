@@ -183,7 +183,7 @@ function extractEponym(notesRaw, nameEn, nameIt, discipline) {
   return undefined;
 }
 
-function deriveCopMeta({ discipline, apparatus, elementGroup, nameEn, nameIt, eponym, notesRaw, isDismount }) {
+function deriveCopMeta({ discipline, apparatus, elementGroup, codeNumber, nameEn, nameIt, eponym, notesRaw, isDismount }) {
   const text = `${nameEn} ${nameIt} ${eponym ?? ''} ${notesRaw ?? ''}`.toLowerCase();
   const meta = {};
 
@@ -194,7 +194,13 @@ function deriveCopMeta({ discipline, apparatus, elementGroup, nameEn, nameIt, ep
   } else if (isDismount) {
     meta.category = 'DISMOUNT';
   } else if (discipline === 'WAG' && apparatus === 'BB') {
-    meta.category = elementGroup <= 3 ? 'DANCE' : 'ACRO';
+    if (elementGroup === 1) {
+      meta.category = /(handstand|hdst|cartwheel|walkover|round-off|flic-flac|handspring|salto|roll|planche|headstand|chest stand|neck stand|verticale|ruota|ribaltata|rondata)/i.test(text)
+        ? 'ACRO'
+        : 'DANCE';
+    } else {
+      meta.category = elementGroup <= 3 ? 'DANCE' : 'ACRO';
+    }
   } else if (discipline === 'WAG' && apparatus === 'FX') {
     meta.category = elementGroup <= 2 ? 'DANCE' : 'ACRO';
   } else if (discipline === 'MAG' && apparatus === 'FX') {
@@ -202,7 +208,7 @@ function deriveCopMeta({ discipline, apparatus, elementGroup, nameEn, nameIt, ep
   } else if (discipline === 'MAG' && apparatus === 'SR') {
     meta.category = elementGroup === 2 || elementGroup === 3 ? 'STRENGTH' : 'SWING';
   } else if (discipline === 'WAG' && apparatus === 'UB') {
-    meta.category = elementGroup === 5 ? 'FLIGHT' : 'SWING';
+    meta.category = 'SWING';
   } else {
     meta.category = 'SWING';
   }
@@ -227,23 +233,28 @@ function deriveCopMeta({ discipline, apparatus, elementGroup, nameEn, nameIt, ep
 
   // Flight & direction (WAG UB, WAG BB, MAG HB)
   if (discipline === 'WAG' && apparatus === 'UB') {
-    if (/(hb[\s-]to[\s-].*lb|sso? allo si|high bar to low bar|pak\b|bail|ezhova)/i.test(text)) {
+    if (/(hb[\s-]to[\s-].*lb|sso? allo si|high bar to low bar|pak\b|bail|ezhova|to hang on lb|to clear support on lb)/i.test(text)) {
       meta.isFlight = true;
       meta.flightDirection = 'HB_TO_LB';
-    } else if (/(lb[\s-]to[\s-].*hb|si allo ss|low bar to high bar|shaposhnikova|komova|maloney|chow|van leeuwen|ray|seitz)/i.test(text)) {
+    } else if (/(lb[\s-]to[\s-].*hb|si allo ss|low bar to high bar|shaposhnikova|komova|maloney|chow|van leeuwen|ray|seitz|to hang on hb)/i.test(text)) {
       meta.isFlight = true;
       meta.flightDirection = 'LB_TO_HB';
-    } else if (elementGroup === 5 || /(flight|volo|tkatchev|jaeger|gienger|deltchev|hindorff|markelov|ricna|church|nabieva|downie|biles)/i.test(text)) {
+    } else if (/(flight|volo|tkatchev|jaeger|gienger|deltchev|hindorff|markelov|ricna|church|nabieva|downie|biles|counter|hecht|salto|release|over hb|over lb)/i.test(text)) {
       meta.isFlight = true;
       meta.flightDirection = 'SAME_BAR';
     }
-    if (!meta.isFlight && !isDismount && /(l-grip|eagle|reverse grip|mixed grip|presa|impugnatura)/i.test(text)) {
+    if (meta.isFlight && !isDismount) {
+      meta.category = 'FLIGHT';
+    }
+    const isCast = /^2\.\d01$/.test(codeNumber ?? '') || /\bcast\b/i.test(nameEn);
+    if (!meta.isFlight && !isDismount && elementGroup !== 1 && !isCast &&
+        /\b(l-grip|eagle|reverse grip|mixed grip|mixed l|presa inversa|presa cubitale|presa mista)\b/i.test(text)) {
       meta.isGripChange = true;
       meta.isGripOrCloseCircle360 = true;
     }
-    if (!meta.isFlight && !isDismount && /(360°|1\/1|540°|720°|pirouette|piroetta|turn|giro)/i.test(text)) {
+    if (!meta.isFlight && !isDismount && elementGroup !== 1 &&
+        /(360°|540°|720°|1\/1|1½|1 1\/2|3\/2|2\/1|pirouette|piroetta)/i.test(text)) {
       meta.isNonFlightTurn360 = true;
-      meta.isGripOrCloseCircle360 = true;
     }
   } else if (discipline === 'WAG' && apparatus === 'BB') {
     if (elementGroup === 5 || (isDismount && /salto|round-off|handspring/i.test(text))) {
@@ -271,11 +282,18 @@ function deriveCopMeta({ discipline, apparatus, elementGroup, nameEn, nameIt, ep
   }
 
   // Dance requirements (WAG BB & FX)
-  if (discipline === 'WAG' && (apparatus === 'BB' || apparatus === 'FX')) {
-    if (meta.category === 'DANCE' && /(180°|split|switch|straddle|stag|ring|leap|jump|hop|salto ginnico|enjambé|spaccata)/i.test(text)) {
+  if (discipline === 'WAG' && apparatus === 'BB') {
+    if (meta.category === 'DANCE' && elementGroup <= 2 && /(180°|split|switch|straddle|stag|ring|spaccata|enjambé)/i.test(text)) {
       meta.isSplit180 = true;
     }
-    if (meta.category === 'DANCE' && /(360°|720°|1080°|1\/1|2\/1|3\/1|turn|giro)/i.test(text)) {
+    if (elementGroup === 3) {
+      meta.isTurn360 = true;
+    }
+  } else if (discipline === 'WAG' && apparatus === 'FX') {
+    if (meta.category === 'DANCE' && elementGroup === 1 && /(180°|split|switch|straddle|stag|ring|spaccata|enjambé)/i.test(text)) {
+      meta.isSplit180 = true;
+    }
+    if (elementGroup === 2) {
       meta.isTurn360 = true;
     }
   }
@@ -357,6 +375,7 @@ function parseMarkdownFile(discipline, entry, skillMedia, shorthandMedia) {
       discipline,
       apparatus: entry.apparatus,
       elementGroup,
+      codeNumber,
       nameEn,
       nameIt,
       eponym,

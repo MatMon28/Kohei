@@ -21,11 +21,11 @@ function makeSkill(
 }
 
 describe('D-Score Engine: Connections (CV/SB), Vault, Overrides & Migration', () => {
-  it('calculates WAG BB Direct Acro CV, 3-flight Series Bonus, and honors manualConnectionOverride', () => {
+  it('calculates WAG BB Direct Acro CV, 3-element Series Bonus, chronological repetition & manualConnectionOverride', () => {
     const skills: Skill[] = [
-      makeSkill('bhs', { discipline: 'WAG', apparatus: 'BB', codeNumber: '5.201', elementGroup: 5, difficultyLetter: 'B', difficultyValue: 0.2, copMeta: { category: 'ACRO', isFlight: true, direction: 'BWD' } }),
-      makeSkill('loso', { discipline: 'WAG', apparatus: 'BB', codeNumber: '5.301', elementGroup: 5, difficultyLetter: 'C', difficultyValue: 0.3, copMeta: { category: 'ACRO', isFlight: true, isSalto: true, direction: 'BWD' } }),
-      makeSkill('layout', { discipline: 'WAG', apparatus: 'BB', codeNumber: '5.401', elementGroup: 5, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'ACRO', isFlight: true, isSalto: true, direction: 'BWD' } }),
+      makeSkill('bhs', { discipline: 'WAG', apparatus: 'BB', codeNumber: '5.201', elementGroup: 5, nameEn: 'Flic-flac', difficultyLetter: 'B', difficultyValue: 0.2, copMeta: { category: 'ACRO', isFlight: true, direction: 'BWD' } }),
+      makeSkill('loso', { discipline: 'WAG', apparatus: 'BB', codeNumber: '5.301', elementGroup: 5, nameEn: 'Salto bwd', difficultyLetter: 'C', difficultyValue: 0.3, copMeta: { category: 'ACRO', isFlight: true, isSalto: true, direction: 'BWD' } }),
+      makeSkill('layout', { discipline: 'WAG', apparatus: 'BB', codeNumber: '5.401', elementGroup: 5, nameEn: 'Salto bwd stretched', difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'ACRO', isFlight: true, isSalto: true, direction: 'BWD' } }),
     ];
 
     const routine: Routine = {
@@ -46,7 +46,7 @@ describe('D-Score Engine: Connections (CV/SB), Vault, Overrides & Migration', ()
     };
 
     const res = calculateDScore(routine, skills, { discipline: 'WAG', category: 'SENIOR' });
-    // B+C = 0, C+D = +0.20, 3-flight SB = +0.10 -> CV 0.20 + SB 0.10 = 0.30
+    // B+C = 0, C+D = +0.20, 3-element SB = +0.10 -> CV 0.20 + SB 0.10 = 0.30
     expect(res.components?.connectionTotal).toBe(0.2);
     expect(res.components?.seriesBonusTotal).toBe(0.1);
     expect(res.components?.elementGroups.find((g) => g.group === 3)?.satisfied).toBe(true);
@@ -73,10 +73,49 @@ describe('D-Score Engine: Connections (CV/SB), Vault, Overrides & Migration', ()
     expect(resManual.components?.connectionTotal).toBe(0.5); // 0.30 manual + 0.20 auto
   });
 
-  it('evaluates Competition skillOverrides (NOT_EXECUTED breaks CV chain; DOWNGRADED reduces DV by 0.10)', () => {
-    const skills: Skill[] = [
+  it('calculates WAG FX Indirect Acro CV, 3-salto SB, Mixed CV (D salto + B dance), and excludes MAG counter-saltos', () => {
+    const wagFxSkills: Skill[] = [
+      makeSkill('ro', { discipline: 'WAG', apparatus: 'FX', codeNumber: '3.101', elementGroup: 3, difficultyLetter: 'A', difficultyValue: 0.1, copMeta: { category: 'ACRO', isFlight: true } }),
+      makeSkill('cSalto', { discipline: 'WAG', apparatus: 'FX', codeNumber: '5.301', elementGroup: 5, difficultyLetter: 'C', difficultyValue: 0.3, copMeta: { category: 'ACRO', isSalto: true, direction: 'BWD' } }),
+      makeSkill('dSalto', { discipline: 'WAG', apparatus: 'FX', codeNumber: '4.401', elementGroup: 4, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'ACRO', isSalto: true, direction: 'FWD' } }),
+      makeSkill('bDance', { discipline: 'WAG', apparatus: 'FX', codeNumber: '1.201', elementGroup: 1, difficultyLetter: 'B', difficultyValue: 0.2, copMeta: { category: 'DANCE', isSplit180: true } }),
+    ];
+    // Indirect C + D (+0.20), then D salto -> B dance (+0.10) in another chain
+    const fxRoutine: Routine = {
+      id: 'wfx', name: 'WAG FX', discipline: 'WAG', category: 'SENIOR', apparatus: 'FX', isVault: false,
+      slots: [
+        { slotId: 's1', skillId: 'cSalto', order: 0, connectedToNext: true },
+        { slotId: 's2', skillId: 'ro', order: 1, connectedToNext: true },
+        { slotId: 's3', skillId: 'dSalto', order: 2 },
+        { slotId: 's4', skillId: 'dSalto', order: 3, connectedToNext: true }, // repeated in new chain -> no CV
+        { slotId: 's5', skillId: 'bDance', order: 4 },
+      ],
+      notes: '', isArchived: false, updatedAt: '',
+    };
+    const fxRes = calculateDScore(fxRoutine, wagFxSkills, { discipline: 'WAG', category: 'SENIOR' });
+    // First chain earns 0.20 (indirect C+D), second chain has repeated dSalto so 7.4.2a blocks CV
+    expect(fxRes.components?.connectionTotal).toBe(0.2);
+
+    // MAG FX: D fwd + D bwd = counter-salto -> 0 CV (Art. 10.2.2.5)
+    const magFxSkills: Skill[] = [
       makeSkill('f1', { discipline: 'MAG', apparatus: 'FX', codeNumber: 'II.1', elementGroup: 2, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'ACRO', direction: 'FWD' } }),
       makeSkill('f2', { discipline: 'MAG', apparatus: 'FX', codeNumber: 'III.1', elementGroup: 3, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'ACRO', direction: 'BWD', isMultipleSalto: true } }),
+    ];
+    const magCounter: Routine = {
+      id: 'mfx', name: 'Counter', discipline: 'MAG', category: 'SENIOR', apparatus: 'FX', isVault: false,
+      slots: [
+        { slotId: 's1', skillId: 'f1', order: 0, connectedToNext: true },
+        { slotId: 's2', skillId: 'f2', order: 1 },
+      ],
+      notes: '', isArchived: false, updatedAt: '',
+    };
+    expect(calculateDScore(magCounter, magFxSkills, { discipline: 'MAG', category: 'SENIOR' }).components?.connectionTotal).toBe(0);
+  });
+
+  it('evaluates Competition skillOverrides (NOT_EXECUTED breaks CV chain; DOWNGRADED reduces DV by 0.10)', () => {
+    const skills: Skill[] = [
+      makeSkill('b1', { discipline: 'MAG', apparatus: 'FX', codeNumber: 'III.1', elementGroup: 3, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'ACRO', direction: 'BWD' } }),
+      makeSkill('b2', { discipline: 'MAG', apparatus: 'FX', codeNumber: 'III.2', elementGroup: 3, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'ACRO', direction: 'BWD', isMultipleSalto: true } }),
     ];
     const routine: Routine = {
       id: 'fx1',
@@ -86,8 +125,8 @@ describe('D-Score Engine: Connections (CV/SB), Vault, Overrides & Migration', ()
       apparatus: 'FX',
       isVault: false,
       slots: [
-        { slotId: 's1', skillId: 'f1', order: 0, connectedToNext: true },
-        { slotId: 's2', skillId: 'f2', order: 1 },
+        { slotId: 's1', skillId: 'b1', order: 0, connectedToNext: true },
+        { slotId: 's2', skillId: 'b2', order: 1 },
       ],
       notes: '',
       isArchived: false,
@@ -95,29 +134,29 @@ describe('D-Score Engine: Connections (CV/SB), Vault, Overrides & Migration', ()
     };
 
     const baseline = calculateDScore(routine, skills, { discipline: 'MAG', category: 'SENIOR' });
-    // DV: 0.8 + EG(II=0.5, III=0.5)=1.0 + CV(D+D=0.2) = 2.0
-    expect(baseline.total).toBe(2.0);
+    // DV: 0.8 + EG(III=0.5)=0.5 + CV(D+D=0.2) = 1.5
+    expect(baseline.total).toBe(1.5);
 
     const downgraded = calculateDScore(routine, skills, {
       discipline: 'MAG',
       category: 'SENIOR',
-      overrides: [{ slotId: 's1', skillId: 'f1', status: 'DOWNGRADED' }],
+      overrides: [{ slotId: 's1', skillId: 'b1', status: 'DOWNGRADED' }],
     });
-    // f1 becomes C (0.3): DV=0.7, EG(II=0.3, III=0.5)=0.8, CV(D+C=0.1) = 1.6
-    expect(downgraded.total).toBe(1.6);
+    // b1 becomes C (0.3): DV=0.7, EG(III=0.5)=0.5, CV(D+C=0.1) = 1.3
+    expect(downgraded.total).toBe(1.3);
 
     const notExec = calculateDScore(routine, skills, {
       discipline: 'MAG',
       category: 'SENIOR',
-      overrides: [{ slotId: 's1', skillId: 'f1', status: 'NOT_EXECUTED' }],
+      overrides: [{ slotId: 's1', skillId: 'b1', status: 'NOT_EXECUTED' }],
     });
-    // f1 excluded & CV broken: DV=0.4, EG(III=0.5)=0.5, CV=0 -> 0.9
+    // b1 excluded & CV broken: DV=0.4, EG(III=0.5)=0.5, CV=0 -> 0.9
     expect(notExec.total).toBe(0.9);
   });
 
-  it('handles VT single-vault D-Value, 2-vault same-group warning, useManualDScore, and v1->v2 migration', () => {
+  it('handles VT single-vault D-Value, MAG VT stick bonus, Junior 2-vault same-group allowance, useManualDScore, and v1->v2 migration', () => {
     const vtSkill = makeSkill('cop-wag-VT-4.30', {
-      discipline: 'WAG', apparatus: 'VT', codeNumber: '4.30', elementGroup: 4, difficultyValue: 6.4, copMeta: { vaultGroup: 4 },
+      discipline: 'WAG', apparatus: 'VT', codeNumber: '4.30', elementGroup: 4, difficultyValue: 6.4, copMeta: { vaultGroup: 4, isSalto: true },
     });
     const vtRoutine: Routine = {
       id: 'vt1', name: 'Biles II', discipline: 'WAG', category: 'SENIOR', apparatus: 'VT', isVault: true,
@@ -128,8 +167,14 @@ describe('D-Score Engine: Connections (CV/SB), Vault, Overrides & Migration', ()
     expect(vtRes.total).toBe(6.4);
     expect(vtRes.components?.maxCounted).toBe(1);
 
-    expect(validateTwoVaults(4, 4)).toEqual(['VT_SAME_GROUP_WARNING']);
-    expect(validateTwoVaults(4, 1)).toEqual([]);
+    // MAG VT salto stick bonus (+0.10)
+    const magVtRes = calculateDScore(vtRoutine, [vtSkill], { discipline: 'MAG', category: 'SENIOR', stuckLanding: true });
+    expect(magVtRes.components?.dismountBonus).toBe(0.1);
+    expect(magVtRes.total).toBe(6.5);
+
+    expect(validateTwoVaults(4, 4, 'WAG', 'SENIOR')).toEqual(['VT_SAME_GROUP_WARNING']);
+    expect(validateTwoVaults(4, 4, 'WAG', 'JUNIOR')).toEqual([]);
+    expect(validateTwoVaults(4, 1, 'WAG', 'SENIOR')).toEqual([]);
 
     const manualRoutine: Routine = {
       id: 'm1', name: 'FGI Silver', discipline: 'WAG', category: 'JUNIOR', apparatus: 'UB', isVault: false,

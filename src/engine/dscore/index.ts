@@ -12,6 +12,7 @@ export interface DScoreContext {
   category: Category;
   overrides?: SkillOverride[];
   hasFall?: boolean;
+  stuckLanding?: boolean;
 }
 
 export interface DScoreBreakdownLine {
@@ -49,7 +50,7 @@ export const DSCORE_ENGINE_VERSION = 'cop-2025-2028-v1';
 
 export function calculateDScore(routine: Routine, skills: readonly Skill[], context: DScoreContext): DScoreResult {
   if (routine.isVault || routine.apparatus === 'VT') {
-    return calculateVaultDScore(routine, skills);
+    return calculateVaultDScore(routine, skills, context);
   }
 
   if (routine.slots.length === 0) {
@@ -73,13 +74,20 @@ export function calculateDScore(routine: Routine, skills: readonly Skill[], cont
   }
 
   const byId = new Map(skills.map((skill) => [skill.id, skill]));
-  const { resolved, warnings: selWarnings } = selectCountingSlots(routine, byId, context.discipline, context.overrides);
+  const { resolved, warnings: selWarnings } = selectCountingSlots(
+    routine,
+    byId,
+    context.discipline,
+    context.category,
+    context.overrides,
+  );
   const { elementGroups, elementGroupTotal, dismountBonus, warnings: egWarnings } = evaluateElementGroups(
     context.discipline,
     context.category,
     routine.apparatus,
     resolved,
     context.hasFall,
+    context.stuckLanding,
   );
   const { autoBySlot, effectiveBySlot, connectionTotal, manualConnectionTotal, seriesBonusTotal } = evaluateConnections(
     context.discipline,

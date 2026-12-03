@@ -165,37 +165,40 @@ export interface DScoreResult {
 
 ### 5.2 General non-VT counting rules (MAG & WAG)
 1. **Deduplication:** Elements with the same `codeNumber` (for CoP skills) or same `skillId` (for custom skills) are counted **at most once** for DV and EG/CR. Duplicates emit a `DUPLICATE_ELEMENT` warning.
-2. **Dismount selection:** Identify the dismount (last slot marked `isDismount`, or explicit dismount slot). In FIG rules, up to **7 apparatus elements + 1 dismount = 8 counting elements** are selected by highest `difficultyValue`.
+2. **Dismount selection:** Identify the dismount (last slot marked `isDismount`, or explicit dismount slot). In FIG rules, up to **7 apparatus elements + 1 dismount = 8 counting elements** are selected by highest `difficultyValue` (equal-DV ties on MAG break to the benefit of the gymnast). If no dismount is present on `BB` or only 1 acro line on WAG `FX`, at most **7 elements** count.
 3. **Apparatus-specific counting constraints:**
-   * **MAG `SR` (Still Rings) & `PB` (Parallel Bars):** Max **3 strength/hold elements** (`SR`: max 3 consecutive; `PB`: max 3 total). Excess strength elements are excluded from DV/EG and emit a warning.
-   * **WAG `BB` (Balance Beam) & `FX` (Floor):** The 8 counting elements must include **at least 3 Dance** and **at least 3 Acro** elements (max 5 of one type). If a routine has e.g. 6 Acro and 2 Dance, only the top 5 Acro + 2 Dance = 7 count until another Dance element is added.
-4. **Letter values:** `A=0.10`, `B=0.20`, `C=0.30`, `D=0.40`, `E=0.50`, `F=0.60`, `G=0.70`, `H=0.80`, `I=0.90`, `J=1.00`.
+   * **MAG `SR` (Still Rings):** Max **3 consecutive EG II/III strength/hold elements** (only a recognised `B+` non-kip EG I swing element resets the run; `NOT_RECOGNIZED` strength elements still count toward the run).
+   * **MAG `PB` & `FX`:** Special repetition limits (`SPECIAL_REPETITION_CAP`: max 2 Giants/Felges/Front Uprises to handstand on `PB`; max 1 strength element and max 1 circle/flair/Russian on `FX`).
+   * **MAG `HB`:** Max 4 elements per EG, extended to **5 EG II flights** when at least 2 EG II flights are connected.
+   * **WAG `BB` & `FX`:** The 8 counting elements must include **at least 3 Dance** and **at least 3 Acro** elements (max 5 of one type).
+4. **Letter values:** `A=0.10`, `B=0.20`, `C=0.30`, `D=0.40`, `E=0.50`, `F=0.60`, `G=0.70`, `H=0.80`, `I=0.90`, `J=1.00`. In **WAG Junior**, individual elements are capped at `E (0.50)`.
 
 ### 5.3 Element Group (EG) / Composition Requirements (CR)
 Each apparatus evaluates its 4 requirements (`0.50` each, max `2.00`):
 
 * **MAG (EG I–IV):**
-  * `EG I–III`: `0.50` when satisfied by a counted element of that group (Senior: `FX` EG I any value, `FX` EG II–IV `>= D` = `0.50` / `A–C` = `0.30`; other apparatus `>= D` = `0.50` in Senior, `>= A` in Junior where applicable).
+  * `EG I–III`: `0.50` when satisfied by a counted element of that group (Senior: `FX` EG I any value, `FX` EG II–IV `>= D` = `0.50` / `A–C` = `0.30`; other apparatus `>= D` = `0.50` in Senior, `>= C` = `0.50` in Junior).
   * `EG IV` (Dismount, or single saltos with turns on `FX`):
-    * Senior: No dismount or `A`/`B` = `0.00`, `C` = `0.30`, `D+` = `0.50`.
-    * Junior: `A` = `0.00`, `B` = `0.30`, `C+` = `0.50` (per FIG Junior 2025–2028 modifications).
-* **WAG (CR 1–4):**
-  * **UB:** CR1 (Flight HB→LB), CR2 (Flight same bar), CR3 (Grip change or 360° close-bar circle), CR4 (Dismount: `D+` = `0.50`, `C` = `0.30`, `B` = `0.10`, `A`/none = `0.00`; Junior: `C+` = `0.50`, `B` = `0.30`).
-  * **BB:** CR1 (Dance passage of 2+ different leaps/jumps with 180° split), CR2 (1/1 turn 360° on one foot), CR3 (Acro series of 2+ flight elements incl. 1 salto), CR4 (Acro in fwd/side + bwd directions). Dismount credit per `wag-cop-balance-beam.md`.
-  * **FX:** CR1 (Dance passage incl. 180° split), CR2 (Salto with >= 360° LA twist), CR3 (Saltos in fwd/side + bwd directions), CR4 (Double salto or salto with >= 720° twist).
+    * Senior (PH/SR/PB/HB): full DV of the dismount (e.g. `G = 0.70`).
+    * Junior: `A = 0.10`, `B = 0.30`, `C+ = 0.50`.
+  * **Stick Bonus:** `+0.10` on `FX`, `SR`, `VT` (salto), `PB`, `HB` when `stuckLanding: true` (no fall) and dismount/last acro `>= C (0.30)`.
+* **WAG (CR 1–4, evaluated over all eligible elements):**
+  * **UB:** CR1 (Flight HB→LB), CR2 (Flight same bar), CR3 (Different grip, non-cast/MT/DMT), CR4 (Non-flight element with min 360° turn, non-MT). Senior DMT `>= D` = `+0.20`.
+  * **BB:** CR1 (Dance connection of 2+ different dance elements incl. 180° split/straddle), CR2 (Turn Gr. 3 or allowed roll/flair), CR3 (Acro series of 2+ flight elements on beam incl. 1 salto), CR4 (On-beam acro in fwd/side + bwd directions). Senior DMT `>= D` = `+0.20`.
+  * **FX:** CR1 (Dance passage of 2+ different leaps/hops incl. 180° split/straddle), CR2 (Salto with >= 360° LA twist), CR3 (Salto with double BA), CR4 (Saltos in fwd + bwd directions). Senior DMT `>= D` in last acro line when >2 acro lines = `+0.20`.
 
 ### 5.4 Connection Value (CV) & Series Bonus (SB)
-Evaluated only across consecutive slots where `slot[i].connectedToNext === true` (and neither slot is excluded by `NOT_RECOGNIZED` / `NOT_EXECUTED` in Competition):
-* **MAG `FX`:** Direct acro connections (`D+ + B/C = +0.10`, `D+ + D+ = +0.20`), excluding counter-saltos and two single twisting saltos.
-* **MAG `HB`:** Direct flight/in-bar connections per `mag-cop-horizontal-bar.md`.
-* **WAG `UB`:** Direct connections (`D flight + D flight = +0.10`, `D non-flight + D flight = +0.10`, `C flight + E flight = +0.10`, `D flight + E+ flight = +0.20`, `E flight + E flight = +0.20`, `Shaposhnikova D + D/E release HB = +0.20`).
-* **WAG `BB`:** Direct acro (`B+D salto = +0.10`, `C+C flight = +0.10`, `C+D+ = +0.20`, `B+E/F = +0.10/+0.20`), Dance CV (`C+C = +0.10`, `A+C = +0.10`, `D+D+ = +0.20`), Mixed CV (`D acro + A dance` or `D dance + B acro = +0.10`), plus **Series Bonus (`+0.10`)** for 3+ linked acro flight elements.
-* **WAG `FX`:** Direct & indirect acro connections (`B/C+D = +0.10`, `C+E` or `D+D = +0.20`, `A+D = +0.10`, `A+E = +0.20`, 3-salto series = `+0.10 / +0.20`).
+Evaluated only across consecutive slots where `slot[i].connectedToNext === true` (and neither slot is excluded by `NOT_RECOGNIZED` / `NOT_EXECUTED` in Competition, honoring WAG 7.4.2 chronological repetition):
+* **MAG `FX`:** Direct acro connections (`D+ + B/C = +0.10`, `D+ + D+ = +0.20`), excluding counter-saltos and two EG 4 single twisting saltos.
+* **MAG `HB`:** Direct flight/in-bar connections (`C + D+` or `D + D` = `+0.10`, `D+ + E+` = `+0.20`; non-flight `D+` + flight `D/E+` = `+0.10/+0.20`).
+* **WAG `UB`:** Direct connections (`D+ + D+` with flight/180° turn = `+0.10`, `D+ (same bar/LB→HB flight) + C+ (flight/180° turn)` = `+0.10`, `E+ + E+` (1 flight) or `F+ + D+` (both flight) = `+0.20`).
+* **WAG `BB`:** Direct acro (`C+C`, `B+E`, `B→D` = `+0.10`; `C+D+`, `B+F+`, `B+D` both fwd = `+0.20`), Dance CV (`C+C`, `A+C` turns = `+0.10`; `D+D+` = `+0.20`), Mixed CV (`B+D+` = `+0.10`; `D+D+` = `+0.20`), plus **Series Bonus (`+0.10`)** for 3+ linked `B+B+C+` elements.
+* **WAG `FX`:** Direct acro (`A+D`, `C+C` = `+0.10`; `B/C+D+`, `A+E+` = `+0.20`), Indirect acro (`B+D+` = `+0.10`; `C+D+` = `+0.20`; 3-salto `A+A+D`/`A+A+E` = `+0.10/+0.20`), Mixed (`D+ salto → B+ dance` or `E+ salto → A+ dance` = `+0.10`), Turns (`D+ + B+` = `+0.10`).
 * **Manual override:** If `slot.manualConnectionOverride?.enabled` is true, its `value` replaces `autoConnectionBonus` for that link.
 
 ### 5.5 Vault (`VT`) rules
 * A single `VT` routine/vault has `maxCounted = 1`; its D-Score is the vault's tabular `difficultyValue` (no 8-element cap, no EG/CR, no CV).
-* In Competition **2-Vault Finals** (`vaults` has 2 entries), the engine validates that the two vaults belong to **different Vault Groups** (`vaultGroup` 1–5) and emits a `VT_SAME_GROUP_WARNING` if they match.
+* In Competition **2-Vault Finals** (`vaults` has 2 entries), the engine validates that the two vaults belong to **different Vault Groups** (`vaultGroup` 1–5) for Senior (WAG Junior allows same group) and emits a `VT_SAME_GROUP_WARNING` if they match.
 
 ---
 

@@ -1852,9 +1852,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.101_A.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.101_A.svg",
     "copMeta": {
-      "category": "SWING",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "category": "SWING"
     }
   },
   {
@@ -1874,9 +1872,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.102_A.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "BWD"
     }
   },
   {
@@ -1896,8 +1892,6 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.202_B.svg",
     "copMeta": {
       "category": "SWING",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -1918,9 +1912,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.103_A.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD",
-      "isGripChange": true,
-      "isGripOrCloseCircle360": true
+      "direction": "FWD"
     }
   },
   {
@@ -1940,9 +1932,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.203_B.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "FWD"
     }
   },
   {
@@ -1961,9 +1951,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.104_A.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.104_A.svg",
     "copMeta": {
-      "category": "SWING",
-      "isGripChange": true,
-      "isGripOrCloseCircle360": true
+      "category": "FLIGHT",
+      "isFlight": true,
+      "flightDirection": "LB_TO_HB"
     }
   },
   {
@@ -1982,7 +1972,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.204_B.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.204_B.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "isFlight": true,
       "flightDirection": "LB_TO_HB",
       "isSalto": true
@@ -2004,9 +1994,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.304_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.304_C.svg",
     "copMeta": {
-      "category": "SWING",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "category": "FLIGHT",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR"
     }
   },
   {
@@ -2025,9 +2015,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.105_A.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.105_A.svg",
     "copMeta": {
-      "category": "SWING",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
+      "category": "FLIGHT",
+      "isFlight": true,
+      "flightDirection": "LB_TO_HB",
       "hasFullTwistOrMore": true
     }
   },
@@ -2047,7 +2037,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.106_A.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.106_A.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "isFlight": true,
       "flightDirection": "LB_TO_HB",
       "isSalto": true
@@ -2069,7 +2059,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.206_B.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.206_B.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "isFlight": true,
       "flightDirection": "LB_TO_HB",
       "isSalto": true
@@ -2092,7 +2082,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.306_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.306_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
+      "isFlight": true,
+      "flightDirection": "LB_TO_HB",
       "isSalto": true
     }
   },
@@ -2113,7 +2105,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.406_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.406_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "isFlight": true,
       "flightDirection": "LB_TO_HB",
       "isSalto": true,
@@ -2136,8 +2128,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.207_B.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.207_B.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true
     }
   },
@@ -2157,10 +2151,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.307_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.307_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true
     }
   },
@@ -2180,7 +2174,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.407_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.407_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB",
@@ -2203,7 +2197,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.208_B.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.208_B.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "SAME_BAR"
@@ -2225,10 +2219,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.308_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.308_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "flightDirection": "LB_TO_HB"
     }
   },
   {
@@ -2247,10 +2241,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.408_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.408_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "hasFullTwistOrMore": true
     }
   },
@@ -2271,8 +2265,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.409_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.409_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "HB_TO_LB",
       "isSalto": true
     }
   },
@@ -2295,8 +2291,6 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -2316,7 +2310,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.609_F.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.609_F.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB",
@@ -2339,7 +2333,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.709_G.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.709_G.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB",
@@ -2362,9 +2356,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.210_B.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.210_B.svg",
     "copMeta": {
-      "category": "SWING",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "category": "SWING"
     }
   },
   {
@@ -2384,8 +2376,6 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.310_C.svg",
     "copMeta": {
       "category": "SWING",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -2407,8 +2397,6 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.410_D.svg",
     "copMeta": {
       "category": "SWING",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -2429,9 +2417,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.411_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_1.411_D.svg",
     "copMeta": {
-      "category": "SWING",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
+      "category": "FLIGHT",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true
     }
   },
@@ -2451,9 +2439,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.101_A.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.101_A.svg",
     "copMeta": {
-      "category": "SWING",
-      "isGripChange": true,
-      "isGripOrCloseCircle360": true
+      "category": "SWING"
     }
   },
   {
@@ -2472,10 +2458,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.201_B.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.201_B.svg",
     "copMeta": {
-      "category": "SWING",
-      "isGripChange": true,
-      "isGripOrCloseCircle360": true,
-      "isNonFlightTurn360": true
+      "category": "SWING"
     }
   },
   {
@@ -2496,7 +2479,6 @@
     "copMeta": {
       "category": "SWING",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -2519,7 +2501,6 @@
     "copMeta": {
       "category": "SWING",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -2539,10 +2520,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.202_B.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.202_B.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "flightDirection": "LB_TO_HB"
     }
   },
   {
@@ -2561,7 +2542,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.302_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.302_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "SAME_BAR"
@@ -2584,10 +2565,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.303_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.303_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "hasFullTwistOrMore": true
     }
   },
@@ -2608,7 +2589,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.403_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.403_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB",
@@ -2632,10 +2613,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.503_E.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.503_E.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true
     }
   },
@@ -2656,9 +2637,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.104_A.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "FWD"
     }
   },
   {
@@ -2678,9 +2657,7 @@
     "skillImagePath": null,
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "FWD"
     }
   },
   {
@@ -2703,7 +2680,6 @@
       "category": "SWING",
       "direction": "FWD",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -2724,10 +2700,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.504_E.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.504_E.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true
     }
   },
@@ -2748,9 +2724,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.105_A.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "BWD"
     }
   },
   {
@@ -2770,9 +2744,7 @@
     "skillImagePath": null,
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "BWD"
     }
   },
   {
@@ -2791,10 +2763,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.305_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.305_C.svg",
     "copMeta": {
-      "category": "SWING",
-      "isGripChange": true,
-      "isGripOrCloseCircle360": true,
-      "isNonFlightTurn360": true
+      "category": "SWING"
     }
   },
   {
@@ -2815,7 +2784,6 @@
     "copMeta": {
       "category": "SWING",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -2837,7 +2805,6 @@
     "copMeta": {
       "category": "SWING",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -2857,7 +2824,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.206_B.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.206_B.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB"
@@ -2880,7 +2847,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.306_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.306_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "HB_TO_LB"
@@ -2903,7 +2870,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.406_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.406_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB"
@@ -2926,9 +2893,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.506_E.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.506_E.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "flightDirection": "LB_TO_HB"
     }
   },
   {
@@ -2948,9 +2915,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.606_F.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.606_F.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "flightDirection": "LB_TO_HB"
     }
   },
   {
@@ -2970,7 +2937,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.706_G.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.706_G.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "isFlight": true,
       "flightDirection": "SAME_BAR"
     }
@@ -2992,7 +2959,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.307_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.307_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB"
@@ -3014,7 +2981,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.407_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_2.407_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB"
@@ -3038,10 +3005,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.201_B.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD",
-      "isGripChange": true,
-      "isGripOrCloseCircle360": true,
-      "isNonFlightTurn360": true
+      "direction": "BWD"
     }
   },
   {
@@ -3063,7 +3027,6 @@
       "category": "SWING",
       "direction": "BWD",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -3087,7 +3050,6 @@
       "category": "SWING",
       "direction": "BWD",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "isMultipleSalto": true,
       "isSalto": true,
       "hasFullTwistOrMore": true,
@@ -3110,7 +3072,7 @@
     "shorthandSvgPath": null,
     "skillImagePath": null,
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "HB_TO_LB"
@@ -3133,7 +3095,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.402_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.402_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "HB_TO_LB",
@@ -3157,7 +3119,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.403_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.403_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "SAME_BAR"
@@ -3180,7 +3142,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.503_E.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.503_E.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "SAME_BAR"
@@ -3202,7 +3164,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.304_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.304_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "HB_TO_LB",
@@ -3226,7 +3188,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.404_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.404_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "HB_TO_LB",
@@ -3250,7 +3212,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.504_E.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.504_E.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "isFlight": true,
       "flightDirection": "HB_TO_LB",
       "isSalto": true,
@@ -3274,10 +3236,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.604_F.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.604_F.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true
     }
   },
@@ -3298,10 +3260,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.405_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.405_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true
     }
   },
@@ -3321,10 +3283,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.505_E.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.505_E.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true
     }
   },
@@ -3345,10 +3307,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.705_G.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.705_G.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true,
       "hasFullTwistOrMore": true
     }
@@ -3372,8 +3334,7 @@
       "category": "SWING",
       "direction": "FWD",
       "isGripChange": true,
-      "isGripOrCloseCircle360": true,
-      "isNonFlightTurn360": true
+      "isGripOrCloseCircle360": true
     }
   },
   {
@@ -3395,7 +3356,6 @@
       "category": "SWING",
       "direction": "FWD",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -3439,7 +3399,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.307_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.307_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "HB_TO_LB"
@@ -3462,7 +3422,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.407_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.407_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "HB_TO_LB"
@@ -3485,10 +3445,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.408_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.408_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true
     }
   },
@@ -3509,9 +3469,9 @@
     "shorthandSvgPath": null,
     "skillImagePath": null,
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true
     }
   },
@@ -3532,9 +3492,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.608_F.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.608_F.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true,
       "hasFullTwistOrMore": true
     }
@@ -3556,10 +3516,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.708_G.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.708_G.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true,
       "hasFullTwistOrMore": true
     }
@@ -3581,7 +3541,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.309_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.309_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "SAME_BAR"
@@ -3604,7 +3564,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.409_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_3.409_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "SAME_BAR"
@@ -3630,8 +3590,7 @@
       "category": "SWING",
       "direction": "FWD",
       "isGripChange": true,
-      "isGripOrCloseCircle360": true,
-      "isNonFlightTurn360": true
+      "isGripOrCloseCircle360": true
     }
   },
   {
@@ -3699,9 +3658,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.101_A.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "FWD"
     }
   },
   {
@@ -3720,9 +3677,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.201_B.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.201_B.svg",
     "copMeta": {
-      "category": "SWING",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "category": "SWING"
     }
   },
   {
@@ -3742,9 +3697,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.401_D.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "FWD"
     }
   },
   {
@@ -3766,7 +3719,6 @@
       "category": "SWING",
       "direction": "FWD",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -3786,7 +3738,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.302_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.302_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "HB_TO_LB"
@@ -3808,7 +3760,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.402_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.402_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "HB_TO_LB"
@@ -3831,7 +3783,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.502_E.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.502_E.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "SAME_BAR"
@@ -3854,7 +3806,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.602_F.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.602_F.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "SAME_BAR"
@@ -3879,8 +3831,7 @@
       "category": "SWING",
       "direction": "FWD",
       "isGripChange": true,
-      "isGripOrCloseCircle360": true,
-      "isNonFlightTurn360": true
+      "isGripOrCloseCircle360": true
     }
   },
   {
@@ -3903,8 +3854,7 @@
       "category": "SWING",
       "direction": "FWD",
       "isGripChange": true,
-      "isGripOrCloseCircle360": true,
-      "isNonFlightTurn360": true
+      "isGripOrCloseCircle360": true
     }
   },
   {
@@ -3948,9 +3898,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.104_A.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "BWD"
     }
   },
   {
@@ -3970,10 +3918,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.304_C.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD",
-      "isGripChange": true,
-      "isGripOrCloseCircle360": true,
-      "isNonFlightTurn360": true
+      "direction": "BWD"
     }
   },
   {
@@ -3996,7 +3941,6 @@
       "category": "SWING",
       "direction": "BWD",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -4019,7 +3963,6 @@
       "category": "SWING",
       "direction": "BWD",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -4040,7 +3983,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.205_B.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.205_B.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB"
@@ -4062,7 +4005,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.305_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.305_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB"
@@ -4084,7 +4027,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.405_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.405_D.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB"
@@ -4106,7 +4049,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.505_E.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.505_E.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB"
@@ -4129,9 +4072,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.106_A.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "FWD"
     }
   },
   {
@@ -4151,9 +4092,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.406_D.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "FWD"
     }
   },
   {
@@ -4175,7 +4114,6 @@
       "category": "SWING",
       "direction": "FWD",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -4196,9 +4134,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.107_A.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "BWD"
     }
   },
   {
@@ -4218,9 +4154,7 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.407_D.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD",
-      "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true
+      "direction": "BWD"
     }
   },
   {
@@ -4242,7 +4176,6 @@
       "category": "SWING",
       "direction": "BWD",
       "isNonFlightTurn360": true,
-      "isGripOrCloseCircle360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -4262,7 +4195,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.208_B.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.208_B.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "LB_TO_HB"
@@ -4285,7 +4218,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.308_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.308_C.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "HB_TO_LB"
@@ -4308,7 +4241,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.508_E.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.508_E.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "HB_TO_LB"
@@ -4330,7 +4263,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.608_F.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.608_F.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "SAME_BAR"
@@ -4353,7 +4286,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.708_G.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_4.708_G.svg",
     "copMeta": {
-      "category": "SWING",
+      "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
       "flightDirection": "SAME_BAR"
@@ -4375,10 +4308,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.101_A.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.101_A.svg",
     "copMeta": {
-      "category": "FLIGHT",
-      "direction": "FWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "category": "SWING",
+      "direction": "FWD"
     }
   },
   {
@@ -4442,10 +4373,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.501_E.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.501_E.svg",
     "copMeta": {
-      "category": "FLIGHT",
+      "category": "SWING",
       "direction": "FWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "isGripChange": true,
+      "isGripOrCloseCircle360": true
     }
   },
   {
@@ -4487,10 +4418,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.302_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.302_C.svg",
     "copMeta": {
-      "category": "FLIGHT",
-      "direction": "BWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "category": "SWING",
+      "direction": "BWD"
     }
   },
   {
@@ -4560,7 +4489,7 @@
       "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "flightDirection": "LB_TO_HB"
     }
   },
   {
@@ -4605,7 +4534,7 @@
       "category": "FLIGHT",
       "direction": "BWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "flightDirection": "LB_TO_HB"
     }
   },
   {
@@ -4670,10 +4599,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.105_A.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.105_A.svg",
     "copMeta": {
-      "category": "FLIGHT",
-      "direction": "FWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "category": "SWING",
+      "direction": "FWD"
     }
   },
   {
@@ -4692,10 +4619,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.305_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.305_C.svg",
     "copMeta": {
-      "category": "FLIGHT",
+      "category": "SWING",
       "direction": "FWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "isGripChange": true,
+      "isGripOrCloseCircle360": true
     }
   },
   {
@@ -4715,10 +4642,11 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.405_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.405_D.svg",
     "copMeta": {
-      "category": "FLIGHT",
+      "category": "SWING",
       "direction": "FWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "isGripChange": true,
+      "isGripOrCloseCircle360": true,
+      "isNonFlightTurn360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -4738,10 +4666,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.106_A.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.106_A.svg",
     "copMeta": {
-      "category": "FLIGHT",
+      "category": "SWING",
       "direction": "FWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "isGripChange": true,
+      "isGripOrCloseCircle360": true
     }
   },
   {
@@ -4760,10 +4688,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.306_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.306_C.svg",
     "copMeta": {
-      "category": "FLIGHT",
+      "category": "SWING",
       "direction": "FWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "isGripChange": true,
+      "isGripOrCloseCircle360": true
     }
   },
   {
@@ -4782,10 +4710,11 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.406_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.406_D.svg",
     "copMeta": {
-      "category": "FLIGHT",
+      "category": "SWING",
       "direction": "FWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "isGripChange": true,
+      "isGripOrCloseCircle360": true,
+      "isNonFlightTurn360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -4856,7 +4785,7 @@
       "category": "FLIGHT",
       "direction": "FWD",
       "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "flightDirection": "LB_TO_HB",
       "isSalto": true
     }
   },
@@ -4876,10 +4805,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.108_A.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.108_A.svg",
     "copMeta": {
-      "category": "FLIGHT",
-      "direction": "BWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "category": "SWING",
+      "direction": "BWD"
     }
   },
   {
@@ -4898,10 +4825,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.308_C.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.308_C.svg",
     "copMeta": {
-      "category": "FLIGHT",
+      "category": "SWING",
       "direction": "BWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR"
+      "isGripChange": true,
+      "isGripOrCloseCircle360": true
     }
   },
   {
@@ -4920,10 +4847,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.408_D.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.408_D.svg",
     "copMeta": {
-      "category": "FLIGHT",
+      "category": "SWING",
       "direction": "BWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "isNonFlightTurn360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -4944,10 +4870,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.508_E.svg",
     "skillImagePath": "./cop-media/skills/wag/UB/UB_5.508_E.svg",
     "copMeta": {
-      "category": "FLIGHT",
+      "category": "SWING",
       "direction": "BWD",
-      "isFlight": true,
-      "flightDirection": "SAME_BAR",
+      "isNonFlightTurn360": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -5105,6 +5030,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true
     }
   },
@@ -5127,6 +5054,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "hasFullTwistOrMore": true
     }
@@ -5149,6 +5078,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true
@@ -5193,6 +5124,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true
     }
   },
@@ -5215,6 +5148,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "hasFullTwistOrMore": true
     }
@@ -5237,6 +5172,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true
@@ -5261,6 +5198,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true
     }
   },
@@ -5283,6 +5222,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "hasFullTwistOrMore": true
     }
@@ -5305,6 +5246,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true
     }
   },
@@ -5326,6 +5269,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "hasFullTwistOrMore": true
     }
@@ -5348,6 +5293,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true
@@ -5372,6 +5319,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true
@@ -5396,6 +5345,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true
@@ -5419,6 +5370,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true
     }
@@ -5441,6 +5394,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true
     }
@@ -5464,6 +5419,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true
@@ -5488,6 +5445,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
@@ -5513,6 +5472,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
@@ -5537,6 +5498,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true
     }
@@ -5559,6 +5522,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true
@@ -5610,6 +5575,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true
     }
@@ -5633,6 +5600,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true
     }
@@ -5656,6 +5625,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true
     }
@@ -5678,6 +5649,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true
     }
   },
@@ -5699,6 +5672,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "hasFullTwistOrMore": true
     }
@@ -5722,6 +5697,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
@@ -5747,6 +5724,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true
     }
@@ -5770,6 +5749,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true
     }
@@ -5793,6 +5774,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "isMultipleSalto": true
     }
@@ -5814,7 +5797,9 @@
     "skillImagePath": "./cop-media/skills/wag/UB/UB_6.209_B.svg",
     "copMeta": {
       "category": "DISMOUNT",
-      "direction": "BWD"
+      "direction": "BWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR"
     }
   },
   {
@@ -5835,6 +5820,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "hasFullTwistOrMore": true
     }
   },
@@ -5857,6 +5844,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true
     }
   },
@@ -5878,6 +5867,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true
     }
   },
@@ -5900,6 +5891,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true,
       "hasFullTwistOrMore": true
     }
@@ -5922,6 +5915,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true
     }
   },
@@ -5944,6 +5939,8 @@
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
+      "isFlight": true,
+      "flightDirection": "SAME_BAR",
       "isSalto": true
     }
   },
@@ -5963,9 +5960,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.101_A.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.101_A.svg",
     "copMeta": {
-      "category": "DANCE",
-      "isSalto": true,
-      "isSplit180": true
+      "category": "ACRO",
+      "isSalto": true
     }
   },
   {
@@ -6025,9 +6021,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.102_A.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.102_A.svg",
     "copMeta": {
-      "category": "DANCE",
-      "isSalto": true,
-      "isSplit180": true
+      "category": "ACRO",
+      "isSalto": true
     }
   },
   {
@@ -6046,10 +6041,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.302_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.302_C.svg",
     "copMeta": {
-      "category": "DANCE",
-      "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "category": "ACRO",
+      "isSalto": true
     }
   },
   {
@@ -6068,11 +6061,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.402_D.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.402_D.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -6092,8 +6083,7 @@
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.103_A.svg",
     "copMeta": {
       "category": "DANCE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -6152,11 +6142,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.204_B.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.204_B.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "FWD",
-      "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSalto": true
     }
   },
   {
@@ -6175,11 +6163,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.304_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.304_C.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "BWD",
-      "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSalto": true
     }
   },
   {
@@ -6198,10 +6184,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.105_A.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.105_A.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "SIDE",
-      "isSalto": true,
-      "isSplit180": true
+      "isSalto": true
     }
   },
   {
@@ -6221,9 +6206,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.305_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.305_C.svg",
     "copMeta": {
-      "category": "DANCE",
-      "isSalto": true,
-      "isSplit180": true
+      "category": "ACRO",
+      "isSalto": true
     }
   },
   {
@@ -6244,8 +6228,7 @@
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.405_D.svg",
     "copMeta": {
       "category": "DANCE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -6284,9 +6267,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.207_B.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.207_B.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "FWD",
-      "isSplit180": true
+      "category": "ACRO",
+      "direction": "FWD"
     }
   },
   {
@@ -6305,9 +6287,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.108_A.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.108_A.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "SIDE",
-      "isSplit180": true
+      "category": "ACRO",
+      "direction": "SIDE"
     }
   },
   {
@@ -6326,10 +6307,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.208_B.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.208_B.svg",
     "copMeta": {
-      "category": "DANCE",
-      "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "category": "ACRO",
+      "isSalto": true
     }
   },
   {
@@ -6348,11 +6327,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.308_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.308_C.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -6390,9 +6367,8 @@
     "shorthandSvgPath": null,
     "skillImagePath": null,
     "copMeta": {
-      "category": "DANCE",
-      "direction": "FWD",
-      "isSplit180": true
+      "category": "ACRO",
+      "direction": "FWD"
     }
   },
   {
@@ -6411,9 +6387,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.309_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.309_C.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "FWD",
-      "isSplit180": true
+      "category": "ACRO",
+      "direction": "FWD"
     }
   },
   {
@@ -6433,10 +6408,8 @@
     "shorthandSvgPath": null,
     "skillImagePath": null,
     "copMeta": {
-      "category": "DANCE",
-      "direction": "FWD",
-      "isSplit180": true,
-      "isTurn360": true
+      "category": "ACRO",
+      "direction": "FWD"
     }
   },
   {
@@ -6455,9 +6428,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.210_B.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.210_B.svg",
     "copMeta": {
-      "category": "DANCE",
-      "isSplit180": true,
-      "isTurn360": true
+      "category": "ACRO"
     }
   },
   {
@@ -6476,11 +6447,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.310_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.310_C.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "SIDE",
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -6499,8 +6468,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.111_A.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.111_A.svg",
     "copMeta": {
-      "category": "DANCE",
-      "isSplit180": true
+      "category": "ACRO"
     }
   },
   {
@@ -6519,9 +6487,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.211_B.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.211_B.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "FWD",
-      "isSplit180": true
+      "category": "ACRO",
+      "direction": "FWD"
     }
   },
   {
@@ -6541,10 +6508,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.311_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.311_C.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "SIDE",
-      "isSplit180": true,
-      "isTurn360": true
+      "category": "ACRO",
+      "direction": "SIDE"
     }
   },
   {
@@ -6563,11 +6528,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.411_D.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.411_D.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "SIDE",
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -6586,7 +6549,7 @@
     "shorthandSvgPath": null,
     "skillImagePath": null,
     "copMeta": {
-      "category": "DANCE"
+      "category": "ACRO"
     }
   },
   {
@@ -6606,9 +6569,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.312_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.312_C.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "FWD",
-      "isSplit180": true
+      "category": "ACRO",
+      "direction": "FWD"
     }
   },
   {
@@ -6627,10 +6589,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.313_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.313_C.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "SIDE",
-      "isSplit180": true,
-      "isTurn360": true
+      "category": "ACRO",
+      "direction": "SIDE"
     }
   },
   {
@@ -6649,8 +6609,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.413_D.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.413_D.svg",
     "copMeta": {
-      "category": "DANCE",
-      "isSplit180": true
+      "category": "ACRO"
     }
   },
   {
@@ -6670,10 +6629,8 @@
     "shorthandSvgPath": null,
     "skillImagePath": null,
     "copMeta": {
-      "category": "DANCE",
-      "direction": "SIDE",
-      "isSplit180": true,
-      "isTurn360": true
+      "category": "ACRO",
+      "direction": "SIDE"
     }
   },
   {
@@ -6692,8 +6649,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.114_A.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.114_A.svg",
     "copMeta": {
-      "category": "DANCE",
-      "isSplit180": true
+      "category": "ACRO"
     }
   },
   {
@@ -6713,10 +6669,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.314_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.314_C.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "FWD",
-      "isSplit180": true,
-      "isTurn360": true
+      "category": "ACRO",
+      "direction": "FWD"
     }
   },
   {
@@ -6736,9 +6690,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.414_D.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.414_D.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "FWD",
-      "isSplit180": true
+      "category": "ACRO",
+      "direction": "FWD"
     }
   },
   {
@@ -6758,10 +6711,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.514_E.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.514_E.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "FWD",
-      "hasFullTwistOrMore": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -6780,10 +6732,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.215_B.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.215_B.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "FWD",
-      "isSplit180": true,
-      "isTurn360": true
+      "category": "ACRO",
+      "direction": "FWD"
     }
   },
   {
@@ -6802,9 +6752,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.315_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.315_C.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "FWD",
-      "isTurn360": true
+      "category": "ACRO",
+      "direction": "FWD"
     }
   },
   {
@@ -6823,7 +6772,7 @@
     "shorthandSvgPath": null,
     "skillImagePath": null,
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "FWD"
     }
   },
@@ -6843,7 +6792,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.416_D.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.416_D.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "FWD",
       "isSalto": true
     }
@@ -6864,7 +6813,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.516_E.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.516_E.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "FWD",
       "isSalto": true
     }
@@ -6886,11 +6835,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.616_F.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.616_F.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "FWD",
-      "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSalto": true
     }
   },
   {
@@ -6910,11 +6857,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.716_G.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.716_G.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "FWD",
-      "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSalto": true
     }
   },
   {
@@ -6933,9 +6878,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.317_C.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.317_C.svg",
     "copMeta": {
-      "category": "DANCE",
-      "direction": "BWD",
-      "isSplit180": true
+      "category": "ACRO",
+      "direction": "BWD"
     }
   },
   {
@@ -6954,7 +6898,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.417_D.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.417_D.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "BWD"
     }
   },
@@ -6975,11 +6919,9 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.517_E.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.517_E.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "BWD",
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -6998,7 +6940,7 @@
     "shorthandSvgPath": null,
     "skillImagePath": null,
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "BWD",
       "isSalto": true
     }
@@ -7019,7 +6961,7 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.518_E.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.518_E.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "BWD",
       "isSalto": true
     }
@@ -7041,11 +6983,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.618_F.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.618_F.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "BWD",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -7064,11 +7005,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.718_G.svg",
     "skillImagePath": "./cop-media/skills/wag/BB/BB_1.718_G.svg",
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "BWD",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -7087,10 +7027,9 @@
     "shorthandSvgPath": null,
     "skillImagePath": null,
     "copMeta": {
-      "category": "DANCE",
+      "category": "ACRO",
       "direction": "FWD",
-      "isSalto": true,
-      "isSplit180": true
+      "isSalto": true
     }
   },
   {
@@ -7132,8 +7071,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7175,8 +7113,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7198,8 +7135,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7243,8 +7179,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7267,8 +7202,7 @@
       "direction": "SIDE",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7289,8 +7223,7 @@
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7331,8 +7264,7 @@
     "skillImagePath": "./cop-media/skills/wag/BB/BB_2.404_D.svg",
     "copMeta": {
       "category": "DANCE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7353,8 +7285,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
-      "isSalto": true,
-      "isSplit180": true
+      "isSalto": true
     }
   },
   {
@@ -7395,8 +7326,7 @@
     "skillImagePath": "./cop-media/skills/wag/BB/BB_2.405_D.svg",
     "copMeta": {
       "category": "DANCE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7436,8 +7366,7 @@
     "skillImagePath": "./cop-media/skills/wag/BB/BB_2.206_B.svg",
     "copMeta": {
       "category": "DANCE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7459,8 +7388,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7480,8 +7408,7 @@
     "skillImagePath": null,
     "copMeta": {
       "category": "DANCE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7502,8 +7429,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
-      "isSalto": true,
-      "isSplit180": true
+      "isSalto": true
     }
   },
   {
@@ -7525,8 +7451,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7548,9 +7473,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -7661,8 +7584,7 @@
       "category": "DANCE",
       "direction": "FWD",
       "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7684,9 +7606,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -7708,9 +7628,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -7731,8 +7649,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
-      "isSalto": true,
-      "isSplit180": true
+      "isSalto": true
     }
   },
   {
@@ -7753,8 +7670,7 @@
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7775,9 +7691,7 @@
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -7799,8 +7713,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7822,9 +7735,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -7846,9 +7757,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -7869,8 +7778,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
-      "isSalto": true,
-      "isSplit180": true
+      "isSalto": true
     }
   },
   {
@@ -7892,8 +7800,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -7915,9 +7822,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -7939,9 +7844,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -8184,7 +8087,6 @@
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
       "isTurn360": true
     }
   },
@@ -8207,7 +8109,6 @@
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
       "isTurn360": true
     }
   },
@@ -8231,7 +8132,6 @@
       "category": "DANCE",
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true,
-      "isSplit180": true,
       "isTurn360": true
     }
   },
@@ -8252,7 +8152,6 @@
     "skillImagePath": "./cop-media/skills/wag/BB/BB_3.206_B.svg",
     "copMeta": {
       "category": "DANCE",
-      "isSplit180": true,
       "isTurn360": true
     }
   },
@@ -8274,7 +8173,6 @@
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
       "isTurn360": true
     }
   },
@@ -10458,8 +10356,7 @@
     "skillImagePath": "./cop-media/skills/wag/FX/FX_1.201_B.svg",
     "copMeta": {
       "category": "DANCE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10480,8 +10377,7 @@
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10523,8 +10419,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10545,8 +10440,7 @@
     "skillImagePath": "./cop-media/skills/wag/FX/FX_1.402_D.svg",
     "copMeta": {
       "category": "DANCE",
-      "hasFullTwistOrMore": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -10609,8 +10503,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10632,8 +10525,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10654,8 +10546,7 @@
     "skillImagePath": "./cop-media/skills/wag/FX/FX_1.304_C.svg",
     "copMeta": {
       "category": "DANCE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10677,8 +10568,7 @@
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10699,8 +10589,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
-      "isSalto": true,
-      "isSplit180": true
+      "isSalto": true
     }
   },
   {
@@ -10762,8 +10651,7 @@
     "skillImagePath": "./cop-media/skills/wag/FX/FX_1.405_D.svg",
     "copMeta": {
       "category": "DANCE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10783,8 +10671,7 @@
     "skillImagePath": "./cop-media/skills/wag/FX/FX_1.106_A.svg",
     "copMeta": {
       "category": "DANCE",
-      "isSalto": true,
-      "isSplit180": true
+      "isSalto": true
     }
   },
   {
@@ -10805,8 +10692,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
-      "isSalto": true,
-      "isSplit180": true
+      "isSalto": true
     }
   },
   {
@@ -10829,9 +10715,7 @@
       "category": "DANCE",
       "direction": "FWD",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -10875,8 +10759,7 @@
       "category": "DANCE",
       "direction": "SIDE",
       "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10900,8 +10783,7 @@
       "direction": "SIDE",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10924,8 +10806,7 @@
       "direction": "SIDE",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10947,8 +10828,7 @@
       "category": "DANCE",
       "direction": "FWD",
       "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10971,8 +10851,7 @@
       "direction": "FWD",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -10994,9 +10873,7 @@
       "category": "DANCE",
       "direction": "FWD",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -11017,8 +10894,7 @@
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -11061,8 +10937,7 @@
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -11083,8 +10958,7 @@
     "skillImagePath": "./cop-media/skills/wag/FX/FX_1.409_D.svg",
     "copMeta": {
       "category": "DANCE",
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -11106,8 +10980,7 @@
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -11128,9 +11001,7 @@
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -11152,9 +11023,7 @@
       "category": "DANCE",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasDoubleTwistOrMore": true
     }
   },
   {
@@ -11175,8 +11044,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
-      "isSalto": true,
-      "isSplit180": true
+      "isSalto": true
     }
   },
   {
@@ -11197,9 +11065,7 @@
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -11221,9 +11087,7 @@
       "category": "DANCE",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasDoubleTwistOrMore": true
     }
   },
   {
@@ -11245,8 +11109,7 @@
       "category": "DANCE",
       "direction": "FWD",
       "isSalto": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "isSplit180": true
     }
   },
   {
@@ -11268,9 +11131,7 @@
       "category": "DANCE",
       "direction": "FWD",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -11291,9 +11152,7 @@
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -11316,9 +11175,7 @@
       "direction": "FWD",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasDoubleTwistOrMore": true
     }
   },
   {
@@ -11339,8 +11196,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
-      "isSalto": true,
-      "isSplit180": true
+      "isSalto": true
     }
   },
   {
@@ -11361,9 +11217,7 @@
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
-      "hasFullTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasFullTwistOrMore": true
     }
   },
   {
@@ -11384,9 +11238,7 @@
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true,
-      "isSplit180": true,
-      "isTurn360": true
+      "hasDoubleTwistOrMore": true
     }
   },
   {
@@ -11540,7 +11392,6 @@
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
       "isTurn360": true
     }
   },
@@ -11564,7 +11415,6 @@
       "category": "DANCE",
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true,
-      "isSplit180": true,
       "isTurn360": true
     }
   },
@@ -11588,7 +11438,6 @@
       "category": "DANCE",
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true,
-      "isSplit180": true,
       "isTurn360": true
     }
   },
@@ -11678,7 +11527,6 @@
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
-      "isSplit180": true,
       "isTurn360": true
     }
   },
@@ -11723,7 +11571,6 @@
       "category": "DANCE",
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true,
-      "isSplit180": true,
       "isTurn360": true
     }
   },

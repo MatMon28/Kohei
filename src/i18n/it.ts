@@ -210,7 +210,7 @@ export const it: typeof en = {
       MISSING_DISMOUNT: 'Nessun elemento di uscita selezionato.',
       MISSING_FX_DISMOUNT: 'Il corpo libero richiede un doppio salto in chiusura.',
       SR_STRENGTH_CONSECUTIVE_CAP: 'Più di 3 tenute consecutive agli Anelli (eccesso escluso).',
-      PB_STRENGTH_TOTAL_CAP: 'Più di 3 elementi di forza alle Parallele (eccesso escluso).',
+      SPECIAL_REPETITION_CAP: 'Limite di ripetizioni speciali superato (eccesso escluso).',
       WAG_DANCE_ACRO_IMBALANCE: 'Gli 8 elementi richiedono almeno 3 Danza e 3 Acrobatica (max 5 per tipo).',
       CUSTOM_MISSING_DV: 'Un elemento personalizzato non ha il valore di difficoltà.',
       MISSING_SKILL_REF: 'Un riferimento elemento non è stato trovato.',
