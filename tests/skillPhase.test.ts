@@ -104,15 +104,17 @@ describe('Skill phase tracking and historical tagging', () => {
     expect(next.learningSkills[0]?.status).toBe('LEARNING');
   });
 
-  it('migrates v2 state to SCHEMA_VERSION 6 non-destructively', () => {
+  it('migrates v2 state to SCHEMA_VERSION 7 non-destructively', () => {
     const state = { ...baseState(), schemaVersion: 2 };
     const migrated = migrate(state, 2);
-    expect(SCHEMA_VERSION).toBe(6);
-    expect(migrated.schemaVersion).toBe(6);
+    expect(SCHEMA_VERSION).toBe(7);
+    expect(migrated.schemaVersion).toBe(7);
     expect(migrated.skillAttempts).toEqual([]);
     expect(migrated.dayPlans).toEqual([]);
     expect(migrated.weekPlans).toEqual([]);
     expect(migrated.planTemplates).toEqual([]);
+    expect(migrated.focusCounterLogs).toEqual([]);
+    expect(migrated.focusChallengeLogs).toEqual([]);
   });
 
   it('supports customName override on LearningSkill and resets when cleared', () => {

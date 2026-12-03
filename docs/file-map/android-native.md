@@ -14,8 +14,9 @@
 | `android/build.gradle`, `variables.gradle`, `gradle.properties`, `gradlew*`, `gradle/` | Root build, SDK / library versions, Gradle wrapper (copied from kakcal's scaffold). |
 | `android/app/build.gradle` | Application id `app.kohei.diary`, version, R8 for release. |
 | `android/app/proguard-rules.pro` | Keeps `MainActivity`. |
-| `app/src/main/AndroidManifest.xml` | One activity, FileProvider, `INTERNET` permission, `allowBackup="false"`. |
-| `app/src/main/java/app/kohei/diary/MainActivity.java` | `BridgeActivity`; paints the WebView in the canvas colour. |
+| `app/src/main/AndroidManifest.xml` | One activity, FileProvider, `INTERNET` and `ACCESS_NOTIFICATION_POLICY` permissions, `allowBackup="false"`. |
+| `app/src/main/java/app/kohei/diary/MainActivity.java` | `BridgeActivity`; registers `FocusModePlugin` and paints the WebView in the canvas colour. |
+| `app/src/main/java/app/kohei/diary/FocusModePlugin.java` | Local Capacitor plugin (`FocusMode`) implementing Screen Pinning (`startLockTask`/`stopLockTask`) and Priority Do Not Disturb with prior-filter restore. |
 | `res/values/strings.xml`, `res/values-it/strings.xml` | App name and description (EN / IT), `canvas_color`. |
 | `res/values/colors.xml`, `res/values-night/colors.xml`, `res/values-night/strings.xml` | Canvas and accent colours for light and dark, mirroring the Classic tokens. |
 | `res/values/styles.xml` | App theme and the launch-screen theme (canvas colour, transparent icon). |

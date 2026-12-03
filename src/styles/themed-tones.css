@@ -7,6 +7,11 @@
 
 /* ---- Minimal ---- */
 html[data-theme="minimal"] [data-tone-ink] { color: var(--tone-accent); }
+html[data-theme="minimal"] .kh-icon-btn[data-tone][data-active="true"] {
+  background: var(--bg-hover);
+  color: var(--tone-accent);
+  border-color: var(--tone-accent);
+}
 html[data-theme="minimal"] .kh-tile-btn { color: var(--text-muted); }
 html[data-theme="minimal"] .kh-tab-indicator { background: var(--bg-hover); box-shadow: none; }
 html[data-theme="minimal"] .kh-tab[aria-current="page"] { color: var(--tone-accent); }

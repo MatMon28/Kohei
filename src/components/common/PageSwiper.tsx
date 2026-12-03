@@ -9,6 +9,7 @@ interface PageSwiperProps {
   active: TabId;
   onChange: (tab: TabId) => void;
   render: (tab: TabId) => ReactNode;
+  disabled?: boolean;
 }
 
 /** The neighbour page shown beside the rail while a swipe is in flight (or the page a swipe just left). */
@@ -130,7 +131,7 @@ export function PageSwiper(props: PageSwiperProps) {
     };
     const down = (event: PointerEvent) => {
       blockClick = false;
-      if (!event.isPrimary || event.button !== 0 || getOpenModalCount()) return;
+      if (latest.current.disabled || !event.isPrimary || event.button !== 0 || getOpenModalCount()) return;
       const origin = event.target;
       if (!(origin instanceof Element) || origin.closest('[data-no-swipe], [role="dialog"], input, textarea, select, [contenteditable="true"]')) return;
       if (motion.current) rest();

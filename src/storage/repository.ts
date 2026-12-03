@@ -1,6 +1,7 @@
 import type { AppState, GymnastProfile, Settings } from '../types';
 import { emptyState } from '../context/appStorage';
 import { clearBootCache, FALLBACK_KEY, readBootCache } from './bootCache';
+import { clearFocusSession } from './focusSession';
 import { clearUiState } from './uiState';
 import {
   deleteDatabase, ENTITY_STORES, openDb, requestResult, STORE_META, STORE_PROFILES, STORE_SETTINGS, withStores,
@@ -118,6 +119,7 @@ export async function wipeStorage(): Promise<void> {
   await queue;
   clearBootCache();
   clearUiState();
+  clearFocusSession();
   await deleteDatabase();
 }
 

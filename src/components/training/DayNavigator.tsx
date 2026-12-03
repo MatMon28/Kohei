@@ -1,6 +1,7 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useFocus } from '../../context/FocusContext';
 import { unifiedAttempts } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { dayKey, formatDay, formatMonth, parseDay, shiftDay, todayKey, weekdayLabels } from '../../utils/dates';
@@ -59,6 +60,7 @@ function CalendarModal({ onClose }: { onClose: () => void }) {
 /** `< Date >` switcher that leads straight into the apparatus rows (no weekly goal bar in v1). */
 export function DayNavigator() {
   const { selectedDate, setSelectedDate, lang, t } = useApp();
+  const { focusActive } = useFocus();
   const [calendar, setCalendar] = useState(false);
   const [dir, setDir] = useState<'next' | 'prev' | null>(null);
   const [dragX, setDragX] = useState(0);
@@ -118,6 +120,8 @@ export function DayNavigator() {
     setDragging(false);
     setDragX(0);
   };
+
+  if (focusActive) return null;
 
   return (
     <div className="flex items-center justify-center gap-2" data-no-swipe>

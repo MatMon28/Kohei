@@ -7,7 +7,7 @@ import { ensureBuiltinPrepCategories } from '../data/prepCategories';
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 type Migration = (state: AppState) => AppState;
 
@@ -53,6 +53,12 @@ const MIGRATIONS: Record<number, Migration> = {
       })),
     };
   },
+  // v6 -> v7: Focus Mode history stores (focusCounterLogs, focusChallengeLogs).
+  6: (state) => ({
+    ...state,
+    focusCounterLogs: state.focusCounterLogs ?? [],
+    focusChallengeLogs: state.focusChallengeLogs ?? [],
+  }),
 };
 
 export function migrate(state: AppState, storedVersion: number): AppState {
@@ -69,6 +75,8 @@ export function migrate(state: AppState, storedVersion: number): AppState {
     prepCategories,
     prepPlans: next.prepPlans ?? [],
     prepLogs: next.prepLogs ?? [],
+    focusCounterLogs: next.focusCounterLogs ?? [],
+    focusChallengeLogs: next.focusChallengeLogs ?? [],
     settings: normalizeSettings(next.settings ?? defaultSettings(discipline), discipline, prepCategories.map((c) => c.id)),
   };
 }

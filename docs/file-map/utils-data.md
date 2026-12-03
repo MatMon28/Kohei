@@ -31,5 +31,7 @@
 | `storage/migrations.ts` | `SCHEMA_VERSION`, `MIGRATIONS`, `migrate`. |
 | `storage/bootCache.ts` | `kohei_boot` read / write / clear. |
 | `storage/uiState.ts` | `kohei_ui_state` persistence for active tab, expanded tiles, and Stats filters/timeframe/apparatus. |
+| `storage/focusSession.ts` | `kohei_focus_session` persistence for active Focus Mode session across sleep/reloads. |
+| `utils/focusTimers.ts`, `focusChallenge.ts`, `focusAudio.ts`, `focusWakeLock.ts`, `focusNative.ts` | Pure Focus Timer/Tabata math, Challenge ranking/navigation helpers, Web Audio cues, Screen Wake Lock controller, and Capacitor Android `FocusMode` native bridge. |
 | `engine/dscore/index.ts` | Pure FIG 2025-2028 D-score engine (`calculateDScore`, `effectiveDScore`, `validateTwoVaults`, `DSCORE_ENGINE_VERSION`). |
 | `engine/dscore/constants.ts`, `selection.ts`, `elementGroups.ts`, `connections.ts`, `vault.ts` | Letter values, Top-8/strength/dance-acro selection, MAG/WAG EG/CR & dismount bonus, CV/SB chains, and VT rules. |

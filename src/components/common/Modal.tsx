@@ -21,6 +21,8 @@ interface ModalProps {
   headerAction?: ReactNode;
   /** Id of the ActionDock button that opened this dialog: on close the dialog sucks into it. */
   dockId?: string;
+  /** When true, sits below the Focus tools pane without making it inert or covering it with a scrim. */
+  focusCoexist?: boolean;
   /** Unsaved-changes guard: prompts Save / Discard / Cancel on close/Back/Escape/scrim/swipe when dirty. */
   unsaved?: {
     dirty: boolean;
@@ -60,7 +62,7 @@ export { finishExitAnimations };
 const FOCUS_SELECTOR = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
 
 /** Bottom sheet on phones, centred card on wider screens. Supports swipe-down and dock-suck exit. */
-export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone, wide, headerAction, dockId, unsaved }: ModalProps) {
+export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone, wide, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
   const { t } = useApp();
   const top = useSyncExternalStore(subscribeToModals, getTopModal, getTopModal);
   const titleId = useId();
@@ -120,6 +122,13 @@ export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone,
     if (!openModalStack.length) {
       document.body.style.overflow = 'hidden';
       document.documentElement.classList.add('kh-sheet-open');
+      if (focusCoexist) {
+        document.querySelector('main')?.setAttribute('inert', '');
+      } else {
+        document.getElementById('root')?.setAttribute('inert', '');
+      }
+    } else if (!focusCoexist) {
+      document.querySelector('main')?.removeAttribute('inert');
       document.getElementById('root')?.setAttribute('inert', '');
     }
     openModalStack.push(closeHandler);
@@ -204,10 +213,11 @@ export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone,
           root.removeAttribute('inert');
           void root.offsetHeight;
         }
+        document.querySelector('main')?.removeAttribute('inert');
       }
       if (wasTop && trigger?.isConnected && !panel.contains(trigger)) trigger.focus({ preventScroll: true });
     };
-  }, [closeHandler]);
+  }, [closeHandler, focusCoexist]);
 
   const settleBack = (from: number) => {
     const panel = panelRef.current;
@@ -291,6 +301,7 @@ export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone,
   return createPortal(
     <>
       <div ref={viewportRef} className="kh-dialog-viewport" data-no-swipe
+        data-focus-coexist={focusCoexist ? 'true' : undefined}
         aria-hidden={top !== undefined && top !== closeHandler ? true : undefined}>
         <div ref={backdropRef} data-sheet-scrim className="kh-dialog-scrim anim-backdrop" onClick={closeHandler} aria-hidden="true" />
         <div ref={panelRef} data-sheet-panel role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-tone={tone}

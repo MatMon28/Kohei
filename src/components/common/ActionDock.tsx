@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
+import { useFocus } from '../../context/FocusContext';
 import type { TabId } from '../../types';
 import { useHideOnScroll } from '../../utils/useHideOnScroll';
 
@@ -33,7 +34,9 @@ export function getDockTarget(dockId?: string): DockTarget | null {
  */
 export function ActionDock({ tab, label, actions }: { tab: TabId; label: string; actions: DockAction[] }) {
   const { activeTab } = useApp();
-  const hidden = useHideOnScroll();
+  const { focusActive } = useFocus();
+  const scrollHidden = useHideOnScroll();
+  const hidden = focusActive ? false : scrollHidden;
   if (activeTab !== tab || !actions.length) return null;
   return createPortal(
     <div className="kh-dock-wrap fixed bottom-[max(0.875rem,calc(env(safe-area-inset-bottom)+0.375rem))] sm:bottom-6 left-0 right-0 z-30 flex justify-center px-3 pointer-events-none"

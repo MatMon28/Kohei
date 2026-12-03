@@ -1,0 +1,104 @@
+import { Check, Delete } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { cn } from '../../utils/cn';
+
+/**
+ * Tactile on-screen numeric keypad shared by Tabata guided setup and Challenge entry.
+ * Avoids opening the OS soft keyboard during gym sessions.
+ */
+export function FocusNumericKeypad({
+  value,
+  onChange,
+  onSubmit,
+  submitLabel,
+  allowDecimal = false,
+  compact = false,
+  tone,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  onSubmit: () => void;
+  submitLabel?: string;
+  allowDecimal?: boolean;
+  compact?: boolean;
+  tone?: string;
+}) {
+  const { t } = useApp();
+
+  const appendDigit = (digit: string) => {
+    if (digit === '.') {
+      if (!allowDecimal || value.includes('.')) return;
+      onChange(value === '' ? '0.' : `${value}.`);
+      return;
+    }
+    if (value === '0') {
+      onChange(digit);
+      return;
+    }
+    if (value.length >= 7) return;
+    onChange(`${value}${digit}`);
+  };
+
+  const backspace = () => {
+    if (!value.length) return;
+    onChange(value.slice(0, -1));
+  };
+
+  const clear = () => onChange('');
+
+  const keyCls = cn(
+    'kh-btn pressable !px-0 font-extrabold tabular-nums',
+    compact ? '!min-h-9 text-sm' : '!min-h-11 text-base',
+  );
+
+  return (
+    <div className="grid grid-cols-3 gap-1.5" data-no-swipe>
+      {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+        <button key={d} type="button" className={keyCls} onClick={() => appendDigit(d)}>
+          {d}
+        </button>
+      ))}
+      {allowDecimal ? (
+        <button type="button" className={keyCls} onClick={() => appendDigit('.')} aria-label=".">
+          .
+        </button>
+      ) : (
+        <button type="button" className={cn(keyCls, 'text-xs')} onClick={clear}>
+          {t.common.clear}
+        </button>
+      )}
+      <button type="button" className={keyCls} onClick={() => appendDigit('0')}>
+        0
+      </button>
+      <button
+        type="button"
+        className={keyCls}
+        onClick={backspace}
+        aria-label={t.focus.backspace}
+        title={t.focus.backspace}
+      >
+        <Delete size={compact ? 15 : 17} />
+      </button>
+
+      {allowDecimal && (
+        <button type="button" className={cn(keyCls, 'text-xs')} onClick={clear}>
+          {t.common.clear}
+        </button>
+      )}
+      <button
+        type="button"
+        data-variant="solid"
+        data-tone={tone}
+        className={cn(
+          'kh-btn pressable font-extrabold',
+          compact ? '!min-h-9 text-xs' : '!min-h-11 text-sm',
+          allowDecimal ? 'col-span-2' : 'col-span-3',
+        )}
+        onClick={onSubmit}
+      >
+        <Check size={compact ? 14 : 16} strokeWidth={3} />
+        {submitLabel ?? t.focus.enter}
+      </button>
+    </div>
+  );
+}

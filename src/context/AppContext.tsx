@@ -9,6 +9,7 @@ import type { Apparatus, AppState, CopCatalogSkill, Language, Skill, TabId } fro
 import type { AttemptKind } from '../utils/attempts';
 import { todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
+import { disableFocusDnd, stopFocusPinning } from '../utils/focusNative';
 import { applyTheme } from '../utils/themes';
 import { emptyState } from './appStorage';
 
@@ -146,6 +147,8 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
 
   const resetAll = useCallback(async () => {
+    void stopFocusPinning();
+    void disableFocusDnd();
     await wipeStorage();
     const fresh = emptyState();
     persisted.current = fresh;

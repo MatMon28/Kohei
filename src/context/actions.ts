@@ -1,6 +1,7 @@
 import type {
-  Apparatus, AppState, DayPlan, EnvironmentTag, Landing, LearningStatus, LogKind, PlanTemplate, PrepCategory,
-  PrepLog, PrepPlan, Rating, Routine, RoutineType, Skill, TrainingDayMeta, WeekPlanMeta,
+  Apparatus, AppState, DayPlan, EnvironmentTag, FocusChallengeLog, FocusCounterLog, Landing, LearningStatus,
+  LogKind, PlanTemplate, PrepCategory, PrepLog, PrepPlan, Rating, Routine, RoutineType, Skill, TrainingDayMeta,
+  WeekPlanMeta,
 } from '../types';
 import type { AttemptKind } from '../utils/attempts';
 import { cloneBlockWithNewIds, cloneSessionWithNewIds, weekDaysOf } from '../utils/planning';
@@ -209,6 +210,30 @@ export function restorePrepLog(state: AppState, log: PrepLog): AppState {
 
 export function restorePrepPlan(state: AppState, plan: PrepPlan): AppState {
   return { ...state, prepPlans: appendIfMissing(state.prepPlans, plan) };
+}
+
+export function addFocusCounterLog(state: AppState, log: FocusCounterLog): AppState {
+  return { ...state, focusCounterLogs: upsert(state.focusCounterLogs, log) };
+}
+
+export function deleteFocusCounterLog(state: AppState, id: string): AppState {
+  return { ...state, focusCounterLogs: removeById(state.focusCounterLogs, id) };
+}
+
+export function restoreFocusCounterLog(state: AppState, log: FocusCounterLog): AppState {
+  return { ...state, focusCounterLogs: appendIfMissing(state.focusCounterLogs, log) };
+}
+
+export function addFocusChallengeLog(state: AppState, log: FocusChallengeLog): AppState {
+  return { ...state, focusChallengeLogs: upsert(state.focusChallengeLogs, log) };
+}
+
+export function deleteFocusChallengeLog(state: AppState, id: string): AppState {
+  return { ...state, focusChallengeLogs: removeById(state.focusChallengeLogs, id) };
+}
+
+export function restoreFocusChallengeLog(state: AppState, log: FocusChallengeLog): AppState {
+  return { ...state, focusChallengeLogs: appendIfMissing(state.focusChallengeLogs, log) };
 }
 
 export function deletePrepCategory(state: AppState, categoryId: string): AppState {

@@ -19,6 +19,11 @@
 | `prep/PrepView.tsx` | Prep tab: `Plans \| History` switcher, category tiles with `PrepPlan`s, filterable chronological `PrepLog` history, dock (`+ Plan`, `Categories`). |
 | `prep/PrepLogCard.tsx` | Expandable `PrepLog` card with items/sets, duration, notes, full-screen view, edit and delete + Undo. |
 | `prep/PrepFullscreenSheet.tsx` | Full-screen (`100dvh`) portal overlay for Prep plans, Prep logs, and interactive planned Prep blocks. |
+| `focus/FocusWorkspace.tsx` | Option A Focus Mode portal layout engine (`Strip`, `Half`, `Full`, and non-blocking `LogAttemptModal` coexistence). |
+| `focus/FocusTimerWidget.tsx` | Focus Timer widget: Stopwatch (tap-anywhere), Countdown (presets + Auto-rest), and Tabata (4-step keypad, Focus-only saved setups, phase tones). |
+| `focus/FocusCounterWidget.tsx` | Focus Counter widget: big `+1` tap zone, `-1`, `Reset`, and `Save & New` with note to Prep > History. |
+| `focus/FocusChallengeWidget.tsx` | Focus Challenge widget: 2-step setup + Live Scoreboard (fixed order, crown, keypad or zero-drift Timed mode with prev/next & pencil edit) + Results view. |
+| `focus/FocusWidgetHeader.tsx`, `FocusNumericKeypad.tsx` | Shared Focus widget layout bar (`Strip`/`Half`/`Full`/`Close`) and tactile on-screen numeric keypad. |
 | `competition/CompetitionView.tsx` | `MeetCard` (compressed header + event finals, expandable scorecards), `EventRow`, the circular icon-only dock button. |
 | `stats/StatsView.tsx` | Timeframe and apparatus controls, the five `StatCard`s in order, `FilterModal`, dock (`Filter`). |
 | `stats/charts.tsx` | `LineChart` (responsive SVG with HTML labels and dots) and `BarRow`. |

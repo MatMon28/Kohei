@@ -1,8 +1,9 @@
 import {
-  ArrowRight, Check, ChevronDown, Eye, EyeOff, Maximize2, Moon, NotebookPen, Pencil, Plus, X,
+  ArrowRight, Check, ChevronDown, Eye, EyeOff, Maximize2, Moon, NotebookPen, Pencil, Plus, Timer, X,
 } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useFocus } from '../../context/FocusContext';
 import { addAttempt, rememberLog, upsert, upsertDayPlan } from '../../context/actions';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
 import { prepCategoryName } from '../../data/prepCategories';
@@ -38,6 +39,7 @@ import { DayNavigator } from './DayNavigator';
  */
 function GroupRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: Apparatus; date: string }) {
   const { state, mutate, lang, t } = useApp();
+  const { triggerAutoRest } = useFocus();
   const [open, setOpen] = useState(false);
   const name = targetLabel(state, group.kind, group.targetId, lang);
 
@@ -51,6 +53,7 @@ function GroupRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: 
       addAttempt(s, { id, kind: group.kind, apparatus, targetId: group.targetId, date, loggedAt, nailed, routineType: group.routineType, environmentTag }),
       apparatus, group.kind === 'skill' ? 'SKILL' : 'ROUTINE', group.targetId,
     ));
+    triggerAutoRest();
   };
 
   return (
@@ -87,6 +90,7 @@ function GroupRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: 
 /** One suggested target from yesterday with 1-tap ✓ / ✗ quick-log buttons. */
 function SuggestedRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: Apparatus; date: string }) {
   const { state, mutate, lang, t, resolveSkill } = useApp();
+  const { triggerAutoRest } = useFocus();
   const name = targetLabel(state, group.kind, group.targetId, lang);
   const skill = group.kind === 'skill' ? resolveSkill(group.targetId) : undefined;
   if (!name) return null;
@@ -100,6 +104,7 @@ function SuggestedRow({ group, apparatus, date }: { group: AttemptGroup; apparat
       addAttempt(s, { id, kind: group.kind, apparatus, targetId: group.targetId, date, loggedAt, nailed, routineType: group.routineType, environmentTag }),
       apparatus, group.kind === 'skill' ? 'SKILL' : 'ROUTINE', group.targetId,
     ));
+    triggerAutoRest();
   };
 
   return (
@@ -140,6 +145,7 @@ function PlannedTargetRow({
   resolveSkillName: (id: string) => string[] | undefined;
 }) {
   const { state, mutate, t, openModal, allSkills, skillName } = useApp();
+  const { triggerAutoRest } = useFocus();
   const isVT = apparatus === 'VT';
   const dateSet = useMemo(() => new Set([date]), [date]);
 
@@ -189,6 +195,7 @@ function PlannedTargetRow({
       kind,
       resolvedId,
     ));
+    triggerAutoRest();
   };
 
   const met = done >= target.target;
@@ -393,6 +400,7 @@ function PrepCategoryDayTile({
   compact?: boolean;
 }) {
   const { t, lang, isExpanded, toggleExpanded, mutate, openModal } = useApp();
+  const { launchTabataInFocus } = useFocus();
   const [fullscreenBlockId, setFullscreenBlockId] = useState<string | null>(null);
   const key = `training:prep:${category.id}`;
   const catName = prepCategoryName(category, lang);
@@ -493,6 +501,27 @@ function PrepCategoryDayTile({
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
+                  {block.mode === 'TABATA' && block.tabata && (
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      data-variant="tone"
+                      data-tone="COND"
+                      onClick={() =>
+                        launchTabataInFocus({
+                          workSeconds: block.tabata!.workSeconds,
+                          restSeconds: block.tabata!.restSeconds,
+                          rounds: block.tabata!.rounds,
+                          prepSeconds: 10,
+                        })
+                      }
+                      aria-label={t.focus.launchTabata}
+                      title={t.focus.launchTabata}
+                    >
+                      <Timer size={14} /> {t.focus.launchTabata}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="kh-btn pressable"

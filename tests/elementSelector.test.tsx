@@ -164,28 +164,30 @@ describe('ElementSelectorModal', () => {
     expect(screen.getByText('Salto forward tucked')).toBeTruthy();
     expect(screen.getByText('Double salto backward piked')).toBeTruthy();
 
-    // Toggle off Group I
+    // Toggle on Group I (inclusive filter)
     const groupOneBtn = screen.getByRole('button', { name: 'I' });
     fireEvent.click(groupOneBtn);
-    expect(screen.queryByText('Scale forward')).toBeNull();
-    expect(screen.getByText('Salto forward tucked')).toBeTruthy();
+    expect(groupOneBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Scale forward')).toBeTruthy();
+    expect(screen.queryByText('Salto forward tucked')).toBeNull();
 
     // Reset filters
     fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
-    expect(screen.getByText('Scale forward')).toBeTruthy();
+    expect(screen.getByText('Salto forward tucked')).toBeTruthy();
 
-    // Toggle off Difficulty D
+    // Toggle on Difficulty D (inclusive filter)
     fireEvent.click(screen.getByRole('button', { name: 'D' }));
-    expect(screen.queryByText('Double salto backward piked')).toBeNull();
+    expect(screen.getByText('Double salto backward piked')).toBeTruthy();
+    expect(screen.queryByText('Scale forward')).toBeNull();
 
     // Search filters
     fireEvent.click(screen.getByRole('button', { name: 'D' }));
-    fireEvent.change(screen.getByPlaceholderText('Search elements…'), { target: { value: 'Tsukahara' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search elements…' }), { target: { value: 'Tsukahara' } });
     expect(screen.getByText('Double salto backward piked')).toBeTruthy();
     expect(screen.queryByText('Scale forward')).toBeNull();
 
     // Clear search and test add / remove / duplicate
-    fireEvent.change(screen.getByPlaceholderText('Search elements…'), { target: { value: '' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search elements…' }), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Added' }));
     expect(onRemove).toHaveBeenCalledWith('cop-mag-FX-I.1');
 

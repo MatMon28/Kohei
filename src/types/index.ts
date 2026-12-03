@@ -15,6 +15,16 @@ export type ColorMode = 'light' | 'lite-dark' | 'dark';
 export type ResolvedMode = 'light' | 'lite-dark' | 'dark';
 export type TrainingTileLayout = 'LIST' | 'GRID';
 export type DockButton = Apparatus | 'DAILY_LOG' | `PREP:${string}`;
+export type FocusWidgetId = 'timer' | 'counter' | 'challenge';
+
+export interface FocusModeSettings {
+  /** Enabled Focus Mode widgets shown in the Focus Header (default: ['timer', 'counter', 'challenge']). */
+  enabledWidgets: FocusWidgetId[];
+  /** Android APK only: activate Screen Pinning (`startLockTask`) when entering Focus Mode. */
+  androidPinScreen: boolean;
+  /** Android APK only: enable Do Not Disturb (`INTERRUPTION_FILTER_PRIORITY`) when entering Focus Mode and restore on exit. */
+  androidDnd: boolean;
+}
 
 export type RoutineType = 'FULL' | 'HALF' | 'LONG';
 export type Landing = 'STUCK' | 'SMALL_STEP' | 'BIG_STEP' | 'BIG_ERROR' | 'FALL';
@@ -69,6 +79,14 @@ export interface Settings {
   weekdayScheduleDefaults?: Partial<Record<WeekdayKey, WeekdayScheduleDefault>>;
   sessionNameDefaults?: { single?: string; multi?: string[] };
   lastLogPreferences: LastLogPreferences;
+  /** Focus Mode countdown presets in seconds (default [30, 60, 120]; preserves [] if all deleted). */
+  focusTimerPresets?: number[];
+  /** Focus Mode saved Tabata setups (shown only inside Focus Mode, never in Prep > Plans). */
+  focusTabataPresets?: FocusTabataPreset[];
+  /** Last Challenge setup used in Focus Mode (pre-filled when opening Challenge Setup). */
+  focusLastChallengeSetup?: FocusChallengeSetup;
+  /** Focus / Training Mode preferences (enabled widgets + Android distraction blocking). */
+  focusMode?: FocusModeSettings;
 }
 
 export interface CopMeta {
@@ -422,6 +440,67 @@ export interface PlanTemplate {
   updatedAt: string;
 }
 
+export interface FocusTabataPreset {
+  id: string;
+  name: string;
+  workSeconds: number;
+  restSeconds: number;
+  rounds: number;
+  prepSeconds: number;
+}
+
+export interface FocusCounterLog {
+  id: string;
+  date: string;
+  loggedAt: string;
+  count: number;
+  note?: string;
+}
+
+export type FocusChallengeMode = 'FIXED_ATTEMPTS' | 'TARGET_NUMBER' | 'TIMED';
+export type FocusChallengeRankingRule =
+  | 'HIGHEST_TOTAL'
+  | 'LOWEST_TOTAL'
+  | 'BEST_SINGLE'
+  | 'LOWEST_SINGLE'
+  | 'FASTEST_TIME'
+  | 'LONGEST_TIME'
+  | 'FEWEST_ATTEMPTS';
+export type FocusChallengeOrderMode = 'TURN_BASED' | 'FREE';
+
+export interface FocusChallengeParticipantSetup {
+  id: string;
+  name: string;
+}
+
+export interface FocusChallengeSetup {
+  mode: FocusChallengeMode;
+  rankingRule: FocusChallengeRankingRule;
+  orderMode: FocusChallengeOrderMode;
+  fixedAttemptsCount?: number;
+  targetNumber?: number;
+  participants: FocusChallengeParticipantSetup[];
+}
+
+export interface FocusChallengeAthleteResult {
+  participantId: string;
+  name: string;
+  attempts: number[];
+  rank: number;
+  metricValue: number | null;
+}
+
+export interface FocusChallengeLog {
+  id: string;
+  date: string;
+  loggedAt: string;
+  title: string;
+  mode: FocusChallengeMode;
+  rankingRule: FocusChallengeRankingRule;
+  results: FocusChallengeAthleteResult[];
+  note?: string;
+}
+
 /** Everything below `profile` belongs to that athlete (namespaced for future multi-athlete support). */
 export interface AppState {
   schemaVersion: number;
@@ -441,6 +520,8 @@ export interface AppState {
   dayPlans: DayPlan[];
   weekPlans: WeekPlanMeta[];
   planTemplates: PlanTemplate[];
+  focusCounterLogs: FocusCounterLog[];
+  focusChallengeLogs: FocusChallengeLog[];
 }
 
 export type TabId = 'training' | 'routines' | 'plan' | 'prep' | 'competition' | 'stats';

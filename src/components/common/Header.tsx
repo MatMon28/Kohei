@@ -1,11 +1,17 @@
-import { PencilRuler, Settings, TrendingUp, User } from 'lucide-react';
+import { Clock, Hash, PencilRuler, Settings, TrendingUp, Trophy, User, Zap } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
+import { DEFAULT_FOCUS_WIDGETS } from '../../context/appStorage';
+import { useFocus } from '../../context/FocusContext';
 import { TAB_TONE, TABS } from '../../data/apparatus';
 import type { TabId } from '../../types';
+import { cn } from '../../utils/cn';
+import { formatDay, todayKey } from '../../utils/dates';
+import { isAnyTimerRunning } from '../../utils/focusTimers';
 import { getPagePosition, subscribePagePosition } from '../../utils/pagePosition';
 import { useHideOnScroll } from '../../utils/useHideOnScroll';
 import { Wordmark } from './Brand';
+import { GymnasticsGripIcon } from './GymnasticsGripIcon';
 
 type TabGlyphProps = { size?: number; strokeWidth?: number; className?: string };
 
@@ -128,18 +134,167 @@ function Tabs({ hidden }: { hidden: boolean }) {
   );
 }
 
-/** Top shell: non-sticky Profile · `kohei` wordmark · Settings, plus a sticky scroll-hiding floating tab pill. */
+/** Top shell: non-sticky Profile + Grip · `kohei` wordmark · Settings, or Focus Header when Focus Mode is active. */
 export function Header() {
-  const { t, openModal, activeTab, setActiveTab } = useApp();
+  const { state, t, lang, openModal, activeTab, setActiveTab } = useApp();
+  const {
+    focusActive,
+    session,
+    wakeLockActive,
+    enterFocusMode,
+    requestExitFocusMode,
+    toggleTool,
+  } = useFocus();
   const hidden = useHideOnScroll();
+
+  if (focusActive) {
+    const lockedDate = session.lockedDate;
+    const isToday = lockedDate === todayKey();
+    const timerRunning = isAnyTimerRunning(session.timer);
+    const counterHasValue = session.counter.count > 0;
+    const challengeActive = session.challenge.step !== 'SETUP' || session.challenge.timedStartedAt !== null;
+    const enabledWidgets = state.settings.focusMode?.enabledWidgets ?? DEFAULT_FOCUS_WIDGETS;
+
+    return (
+      <header
+        data-focus-header
+        data-no-swipe
+        className="sticky top-0 z-[58] bg-canvas/95 backdrop-blur-md border-b border-line px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2"
+      >
+        <div className="mx-auto max-w-3xl">
+          <div className="grid min-h-11 grid-cols-[auto_1fr_auto] items-center gap-2">
+            <div className="flex items-center">
+              <button
+                type="button"
+                data-tone="FX"
+                data-active="true"
+                className="kh-icon-btn pressable"
+                onClick={() => void requestExitFocusMode()}
+                aria-label={t.focus.exitFocus}
+                title={t.focus.exitFocus}
+              >
+                <span data-tone-ink className="grid place-items-center">
+                  <GymnasticsGripIcon size={21} />
+                </span>
+              </button>
+            </div>
+
+            <div className="flex min-w-0 flex-col items-center justify-center text-center">
+              <div className="flex max-w-full items-center gap-1.5">
+                <span className="truncate text-sm font-extrabold capitalize">
+                  {isToday ? `${t.common.today} · ` : ''}
+                  {formatDay(lockedDate, lang, 'short')}
+                </span>
+                {wakeLockActive && (
+                  <span
+                    className="kh-tag flex-none"
+                    data-tone="OK"
+                    title={t.focus.screenAwake}
+                    aria-label={t.focus.screenAwake}
+                  >
+                    <Zap size={11} strokeWidth={2.6} />
+                  </span>
+                )}
+              </div>
+              <span className="text-[0.6875rem] font-extrabold uppercase tracking-[0.08em] text-muted">
+                {t.focus.title}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-end gap-1.5">
+              {enabledWidgets.includes('timer') && (
+                <button
+                  type="button"
+                  data-tone="COND"
+                  data-active={session.toolOpen.timer ? 'true' : undefined}
+                  aria-pressed={session.toolOpen.timer}
+                  className="kh-icon-btn pressable relative"
+                  onClick={() => toggleTool('timer')}
+                  aria-label={t.focus.timerTitle}
+                  title={t.focus.timerTitle}
+                >
+                  <span data-tone-ink={session.toolOpen.timer ? '' : undefined} className="grid place-items-center">
+                    <Clock size={19} />
+                  </span>
+                  {!session.toolOpen.timer && timerRunning && (
+                    <span
+                      aria-hidden="true"
+                      data-tone="OK"
+                      className="absolute right-1.5 top-1.5 size-2 rounded-full bg-tone-accent ring-2 ring-card"
+                    />
+                  )}
+                </button>
+              )}
+
+              {enabledWidgets.includes('counter') && (
+                <button
+                  type="button"
+                  data-tone="DAILY"
+                  data-active={session.toolOpen.counter ? 'true' : undefined}
+                  aria-pressed={session.toolOpen.counter}
+                  className="kh-icon-btn pressable relative"
+                  onClick={() => toggleTool('counter')}
+                  aria-label={t.focus.counterTitle}
+                  title={t.focus.counterTitle}
+                >
+                  <span data-tone-ink={session.toolOpen.counter ? '' : undefined} className="grid place-items-center">
+                    <Hash size={19} />
+                  </span>
+                  {!session.toolOpen.counter && counterHasValue && (
+                    <span
+                      aria-hidden="true"
+                      data-tone="DAILY"
+                      className={cn(
+                        'absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-tone px-1 text-[10px] font-extrabold leading-4 text-tone-ink ring-2 ring-card tabular-nums',
+                      )}
+                    >
+                      {session.counter.count > 99 ? '99+' : session.counter.count}
+                    </span>
+                  )}
+                </button>
+              )}
+
+              {enabledWidgets.includes('challenge') && (
+                <button
+                  type="button"
+                  data-tone="PB"
+                  data-active={session.toolOpen.challenge ? 'true' : undefined}
+                  aria-pressed={session.toolOpen.challenge}
+                  className="kh-icon-btn pressable relative"
+                  onClick={() => toggleTool('challenge')}
+                  aria-label={t.focus.challengeTitle}
+                  title={t.focus.challengeTitle}
+                >
+                  <span data-tone-ink={session.toolOpen.challenge ? '' : undefined} className="grid place-items-center">
+                    <Trophy size={19} />
+                  </span>
+                  {!session.toolOpen.challenge && challengeActive && (
+                    <span
+                      aria-hidden="true"
+                      data-tone="PB"
+                      className="absolute right-1.5 top-1.5 size-2 rounded-full bg-tone-accent ring-2 ring-card"
+                    />
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+    );
+  }
+
   return (
     <>
       <header className="px-4 sm:px-6 pt-[max(0.625rem,env(safe-area-inset-top))] pb-1">
         <div className="mx-auto max-w-3xl">
           <div className="grid min-h-12 grid-cols-[1fr_auto_1fr] items-center">
-            <div className="flex items-center">
+            <div className="flex items-center gap-2">
               <button type="button" className="kh-icon-btn pressable" onClick={() => openModal({ type: 'profile' })} aria-label={t.nav.profile} title={t.nav.profile}>
                 <User size={21} />
+              </button>
+              <button type="button" className="kh-icon-btn pressable" onClick={enterFocusMode} aria-label={t.focus.enterFocus} title={t.focus.enterFocus}>
+                <GymnasticsGripIcon size={21} />
               </button>
             </div>
             <button type="button" className="rounded-xl px-2 transition-opacity hover:opacity-80" aria-label="kohei"

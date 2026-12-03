@@ -1,15 +1,17 @@
 import {
-  Calendar, Check, ChevronDown, Database, Download, FileSpreadsheet,
-  Globe, GripVertical, LayoutGrid, Moon, NotebookPen, Palette, Plus, Sun, SunMoon, Trash2, User, X,
+  BellOff, Calendar, Check, ChevronDown, Database, Download, FileSpreadsheet,
+  Globe, GripVertical, Hash, LayoutGrid, Lock, Moon, NotebookPen, Palette, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, User, X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS } from '../../context/appStorage';
+import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS, normalizeFocusModeSettings } from '../../context/appStorage';
 import { buildDemoState } from '../../data/demoData';
 import { prepCategoryName } from '../../data/prepCategories';
 import { getStorageInfo, type StorageInfo } from '../../storage/repository';
-import type { Apparatus, ColorMode, DockButton, Settings, TrainingTileLayout, WeekdayKey, WeekdayScheduleDefault } from '../../types';
+import type { Apparatus, ColorMode, DockButton, FocusModeSettings, FocusWidgetId, Settings, TrainingTileLayout, WeekdayKey, WeekdayScheduleDefault } from '../../types';
+import { isAndroidApp } from '../../utils/android';
 import { cn } from '../../utils/cn';
+import { hasFocusDndAccess, requestFocusDndAccess } from '../../utils/focusNative';
 import { orderedWeekdays } from '../../utils/planning';
 import { fmt } from '../../utils/search';
 import { MONO_HUES, THEME_LIST } from '../../utils/themes';
@@ -17,9 +19,10 @@ import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { Segmented, Stepper } from '../common/Controls';
+import { GymnasticsGripIcon } from '../common/GymnasticsGripIcon';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
-import { ActionRow, SettingsSection, SubSection } from './settings/SettingsParts';
+import { ActionRow, SettingsSection, SubSection, ToggleRow } from './settings/SettingsParts';
 
 const formatBytes = (bytes: number | undefined): string => {
   if (bytes === undefined) return '–';
@@ -37,7 +40,53 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const patch = (change: Partial<Settings>) => mutate((s) => ({ ...s, settings: { ...s.settings, ...change } }));
   const [info, setInfo] = useState<StorageInfo | null>(null);
   const [durationsOpen, setDurationsOpen] = useState(false);
+  const [dndNeedsAccess, setDndNeedsAccess] = useState(false);
+  const androidApp = isAndroidApp();
   useEffect(() => { void getStorageInfo().then(setInfo); }, [state]);
+
+  const focusMode = normalizeFocusModeSettings(settings.focusMode);
+  const patchFocusMode = (change: Partial<FocusModeSettings>) =>
+    patch({ focusMode: { ...focusMode, ...change } });
+
+  useEffect(() => {
+    if (!androidApp || !dndNeedsAccess) return;
+    const recheck = async () => {
+      if (document.visibilityState === 'hidden') return;
+      const { granted } = await hasFocusDndAccess();
+      if (granted) {
+        setDndNeedsAccess(false);
+        mutate((s) => ({
+          ...s,
+          settings: {
+            ...s.settings,
+            focusMode: { ...normalizeFocusModeSettings(s.settings.focusMode), androidDnd: true },
+          },
+        }));
+      }
+    };
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('focus', recheck);
+    return () => {
+      document.removeEventListener('visibilitychange', recheck);
+      window.removeEventListener('focus', recheck);
+    };
+  }, [androidApp, dndNeedsAccess, mutate]);
+
+  const toggleDnd = async () => {
+    if (focusMode.androidDnd) {
+      setDndNeedsAccess(false);
+      patchFocusMode({ androidDnd: false });
+      return;
+    }
+    const { granted } = await hasFocusDndAccess();
+    if (granted) {
+      setDndNeedsAccess(false);
+      patchFocusMode({ androidDnd: true });
+    } else {
+      setDndNeedsAccess(true);
+      await requestFocusDndAccess();
+    }
+  };
 
   const dock = settings.trainingDockButtons;
   const prepCandidates: DockButton[] = state.prepCategories.map((c): DockButton => `PREP:${c.id}`);
@@ -74,7 +123,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   const records = state.skills.length + state.routines.length + state.routineAttempts.length + state.vaultAttempts.length + state.skillAttempts.length +
     state.prepPlans.length + state.prepLogs.length + state.dayMeta.length + state.competitions.length +
-    state.dayPlans.length + state.weekPlans.length + state.planTemplates.length;
+    state.dayPlans.length + state.weekPlans.length + state.planTemplates.length +
+    state.focusCounterLogs.length + state.focusChallengeLogs.length;
 
   const loadSample = async () => {
     if (await confirm({ title: t.confirm.sampleTitle, message: t.confirm.sampleMsg, confirmLabel: t.confirm.sampleConfirm, danger: false })) {
@@ -443,7 +493,67 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </SubSection>
         </SettingsSection>
 
-        {/* 5. Profile & Data */}
+        {/* 5. Training Mode (Focus widgets + Android Pinning / DND) */}
+        <SettingsSection icon={<GymnasticsGripIcon size={17} />} tone="FX" title={t.settings.trainingMode.title} defaultOpen={false}>
+          <SubSection title={t.settings.trainingMode.widgetsTitle} hint={t.settings.trainingMode.widgetsHint}>
+            {(
+              [
+                { id: 'timer', tone: 'COND', icon: <Timer size={16} />, title: t.settings.trainingMode.widgetTimer },
+                { id: 'counter', tone: 'DAILY', icon: <Hash size={16} />, title: t.settings.trainingMode.widgetCounter },
+                { id: 'challenge', tone: 'PB', icon: <Trophy size={16} />, title: t.settings.trainingMode.widgetChallenge },
+              ] as Array<{ id: FocusWidgetId; tone: string; icon: React.ReactNode; title: string }>
+            ).map((widget) => {
+              const on = focusMode.enabledWidgets.includes(widget.id);
+              return (
+                <ToggleRow
+                  key={widget.id}
+                  icon={widget.icon}
+                  tone={widget.tone}
+                  title={widget.title}
+                  on={on}
+                  onToggle={() => {
+                    const next = on
+                      ? focusMode.enabledWidgets.filter((w) => w !== widget.id)
+                      : [...focusMode.enabledWidgets, widget.id];
+                    patchFocusMode({ enabledWidgets: next });
+                  }}
+                />
+              );
+            })}
+          </SubSection>
+
+          {androidApp && (
+            <SubSection title={t.settings.trainingMode.blockingTitle} hint={t.settings.trainingMode.blockingHint}>
+              <ToggleRow
+                icon={<Lock size={16} />}
+                tone="SR"
+                title={t.settings.trainingMode.pinTitle}
+                description={t.settings.trainingMode.pinDesc}
+                on={focusMode.androidPinScreen}
+                onToggle={() => patchFocusMode({ androidPinScreen: !focusMode.androidPinScreen })}
+              />
+              <ToggleRow
+                icon={<BellOff size={16} />}
+                tone="HB"
+                title={t.settings.trainingMode.dndTitle}
+                description={t.settings.trainingMode.dndDesc}
+                on={focusMode.androidDnd}
+                onToggle={() => void toggleDnd()}
+              />
+              {dndNeedsAccess && !focusMode.androidDnd && (
+                <ActionRow
+                  icon={<ShieldAlert size={16} />}
+                  tone="PB"
+                  title={t.settings.trainingMode.grantDndAccess}
+                  description={t.settings.trainingMode.dndPermissionHint}
+                  onClick={() => void requestFocusDndAccess()}
+                />
+              )}
+            </SubSection>
+          )}
+        </SettingsSection>
+
+        {/* 6. Profile & Data */}
         <SettingsSection icon={<Database size={17} />} tone="VT" title={t.settings.profileAndData} defaultOpen={false}>
           <SubSection title={t.profile.title}>
             <ActionRow

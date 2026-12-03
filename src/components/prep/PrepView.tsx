@@ -1,10 +1,19 @@
-import { Archive, ArchiveRestore, ChevronDown, Copy, FolderCog, Maximize2, Pencil, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronDown, Copy, Crown, FolderCog, Hash, Maximize2, Pencil, Plus, RotateCcw, Search, Trash2, Trophy, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { removeById, restorePrepPlan, upsert } from '../../context/actions';
+import {
+  deleteFocusChallengeLog,
+  deleteFocusCounterLog,
+  removeById,
+  restoreFocusChallengeLog,
+  restoreFocusCounterLog,
+  restorePrepPlan,
+  upsert,
+} from '../../context/actions';
 import { prepCategoryName } from '../../data/prepCategories';
-import type { PrepCategory, PrepLog, PrepPlan, PrepPlanMode } from '../../types';
-import { formatDay } from '../../utils/dates';
+import type { FocusChallengeLog, FocusCounterLog, PrepCategory, PrepLog, PrepPlan, PrepPlanMode } from '../../types';
+import { formatDay, timeOf } from '../../utils/dates';
+import { formatTimedSeconds } from '../../utils/focusChallenge';
 import { uid } from '../../utils/ids';
 import { computePrepDurationMinutes, formatPrepDurationSeconds, formatPrepSet, PREP_PLAN_MODES } from '../../utils/prep';
 import { fmt, matches } from '../../utils/search';
@@ -268,35 +277,175 @@ function PrepCategoryTile({ category }: { category: PrepCategory }) {
   );
 }
 
+type HistoryTypeFilter = 'ALL' | 'PREP' | 'COUNTERS' | 'CHALLENGES';
+
+type HistoryEntry =
+  | { kind: 'prep'; id: string; date: string; loggedAt: string; log: PrepLog }
+  | { kind: 'counter'; id: string; date: string; loggedAt: string; log: FocusCounterLog }
+  | { kind: 'challenge'; id: string; date: string; loggedAt: string; log: FocusChallengeLog };
+
+function FocusCounterLogCard({ log }: { log: FocusCounterLog }) {
+  const { t, mutate } = useApp();
+  const remove = () => {
+    mutate((s) => deleteFocusCounterLog(s, log.id));
+    offerRemovalUndo(() => mutate((s) => restoreFocusCounterLog(s, log)), { label: t.common.deleted });
+  };
+  return (
+    <div className="kh-inner flex items-center gap-3 px-3 py-2.5">
+      <span className="kh-tag flex-none font-extrabold tabular-nums" data-tone="DAILY">
+        <Hash size={12} /> {log.count}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[0.9375rem] font-bold leading-snug">{t.focus.counterTitle}</div>
+        {log.note && (
+          <div className="break-words whitespace-normal text-[0.8125rem] font-medium text-muted">{log.note}</div>
+        )}
+      </div>
+      <span className="text-[0.75rem] font-bold text-muted tabular-nums">{timeOf(log.loggedAt)}</span>
+      <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={remove} aria-label={t.common.delete} title={t.common.delete}>
+        <Trash2 size={15} />
+      </button>
+    </div>
+  );
+}
+
+function FocusChallengeLogCard({ log }: { log: FocusChallengeLog }) {
+  const { t, mutate } = useApp();
+  const [open, setOpen] = useState(false);
+
+  const winners = log.results.filter((r) => r.rank === 1 && r.metricValue !== null);
+  const formatVal = (val: number | null) => {
+    if (val === null) return '—';
+    return log.mode === 'TIMED' && log.rankingRule !== 'FEWEST_ATTEMPTS' ? formatTimedSeconds(val) : String(val);
+  };
+  const winnerSummary = winners.length
+    ? `${winners.map((w) => w.name).join(', ')} · ${formatVal(winners[0].metricValue)}`
+    : t.focus.noScore;
+
+  const remove = () => {
+    mutate((s) => deleteFocusChallengeLog(s, log.id));
+    offerRemovalUndo(() => mutate((s) => restoreFocusChallengeLog(s, log)), { label: t.common.deleted });
+  };
+
+  return (
+    <ExpandRow
+      open={open}
+      onToggle={() => setOpen(!open)}
+      header={(
+        <>
+          <span className="flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-tone text-tone-ink" data-tone="PB">
+            <Trophy size={15} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{log.title}</span>
+            <span className="block break-words whitespace-normal text-[0.8125rem] font-semibold leading-snug text-muted tabular-nums">
+              {winnerSummary} · {t.focus.rankingRules[log.rankingRule]}
+            </span>
+          </span>
+          <span className="text-[0.75rem] font-bold text-muted tabular-nums">{timeOf(log.loggedAt)}</span>
+        </>
+      )}
+    >
+      <div className="space-y-2 border-t border-line pt-2.5">
+        <div className="space-y-1.5">
+          {log.results.map((r) => (
+            <div key={r.participantId} className="flex items-center gap-2 rounded-xl bg-inset px-2.5 py-2">
+              <span className="kh-tag flex-none font-extrabold tabular-nums" data-tone={r.rank === 1 && r.metricValue !== null ? 'PB' : undefined}>
+                #{r.rank}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1">
+                  {r.rank === 1 && r.metricValue !== null && <Crown size={13} className="flex-none text-tone-accent" />}
+                  <span className="truncate text-sm font-bold">{r.name}</span>
+                </div>
+                {r.attempts.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {r.attempts.map((a, idx) => (
+                      <span key={idx} className="kh-tag tabular-nums">
+                        {log.mode === 'TIMED' ? formatTimedSeconds(a) : a}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <span className="text-sm font-extrabold tabular-nums">{formatVal(r.metricValue)}</span>
+            </div>
+          ))}
+        </div>
+        {log.note && <p className="break-words whitespace-pre-wrap text-[0.8125rem] font-medium text-muted">{log.note}</p>}
+        <div className="flex justify-end">
+          <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={remove} aria-label={t.common.delete}>
+            <Trash2 size={14} /> {t.common.delete}
+          </button>
+        </div>
+      </div>
+    </ExpandRow>
+  );
+}
+
 function PrepHistorySubview() {
   const { state, t, lang } = useApp();
   const [query, setQuery] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [typeFilter, setTypeFilter] = useState<HistoryTypeFilter>('ALL');
   const [categoryId, setCategoryId] = useState<string>('ALL');
   const [mode, setMode] = useState<PrepPlanMode | 'ALL'>('ALL');
 
-  const hasFilters = Boolean(query.trim() || fromDate || toDate || categoryId !== 'ALL' || mode !== 'ALL');
-  const reset = () => { setQuery(''); setFromDate(''); setToDate(''); setCategoryId('ALL'); setMode('ALL'); };
+  const hasFilters = Boolean(query.trim() || fromDate || toDate || typeFilter !== 'ALL' || categoryId !== 'ALL' || mode !== 'ALL');
+  const reset = () => { setQuery(''); setFromDate(''); setToDate(''); setTypeFilter('ALL'); setCategoryId('ALL'); setMode('ALL'); };
 
   const days = useMemo(() => {
-    const filtered = state.prepLogs.filter((log) => {
-      if (categoryId !== 'ALL' && log.categoryId !== categoryId) return false;
-      if (mode !== 'ALL' && log.mode !== mode) return false;
-      if (fromDate && log.date < fromDate) return false;
-      if (toDate && log.date > toDate) return false;
-      if (query.trim()) {
-        const hay = [log.title, log.notes ?? '', ...log.items.map((i) => i.name)];
-        if (!matches(query, ...hay)) return false;
+    const entries: HistoryEntry[] = [];
+
+    if (typeFilter === 'ALL' || typeFilter === 'PREP') {
+      for (const log of state.prepLogs) {
+        if (categoryId !== 'ALL' && log.categoryId !== categoryId) continue;
+        if (mode !== 'ALL' && log.mode !== mode) continue;
+        if (fromDate && log.date < fromDate) continue;
+        if (toDate && log.date > toDate) continue;
+        if (query.trim()) {
+          const hay = [log.title, log.notes ?? '', ...log.items.map((i) => i.name)];
+          if (!matches(query, ...hay)) continue;
+        }
+        entries.push({ kind: 'prep', id: `prep:${log.id}`, date: log.date, loggedAt: log.loggedAt, log });
       }
-      return true;
-    });
-    const map = new Map<string, PrepLog[]>();
-    for (const log of filtered) (map.get(log.date) ?? map.set(log.date, []).get(log.date)!).push(log);
+    }
+
+    if ((typeFilter === 'ALL' && categoryId === 'ALL' && mode === 'ALL') || typeFilter === 'COUNTERS') {
+      for (const log of state.focusCounterLogs) {
+        if (fromDate && log.date < fromDate) continue;
+        if (toDate && log.date > toDate) continue;
+        if (query.trim()) {
+          const hay = [t.focus.counterTitle, String(log.count), log.note ?? ''];
+          if (!matches(query, ...hay)) continue;
+        }
+        entries.push({ kind: 'counter', id: `counter:${log.id}`, date: log.date, loggedAt: log.loggedAt, log });
+      }
+    }
+
+    if ((typeFilter === 'ALL' && categoryId === 'ALL' && mode === 'ALL') || typeFilter === 'CHALLENGES') {
+      for (const log of state.focusChallengeLogs) {
+        if (fromDate && log.date < fromDate) continue;
+        if (toDate && log.date > toDate) continue;
+        if (query.trim()) {
+          const hay = [log.title, log.note ?? '', t.focus.rankingRules[log.rankingRule], ...log.results.map((r) => r.name)];
+          if (!matches(query, ...hay)) continue;
+        }
+        entries.push({ kind: 'challenge', id: `challenge:${log.id}`, date: log.date, loggedAt: log.loggedAt, log });
+      }
+    }
+
+    const map = new Map<string, HistoryEntry[]>();
+    for (const entry of entries) {
+      (map.get(entry.date) ?? map.set(entry.date, []).get(entry.date)!).push(entry);
+    }
     return [...map.entries()]
       .sort(([a], [b]) => (a < b ? 1 : -1))
       .map(([day, list]) => [day, [...list].sort((a, b) => (a.loggedAt < b.loggedAt ? 1 : -1))] as const);
-  }, [state.prepLogs, categoryId, mode, fromDate, toDate, query]);
+  }, [state.prepLogs, state.focusCounterLogs, state.focusChallengeLogs, typeFilter, categoryId, mode, fromDate, toDate, query, t]);
+
+  const totalAnyLogs = state.prepLogs.length + state.focusCounterLogs.length + state.focusChallengeLogs.length;
 
   return (
     <div className="space-y-4">
@@ -329,6 +478,28 @@ function PrepHistorySubview() {
           )}
         </div>
 
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.focus.historyTypesLabel}>
+          {(
+            [
+              { id: 'ALL', label: t.common.all, tone: undefined },
+              { id: 'PREP', label: t.nav.prep, tone: 'COND' },
+              { id: 'COUNTERS', label: t.focus.historyCounters, tone: 'DAILY' },
+              { id: 'CHALLENGES', label: t.focus.historyChallenges, tone: 'PB' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="kh-chip pressable"
+              data-tone={item.tone}
+              aria-pressed={typeFilter === item.id}
+              onClick={() => setTypeFilter(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
             <span className="kh-label">{t.common.from}</span>
@@ -340,40 +511,44 @@ function PrepHistorySubview() {
           </label>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          <button type="button" className="kh-chip pressable" aria-pressed={categoryId === 'ALL'} onClick={() => setCategoryId('ALL')}>
-            {t.common.all}
-          </button>
-          {state.prepCategories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              className="kh-chip pressable"
-              data-tone={cat.tone}
-              aria-pressed={categoryId === cat.id}
-              onClick={() => setCategoryId(categoryId === cat.id ? 'ALL' : cat.id)}
-            >
-              <PrepIcon id={cat.icon} size={13} /> {prepCategoryName(cat, lang)}
-            </button>
-          ))}
-        </div>
+        {(typeFilter === 'ALL' || typeFilter === 'PREP') && (
+          <>
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" className="kh-chip pressable" aria-pressed={categoryId === 'ALL'} onClick={() => setCategoryId('ALL')}>
+                {t.common.all}
+              </button>
+              {state.prepCategories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className="kh-chip pressable"
+                  data-tone={cat.tone}
+                  aria-pressed={categoryId === cat.id}
+                  onClick={() => setCategoryId(categoryId === cat.id ? 'ALL' : cat.id)}
+                >
+                  <PrepIcon id={cat.icon} size={13} /> {prepCategoryName(cat, lang)}
+                </button>
+              ))}
+            </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          <button type="button" className="kh-chip pressable" aria-pressed={mode === 'ALL'} onClick={() => setMode('ALL')}>
-            {t.common.all}
-          </button>
-          {PREP_PLAN_MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              className="kh-chip pressable"
-              aria-pressed={mode === m}
-              onClick={() => setMode(mode === m ? 'ALL' : m)}
-            >
-              {t.prep.modes[m]}
-            </button>
-          ))}
-        </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" className="kh-chip pressable" aria-pressed={mode === 'ALL'} onClick={() => setMode('ALL')}>
+                {t.common.all}
+              </button>
+              {PREP_PLAN_MODES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className="kh-chip pressable"
+                  aria-pressed={mode === m}
+                  onClick={() => setMode(mode === m ? 'ALL' : m)}
+                >
+                  {t.prep.modes[m]}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       {days.length ? (
@@ -382,13 +557,17 @@ function PrepHistorySubview() {
             <section key={day} className="space-y-1.5">
               <div className="px-1 text-xs font-extrabold uppercase tracking-wider text-muted">{formatDay(day, lang)}</div>
               <div className="space-y-1.5">
-                {list.map((log) => <PrepLogCard key={log.id} log={log} showCategory />)}
+                {list.map((entry) => {
+                  if (entry.kind === 'prep') return <PrepLogCard key={entry.id} log={entry.log} showCategory />;
+                  if (entry.kind === 'counter') return <FocusCounterLogCard key={entry.id} log={entry.log} />;
+                  return <FocusChallengeLogCard key={entry.id} log={entry.log} />;
+                })}
               </div>
             </section>
           ))}
         </div>
       ) : (
-        <EmptyHint>{state.prepLogs.length === 0 ? t.prep.noLogsYet : t.prep.historyEmpty}</EmptyHint>
+        <EmptyHint>{totalAnyLogs === 0 ? t.prep.noLogsYet : t.prep.historyEmpty}</EmptyHint>
       )}
     </div>
   );

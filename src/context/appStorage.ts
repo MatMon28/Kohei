@@ -4,12 +4,27 @@ import { SCHEMA_VERSION } from '../storage/migrations';
 import type { BootCache } from '../storage/bootCache';
 import { parseDay } from '../utils/dates';
 import { DEFAULT_MONO_HUE, normalizeMonoHue, normalizeTheme } from '../utils/themes';
-import type { Apparatus, AppState, Discipline, DockButton, Settings, WeekdayKey } from '../types';
+import type { Apparatus, AppState, Discipline, DockButton, FocusModeSettings, FocusWidgetId, Settings, WeekdayKey } from '../types';
 
 export const MAX_DOCK_BUTTONS = 6;
 export const DEFAULT_SESSION_MINUTES = 120;
 export const DEFAULT_APPARATUS_MINUTES = 30;
 export const DEFAULT_VISIBLE_PREP_CATEGORIES = ['conditioning'];
+export const DEFAULT_FOCUS_TIMER_PRESETS = [30, 60, 120];
+export const DEFAULT_FOCUS_WIDGETS: FocusWidgetId[] = ['timer', 'counter', 'challenge'];
+
+const VALID_FOCUS_WIDGETS = new Set<FocusWidgetId>(DEFAULT_FOCUS_WIDGETS);
+
+export function normalizeFocusModeSettings(stored?: Partial<FocusModeSettings>): FocusModeSettings {
+  const enabledWidgets = Array.isArray(stored?.enabledWidgets)
+    ? [...new Set(stored.enabledWidgets.filter((w): w is FocusWidgetId => VALID_FOCUS_WIDGETS.has(w)))]
+    : [...DEFAULT_FOCUS_WIDGETS];
+  return {
+    enabledWidgets,
+    androidPinScreen: Boolean(stored?.androidPinScreen),
+    androidDnd: Boolean(stored?.androidDnd),
+  };
+}
 
 /** MAG: one button per apparatus (6). WAG: one per apparatus (4). */
 export const defaultDock = (discipline: Discipline): DockButton[] => [...DISCIPLINE_APPARATUS[discipline]];
@@ -28,6 +43,9 @@ export function defaultSettings(discipline: Discipline): Settings {
     defaultSessionDurationMinutes: DEFAULT_SESSION_MINUTES,
     defaultApparatusDurationMinutes: {},
     lastLogPreferences: { byApparatus: {}, byTarget: {} },
+    focusTimerPresets: [...DEFAULT_FOCUS_TIMER_PRESETS],
+    focusTabataPresets: [],
+    focusMode: normalizeFocusModeSettings(),
   };
 }
 
@@ -66,6 +84,12 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     : [];
   const showDailyLog = stored.showDailyLog ?? true;
   const trainingTileLayout = stored.trainingTileLayout === 'GRID' ? 'GRID' : 'LIST';
+  const focusTimerPresets = Array.isArray(stored.focusTimerPresets)
+    ? [...new Set(stored.focusTimerPresets.filter((n) => typeof n === 'number' && Number.isFinite(n) && n > 0).map((n) => Math.round(n)))]
+    : [...DEFAULT_FOCUS_TIMER_PRESETS];
+  const focusTabataPresets = Array.isArray(stored.focusTabataPresets)
+    ? stored.focusTabataPresets.filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string')
+    : [];
   return {
     ...base,
     ...stored,
@@ -84,6 +108,9 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
       byApparatus: stored.lastLogPreferences?.byApparatus ?? {},
       byTarget: stored.lastLogPreferences?.byTarget ?? {},
     },
+    focusTimerPresets,
+    focusTabataPresets,
+    focusMode: normalizeFocusModeSettings(stored.focusMode),
   };
 }
 
@@ -132,5 +159,7 @@ export function emptyState(boot: BootCache = {}): AppState {
     dayPlans: [],
     weekPlans: [],
     planTemplates: [],
+    focusCounterLogs: [],
+    focusChallengeLogs: [],
   };
 }

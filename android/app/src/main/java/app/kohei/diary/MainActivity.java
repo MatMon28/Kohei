@@ -7,6 +7,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(FocusModePlugin.class);
         super.onCreate(savedInstanceState);
         int canvasColor = ContextCompat.getColor(this, R.color.canvas_color);
         getWindow().getDecorView().setBackgroundColor(canvasColor);

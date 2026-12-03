@@ -1,6 +1,7 @@
 import { Check, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useFocus } from '../../context/FocusContext';
 import { addAttempt, deleteAttempt, ensureLearningSkill, patchAttempt, rememberLog, restoreAttemptRecord } from '../../context/actions';
 import { patchUiState, readUiState } from '../../storage/uiState';
 import type { Apparatus, LogKind } from '../../types';
@@ -24,6 +25,9 @@ import { useTargetItems } from '../common/targetItems';
  */
 export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatus: Apparatus; date: string; dockId?: string; onClose: () => void }) {
   const { state, mutate, t, lang, code, apparatusName, openModal, resolveSkill } = useApp();
+  const { focusActive, session, triggerAutoRest } = useFocus();
+  const hasOpenTools = session.toolOpen.timer || session.toolOpen.counter || session.toolOpen.challenge;
+  const focusCoexist = focusActive && hasOpenTools;
   const isVT = apparatus === 'VT';
   const prefs = state.settings.lastLogPreferences;
   const remembered = prefs.byApparatus[apparatus];
@@ -112,12 +116,13 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
       apparatus, mode, target.id,
     ));
     setSelectedId(id);
+    triggerAutoRest();
   };
 
   const placeholder = mode === 'SKILL' ? t.log.searchSkill : isVT ? t.log.searchVault : t.log.searchRoutine;
 
   return (
-    <Modal title={apparatusName(apparatus)} eyebrow={`${code(apparatus)} · ${formatDay(date, lang)}`} onClose={onClose} tone={apparatus} dockId={dockId}
+    <Modal title={apparatusName(apparatus)} eyebrow={`${code(apparatus)} · ${formatDay(date, lang)}`} onClose={onClose} tone={apparatus} dockId={dockId} focusCoexist={focusCoexist}
       headerAction={<span className="kh-tile-icon" aria-hidden="true"><ApparatusIcon apparatus={apparatus} /></span>}>
       <div className="space-y-4">
         {/* Step 1: target */}
