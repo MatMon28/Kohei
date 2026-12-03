@@ -74,13 +74,13 @@ export function FocusWorkspace() {
     const syncHeights = () => {
       const header = document.querySelector<HTMLElement>('[data-focus-header]');
       const dock = document.querySelector<HTMLElement>('.kh-dock-wrap');
-      const headerH = header ? header.getBoundingClientRect().height : 56;
+      const headerH = header ? Math.floor(header.getBoundingClientRect().height) : 56;
       const dockH = hideDockNow
         ? 0
         : dock
           ? Math.max(76, window.innerHeight - dock.getBoundingClientRect().top + 8)
           : 84;
-      root.style.setProperty('--focus-header-h', `${Math.round(headerH)}px`);
+      root.style.setProperty('--focus-header-h', `${headerH}px`);
       root.style.setProperty('--focus-dock-h', `${Math.round(dockH)}px`);
 
       if (!hasOpenTools) {
@@ -100,7 +100,7 @@ export function FocusWorkspace() {
         if (fullTool || halfTools.length >= 2) {
           root.style.setProperty('--focus-pane-offset', '0px');
         } else {
-          root.style.setProperty('--focus-pane-offset', `${Math.round(paneH)}px`);
+          root.style.setProperty('--focus-pane-offset', `${Math.max(0, Math.round(paneH - headerH))}px`);
         }
       }
     };
@@ -151,13 +151,13 @@ export function FocusWorkspace() {
     const paneEl = paneRef.current;
     if (paneEl) {
       const root = document.documentElement;
-      const paneH = Math.round(paneEl.getBoundingClientRect().height);
+      const paneH = paneEl.getBoundingClientRect().height;
+      const header = document.querySelector<HTMLElement>('[data-focus-header]');
+      const headerH = header ? Math.floor(header.getBoundingClientRect().height) : 56;
       if (coexist) {
-        const header = document.querySelector<HTMLElement>('[data-focus-header]');
-        const headerH = header ? Math.round(header.getBoundingClientRect().height) : 56;
-        root.style.setProperty('--focus-coexist-top', `${headerH + paneH}px`);
+        root.style.setProperty('--focus-coexist-top', `${Math.round(headerH + paneH)}px`);
       } else {
-        root.style.setProperty('--focus-pane-offset', `${paneH}px`);
+        root.style.setProperty('--focus-pane-offset', `${Math.max(0, Math.round(paneH - headerH))}px`);
       }
     }
   };
@@ -199,7 +199,7 @@ export function FocusWorkspace() {
         ref={paneRef}
         data-focus-pane
         data-no-swipe
-        style={{ top: 'var(--focus-header-h, 56px)' }}
+        style={{ top: 'calc(var(--focus-header-h, 56px) - 1px)' }}
         className="fixed left-0 right-0 z-[58] flex flex-col bg-canvas border-b border-line px-3 pt-1.5 pb-1 sm:px-4"
       >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
@@ -243,17 +243,20 @@ export function FocusWorkspace() {
       data-focus-pane
       data-no-swipe
       style={{
-        top: 'var(--focus-header-h, 56px)',
-        ...(fillWorkspace ? { bottom: 'var(--focus-dock-h, 84px)' } : {}),
+        top: 0,
+        paddingTop: 'calc(var(--focus-header-h, 56px) + 0.375rem)',
+        ...(fillWorkspace
+          ? { bottom: 0, paddingBottom: 'calc(var(--focus-dock-h, 84px) + 0.375rem)' }
+          : {}),
       }}
       className={cn(
-        'fixed left-0 right-0 z-[25] flex flex-col px-3 pt-1.5 sm:px-4',
-        fillWorkspace ? 'pb-1.5 pointer-events-none' : 'bg-canvas border-b border-line pb-1.5',
+        'fixed left-0 right-0 z-[25] flex flex-col bg-canvas px-3 sm:px-4',
+        fillWorkspace ? '' : 'border-b border-line pb-1.5',
       )}
     >
       <div
         className={cn(
-          'mx-auto flex w-full max-w-3xl flex-col gap-2 pointer-events-auto',
+          'mx-auto flex w-full max-w-3xl flex-col gap-2',
           fillWorkspace && 'h-full min-h-0',
         )}
       >
