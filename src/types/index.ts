@@ -97,6 +97,10 @@ export interface Settings {
   focusLastChallengeSetup?: FocusChallengeSetup;
   /** Focus / Training Mode preferences (enabled widgets + Android distraction blocking). */
   focusMode?: FocusModeSettings;
+  /** ISO timestamp of the last successful JSON backup save or share. */
+  lastBackupAt?: string;
+  /** ISO timestamp when the 7-day backup reminder was last dismissed. */
+  backupReminderDismissedAt?: string;
 }
 
 export interface CopMeta {

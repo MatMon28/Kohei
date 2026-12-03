@@ -148,6 +148,8 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     focusTimerPresets,
     focusTabataPresets,
     focusMode: normalizeFocusModeSettings(stored.focusMode),
+    lastBackupAt: typeof stored.lastBackupAt === 'string' && stored.lastBackupAt ? stored.lastBackupAt : undefined,
+    backupReminderDismissedAt: typeof stored.backupReminderDismissedAt === 'string' && stored.backupReminderDismissedAt ? stored.backupReminderDismissedAt : undefined,
   };
 }
 

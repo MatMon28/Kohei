@@ -23,6 +23,9 @@
 | `utils/planning.ts` | Pure planning helpers: week math, target keys, attempt matching, `summarizeDayPlan`, `aggregateWeekPlan`, cloning, generic slot collection & template application. |
 | `utils/pagePosition.ts` | Tiny store of the fractional page position during a swipe. |
 | `utils/ids.ts`, `utils/cn.ts`, `utils/android.ts` | UUIDs, class-name join, `isAndroidApp()`. |
+| `utils/fileExport.ts` | Cross-platform `saveLocalFile`, `shareLocalFile`, `canShareFile`, `withSize`, and Android `KoheiExport` recovery helpers. |
+| `utils/backup.ts` | Versioned `kohei-backup` envelope, `parseBackupJson` + migration, `detectBackupConflicts`, `mergeAppStates`, UI pref whitelist, `shouldShowBackupReminder`. |
+| `utils/excelExport.ts` | Zero-dependency OOXML `.xlsx` workbook builder, store-only ZIP writer, `buildExcelExport`, `countExcelRecords`. |
 | `utils/pwaInstall.ts` | `beforeinstallprompt` capture, `isStandaloneApp()`, `isIosDevice()`, `detectInstallTarget()`, `promptInstall()`, `usePwaInstallState()`. |
 | `data/apparatus.ts` | `APPARATUS` (codes and names per language), `DISCIPLINE_APPARATUS`, `VAULT_GROUPS`, `ROMAN`, the enumerations as arrays, `STATUS_TONE`, `TABS`, `TAB_TONE`. |
 | `data/demoData.ts` | `buildDemoState()`: the sample diary (custom entries only, deterministic). |

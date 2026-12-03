@@ -1,8 +1,8 @@
 import {
-  BellOff, Calendar, Check, ChevronDown, Clock, Database, Download, FileSpreadsheet,
-  Globe, GripVertical, Hash, LayoutGrid, Lock, Moon, NotebookPen, Palette, PanelBottomClose, Pencil, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, User, X,
+  AlertCircle, BellOff, Calendar, Check, CheckCircle2, ChevronDown, Clock, Database, Download, FileSpreadsheet,
+  Globe, GripVertical, Hash, LayoutGrid, Lock, Moon, NotebookPen, Palette, PanelBottomClose, Pencil, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, Upload, User, X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS, normalizeFocusModeSettings } from '../../context/appStorage';
 import { buildDemoState } from '../../data/demoData';
@@ -10,7 +10,25 @@ import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories'
 import { getStorageInfo, type StorageInfo } from '../../storage/repository';
 import type { Apparatus, ColorMode, DockButton, FocusModeSettings, FocusWidgetId, Settings, WeekdayKey, WeekdayScheduleDefault } from '../../types';
 import { isAndroidApp } from '../../utils/android';
+import {
+  applyUiPreferences,
+  backupFilename,
+  createBackupJson,
+  mergeAppStates,
+  parseBackupJson,
+  type KoheiBackupEnvelope,
+} from '../../utils/backup';
 import { cn } from '../../utils/cn';
+import {
+  canShareFile,
+  onNativeExportFinished,
+  saveLocalFile,
+  shareLocalFile,
+  takeNativeExports,
+  withSize,
+  type ExportResult,
+  type NativeExportRecord,
+} from '../../utils/fileExport';
 import { hasFocusDndAccess, requestFocusDndAccess } from '../../utils/focusNative';
 import { orderedWeekdays } from '../../utils/planning';
 import { fmt } from '../../utils/search';
@@ -22,9 +40,30 @@ import { Segmented } from '../common/Controls';
 import { GymnasticsGripIcon } from '../common/GymnasticsGripIcon';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
+import { DeleteDataModal } from './DeleteDataModal';
+import type { ExcelExportSelection } from './ExcelExportModal';
+import { RestorePreviewModal, type MergePriority, type RestoreMode } from './RestorePreviewModal';
+import { SaveOrShareModal } from './SaveOrShareModal';
 import { DurationKeypadModal } from './settings/DurationKeypadModal';
 import { ActionRow, SettingsSection, SubSection, ToggleRow } from './settings/SettingsParts';
 import { SettingsPrepSection } from './settings/SettingsPrepSection';
+
+const LazyExcelExportModal = lazy(() =>
+  import('./ExcelExportModal').then((m) => ({ default: m.ExcelExportModal })),
+);
+
+interface PendingExportFile {
+  content: Blob | string;
+  name: string;
+  savedText: (bytes: number) => string;
+  failedText: string;
+  onSuccess?: () => void;
+}
+
+const withErrorDetail = (text: string, error: unknown): string => {
+  const detail = (error as { message?: unknown } | null)?.message;
+  return typeof detail === 'string' && detail.trim() ? `${text} (${detail.trim().slice(0, 400)})` : text;
+};
 
 const formatBytes = (bytes: number | undefined): string => {
   if (bytes === undefined) return '–';
@@ -43,6 +82,14 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [info, setInfo] = useState<StorageInfo | null>(null);
   const [durationsOpen, setDurationsOpen] = useState(false);
   const [dndNeedsAccess, setDndNeedsAccess] = useState(false);
+  const [profileSectionOpen, setProfileSectionOpen] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const [recoveredExport, setRecoveredExport] = useState<NativeExportRecord | null>(null);
+  const [pendingFile, setPendingFile] = useState<PendingExportFile | null>(null);
+  const [restorePreview, setRestorePreview] = useState<KoheiBackupEnvelope | null>(null);
+  const [excelModalOpen, setExcelModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [durationEditor, setDurationEditor] = useState<{
     title: string;
     initialMinutes: number;
@@ -57,6 +104,29 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   };
   const androidApp = isAndroidApp();
   useEffect(() => { void getStorageInfo().then(setInfo); }, [state]);
+
+  useEffect(() => {
+    if (!androidApp) return undefined;
+    let alive = true;
+    const consume = () => {
+      void takeNativeExports().then((records) => {
+        if (!alive || !records.length) return;
+        const latest = records[records.length - 1];
+        setRecoveredExport(latest);
+        setProfileSectionOpen(true);
+        if (latest.status === 'saved' && latest.filename?.endsWith('.json')) {
+          const now = new Date().toISOString();
+          mutate((s) => ({ ...s, settings: { ...s.settings, lastBackupAt: now } }));
+        }
+      });
+    };
+    consume();
+    const stopListening = onNativeExportFinished(consume);
+    return () => {
+      alive = false;
+      stopListening();
+    };
+  }, [androidApp, mutate]);
 
   const focusMode = normalizeFocusModeSettings(settings.focusMode);
   const patchFocusMode = (change: Partial<FocusModeSettings>) =>
@@ -146,11 +216,169 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     }
   };
   const reset = async () => {
-    if (await confirm({ title: t.confirm.resetTitle, message: t.confirm.resetMsg, confirmLabel: t.confirm.resetConfirm })) {
-      onClose();
-      await resetAll();
+    onClose();
+    await resetAll();
+  };
+
+  const runExport = async (
+    save: () => Promise<ExportResult>,
+    savedText: (bytes: number) => string,
+    failedText: string,
+    onSuccess?: () => void,
+  ): Promise<void> => {
+    setBackupNotice(null);
+    setRecoveredExport(null);
+    try {
+      const result = await save();
+      if (result.cancelled || typeof result.bytes !== 'number') return;
+      onSuccess?.();
+      setBackupNotice({ text: savedText(result.bytes), error: false });
+    } catch (error) {
+      setBackupNotice({ text: withErrorDetail(failedText, error), error: true });
     }
   };
+
+  const offerFile = async (
+    build: () => Blob | string | Promise<Blob | string>,
+    name: string,
+    savedText: (bytes: number) => string,
+    failedText: string,
+    onSuccess?: () => void,
+  ): Promise<void> => {
+    setBackupNotice(null);
+    setRecoveredExport(null);
+    let content: Blob | string;
+    try {
+      content = await build();
+    } catch (error) {
+      setBackupNotice({ text: withErrorDetail(failedText, error), error: true });
+      return;
+    }
+    if (canShareFile(content, name)) {
+      setPendingFile({ content, name, savedText, failedText, onSuccess });
+    } else {
+      await runExport(() => saveLocalFile(content, name), savedText, failedText, onSuccess);
+    }
+  };
+
+  const pendingBytes = pendingFile
+    ? (typeof pendingFile.content === 'string' ? new Blob([pendingFile.content]).size : pendingFile.content.size)
+    : 0;
+
+  const savePending = () => {
+    if (!pendingFile) return;
+    const { content, name, savedText, failedText, onSuccess } = pendingFile;
+    setPendingFile(null);
+    void runExport(() => saveLocalFile(content, name), savedText, failedText, onSuccess);
+  };
+
+  const sharePending = () => {
+    if (!pendingFile) return;
+    const { content, name, onSuccess } = pendingFile;
+    setPendingFile(null);
+    void runExport(
+      () => shareLocalFile(content, name, 'Kohei'),
+      (bytes) => withSize(fmt(t.backup.backupShared, { name }), bytes),
+      t.backup.shareError,
+      onSuccess,
+    );
+  };
+
+  const markLastBackup = () => {
+    const now = new Date().toISOString();
+    mutate((s) => ({ ...s, settings: { ...s.settings, lastBackupAt: now } }));
+  };
+
+  const handleJsonBackup = () => {
+    void offerFile(
+      () => createBackupJson(state),
+      backupFilename(),
+      (bytes) => withSize(t.backup.backupSaved, bytes),
+      t.backup.exportError,
+      markLastBackup,
+    );
+  };
+
+  const handleExcelExport = (selection: ExcelExportSelection) => {
+    setExcelModalOpen(false);
+    void offerFile(
+      async () => {
+        const { buildExcelExport } = await import('../../utils/excelExport');
+        return buildExcelExport({
+          state,
+          lang,
+          dateRange: selection.dateRange,
+          sheets: selection.sheets,
+        });
+      },
+      `kohei_data_${selection.from}_${selection.to}.xlsx`,
+      (bytes) => withSize(t.backup.excelExported, bytes),
+      t.backup.exportError,
+    );
+  };
+
+  const handleBackupFilePick = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result : '';
+      const parsed = parseBackupJson(content);
+      if (!parsed.ok) {
+        setBackupNotice({
+          text: parsed.error === 'UNSUPPORTED_VERSION'
+            ? fmt(t.backup.unsupportedVersion, { v: parsed.version ?? '?' })
+            : t.backup.invalidBackup,
+          error: true,
+        });
+        return;
+      }
+      setBackupNotice(null);
+      setRestorePreview(parsed.envelope);
+    };
+    reader.onerror = () => setBackupNotice({ text: t.backup.invalidBackup, error: true });
+    reader.readAsText(file);
+  };
+
+  const handleApplyRestore = (mode: RestoreMode, priority: MergePriority) => {
+    if (!restorePreview) return;
+    const envelope = restorePreview;
+    setRestorePreview(null);
+    if (mode === 'REPLACE') {
+      replaceState(envelope.state);
+      applyUiPreferences(envelope.uiPreferences);
+      setBackupNotice({ text: t.backup.restoreSuccess, error: false });
+    } else {
+      replaceState(mergeAppStates(state, envelope.state, priority));
+      setBackupNotice({ text: t.backup.restoreMergeSuccess, error: false });
+    }
+  };
+
+  const recoveredNotice = (() => {
+    if (!recoveredExport) return null;
+    if (recoveredExport.status === 'saved' && typeof recoveredExport.bytes === 'number' && recoveredExport.bytes > 0) {
+      const name = recoveredExport.filename || 'export';
+      return { text: withSize(fmt(t.backup.recoveredSaved, { name }), recoveredExport.bytes), error: false };
+    }
+    return {
+      text: withErrorDetail(t.backup.recoveredFailed, { message: recoveredExport.detail }),
+      error: true,
+    };
+  })();
+
+  const activeBackupNotice = backupNotice ?? recoveredNotice;
+
+  const lastBackupText = (() => {
+    if (!settings.lastBackupAt) return t.backup.lastBackupNever;
+    const parsed = new Date(settings.lastBackupAt);
+    if (Number.isNaN(parsed.getTime())) return t.backup.lastBackupNever;
+    const formatted = new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(parsed);
+    return fmt(t.backup.lastBackup, { date: formatted });
+  })();
 
   const modes: Array<{ value: ColorMode; label: string; icon: React.ReactNode }> = [
     { value: 'light', label: t.settings.light, icon: <Sun size={14} /> },
@@ -622,7 +850,13 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         </SettingsSection>
 
         {/* 6. Profile & Data */}
-        <SettingsSection icon={<Database size={17} />} tone="VT" title={t.settings.profileAndData} defaultOpen={false}>
+        <SettingsSection
+          icon={<Database size={17} />}
+          tone="VT"
+          title={t.settings.profileAndData}
+          open={profileSectionOpen}
+          onOpenChange={setProfileSectionOpen}
+        >
           <SubSection title={t.profile.title}>
             <ActionRow
               icon={<User size={16} />}
@@ -644,18 +878,71 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </dl>
             <div className="flex flex-wrap gap-2 pt-1">
               <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => void loadSample()}>{t.settings.loadSample}</button>
-              <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => void reset()}><Trash2 size={14} /> {t.settings.resetAll}</button>
+              <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => setDeleteModalOpen(true)}>
+                <Trash2 size={14} /> {t.deleteData.openBtn}
+              </button>
             </div>
           </SubSection>
 
           <SubSection title={t.settings.backup}>
-            {[[t.settings.backupJson, <Download size={16} key="json" />], [t.settings.exportXlsx, <FileSpreadsheet size={16} key="xlsx" />]].map(([label, icon]) => (
-              <div key={String(label)} className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-inset px-3 py-2.5 opacity-70" aria-disabled="true">
-                <span className="grid size-8 flex-none place-items-center rounded-full bg-card text-muted">{icon}</span>
-                <span className="min-w-0 flex-1 truncate text-xs font-extrabold">{label}</span>
-                <span className="kh-tag flex-none">{t.common.comingSoon}</span>
+            {activeBackupNotice && (
+              <div
+                role={activeBackupNotice.error ? 'alert' : 'status'}
+                className={cn(
+                  'flex items-center gap-2 rounded-xl border p-2.5 text-xs font-bold',
+                  activeBackupNotice.error
+                    ? 'border-fail-border bg-fail text-fail-ink'
+                    : 'border-ok-border bg-ok text-ok-ink',
+                )}
+              >
+                {activeBackupNotice.error ? <AlertCircle size={15} className="shrink-0" /> : <CheckCircle2 size={15} className="shrink-0" />}
+                <span className="min-w-0 break-words">{activeBackupNotice.text}</span>
               </div>
-            ))}
+            )}
+
+            <p className="text-[11px] font-bold text-muted px-0.5">{lastBackupText}</p>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="kh-btn pressable !px-2.5 text-xs"
+                data-size="sm"
+                data-variant="tone"
+                data-tone="FX"
+                onClick={handleJsonBackup}
+              >
+                <Download size={14} className="shrink-0" />
+                <span className="truncate">{t.backup.exportJson}</span>
+              </button>
+              <button
+                type="button"
+                className="kh-btn pressable !px-2.5 text-xs"
+                data-size="sm"
+                data-variant="tone"
+                data-tone="SR"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload size={14} className="shrink-0" />
+                <span className="truncate">{t.backup.importJson}</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleBackupFilePick}
+                className="hidden"
+                aria-label={t.backup.importJson}
+              />
+            </div>
+
+            <ActionRow
+              icon={<FileSpreadsheet size={16} />}
+              tone="COND"
+              title={t.backup.exportXlsx}
+              description={t.backup.exportXlsxHint}
+              onClick={() => setExcelModalOpen(true)}
+              trailing={<Download size={15} className="shrink-0 text-muted" aria-hidden="true" />}
+            />
           </SubSection>
         </SettingsSection>
 
@@ -670,6 +957,37 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           tone={durationEditor.tone}
           onSave={durationEditor.onSave}
           onClose={() => setDurationEditor(null)}
+        />
+      )}
+      {pendingFile && (
+        <SaveOrShareModal
+          filename={pendingFile.name}
+          bytes={pendingBytes}
+          onSave={savePending}
+          onShare={sharePending}
+          onClose={() => setPendingFile(null)}
+        />
+      )}
+      {restorePreview && (
+        <RestorePreviewModal
+          envelope={restorePreview}
+          onApply={handleApplyRestore}
+          onClose={() => setRestorePreview(null)}
+        />
+      )}
+      {excelModalOpen && (
+        <Suspense fallback={null}>
+          <LazyExcelExportModal
+            onClose={() => setExcelModalOpen(false)}
+            onExport={handleExcelExport}
+          />
+        </Suspense>
+      )}
+      {deleteModalOpen && (
+        <DeleteDataModal
+          onClose={() => setDeleteModalOpen(false)}
+          onDeleted={() => setBackupNotice({ text: t.deleteData.deletedSuccess, error: false })}
+          onResetAll={reset}
         />
       )}
     </Modal>

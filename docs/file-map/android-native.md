@@ -15,8 +15,11 @@
 | `android/app/build.gradle` | Application id `app.kohei.diary`, version, R8 for release. |
 | `android/app/proguard-rules.pro` | Keeps `MainActivity`. |
 | `app/src/main/AndroidManifest.xml` | One activity, FileProvider, `INTERNET` and `ACCESS_NOTIFICATION_POLICY` permissions, `allowBackup="false"`. |
-| `app/src/main/java/app/kohei/diary/MainActivity.java` | `BridgeActivity`; registers `FocusModePlugin` and paints the WebView in the canvas colour. |
+| `app/src/main/java/app/kohei/diary/MainActivity.java` | `BridgeActivity`; registers `FocusModePlugin` and `ExportPlugin`, owns `"kohei-export-picker"`, runs `ExportStore.recover()`, and paints the WebView in the canvas colour. |
 | `app/src/main/java/app/kohei/diary/FocusModePlugin.java` | Local Capacitor plugin (`FocusMode`) implementing Screen Pinning (`startLockTask`/`stopLockTask`) and Priority Do Not Disturb with prior-filter restore. |
+| `app/src/main/java/app/kohei/diary/ExportPlugin.java` | Local Capacitor plugin (`KoheiExport`) for SAF document export (`exportBackup`, `exportFile`, `takeLastExport`) and `FileProvider` sharing (`shareFile`). |
+| `app/src/main/java/app/kohei/diary/ExportStore.java` | Crash-safe export staging in `filesDir/exports`, 64 KB chunked SAF write + read-back verification, orphan cleanup, and boot recovery. |
+| `app/src/test/java/app/kohei/diary/ExportStoreTest.java`, `StubDocumentsProvider.java` | Robolectric JVM unit tests for `ExportStore` write, verification, cleanup, and process-death recovery. |
 | `res/values/strings.xml`, `res/values-it/strings.xml` | App name and description (EN / IT), `canvas_color`. |
 | `res/values/colors.xml`, `res/values-night/colors.xml`, `res/values-night/strings.xml` | Canvas and accent colours for light and dark, mirroring the Classic tokens. |
 | `res/values/styles.xml` | App theme and the launch-screen theme (canvas colour, transparent icon). |

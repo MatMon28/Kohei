@@ -32,6 +32,7 @@ import { PrepLogCard } from '../prep/PrepLogCard';
 import { PrepFullscreenSheet } from '../prep/PrepFullscreenSheet';
 import { DailyLogEditor } from './DailyLogEditor';
 import { DayNavigator } from './DayNavigator';
+import { BackupReminderBanner } from '../modals/BackupReminderBanner';
 
 const EMPTY_ATTEMPTS: UAttempt[] = [];
 
@@ -1320,6 +1321,8 @@ export function TrainingView() {
   return (
     <div className="anim-stagger space-y-2.5">
       <DayNavigator />
+
+      <BackupReminderBanner />
 
       <TrainingPlanSummaryCard
         date={selectedDate}

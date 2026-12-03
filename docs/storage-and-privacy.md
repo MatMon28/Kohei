@@ -33,12 +33,14 @@ Everything is **namespaced by profile** (`profileId` on every record and in ever
 
 To change a stored shape: bump `SCHEMA_VERSION`, add the step, update [data-model.md](data-model.md). A new object store additionally needs `DB_VERSION + 1` and a branch in `onupgradeneeded`. Never write a destructive step for attempt records.
 
-## Deleting
+## Deleting & Backups
 
 - Deleting a **skill** removes its learning record and attempts and takes it out of every routine.
 - Deleting a **routine or saved vault** removes its training attempts; meets keep their scores and lose the link.
-- **Settings > Delete all data** (`resetAll`): waits for pending writes, clears the bootstrap cache and the fallback key, deletes the database and returns to onboarding.
+- **Selective deletion** (`Settings > Profile & data > Delete data…`, `deleteDataSubsections`): deletes chosen macro categories with optional date-range filtering (detaching links or reassigning custom Prep categories to `'other'` when needed).
+- **Delete all data** (`resetAll`): waits for pending writes, clears the bootstrap cache and the fallback key, deletes the database and returns to onboarding.
+- **JSON Backup & Restore** (`src/utils/backup.ts`): exports a versioned `kohei-backup` (`v1.0`) JSON envelope containing `AppState` and whitelisted `kohei_ui_state` preferences; validates major version (`<= 1`) and runs `migrate()` before restoring in `REPLACE` or `MERGE` (`device` vs `backup` conflict priority) mode.
 
 ## Privacy and network
 
-No account, no backend, no analytics, no remote fonts. The app makes no network request at run time; the service worker only caches the app shell ([pwa.md](pwa.md)). Data is unencrypted on the device and is lost if the browser storage is cleared or the app is uninstalled; manual backup is on the roadmap ([roadmap.md](roadmap.md), item 6). The Android manifest sets `allowBackup="false"`.
+No account, no backend, no analytics, no remote fonts. The app makes no network request at run time; the service worker only caches the app shell ([pwa.md](pwa.md)). Data is unencrypted on the device and is lost if the browser storage is cleared or the app is uninstalled unless backed up manually via JSON or Excel export. The Android manifest sets `allowBackup="false"`.
