@@ -161,6 +161,7 @@ describe('zero-dependency Excel (.xlsx) export', () => {
     const files = unzipEntries(bytes);
 
     expect(files.has('[Content_Types].xml')).toBe(true);
+    expect(files.get('[Content_Types].xml')).toContain('application/vnd.openxmlformats-package.relationships+xml');
     expect(files.has('_rels/.rels')).toBe(true);
     expect(files.has('xl/workbook.xml')).toBe(true);
     expect(files.has('xl/styles.xml')).toBe(true);
