@@ -281,8 +281,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                             setWeekday({
                               ...entry,
                               isRest: false,
-                              mode: 'CUSTOM',
-                              customMinutes: entry.customMinutes ?? settings.defaultSessionDurationMinutes,
+                              mode: 'GENERIC',
+                              customMinutes: undefined,
                             });
                           }
                         }}
@@ -292,7 +292,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                       <div className="flex justify-end">
                         <Stepper
                           value={entry.customMinutes ?? settings.defaultSessionDurationMinutes}
-                          onChange={(customMinutes) => setWeekday({ ...entry, isRest: false, mode: 'CUSTOM', customMinutes })}
+                          onChange={(customMinutes) => setWeekday(
+                            customMinutes === settings.defaultSessionDurationMinutes
+                              ? { ...entry, isRest: false, mode: 'GENERIC', customMinutes: undefined }
+                              : { ...entry, isRest: false, mode: 'CUSTOM', customMinutes },
+                          )}
                           step={15}
                           min={15}
                           max={480}

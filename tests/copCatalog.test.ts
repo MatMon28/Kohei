@@ -1,7 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { emptyState } from '../src/context/appStorage';
+import { seedCopCatalogCache } from '../src/data/copCatalog';
 import type { CopCatalogSkill } from '../src/types';
+import { unifiedAttempts } from '../src/utils/attempts';
 
 const ROOT = path.resolve(__dirname, '..');
 const mag = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/cop-mag-2025.json'), 'utf8')) as CopCatalogSkill[];
@@ -61,5 +64,29 @@ describe('FIG 2025-2028 CoP JSON catalogs', () => {
     expect(bilesFx?.difficultyLetter).toBe('J');
     expect(bilesFx?.difficultyValue).toBe(1.0);
     expect(bilesFx?.eponym).toContain('Biles II');
+  });
+
+  it('invalidates unifiedAttempts cache when seedCopCatalogCache runs after state creation', () => {
+    const landingEntry = mag.find((e) => e.hasLanding);
+    expect(landingEntry).toBeDefined();
+
+    const state = emptyState();
+    state.skillAttempts = [{
+      id: 'sa-race',
+      date: '2026-12-03',
+      loggedAt: '2026-12-03T10:00:00.000Z',
+      apparatus: landingEntry!.apparatus,
+      skillId: landingEntry!.id,
+      learningStatus: 'CONSISTENT',
+      nailed: true,
+      execution: 5,
+    }];
+
+    // Simulate cache warm-up before catalog is loaded (only if not yet seeded)
+    const before = unifiedAttempts(state);
+    seedCopCatalogCache('MAG', mag);
+    const after = unifiedAttempts(state);
+    expect(after[0].scorable).toBe(true);
+    expect(after).not.toBe(before);
   });
 });

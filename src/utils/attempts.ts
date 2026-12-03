@@ -1,4 +1,4 @@
-import { getCachedCopSkill } from '../data/copCatalog';
+import { getCachedCopSkill, getCopCatalogRevision } from '../data/copCatalog';
 import type {
   AppState, Apparatus, EnvironmentTag, Landing, Language, LearningStatus, NailedRule, Rating, RoutineAttempt, RoutineType,
   SkillAttempt, VaultAttempt,
@@ -30,12 +30,13 @@ export interface UAttempt {
   scorable: boolean;
 }
 
-const cache = new WeakMap<AppState, UAttempt[]>();
+const cache = new WeakMap<AppState, { rev: number; list: UAttempt[] }>();
 
-/** Every attempt of the athlete, oldest first. Cached per state object. */
+/** Every attempt of the athlete, oldest first. Cached per state object and CoP catalog revision. */
 export function unifiedAttempts(state: AppState): UAttempt[] {
+  const rev = getCopCatalogRevision();
   const hit = cache.get(state);
-  if (hit) return hit;
+  if (hit && hit.rev === rev) return hit.list;
   const landingSkills = new Set(state.skills.filter((skill) => skill.hasLanding).map((skill) => skill.id));
   const hasLanding = (skillId: string) => landingSkills.has(skillId) || (getCachedCopSkill(skillId)?.hasLanding ?? false);
   const list: UAttempt[] = [
@@ -55,7 +56,7 @@ export function unifiedAttempts(state: AppState): UAttempt[] {
       scorable: hasLanding(a.skillId),
     })),
   ].sort((a, b) => (a.loggedAt < b.loggedAt ? -1 : a.loggedAt > b.loggedAt ? 1 : 0));
-  cache.set(state, list);
+  cache.set(state, { rev, list });
   return list;
 }
 

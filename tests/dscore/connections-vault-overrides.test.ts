@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState } from '../../src/context/appStorage';
-import { calculateDScore, effectiveDScore, validateTwoVaults } from '../../src/engine/dscore';
+import { calculateDScore, computeMeetRoutineDScore, effectiveDScore, validateTwoVaults } from '../../src/engine/dscore';
 import { migrate, SCHEMA_VERSION } from '../../src/storage/migrations';
 import type { Apparatus, DifficultyLetter, Discipline, Routine, Skill } from '../../src/types';
 
@@ -191,5 +191,48 @@ describe('D-Score Engine: Connections (CV/SB), Vault, Overrides & Migration', ()
     const migrated = migrate(v1, 1);
     expect(migrated.schemaVersion).toBe(SCHEMA_VERSION);
     expect(migrated.routines[0].useManualDScore).toBe(true);
+  });
+
+  it('adjusts manual D-score by engine delta when meet skill overrides apply', () => {
+    const s1 = makeSkill('s1', { discipline: 'MAG', apparatus: 'FX', difficultyLetter: 'D', difficultyValue: 0.4, elementGroup: 1 });
+    const s2 = makeSkill('s2', { discipline: 'MAG', apparatus: 'FX', difficultyLetter: 'C', difficultyValue: 0.3, elementGroup: 2 });
+    const routine: Routine = {
+      id: 'r-manual',
+      name: 'National Manual',
+      discipline: 'MAG',
+      category: 'SENIOR',
+      apparatus: 'FX',
+      isVault: false,
+      manualDScore: 4.5,
+      useManualDScore: true,
+      slots: [
+        { slotId: 'slot1', skillId: 's1', order: 0 },
+        { slotId: 'slot2', skillId: 's2', order: 1 },
+      ],
+      notes: '',
+      isArchived: false,
+      updatedAt: '',
+    };
+
+    // Baseline: returns manualDScore unchanged
+    expect(computeMeetRoutineDScore(routine, [s1, s2], [], 0)).toBe(4.5);
+
+    // NOT_RECOGNIZED on s1 (-0.4 DV and -0.5 EG1 = -0.9 delta) -> 4.5 - 0.9 = 3.6
+    const noCredit = computeMeetRoutineDScore(
+      routine,
+      [s1, s2],
+      [{ slotId: 'slot1', skillId: 's1', status: 'NOT_RECOGNIZED' }],
+      0,
+    );
+    expect(noCredit).toBe(3.6);
+
+    // DOWNGRADED s1 from D (0.4) to C (0.3) -> -0.1 delta -> 4.4
+    const downgraded = computeMeetRoutineDScore(
+      routine,
+      [s1, s2],
+      [{ slotId: 'slot1', skillId: 's1', status: 'DOWNGRADED', downgradedTo: 'C' }],
+      0,
+    );
+    expect(downgraded).toBe(4.4);
   });
 });

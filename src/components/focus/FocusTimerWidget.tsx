@@ -4,6 +4,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  SkipForward,
   SlidersHorizontal,
   Timer as TimerIcon,
   Trash2,
@@ -62,6 +63,7 @@ export function FocusTimerWidget({
     tabataSetupOpen,
     setTabataSetupOpen,
     toggleTabata,
+    skipTabataPhase,
     resetTabata,
     saveTabataPreset,
     deleteTabataPreset,
@@ -350,6 +352,17 @@ export function FocusTimerWidget({
           >
             {running ? <Pause size={13} /> : <Play size={13} />}
           </button>
+          {isTabataRunningOrPaused && (
+            <button
+              type="button"
+              className="kh-btn pressable !min-h-8 !px-2 !text-xs"
+              onClick={skipTabataPhase}
+              aria-label={t.focus.skip}
+              title={t.focus.skip}
+            >
+              <SkipForward size={13} />
+            </button>
+          )}
           <button
             type="button"
             className="kh-tile-btn pressable !size-7"
@@ -836,6 +849,22 @@ export function FocusTimerWidget({
                         {tabRunning ? <Pause size={isFull ? 22 : 17} /> : <Play size={isFull ? 22 : 17} />}
                         {tabRunning ? t.focus.pause : t.focus.start}
                       </button>
+                      {isTabataRunningOrPaused && (
+                        <button
+                          type="button"
+                          onClick={skipTabataPhase}
+                          className={cn(
+                            'kh-btn pressable',
+                            coexistCompact ? '!min-h-9 !px-2.5 text-xs' : 'min-h-[clamp(2.5rem,13cqh,4rem)] !px-3',
+                            isFull && '!px-4 text-base',
+                          )}
+                          aria-label={t.focus.skip}
+                          title={t.focus.skip}
+                        >
+                          <SkipForward size={isFull ? 20 : 16} />
+                          {!coexistCompact && <span>{t.focus.skip}</span>}
+                        </button>
+                      )}
                       {!tabRunning && (
                         <button
                           type="button"

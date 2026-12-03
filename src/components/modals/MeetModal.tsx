@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { removeById, restoreCompetition, upsert } from '../../context/actions';
 import { DIFFICULTY_LETTERS } from '../../data/apparatus';
-import { calculateDScore, effectiveDScore, validateTwoVaults } from '../../engine/dscore';
+import { computeMeetRoutineDScore, effectiveDScore, validateTwoVaults } from '../../engine/dscore';
 import type { Apparatus, Competition, CompetitionEvent, CompetitionVault, DifficultyLetter, SkillOverride, SkillOverrideStatus } from '../../types';
 import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
@@ -69,12 +69,8 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
   const routine = event.routineId ? state.routines.find((entry) => entry.id === event.routineId) : undefined;
   const [manualDEdited, setManualDEdited] = useState(false);
 
-  const computeRoutineD = (targetRoutine: NonNullable<typeof routine>, overrides: SkillOverride[], fallCount: number): number | undefined => {
-    const ctx = { discipline: targetRoutine.discipline, category: targetRoutine.category, overrides, hasFall: fallCount > 0 };
-    if (targetRoutine.useManualDScore && targetRoutine.manualDScore !== undefined) return targetRoutine.manualDScore;
-    if (overrides.length === 0 && fallCount === 0) return effectiveDScore(targetRoutine, allSkills, ctx);
-    return calculateDScore(targetRoutine, allSkills, ctx).total ?? targetRoutine.manualDScore;
-  };
+  const computeRoutineD = (targetRoutine: NonNullable<typeof routine>, overrides: SkillOverride[], fallCount: number): number | undefined =>
+    computeMeetRoutineDScore(targetRoutine, allSkills, overrides, fallCount);
 
   const engineD = routine ? computeRoutineD(routine, event.skillOverrides, event.fallCount) : undefined;
 

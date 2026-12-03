@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
 import { loadState } from './storage/repository';
+import { loadCopCatalog } from './data/copCatalog';
 import { isAndroidApp } from './utils/android';
 import { initPwaInstall } from './utils/pwaInstall';
 import { applyMotionTokens } from './utils/spring';
@@ -36,7 +37,8 @@ function dismissSplash(): void {
 
 // The diary is read from IndexedDB before the first render, so the provider starts with the real state
 // (no onboarding flash for a returning athlete). The pre-paint script in index.html already set the colours.
-void loadState().then((initial) => {
+void loadState().then(async (initial) => {
+  await loadCopCatalog(initial.profile?.discipline ?? 'MAG');
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App initial={initial} />

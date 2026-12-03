@@ -136,3 +136,38 @@ export function effectiveDScore(routine: Routine, skills: readonly Skill[], cont
   const result = calculateDScore(routine, skills, context);
   return result.status === 'OK' && result.total !== null ? result.total : routine.manualDScore;
 }
+
+/**
+ * Computes the effective D-score for a competed meet event.
+ * When `useManualDScore` is enabled on a slotted routine and overrides or a fall apply,
+ * adjusts `manualDScore` by the engine delta between baseline and overridden evaluation.
+ */
+export function computeMeetRoutineDScore(
+  routine: Routine,
+  skills: readonly Skill[],
+  overrides: SkillOverride[],
+  fallCount: number,
+): number | undefined {
+  const ctx: DScoreContext = {
+    discipline: routine.discipline,
+    category: routine.category,
+    overrides,
+    hasFall: fallCount > 0,
+  };
+  if (routine.useManualDScore && routine.manualDScore !== undefined) {
+    if ((overrides.length === 0 && fallCount === 0) || routine.slots.length === 0) {
+      return routine.manualDScore;
+    }
+    const baseTotal = calculateDScore(routine, skills, {
+      discipline: routine.discipline,
+      category: routine.category,
+    }).total;
+    const overriddenTotal = calculateDScore(routine, skills, ctx).total;
+    if (baseTotal !== null && overriddenTotal !== null) {
+      return Math.max(0, round3(routine.manualDScore + (overriddenTotal - baseTotal)));
+    }
+    return routine.manualDScore;
+  }
+  if (overrides.length === 0 && fallCount === 0) return effectiveDScore(routine, skills, ctx);
+  return calculateDScore(routine, skills, ctx).total ?? routine.manualDScore;
+}

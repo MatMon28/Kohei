@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { removeById, restorePrepLog, upsert } from '../../context/actions';
 import { prepCategoryName } from '../../data/prepCategories';
-import type { PrepExerciseItem, PrepLog, PrepPlan, PrepPlanMode } from '../../types';
+import type { PlannedBlock, PrepExerciseItem, PrepLog, PrepPlan, PrepPlanMode } from '../../types';
 import { isoAt, nowOn, timeOf, todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { computePrepDurationMinutes, PREP_PLAN_MODES, prepPlanToLog } from '../../utils/prep';
@@ -88,33 +88,56 @@ export function PrepLogModal({
       title: trimmed,
       mode,
       items: cleanItems,
-      tabata: existing?.tabata ?? plan?.tabata,
-      circuit: existing?.circuit ?? plan?.circuit,
+      tabata: mode === 'TABATA' ? (existing?.tabata ?? plan?.tabata) : undefined,
+      circuit: mode === 'CIRCUIT' ? (existing?.circuit ?? plan?.circuit) : undefined,
       durationMinutes: durationMinutes ?? (computePrepDurationMinutes({ mode, items: cleanItems, tabata: plan?.tabata, circuit: plan?.circuit }) || undefined),
       notes: notes.trim() || undefined,
     };
 
     mutate((s) => {
       let next: typeof s = { ...s, prepLogs: upsert(s.prepLogs, record) };
-      if (blockContext && !existing) {
-        next = {
-          ...next,
-          dayPlans: next.dayPlans.map((dp) => (
-            dp.date !== day ? dp : {
-              ...dp,
-              sessions: dp.sessions.map((sess) => (
-                sess.id !== blockContext.sessionId ? sess : {
-                  ...sess,
-                  blocks: sess.blocks.map((b) => (
-                    b.id === blockContext.blockId && b.kind === 'PREP'
-                      ? { ...b, done: true, loggedId: record.id }
-                      : b
-                  )),
-                }
-              )),
+      if (!existing) {
+        let targetRef = blockContext;
+        if (!targetRef) {
+          const dayPlan = next.dayPlans.find((dp) => dp.date === day);
+          if (dayPlan) {
+            const uncompleted = dayPlan.sessions.flatMap((sess) =>
+              sess.blocks
+                .filter((b): b is Extract<PlannedBlock, { kind: 'PREP' }> => b.kind === 'PREP' && !b.done && !b.loggedId)
+                .map((b) => ({ sessionId: sess.id, block: b })),
+            );
+            if (selectedPlanId) {
+              const match = uncompleted.find((u) => u.block.planId === selectedPlanId);
+              if (match) targetRef = { sessionId: match.sessionId, blockId: match.block.id };
             }
-          )),
-        };
+            if (!targetRef) {
+              const catMatches = uncompleted.filter((u) => u.block.categoryId === categoryId);
+              if (catMatches.length === 1) {
+                targetRef = { sessionId: catMatches[0].sessionId, blockId: catMatches[0].block.id };
+              }
+            }
+          }
+        }
+        if (targetRef) {
+          next = {
+            ...next,
+            dayPlans: next.dayPlans.map((dp) => (
+              dp.date !== day ? dp : {
+                ...dp,
+                sessions: dp.sessions.map((sess) => (
+                  sess.id !== targetRef.sessionId ? sess : {
+                    ...sess,
+                    blocks: sess.blocks.map((b) => (
+                      b.id === targetRef.blockId && b.kind === 'PREP'
+                        ? { ...b, done: true, loggedId: record.id }
+                        : b
+                    )),
+                  }
+                )),
+              }
+            )),
+          };
+        }
       }
       return next;
     });

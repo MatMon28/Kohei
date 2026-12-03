@@ -1,7 +1,7 @@
 import {
   ArrowRight, Check, ChevronDown, Eye, EyeOff, Maximize2, Moon, NotebookPen, Pencil, Plus, Timer, X,
 } from 'lucide-react';
-import { Fragment, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
 import { addAttempt, rememberLog, upsert, upsertDayPlan } from '../../context/actions';
@@ -15,7 +15,7 @@ import { cn } from '../../utils/cn';
 import { formatMinutes, nowOn } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import {
-  aggregateWeekPlan, countMatchingRoutineAttempts, countMatchingSkillAttempts, summarizeDayPlan, weekStartOf,
+  aggregateWeekPlan, allocateApparatusSessionProgress, countMatchingRoutineAttempts, countMatchingSkillAttempts, summarizeDayPlan, weekStartOf,
 } from '../../utils/planning';
 import { scrollToTileTop } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
@@ -132,6 +132,7 @@ function PlannedTargetRow({
   attempts,
   routineTarget,
   skillTarget,
+  doneOverride,
   resolveRoutineName,
   resolveSkillName,
 }: {
@@ -141,6 +142,7 @@ function PlannedTargetRow({
   attempts: UAttempt[];
   routineTarget?: PlannedRoutineTarget;
   skillTarget?: PlannedSkillTarget;
+  doneOverride?: number;
   resolveRoutineName: (id: string) => string | undefined;
   resolveSkillName: (id: string) => string[] | undefined;
 }) {
@@ -150,9 +152,9 @@ function PlannedTargetRow({
   const dateSet = useMemo(() => new Set([date]), [date]);
 
   const target = kind === 'ROUTINE' ? routineTarget! : skillTarget!;
-  const done = kind === 'ROUTINE'
+  const done = doneOverride ?? (kind === 'ROUTINE'
     ? countMatchingRoutineAttempts(attempts, routineTarget!, apparatus, dateSet, resolveRoutineName)
-    : countMatchingSkillAttempts(attempts, skillTarget!, apparatus, dateSet, resolveSkillName);
+    : countMatchingSkillAttempts(attempts, skillTarget!, apparatus, dateSet, resolveSkillName));
 
   // Resolve target id: explicit id, or case-insensitive match to an existing routine/skill.
   const resolvedId = useMemo(() => {
@@ -231,24 +233,33 @@ function PlannedTargetRow({
   );
 }
 
+interface PlannedApparatusSessionEntry {
+  sessionId: string;
+  sessionName: string;
+  block: Extract<PlannedBlock, { kind: 'APPARATUS' }>;
+}
+
 /** Full-width apparatus row of the diary: full event name and compact nailed / total counts, no scores, no progress bars. */
 function ApparatusDayTile({
   apparatus,
   attempts,
   date,
-  plannedBlock,
-  tileKey,
+  plannedEntries,
   compact = false,
 }: {
   apparatus: Apparatus;
   attempts: UAttempt[];
   date: string;
-  plannedBlock?: Extract<PlannedBlock, { kind: 'APPARATUS' }>;
-  tileKey?: string;
+  plannedEntries?: PlannedApparatusSessionEntry[];
   compact?: boolean;
 }) {
   const { state, t, code, apparatusName, isExpanded, toggleExpanded, openModal, resolveSkill, skillName } = useApp();
   const isVT = apparatus === 'VT';
+  const entries = useMemo(() => plannedEntries ?? [], [plannedEntries]);
+  const hasPlannedRoutines = entries.some((e) => e.block.routines.length > 0);
+  const hasPlannedSkills = entries.some((e) => e.block.skills.length > 0);
+  const hasPlannedTargets = hasPlannedRoutines || hasPlannedSkills;
+
   const routineAttempts = attempts.filter((a) => a.kind !== 'skill');
   const skillAttempts = attempts.filter((a) => a.kind === 'skill');
   const suggestions = useMemo(() => yesterdaySuggestions(state, apparatus, date), [state, apparatus, date]);
@@ -256,7 +267,7 @@ function ApparatusDayTile({
   const preferredView = (): 'ROUTINE' | 'SKILL' => {
     if (routineAttempts.length && !skillAttempts.length) return 'ROUTINE';
     if (skillAttempts.length && !routineAttempts.length) return 'SKILL';
-    if (plannedBlock && !attempts.length && plannedBlock.skills.length && !plannedBlock.routines.length) return 'SKILL';
+    if (entries.length > 0 && !attempts.length && hasPlannedSkills && !hasPlannedRoutines) return 'SKILL';
     if (!attempts.length && suggestions.skills.length && !suggestions.routines.length) return 'SKILL';
     return state.settings.lastLogPreferences.byApparatus[apparatus]?.kind ?? 'ROUTINE';
   };
@@ -269,7 +280,7 @@ function ApparatusDayTile({
   const groups = groupAttempts(view === 'SKILL' ? skillAttempts : routineAttempts);
   const suggestedGroups = view === 'SKILL' ? suggestions.skills : suggestions.routines;
   const count = (list: UAttempt[]) => `${list.filter((a) => a.nailed).length}/${list.length}`;
-  const key = tileKey ?? `training:${apparatus}`;
+  const key = `training:${apparatus}`;
 
   const routineNames = useMemo(() => new Map(state.routines.map((r) => [r.id, r.name])), [state.routines]);
   const resolveRoutineName = (id: string) => routineNames.get(id);
@@ -279,13 +290,18 @@ function ApparatusDayTile({
     return [skillName(sk), sk.nameEn, sk.nameIt].filter((v): v is string => Boolean(v));
   };
 
-  const plannedItems = plannedBlock
-    ? (view === 'SKILL' ? plannedBlock.skills : plannedBlock.routines)
-    : [];
+  const sessionProgress = useMemo(
+    () => allocateApparatusSessionProgress(entries, attempts, apparatus, date, resolveRoutineName, resolveSkillName),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entries, attempts, apparatus, date, routineNames],
+  );
+
+  const visibleEntries = entries.filter((e) => (view === 'SKILL' ? e.block.skills.length > 0 : e.block.routines.length > 0));
+  const sessionNamesSummary = entries.map((e) => e.sessionName).join(' · ');
 
   return (
     <Tile
-      id={plannedBlock ? `plan-block-${plannedBlock.id}` : `apparatus-tile-${apparatus}`}
+      id={`apparatus-tile-${apparatus}`}
       tone={apparatus}
       icon={<ApparatusIcon apparatus={apparatus} />}
       code={apparatusName(apparatus)}
@@ -300,16 +316,19 @@ function ApparatusDayTile({
           <span className={routineAttempts.length ? undefined : 'opacity-65'}>{t.short.R} {count(routineAttempts)}</span>
           <span className="opacity-55">·</span>
           <span className={skillAttempts.length ? undefined : 'opacity-65'}>{t.short.S} {count(skillAttempts)}</span>
+          {entries.length > 1 && <span className="opacity-65">· {entries.length}</span>}
         </span>
       )}
       summary={(
         <span className="flex flex-wrap gap-x-3 gap-y-0.5">
           <span className={routineAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.R}</span> {count(routineAttempts)}</span>
           <span className={skillAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.S}</span> {count(skillAttempts)}</span>
-          {plannedBlock && (plannedBlock.routines.length > 0 || plannedBlock.skills.length > 0) && (
+          {entries.length > 1 ? (
+            <span className="opacity-75">· {sessionNamesSummary}</span>
+          ) : hasPlannedTargets ? (
             <span className="opacity-75">· {t.plan.plannedTag}</span>
-          )}
-          {!attempts.length && !plannedBlock && suggestedTotal > 0 && (
+          ) : null}
+          {!attempts.length && !entries.length && suggestedTotal > 0 && (
             <span className="opacity-65">· {fmt(t.training.suggested, { n: suggestedTotal })}</span>
           )}
         </span>
@@ -319,35 +338,46 @@ function ApparatusDayTile({
           { value: 'ROUTINE', label: `${isVT ? t.terms.vaults : t.terms.routines} · ${count(routineAttempts)}` },
           { value: 'SKILL', label: `${t.terms.skills} · ${count(skillAttempts)}` },
         ]} />
-      {plannedItems.length > 0 && (
+      {visibleEntries.length > 0 && (
         <div className="mb-3">
           <div className="kh-label">{t.training.plannedToday}</div>
-          <div className="space-y-1.5">
-            {view === 'ROUTINE'
-              ? plannedBlock!.routines.map((rt) => (
-                <PlannedTargetRow
-                  key={rt.id}
-                  kind="ROUTINE"
-                  apparatus={apparatus}
-                  date={date}
-                  attempts={attempts}
-                  routineTarget={rt}
-                  resolveRoutineName={resolveRoutineName}
-                  resolveSkillName={resolveSkillName}
-                />
-              ))
-              : plannedBlock!.skills.map((st) => (
-                <PlannedTargetRow
-                  key={st.id}
-                  kind="SKILL"
-                  apparatus={apparatus}
-                  date={date}
-                  attempts={attempts}
-                  skillTarget={st}
-                  resolveRoutineName={resolveRoutineName}
-                  resolveSkillName={resolveSkillName}
-                />
-              ))}
+          <div className="space-y-2.5">
+            {visibleEntries.map((entry) => (
+              <div key={`${entry.sessionId}:${entry.block.id}`} className="space-y-1.5">
+                {entries.length > 1 && (
+                  <div className="px-0.5 text-[11px] font-extrabold uppercase tracking-[0.06em] opacity-75">
+                    {entry.sessionName}
+                  </div>
+                )}
+                {view === 'ROUTINE'
+                  ? entry.block.routines.map((rt) => (
+                    <PlannedTargetRow
+                      key={rt.id}
+                      kind="ROUTINE"
+                      apparatus={apparatus}
+                      date={date}
+                      attempts={attempts}
+                      routineTarget={rt}
+                      doneOverride={sessionProgress.routines.get(`${entry.sessionId}:${entry.block.id}:${rt.id}`)}
+                      resolveRoutineName={resolveRoutineName}
+                      resolveSkillName={resolveSkillName}
+                    />
+                  ))
+                  : entry.block.skills.map((st) => (
+                    <PlannedTargetRow
+                      key={st.id}
+                      kind="SKILL"
+                      apparatus={apparatus}
+                      date={date}
+                      attempts={attempts}
+                      skillTarget={st}
+                      doneOverride={sessionProgress.skills.get(`${entry.sessionId}:${entry.block.id}:${st.id}`)}
+                      resolveRoutineName={resolveRoutineName}
+                      resolveSkillName={resolveSkillName}
+                    />
+                  ))}
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -357,14 +387,14 @@ function ApparatusDayTile({
         </div>
       )}
       {suggestedGroups.length > 0 && (
-        <div className={groups.length || plannedItems.length ? 'mt-3' : undefined}>
+        <div className={groups.length || visibleEntries.length ? 'mt-3' : undefined}>
           <div className="kh-label">{t.training.fromYesterday}</div>
           <div className="space-y-1.5">
             {suggestedGroups.map((group) => <SuggestedRow key={group.key} group={group} apparatus={apparatus} date={date} />)}
           </div>
         </div>
       )}
-      {!groups.length && !suggestedGroups.length && !plannedItems.length && (
+      {!groups.length && !suggestedGroups.length && !visibleEntries.length && (
         <EmptyHint
           action={(
             <button
@@ -650,10 +680,12 @@ function TrainingPlanSummaryCard({
   date,
   compact = false,
   onRevealHidden,
+  onRequestScroll,
 }: {
   date: string;
   compact?: boolean;
   onRevealHidden?: () => void;
+  onRequestScroll?: (elementId: string) => void;
 }) {
   const { state, mutate, t, lang, apparatusList, openPlanForDate, resolveSkill, skillName, apparatusName, code, setExpanded } = useApp();
   const [open, setOpen] = useState(true);
@@ -730,38 +762,21 @@ function TrainingPlanSummaryCard({
       if ((state.settings.hiddenApparatus ?? []).includes(block.apparatus)) {
         onRevealHidden?.();
       }
-      const tileKey = `training:block:${block.id}`;
-      setExpanded(tileKey, true);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        scrollToTileTop(document.getElementById(`plan-block-${block.id}`) ?? document.getElementById(`apparatus-tile-${block.apparatus}`));
-      }));
+      setExpanded(`training:${block.apparatus}`, true);
+      onRequestScroll?.(`apparatus-tile-${block.apparatus}`);
       return;
     }
     const tileKey = `training:prep:${block.categoryId}`;
     setExpanded(tileKey, true);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      scrollToTileTop(document.getElementById(`prep-cat-${block.categoryId}`));
-    }));
+    onRequestScroll?.(`prep-cat-${block.categoryId}`);
   };
 
   const jumpToApparatus = (apparatus: Apparatus) => {
     if ((state.settings.hiddenApparatus ?? []).includes(apparatus)) {
       onRevealHidden?.();
     }
-    const plannedAppBlock = activeSessions
-      .flatMap((s) => s.blocks)
-      .find((b): b is Extract<PlannedBlock, { kind: 'APPARATUS' }> => b.kind === 'APPARATUS' && b.apparatus === apparatus);
-    if (plannedAppBlock) {
-      setExpanded(`training:block:${plannedAppBlock.id}`, true);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        scrollToTileTop(document.getElementById(`plan-block-${plannedAppBlock.id}`) ?? document.getElementById(`apparatus-tile-${apparatus}`));
-      }));
-      return;
-    }
     setExpanded(`training:${apparatus}`, true);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      scrollToTileTop(document.getElementById(`apparatus-tile-${apparatus}`));
-    }));
+    onRequestScroll?.(`apparatus-tile-${apparatus}`);
   };
 
   if (!effectiveRest && activeSessions.length === 0 && weeklyAnytimeItems.length === 0) {
@@ -992,6 +1007,24 @@ export function TrainingView() {
   const { state, t, lang, apparatusList, selectedDate, openModal, setExpanded, code, apparatusName, openPlanForDate } = useApp();
   const dayAttempts = useMemo(() => unifiedAttempts(state).filter((a) => a.date === selectedDate), [state, selectedDate]);
   const [showAll, setShowAll] = useState(false);
+  const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pendingScrollId) return;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        const el = document.getElementById(pendingScrollId);
+        if (el) scrollToTileTop(el);
+        setPendingScrollId(null);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [pendingScrollId, showAll]);
 
   const isGrid = state.settings.trainingTileLayout === 'GRID';
   const disabledApparatusSet = useMemo(() => new Set(state.settings.hiddenApparatus ?? []), [state.settings.hiddenApparatus]);
@@ -1001,17 +1034,23 @@ export function TrainingView() {
   const effectiveRest = dayPlan ? dayPlan.isRest : isWeekdayDefaultRest(state.settings, selectedDate);
   const hasActivePlan = Boolean(dayPlan && !effectiveRest && dayPlan.sessions.some((s) => s.blocks.length > 0));
 
-  const plannedApparatusSet = useMemo(() => {
-    const set = new Set<Apparatus>();
+  const plannedByApparatus = useMemo(() => {
+    const map = new Map<Apparatus, PlannedApparatusSessionEntry[]>();
     if (hasActivePlan && dayPlan) {
       for (const session of dayPlan.sessions) {
+        if (session.blocks.length === 0) continue;
         for (const block of session.blocks) {
-          if (block.kind === 'APPARATUS') set.add(block.apparatus);
+          if (block.kind !== 'APPARATUS') continue;
+          const list = map.get(block.apparatus) ?? [];
+          list.push({ sessionId: session.id, sessionName: session.name, block });
+          map.set(block.apparatus, list);
         }
       }
     }
-    return set;
+    return map;
   }, [hasActivePlan, dayPlan]);
+
+  const plannedApparatusSet = useMemo(() => new Set(plannedByApparatus.keys()), [plannedByApparatus]);
 
   const loggedApparatusSet = useMemo(() => new Set(dayAttempts.map((a) => a.apparatus)), [dayAttempts]);
 
@@ -1064,7 +1103,12 @@ export function TrainingView() {
       <DayNavigator />
 
       <div className={isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'}>
-        <TrainingPlanSummaryCard date={selectedDate} compact={isGrid} onRevealHidden={() => setShowAll(true)} />
+        <TrainingPlanSummaryCard
+          date={selectedDate}
+          compact={isGrid}
+          onRevealHidden={() => setShowAll(true)}
+          onRequestScroll={setPendingScrollId}
+        />
 
         {effectiveRest ? (
           <>
@@ -1084,31 +1128,18 @@ export function TrainingView() {
           </>
         ) : hasActivePlan && dayPlan ? (
           <>
-            {dayPlan.sessions.filter((s) => s.blocks.length > 0).map((session) => (
-              <Fragment key={session.id}>
-                <div className={cn('flex items-center justify-between px-1 pt-1', isGrid && 'col-span-2')}>
-                  <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
-                    {session.name} · {formatMinutes(session.durationMinutes)}
-                  </span>
-                </div>
-                {session.blocks.map((block) => {
-                  if (block.kind === 'APPARATUS' && !disabledApparatusSet.has(block.apparatus)) {
-                    return (
-                      <ApparatusDayTile
-                        key={block.id}
-                        apparatus={block.apparatus}
-                        date={selectedDate}
-                        attempts={dayAttempts.filter((a) => a.apparatus === block.apparatus)}
-                        plannedBlock={block}
-                        tileKey={`training:block:${block.id}`}
-                        compact={isGrid}
-                      />
-                    );
-                  }
-                  return null;
-                })}
-              </Fragment>
-            ))}
+            {[...plannedByApparatus.entries()]
+              .filter(([apparatus]) => !disabledApparatusSet.has(apparatus))
+              .map(([apparatus, entries]) => (
+                <ApparatusDayTile
+                  key={apparatus}
+                  apparatus={apparatus}
+                  date={selectedDate}
+                  attempts={dayAttempts.filter((a) => a.apparatus === apparatus)}
+                  plannedEntries={entries}
+                  compact={isGrid}
+                />
+              ))}
             {unplannedLoggedApparatus.map((apparatus) => (
               <ApparatusDayTile key={apparatus} apparatus={apparatus} date={selectedDate} attempts={dayAttempts.filter((a) => a.apparatus === apparatus)} compact={isGrid} />
             ))}
@@ -1149,22 +1180,16 @@ export function TrainingView() {
 
         {hiddenApparatus.length > 0 && (
           <>
-            {showAll && hiddenApparatus.map((apparatus) => {
-              const plannedBlock = (!effectiveRest && hasActivePlan && dayPlan)
-                ? dayPlan.sessions.flatMap((s) => s.blocks).find((b): b is Extract<PlannedBlock, { kind: 'APPARATUS' }> => b.kind === 'APPARATUS' && b.apparatus === apparatus)
-                : undefined;
-              return (
-                <ApparatusDayTile
-                  key={apparatus}
-                  apparatus={apparatus}
-                  date={selectedDate}
-                  attempts={dayAttempts.filter((a) => a.apparatus === apparatus)}
-                  plannedBlock={plannedBlock}
-                  tileKey={plannedBlock ? `training:block:${plannedBlock.id}` : undefined}
-                  compact={isGrid}
-                />
-              );
-            })}
+            {showAll && hiddenApparatus.map((apparatus) => (
+              <ApparatusDayTile
+                key={apparatus}
+                apparatus={apparatus}
+                date={selectedDate}
+                attempts={dayAttempts.filter((a) => a.apparatus === apparatus)}
+                plannedEntries={plannedByApparatus.get(apparatus)}
+                compact={isGrid}
+              />
+            ))}
             <button
               type="button"
               className={cn('kh-btn pressable w-full', isGrid && 'col-span-2')}

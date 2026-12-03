@@ -1,4 +1,4 @@
-import type { AppState, Apparatus, RoutineType, SorenessArea, TrainingDayMeta } from '../types';
+import type { AppState, Apparatus, PrepCategory, PrepLog, RoutineType, SorenessArea, TrainingDayMeta } from '../types';
 import { countsAsNailed, type NailedFilter, type UAttempt } from './attempts';
 import { rangeDays, shiftDay } from './dates';
 
@@ -107,4 +107,52 @@ export function wellness(state: AppState, range: StatsRange): WellnessStats {
     averages: { energy: average(energy), satisfaction: average(satisfaction), soreness: average(soreness) },
     areas: [...counts.entries()].map(([area, count]) => ({ area, count })).sort((a, b) => b.count - a.count),
   };
+}
+
+export interface PrepCategoryStat {
+  category: PrepCategory;
+  count: number;
+  minutes: number;
+  logs: PrepLog[];
+}
+
+export interface PrepStats {
+  totalSessions: number;
+  prevSessions: number;
+  deltaSessions: number | null;
+  totalMinutes: number;
+  dates: Set<string>;
+  byCategory: PrepCategoryStat[];
+}
+
+export function prepStats(
+  logs: PrepLog[],
+  categories: PrepCategory[],
+  range: StatsRange,
+  prev: StatsRange,
+): PrepStats {
+  const inRangeLogs = logs
+    .filter((l) => inRange(l.date, range))
+    .sort((a, b) => (a.loggedAt > b.loggedAt ? -1 : a.loggedAt < b.loggedAt ? 1 : 0));
+  const prevLogs = logs.filter((l) => inRange(l.date, prev));
+  const totalSessions = inRangeLogs.length;
+  const prevSessions = prevLogs.length;
+  const deltaSessions = totalSessions > 0 || prevSessions > 0 ? totalSessions - prevSessions : null;
+  const totalMinutes = inRangeLogs.reduce((sum, l) => sum + (l.durationMinutes ?? 0), 0);
+  const dates = new Set(inRangeLogs.map((l) => l.date));
+
+  const grouped = new Map<string, PrepLog[]>();
+  for (const log of inRangeLogs) {
+    const list = grouped.get(log.categoryId) ?? [];
+    list.push(log);
+    grouped.set(log.categoryId, list);
+  }
+
+  const byCategory: PrepCategoryStat[] = categories.map((category) => {
+    const catLogs = grouped.get(category.id) ?? [];
+    const minutes = catLogs.reduce((sum, l) => sum + (l.durationMinutes ?? 0), 0);
+    return { category, count: catLogs.length, minutes, logs: catLogs };
+  });
+
+  return { totalSessions, prevSessions, deltaSessions, totalMinutes, dates, byCategory };
 }

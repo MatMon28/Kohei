@@ -321,7 +321,11 @@ export function FocusProvider({ children }: { children: ReactNode }) {
           if (res.countdownFinished || res.tabataWorkEnded || res.tabataFinished) {
             playWorkEndChime(prev.timer.muted);
           } else if (res.tabataEnteredWorkFrom) {
-            playWorkStartBell(prev.timer.muted);
+            const bellKey = `${res.tabataEnteredWorkFrom.phase}:${res.tabataEnteredWorkFrom.round}`;
+            if (lastTabataBellRef.current !== bellKey) {
+              lastTabataBellRef.current = bellKey;
+              playWorkStartBell(prev.timer.muted);
+            }
           }
           return { ...prev, timer: res.timer };
         }
@@ -941,17 +945,20 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   }, [mutate, state.profile?.name]);
 
   const selectChallengeParticipant = useCallback((index: number) => {
-    setSession((prev) => ({
-      ...prev,
-      challenge: {
-        ...prev.challenge,
-        activeParticipantIndex: Math.max(0, Math.min(prev.challenge.setup.participants.length - 1, index)),
-        // Return to live slot if selecting a participant while inspecting a past timed slot
-        timedCursor: prev.challenge.timedEntries.length,
-        timedAccumMs: 0,
-        timedStartedAt: null,
-      },
-    }));
+    setSession((prev) => {
+      if (prev.challenge.timedStartedAt !== null) return prev;
+      return {
+        ...prev,
+        challenge: {
+          ...prev.challenge,
+          activeParticipantIndex: Math.max(0, Math.min(prev.challenge.setup.participants.length - 1, index)),
+          // Return to live slot if selecting a participant while inspecting a past timed slot
+          timedCursor: prev.challenge.timedEntries.length,
+          timedAccumMs: 0,
+          timedStartedAt: null,
+        },
+      };
+    });
   }, []);
 
   const logChallengeValue = useCallback((value: number) => {

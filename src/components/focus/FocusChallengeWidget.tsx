@@ -381,6 +381,7 @@ export function FocusChallengeWidget({
                   <button
                     key={row.participantId}
                     type="button"
+                    disabled={setup.mode === 'TIMED' && timedRunning}
                     onClick={() => {
                       setNumDraft('');
                       selectChallengeParticipant(idx);

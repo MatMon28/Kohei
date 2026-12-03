@@ -2,6 +2,7 @@ import { Activity, ChevronDown, Clock, HeartPulse, ListOrdered, SlidersHorizonta
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ROUTINE_TYPES } from '../../data/apparatus';
+import { prepCategoryName } from '../../data/prepCategories';
 import { patchUiState, readUiState } from '../../storage/uiState';
 import type { Apparatus } from '../../types';
 import { filterFromRule, groupAttempts, targetLabel, unifiedAttempts, type UAttempt } from '../../utils/attempts';
@@ -9,12 +10,14 @@ import { cn } from '../../utils/cn';
 import { formatDay, formatMinutes, shiftDay, todayKey } from '../../utils/dates';
 import { fmt, formatScore } from '../../utils/search';
 import {
-  dailyRates, inRange, previousRange, rate, resolveRange, splitAttempts, trainingTime, wellness, type Rate, type StatsFilters, type Timeframe,
+  dailyRates, inRange, prepStats, previousRange, rate, resolveRange, splitAttempts, trainingTime, wellness, type Rate, type StatsFilters, type Timeframe,
 } from '../../utils/stats';
 import { ActionDock } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
 import { ChipMulti, Field, Segmented, SwitchRow } from '../common/Controls';
+import { PrepTabIcon } from '../common/Header';
 import { Modal } from '../common/Modal';
+import { PrepIcon } from '../common/PrepIcon';
 import { SearchPicker } from '../common/SearchPicker';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { BarRow, LineChart } from './charts';
@@ -147,18 +150,27 @@ export function StatsView() {
   const prev = useMemo(() => previousRange(range), [range]);
   const shown = apparatus === 'ALL' ? apparatusList : apparatusList.filter((entry) => entry === apparatus);
 
+  const prep = useMemo(
+    () => prepStats(state.prepLogs, state.prepCategories, range, prev),
+    [state.prepLogs, state.prepCategories, range, prev],
+  );
+
   const data = useMemo(() => {
     const all = unifiedAttempts(state).filter((a) => shown.includes(a.apparatus));
     const now = splitAttempts(all.filter((a) => inRange(a.date, range)), filters);
     const before = splitAttempts(all.filter((a) => inRange(a.date, prev)), filters);
     const both = (part: { routines: UAttempt[]; skills: UAttempt[] }) => [...part.routines, ...part.skills];
+    const daySet = new Set(both(now).map((a) => a.date));
+    if (apparatus === 'ALL') {
+      for (const d of prep.dates) daySet.add(d);
+    }
     return {
       now, before,
       progression: dailyRates(both(now), range.days, filters),
       progressionBefore: dailyRates(both(before), prev.days, filters),
-      trainingDays: new Set(both(now).map((a) => a.date)).size,
+      trainingDays: daySet.size,
     };
-  }, [state, shown, range, prev, filters]);
+  }, [state, shown, range, prev, filters, apparatus, prep.dates]);
 
   const metas = state.dayMeta.filter((meta) => inRange(meta.date, range));
   const time = trainingTime(metas, apparatusList, apparatus);
@@ -376,6 +388,86 @@ export function StatsView() {
           </div>
         </div>
       </StatCard>
+
+      {/* Physical Prep */}
+      {apparatus === 'ALL' && (
+        <StatCard
+          id="prep"
+          tone="COND"
+          icon={<PrepTabIcon size={18} />}
+          title={t.stats.prepTitle}
+          summary={(
+            <>
+              <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-1">
+                <span className="text-[2.5rem] font-extrabold leading-none tracking-tight tabular-nums text-tone-accent">
+                  {prep.totalSessions}
+                </span>
+                <span className="pb-1 text-[0.8125rem] font-semibold text-muted">
+                  {fmt(t.stats.prepSessionsLogged, { n: prep.totalSessions, time: formatMinutes(prep.totalMinutes) })}
+                </span>
+                {prep.deltaSessions !== null && prep.deltaSessions !== 0 && (
+                  <span className="kh-tag mb-1" data-tone={prep.deltaSessions > 0 ? 'OK' : 'FAIL'} title={t.stats.vsPrev}>
+                    {prep.deltaSessions > 0 ? '+' : '−'}{Math.abs(prep.deltaSessions)} · {t.stats.vsPrev}
+                  </span>
+                )}
+              </div>
+              <div className="space-y-2">
+                {prep.byCategory.map(({ category, count, minutes }) => {
+                  const pct = prep.totalSessions > 0 && count > 0 ? Math.round((count / prep.totalSessions) * 100) : null;
+                  return (
+                    <BarRow
+                      key={category.id}
+                      tone={category.tone}
+                      lead={(
+                        <span
+                          className="kh-tag !h-7 w-11 flex-none justify-center"
+                          data-tone={category.tone}
+                          title={prepCategoryName(category, lang)}
+                        >
+                          <PrepIcon id={category.icon} size={15} />
+                        </span>
+                      )}
+                      pct={pct}
+                      value={String(count)}
+                      sub={minutes > 0 ? formatMinutes(minutes) : undefined}
+                    />
+                  );
+                })}
+              </div>
+            </>
+          )}
+        >
+          {prep.totalSessions > 0 ? (
+            <div className="space-y-3">
+              {prep.byCategory.filter((c) => c.count > 0).map(({ category, count, minutes, logs }) => (
+                <div key={category.id} data-tone={category.tone} className="rounded-2xl bg-inset px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2 font-extrabold text-[0.875rem]">
+                      <span data-tone-ink className="flex-none text-tone-accent"><PrepIcon id={category.icon} size={16} /></span>
+                      <span className="truncate">{prepCategoryName(category, lang)}</span>
+                    </span>
+                    <span className="flex-none text-xs font-bold tabular-nums text-muted">
+                      {fmt(t.stats.prepCategorySummary, { n: count })}
+                      {minutes > 0 ? ` · ${formatMinutes(minutes)}` : ''}
+                    </span>
+                  </div>
+                  <ul className="kh-divide mt-1.5">
+                    {logs.map((log) => (
+                      <li key={log.id} className="flex items-center justify-between gap-2 py-1 text-[0.8125rem]">
+                        <span className="w-16 flex-none font-bold tabular-nums text-muted">{formatDay(log.date, lang, 'tiny')}</span>
+                        <span className="min-w-0 flex-1 truncate font-semibold">{log.title}</span>
+                        {log.durationMinutes ? (
+                          <span className="flex-none font-bold tabular-nums text-muted">{formatMinutes(log.durationMinutes)}</span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ) : empty}
+        </StatCard>
+      )}
 
       <ActionDock tab="stats" label={t.nav.stats}
         actions={[{

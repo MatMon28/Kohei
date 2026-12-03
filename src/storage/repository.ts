@@ -63,7 +63,7 @@ function loadFallback(): AppState {
     const raw = localStorage.getItem(FALLBACK_KEY);
     if (!raw) return emptyState(readBootCache());
     const stored = JSON.parse(raw) as AppState;
-    return migrate({ ...emptyState(readBootCache()), ...stored }, stored.schemaVersion ?? SCHEMA_VERSION);
+    return migrate({ ...emptyState(readBootCache()), ...stored }, stored.schemaVersion ?? 1);
   } catch {
     return emptyState(readBootCache());
   }

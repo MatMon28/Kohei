@@ -163,6 +163,7 @@ export const en = {
     soreAreas: 'Most frequent soreness', progression: 'Daily nailed %', previous: 'Previous period', current: 'This period',
     compTrend: 'Competition scores', meets: '{n} meets', best: 'Best', latest: 'Latest', noMeets: 'No meets in this range.',
     daysTrained: 'Training days', latestMeet: 'Latest meet', vsPrev: 'vs previous period', searchSkill: 'Search a skill to add…',
+    prepTitle: 'Physical prep', prepSessionsLogged: '{n} sessions · {time}', prepCategorySummary: '{n} sessions',
   },
   profile: { title: 'Profile', name: 'Athlete name', changeDisciplineHint: 'Changing discipline switches the apparatus list. Your logs are kept.' },
   settings: {

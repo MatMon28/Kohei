@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeDock } from '../src/context/appStorage';
 import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories } from '../src/data/prepCategories';
-import type { PlannedSession } from '../src/types';
+import type { PlannedSession, PrepLog } from '../src/types';
 import { computeSessionCalculatedMinutes } from '../src/utils/planning';
 import { computePrepDurationMinutes, formatPrepSet } from '../src/utils/prep';
+import { prepStats, previousRange, resolveRange } from '../src/utils/stats';
 
 describe('prep duration & formatting', () => {
   it('computes TABATA duration from rounds, items, work, rest, and restBetweenRounds', () => {
@@ -75,5 +76,35 @@ describe('prep duration & formatting', () => {
 
     const dock = normalizeDock(['FX', 'CONDITIONING', 'DAILY_LOG'], 'MAG');
     expect(dock).toEqual(['FX', 'PREP:conditioning', 'DAILY_LOG']);
+  });
+
+  it('aggregates physical prep logs by range, delta, duration, and category', () => {
+    const cats = ensureBuiltinPrepCategories([]);
+    const range = resolveRange('week', { from: '2026-11-27', to: '2026-12-03' }, '2026-12-03');
+    const prev = previousRange(range);
+    const logs: PrepLog[] = [
+      {
+        id: 'p1', date: '2026-12-01', loggedAt: '2026-12-01T10:00:00Z',
+        categoryId: 'conditioning', title: 'Core', mode: 'TABATA', items: [], durationMinutes: 20,
+      },
+      {
+        id: 'p2', date: '2026-12-03', loggedAt: '2026-12-03T10:00:00Z',
+        categoryId: 'conditioning', title: 'Legs', mode: 'CIRCUIT', items: [], durationMinutes: 35,
+      },
+      {
+        id: 'p0', date: '2026-11-24', loggedAt: '2026-11-24T10:00:00Z',
+        categoryId: 'warmup', title: 'Warm-up', mode: 'TIMED', items: [], durationMinutes: 15,
+      },
+    ];
+
+    const stats = prepStats(logs, cats, range, prev);
+    expect(stats.totalSessions).toBe(2);
+    expect(stats.prevSessions).toBe(1);
+    expect(stats.deltaSessions).toBe(1);
+    expect(stats.totalMinutes).toBe(55);
+    expect([...stats.dates]).toEqual(['2026-12-03', '2026-12-01']);
+    const cond = stats.byCategory.find((c) => c.category.id === 'conditioning');
+    expect(cond?.count).toBe(2);
+    expect(cond?.minutes).toBe(55);
   });
 });

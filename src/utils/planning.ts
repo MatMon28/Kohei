@@ -67,17 +67,16 @@ function matchesLabel(
   return targetId.trim().toLowerCase() === needle;
 }
 
-export function countMatchingRoutineAttempts(
+function matchingRoutineAttempts(
   attempts: UAttempt[],
   target: PlannedRoutineTarget,
   apparatus: Apparatus,
-  dates: string[] | Set<string>,
+  dateSet: Set<string>,
   resolveName?: (id: string) => string | string[] | undefined,
-): number {
-  const dateSet = toDateSet(dates);
+): UAttempt[] {
   const expectedKind = apparatus === 'VT' ? 'vault' : 'routine';
   const needle = target.label.trim().toLowerCase();
-  let count = 0;
+  const out: UAttempt[] = [];
 
   for (const a of attempts) {
     if (!dateSet.has(a.date) || a.apparatus !== apparatus || a.kind !== expectedKind) continue;
@@ -88,22 +87,21 @@ export function countMatchingRoutineAttempts(
     } else if (!matchesLabel(a.targetId, needle, resolveName)) {
       continue;
     }
-    count += 1;
+    out.push(a);
   }
 
-  return count;
+  return out;
 }
 
-export function countMatchingSkillAttempts(
+function matchingSkillAttempts(
   attempts: UAttempt[],
   target: PlannedSkillTarget,
   apparatus: Apparatus,
-  dates: string[] | Set<string>,
+  dateSet: Set<string>,
   resolveName?: (id: string) => string | string[] | undefined,
-): number {
-  const dateSet = toDateSet(dates);
+): UAttempt[] {
   const needle = target.label.trim().toLowerCase();
-  let count = 0;
+  const out: UAttempt[] = [];
 
   for (const a of attempts) {
     if (!dateSet.has(a.date) || a.apparatus !== apparatus || a.kind !== 'skill') continue;
@@ -114,10 +112,101 @@ export function countMatchingSkillAttempts(
     } else if (!matchesLabel(a.targetId, needle, resolveName)) {
       continue;
     }
-    count += 1;
+    out.push(a);
   }
 
-  return count;
+  return out;
+}
+
+export function countMatchingRoutineAttempts(
+  attempts: UAttempt[],
+  target: PlannedRoutineTarget,
+  apparatus: Apparatus,
+  dates: string[] | Set<string>,
+  resolveName?: (id: string) => string | string[] | undefined,
+): number {
+  return matchingRoutineAttempts(attempts, target, apparatus, toDateSet(dates), resolveName).length;
+}
+
+export function countMatchingSkillAttempts(
+  attempts: UAttempt[],
+  target: PlannedSkillTarget,
+  apparatus: Apparatus,
+  dates: string[] | Set<string>,
+  resolveName?: (id: string) => string | string[] | undefined,
+): number {
+  return matchingSkillAttempts(attempts, target, apparatus, toDateSet(dates), resolveName).length;
+}
+
+/**
+ * Allocates matching attempts sequentially across ordered target rows (e.g. Morning then Afternoon).
+ * Earlier occurrences consume up to `target` matching attempts; the final occurrence receives any remainder.
+ */
+export function allocateSequentialTargetProgress<T extends { id: string; target: number }>(
+  items: Array<{ rowKey: string; signature: string; target: T }>,
+  getMatches: (target: T) => UAttempt[],
+): Map<string, number> {
+  const totalBySig = new Map<string, number>();
+  for (const item of items) {
+    totalBySig.set(item.signature, (totalBySig.get(item.signature) ?? 0) + 1);
+  }
+  const seenBySig = new Map<string, number>();
+  const consumedBySig = new Map<string, Set<string>>();
+  const result = new Map<string, number>();
+
+  for (const item of items) {
+    const seen = (seenBySig.get(item.signature) ?? 0) + 1;
+    seenBySig.set(item.signature, seen);
+    const isLast = seen === (totalBySig.get(item.signature) ?? 1);
+
+    let consumed = consumedBySig.get(item.signature);
+    if (!consumed) {
+      consumed = new Set<string>();
+      consumedBySig.set(item.signature, consumed);
+    }
+
+    const available = getMatches(item.target).filter((a) => !consumed!.has(a.id));
+    if (isLast) {
+      result.set(item.rowKey, available.length);
+    } else {
+      const taken = available.slice(0, Math.max(0, item.target.target));
+      for (const a of taken) consumed.add(a.id);
+      result.set(item.rowKey, taken.length);
+    }
+  }
+
+  return result;
+}
+
+export function allocateApparatusSessionProgress(
+  entries: Array<{ sessionId: string; block: Extract<PlannedBlock, { kind: 'APPARATUS' }> }>,
+  attempts: UAttempt[],
+  apparatus: Apparatus,
+  date: string,
+  resolveRoutineName?: (id: string) => string | string[] | undefined,
+  resolveSkillName?: (id: string) => string | string[] | undefined,
+): { routines: Map<string, number>; skills: Map<string, number> } {
+  const dateSet = new Set([date]);
+  const routineItems = entries.flatMap((entry) =>
+    entry.block.routines.map((rt) => ({
+      rowKey: `${entry.sessionId}:${entry.block.id}:${rt.id}`,
+      signature: `${rt.routineId ?? `lbl:${rt.label.trim().toLowerCase()}`}:${apparatus === 'VT' ? '' : (rt.length ?? '')}:${rt.countMode}`,
+      target: rt,
+    })),
+  );
+  const skillItems = entries.flatMap((entry) =>
+    entry.block.skills.map((st) => ({
+      rowKey: `${entry.sessionId}:${entry.block.id}:${st.id}`,
+      signature: `${st.skillId ?? `lbl:${st.label.trim().toLowerCase()}`}:${st.environmentTag ?? ''}:${st.countMode}`,
+      target: st,
+    })),
+  );
+  return {
+    routines: allocateSequentialTargetProgress(routineItems, (rt) =>
+      matchingRoutineAttempts(attempts, rt, apparatus, dateSet, resolveRoutineName)),
+    skills: allocateSequentialTargetProgress(skillItems, (st) =>
+      matchingSkillAttempts(attempts, st, apparatus, dateSet, resolveSkillName)),
+  };
 }
 
 export interface DayPlanSummary {

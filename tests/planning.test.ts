@@ -6,7 +6,7 @@ import { emptyState, weekdayDefaultMinutes } from '../src/context/appStorage';
 import type { DayPlan, PlanTemplate, Routine, Skill, WeekPlanMeta } from '../src/types';
 import { unifiedAttempts } from '../src/utils/attempts';
 import {
-  aggregateWeekPlan, applyPlanTemplateToDays, collectGenericSlots, countMatchingRoutineAttempts,
+  aggregateWeekPlan, allocateApparatusSessionProgress, applyPlanTemplateToDays, collectGenericSlots, countMatchingRoutineAttempts,
   countMatchingSkillAttempts, routineTargetKey, skillTargetKey, summarizeDayPlan, weekDaysOf, weekStartOf,
 } from '../src/utils/planning';
 
@@ -381,5 +381,48 @@ describe('planning helpers & actions', () => {
     const merged = applyPlanTemplateToDays(existingDays, template, '2026-11-30', 'merge', bindings, [fxRoutineA], [fxSkillA]);
     const monMerged = merged.find((d) => d.date === '2026-11-30')!;
     expect(monMerged.sessions).toHaveLength(2);
+  });
+
+  it('allocates identical targets sequentially across Morning and Afternoon sessions', () => {
+    const entries = [
+      {
+        sessionId: 'am',
+        block: {
+          id: 'b-am',
+          kind: 'APPARATUS' as const,
+          apparatus: 'FX' as const,
+          minutes: 30,
+          routines: [{ id: 'rt-am', routineId: 'r1', label: 'Comp Set', length: 'FULL' as const, target: 2, countMode: 'ATTEMPTS' as const }],
+          skills: [{ id: 'st-am', skillId: 's1', label: 'Double Tuck', target: 2, countMode: 'ATTEMPTS' as const }],
+        },
+      },
+      {
+        sessionId: 'pm',
+        block: {
+          id: 'b-pm',
+          kind: 'APPARATUS' as const,
+          apparatus: 'FX' as const,
+          minutes: 30,
+          routines: [{ id: 'rt-pm', routineId: 'r1', label: 'Comp Set', length: 'FULL' as const, target: 2, countMode: 'ATTEMPTS' as const }],
+          skills: [{ id: 'st-pm', skillId: 's1', label: 'Double Tuck', target: 2, countMode: 'ATTEMPTS' as const }],
+        },
+      },
+    ];
+
+    const state = makeBaseState();
+    state.routineAttempts = [
+      { id: 'a1', date: '2026-12-03', loggedAt: '2026-12-03T09:00:00Z', apparatus: 'FX', routineId: 'r1', routineType: 'FULL', nailed: true },
+      { id: 'a2', date: '2026-12-03', loggedAt: '2026-12-03T09:10:00Z', apparatus: 'FX', routineId: 'r1', routineType: 'FULL', nailed: false },
+      { id: 'a3', date: '2026-12-03', loggedAt: '2026-12-03T16:00:00Z', apparatus: 'FX', routineId: 'r1', routineType: 'FULL', nailed: true },
+    ];
+    state.skillAttempts = [
+      { id: 'k1', date: '2026-12-03', loggedAt: '2026-12-03T09:20:00Z', apparatus: 'FX', skillId: 's1', learningStatus: 'CONSISTENT', nailed: true },
+    ];
+
+    const progress = allocateApparatusSessionProgress(entries, unifiedAttempts(state), 'FX', '2026-12-03');
+    expect(progress.routines.get('am:b-am:rt-am')).toBe(2);
+    expect(progress.routines.get('pm:b-pm:rt-pm')).toBe(1);
+    expect(progress.skills.get('am:b-am:st-am')).toBe(1);
+    expect(progress.skills.get('pm:b-pm:st-pm')).toBe(0);
   });
 });

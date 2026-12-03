@@ -3,6 +3,11 @@ import type { CopCatalogSkill, Discipline, Skill } from '../types';
 const cache = new Map<Discipline, CopCatalogSkill[]>();
 const skillMapCache = new Map<Discipline, Map<string, Skill>>();
 const inflight = new Map<Discipline, Promise<CopCatalogSkill[]>>();
+let catalogRevision = 0;
+
+export function getCopCatalogRevision(): number {
+  return catalogRevision;
+}
 
 export function toSkill(entry: CopCatalogSkill): Skill {
   return {
@@ -32,6 +37,7 @@ export function seedCopCatalogCache(discipline: Discipline, entries: CopCatalogS
   const map = new Map<string, Skill>();
   for (const entry of entries) map.set(entry.id, toSkill(entry));
   skillMapCache.set(discipline, map);
+  catalogRevision += 1;
 }
 
 export function getCachedCopCatalog(discipline: Discipline): CopCatalogSkill[] {

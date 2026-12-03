@@ -164,6 +164,7 @@ export const it: typeof en = {
     soreAreas: 'Zone più frequenti', progression: '% riusciti al giorno', previous: 'Periodo precedente', current: 'Questo periodo',
     compTrend: 'Punteggi di gara', meets: '{n} gare', best: 'Migliore', latest: 'Ultimo', noMeets: 'Nessuna gara in questo periodo.',
     daysTrained: 'Giorni di allenamento', latestMeet: 'Ultima gara', vsPrev: 'rispetto al periodo precedente', searchSkill: 'Cerca un elemento da aggiungere…',
+    prepTitle: 'Preparazione fisica', prepSessionsLogged: '{n} sessioni · {time}', prepCategorySummary: '{n} sessioni',
   },
   profile: { title: 'Profilo', name: 'Nome atleta', changeDisciplineHint: 'Cambiando disciplina cambia l’elenco degli attrezzi. Le registrazioni restano.' },
   settings: {
