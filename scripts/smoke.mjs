@@ -85,14 +85,15 @@ try {
   await page.locator('.kh-dock').waitFor();
   check('diary persists across a reload (IndexedDB)', (await page.locator('.kh-tile').first().innerText()).includes('1/2'));
 
-  // 4b. Focus / Training Mode: enter via 2-hole grip icon, open Timer/Counter/Challenge, log attempt while interactive, exit.
-  await page.getByRole('button', { name: 'Enter focus mode' }).click();
+  // 4b. Training Mode: enter via 2-hole grip icon, open Timer/Counter/Challenge, log attempt while interactive, exit.
+  await page.getByRole('button', { name: 'Enter training mode' }).click();
   await page.locator('[data-focus-header]').waitFor();
   const navHiddenInFocus = !(await page.locator('.kh-nav-pill').isVisible().catch(() => false));
   const allHiddenInitially = (await page.locator('[data-focus-widget]').count()) === 0;
   await page.getByRole('button', { name: 'Timer', exact: true }).click();
   await page.getByRole('button', { name: 'Counter', exact: true }).click();
   await page.getByRole('button', { name: 'Challenge', exact: true }).click();
+  await page.getByRole('button', { name: 'Half screen' }).click();
   const threeToolsOpen = (await page.locator('[data-focus-widget]').count()) === 3;
   await page.getByRole('button', { name: 'Challenge', exact: true }).click(); // keep Timer + Counter open
   // Open LogAttemptModal via persistent dock while tools remain open & interactive
@@ -101,14 +102,14 @@ try {
   await page.getByRole('button', { name: /Add 1/ }).click();
   const counterUpdatedWhileLogging = await page.getByRole('button', { name: /Add 1 \(1\)/ }).isVisible();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Exit focus mode' }).click();
-  await page.getByRole('button', { name: 'Exit focus', exact: true }).click();
+  await page.getByRole('button', { name: 'Exit training mode' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Exit training mode', exact: true }).click();
   await page.locator('.kh-nav-pill').waitFor();
-  check('Focus Mode shell, tools, non-blocking attempt logging, and exit confirmation', navHiddenInFocus && allHiddenInitially && threeToolsOpen && counterUpdatedWhileLogging);
+  check('Training Mode shell, tools, non-blocking attempt logging, and exit confirmation', navHiddenInFocus && allHiddenInitially && threeToolsOpen && counterUpdatedWhileLogging);
 
   // 5. Training Mode settings (widgets visible on web, Android blocking hidden) + Localisation & Lite Dark mode persistence.
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Training Mode' }).click();
+  await page.getByRole('button', { name: 'Training Mode', exact: true }).click();
   const widgetTimerSwitch = page.getByRole('switch', { name: 'Timer / Stopwatch / Tabata' });
   const widgetTogglesVisible = await widgetTimerSwitch.isVisible();
   const androidTogglesHidden = !(await page.getByRole('switch', { name: 'Pin app on screen' }).isVisible().catch(() => false));
@@ -122,13 +123,13 @@ try {
   check('Training Mode shows widget toggles and hides Android blocking on web', widgetTogglesVisible && androidTogglesHidden);
   check('Italian event names (Corpo Libero) and labels (Es / El)', first.startsWith('Corpo Libero') && first.includes('Es') && first.includes('El'));
   check('Lite Dark mode applied', await page.evaluate(() => document.documentElement.dataset.mode === 'lite-dark'));
-  await page.getByRole('button', { name: 'Attiva modalità focus' }).click();
+  await page.getByRole('button', { name: 'Attiva modalità allenamento' }).click();
   await page.locator('[data-focus-header]').waitFor();
   const disabledTimerHiddenInHeader = !(await page.getByRole('button', { name: 'Timer', exact: true }).isVisible().catch(() => false));
-  await page.getByRole('button', { name: 'Esci da modalità focus' }).click();
+  await page.getByRole('button', { name: 'Esci da modalità allenamento' }).click();
   await page.getByRole('button', { name: 'Esci', exact: true }).click();
   await page.locator('.kh-nav-pill').waitFor();
-  check('disabled Focus widget stays hidden in Focus Header', disabledTimerHiddenInHeader);
+  check('disabled Training Mode widget stays hidden in Header', disabledTimerHiddenInHeader);
 
   // 6. CoP natural-language search, unselected default filters & RoutineBuilder.
   await page.getByRole('tab', { name: /Esercizi/i }).click().catch(() => page.locator('.kh-tab').nth(1).click());

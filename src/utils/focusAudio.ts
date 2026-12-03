@@ -23,7 +23,7 @@ function getAudioContext(): AudioContext | null {
   return sharedAudioCtx;
 }
 
-/** Plays a single short crisp countdown warning beep (used at 3s, 2s, 1s remaining). */
+/** Plays a single short crisp countdown warning beep (used at 3s, 2s, 1s remaining before start). */
 export function playCountdownBeep(muted: boolean): void {
   if (muted) return;
   const ctx = getAudioContext();
@@ -32,49 +32,89 @@ export function playCountdownBeep(muted: boolean): void {
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'sine';
+    osc.type = 'triangle';
     osc.frequency.setValueAtTime(880, now);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    gain.gain.exponentialRampToValueAtTime(0.28, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.12);
+    osc.stop(now + 0.13);
   } catch { /* ignore audio errors in restricted environments */ }
 }
 
 /**
- * Plays a distinct 3-note ascending acoustic chime (~0.75s total) when reaching 0.
- * Automatically stops after finishing.
+ * Plays a loud, clear ringing bell (metallic harmonic overtones, crisp attack, ~0.95s decay)
+ * to signal the start of a Work interval.
  */
-export function playFinishChime(muted: boolean): void {
+export function playWorkStartBell(muted: boolean): void {
   if (muted) return;
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
     const now = ctx.currentTime;
-    // C5 -> E5 -> G5 ascending triad chime
-    const notes = [
-      { freq: 523.25, start: 0, dur: 0.24 },
-      { freq: 659.25, start: 0.16, dur: 0.26 },
-      { freq: 783.99, start: 0.32, dur: 0.44 },
+    const partials = [
+      { freq: 987.77, amp: 0.34, dur: 0.95 },   // B5 fundamental
+      { freq: 1975.53, amp: 0.18, dur: 0.72 },  // 2.0x octave
+      { freq: 2722.0, amp: 0.13, dur: 0.52 },   // 2.756x bell partial
+      { freq: 4020.0, amp: 0.08, dur: 0.32 },   // 4.07x bright shimmer
     ];
-    for (const note of notes) {
+    for (const p of partials) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(note.freq, now + note.start);
-      gain.gain.setValueAtTime(0.0001, now + note.start);
-      gain.gain.exponentialRampToValueAtTime(0.22, now + note.start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.dur);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(p.freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(p.amp, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + p.dur);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + note.start);
-      osc.stop(now + note.start + note.dur + 0.02);
+      osc.start(now);
+      osc.stop(now + p.dur + 0.02);
     }
   } catch { /* ignore audio errors in restricted environments */ }
 }
+
+/**
+ * Plays a clearly distinct, longer ringing end-of-work bell/chime (~1.5s)
+ * when a Work interval or Countdown finishes.
+ */
+export function playWorkEndChime(muted: boolean): void {
+  if (muted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    // Double-strike descending bell/gong with metallic harmonics and ~1.4s decay
+    const strikes = [
+      { freq: 659.25, start: 0, dur: 0.75, amp: 0.30 },    // E5
+      { freq: 440.0, start: 0.24, dur: 1.35, amp: 0.34 },  // A4 long ring
+    ];
+    for (const strike of strikes) {
+      const partials = [
+        { ratio: 1, gain: strike.amp, dur: strike.dur },
+        { ratio: 2.0, gain: strike.amp * 0.45, dur: strike.dur * 0.75 },
+        { ratio: 2.756, gain: strike.amp * 0.28, dur: strike.dur * 0.55 },
+      ];
+      for (const p of partials) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(strike.freq * p.ratio, now + strike.start);
+        gain.gain.setValueAtTime(0.0001, now + strike.start);
+        gain.gain.exponentialRampToValueAtTime(p.gain, now + strike.start + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + strike.start + p.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + strike.start);
+        osc.stop(now + strike.start + p.dur + 0.02);
+      }
+    }
+  } catch { /* ignore audio errors in restricted environments */ }
+}
+
+export const playFinishChime = playWorkEndChime;
 
 /** Warm up AudioContext inside a user gesture handler so later timer cues play reliably on mobile WebViews. */
 export function unlockFocusAudio(): void {

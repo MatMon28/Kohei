@@ -1,6 +1,6 @@
 import {
   BellOff, Calendar, Check, ChevronDown, Database, Download, FileSpreadsheet,
-  Globe, GripVertical, Hash, LayoutGrid, Lock, Moon, NotebookPen, Palette, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, User, X,
+  Globe, GripVertical, Hash, LayoutGrid, Lock, Moon, NotebookPen, Palette, PanelBottomClose, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, User, X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -520,6 +520,14 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 />
               );
             })}
+            <ToggleRow
+              icon={<PanelBottomClose size={16} />}
+              tone="COND"
+              title={t.settings.trainingMode.hideDockInFullTitle}
+              description={t.settings.trainingMode.hideDockInFullDesc}
+              on={focusMode.hideDockInFull}
+              onToggle={() => patchFocusMode({ hideDockInFull: !focusMode.hideDockInFull })}
+            />
           </SubSection>
 
           {androidApp && (

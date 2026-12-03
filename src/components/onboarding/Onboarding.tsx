@@ -24,7 +24,12 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
     const profile: GymnastProfile = {
       id: uid(), name: name.trim(), discipline, category, language, defaultNailedRule: 'NO_FALL', onboardingCompleted: true,
     };
-    const settings = { ...defaultSettings(discipline), colorMode: state.settings.colorMode };
+    const settings = {
+      ...defaultSettings(discipline),
+      theme: state.settings.theme,
+      monoHue: state.settings.monoHue,
+      colorMode: state.settings.colorMode,
+    };
     const base = { ...state, profile, settings };
     replaceState(withSample ? buildDemoState(base) : base);
   };

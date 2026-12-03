@@ -159,7 +159,7 @@ export function Header() {
       <header
         data-focus-header
         data-no-swipe
-        className="sticky top-0 z-[58] bg-canvas/95 backdrop-blur-md border-b border-line px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2"
+        className="kh-header-surface sticky top-0 z-[58] border-b border-line px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2"
       >
         <div className="mx-auto max-w-3xl">
           <div className="grid min-h-11 grid-cols-[auto_1fr_auto] items-center gap-2">
@@ -203,79 +203,86 @@ export function Header() {
 
             <div className="flex items-center justify-end gap-1.5">
               {enabledWidgets.includes('timer') && (
-                <button
-                  type="button"
-                  data-tone="COND"
-                  data-active={session.toolOpen.timer ? 'true' : undefined}
-                  aria-pressed={session.toolOpen.timer}
-                  className="kh-icon-btn pressable relative"
-                  onClick={() => toggleTool('timer')}
-                  aria-label={t.focus.timerTitle}
-                  title={t.focus.timerTitle}
-                >
-                  <span data-tone-ink={session.toolOpen.timer ? '' : undefined} className="grid place-items-center">
-                    <Clock size={19} />
-                  </span>
+                <span className="relative inline-flex">
+                  <button
+                    type="button"
+                    data-tone="COND"
+                    data-active={session.toolOpen.timer ? 'true' : undefined}
+                    aria-pressed={session.toolOpen.timer}
+                    className="kh-icon-btn pressable"
+                    onClick={() => toggleTool('timer')}
+                    aria-label={t.focus.timerTitle}
+                    title={t.focus.timerTitle}
+                  >
+                    <span data-tone-ink={session.toolOpen.timer ? '' : undefined} className="grid place-items-center">
+                      <Clock size={19} />
+                    </span>
+                  </button>
                   {!session.toolOpen.timer && timerRunning && (
                     <span
                       aria-hidden="true"
                       data-tone="OK"
-                      className="absolute right-1.5 top-1.5 size-2 rounded-full bg-tone-accent ring-2 ring-card"
+                      className="pointer-events-none absolute right-1 top-1 size-2 rounded-full bg-ok-accent ring-2 ring-card"
                     />
                   )}
-                </button>
+                </span>
               )}
 
               {enabledWidgets.includes('counter') && (
-                <button
-                  type="button"
-                  data-tone="DAILY"
-                  data-active={session.toolOpen.counter ? 'true' : undefined}
-                  aria-pressed={session.toolOpen.counter}
-                  className="kh-icon-btn pressable relative"
-                  onClick={() => toggleTool('counter')}
-                  aria-label={t.focus.counterTitle}
-                  title={t.focus.counterTitle}
-                >
-                  <span data-tone-ink={session.toolOpen.counter ? '' : undefined} className="grid place-items-center">
-                    <Hash size={19} />
-                  </span>
+                <span className="relative inline-flex">
+                  <button
+                    type="button"
+                    data-tone="DAILY"
+                    data-active={session.toolOpen.counter ? 'true' : undefined}
+                    aria-pressed={session.toolOpen.counter}
+                    className="kh-icon-btn pressable"
+                    onClick={() => toggleTool('counter')}
+                    aria-label={t.focus.counterTitle}
+                    title={t.focus.counterTitle}
+                  >
+                    <span data-tone-ink={session.toolOpen.counter ? '' : undefined} className="grid place-items-center">
+                      <Hash size={19} />
+                    </span>
+                  </button>
                   {!session.toolOpen.counter && counterHasValue && (
                     <span
                       aria-hidden="true"
                       data-tone="DAILY"
+                      data-tone-ink
                       className={cn(
-                        'absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-tone px-1 text-[10px] font-extrabold leading-4 text-tone-ink ring-2 ring-card tabular-nums',
+                        'pointer-events-none absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-tone px-1 text-[10px] font-extrabold leading-4 text-tone-ink ring-2 ring-card tabular-nums',
                       )}
                     >
                       {session.counter.count > 99 ? '99+' : session.counter.count}
                     </span>
                   )}
-                </button>
+                </span>
               )}
 
               {enabledWidgets.includes('challenge') && (
-                <button
-                  type="button"
-                  data-tone="PB"
-                  data-active={session.toolOpen.challenge ? 'true' : undefined}
-                  aria-pressed={session.toolOpen.challenge}
-                  className="kh-icon-btn pressable relative"
-                  onClick={() => toggleTool('challenge')}
-                  aria-label={t.focus.challengeTitle}
-                  title={t.focus.challengeTitle}
-                >
-                  <span data-tone-ink={session.toolOpen.challenge ? '' : undefined} className="grid place-items-center">
-                    <Trophy size={19} />
-                  </span>
+                <span className="relative inline-flex">
+                  <button
+                    type="button"
+                    data-tone="PB"
+                    data-active={session.toolOpen.challenge ? 'true' : undefined}
+                    aria-pressed={session.toolOpen.challenge}
+                    className="kh-icon-btn pressable"
+                    onClick={() => toggleTool('challenge')}
+                    aria-label={t.focus.challengeTitle}
+                    title={t.focus.challengeTitle}
+                  >
+                    <span data-tone-ink={session.toolOpen.challenge ? '' : undefined} className="grid place-items-center">
+                      <Trophy size={19} />
+                    </span>
+                  </button>
                   {!session.toolOpen.challenge && challengeActive && (
                     <span
                       aria-hidden="true"
                       data-tone="PB"
-                      className="absolute right-1.5 top-1.5 size-2 rounded-full bg-tone-accent ring-2 ring-card"
+                      className="pointer-events-none absolute right-1 top-1 size-2 rounded-full bg-tone-accent ring-2 ring-card"
                     />
                   )}
-                </button>
+                </span>
               )}
             </div>
           </div>

@@ -27,7 +27,7 @@ function StatCard({ id, title, icon, tone, summary, children }: { id: string; ti
   return (
     <section className="kh-card" data-tone={tone} aria-label={title}>
       <button type="button" className="flex w-full items-center gap-3 px-4 pb-2 pt-3.5 text-left" onClick={() => toggleExpanded(key)} aria-expanded={open}>
-        <span className="grid size-9 flex-none place-items-center rounded-full bg-tone text-tone-ink">{icon}</span>
+        <span data-tone-ink className="grid size-9 flex-none place-items-center rounded-full bg-tone text-tone-ink">{icon}</span>
         <span className="min-w-0 flex-1 truncate text-base font-extrabold tracking-tight">{title}</span>
         <span className="flex-none text-xs font-bold text-muted">{open ? t.common.hide : t.common.show}</span>
         <ChevronDown size={18} className={cn('flex-none text-muted transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />

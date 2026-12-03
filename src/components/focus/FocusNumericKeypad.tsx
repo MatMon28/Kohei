@@ -14,6 +14,7 @@ export function FocusNumericKeypad({
   allowDecimal = false,
   compact = false,
   tone,
+  replaceOnNextKey = false,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -22,10 +23,20 @@ export function FocusNumericKeypad({
   allowDecimal?: boolean;
   compact?: boolean;
   tone?: string;
+  replaceOnNextKey?: boolean;
 }) {
   const { t } = useApp();
 
   const appendDigit = (digit: string) => {
+    if (replaceOnNextKey) {
+      if (digit === '.') {
+        if (!allowDecimal) return;
+        onChange('0.');
+        return;
+      }
+      onChange(digit);
+      return;
+    }
     if (digit === '.') {
       if (!allowDecimal || value.includes('.')) return;
       onChange(value === '' ? '0.' : `${value}.`);
@@ -40,6 +51,10 @@ export function FocusNumericKeypad({
   };
 
   const backspace = () => {
+    if (replaceOnNextKey) {
+      onChange('');
+      return;
+    }
     if (!value.length) return;
     onChange(value.slice(0, -1));
   };

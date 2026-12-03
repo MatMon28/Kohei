@@ -40,7 +40,7 @@ export function FocusWidgetHeader({
         <button
           type="button"
           className={cn(
-            'kh-mini-btn pressable !size-7',
+            'kh-tile-btn pressable !size-7',
             size === 'STRIP' && 'bg-card text-ink ring-1 ring-tone-border',
           )}
           aria-pressed={size === 'STRIP'}
@@ -53,7 +53,7 @@ export function FocusWidgetHeader({
         <button
           type="button"
           className={cn(
-            'kh-mini-btn pressable !size-7',
+            'kh-tile-btn pressable !size-7',
             size === 'HALF' && 'bg-card text-ink ring-1 ring-tone-border',
           )}
           aria-pressed={size === 'HALF'}
@@ -66,7 +66,7 @@ export function FocusWidgetHeader({
         <button
           type="button"
           className={cn(
-            'kh-mini-btn pressable !size-7',
+            'kh-tile-btn pressable !size-7',
             size === 'FULL' && 'bg-card text-ink ring-1 ring-tone-border',
           )}
           aria-pressed={size === 'FULL'}
@@ -78,7 +78,7 @@ export function FocusWidgetHeader({
         </button>
         <button
           type="button"
-          className="kh-mini-btn pressable !size-7"
+          className="kh-tile-btn pressable !size-7"
           onClick={onClose}
           aria-label={t.common.close}
           title={t.common.close}

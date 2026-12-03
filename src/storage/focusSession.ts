@@ -12,6 +12,9 @@ export interface FocusSessionState {
   lockedDate: string;
   toolOpen: Record<FocusToolId, boolean>;
   toolSize: Record<FocusToolId, FocusToolSize>;
+  lastExpandedTool?: FocusToolId;
+  halfHeightPx?: number;
+  coexistHeightPx?: number;
   timer: FocusTimerState;
   counter: {
     count: number;
@@ -69,6 +72,12 @@ export function readFocusSession(
         counter: parsed.toolSize?.counter === 'STRIP' || parsed.toolSize?.counter === 'FULL' ? parsed.toolSize.counter : 'HALF',
         challenge: parsed.toolSize?.challenge === 'STRIP' || parsed.toolSize?.challenge === 'FULL' ? parsed.toolSize.challenge : 'HALF',
       },
+      lastExpandedTool:
+        parsed.lastExpandedTool === 'timer' || parsed.lastExpandedTool === 'counter' || parsed.lastExpandedTool === 'challenge'
+          ? parsed.lastExpandedTool
+          : undefined,
+      halfHeightPx: typeof parsed.halfHeightPx === 'number' && Number.isFinite(parsed.halfHeightPx) ? parsed.halfHeightPx : undefined,
+      coexistHeightPx: typeof parsed.coexistHeightPx === 'number' && Number.isFinite(parsed.coexistHeightPx) ? parsed.coexistHeightPx : undefined,
       timer: reconciled,
       counter: {
         count: typeof parsed.counter?.count === 'number' ? parsed.counter.count : 0,

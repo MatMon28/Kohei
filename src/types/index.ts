@@ -18,11 +18,13 @@ export type DockButton = Apparatus | 'DAILY_LOG' | `PREP:${string}`;
 export type FocusWidgetId = 'timer' | 'counter' | 'challenge';
 
 export interface FocusModeSettings {
-  /** Enabled Focus Mode widgets shown in the Focus Header (default: ['timer', 'counter', 'challenge']). */
+  /** Enabled Training Mode widgets shown in the Header (default: ['timer', 'counter', 'challenge']). */
   enabledWidgets: FocusWidgetId[];
-  /** Android APK only: activate Screen Pinning (`startLockTask`) when entering Focus Mode. */
+  /** Hide the floating ActionDock when a Training Mode widget is expanded to Full view (default: true). */
+  hideDockInFull: boolean;
+  /** Android APK only: activate Screen Pinning (`startLockTask`) when entering Training Mode. */
   androidPinScreen: boolean;
-  /** Android APK only: enable Do Not Disturb (`INTERRUPTION_FILTER_PRIORITY`) when entering Focus Mode and restore on exit. */
+  /** Android APK only: enable Do Not Disturb (`INTERRUPTION_FILTER_PRIORITY`) when entering Training Mode and restore on exit. */
   androidDnd: boolean;
 }
 
@@ -447,6 +449,7 @@ export interface FocusTabataPreset {
   restSeconds: number;
   rounds: number;
   prepSeconds: number;
+  earlyStartSeconds?: 0 | 1 | 2 | 3;
 }
 
 export interface FocusCounterLog {

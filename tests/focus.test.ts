@@ -195,13 +195,15 @@ describe('Focus migrations & settings normalization', () => {
     const defaults = normalizeSettings({}, 'MAG').focusMode;
     expect(defaults).toEqual({
       enabledWidgets: DEFAULT_FOCUS_WIDGETS,
+      hideDockInFull: true,
       androidPinScreen: false,
       androidDnd: false,
     });
 
-    const empty = normalizeFocusModeSettings({ enabledWidgets: [], androidPinScreen: true, androidDnd: true });
+    const empty = normalizeFocusModeSettings({ enabledWidgets: [], hideDockInFull: false, androidPinScreen: true, androidDnd: true });
     expect(empty).toEqual({
       enabledWidgets: [],
+      hideDockInFull: false,
       androidPinScreen: true,
       androidDnd: true,
     });

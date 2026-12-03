@@ -73,6 +73,8 @@ html[data-theme="classic"][data-mode="light"] .kh-tile {
 .kh-btn:disabled { opacity: 0.45; }
 .kh-btn[data-variant="solid"] { background: var(--text-primary); color: var(--text-on-ink); }
 .kh-btn[data-variant="solid"]:hover:not(:disabled) { background: var(--text-primary); filter: brightness(1.15); }
+.kh-btn[data-on-tile="true"] { background: var(--tone-ink); color: var(--tone-bg); }
+.kh-btn[data-on-tile="true"]:hover:not(:disabled) { background: var(--tone-ink); filter: brightness(0.92); }
 .kh-btn[data-variant="tone"] { background: var(--tone-bg); color: var(--tone-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 16%, transparent); }
 .kh-btn[data-variant="tone"]:hover:not(:disabled) { background: var(--tone-bg); filter: brightness(0.97); }
 .kh-btn[data-variant="danger"] { background: var(--fail-bg); color: var(--fail-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fail-ink) 16%, transparent); }

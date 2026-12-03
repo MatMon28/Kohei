@@ -83,6 +83,16 @@ describe('Theme registry', () => {
     expect(root.style.getPropertyValue('--pal-green-bg')).toBe('');
   });
 
+  it('clears a stale inline --bg-canvas set before mount when applying a non-mono theme', () => {
+    const root = document.documentElement;
+    root.style.setProperty('--bg-canvas', '#EFE9DD');
+    applyTheme('classic', 'dark');
+    expect(root.dataset.theme).toBe('classic');
+    expect(root.dataset.mode).toBe('dark');
+    expect(root.style.getPropertyValue('--bg-canvas')).toBe('');
+    expect(root.style.backgroundColor).not.toBe('');
+  });
+
   it('switches #kh-favicon between light and dark/lite-dark SVG icons', () => {
     const link = document.createElement('link');
     link.id = 'kh-favicon';

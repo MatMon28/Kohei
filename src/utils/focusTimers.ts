@@ -6,11 +6,22 @@
 export type FocusTimerMode = 'STOPWATCH' | 'COUNTDOWN' | 'TABATA';
 export type FocusTabataPhase = 'IDLE' | 'PREP' | 'WORK' | 'REST' | 'DONE';
 
+export type EarlyStartSeconds = 0 | 1 | 2 | 3;
+
+export function clampEarlyStartSeconds(val?: number): EarlyStartSeconds {
+  const n = Math.round(val ?? 0);
+  if (n <= 0) return 0;
+  if (n === 1) return 1;
+  if (n === 2) return 2;
+  return 3;
+}
+
 export interface FocusTabataConfig {
   workSeconds: number;
   restSeconds: number;
   rounds: number;
   prepSeconds: number;
+  earlyStartSeconds?: EarlyStartSeconds;
 }
 
 export interface FocusTimerState {
@@ -34,6 +45,7 @@ export const DEFAULT_TABATA_CONFIG: FocusTabataConfig = {
   restSeconds: 20,
   rounds: 4,
   prepSeconds: 10,
+  earlyStartSeconds: 0,
 };
 
 export function createInitialTimerState(): FocusTimerState {
@@ -115,6 +127,8 @@ export interface ReconcileResult {
   countdownFinished: boolean;
   tabataPhaseChanged: boolean;
   tabataFinished: boolean;
+  tabataWorkEnded: boolean;
+  tabataEnteredWorkFrom: { phase: 'PREP' | 'REST'; round: number } | null;
 }
 
 /**
@@ -126,6 +140,8 @@ export function reconcileTimers(timer: FocusTimerState, now: number): ReconcileR
   let countdownFinished = false;
   let tabataPhaseChanged = false;
   let tabataFinished = false;
+  let tabataWorkEnded = false;
+  let tabataEnteredWorkFrom: { phase: 'PREP' | 'REST'; round: number } | null = null;
 
   if (next.cdEndAt !== null && now >= next.cdEndAt) {
     countdownFinished = true;
@@ -143,11 +159,19 @@ export function reconcileTimers(timer: FocusTimerState, now: number): ReconcileR
     let remainingMs = 0;
 
     while (endAt !== null && now >= endAt) {
+      const prevPhase = phase;
+      const prevRound = round;
       const overshoot = now - endAt;
       const step = nextTabataStep(phase, round, next.tabataConfig);
       phase = step.phase;
       round = step.round;
       tabataPhaseChanged = true;
+      if (prevPhase === 'WORK') {
+        tabataWorkEnded = true;
+      }
+      if ((prevPhase === 'PREP' || prevPhase === 'REST') && phase === 'WORK') {
+        tabataEnteredWorkFrom = { phase: prevPhase, round: prevRound };
+      }
       if (phase === 'DONE') {
         endAt = null;
         remainingMs = 0;
@@ -172,7 +196,7 @@ export function reconcileTimers(timer: FocusTimerState, now: number): ReconcileR
     };
   }
 
-  return { timer: next, countdownFinished, tabataPhaseChanged, tabataFinished };
+  return { timer: next, countdownFinished, tabataPhaseChanged, tabataFinished, tabataWorkEnded, tabataEnteredWorkFrom };
 }
 
 /** Formats stopwatch ms as `MM:SS.d` (e.g. `00:00.0`). */

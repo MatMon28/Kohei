@@ -34,6 +34,8 @@ html[data-theme="glass"] .kh-dialog {
 }
 html[data-theme="glass"] .kh-header-surface::before { background: color-mix(in srgb, var(--bg-canvas) 62%, transparent); }
 html[data-theme="glass"] .kh-dialog { background: color-mix(in srgb, var(--bg-card-solid) 86%, transparent); }
+html[data-theme="glass"] .kh-btn[data-on-tile="true"],
+html[data-theme="aurora"] .kh-btn[data-on-tile="true"] { color: var(--bg-card-solid); }
 html[data-theme="glass"] .kh-dialog-scrim { background: var(--scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
 /* Aurora: frosted cards (live blur on the surfaces themselves, as in the original style). */

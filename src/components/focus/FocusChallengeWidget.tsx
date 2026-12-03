@@ -4,13 +4,13 @@ import {
   Check,
   Crown,
   Flag,
+  Maximize2,
   Pause,
   Pencil,
   Play,
   Plus,
   RotateCcw,
   Save,
-  SlidersHorizontal,
   Trash2,
   Trophy,
   Undo2,
@@ -42,7 +42,7 @@ export function FocusChallengeWidget({
   size: FocusToolSize;
   coexistCompact?: boolean;
 }) {
-  const { t } = useApp();
+  const { t, confirm } = useApp();
   const {
     session,
     closeTool,
@@ -53,6 +53,7 @@ export function FocusChallengeWidget({
     logChallengeValue,
     undoLastChallengeAttempt,
     toggleChallengeTimed,
+    resetChallengeTimedClock,
     stepChallengeTimedCursor,
     editChallengeTimedSlot,
     endChallenge,
@@ -116,7 +117,7 @@ export function FocusChallengeWidget({
           <button
             type="button"
             className="kh-btn pressable !min-h-8 !px-2.5 !text-xs"
-            data-variant="solid"
+            data-on-tile="true"
             onClick={toggleChallengeTimed}
           >
             {ch.timedStartedAt !== null ? <Pause size={13} /> : <Play size={13} />}
@@ -124,16 +125,16 @@ export function FocusChallengeWidget({
         )}
         <button
           type="button"
-          className="kh-mini-btn pressable !size-7"
+          className="kh-tile-btn pressable !size-7"
           onClick={() => setToolSize('challenge', 'HALF')}
           aria-label={t.focus.layoutHalf}
           title={t.focus.layoutHalf}
         >
-          <SlidersHorizontal size={13} />
+          <Maximize2 size={13} />
         </button>
         <button
           type="button"
-          className="kh-mini-btn pressable !size-7"
+          className="kh-tile-btn pressable !size-7"
           onClick={() => closeTool('challenge')}
           aria-label={t.common.close}
           title={t.common.close}
@@ -144,18 +145,32 @@ export function FocusChallengeWidget({
     );
   }
 
-  // ---- HALF / FULL / COEXIST COMPACT VIEW ----
-  const headerExtra =
-    ch.step === 'LIVE' ? (
-      <button
-        type="button"
-        className="kh-btn pressable !min-h-7 !px-2.5 !text-xs"
-        data-variant="solid"
-        onClick={endChallenge}
-      >
-        <Flag size={12} /> {t.focus.endChallenge}
-      </button>
-    ) : undefined;
+  const hasAnyAttempts = Object.values(ch.attemptsByParticipant).some((arr) => arr.length > 0);
+
+  const handleEndChallenge = async () => {
+    if (hasAnyAttempts) {
+      const ok = await confirm({
+        title: t.focus.endChallengeConfirmTitle,
+        message: t.focus.endChallengeConfirmMsg,
+        confirmLabel: t.focus.endChallenge,
+      });
+      if (!ok) return;
+    }
+    endChallenge();
+  };
+
+  const handleDiscardOrRun = async (action: () => void) => {
+    if (!ch.savedLogId && hasAnyAttempts) {
+      const ok = await confirm({
+        title: t.focus.discardResultsTitle,
+        message: t.focus.discardResultsMsg,
+        confirmLabel: t.confirm.discard,
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    action();
+  };
 
   // Timed slot inspection info
   const isInspectingPastSlot = setup.mode === 'TIMED' && ch.timedCursor < ch.timedEntries.length;
@@ -188,7 +203,6 @@ export function FocusChallengeWidget({
         size={size}
         onSizeChange={(next) => setToolSize('challenge', next)}
         onClose={() => closeTool('challenge')}
-        extraActions={headerExtra}
         compact={coexistCompact}
       />
 
@@ -198,13 +212,12 @@ export function FocusChallengeWidget({
           coexistCompact ? 'gap-2 px-2.5 pb-2.5' : isFull ? 'gap-3.5 px-4 pb-5' : 'gap-2.5 px-3 pb-3',
         )}
       >
-        {/* STEP 1: QUICK SETUP */}
+        {/* STEP 1: QUICK SETUP (inside .kh-inner so labels sit on --bg-card) */}
         {ch.step === 'SETUP' && (
-          <div className="space-y-3">
+          <div className={cn('kh-inner flex flex-1 flex-col justify-between gap-3 p-3', coexistCompact && 'flex-none')}>
             <Field label={t.focus.challengeMode}>
               <Segmented
                 value={setup.mode}
-                onTile
                 label={t.focus.challengeMode}
                 onChange={(nextMode: FocusChallengeMode) =>
                   updateChallengeSetup((prev) => ({
@@ -254,7 +267,6 @@ export function FocusChallengeWidget({
             <Field label={t.focus.turnOrder}>
               <Segmented
                 value={setup.orderMode}
-                onTile
                 label={t.focus.turnOrder}
                 onChange={(orderMode) => updateChallengeSetup((prev) => ({ ...prev, orderMode }))}
                 options={[
@@ -353,7 +365,7 @@ export function FocusChallengeWidget({
         {ch.step === 'LIVE' && (
           <div className={cn('flex min-h-0 flex-1 flex-col', coexistCompact ? 'gap-1.5' : 'gap-2.5')}>
             {/* Scoreboard Rows (never reordered while competing) */}
-            <div className={cn('space-y-1.5', coexistCompact && 'max-h-24 overflow-y-auto pr-0.5')}>
+            <div className={cn('min-h-0 space-y-1.5 overflow-y-auto pr-0.5', coexistCompact ? 'max-h-24' : 'flex-1')}>
               {inSetupOrder.map((row, idx) => {
                 const isSelected = idx === ch.activeParticipantIndex;
                 const isLeader = leaderIds.has(row.participantId);
@@ -361,10 +373,13 @@ export function FocusChallengeWidget({
                   <button
                     key={row.participantId}
                     type="button"
-                    onClick={() => selectChallengeParticipant(idx)}
+                    onClick={() => {
+                      setNumDraft('');
+                      selectChallengeParticipant(idx);
+                    }}
                     className={cn(
                       'kh-inner pressable flex w-full items-center gap-2 px-2.5 py-2 text-left transition-shadow',
-                      isSelected && 'ring-2 ring-ink',
+                      isSelected && 'shadow-[inset_0_0_0_2px_var(--text-primary)]',
                     )}
                   >
                     <div className="min-w-0 flex-1">
@@ -541,32 +556,60 @@ export function FocusChallengeWidget({
                     />
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    data-variant="solid"
-                    onClick={toggleChallengeTimed}
-                    className={cn(
-                      'kh-btn pressable w-full max-w-sm font-extrabold',
-                      isFull ? '!min-h-14 text-lg' : coexistCompact ? '!min-h-9 text-xs' : '!min-h-11',
+                  <div className="flex w-full max-w-sm items-center gap-2">
+                    <button
+                      type="button"
+                      data-variant="solid"
+                      onClick={toggleChallengeTimed}
+                      className={cn(
+                        'kh-btn pressable flex-1 font-extrabold',
+                        isFull ? '!min-h-14 text-lg' : coexistCompact ? '!min-h-9 text-xs' : '!min-h-11',
+                      )}
+                    >
+                      {timedRunning ? <Pause size={isFull ? 22 : 17} /> : <Play size={isFull ? 22 : 17} />}
+                      {timedRunning
+                        ? t.focus.stopAndRecord
+                        : isInspectingPastSlot
+                          ? t.focus.reRecord
+                          : t.focus.start}
+                    </button>
+                    {timedRunning && (
+                      <button
+                        type="button"
+                        onClick={resetChallengeTimedClock}
+                        className={cn(
+                          'kh-btn pressable',
+                          isFull ? '!min-h-14 !px-4 text-base' : coexistCompact ? '!min-h-9 !px-2.5 text-xs' : '!min-h-11 !px-3',
+                        )}
+                        aria-label={t.common.cancel}
+                        title={t.common.cancel}
+                      >
+                        <RotateCcw size={isFull ? 20 : 16} />
+                      </button>
                     )}
-                  >
-                    {timedRunning ? <Pause size={isFull ? 22 : 17} /> : <Play size={isFull ? 22 : 17} />}
-                    {timedRunning
-                      ? t.focus.stopAndRecord
-                      : isInspectingPastSlot
-                        ? t.focus.reRecord
-                        : t.focus.start}
-                  </button>
+                  </div>
                 )}
               </div>
             )}
+
+            {/* Live Footer Action Bar (End Challenge moved out of header to prevent accidental taps) */}
+            <div className="flex items-center justify-end pt-0.5">
+              <button
+                type="button"
+                className="kh-btn pressable"
+                data-size="sm"
+                onClick={() => void handleEndChallenge()}
+              >
+                <Flag size={13} /> {t.focus.endChallenge}
+              </button>
+            </div>
           </div>
         )}
 
         {/* STEP 3: RESULTS VIEW (explicit Save only) */}
         {ch.step === 'RESULTS' && (
-          <div className="space-y-3">
-            <div className="space-y-1.5">
+          <div className="flex flex-1 min-h-0 flex-col gap-3">
+            <div className="flex-1 min-h-0 space-y-1.5 overflow-y-auto pr-0.5">
               {ranked.map((row) => (
                 <div key={row.participantId} className="kh-inner flex items-center gap-2.5 px-3 py-2.5">
                   <span
@@ -625,10 +668,10 @@ export function FocusChallengeWidget({
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" className="kh-btn pressable" onClick={rematchChallenge}>
+              <button type="button" className="kh-btn pressable" onClick={() => void handleDiscardOrRun(rematchChallenge)}>
                 <RotateCcw size={15} /> {t.focus.rematch}
               </button>
-              <button type="button" className="kh-btn pressable" onClick={newChallengeSetup}>
+              <button type="button" className="kh-btn pressable" onClick={() => void handleDiscardOrRun(newChallengeSetup)}>
                 <Plus size={15} /> {t.focus.newChallenge}
               </button>
             </div>

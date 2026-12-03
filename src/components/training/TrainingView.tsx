@@ -399,8 +399,9 @@ function PrepCategoryDayTile({
   dayPlan?: DayPlan;
   compact?: boolean;
 }) {
-  const { t, lang, isExpanded, toggleExpanded, mutate, openModal } = useApp();
+  const { state, t, lang, isExpanded, toggleExpanded, mutate, openModal } = useApp();
   const { launchTabataInFocus } = useFocus();
+  const timerWidgetEnabled = (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer');
   const [fullscreenBlockId, setFullscreenBlockId] = useState<string | null>(null);
   const key = `training:prep:${category.id}`;
   const catName = prepCategoryName(category, lang);
@@ -501,7 +502,7 @@ function PrepCategoryDayTile({
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {block.mode === 'TABATA' && block.tabata && (
+                  {timerWidgetEnabled && block.mode === 'TABATA' && block.tabata && (
                     <button
                       type="button"
                       className="kh-btn pressable"

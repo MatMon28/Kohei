@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
+import { normalizeFocusModeSettings } from '../../context/appStorage';
 import { useFocus } from '../../context/FocusContext';
 import type { FocusToolId, FocusToolSize } from '../../storage/focusSession';
 import { cn } from '../../utils/cn';
@@ -9,6 +10,7 @@ import { FocusCounterWidget } from './FocusCounterWidget';
 import { FocusTimerWidget } from './FocusTimerWidget';
 
 const TOOL_ORDER: FocusToolId[] = ['timer', 'counter', 'challenge'];
+const MIN_HALF_HEIGHT_PX = 180;
 
 function renderTool(id: FocusToolId, size: FocusToolSize, coexistCompact = false) {
   switch (id) {
@@ -26,12 +28,15 @@ function renderTool(id: FocusToolId, size: FocusToolSize, coexistCompact = false
  * even when LogAttemptModal is open underneath (non-blocking coexistence).
  */
 export function FocusWorkspace() {
-  const { modals } = useApp();
-  const { focusActive, session } = useFocus();
+  const { modals, state } = useApp();
+  const { focusActive, session, setHalfHeightPx } = useFocus();
   const paneRef = useRef<HTMLDivElement>(null);
+  const halfBoxRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ startY: number; startH: number; currentH: number; maxH: number } | null>(null);
 
   const openTools = TOOL_ORDER.filter((id) => session.toolOpen[id]);
   const hasOpenTools = focusActive && openTools.length > 0;
+  const hideDockInFull = normalizeFocusModeSettings(state.settings.focusMode).hideDockInFull;
 
   // Coexistence is active when a LogAttemptModal is open in the dialog stack.
   const isLogOpen = modals.some((m) => m.type === 'log');
@@ -41,6 +46,21 @@ export function FocusWorkspace() {
   const anyExpanded = openTools.some((id) => session.toolSize[id] !== 'STRIP');
   const stripTools = openTools.filter((id) => session.toolSize[id] === 'STRIP');
   const halfTools = openTools.filter((id) => session.toolSize[id] === 'HALF');
+
+  // In Shared Mode (coexist), keep only the most recently opened/expanded widget in Half view;
+  // all other open tools collapse to Strip view above it.
+  const nonStripTools = openTools.filter((id) => session.toolSize[id] !== 'STRIP');
+  const coexistPrimary: FocusToolId | null =
+    coexist && nonStripTools.length > 0
+      ? session.lastExpandedTool && nonStripTools.includes(session.lastExpandedTool)
+        ? session.lastExpandedTool
+        : nonStripTools[nonStripTools.length - 1]
+      : null;
+  const coexistStrips = coexist ? openTools.filter((id) => id !== coexistPrimary) : [];
+
+  const fillWorkspace = !coexist && (Boolean(fullTool) || halfTools.length >= 2);
+  const oneHalfMode = !coexist && !fullTool && halfTools.length === 1;
+  const hideDockNow = Boolean(fullTool) && hideDockInFull && !coexist;
 
   // Keep --focus-header-h, --focus-dock-h, --focus-pane-offset, and --focus-coexist-top synchronized.
   useLayoutEffect(() => {
@@ -55,7 +75,11 @@ export function FocusWorkspace() {
       const header = document.querySelector<HTMLElement>('[data-focus-header]');
       const dock = document.querySelector<HTMLElement>('.kh-dock-wrap');
       const headerH = header ? header.getBoundingClientRect().height : 56;
-      const dockH = dock ? Math.max(76, window.innerHeight - dock.getBoundingClientRect().top + 8) : 84;
+      const dockH = hideDockNow
+        ? 0
+        : dock
+          ? Math.max(76, window.innerHeight - dock.getBoundingClientRect().top + 8)
+          : 84;
       root.style.setProperty('--focus-header-h', `${Math.round(headerH)}px`);
       root.style.setProperty('--focus-dock-h', `${Math.round(dockH)}px`);
 
@@ -69,11 +93,7 @@ export function FocusWorkspace() {
       const paneH = paneEl ? paneEl.getBoundingClientRect().height : 0;
 
       if (coexist) {
-        if (anyExpanded) {
-          root.style.setProperty('--focus-coexist-top', '33.333dvh');
-        } else {
-          root.style.setProperty('--focus-coexist-top', `${Math.round(headerH + paneH)}px`);
-        }
+        root.style.setProperty('--focus-coexist-top', `${Math.round(headerH + paneH)}px`);
         root.style.setProperty('--focus-pane-offset', '0px');
       } else {
         root.style.setProperty('--focus-coexist-top', '0px');
@@ -95,7 +115,7 @@ export function FocusWorkspace() {
       ro?.disconnect();
       window.removeEventListener('resize', syncHeights);
     };
-  }, [focusActive, hasOpenTools, coexist, anyExpanded, fullTool, halfTools.length, openTools.length]);
+  }, [focusActive, hasOpenTools, coexist, anyExpanded, fullTool, halfTools.length, openTools.length, hideDockNow, session.halfHeightPx, session.coexistHeightPx]);
 
   // Apply --focus-pane-offset as top padding on <main> while pinned tools sit above Training list.
   useEffect(() => {
@@ -111,46 +131,97 @@ export function FocusWorkspace() {
     };
   }, [focusActive, hasOpenTools, coexist, fullTool, halfTools.length]);
 
+  const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const box = halfBoxRef.current;
+    if (!box) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const maxH = Math.max(MIN_HALF_HEIGHT_PX, Math.round(window.innerHeight * (coexist ? 0.6 : 0.72)));
+    const startH = Math.round(box.getBoundingClientRect().height);
+    dragRef.current = { startY: e.clientY, startH, currentH: startH, maxH };
+  };
+
+  const moveResize = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    const box = halfBoxRef.current;
+    if (!drag || !box) return;
+    const nextH = Math.max(MIN_HALF_HEIGHT_PX, Math.min(drag.maxH, Math.round(drag.startH + (e.clientY - drag.startY))));
+    drag.currentH = nextH;
+    box.style.height = `${nextH}px`;
+    const paneEl = paneRef.current;
+    if (paneEl) {
+      const root = document.documentElement;
+      const paneH = Math.round(paneEl.getBoundingClientRect().height);
+      if (coexist) {
+        const header = document.querySelector<HTMLElement>('[data-focus-header]');
+        const headerH = header ? Math.round(header.getBoundingClientRect().height) : 56;
+        root.style.setProperty('--focus-coexist-top', `${headerH + paneH}px`);
+      } else {
+        root.style.setProperty('--focus-pane-offset', `${paneH}px`);
+      }
+    }
+  };
+
+  const endResize = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setHalfHeightPx(drag.currentH, coexist);
+  };
+
+  const resizeHandle = (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      onPointerDown={startResize}
+      onPointerMove={moveResize}
+      onPointerUp={endResize}
+      onPointerCancel={endResize}
+      style={{ touchAction: 'none' }}
+      className="flex h-4 w-full flex-none cursor-row-resize items-center justify-center select-none"
+    >
+      <span className="h-1 w-10 rounded-full bg-line" />
+    </div>
+  );
+
   if (!hasOpenTools) return null;
 
   // Coexistence layout when LogAttemptModal is open:
   // 1. All STRIP -> stay as strips at the top.
-  // 2. Any HALF or FULL -> compress to 1/3 of screen height at top (2 HALF tools fit side-by-side).
+  // 2. Any HALF/FULL -> single resizable HALF widget (coexistPrimary) with all others collapsed to STRIP above it.
   if (coexist) {
-    const nonStripTools = openTools.filter((id) => session.toolSize[id] !== 'STRIP');
-    const stripOnly = openTools.filter((id) => session.toolSize[id] === 'STRIP');
-
+    const defaultCoexistH = 'clamp(180px, 28dvh, 60dvh)';
     return createPortal(
       <div
         ref={paneRef}
         data-focus-pane
         data-no-swipe
-        style={{
-          top: 'var(--focus-header-h, 56px)',
-          ...(anyExpanded ? { height: 'calc(33.333dvh - var(--focus-header-h, 56px))' } : {}),
-        }}
-        className="fixed left-0 right-0 z-[58] flex flex-col gap-1.5 overflow-hidden px-3 pt-1 pb-1.5 sm:px-4"
+        style={{ top: 'var(--focus-header-h, 56px)' }}
+        className="fixed left-0 right-0 z-[58] flex flex-col bg-canvas border-b border-line px-3 pt-1.5 pb-1 sm:px-4"
       >
-        <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col gap-1.5">
-          {!anyExpanded ? (
-            stripTools.map((id) => renderTool(id, 'STRIP'))
-          ) : (
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
+          {coexistStrips.length > 0 && (
+            <div className="flex flex-none flex-col gap-1">
+              {coexistStrips.map((id) => renderTool(id, 'STRIP'))}
+            </div>
+          )}
+          {coexistPrimary && (
             <>
-              {stripOnly.length > 0 && (
-                <div className="flex flex-none flex-col gap-1">
-                  {stripOnly.map((id) => renderTool(id, 'STRIP'))}
-                </div>
-              )}
               <div
-                className={cn(
-                  'grid min-h-0 flex-1 gap-1.5',
-                  nonStripTools.length >= 3 ? 'grid-cols-3' : nonStripTools.length === 2 ? 'grid-cols-2' : 'grid-cols-1',
-                )}
+                ref={halfBoxRef}
+                style={{
+                  height: session.coexistHeightPx ? `${session.coexistHeightPx}px` : defaultCoexistH,
+                  minHeight: `${MIN_HALF_HEIGHT_PX}px`,
+                  maxHeight: '60dvh',
+                }}
+                className="min-h-0"
               >
-                {nonStripTools.map((id) =>
-                  renderTool(id, session.toolSize[id], true),
-                )}
+                {renderTool(coexistPrimary, 'HALF', true)}
               </div>
+              {resizeHandle}
             </>
           )}
         </div>
@@ -160,12 +231,11 @@ export function FocusWorkspace() {
   }
 
   // Normal Focus Workspace layout (no LogAttemptModal open):
-  // - FULL tool: fills workspace above persistent ActionDock
+  // - FULL tool: fills workspace above persistent ActionDock (or bottom: 0px when hideDockInFull)
   // - 2 HALF tools (+ optional STRIP): 50/50 vertical split of workspace above ActionDock
-  // - 1 HALF tool (+ optional STRIP): 50% of workspace height pinned above scrollable Training list
+  // - 1 HALF tool (+ optional STRIP): resizable Half height pinned above scrollable Training list
   // - STRIP tools only: compact bars pinned above scrollable Training list
-  const fillWorkspace = Boolean(fullTool) || halfTools.length >= 2;
-  const oneHalfMode = !fullTool && halfTools.length === 1;
+  const defaultHalfH = 'calc((100dvh - var(--focus-header-h, 56px) - var(--focus-dock-h, 84px)) * 0.5)';
 
   return createPortal(
     <div
@@ -177,7 +247,8 @@ export function FocusWorkspace() {
         ...(fillWorkspace ? { bottom: 'var(--focus-dock-h, 84px)' } : {}),
       }}
       className={cn(
-        'fixed left-0 right-0 z-[25] flex flex-col px-3 pt-1.5 pb-1.5 sm:px-4 pointer-events-none',
+        'fixed left-0 right-0 z-[25] flex flex-col px-3 pt-1.5 sm:px-4',
+        fillWorkspace ? 'pb-1.5 pointer-events-none' : 'bg-canvas border-b border-line pb-1.5',
       )}
     >
       <div
@@ -196,7 +267,7 @@ export function FocusWorkspace() {
               </div>
             )}
             {halfTools.length >= 2 && (
-              <div className={cn('grid min-h-0 flex-1 gap-2', halfTools.length >= 3 ? 'grid-rows-3' : 'grid-rows-2')}>
+              <div className={cn('grid min-h-0 flex-1 gap-2', halfTools.length >= 3 ? 'grid-rows-3' : 'grid-cols-1 grid-rows-2')}>
                 {halfTools.map((id) => (
                   <div key={id} className="min-h-0">
                     {renderTool(id, 'HALF')}
@@ -205,14 +276,19 @@ export function FocusWorkspace() {
               </div>
             )}
             {oneHalfMode && (
-              <div
-                style={{
-                  height: 'calc((100dvh - var(--focus-header-h, 56px) - var(--focus-dock-h, 84px)) * 0.5)',
-                }}
-                className="min-h-[14rem]"
-              >
-                {renderTool(halfTools[0], 'HALF')}
-              </div>
+              <>
+                <div
+                  ref={halfBoxRef}
+                  style={{
+                    height: session.halfHeightPx ? `${session.halfHeightPx}px` : defaultHalfH,
+                    minHeight: `${MIN_HALF_HEIGHT_PX}px`,
+                    maxHeight: '72dvh',
+                  }}
+                >
+                  {renderTool(halfTools[0], 'HALF')}
+                </div>
+                {resizeHandle}
+              </>
             )}
           </>
         )}

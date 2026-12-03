@@ -240,6 +240,7 @@ export function applyTheme(theme: ThemeId, mode: ColorMode, monoHue: string = DE
   const resolved = resolveMode(mode);
   const definition = THEMES[theme] ?? THEMES.classic;
   const root = document.documentElement;
+  root.style.removeProperty('--bg-canvas');
   for (const name of inlineVarNames) root.style.removeProperty(name);
   inlineVarNames = [];
   root.dataset.theme = definition.id;

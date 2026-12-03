@@ -191,7 +191,7 @@ export function PwaInstallScreen({
               className={cn(
                 'rounded-2xl border p-3 text-xs font-bold leading-relaxed',
                 message.kind === 'good'
-                  ? 'border-ok-border bg-ok-bg text-ok-ink'
+                  ? 'border-ok-border bg-ok text-ok-ink'
                   : 'border-line bg-inset text-ink',
               )}
             >

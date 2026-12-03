@@ -21,6 +21,7 @@ export function normalizeFocusModeSettings(stored?: Partial<FocusModeSettings>):
     : [...DEFAULT_FOCUS_WIDGETS];
   return {
     enabledWidgets,
+    hideDockInFull: stored?.hideDockInFull ?? true,
     androidPinScreen: Boolean(stored?.androidPinScreen),
     androidDnd: Boolean(stored?.androidDnd),
   };

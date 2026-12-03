@@ -1,5 +1,5 @@
-import { Check, Hash, Minus, Plus, RotateCcw, Save, SlidersHorizontal, X } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Hash, Maximize2, Minus, Plus, RotateCcw, Save, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
 import type { FocusToolSize } from '../../storage/focusSession';
@@ -25,13 +25,23 @@ export function FocusCounterWidget({
   } = useFocus();
 
   const [savingNote, setSavingNote] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  const savedTimerRef = useRef<number | null>(null);
   const { count, note } = session.counter;
   const isStrip = size === 'STRIP';
   const isFull = size === 'FULL' && !coexistCompact;
 
+  useEffect(() => () => {
+    if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+  }, []);
+
   const confirmSave = () => {
+    if (count <= 0) return;
     saveAndNewCounter(note);
     setSavingNote(false);
+    setJustSaved(true);
+    if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = window.setTimeout(() => setJustSaved(false), 1600);
   };
 
   // ---- STRIP VIEW ----
@@ -47,19 +57,17 @@ export function FocusCounterWidget({
             type="button"
             onClick={() => incrementCounter(1)}
             className="kh-btn pressable flex-1 !min-h-9 justify-between !px-3"
-            data-variant="tone"
-            data-tone="DAILY"
             aria-label={`${t.focus.counterTapPlusOne} (${count})`}
           >
             <span className="text-xs font-extrabold uppercase tracking-[0.05em] opacity-80">+1</span>
-            <span className="text-xl font-extrabold tabular-nums" data-tone-ink>
+            <span className="text-xl font-extrabold tabular-nums">
               {count}
             </span>
           </button>
 
           <button
             type="button"
-            className="kh-mini-btn pressable !size-8"
+            className="kh-tile-btn pressable !size-8"
             onClick={() => incrementCounter(-1)}
             disabled={count <= 0}
             aria-label={t.focus.minusOne}
@@ -69,34 +77,27 @@ export function FocusCounterWidget({
           </button>
           <button
             type="button"
-            className="kh-mini-btn pressable !size-8"
-            onClick={resetCounter}
-            disabled={count <= 0}
-            aria-label={t.focus.reset}
-            title={t.focus.reset}
-          >
-            <RotateCcw size={13} />
-          </button>
-          <button
-            type="button"
             className="kh-btn pressable !min-h-8 !px-2.5 !text-xs"
-            data-variant="solid"
+            data-on-tile="true"
+            disabled={count <= 0}
             onClick={() => setSavingNote((v) => !v)}
+            aria-label={t.common.save}
+            title={t.common.save}
           >
-            <Save size={13} />
+            {justSaved ? <Check size={13} /> : <Save size={13} />}
           </button>
           <button
             type="button"
-            className="kh-mini-btn pressable !size-7"
+            className="kh-tile-btn pressable !size-7"
             onClick={() => setToolSize('counter', 'HALF')}
             aria-label={t.focus.layoutHalf}
             title={t.focus.layoutHalf}
           >
-            <SlidersHorizontal size={13} />
+            <Maximize2 size={13} />
           </button>
           <button
             type="button"
-            className="kh-mini-btn pressable !size-7"
+            className="kh-tile-btn pressable !size-7"
             onClick={() => closeTool('counter')}
             aria-label={t.common.close}
             title={t.common.close}
@@ -114,10 +115,10 @@ export function FocusCounterWidget({
               onChange={(e) => setCounterNote(e.target.value)}
               placeholder={t.focus.counterNotePlaceholder}
             />
-            <button type="button" className="kh-btn pressable !min-h-8 !px-2.5 !text-xs" data-variant="solid" onClick={confirmSave}>
+            <button type="button" className="kh-btn pressable !min-h-8 !px-2.5 !text-xs" data-on-tile="true" onClick={confirmSave}>
               <Check size={13} /> {t.common.save}
             </button>
-            <button type="button" className="kh-mini-btn pressable !size-8" onClick={() => setSavingNote(false)} aria-label={t.common.cancel}>
+            <button type="button" className="kh-tile-btn pressable !size-8" onClick={() => setSavingNote(false)} aria-label={t.common.cancel}>
               <X size={13} />
             </button>
           </div>
@@ -150,7 +151,7 @@ export function FocusCounterWidget({
           onClick={() => incrementCounter(1)}
           aria-label={`${t.focus.counterTapPlusOne} (${count})`}
           className={cn(
-            'kh-inner pressable flex min-h-0 flex-1 flex-col items-center justify-center border border-line text-center transition-transform active:scale-[0.985]',
+            'kh-inner pressable flex min-h-0 flex-1 flex-col items-center justify-center text-center transition-transform active:scale-[0.985]',
             coexistCompact ? 'py-2' : isFull ? 'py-8' : 'py-3',
           )}
         >
@@ -216,15 +217,19 @@ export function FocusCounterWidget({
             </button>
             <button
               type="button"
-              data-variant="solid"
-              onClick={() => setSavingNote(true)}
+              data-on-tile="true"
+              disabled={count <= 0 && !justSaved}
+              onClick={() => {
+                if (count <= 0) return;
+                setSavingNote(true);
+              }}
               className={cn(
                 'kh-btn pressable flex-1 font-extrabold',
                 isFull ? '!min-h-12 text-base' : coexistCompact ? '!min-h-9 !px-2 text-xs' : '!min-h-10 text-sm',
               )}
             >
-              <Save size={15} />
-              {t.focus.saveAndNew}
+              {justSaved ? <Check size={15} /> : <Save size={15} />}
+              {justSaved ? t.focus.saved : t.focus.saveAndNew}
             </button>
           </div>
         )}

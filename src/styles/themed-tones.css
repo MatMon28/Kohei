@@ -25,6 +25,7 @@ html[data-theme="minimal"] .kh-btn[data-variant="tone"],
 html[data-theme="minimal"] .kh-btn[data-variant="danger"] { background: var(--bg-inset); box-shadow: inset 0 0 0 1px var(--border-default); }
 html[data-theme="minimal"] .kh-btn[data-variant="tone"] { color: var(--tone-accent); }
 html[data-theme="minimal"] .kh-btn[data-variant="danger"] { color: var(--fail-accent); }
+html[data-theme="minimal"] .kh-btn[data-on-tile="true"] { background: var(--tone-accent); color: var(--bg-card); }
 html[data-theme="minimal"] .kh-tag[data-tone] { background: var(--bg-inset); color: var(--tone-accent); }
 
 /* ---- Full-field styles on translucent surfaces: keep ink legible over blur ---- */

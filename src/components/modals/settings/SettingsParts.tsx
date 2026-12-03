@@ -21,7 +21,7 @@ export function SettingsSection({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="kh-card overflow-hidden bg-inset/40">
+    <section className="kh-card overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -29,7 +29,7 @@ export function SettingsSection({
         className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
       >
         <span className="flex min-w-0 items-center gap-2.5">
-          <span data-tone={tone} className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink" aria-hidden="true">
+          <span data-tone={tone} data-tone-ink className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink" aria-hidden="true">
             {icon}
           </span>
           <span className="truncate text-xs font-extrabold uppercase tracking-wider text-ink">{title}</span>
@@ -121,7 +121,7 @@ export function ToggleRow({
       className="pressable flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl bg-inset px-3 py-2.5 text-left transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span className="flex min-w-0 items-center gap-2.5">
-        <span data-tone={tone} className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink" aria-hidden="true">
+        <span data-tone={tone} data-tone-ink className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink" aria-hidden="true">
           {icon}
         </span>
         <span className="min-w-0">
@@ -159,7 +159,7 @@ export function ActionRow({
       className="pressable flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl bg-inset px-3 py-2.5 text-left transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span className="flex min-w-0 items-center gap-2.5">
-        <span data-tone={tone} className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink" aria-hidden="true">
+        <span data-tone={tone} data-tone-ink className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink" aria-hidden="true">
           {icon}
         </span>
         <span className="min-w-0">

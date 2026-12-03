@@ -152,6 +152,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     await wipeStorage();
     const fresh = emptyState();
     persisted.current = fresh;
+    applyTheme(fresh.settings.theme, fresh.settings.colorMode, fresh.settings.monoHue);
     setModals([]);
     setExpandedSet(new Set());
     setSeenPageTips([]);

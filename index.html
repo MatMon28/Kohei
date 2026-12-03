@@ -60,7 +60,7 @@
           var bg = (boot.theme === theme && boot.colorMode === mode && typeof boot.canvas === 'string' && /^#[0-9a-fA-F]{6}$/.test(boot.canvas))
             ? boot.canvas
             : BG_MAP[theme][mode];
-          root.style.setProperty('--bg-canvas', bg);
+          if (theme === 'mono') root.style.setProperty('--bg-canvas', bg);
           root.style.backgroundColor = bg;
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', bg);

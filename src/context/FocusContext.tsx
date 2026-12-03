@@ -21,7 +21,7 @@ import {
 } from '../storage/focusSession';
 import type { FocusChallengeSetup, FocusTabataPreset, FocusWidgetId } from '../types';
 import { isAndroidApp } from '../utils/android';
-import { playCountdownBeep, playFinishChime, unlockFocusAudio } from '../utils/focusAudio';
+import { playCountdownBeep, playWorkEndChime, playWorkStartBell, unlockFocusAudio } from '../utils/focusAudio';
 import {
   disableFocusDnd,
   enableFocusDnd,
@@ -38,6 +38,7 @@ import {
   shouldAutoFinishChallenge,
 } from '../utils/focusChallenge';
 import {
+  clampEarlyStartSeconds,
   getCountdownRemainingMs,
   getStopwatchElapsedMs,
   getTabataRemainingMs,
@@ -84,6 +85,7 @@ interface FocusContextValue {
   toggleTool: (tool: FocusToolId) => void;
   closeTool: (tool: FocusToolId) => void;
   setToolSize: (tool: FocusToolId, size: FocusToolSize) => void;
+  setHalfHeightPx: (heightPx: number, coexist?: boolean) => void;
 
   // Timer actions
   setTimerMode: (mode: FocusTimerMode) => void;
@@ -217,9 +219,10 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     wakeRef.current?.setActive(anyRunning);
   }, [anyRunning]);
 
-  // Audio cue tracking refs (never fire twice for the same second).
+  // Audio cue tracking refs (never fire twice for the same second/phase).
   const lastCdBeepRef = useRef<number | null>(null);
   const lastTabataBeepRef = useRef<string | null>(null);
+  const lastTabataBellRef = useRef<string | null>(null);
   const sessionRef = useRef(session);
   useLayoutEffect(() => {
     sessionRef.current = session;
@@ -249,26 +252,48 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         lastCdBeepRef.current = null;
       }
 
-      // Tabata 3-2-1 warning beeps
-      if (timer.tabataEndAt !== null) {
+      // Tabata countdown beeps & early-start bell (PREP and REST only; never during WORK)
+      if (timer.tabataEndAt !== null && (timer.tabataPhase === 'PREP' || timer.tabataPhase === 'REST')) {
         const rem = getTabataRemainingMs(timer, now);
         if (rem > 0) {
+          const L = clampEarlyStartSeconds(timer.tabataConfig.earlyStartSeconds);
+          const phaseSec = timer.tabataPhase === 'PREP' ? timer.tabataConfig.prepSeconds : timer.tabataConfig.restSeconds;
           const sec = Math.ceil(rem / 1000);
-          const key = `${timer.tabataPhase}:${timer.tabataRound}:${sec}`;
-          if (sec >= 1 && sec <= 3 && lastTabataBeepRef.current !== key) {
-            lastTabataBeepRef.current = key;
+          const beepKey = `${timer.tabataPhase}:${timer.tabataRound}:${sec}`;
+          if (sec >= L + 1 && sec <= L + 3 && sec <= phaseSec && lastTabataBeepRef.current !== beepKey) {
+            lastTabataBeepRef.current = beepKey;
             playCountdownBeep(timer.muted);
           }
+          const bellKey = `${timer.tabataPhase}:${timer.tabataRound}`;
+          if (L > 0 && sec <= L && lastTabataBellRef.current !== bellKey) {
+            lastTabataBellRef.current = bellKey;
+            playWorkStartBell(timer.muted);
+          }
         }
-      } else {
+      } else if (timer.tabataEndAt === null) {
         lastTabataBeepRef.current = null;
+        lastTabataBellRef.current = null;
       }
 
       const reconciled = reconcileTimers(timer, now);
       if (reconciled.countdownFinished || reconciled.tabataPhaseChanged) {
-        if (reconciled.countdownFinished) lastCdBeepRef.current = null;
-        if (reconciled.tabataPhaseChanged) lastTabataBeepRef.current = null;
-        playFinishChime(timer.muted);
+        if (reconciled.countdownFinished) {
+          lastCdBeepRef.current = null;
+          playWorkEndChime(timer.muted);
+        }
+        if (reconciled.tabataPhaseChanged) {
+          lastTabataBeepRef.current = null;
+          if (reconciled.tabataWorkEnded || reconciled.tabataFinished) {
+            playWorkEndChime(timer.muted);
+          } else if (reconciled.tabataEnteredWorkFrom) {
+            const L = clampEarlyStartSeconds(timer.tabataConfig.earlyStartSeconds);
+            const bellKey = `${reconciled.tabataEnteredWorkFrom.phase}:${reconciled.tabataEnteredWorkFrom.round}`;
+            if (L === 0 || lastTabataBellRef.current !== bellKey) {
+              lastTabataBellRef.current = bellKey;
+              playWorkStartBell(timer.muted);
+            }
+          }
+        }
         setSession((prev) => ({
           ...prev,
           timer: reconcileTimers(prev.timer, now).timer,
@@ -288,7 +313,11 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       setSession((prev) => {
         const res = reconcileTimers(prev.timer, now);
         if (res.countdownFinished || res.tabataPhaseChanged) {
-          playFinishChime(prev.timer.muted);
+          if (res.countdownFinished || res.tabataWorkEnded || res.tabataFinished) {
+            playWorkEndChime(prev.timer.muted);
+          } else if (res.tabataEnteredWorkFrom) {
+            playWorkStartBell(prev.timer.muted);
+          }
           return { ...prev, timer: res.timer };
         }
         return prev;
@@ -411,8 +440,13 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       const otherOpen = (['timer', 'counter', 'challenge'] as FocusToolId[]).filter(
         (id) => id !== tool && prev.toolOpen[id],
       );
-      // If a second tool is opened while one is Full, drop the Full tool to Half so both are visible.
-      if (otherOpen.length > 0) {
+      if (tool === 'challenge' && prev.challenge.step === 'SETUP') {
+        nextSize.challenge = 'FULL';
+        for (const id of otherOpen) {
+          if (nextSize[id] === 'FULL') nextSize[id] = 'HALF';
+        }
+      } else if (otherOpen.length > 0) {
+        // If a second tool is opened while one is Full, drop the Full tool to Half so both are visible.
         for (const id of otherOpen) {
           if (nextSize[id] === 'FULL') nextSize[id] = 'HALF';
         }
@@ -422,6 +456,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         ...prev,
         toolOpen: nextOpen,
         toolSize: nextSize,
+        lastExpandedTool: nextSize[tool] !== 'STRIP' ? tool : prev.lastExpandedTool,
       };
     });
   }, [enabledWidgets]);
@@ -445,8 +480,17 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         ...prev,
         toolOpen: { ...prev.toolOpen, [tool]: true },
         toolSize: nextSize,
+        lastExpandedTool: size !== 'STRIP' ? tool : prev.lastExpandedTool,
       };
     });
+  }, []);
+
+  const setHalfHeightPx = useCallback((heightPx: number, coexist = false) => {
+    const clean = Math.max(180, Math.round(heightPx));
+    setSession((prev) => ({
+      ...prev,
+      ...(coexist ? { coexistHeightPx: clean } : { halfHeightPx: clean }),
+    }));
   }, []);
 
   // ---- Timer actions ----
@@ -598,13 +642,13 @@ export function FocusProvider({ children }: { children: ReactNode }) {
 
   const triggerAutoRest = useCallback(() => {
     const cur = sessionRef.current;
-    if (!cur.active || !cur.timer.autoRest) return;
+    if (!cur.active || !cur.timer.autoRest || !enabledWidgets.includes('timer')) return;
     unlockFocusAudio();
     const now = Date.now();
     lastCdBeepRef.current = null;
     emitClock(now);
     setSession((prev) => {
-      if (!prev.active || !prev.timer.autoRest) return prev;
+      if (!prev.active || !prev.timer.autoRest || !enabledWidgets.includes('timer')) return prev;
       const durationMs = prev.timer.cdDurationMs || 60_000;
       const wasOpen = prev.toolOpen.timer;
       return {
@@ -620,7 +664,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         },
       };
     });
-  }, []);
+  }, [enabledWidgets]);
 
   const setTabataConfig = useCallback((config: FocusTabataConfig) => {
     const safe: FocusTabataConfig = {
@@ -628,8 +672,10 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       restSeconds: Math.max(0, Math.round(config.restSeconds)),
       rounds: Math.max(1, Math.round(config.rounds)),
       prepSeconds: Math.max(0, Math.round(config.prepSeconds)),
+      earlyStartSeconds: clampEarlyStartSeconds(config.earlyStartSeconds),
     };
     lastTabataBeepRef.current = null;
+    lastTabataBellRef.current = null;
     setSession((prev) => ({
       ...prev,
       timer: {
@@ -650,6 +696,8 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     setSession((prev) => {
       const tmr = prev.timer;
       if (tmr.tabataEndAt !== null) {
+        lastTabataBeepRef.current = null;
+        lastTabataBellRef.current = null;
         return {
           ...prev,
           timer: {
@@ -660,7 +708,12 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         };
       }
       if (tmr.tabataPhase === 'IDLE' || tmr.tabataPhase === 'DONE') {
+        lastTabataBeepRef.current = null;
+        lastTabataBellRef.current = null;
         const first = nextTabataStep('IDLE', 1, tmr.tabataConfig);
+        if (first.phase === 'WORK') {
+          playWorkStartBell(tmr.muted);
+        }
         return {
           ...prev,
           timer: {
@@ -686,6 +739,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
 
   const resetTabata = useCallback(() => {
     lastTabataBeepRef.current = null;
+    lastTabataBellRef.current = null;
     setSession((prev) => {
       const cfg = prev.timer.tabataConfig;
       return {
@@ -705,6 +759,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     unlockFocusAudio();
     const now = Date.now();
     lastTabataBeepRef.current = null;
+    lastTabataBellRef.current = null;
     emitClock(now);
     setSession((prev) => {
       const tmr = prev.timer;
@@ -712,7 +767,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       const step = nextTabataStep(tmr.tabataPhase, tmr.tabataRound, tmr.tabataConfig);
       const wasRunning = tmr.tabataEndAt !== null;
       if (step.phase === 'DONE') {
-        playFinishChime(tmr.muted);
+        playWorkEndChime(tmr.muted);
       }
       return {
         ...prev,
@@ -738,6 +793,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         restSeconds: Math.max(0, Math.round(config.restSeconds)),
         rounds: Math.max(1, Math.round(config.rounds)),
         prepSeconds: Math.max(0, Math.round(config.prepSeconds)),
+        earlyStartSeconds: clampEarlyStartSeconds(config.earlyStartSeconds),
       };
       mutate((s) => ({
         ...s,
@@ -769,6 +825,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       restSeconds: preset.restSeconds,
       rounds: preset.rounds,
       prepSeconds: preset.prepSeconds,
+      earlyStartSeconds: clampEarlyStartSeconds(preset.earlyStartSeconds),
     });
   }, [setTabataConfig]);
 
@@ -1200,13 +1257,22 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const newChallengeSetup = useCallback(() => {
-    setSession((prev) => ({
-      ...prev,
-      challenge: createInitialChallengeSession(
-        state.settings.focusLastChallengeSetup ?? prev.challenge.setup,
-        state.profile?.name,
-      ),
-    }));
+    setSession((prev) => {
+      const nextSize = { ...prev.toolSize, challenge: 'FULL' as FocusToolSize };
+      for (const id of ['timer', 'counter'] as FocusToolId[]) {
+        if (nextSize[id] === 'FULL') nextSize[id] = 'HALF';
+      }
+      return {
+        ...prev,
+        toolOpen: { ...prev.toolOpen, challenge: true },
+        toolSize: nextSize,
+        lastExpandedTool: 'challenge',
+        challenge: createInitialChallengeSession(
+          state.settings.focusLastChallengeSetup ?? prev.challenge.setup,
+          state.profile?.name,
+        ),
+      };
+    });
   }, [state.settings.focusLastChallengeSetup, state.profile?.name]);
 
   const value = useMemo<FocusContextValue>(
@@ -1220,6 +1286,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       toggleTool,
       closeTool,
       setToolSize,
+      setHalfHeightPx,
       setTimerMode,
       toggleMute,
       toggleAutoRest,
@@ -1266,6 +1333,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       toggleTool,
       closeTool,
       setToolSize,
+      setHalfHeightPx,
       setTimerMode,
       toggleMute,
       toggleAutoRest,

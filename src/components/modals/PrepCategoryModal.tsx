@@ -109,12 +109,17 @@ export function PrepCategoryModal({ dockId, onClose }: { dockId?: string; onClos
                     key={tn}
                     type="button"
                     data-tone={tn}
+                    data-tone-ink
                     aria-pressed={tone === tn}
                     onClick={() => setTone(tn)}
                     className="kh-chip pressable h-9 w-9 justify-center p-0 bg-tone border-tone-border text-tone-ink"
                     aria-label={tn}
                   >
-                    {tone === tn && <Check size={15} strokeWidth={3} />}
+                    {tone === tn ? (
+                      <Check size={15} strokeWidth={3} />
+                    ) : (
+                      <span className="size-3.5 rounded-full bg-tone-accent" aria-hidden="true" />
+                    )}
                   </button>
                 ))}
               </div>

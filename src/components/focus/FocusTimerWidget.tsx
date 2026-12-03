@@ -1,9 +1,9 @@
 import {
+  Maximize2,
   Pause,
   Play,
   Plus,
   RotateCcw,
-  SkipForward,
   SlidersHorizontal,
   Timer as TimerIcon,
   Trash2,
@@ -11,19 +11,21 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useState, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus, useFocusClock } from '../../context/FocusContext';
 import { DEFAULT_FOCUS_TIMER_PRESETS } from '../../context/appStorage';
 import type { FocusToolSize } from '../../storage/focusSession';
 import { cn } from '../../utils/cn';
 import {
+  clampEarlyStartSeconds,
   formatCountdownMs,
   formatPresetSeconds,
   formatStopwatchMs,
   getCountdownRemainingMs,
   getStopwatchElapsedMs,
   getTabataRemainingMs,
+  type EarlyStartSeconds,
   type FocusTabataConfig,
   type FocusTimerMode,
 } from '../../utils/focusTimers';
@@ -59,7 +61,6 @@ export function FocusTimerWidget({
     setTabataConfig,
     toggleTabata,
     resetTabata,
-    skipTabataPhase,
     saveTabataPreset,
     deleteTabataPreset,
     applyTabataPreset,
@@ -80,10 +81,21 @@ export function FocusTimerWidget({
   const [tabataDraft, setTabataDraft] = useState<FocusTabataConfig>(timer.tabataConfig);
   const [tabataStepIdx, setTabataStepIdx] = useState(0);
   const [keypadText, setKeypadText] = useState<string>(String(timer.tabataConfig.workSeconds));
+  const [keypadDirty, setKeypadDirty] = useState(false);
   const [presetName, setPresetName] = useState('');
+
+  // Horizontal swipe-to-switch-mode state (disabled while running; prevents Stopwatch click toggle on swipe)
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
 
   const isTabataRunningOrPaused =
     timer.mode === 'TABATA' && (timer.tabataPhase === 'PREP' || timer.tabataPhase === 'WORK' || timer.tabataPhase === 'REST');
+  const isSwActive = timer.swStartedAt !== null || timer.swAccumMs > 0;
+  const isCdActive = timer.cdEndAt !== null || timer.cdRemainingMs < timer.cdDurationMs;
+  const isTimerActive =
+    (timer.mode === 'STOPWATCH' && isSwActive) ||
+    (timer.mode === 'COUNTDOWN' && isCdActive) ||
+    isTabataRunningOrPaused;
 
   // Dynamic semantic tone based on Tabata phase (all 9 styles stay WCAG AA compliant)
   const cardTone =
@@ -105,6 +117,10 @@ export function FocusTimerWidget({
 
   const tabRemaining = getTabataRemainingMs(timer, now);
   const tabRunning = timer.tabataEndAt !== null;
+  const isTimerRunning =
+    (timer.mode === 'STOPWATCH' && swRunning) ||
+    (timer.mode === 'COUNTDOWN' && cdRunning) ||
+    (timer.mode === 'TABATA' && tabRunning);
 
   const isStrip = size === 'STRIP';
   const isFull = size === 'FULL' && !coexistCompact;
@@ -113,8 +129,12 @@ export function FocusTimerWidget({
     setTabataDraft({ ...timer.tabataConfig });
     setTabataStepIdx(0);
     setKeypadText(String(timer.tabataConfig.workSeconds));
+    setKeypadDirty(false);
     setPresetName('');
     setTabataSetupOpen(true);
+    if (!coexistCompact && size !== 'FULL') {
+      setToolSize('timer', 'FULL');
+    }
   };
 
   const commitKeypadToField = (stepIdx: number, draft: FocusTabataConfig, raw: string): FocusTabataConfig => {
@@ -131,6 +151,7 @@ export function FocusTimerWidget({
     setTabataDraft(committed);
     setTabataStepIdx(nextIdx);
     setKeypadText(String(committed[TABATA_STEPS[nextIdx]]));
+    setKeypadDirty(false);
   };
 
   const handleKeypadSubmit = () => {
@@ -140,6 +161,7 @@ export function FocusTimerWidget({
       const nextIdx = tabataStepIdx + 1;
       setTabataStepIdx(nextIdx);
       setKeypadText(String(committed[TABATA_STEPS[nextIdx]]));
+      setKeypadDirty(false);
     } else {
       setTabataConfig(committed);
       setTabataSetupOpen(false);
@@ -155,8 +177,36 @@ export function FocusTimerWidget({
     setPresetName('');
   };
 
-  // Stopwatch tap-anywhere handler (applies ONLY in Stopwatch mode, never on another button)
+  const handleBodyPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    swipedRef.current = false;
+    if (isTimerRunning) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, input, textarea, select, [role="switch"], [data-no-swipe]')) return;
+    swipeStartRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleBodyPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start || isTimerRunning) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      swipedRef.current = true;
+      const order: FocusTimerMode[] = ['STOPWATCH', 'COUNTDOWN', 'TABATA'];
+      const curIdx = order.indexOf(timer.mode);
+      const nextIdx = dx < 0 ? (curIdx + 1) % order.length : (curIdx + order.length - 1) % order.length;
+      setTabataSetupOpen(false);
+      setTimerMode(order[nextIdx]);
+    }
+  };
+
+  // Stopwatch tap-anywhere handler (applies ONLY in Stopwatch body, never on another button or after a swipe)
   const handleStopwatchCardClick = (e: MouseEvent<HTMLElement>) => {
+    if (swipedRef.current) {
+      swipedRef.current = false;
+      return;
+    }
     if (timer.mode !== 'STOPWATCH') return;
     const target = e.target as HTMLElement | null;
     if (target?.closest('button, input, textarea, select, [role="switch"]')) return;
@@ -177,7 +227,7 @@ export function FocusTimerWidget({
   const muteBtn = (
     <button
       type="button"
-      className="kh-mini-btn pressable !size-7"
+      className="kh-tile-btn pressable !size-7"
       onClick={toggleMute}
       aria-label={timer.muted ? t.focus.unmute : t.focus.mute}
       title={timer.muted ? t.focus.unmute : t.focus.mute}
@@ -197,14 +247,12 @@ export function FocusTimerWidget({
           : formatCountdownMs(tabRemaining);
     const running = timer.mode === 'STOPWATCH' ? swRunning : timer.mode === 'COUNTDOWN' ? cdRunning : tabRunning;
     const onToggle = timer.mode === 'STOPWATCH' ? toggleStopwatch : timer.mode === 'COUNTDOWN' ? toggleCountdown : toggleTabata;
-    const onReset = timer.mode === 'STOPWATCH' ? resetStopwatch : timer.mode === 'COUNTDOWN' ? resetCountdown : resetTabata;
 
     return (
       <section
         data-tone={cardTone}
         data-focus-widget="timer"
-        onClick={handleStopwatchCardClick}
-        className={cn('kh-tile flex items-center gap-2 px-2.5 py-1.5', timer.mode === 'STOPWATCH' && 'cursor-pointer')}
+        className="kh-tile flex items-center gap-2 px-2.5 py-1.5"
       >
         <span className="grid size-7 flex-none place-items-center" data-tone-ink>
           <TimerIcon size={16} />
@@ -212,8 +260,7 @@ export function FocusTimerWidget({
 
         <button
           type="button"
-          className="kh-tag flex-none pressable"
-          data-tone={cardTone}
+          className="kh-chip !min-h-7 !px-2.5 !py-0.5 !text-xs flex-none pressable"
           onClick={() => {
             const order: FocusTimerMode[] = ['STOPWATCH', 'COUNTDOWN', 'TABATA'];
             setTimerMode(order[(order.indexOf(timer.mode) + 1) % order.length]);
@@ -238,11 +285,10 @@ export function FocusTimerWidget({
         </div>
 
         <div className="flex flex-none items-center gap-1">
-          {muteBtn}
           <button
             type="button"
             className="kh-btn pressable !min-h-8 !px-2.5 !text-xs"
-            data-variant="solid"
+            data-on-tile="true"
             onClick={onToggle}
             aria-label={running ? t.focus.pause : t.focus.start}
           >
@@ -250,25 +296,16 @@ export function FocusTimerWidget({
           </button>
           <button
             type="button"
-            className="kh-mini-btn pressable !size-7"
-            onClick={onReset}
-            aria-label={t.focus.reset}
-            title={t.focus.reset}
-          >
-            <RotateCcw size={13} />
-          </button>
-          <button
-            type="button"
-            className="kh-mini-btn pressable !size-7"
+            className="kh-tile-btn pressable !size-7"
             onClick={() => setToolSize('timer', 'HALF')}
             aria-label={t.focus.layoutHalf}
             title={t.focus.layoutHalf}
           >
-            <SlidersHorizontal size={13} />
+            <Maximize2 size={13} />
           </button>
           <button
             type="button"
-            className="kh-mini-btn pressable !size-7"
+            className="kh-tile-btn pressable !size-7"
             onClick={() => closeTool('timer')}
             aria-label={t.common.close}
             title={t.common.close}
@@ -280,16 +317,30 @@ export function FocusTimerWidget({
     );
   }
 
+  const modeSwitcher = !isTimerRunning ? (
+    <Segmented
+      value={timer.mode}
+      onChange={(next) => {
+        setTabataSetupOpen(false);
+        setTimerMode(next);
+      }}
+      onTile
+      label={t.focus.timerMode}
+      className={cn(coexistCompact && 'text-xs')}
+      options={[
+        { value: 'STOPWATCH', label: t.focus.stopwatch },
+        { value: 'COUNTDOWN', label: t.focus.countdown },
+        { value: 'TABATA', label: t.focus.tabata },
+      ]}
+    />
+  ) : null;
+
   // ---- HALF / FULL / COEXIST COMPACT VIEW ----
   return (
     <section
       data-tone={cardTone}
       data-focus-widget="timer"
-      onClick={handleStopwatchCardClick}
-      className={cn(
-        'kh-tile flex h-full min-h-0 flex-col overflow-hidden',
-        timer.mode === 'STOPWATCH' && 'cursor-pointer',
-      )}
+      className="kh-tile flex h-full min-h-0 flex-col overflow-hidden"
     >
       <FocusWidgetHeader
         title={t.focus.timerTitle}
@@ -297,37 +348,35 @@ export function FocusTimerWidget({
         size={size}
         onSizeChange={(next) => setToolSize('timer', next)}
         onClose={() => closeTool('timer')}
-        extraActions={muteBtn}
+        extraActions={isTimerActive ? undefined : muteBtn}
         compact={coexistCompact}
       />
 
       <div
+        onPointerDown={handleBodyPointerDown}
+        onPointerUp={handleBodyPointerUp}
+        onPointerCancel={() => { swipeStartRef.current = null; }}
+        style={{ touchAction: 'pan-y' }}
         className={cn(
           'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain',
           coexistCompact ? 'gap-2 px-2.5 pb-2.5' : isFull ? 'justify-between gap-4 px-4 pb-5' : 'gap-2.5 px-3 pb-3',
         )}
       >
-        {/* Mode Switcher */}
-        <Segmented
-          value={timer.mode}
-          onChange={(next) => {
-            setTabataSetupOpen(false);
-            setTimerMode(next);
-          }}
-          onTile
-          label={t.focus.timerMode}
-          className={cn(coexistCompact && 'text-xs')}
-          options={[
-            { value: 'STOPWATCH', label: t.focus.stopwatch },
-            { value: 'COUNTDOWN', label: t.focus.countdown },
-            { value: 'TABATA', label: t.focus.tabata },
-          ]}
-        />
+        {/* Mode Switcher (at top in normal Half/Full, moved below fold in coexistCompact) */}
+        {!coexistCompact && modeSwitcher}
 
         {/* MODE 1: STOPWATCH */}
         {timer.mode === 'STOPWATCH' && (
-          <div className={cn('flex flex-1 flex-col items-center justify-center', isFull ? 'gap-6 py-4' : 'gap-3 py-1')}>
-            <div className="text-center">
+          <div
+            onClick={handleStopwatchCardClick}
+            className={cn(
+              'flex flex-1 cursor-pointer',
+              coexistCompact
+                ? 'flex-row items-center justify-between gap-3 py-1'
+                : cn('flex-col items-center justify-center', isFull ? 'gap-6 py-4' : 'gap-3 py-1'),
+            )}
+          >
+            <div className={coexistCompact ? 'min-w-0 text-left' : 'text-center'}>
               <div
                 data-tone-ink
                 className={cn(
@@ -337,17 +386,12 @@ export function FocusTimerWidget({
               >
                 {formatStopwatchMs(swElapsed)}
               </div>
-              {!coexistCompact && (
-                <div className="mt-1.5 text-[0.6875rem] font-bold opacity-75">
-                  {t.focus.tapAnywhereHint}
-                </div>
-              )}
             </div>
 
-            <div className={cn('flex w-full max-w-sm items-center gap-2', isFull && 'gap-3')}>
+            <div className={cn('flex items-center gap-2', coexistCompact ? 'flex-none' : 'w-full max-w-sm', isFull && 'gap-3')}>
               <button
                 type="button"
-                data-variant="solid"
+                data-on-tile="true"
                 onClick={toggleStopwatch}
                 className={cn(
                   'kh-btn pressable flex-1 font-extrabold',
@@ -376,86 +420,105 @@ export function FocusTimerWidget({
         {/* MODE 2: COUNTDOWN */}
         {timer.mode === 'COUNTDOWN' && (
           <div className={cn('flex flex-1 flex-col justify-between', coexistCompact ? 'gap-2' : isFull ? 'gap-4' : 'gap-2.5')}>
-            {/* Preset Chips */}
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {presets.map((sec) => {
-                  const active = timer.cdDurationMs === sec * 1000;
-                  return (
-                    <div
-                      key={sec}
-                      className={cn(
-                        'inline-flex items-center rounded-full bg-card/80 text-ink ring-1 ring-line',
-                        active && 'ring-2 ring-tone-border',
-                      )}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => selectCountdownPreset(sec)}
+            {/* Auto-Rest + Preset Chips (hidden while running or paused) */}
+            {!isCdActive && (
+              <div className="space-y-2">
+                {!coexistCompact && (
+                  <div
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement | null)?.closest('button, [role="switch"]')) return;
+                      toggleAutoRest();
+                    }}
+                    className="kh-inner pressable flex cursor-pointer items-center justify-between gap-3 px-3 py-2"
+                  >
+                    <span className="text-xs font-extrabold">{t.focus.autoRestTitle}</span>
+                    <Switch checked={timer.autoRest} onChange={toggleAutoRest} label={t.focus.autoRestTitle} />
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {presets.map((sec) => {
+                    const active = timer.cdDurationMs === sec * 1000;
+                    return (
+                      <div
+                        key={sec}
                         className={cn(
-                          'pressable px-2.5 font-extrabold tabular-nums',
-                          coexistCompact ? 'py-1 text-xs' : 'py-1.5 text-xs',
+                          'kh-chip !min-h-7 !px-0 !py-0 overflow-hidden',
+                          active && 'ring-2 ring-tone-border',
                         )}
                       >
-                        {formatPresetSeconds(sec)}
-                      </button>
-                      {!coexistCompact && (
                         <button
                           type="button"
-                          onClick={() => removeCountdownPreset(sec)}
-                          aria-label={`${t.common.remove} ${formatPresetSeconds(sec)}`}
-                          className="pr-2 pl-0.5 py-1 text-muted hover:text-ink"
+                          onClick={() => selectCountdownPreset(sec)}
+                          className="pressable px-2.5 py-1 text-xs font-extrabold tabular-nums"
                         >
-                          <X size={12} />
+                          {formatPresetSeconds(sec)}
                         </button>
-                      )}
-                    </div>
-                  );
-                })}
-                {!coexistCompact && (
-                  <button
-                    type="button"
-                    className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                    onClick={() => setAddingPreset((v) => !v)}
-                    aria-expanded={addingPreset}
-                  >
-                    <Plus size={12} /> {t.focus.customPreset}
-                  </button>
+                        {!coexistCompact && (
+                          <button
+                            type="button"
+                            onClick={() => removeCountdownPreset(sec)}
+                            aria-label={`${t.common.remove} ${formatPresetSeconds(sec)}`}
+                            className="pr-2 pl-0.5 py-1 text-muted hover:text-ink"
+                          >
+                            <X size={12} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {!coexistCompact && (
+                    <button
+                      type="button"
+                      className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                      onClick={() => setAddingPreset((v) => !v)}
+                      aria-expanded={addingPreset}
+                    >
+                      <Plus size={12} /> {t.focus.customPreset}
+                    </button>
+                  )}
+                </div>
+
+                {addingPreset && !coexistCompact && (
+                  <div className="kh-inner flex flex-wrap items-end gap-2 p-2.5">
+                    <label className="w-20">
+                      <span className="kh-label !mb-1">{t.common.min}</span>
+                      <NumField value={customMin} onChange={setCustomMin} size="sm" placeholder="0" />
+                    </label>
+                    <label className="w-20">
+                      <span className="kh-label !mb-1">{t.prep.secShort}</span>
+                      <NumField value={customSec} onChange={setCustomSec} size="sm" placeholder="45" />
+                    </label>
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      data-variant="solid"
+                      onClick={() => {
+                        const total = Math.round((customMin ?? 0) * 60 + (customSec ?? 0));
+                        if (total > 0) {
+                          addCountdownPreset(total);
+                          selectCountdownPreset(total);
+                          setAddingPreset(false);
+                        }
+                      }}
+                    >
+                      {t.common.add}
+                    </button>
+                  </div>
                 )}
               </div>
+            )}
 
-              {addingPreset && !coexistCompact && (
-                <div className="kh-inner flex flex-wrap items-end gap-2 p-2.5">
-                  <label className="w-20">
-                    <span className="kh-label !mb-1">{t.common.min}</span>
-                    <NumField value={customMin} onChange={setCustomMin} size="sm" placeholder="0" />
-                  </label>
-                  <label className="w-20">
-                    <span className="kh-label !mb-1">{t.prep.secShort}</span>
-                    <NumField value={customSec} onChange={setCustomSec} size="sm" placeholder="45" />
-                  </label>
-                  <button
-                    type="button"
-                    className="kh-btn pressable"
-                    data-size="sm"
-                    data-variant="solid"
-                    onClick={() => {
-                      const total = Math.round((customMin ?? 0) * 60 + (customSec ?? 0));
-                      if (total > 0) {
-                        addCountdownPreset(total);
-                        selectCountdownPreset(total);
-                        setAddingPreset(false);
-                      }
-                    }}
-                  >
-                    {t.common.add}
-                  </button>
-                </div>
+            {/* Readout & Primary Controls (in coexistCompact: side-by-side at top so buttons stay visible) */}
+            <div
+              className={cn(
+                'flex flex-1 items-center',
+                coexistCompact
+                  ? 'order-first flex-row justify-between gap-3 py-1'
+                  : 'flex-col justify-center gap-3 py-1',
               )}
-            </div>
-
-            {/* Readout & Primary Controls */}
-            <div className="flex flex-col items-center gap-3 py-1">
+            >
               <div
                 data-tone-ink
                 className={cn(
@@ -466,10 +529,10 @@ export function FocusTimerWidget({
                 {formatCountdownMs(cdRemaining)}
               </div>
 
-              <div className={cn('flex w-full max-w-sm items-center gap-2', isFull && 'gap-3')}>
+              <div className={cn('flex items-center gap-2', coexistCompact ? 'flex-none' : 'w-full max-w-sm', isFull && 'gap-3')}>
                 <button
                   type="button"
-                  data-variant="solid"
+                  data-on-tile="true"
                   onClick={toggleCountdown}
                   className={cn(
                     'kh-btn pressable flex-1 font-extrabold',
@@ -493,17 +556,6 @@ export function FocusTimerWidget({
                 </button>
               </div>
             </div>
-
-            {/* Dedicated Auto-Rest section (Half & Full only, separated from preset chips, never collapsible) */}
-            {!coexistCompact && (
-              <div className="kh-inner flex items-center justify-between gap-3 px-3 py-2.5">
-                <div className="min-w-0">
-                  <div className="text-xs font-extrabold">{t.focus.autoRestTitle}</div>
-                  <div className="text-[0.6875rem] font-medium text-muted leading-snug">{t.focus.autoRestHint}</div>
-                </div>
-                <Switch checked={timer.autoRest} onChange={toggleAutoRest} label={t.focus.autoRestTitle} />
-              </div>
-            )}
           </div>
         )}
 
@@ -512,7 +564,7 @@ export function FocusTimerWidget({
           <div className="flex flex-1 flex-col justify-between gap-2.5">
             {tabataSetupOpen && !isTabataRunningOrPaused ? (
               /* Guided 4-step Keypad Setup (Work -> Rest -> Rounds -> Prep, no between-rounds) */
-              <div className="kh-inner space-y-2.5 p-2.5">
+              <div className="kh-inner flex flex-1 flex-col justify-between gap-2.5 p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-extrabold uppercase tracking-[0.06em]">{t.focus.tabataSetup}</span>
                   <button
@@ -545,7 +597,7 @@ export function FocusTimerWidget({
                         aria-selected={idx === tabataStepIdx}
                         onClick={() => selectTabataStep(idx)}
                         className={cn(
-                          'pressable rounded-xl px-1.5 py-1.5 text-center transition-colors',
+                          'pressable rounded-[var(--inner-radius)] px-1.5 py-1.5 text-center transition-colors',
                           idx === tabataStepIdx ? 'bg-ink text-on-ink' : 'bg-inset text-ink',
                         )}
                       >
@@ -561,12 +613,42 @@ export function FocusTimerWidget({
 
                 <FocusNumericKeypad
                   value={keypadText}
-                  onChange={setKeypadText}
+                  onChange={(next) => {
+                    setKeypadDirty(true);
+                    setKeypadText(next);
+                  }}
                   onSubmit={handleKeypadSubmit}
                   submitLabel={tabataStepIdx < TABATA_STEPS.length - 1 ? t.common.next : t.common.done}
-                  compact
+                  compact={!isFull}
                   tone={cardTone}
+                  replaceOnNextKey={!keypadDirty}
                 />
+
+                {/* Early-start bell lead (0 = Off, 1s, 2s, 3s) */}
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="text-[0.6875rem] font-extrabold uppercase tracking-[0.05em] text-muted">
+                    {t.focus.tabataEarlyStart}
+                  </span>
+                  <div className="flex items-center gap-1" role="group" aria-label={t.focus.tabataEarlyStart}>
+                    {([0, 1, 2, 3] as EarlyStartSeconds[]).map((sec) => {
+                      const active = clampEarlyStartSeconds(tabataDraft.earlyStartSeconds) === sec;
+                      return (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => setTabataDraft((d) => ({ ...d, earlyStartSeconds: sec }))}
+                          aria-pressed={active}
+                          className={cn(
+                            'pressable kh-chip !min-h-7 !px-2.5 !py-0.5 !text-[0.6875rem] font-extrabold',
+                            active && 'bg-ink text-on-ink',
+                          )}
+                        >
+                          {sec === 0 ? t.focus.tabataEarlyStartOff : `${sec}s`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 {/* Save Tabata configuration (Focus Mode only) */}
                 <div className="flex items-center gap-1.5 border-t border-line pt-2">
@@ -598,7 +680,7 @@ export function FocusTimerWidget({
                         type="button"
                         className="kh-btn pressable"
                         data-size="sm"
-                        data-variant="solid"
+                        data-on-tile="true"
                         onClick={openTabataSetup}
                       >
                         <SlidersHorizontal size={14} /> {t.focus.setupBtn}
@@ -614,7 +696,7 @@ export function FocusTimerWidget({
                         {savedTabatas.map((preset) => (
                           <div
                             key={preset.id}
-                            className="inline-flex items-center rounded-full bg-card/85 text-ink ring-1 ring-line"
+                            className="kh-chip !min-h-7 !px-0 !py-0 overflow-hidden"
                           >
                             <button
                               type="button"
@@ -638,71 +720,71 @@ export function FocusTimerWidget({
                   </div>
                 )}
 
-                {/* Readout + Phase label & Round indicator on the same line directly below */}
-                <div className="flex flex-1 flex-col items-center justify-center py-1 text-center">
-                  <div
-                    data-tone-ink
-                    className={cn(
-                      'font-extrabold tabular-nums tracking-tight leading-none',
-                      coexistCompact ? 'text-3xl' : isFull ? 'text-6xl sm:text-7xl' : 'text-4xl sm:text-5xl',
-                    )}
-                  >
-                    {formatCountdownMs(tabRemaining)}
+                {/* Readout + Controls (side-by-side in coexistCompact) */}
+                <div
+                  className={cn(
+                    'flex flex-1',
+                    coexistCompact
+                      ? 'flex-row items-center justify-between gap-3 py-1'
+                      : 'flex-col justify-between gap-2.5',
+                  )}
+                >
+                  <div className={cn('flex flex-col justify-center py-1', coexistCompact ? 'items-start text-left' : 'flex-1 items-center text-center')}>
+                    <div
+                      data-tone-ink
+                      className={cn(
+                        'font-extrabold tabular-nums tracking-tight leading-none',
+                        coexistCompact ? 'text-3xl' : isFull ? 'text-6xl sm:text-7xl' : 'text-4xl sm:text-5xl',
+                      )}
+                    >
+                      {formatCountdownMs(tabRemaining)}
+                    </div>
+                    <div className={cn('flex items-center gap-1.5 font-extrabold tabular-nums', coexistCompact ? 'mt-1 text-xs' : 'mt-2 justify-center gap-2 text-sm')} data-tone-ink>
+                      <span className="uppercase tracking-[0.06em]">{tabataPhaseLabel}</span>
+                      <span className="opacity-60">·</span>
+                      <span>
+                        {t.focus.roundLabel} {timer.tabataRound}/{timer.tabataConfig.rounds}
+                      </span>
+                    </div>
                   </div>
-                  <div className="mt-2 flex items-center justify-center gap-2 text-sm font-extrabold tabular-nums" data-tone-ink>
-                    <span className="uppercase tracking-[0.06em]">{tabataPhaseLabel}</span>
-                    <span className="opacity-60">·</span>
-                    <span>
-                      {t.focus.roundLabel} {timer.tabataRound}/{timer.tabataConfig.rounds}
-                    </span>
-                  </div>
-                </div>
 
-                {/* Primary Tabata controls */}
-                <div className={cn('flex w-full max-w-md mx-auto items-center gap-2', isFull && 'gap-3')}>
-                  <button
-                    type="button"
-                    data-variant="solid"
-                    onClick={toggleTabata}
-                    className={cn(
-                      'kh-btn pressable flex-1 font-extrabold',
-                      isFull ? '!min-h-14 text-lg' : coexistCompact ? '!min-h-9 text-xs' : '!min-h-11',
+                  {/* Primary Tabata controls (minimal Start/Pause only while running or paused) */}
+                  <div className={cn('flex items-center gap-2', coexistCompact ? 'flex-none' : 'w-full max-w-md mx-auto', isFull && 'gap-3')}>
+                    <button
+                      type="button"
+                      data-on-tile="true"
+                      onClick={toggleTabata}
+                      className={cn(
+                        'kh-btn pressable font-extrabold',
+                        coexistCompact ? '!min-h-9 !px-3 text-xs' : cn('flex-1', isFull ? '!min-h-14 text-lg' : '!min-h-11'),
+                      )}
+                    >
+                      {tabRunning ? <Pause size={isFull ? 22 : 17} /> : <Play size={isFull ? 22 : 17} />}
+                      {tabRunning ? t.focus.pause : t.focus.start}
+                    </button>
+                    {!isTabataRunningOrPaused && (
+                      <button
+                        type="button"
+                        onClick={resetTabata}
+                        className={cn(
+                          'kh-btn pressable',
+                          isFull ? '!min-h-14 !px-4 text-base' : coexistCompact ? '!min-h-9 !px-2.5 text-xs' : '!min-h-11 !px-3',
+                        )}
+                        aria-label={t.focus.reset}
+                        title={t.focus.reset}
+                      >
+                        <RotateCcw size={isFull ? 20 : 16} />
+                      </button>
                     )}
-                  >
-                    {tabRunning ? <Pause size={isFull ? 22 : 17} /> : <Play size={isFull ? 22 : 17} />}
-                    {tabRunning ? t.focus.pause : t.focus.start}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={skipTabataPhase}
-                    disabled={timer.tabataPhase === 'IDLE' || timer.tabataPhase === 'DONE'}
-                    className={cn(
-                      'kh-btn pressable',
-                      isFull ? '!min-h-14 !px-4 text-base' : coexistCompact ? '!min-h-9 !px-2.5 text-xs' : '!min-h-11 !px-3',
-                    )}
-                    aria-label={t.focus.skip}
-                    title={t.focus.skip}
-                  >
-                    <SkipForward size={isFull ? 20 : 16} />
-                    {isFull && t.focus.skip}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={resetTabata}
-                    className={cn(
-                      'kh-btn pressable',
-                      isFull ? '!min-h-14 !px-4 text-base' : coexistCompact ? '!min-h-9 !px-2.5 text-xs' : '!min-h-11 !px-3',
-                    )}
-                    aria-label={t.focus.reset}
-                    title={t.focus.reset}
-                  >
-                    <RotateCcw size={isFull ? 20 : 16} />
-                  </button>
+                  </div>
                 </div>
               </>
             )}
           </div>
         )}
+
+        {/* Mode Switcher below fold in coexistCompact so user can scroll down to switch modes */}
+        {coexistCompact && modeSwitcher}
       </div>
     </section>
   );
