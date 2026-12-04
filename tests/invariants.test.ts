@@ -71,4 +71,47 @@ describe('repository invariants', () => {
       expect(Array.isArray(state[store]), `missing array for ${store} in emptyState()`).toBe(true);
     }
   });
+
+  it('documents every src TS/TSX file in docs/file-map and registers every tracked file in export-agent-context', () => {
+    const fileMapDir = path.join(ROOT, 'docs/file-map');
+    const fileMapText = fs
+      .readdirSync(fileMapDir)
+      .filter((f) => f.endsWith('.md'))
+      .map((f) => fs.readFileSync(path.join(fileMapDir, f), 'utf8'))
+      .join('\n');
+
+    const srcFiles: string[] = [];
+    const walk = (relDir: string) => {
+      const absDir = path.join(ROOT, relDir);
+      if (!fs.existsSync(absDir)) return;
+      for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+        const relPath = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walk(relPath);
+        else srcFiles.push(relPath);
+      }
+    };
+    walk('src');
+    walk('docs');
+    walk('android/app/src/main/java');
+
+    const missingFromFileMap = srcFiles
+      .filter((rel) => rel.startsWith('src/') && /\.(ts|tsx)$/.test(rel))
+      .filter((rel) => !fileMapText.includes(path.basename(rel)));
+    expect(missingFromFileMap, `Unmapped src file(s) missing from docs/file-map/*.md`).toEqual([]);
+
+    const exportManifest = fs.readFileSync(path.join(ROOT, 'scripts/export-agent-context.mjs'), 'utf8');
+    const registered = new Set([...exportManifest.matchAll(/'([^']+)'/g)].map((m) => m[1]));
+    const uncategorized = srcFiles.filter((rel) => {
+      if (/\.(png|jpg|jpeg|webp|svg|ico|bin|woff2?|ttf|jar|apk|aab|patch)$/i.test(rel)) return false;
+      return !registered.has(rel);
+    });
+    expect(uncategorized, `File(s) missing from scripts/export-agent-context.mjs`).toEqual([]);
+
+    const readme = fs.readFileSync(path.join(ROOT, 'docs/README.md'), 'utf8');
+    const docsNotIndexed = fs
+      .readdirSync(path.join(ROOT, 'docs'))
+      .filter((f) => f.endsWith('.md') && f !== 'README.md' && f !== 'changes-patch.md')
+      .filter((f) => !readme.includes(f));
+    expect(docsNotIndexed, `Doc file(s) missing from docs/README.md`).toEqual([]);
+  });
 });

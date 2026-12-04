@@ -17,4 +17,5 @@ description: >-
    - Never use `999px` radii on tall containers, never pass gradients into `border-color` or `color-mix()`, and give Aurora / Glass opaque `prefers-reduced-transparency` fallbacks.
    - Keep `chrome.css`, `cards.css` and `themed-*.css` inside `@layer components`.
 4. If `--bg-canvas` changes for any style or mode: update `THEMES[id].canvas` (`src/utils/themes.ts`) and `BG_MAP` in `index.html` (the tests compare them); for Classic also `android/app/src/main/res/values/colors.xml` and `values-night/colors.xml`.
-5. Verify with `npx vitest run tests/themes.test.ts tests/invariants.test.ts`, `npm run typecheck` and `npm run build`; inspect the canary matrix from the guide.
+5. Whenever you add, rename, or remove CSS files, styles, or tokens, update `docs/themes.md`, `docs/styles-guide.md`, `docs/file-map/app-shell.md`, and `scripts/export-agent-context.mjs`.
+6. Verify with `npx vitest run tests/themes.test.ts tests/invariants.test.ts`, `node scripts/export-agent-context.mjs --check`, `npm run typecheck` and `npm run build`; inspect the canary matrix from the guide.

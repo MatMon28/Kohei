@@ -21,10 +21,10 @@
 | `PrepLogModal.tsx` | `{ type: 'prepLog', logId?, categoryId?, planId?, date?, blockContext?, dockId? }` | Log or edit a Prep session (pick a saved `PrepPlan` or log one-off). |
 | `PrepCategoryModal.tsx` | `{ type: 'prepCategories', dockId? }` | Manage built-in and custom Prep categories (name, icon, tone). |
 | `MeetModal.tsx` | `{ type: 'meet', meetId?, dockId? }` | Meet form with `EventEditor` per competed event, one- / two-vault scoring, per-meet skill credit. |
-| `ProfileModal.tsx` | `{ type: 'profile' }` | Name, discipline, category, default nailed rule. |
-| `SettingsModal.tsx` | `{ type: 'settings' }` | Top-level collapsed settings: Language, Theme (3 modes + compact 2-col styles + Mono hue), Training Schedule (`Rest`/`Training` rows + `h -> min` keypad durations), Training Page (quick-add dock, visible tiles icon grid), Prep Page (6-button dock, category visibility & inline creator), Training Mode, Profile & data (storage, selective delete, JSON backup/restore, Excel export). |
+| `ProfileModal.tsx` | `{ type: 'profile' }` | Gymnast or Coach profile details (name, discipline, category, nailed rule) plus creating and switching to the second profile type. |
+| `SettingsModal.tsx` | `{ type: 'settings' }` | Top-level collapsed settings: Language, Theme (3 modes + compact 2-col styles + Mono hue), Training Schedule (`Rest`/`Training` rows + `h -> min` keypad durations) or Coach Places management, Training Page, Prep Page, Training Mode (Focus widgets / Coach Training widgets), Profile & data (dual-profile switch/add, storage, selective delete, selective single/dual-account JSON backup/restore, Excel export). |
 | `SaveOrShareModal.tsx` | (local in Settings / Banner) | Chooses between native/Web Share (`Share…`) and `Save to device` once an export file is built. |
-| `RestorePreviewModal.tsx` | (local in Settings) | Shows backup metadata/counts, `Replace` vs `Merge`, and `device` vs `backup` conflict priority picker. |
+| `RestorePreviewModal.tsx` | (local in Settings) | Shows backup metadata/counts (Gymnast and/or Coach), selective account scope (`Both / Gymnast / Coach`), `Replace` vs `Merge`, and `device` vs `backup` conflict priority picker. |
 | `DeleteDataModal.tsx` | (local in Settings) | Selective deletion across 10 macro categories with optional date range + full `Delete all data` wipe. |
 | `ExcelExportModal.tsx` | (local in Settings, lazy) | Timeframe (`7d`, `30d`, custom) and selectable sheet checklist with live row counts for `.xlsx` export. |
 | `BackupReminderBanner.tsx` | (Training tab) | Compact, dismissible 7-day backup reminder banner with 1-tap `Back up now` and `SaveOrShareModal`. |

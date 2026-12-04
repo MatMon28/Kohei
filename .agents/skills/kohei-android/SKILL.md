@@ -12,4 +12,4 @@ description: >-
 3. After web or theme edits affecting Android:
    - If `public/favicon.svg` changed, re-render launcher icons with `python3 scripts/render-icons.py`.
    - Ensure `@capacitor/cli@^8` is installed (`npm install --no-save @capacitor/cli@^8`) and run `npm run android:prepare` (`scripts/prepare-android.mjs`).
-4. When adding, renaming, or changing native files, update `docs/android-apk.md`, `android/BUILD_APK.md`, and `docs/file-map/android-native.md`.
+4. When adding, renaming, or changing native files, update `docs/android-apk.md`, `android/BUILD_APK.md`, `docs/file-map/android-native.md`, and (for Java files) `scripts/export-agent-context.mjs`, then run `node scripts/export-agent-context.mjs --check`.

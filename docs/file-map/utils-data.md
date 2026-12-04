@@ -25,16 +25,19 @@
 | `utils/coachHours.ts` | Auto-calculated Coach gym hours (`computeCoachDayHours`, `computeCoachRangeHours`, `mergeMinuteIntervals`, `parseHourOverride`). |
 | `utils/coachStats.ts` | Coach Stats aggregations (`computeAttendanceStats`, `computeInjuryStats`, `computePlannedHoursStats`, `computeCoachedHoursStats`). |
 | `data/coachDefaults.ts`, `data/coachDemoData.ts` | Built-in Coach categories, default places, Coach settings defaults, and deterministic `buildCoachDemoState()`. |
+| `data/prepCategories.ts` | `BUILTIN_PREP_CATEGORIES`, `PREP_ICONS`, `PREP_TONES`, `prepCategoryName`, `sortPrepCategories`. |
 | `utils/pagePosition.ts` | Tiny store of the fractional page position during a swipe. |
 | `utils/ids.ts`, `utils/cn.ts`, `utils/android.ts` | UUIDs, class-name join, `isAndroidApp()`. |
+| `utils/notifications.ts` | Theme-adapted notification icon and monochrome badge URLs (`getNotificationIconOptions`). |
 | `utils/fileExport.ts` | Cross-platform `saveLocalFile`, `shareLocalFile`, `canShareFile`, `withSize`, and Android `KoheiExport` recovery helpers. |
-| `utils/backup.ts` | Versioned `kohei-backup` envelope, `parseBackupJson` + migration, `detectBackupConflicts`, `mergeAppStates`, UI pref whitelist, `shouldShowBackupReminder`. |
+| `utils/backup.ts` | Versioned `kohei-backup` envelope (with `accounts?: { gymnast?, coach? }`), `parseBackupJson` + migration, `detectBackupConflicts`, `mergeAppStates`, UI pref whitelist, `shouldShowBackupReminder`. |
 | `utils/excelExport.ts` | Zero-dependency OOXML `.xlsx` workbook builder, store-only ZIP writer, `buildExcelExport`, `countExcelRecords`. |
+| `utils/prep.ts` | `PREP_PLAN_MODES`, `computePrepDurationMinutes` across all Prep plan modes. |
 | `utils/pwaInstall.ts` | `beforeinstallprompt` capture, `isStandaloneApp()`, `isIosDevice()`, `detectInstallTarget()`, `promptInstall()`, `usePwaInstallState()`. |
-| `data/apparatus.ts` | `APPARATUS` (codes and names per language), `DISCIPLINE_APPARATUS`, `VAULT_GROUPS`, `ROMAN`, the enumerations as arrays, `STATUS_TONE`, `TABS`, `TAB_TONE`. |
+| `data/apparatus.ts` | `APPARATUS` (codes and names per language), `DISCIPLINE_APPARATUS`, `apparatusForCoachDiscipline`, `VAULT_GROUPS`, `ROMAN`, the enumerations as arrays, `STATUS_TONE`, `GYMNAST_TABS`, `COACH_TABS`, `TABS`, `TAB_TONE`. |
 | `data/demoData.ts` | `buildDemoState()`: the sample diary (custom entries only, deterministic). |
-| `storage/idb.ts` | IndexedDB wrapper and store names. |
-| `storage/repository.ts` | `loadState`, `persistState` (reference diff), `wipeStorage`, `getStorageInfo`, localStorage fallback. |
+| `storage/idb.ts` | IndexedDB wrapper (`DB_VERSION = 5`) and Gymnast + Coach store names. |
+| `storage/repository.ts` | `loadState`, `persistState` (reference diff), `flushPersistence`, `listProfiles`, `loadStateForProfile`, `saveProfileState`, `switchActiveProfile`, `wipeStorage`, `getStorageInfo`, localStorage fallback. |
 | `storage/migrations.ts` | `SCHEMA_VERSION`, `MIGRATIONS`, `migrate`. |
 | `storage/bootCache.ts` | `kohei_boot` read / write / clear. |
 | `storage/uiState.ts` | `kohei_ui_state` persistence for active tab, expanded tiles, and Stats filters/timeframe/apparatus. |

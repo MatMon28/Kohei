@@ -16,7 +16,10 @@ Route first via `docs/README.md` and `docs/file-map/README.md` (open only the ma
    - Colour subtrees with `data-tone` (`FX` / apparatus id, `COND`, `DAILY`, `OK`, `FAIL`, `NEUTRAL`).
    - Reuse shared classes (`.kh-tile`, `.kh-card`, `.kh-inner`, `.kh-btn`, `.kh-chip`, `.kh-tag`, `.kh-seg`, `.kh-input`, `.kh-rate`, `.kh-switch`, `.kh-verdict`, `.kh-mark`, `.pressable`) and shared components (`components/common/`). Add `tabular-nums` on dynamic numbers, and never reorder `@import` lines in `src/index.css`.
 3. **i18n:** Add both EN and IT strings in `src/i18n/en.ts` and `src/i18n/it.ts` (`it: typeof en` enforces parity), read them via `useApp()`, and follow `docs/i18n.md` (FIG/FGI codes, decimal comma in Italian).
-4. **Docs & verification:** Update the matching `docs/*.md` and `docs/file-map/*.md` rows (`docs/README.md#keeping-the-docs-current`), iterate with `npm run typecheck` and `npm run lint`, run `npm run build`, and verify UI flows with `npm run test:browser` (`scripts/smoke.mjs`) across Light/Dark modes and EN/IT.
+4. **Documentation & file-map sync (mandatory in the same change — never defer):**
+   - For **every** added, renamed, moved, or deleted file under `src/`, `scripts/`, `public/`, `docs/`, or `android/`, update the matching table in `docs/file-map/*.md` (and its directory `Scope` header if a folder changed) **and** update `scripts/export-agent-context.mjs` (`EXPORT_GROUPS` or `EXCLUDED_FILES`).
+   - Update every affected doc per `docs/README.md#keeping-the-docs-current` (e.g., `features.md`, `coach-mode.md`, `data-model.md`, `storage-and-privacy.md`, `architecture.md`, `navigation-gestures.md`, `i18n.md`, `roadmap.md`, `known-gaps.md`, `setup-build.md`, `verification.md`). If you introduce a major new surface or mode, create a dedicated `docs/<topic>.md` and link it in `docs/README.md`.
+5. **Verification before finishing:** Iterate with `npm run typecheck` and `npm run lint`, run `node scripts/export-agent-context.mjs --check`, run `npm run check` (`typecheck` + `lint` + `vitest run` + `vite build`, which also enforces `tests/invariants.test.ts` doc/export sync), and verify UI flows with `npm run test:browser` (`scripts/smoke.mjs`) across Light/Dark modes and EN/IT.
 
 ## Styles parity (all 9 styles x 3 modes)
 

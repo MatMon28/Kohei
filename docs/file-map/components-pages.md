@@ -1,6 +1,6 @@
 # File map: pages and onboarding
 
-> **Scope:** `src/components/{onboarding,training,routines,skills,prep,competition,stats}/`.
+> **Scope:** `src/components/{onboarding,training,routines,plan,prep,focus,competition,stats,coach}/`.
 >
 > **Read when:** you change what a tab shows.
 >
@@ -8,7 +8,7 @@
 
 | File | Role |
 | --- | --- |
-| `onboarding/Onboarding.tsx` | One-screen first-launch setup; creates the profile and default settings; optional sample diary. |
+| `onboarding/Onboarding.tsx` | One-screen first-launch setup: role picker (Gymnast / Coach), language, name, discipline, and optional sample diary or Coach demo club. |
 | `onboarding/PwaInstallScreen.tsx` | First-visit browser PWA install instructions (iOS, Android, Desktop) shown once before `Onboarding` when not in standalone mode or the APK. |
 | `training/TrainingView.tsx` | Training tab: `TrainingPlanSummaryCard`, 3-way layout switcher (`GRID` / `LIST` / `EXPANDED`), plan-driven interleaved `APPARATUS` + `PREP` tile ordering with multi-session completion shift, collapsible Prep checklists and `From yesterday`, Rest day & `Show all` filtering, `DailyLogTile`, and the Training dock. |
 | `training/DayNavigator.tsx` | `< Date >` switcher with horizontal swipe-to-step gesture, responsive `ReturnToTodayButton`, and month calendar. |

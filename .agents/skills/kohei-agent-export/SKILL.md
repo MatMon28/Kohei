@@ -12,8 +12,8 @@ description: >-
 
 Whenever you **create, rename, or delete** a file under `src/`, `docs/`, `android/app/src/main/java/`, or `scripts/` that is useful for understanding how Kohei works:
 
-1. Open [scripts/export-agent-context.mjs](../../../scripts/export-agent-context.mjs).
-2. Add the new file path (or update/remove the old path) in the matching category inside `EXPORT_GROUPS`.
+1. Open [scripts/export-agent-context.mjs](../../../scripts/export-agent-context.mjs) **and** the matching file map in `docs/file-map/*.md`.
+2. Add the new file path (or update/remove the old path) in the matching category inside `EXPORT_GROUPS`, and add/update its row in `docs/file-map/*.md` (and `docs/README.md` if it is a new doc).
 3. If the new file is raw data, a demo seed, or a generated asset that should *not* be exported, add its path to `EXCLUDED_FILES` instead.
 4. Verify no files are left uncategorized by running:
    ```bash
