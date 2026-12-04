@@ -337,17 +337,28 @@ public class MusicImportPlugin extends Plugin {
                 }
                 tmpZip.delete();
 
+                if ("it".equals(language) || "en".equals(language)) {
+                    getContext().getSharedPreferences(ExportStore.PREFS, Context.MODE_PRIVATE)
+                        .edit()
+                        .putString("language", language)
+                        .apply();
+                }
                 final MainActivity activity = (MainActivity) getActivity();
                 final ExportStore store = new ExportStore(getContext().getApplicationContext());
-                final String id = store.stage(filename, "zip", language, zipBytes);
+                final ExportStore.Pending pending = store.stage("zip", filename, zipBytes);
+                final String id = pending.id;
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("application/zip");
                 intent.putExtra(Intent.EXTRA_TITLE, filename);
                 final int finalCount = count;
                 ExportPlugin.registerPendingCall(id, call);
+                store.beginPicker(id);
                 activity.launchExportPicker(intent, (error) -> {
-                    ExportPlugin.deliver(getContext().getApplicationContext(), getBridge(), store.failed(id, error));
+                    Log.e(TAG, "could not open file picker", error);
+                    store.takeInflight();
+                    store.forget(id);
+                    call.reject("No file picker available: " + error.getClass().getSimpleName() + ": " + error.getMessage());
                 });
                 Log.i(TAG, "Staged music bundle zip (" + finalCount + " tracks, " + zipBytes.length + " bytes)");
             } catch (Exception e) {
