@@ -1,0 +1,153 @@
+import { AlertCircle, CheckCircle2, Download, Upload } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { canShareFile, saveLocalFile, shareLocalFile } from '../../utils/fileExport';
+import { exportMusicBundleZip, importMusicBundleZip } from '../../utils/musicBundle';
+import { Modal } from '../common/Modal';
+import { SaveOrShareModal } from './SaveOrShareModal';
+
+export function MusicBundleModal({ onClose }: { onClose: () => void }) {
+  const { state, mutate, lang, t } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ error?: boolean; text: string } | null>(null);
+  const [pendingExport, setPendingExport] = useState<{ blob: Blob; filename: string; bytes: number; trackCount: number } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleExport = async () => {
+    if (state.coachMusicTracks.length === 0) {
+      setNotice({ error: true, text: t.music.bundleEmpty });
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await exportMusicBundleZip(state, lang);
+      if (res.nativeHandled) {
+        if (!res.cancelled) {
+          setNotice({ text: t.music.bundleExportReady.replace('{n}', String(res.trackCount)) });
+        }
+        return;
+      }
+      if (!res.blob) return;
+      if (canShareFile(res.filename, res.blob.type)) {
+        setPendingExport({ blob: res.blob, filename: res.filename, bytes: res.bytes, trackCount: res.trackCount });
+      } else {
+        await saveLocalFile(res.blob, res.filename);
+        setNotice({ text: t.music.bundleExportReady.replace('{n}', String(res.trackCount)) });
+      }
+    } catch {
+      setNotice({ error: true, text: t.music.bundleError });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleImportPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const fallbackName = lang === 'it' ? 'Pacchetto importato' : 'Imported Bundle';
+      const plan = await importMusicBundleZip(file, state, fallbackName);
+      mutate((prev) => ({
+        ...prev,
+        coachMusicTracks: plan.tracks,
+        coachMusicFolders: plan.folders,
+        coachMusicAssignments: plan.assignments,
+        settings: {
+          ...prev.settings,
+          coachGymnastMusicOrder: plan.coachGymnastMusicOrder,
+        },
+      }));
+      let msg = t.music.bundleImportDone
+        .replace('{added}', String(plan.summary.addedTracks))
+        .replace('{reused}', String(plan.summary.reusedTracks))
+        .replace('{assignments}', String(plan.summary.addedAssignments));
+      if (plan.summary.unmatchedCount > 0) {
+        msg += ` ${t.music.bundleUnmatchedNote.replace('{n}', String(plan.summary.unmatchedCount))}`;
+      }
+      setNotice({ text: msg });
+    } catch {
+      setNotice({ error: true, text: t.music.bundleError });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Modal title={t.music.bundleModalTitle} tone="PH" onClose={onClose}>
+        <div className="space-y-4">
+          {notice && (
+            <div
+              role={notice.error ? 'alert' : 'status'}
+              className={`flex items-center gap-2 rounded-xl border p-2.5 text-xs font-bold ${
+                notice.error
+                  ? 'border-fail-border bg-fail text-fail-ink'
+                  : 'border-ok-border bg-ok text-ok-ink'
+              }`}
+            >
+              {notice.error ? <AlertCircle size={15} className="shrink-0" /> : <CheckCircle2 size={15} className="shrink-0" />}
+              <span className="min-w-0 break-words">{notice.text}</span>
+            </div>
+          )}
+
+          <div className="kh-inner space-y-2 p-3">
+            <p className="text-xs font-semibold text-muted">{t.music.bundleExportDesc}</p>
+            <button
+              type="button"
+              className="kh-btn pressable w-full"
+              data-variant="tone"
+              data-tone="PH"
+              disabled={busy}
+              onClick={() => void handleExport()}
+            >
+              <Download size={15} />
+              <span>{t.music.bundleExportBtn}</span>
+            </button>
+          </div>
+
+          <div className="kh-inner space-y-2 p-3">
+            <p className="text-xs font-semibold text-muted">{t.music.bundleImportDesc}</p>
+            <button
+              type="button"
+              className="kh-btn pressable w-full"
+              disabled={busy}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Upload size={15} />
+              <span>{t.music.bundleImportBtn}</span>
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".zip,application/zip"
+              className="hidden"
+              onChange={(e) => void handleImportPick(e)}
+            />
+          </div>
+        </div>
+      </Modal>
+
+      {pendingExport && (
+        <SaveOrShareModal
+          filename={pendingExport.filename}
+          bytes={pendingExport.bytes}
+          onSave={() => {
+            void saveLocalFile(pendingExport.blob, pendingExport.filename);
+            setNotice({ text: t.music.bundleExportReady.replace('{n}', String(pendingExport.trackCount)) });
+            setPendingExport(null);
+          }}
+          onShare={() => {
+            void shareLocalFile(pendingExport.blob, pendingExport.filename, t.music.bundleModalTitle);
+            setNotice({ text: t.music.bundleExportReady.replace('{n}', String(pendingExport.trackCount)) });
+            setPendingExport(null);
+          }}
+          onClose={() => setPendingExport(null)}
+        />
+      )}
+    </>
+  );
+}

@@ -149,6 +149,7 @@ describe('selective data deletion (deleteDataSubsections)', () => {
       prepPlansAndCategories: 2,
       focusHistory: 2,
       competitions: 2,
+      music: 0,
       settings: 1,
     });
 
@@ -162,6 +163,7 @@ describe('selective data deletion (deleteDataSubsections)', () => {
       prepPlansAndCategories: 0,
       focusHistory: 1,
       competitions: 1,
+      music: 0,
       settings: 0,
     });
   });

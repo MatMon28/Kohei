@@ -1,6 +1,6 @@
 import type {
   Apparatus, CoachDiscipline, CoachTabId, Discipline, DifficultyLetter, ElementIconId, EnvironmentTag, GymnastTabId,
-  Landing, Language, LearningStatus, NailedRule, RoutineType, SorenessArea, TabId,
+  Landing, Language, LearningStatus, NailedRule, RoutineType, Settings, SorenessArea, TabId,
 } from '../types';
 
 /**
@@ -64,7 +64,12 @@ export const STATUS_TONE: Record<LearningStatus, string> = {
 };
 
 export const GYMNAST_TABS: GymnastTabId[] = ['training', 'routines', 'plan', 'prep', 'competition', 'stats'];
-export const COACH_TABS: CoachTabId[] = ['training', 'schedule', 'plan', 'prep', 'groups', 'stats'];
+export const COACH_TABS: CoachTabId[] = ['training', 'schedule', 'plan', 'prep', 'groups', 'music', 'stats'];
+export function getCoachTabs(settings?: Settings): CoachTabId[] {
+  return settings?.coachMusicPageEnabled === false
+    ? COACH_TABS.filter((tab) => tab !== 'music')
+    : COACH_TABS;
+}
 export const TABS: GymnastTabId[] = GYMNAST_TABS;
 /** Tone of each tab's indicator in the pill bar. */
 export const TAB_TONE: Record<TabId, string> = {
@@ -75,5 +80,6 @@ export const TAB_TONE: Record<TabId, string> = {
   prep: 'COND',
   competition: 'PB',
   groups: 'PB',
+  music: 'PH',
   stats: 'VT',
 };

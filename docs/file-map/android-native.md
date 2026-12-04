@@ -19,6 +19,9 @@
 | `app/src/main/java/app/kohei/diary/FocusModePlugin.java` | Local Capacitor plugin (`FocusMode`) implementing Screen Pinning (`startLockTask`/`stopLockTask`) and Priority Do Not Disturb with prior-filter restore. |
 | `app/src/main/java/app/kohei/diary/ExportPlugin.java` | Local Capacitor plugin (`KoheiExport`) for SAF document export (`exportBackup`, `exportFile`, `takeLastExport`) and `FileProvider` sharing (`shareFile`). |
 | `app/src/main/java/app/kohei/diary/ExportStore.java` | Crash-safe export staging in `filesDir/exports`, 64 KB chunked SAF write + read-back verification, orphan cleanup, and boot recovery. |
+| `app/src/main/java/app/kohei/diary/MusicImportPlugin.java` | Local Capacitor plugin (`KoheiMusicImport`) staging `ACTION_SEND`/`ACTION_SEND_MULTIPLE` audio shares into `filesDir/audio/`, managing audio files, and streaming `.zip` Music Bundles. |
+| `app/src/main/java/app/kohei/diary/MusicPlaybackService.java` | AndroidX Media3 `MediaSessionService` hosting `ExoPlayer` for background gym-floor playback, lock-screen controls, and Bluetooth audio. |
+| `app/src/main/java/app/kohei/diary/MusicPlayerPlugin.java` | Local Capacitor plugin (`KoheiMusicPlayer`) driving `MusicPlaybackService` with lead-in silence, trim start/end bounds, seek, and progress events. |
 | `app/src/test/java/app/kohei/diary/ExportStoreTest.java`, `StubDocumentsProvider.java` | Robolectric JVM unit tests for `ExportStore` write, verification, cleanup, and process-death recovery. |
 | `res/values/strings.xml`, `res/values-it/strings.xml` | App name and description (EN / IT), `canvas_color`. |
 | `res/values/colors.xml`, `res/values-night/colors.xml`, `res/values-night/strings.xml` | Canvas and accent colours for light and dark, mirroring the Classic tokens. |

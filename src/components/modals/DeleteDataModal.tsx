@@ -8,6 +8,7 @@ import {
   type DeleteDataCategory,
   type DeleteDateRange,
 } from '../../context/actions';
+import { clearAllAudioBinaries } from '../../storage/audioStore';
 import { cn } from '../../utils/cn';
 import { shiftDay, todayKey } from '../../utils/dates';
 import { fmt } from '../../utils/search';
@@ -24,6 +25,7 @@ const CATEGORY_ORDER: DeleteDataCategory[] = [
   'prepPlansAndCategories',
   'focusHistory',
   'competitions',
+  'music',
   'settings',
 ];
 
@@ -51,6 +53,7 @@ export function DeleteDataModal({
     prepPlansAndCategories: false,
     focusHistory: false,
     competitions: false,
+    music: false,
     settings: false,
   });
 
@@ -90,6 +93,9 @@ export function DeleteDataModal({
     });
     if (!ok) return;
     mutate((s) => deleteDataSubsections(s, selection, activeRange));
+    if (selection.music && !activeRange) {
+      await clearAllAudioBinaries();
+    }
     onDeleted();
     onClose();
   };

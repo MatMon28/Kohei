@@ -24,6 +24,13 @@ import { CoachHoursModal } from '../coach/modals/CoachHoursModal';
 import { CoachInjuryModal } from '../coach/modals/CoachInjuryModal';
 import { CoachPersonModal } from '../coach/modals/CoachPersonModal';
 import { CoachPlanTemplatesModal } from '../coach/modals/CoachPlanTemplatesModal';
+import { AddSongToFolderModal } from './AddSongToFolderModal';
+import { CoachMusicPlayerModal } from './CoachMusicPlayerModal';
+import { CopyMusicModal } from './CopyMusicModal';
+import { MusicBundleModal } from './MusicBundleModal';
+import { MusicImportModal } from './MusicImportModal';
+import { NewFolderModal } from './NewFolderModal';
+import { TrimSilenceModal } from './TrimSilenceModal';
 
 /** Renders the stack of global dialogs opened with `openModal` (later entries sit on top). */
 export function ModalHost() {
@@ -125,6 +132,20 @@ export function ModalHost() {
             return <CoachPlanTemplatesModal key={modal.id} groupId={modal.groupId} weekStart={modal.weekStart} onClose={onClose} />;
           case 'coachCopyWeek':
             return <CoachCopyWeekModal key={modal.id} groupId={modal.groupId} toWeekStart={modal.toWeekStart} onClose={onClose} />;
+          case 'musicImport':
+            return <MusicImportModal key={modal.id} initialItems={modal.initialItems} source={modal.source} onClose={onClose} />;
+          case 'coachMusicPlayer':
+            return <CoachMusicPlayerModal key={modal.id} onClose={onClose} />;
+          case 'musicNewFolder':
+            return <NewFolderModal key={modal.id} folderId={modal.folderId} onClose={onClose} />;
+          case 'musicAddSong':
+            return <AddSongToFolderModal key={modal.id} targetType={modal.targetType} targetId={modal.targetId} onClose={onClose} />;
+          case 'musicTrim':
+            return <TrimSilenceModal key={modal.id} assignmentId={modal.assignmentId} onClose={onClose} />;
+          case 'musicCopy':
+            return <CopyMusicModal key={modal.id} sourceAssignmentId={modal.sourceAssignmentId} onClose={onClose} />;
+          case 'musicBundle':
+            return <MusicBundleModal key={modal.id} onClose={onClose} />;
         }
       })}
     </>

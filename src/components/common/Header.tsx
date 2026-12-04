@@ -1,9 +1,9 @@
-import { ArrowLeftRight, CalendarRange, Clock, Hash, PencilRuler, Settings, TrendingUp, Trophy, User, Users, Zap } from 'lucide-react';
+import { ArrowLeftRight, CalendarRange, Clock, Hash, Music, PencilRuler, Settings, TrendingUp, Trophy, User, Users, Zap } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { DEFAULT_FOCUS_WIDGETS } from '../../context/appStorage';
 import { useFocus } from '../../context/FocusContext';
-import { COACH_TABS, GYMNAST_TABS, TAB_TONE } from '../../data/apparatus';
+import { getCoachTabs, GYMNAST_TABS, TAB_TONE } from '../../data/apparatus';
 import type { TabId } from '../../types';
 import { cn } from '../../utils/cn';
 import { formatDay, todayKey } from '../../utils/dates';
@@ -39,13 +39,14 @@ const TAB_ICON: Record<TabId, ComponentType<TabGlyphProps>> = {
   prep: PrepTabIcon,
   competition: CompetitionTabIcon,
   groups: Users,
+  music: Music,
   stats: TrendingUp,
 };
 
 /** Six tabs in a pill: active tab shows icon + label, others stay compact icon-only. Indicator tracks offsetLeft & offsetWidth. */
 function Tabs({ hidden }: { hidden: boolean }) {
-  const { activeTab, setActiveTab, t, lang, isCoach } = useApp();
-  const tabs: TabId[] = isCoach ? COACH_TABS : GYMNAST_TABS;
+  const { state, activeTab, setActiveTab, t, lang, isCoach } = useApp();
+  const tabs: TabId[] = isCoach ? getCoachTabs(state.settings) : GYMNAST_TABS;
   const navRef = useRef<HTMLElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);

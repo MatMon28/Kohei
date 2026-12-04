@@ -5,8 +5,9 @@ import { translations, type Translations } from '../i18n/translations';
 import { writeBootCache } from '../storage/bootCache';
 import { flushPersistence, listProfiles, persistState, saveProfileState, switchActiveProfile, wipeStorage } from '../storage/repository';
 import { patchUiState, readUiState } from '../storage/uiState';
-import type { Apparatus, AppState, CopCatalogSkill, DayPlan, GymnastProfile, Language, LearningSkill, Skill, TabId, TrainingDayMeta } from '../types';
+import type { Apparatus, AppState, CoachMusicTargetType, CopCatalogSkill, DayPlan, GymnastProfile, Language, LearningSkill, Skill, TabId, TrainingDayMeta } from '../types';
 import type { AttemptKind } from '../utils/attempts';
+import type { DraftImportFile } from '../utils/musicImportLogic';
 import { todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
 import { disableFocusDnd, stopFocusPinning } from '../utils/focusNative';
@@ -50,7 +51,14 @@ export type ModalSpec =
   | { type: 'coachPerson'; personId?: string; dockId?: string }
   | { type: 'coachHours'; personId: string }
   | { type: 'coachPlanTemplates'; groupId: string; weekStart: string }
-  | { type: 'coachCopyWeek'; groupId: string; toWeekStart: string };
+  | { type: 'coachCopyWeek'; groupId: string; toWeekStart: string }
+  | { type: 'musicImport'; initialItems: DraftImportFile[]; source?: 'whatsapp' | 'share' | 'files' }
+  | { type: 'coachMusicPlayer' }
+  | { type: 'musicNewFolder'; folderId?: string }
+  | { type: 'musicAddSong'; targetType: CoachMusicTargetType; targetId: string }
+  | { type: 'musicTrim'; assignmentId: string }
+  | { type: 'musicCopy'; sourceAssignmentId: string }
+  | { type: 'musicBundle' };
 
 export type OpenModal = ModalSpec & { id: string };
 

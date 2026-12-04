@@ -22,7 +22,10 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(FocusModePlugin.class);
         registerPlugin(ExportPlugin.class);
+        registerPlugin(MusicImportPlugin.class);
+        registerPlugin(MusicPlayerPlugin.class);
         super.onCreate(savedInstanceState);
+        MusicImportPlugin.stageIncomingIntent(getApplicationContext(), getIntent(), getBridge());
         int canvasColor = ContextCompat.getColor(this, R.color.canvas_color);
         getWindow().getDecorView().setBackgroundColor(canvasColor);
         if (getBridge() != null && getBridge().getWebView() != null) {
@@ -40,6 +43,13 @@ public class MainActivity extends BridgeActivity {
                 Log.e(ExportStore.TAG, "recovery failed", error);
             }
         });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        MusicImportPlugin.stageIncomingIntent(getApplicationContext(), intent, getBridge());
     }
 
     /** Opens the system "save as" picker (any thread). `onError` runs when it cannot be launched. */

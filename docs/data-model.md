@@ -77,6 +77,12 @@ Base rule: no fall, `nailed === true`. Two stricter, combinable conditions (`Nai
 - All-Around total = sum of the event finals.
 - `routineMode`: `NONE` without a routine, `SAVED` with one, `MODIFIED` when at least one per-meet skill override deviates from Credited. Only deviations are stored. `AD_HOC` is typed for the future and not produced by the v1 UI.
 
+## Coach Music (`src/types/coach.ts`)
+
+- **`CoachMusicTrack`:** `id`, `title`, `mimeType`, `durationSeconds`, `sizeBytes`, optional `nativeFilePath` (Android `filesDir/audio/<id>.<ext>`), `createdAt`.
+- **`CoachMusicFolder`:** `id`, `name`, `tone`, `createdAt`, `updatedAt`.
+- **`CoachMusicAssignment`:** `id`, `trackId`, `targetType` (`'GYMNAST' | 'PREP_PLAN' | 'FOLDER'`), `targetId`, `trimStartSec`, `trimEndSec`, `leadInSilenceSec`, `isPrimary?`, `archived` (per-assignment), `order`, `addedAt`. Raw audio binaries are never stored in `AppState` or JSON backups.
+
 ## Stats (`src/utils/stats.ts`)
 
 Week = the last 7 days, Month = the last 30 days (both include today), Custom = the chosen dates; the comparison period is the same length immediately before. Routine filters by length apply to `routine` attempts only (vaults have no length). Training time comes from the daily logs: a day counts its whole-session value, or the sum of its per-apparatus minutes when no session value exists; the remainder not assigned to an apparatus is shown as *Other*.

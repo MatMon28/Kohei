@@ -220,6 +220,9 @@ const ARRAY_KEYS: Array<keyof AppState> = [
   'coachRecurringPlans',
   'coachDayPlans',
   'coachPlanTemplates',
+  'coachMusicTracks',
+  'coachMusicFolders',
+  'coachMusicAssignments',
 ];
 
 function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): AppState | null {
@@ -294,6 +297,9 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): App
     coachRecurringPlans: (rawState.coachRecurringPlans ?? []) as AppState['coachRecurringPlans'],
     coachDayPlans: (rawState.coachDayPlans ?? []) as AppState['coachDayPlans'],
     coachPlanTemplates: (rawState.coachPlanTemplates ?? []) as AppState['coachPlanTemplates'],
+    coachMusicTracks: (rawState.coachMusicTracks ?? []) as AppState['coachMusicTracks'],
+    coachMusicFolders: (rawState.coachMusicFolders ?? []) as AppState['coachMusicFolders'],
+    coachMusicAssignments: (rawState.coachMusicAssignments ?? []) as AppState['coachMusicAssignments'],
   };
 
   return migrate(hydrated, Math.min(storedVersion, SCHEMA_VERSION));
@@ -464,6 +470,9 @@ const MERGE_STORES: MergeStoreSpec[] = [
   { key: 'coachRecurringPlans', getId: (r) => (r as { id: string }).id },
   { key: 'coachDayPlans', getId: (r) => (r as { id: string }).id },
   { key: 'coachPlanTemplates', getId: (r) => (r as { id: string }).id },
+  { key: 'coachMusicTracks', getId: (r) => (r as { id: string }).id },
+  { key: 'coachMusicFolders', getId: (r) => (r as { id: string }).id },
+  { key: 'coachMusicAssignments', getId: (r) => (r as { id: string }).id },
 ];
 
 /**
@@ -593,6 +602,9 @@ export function mergeAppStates(local: AppState, incoming: AppState, priority: 'd
     coachRecurringPlans: mergeByKey(local.coachRecurringPlans, incoming.coachRecurringPlans, (r) => (r as { id: string }).id, priority),
     coachDayPlans: mergeByKey(local.coachDayPlans, incoming.coachDayPlans, (r) => (r as { id: string }).id, priority),
     coachPlanTemplates: mergeByKey(local.coachPlanTemplates, incoming.coachPlanTemplates, (r) => (r as { id: string }).id, priority),
+    coachMusicTracks: mergeByKey(local.coachMusicTracks, incoming.coachMusicTracks, (r) => (r as { id: string }).id, priority),
+    coachMusicFolders: mergeByKey(local.coachMusicFolders, incoming.coachMusicFolders, (r) => (r as { id: string }).id, priority),
+    coachMusicAssignments: mergeByKey(local.coachMusicAssignments, incoming.coachMusicAssignments, (r) => (r as { id: string }).id, priority),
   };
 }
 

@@ -39,6 +39,10 @@ public class ExportPlugin extends Plugin {
     private static final long SHARED_MAX_AGE_MS = 60L * 60L * 1000L;
     private static final String KEY_LANGUAGE = "language";
 
+    static void registerPendingCall(String id, PluginCall call) {
+        if (id != null && call != null) CALLS.put(id, call);
+    }
+
     private static String localDate() {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     }

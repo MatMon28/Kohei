@@ -51,8 +51,56 @@ async function fromAnyShell(url) {
   return (await current.match(url)) || (await caches.match(url));
 }
 
+async function storeSharedAudioFiles(files) {
+  if (!files || files.length === 0) return;
+  await new Promise((resolve) => {
+    const req = indexedDB.open('kohei-share-inbox', 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('pendingAudioImports')) {
+        db.createObjectStore('pendingAudioImports', { autoIncrement: true });
+      }
+    };
+    req.onerror = () => resolve();
+    req.onsuccess = () => {
+      const db = req.result;
+      try {
+        const tx = db.transaction('pendingAudioImports', 'readwrite');
+        const store = tx.objectStore('pendingAudioImports');
+        for (const f of files) {
+          if (f && typeof f.arrayBuffer === 'function') {
+            store.add({ name: f.name || 'audio.mp3', type: f.type || 'audio/mpeg', blob: f });
+          }
+        }
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); resolve(); };
+      } catch {
+        db.close();
+        resolve();
+      }
+    };
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
+  if (request.method === 'POST') {
+    const url = new URL(request.url);
+    if (url.origin === self.location.origin && url.pathname.endsWith('/share-audio')) {
+      event.respondWith((async () => {
+        try {
+          const formData = await request.formData();
+          const files = formData.getAll('audio');
+          await storeSharedAudioFiles(files);
+        } catch {
+          /* ignore malformed share payload */
+        }
+        return Response.redirect('./?import-audio=1', 303);
+      })());
+      return;
+    }
+    return;
+  }
   if (request.method !== 'GET') return;
   if (ASSET_URLS.includes(request.url)) {
     // Content-hashed file: cache first, network only when it is somehow missing.

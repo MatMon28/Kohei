@@ -8,7 +8,7 @@ import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories } from '../data/pr
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 type Migration = (state: AppState) => AppState;
 
@@ -88,6 +88,18 @@ const MIGRATIONS: Record<number, Migration> = {
     coachDayPlans: state.coachDayPlans ?? [],
     coachPlanTemplates: state.coachPlanTemplates ?? [],
   }),
+  // v9 -> v10: Coach Mode Music System stores & settings.
+  9: (state) => ({
+    ...state,
+    coachMusicTracks: state.coachMusicTracks ?? [],
+    coachMusicFolders: state.coachMusicFolders ?? [],
+    coachMusicAssignments: state.coachMusicAssignments ?? [],
+    settings: {
+      ...state.settings,
+      coachMusicPageEnabled: state.settings?.coachMusicPageEnabled ?? true,
+      coachGymnastMusicOrder: state.settings?.coachGymnastMusicOrder ?? {},
+    },
+  }),
 };
 
 export function migrate(state: AppState, storedVersion: number): AppState {
@@ -120,6 +132,9 @@ export function migrate(state: AppState, storedVersion: number): AppState {
     coachRecurringPlans: next.coachRecurringPlans ?? [],
     coachDayPlans: next.coachDayPlans ?? [],
     coachPlanTemplates: next.coachPlanTemplates ?? [],
+    coachMusicTracks: next.coachMusicTracks ?? [],
+    coachMusicFolders: next.coachMusicFolders ?? [],
+    coachMusicAssignments: next.coachMusicAssignments ?? [],
     settings,
   };
 }

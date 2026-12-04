@@ -1,10 +1,11 @@
 /** Minimal promise wrapper around IndexedDB (no dependency). One database, one object store per entity. */
 export const DB_NAME = 'kohei';
-export const DB_VERSION = 5;
+export const DB_VERSION = 6;
 
 export const STORE_META = 'meta';         // out-of-line keys: schemaVersion, activeProfileId
 export const STORE_PROFILES = 'profiles'; // keyPath `id`
 export const STORE_SETTINGS = 'settings'; // keyPath `profileId`
+export const STORE_AUDIO_BLOBS = 'audioBlobs'; // out-of-line key = trackId, value = Blob
 /** Entity stores: keyPath `key`, every record carries `profileId` (namespaced for multi-athlete support). */
 export const ENTITY_STORES = [
   'skills', 'learningSkills', 'routines', 'routineAttempts', 'vaultAttempts', 'skillAttempts',
@@ -12,6 +13,7 @@ export const ENTITY_STORES = [
   'focusCounterLogs', 'focusChallengeLogs',
   'coachPeople', 'coachCategories', 'coachPlaces', 'coachGroups', 'coachAthletes', 'coachInjuries',
   'coachAttendance', 'coachNotes', 'coachRecurringPlans', 'coachDayPlans', 'coachPlanTemplates',
+  'coachMusicTracks', 'coachMusicFolders', 'coachMusicAssignments',
 ] as const;
 export type EntityStore = (typeof ENTITY_STORES)[number];
 
@@ -29,6 +31,7 @@ export function openDb(): Promise<IDBDatabase | null> {
       if (!db.objectStoreNames.contains(STORE_META)) db.createObjectStore(STORE_META);
       if (!db.objectStoreNames.contains(STORE_PROFILES)) db.createObjectStore(STORE_PROFILES, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(STORE_SETTINGS)) db.createObjectStore(STORE_SETTINGS, { keyPath: 'profileId' });
+      if (!db.objectStoreNames.contains(STORE_AUDIO_BLOBS)) db.createObjectStore(STORE_AUDIO_BLOBS);
       for (const name of ENTITY_STORES) {
         if (db.objectStoreNames.contains(name)) continue;
         db.createObjectStore(name, { keyPath: 'key' }).createIndex('profileId', 'profileId', { unique: false });

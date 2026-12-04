@@ -1,6 +1,6 @@
 import {
-  AlertCircle, ArrowLeftRight, BellOff, Calendar, Check, CheckCircle2, ChevronDown, Clock, Database, Download, FileSpreadsheet,
-  Globe, GripVertical, Hash, LayoutGrid, Lock, MapPin, Moon, NotebookPen, Palette, PanelBottomClose, Pencil, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, Upload, User, X,
+  AlertCircle, Archive, ArrowLeftRight, BellOff, Calendar, Check, CheckCircle2, ChevronDown, Clock, Database, Download, FileSpreadsheet,
+  Globe, GripVertical, Hash, LayoutGrid, Lock, MapPin, Moon, Music, NotebookPen, Palette, PanelBottomClose, Pencil, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, Upload, User, X,
 } from 'lucide-react';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -225,7 +225,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const records = isCoach
     ? state.coachPeople.length + state.coachGroups.length + state.coachAthletes.length + state.coachInjuries.length +
       state.coachAttendance.length + state.coachNotes.length + state.coachRecurringPlans.length +
-      state.coachDayPlans.length + state.coachPlanTemplates.length + state.prepPlans.length + state.prepLogs.length
+      state.coachDayPlans.length + state.coachPlanTemplates.length + state.prepPlans.length + state.prepLogs.length +
+      state.coachMusicTracks.length + state.coachMusicFolders.length + state.coachMusicAssignments.length
     : state.skills.length + state.routines.length + state.routineAttempts.length + state.vaultAttempts.length + state.skillAttempts.length +
       state.prepPlans.length + state.prepLogs.length + state.dayMeta.length + state.competitions.length +
       state.dayPlans.length + state.weekPlans.length + state.planTemplates.length +
@@ -911,6 +912,15 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 );
               })}
             </SubSection>
+            <SubSection title={t.coach.settings.musicPageTitle} hint={t.coach.settings.musicPageHint}>
+              <ToggleRow
+                icon={<Music size={16} />}
+                tone="PH"
+                title={t.coach.settings.musicPageTitle}
+                on={state.settings.coachMusicPageEnabled ?? true}
+                onToggle={() => patch({ coachMusicPageEnabled: !(state.settings.coachMusicPageEnabled ?? true) })}
+              />
+            </SubSection>
           </SettingsSection>
         ) : (
         <SettingsSection icon={<LayoutGrid size={17} />} tone="COND" title={t.settings.trainingPage} defaultOpen={false}>
@@ -1240,6 +1250,17 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 description={t.backup.exportXlsxHint}
                 onClick={() => setExcelModalOpen(true)}
                 trailing={<Download size={15} className="shrink-0 text-muted" aria-hidden="true" />}
+              />
+            )}
+
+            {isCoach && (
+              <ActionRow
+                icon={<Archive size={16} />}
+                tone="PH"
+                title={t.coach.settings.musicBundleTitle}
+                description={t.coach.settings.musicBundleHint}
+                onClick={() => openModal({ type: 'musicBundle' })}
+                trailing={<Upload size={15} className="shrink-0 text-muted" aria-hidden="true" />}
               />
             )}
           </SubSection>

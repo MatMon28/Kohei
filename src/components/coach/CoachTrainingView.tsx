@@ -5,6 +5,7 @@ import {
   Clock,
   Hash,
   MessageSquarePlus,
+  Music,
   NotebookPen,
   Plus,
   Send,
@@ -20,6 +21,7 @@ import { useApp } from '../../context/AppContext';
 import { normalizeCoachSettings } from '../../context/appStorage';
 import { addCoachNote, cycleCoachAttendance, deleteCoachNote, restoreCoachNote } from '../../context/actions';
 import { useCoachWidgets } from '../../context/CoachWidgetsContext';
+import { useCoachMusic } from '../../context/CoachMusicContext';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { Apparatus, AttendanceStatus, CoachAthlete, CoachGroup, CoachPlannedBlock } from '../../types';
 import { cn } from '../../utils/cn';
@@ -56,6 +58,7 @@ function blockActivityLabel(
 }
 
 export function CoachTrainingView() {
+  const { isPlaying: isMusicPlaying, widgetMode, setWidgetMode } = useCoachMusic();
   const {
     state,
     mutate,
@@ -260,6 +263,17 @@ export function CoachTrainingView() {
           },
         ]
       : []),
+    {
+      id: 'music',
+      icon: <Music size={19} />,
+      label: t.music.title,
+      tone: 'PH',
+      liveDot: isMusicPlaying,
+      onClick: () => {
+        setPickerOpen(false);
+        setWidgetMode(widgetMode === 'half' ? 'strip' : 'half');
+      },
+    },
     {
       id: 'widgets',
       icon: <SlidersHorizontal size={19} />,

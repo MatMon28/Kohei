@@ -317,4 +317,25 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   .kh-timer-stage .kh-timer-readout-wrap { text-align: left; min-width: 0; }
   .kh-timer-stage .kh-timer-actions { width: auto; flex: none; }
 }
+
+/* Coach Music timeline: striped lead-in silence & progress track */
+.kh-music-silence-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--tone-accent) 26%, transparent) 0 4px,
+    transparent 4px 8px
+  );
+}
+.kh-music-progress {
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--bg-inset);
+  overflow: hidden;
+}
+.kh-music-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tone-accent);
+  transition: width 80ms linear;
+}
 }

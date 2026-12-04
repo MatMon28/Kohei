@@ -100,7 +100,7 @@ describe('repository invariants', () => {
     expect(missingFromFileMap, `Unmapped src file(s) missing from docs/file-map/*.md`).toEqual([]);
 
     const exportManifest = fs.readFileSync(path.join(ROOT, 'scripts/export-agent-context.mjs'), 'utf8');
-    const registered = new Set([...exportManifest.matchAll(/'([^']+)'/g)].map((m) => m[1]));
+    const registered = new Set([...exportManifest.matchAll(/'([a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)+)'/g)].map((m) => m[1]));
     const uncategorized = srcFiles.filter((rel) => {
       if (/\.(png|jpg|jpeg|webp|svg|ico|bin|woff2?|ttf|jar|apk|aab|patch)$/i.test(rel)) return false;
       return !registered.has(rel);

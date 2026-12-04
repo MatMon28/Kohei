@@ -48,3 +48,8 @@
 ### Settings & Selective Backup
 - Coach Settings replaces athlete schedule/dock sections with **Places & default schedule** and **Training Page** widget toggles, and hides Excel (`.xlsx`) export.
 - When both Gymnast and Coach profiles exist, JSON export (`SettingsModal.tsx`) and import (`RestorePreviewModal.tsx`) let the user choose **Both accounts**, **Gymnast**, or **Coach**.
+
+### 7. Music System (`CoachMusicView.tsx`, `CoachMusicStrip.tsx`, `CoachMusicContext.tsx`)
+- **Unified Top Strip = Training Music Widget:** stays pinned at the top across all Coach pages when loaded/playing (`strip` mode), and expands inline on Training (`half` mode) with multi-facet search & quick-launch filters. Tapping opens the Full-View Player (`CoachMusicPlayerModal.tsx`) with visual silence/trim timeline, optional Delayed Start (`3s` / `5s` / `10s`, OFF by default), Swap song, and reorderable Up Next queue.
+- **Music Tab (toggleable in `Settings > Training Page`):** collapsible Gymnasts (grouped by Group + Unassigned), Prep Plans, and Folders tiles with per-assignment archiving (`Archived (n)` strips remain playable), fork-on-edit `TrimSilenceModal.tsx`, zero-duplication `CopyMusicModal.tsx`, `NewFolderModal.tsx` (selective Group quick-import), and `MusicImportModal.tsx` (sticky group memory + batch folders).
+- **Playback & Timer Mutual Exclusion:** Prep Plans & Folders auto-advance; Gymnast group queues cue the next gymnast paused in last-used order (`coachGymnastMusicOrder`). Timer/Tabata cues (`focusAudio.ts`) are boosted for gym-floor loudness and automatically muted while Coach Music is playing.

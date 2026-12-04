@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CoachGroupsView } from './components/coach/CoachGroupsView';
+import { CoachMusicStrip } from './components/coach/CoachMusicStrip';
+import { CoachMusicView } from './components/coach/CoachMusicView';
 import { CoachPlanView } from './components/coach/CoachPlanView';
 import { CoachScheduleView } from './components/coach/CoachScheduleView';
 import { CoachStatsView } from './components/coach/CoachStatsView';
@@ -19,9 +21,10 @@ import { RoutinesView } from './components/routines/RoutinesView';
 import { StatsView } from './components/stats/StatsView';
 import { TrainingView } from './components/training/TrainingView';
 import { AppProvider, useApp } from './context/AppContext';
+import { CoachMusicProvider } from './context/CoachMusicContext';
 import { CoachWidgetsProvider } from './context/CoachWidgetsContext';
 import { FocusProvider, useFocus } from './context/FocusContext';
-import { COACH_TABS, GYMNAST_TABS } from './data/apparatus';
+import { getCoachTabs, GYMNAST_TABS } from './data/apparatus';
 import { patchUiState, readUiState } from './storage/uiState';
 import type { AppState, CoachTabId, GymnastTabId, Language, TabId } from './types';
 import { isAndroidApp } from './utils/android';
@@ -54,6 +57,7 @@ function renderCoachTab(tab: CoachTabId) {
     case 'plan': return <CoachPlanView />;
     case 'prep': return <PrepView />;
     case 'groups': return <CoachGroupsView />;
+    case 'music': return <CoachMusicView />;
     case 'stats': return <CoachStatsView />;
   }
 }
@@ -113,12 +117,14 @@ function Shell() {
   }
 
   const wideCoachMain = isCoach && (activeTab === 'schedule' || activeTab === 'training');
+  const coachTabs = getCoachTabs(state.settings);
   const safeGymTab: GymnastTabId = (GYMNAST_TABS as readonly string[]).includes(activeTab) ? (activeTab as GymnastTabId) : 'training';
-  const safeCoachTab: CoachTabId = (COACH_TABS as readonly string[]).includes(activeTab) ? (activeTab as CoachTabId) : 'training';
+  const safeCoachTab: CoachTabId = (coachTabs as readonly string[]).includes(activeTab) ? (activeTab as CoachTabId) : 'training';
 
   return (
     <>
       <Header />
+      {isCoach && <CoachMusicStrip />}
       {!isCoach && <FocusWorkspace />}
       <main
         data-surface
@@ -130,7 +136,7 @@ function Shell() {
         {(!focusActive || isCoach) && <PageFirstVisitTip tab={activeTab} />}
         {isCoach ? (
           <PageSwiper<CoachTabId>
-            tabs={COACH_TABS}
+            tabs={coachTabs}
             active={safeCoachTab}
             onChange={(next: TabId) => setActiveTab(next)}
             render={renderCoachTab}
@@ -157,7 +163,9 @@ export default function App({ initial }: { initial: AppState }) {
     <AppProvider initial={initial}>
       <FocusProvider>
         <CoachWidgetsProvider>
-          <Shell />
+          <CoachMusicProvider>
+            <Shell />
+          </CoachMusicProvider>
         </CoachWidgetsProvider>
       </FocusProvider>
     </AppProvider>

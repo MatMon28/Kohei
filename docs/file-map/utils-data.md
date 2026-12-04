@@ -36,7 +36,13 @@
 | `utils/pwaInstall.ts` | `beforeinstallprompt` capture, `isStandaloneApp()`, `isIosDevice()`, `detectInstallTarget()`, `promptInstall()`, `usePwaInstallState()`. |
 | `data/apparatus.ts` | `APPARATUS` (codes and names per language), `DISCIPLINE_APPARATUS`, `apparatusForCoachDiscipline`, `VAULT_GROUPS`, `ROMAN`, the enumerations as arrays, `STATUS_TONE`, `GYMNAST_TABS`, `COACH_TABS`, `TABS`, `TAB_TONE`. |
 | `data/demoData.ts` | `buildDemoState()`: the sample diary (custom entries only, deterministic). |
-| `storage/idb.ts` | IndexedDB wrapper (`DB_VERSION = 5`) and Gymnast + Coach store names. |
+| `storage/idb.ts` | IndexedDB wrapper (`DB_VERSION = 6`) and Gymnast + Coach store names + `audioBlobs` binary store. |
+| `storage/audioStore.ts` | Platform-abstracted audio binary storage (`audioBlobs` IDB on Web/PWA, `KoheiMusicImport` filesDir on Android APK, PWA share inbox consumer). |
+| `utils/musicQueue.ts` | Pure Coach Music queue builders (`buildGymnastGroupQueue`, `buildPrepPlanQueue`, `buildFolderQueue`), auto-advance vs. gymnast cue-next, and song swap. |
+| `utils/musicImportLogic.ts` | Draft import state helpers, batch folder naming, and sticky group memory for multi-track imports. |
+| `utils/musicPlayer.ts` | Unified Web `HTMLAudioElement` + `MediaSession` and Android `KoheiMusicPlayer` engine with lead-in silence, trim bounds, and delayed start. |
+| `utils/zipStore.ts` | Zero-dependency PKZIP STORE writer and STORE/DEFLATE reader for Music Bundles. |
+| `utils/musicBundle.ts` | Dedicated `.zip` Music Bundle export/import planner with track deduplication, ID/name matching, and unmatched fallback folder. |
 | `storage/repository.ts` | `loadState`, `persistState` (reference diff), `flushPersistence`, `listProfiles`, `loadStateForProfile`, `saveProfileState`, `switchActiveProfile`, `wipeStorage`, `getStorageInfo`, localStorage fallback. |
 | `storage/migrations.ts` | `SCHEMA_VERSION`, `MIGRATIONS`, `migrate`. |
 | `storage/bootCache.ts` | `kohei_boot` read / write / clear. |

@@ -185,3 +185,40 @@ export interface CoachSettings {
   enabledWidgets: CoachWidgetId[];
   defaultBlockMinutes: number;
 }
+
+export type CoachMusicTargetType = 'GYMNAST' | 'PREP_PLAN' | 'FOLDER';
+
+export interface CoachMusicTrack {
+  id: string;
+  title: string;
+  mimeType: string;
+  durationSeconds: number;
+  sizeBytes: number;
+  /** Android APK only: relative path under filesDir (e.g. `audio/<id>.mp3`). */
+  nativeFilePath?: string;
+  createdAt: string;
+}
+
+export interface CoachMusicFolder {
+  id: string;
+  name: string;
+  tone: PrepTone;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CoachMusicAssignment {
+  id: string;
+  trackId: string;
+  targetType: CoachMusicTargetType;
+  targetId: string;
+  trimStartSec: number;
+  trimEndSec: number;
+  leadInSilenceSec: number;
+  /** For GYMNAST assignments when an athlete has multiple active songs. */
+  isPrimary?: boolean;
+  /** Per-assignment archive flag; archiving on one target never archives elsewhere. */
+  archived: boolean;
+  order: number;
+  addedAt: string;
+}

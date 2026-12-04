@@ -1,0 +1,879 @@
+import {
+  Archive, Copy, Folder, FolderPlus, GripVertical, ListMusic, Music, Pencil, Play, Plus, Scissors, Search, Star, Trash2, Upload, Users,
+} from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import {
+  deleteMusicAssignment,
+  deleteMusicFolder,
+  reorderMusicAssignments,
+  setMusicAssignmentArchived,
+  setPrimaryGymnastSong,
+} from '../../context/actions';
+import { useCoachMusic } from '../../context/CoachMusicContext';
+import { deleteTrackBinaries } from '../../storage/audioStore';
+import type { CoachMusicAssignment, CoachMusicTrack } from '../../types';
+import { effectiveDurationOf } from '../../utils/musicQueue';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { usePointerReorder } from '../../utils/usePointerReorder';
+import { ActionDock, type DockAction } from '../common/ActionDock';
+import { Collapse } from '../common/Collapse';
+import { ExpandRow, Tile } from '../common/Tile';
+
+type SectionFilter = 'ALL' | 'GYMNASTS' | 'PREP_PLANS' | 'FOLDERS';
+
+function fmtDur(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${String(rem).padStart(2, '0')}`;
+}
+
+function AssignmentRow({
+  assignment,
+  track,
+  showMainStar,
+  onPlay,
+  onSetMain,
+  onTrim,
+  onCopy,
+  onToggleArchive,
+  onDelete,
+  dragHandle,
+}: {
+  assignment: CoachMusicAssignment;
+  track: CoachMusicTrack;
+  showMainStar?: boolean;
+  onPlay: () => void;
+  onSetMain?: () => void;
+  onTrim: () => void;
+  onCopy: () => void;
+  onToggleArchive: () => void;
+  onDelete: () => void;
+  dragHandle?: React.ReactNode;
+}) {
+  const { t } = useApp();
+  const effDur = effectiveDurationOf({
+    trimStartSec: assignment.trimStartSec,
+    trimEndSec: assignment.trimEndSec,
+    leadInSilenceSec: assignment.leadInSilenceSec,
+    durationSeconds: track.durationSeconds,
+  });
+
+  return (
+    <div className="flex items-center gap-1.5 rounded-xl border border-line bg-inset px-2.5 py-2">
+      {dragHandle}
+      <button
+        type="button"
+        className="kh-btn pressable !px-2"
+        data-size="sm"
+        data-variant="tone"
+        data-tone="PH"
+        aria-label="Play"
+        onClick={onPlay}
+      >
+        <Play size={13} />
+      </button>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span className="truncate text-xs font-extrabold text-ink">{track.title}</span>
+          {showMainStar && assignment.isPrimary && (
+            <span className="kh-tag shrink-0" data-tone="PH">
+              {t.music.mainBadge}
+            </span>
+          )}
+        </div>
+        <div className="text-[11px] font-semibold tabular-nums text-muted">
+          {fmtDur(effDur)}
+          {assignment.leadInSilenceSec > 0 ? ` · +${assignment.leadInSilenceSec}s` : ''}
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1">
+        {showMainStar && !assignment.archived && onSetMain && (
+          <button
+            type="button"
+            className="kh-btn pressable !px-1.5"
+            data-size="sm"
+            title={t.music.setMain}
+            aria-label={t.music.setMain}
+            onClick={onSetMain}
+          >
+            <Star size={13} fill={assignment.isPrimary ? 'currentColor' : 'none'} />
+          </button>
+        )}
+        <button
+          type="button"
+          className="kh-btn pressable !px-1.5"
+          data-size="sm"
+          title={t.music.trimSilence}
+          aria-label={t.music.trimSilence}
+          onClick={onTrim}
+        >
+          <Scissors size={13} />
+        </button>
+        <button
+          type="button"
+          className="kh-btn pressable !px-1.5"
+          data-size="sm"
+          title={t.music.copyLink}
+          aria-label={t.music.copyLink}
+          onClick={onCopy}
+        >
+          <Copy size={13} />
+        </button>
+        <button
+          type="button"
+          className="kh-btn pressable !px-1.5"
+          data-size="sm"
+          title={assignment.archived ? t.music.unarchive : t.music.archive}
+          aria-label={assignment.archived ? t.music.unarchive : t.music.archive}
+          onClick={onToggleArchive}
+        >
+          <Archive size={13} />
+        </button>
+        <button
+          type="button"
+          className="kh-btn pressable !px-1.5"
+          data-size="sm"
+          title={t.music.deleteTrack}
+          aria-label={t.music.deleteTrack}
+          onClick={onDelete}
+        >
+          <Trash2 size={13} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ReorderableAssignmentList({
+  targetType,
+  targetId,
+  assignments,
+  trackById,
+  onPlay,
+  onTrim,
+  onCopy,
+  onToggleArchive,
+  onDelete,
+}: {
+  targetType: 'PREP_PLAN' | 'FOLDER';
+  targetId: string;
+  assignments: CoachMusicAssignment[];
+  trackById: Map<string, CoachMusicTrack>;
+  onPlay: (assignmentId: string) => void;
+  onTrim: (assignmentId: string) => void;
+  onCopy: (assignmentId: string) => void;
+  onToggleArchive: (assignmentId: string, archived: boolean) => void;
+  onDelete: (assignmentId: string) => void;
+}) {
+  const { mutate } = useApp();
+  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(
+    assignments.length,
+    (from, to) => {
+      const ids = assignments.map((a) => a.id);
+      const [moved] = ids.splice(from, 1);
+      if (!moved) return;
+      ids.splice(to, 0, moved);
+      mutate((prev) => reorderMusicAssignments(prev, targetType, targetId, ids));
+    },
+  );
+
+  return (
+    <div className="space-y-1.5">
+      {assignments.map((a, idx) => {
+        const track = trackById.get(a.trackId);
+        if (!track) return null;
+        return (
+          <div
+            key={a.id}
+            ref={registerRow(idx)}
+            {...getRowDragProps(idx)}
+            className={dragIndex === idx ? 'opacity-70' : undefined}
+          >
+            <AssignmentRow
+              assignment={a}
+              track={track}
+              onPlay={() => onPlay(a.id)}
+              onTrim={() => onTrim(a.id)}
+              onCopy={() => onCopy(a.id)}
+              onToggleArchive={() => onToggleArchive(a.id, !a.archived)}
+              onDelete={() => onDelete(a.id)}
+              dragHandle={
+                assignments.length > 1 ? (
+                  <button
+                    type="button"
+                    className="cursor-grab touch-none text-muted"
+                    aria-label="Reorder"
+                    {...getHandleProps(idx)}
+                  >
+                    <GripVertical size={14} />
+                  </button>
+                ) : undefined
+              }
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function CoachMusicView() {
+  const { state, mutate, openModal, isExpanded, toggleExpanded, t } = useApp();
+  const { playGymnast, playPrepPlan, playFolder, openImportWithFiles } = useCoachMusic();
+
+  const [query, setQuery] = useState('');
+  const [section, setSection] = useState<SectionFilter>('ALL');
+  const [groupFilter, setGroupFilter] = useState<string>('ALL');
+  const [showArchived, setShowArchived] = useState(false);
+  const [draggingFiles, setDraggingFiles] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [openAthletes, setOpenAthletes] = useState<Record<string, boolean>>({});
+  const [openArchivedStrip, setOpenArchivedStrip] = useState<Record<string, boolean>>({});
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const trackById = useMemo(
+    () => new Map(state.coachMusicTracks.map((tr) => [tr.id, tr])),
+    [state.coachMusicTracks],
+  );
+  const groupById = useMemo(
+    () => new Map(state.coachGroups.map((g) => [g.id, g])),
+    [state.coachGroups],
+  );
+
+  const q = query.trim().toLowerCase();
+
+  const handleDeleteAssignment = (assignmentId: string) => {
+    const prevSnapshot = state;
+    const { state: nextState, orphanedTracks } = deleteMusicAssignment(state, assignmentId);
+    const title = trackById.get(
+      state.coachMusicAssignments.find((a) => a.id === assignmentId)?.trackId ?? '',
+    )?.title;
+    mutate(() => nextState);
+    offerRemovalUndo(
+      () => {
+        mutate(() => prevSnapshot);
+      },
+      {
+        label: title,
+        onExpire: () => {
+          if (orphanedTracks.length > 0) void deleteTrackBinaries(orphanedTracks);
+        },
+      },
+    );
+  };
+
+  const handleDeleteFolder = (folderId: string) => {
+    const prevSnapshot = state;
+    const folderName = state.coachMusicFolders.find((f) => f.id === folderId)?.name;
+    const { state: nextState, orphanedTracks } = deleteMusicFolder(state, folderId);
+    mutate(() => nextState);
+    offerRemovalUndo(
+      () => {
+        mutate(() => prevSnapshot);
+      },
+      {
+        label: folderName,
+        onExpire: () => {
+          if (orphanedTracks.length > 0) void deleteTrackBinaries(orphanedTracks);
+        },
+      },
+    );
+  };
+
+  // Group assignments by Gymnast
+  const gymnastGroups = useMemo(() => {
+    const assignmentsByAth = new Map<string, CoachMusicAssignment[]>();
+    for (const a of state.coachMusicAssignments) {
+      if (a.targetType !== 'GYMNAST' || !trackById.has(a.trackId)) continue;
+      const list = assignmentsByAth.get(a.targetId) ?? [];
+      list.push(a);
+      assignmentsByAth.set(a.targetId, list);
+    }
+
+    const groupsToRender: Array<{ id: string; name: string; tone: string; athletes: typeof state.coachAthletes }> = [];
+    for (const g of state.coachGroups) {
+      if (groupFilter !== 'ALL' && groupFilter !== g.id) continue;
+      const members = state.coachAthletes
+        .filter((a) => a.groupIds.includes(g.id))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      groupsToRender.push({ id: g.id, name: g.name, tone: g.tone, athletes: members });
+    }
+    if (groupFilter === 'ALL' || groupFilter === 'UNASSIGNED') {
+      const unassigned = state.coachAthletes
+        .filter((a) => a.groupIds.length === 0)
+        .sort((a, b) => a.name.localeCompare(b.name));
+      if (unassigned.length > 0) {
+        groupsToRender.push({
+          id: 'UNASSIGNED',
+          name: t.music.unassignedGroup,
+          tone: 'NEUTRAL',
+          athletes: unassigned,
+        });
+      }
+    }
+
+    return groupsToRender
+      .map((grp) => {
+        const matchedAthletes = grp.athletes
+          .map((ath) => {
+            const all = [...(assignmentsByAth.get(ath.id) ?? [])].sort((a, b) => a.order - b.order);
+            const filtered = all.filter((a) => {
+              if (!showArchived && a.archived) return false;
+              if (!q) return true;
+              const tr = trackById.get(a.trackId);
+              const hay = `${tr?.title ?? ''} ${ath.name} ${grp.name}`.toLowerCase();
+              return hay.includes(q);
+            });
+            const active = filtered.filter((a) => !a.archived);
+            const archived = all.filter((a) => a.archived);
+            return { athlete: ath, active, archived, totalVisible: active.length + (showArchived ? archived.length : 0) };
+          })
+          .filter((entry) => entry.active.length > 0 || (showArchived && entry.archived.length > 0) || (!q && entry.archived.length > 0));
+        return { ...grp, athletes: matchedAthletes };
+      })
+      .filter((grp) => grp.athletes.length > 0);
+  }, [groupFilter, q, showArchived, state.coachAthletes, state.coachGroups, state.coachMusicAssignments, t.music.unassignedGroup, trackById]);
+
+  // Prep Plans with music
+  const prepPlanEntries = useMemo(() => {
+    const byPlan = new Map<string, CoachMusicAssignment[]>();
+    for (const a of state.coachMusicAssignments) {
+      if (a.targetType !== 'PREP_PLAN' || !trackById.has(a.trackId)) continue;
+      const list = byPlan.get(a.targetId) ?? [];
+      list.push(a);
+      byPlan.set(a.targetId, list);
+    }
+
+    return state.prepPlans
+      .filter((p) => !p.isArchived)
+      .map((plan) => {
+        const all = [...(byPlan.get(plan.id) ?? [])].sort((a, b) => a.order - b.order);
+        const matchesPlan = !q || plan.name.toLowerCase().includes(q);
+        const active = all.filter((a) => {
+          if (a.archived) return false;
+          if (!q || matchesPlan) return true;
+          return (trackById.get(a.trackId)?.title.toLowerCase() ?? '').includes(q);
+        });
+        const archived = all.filter((a) => a.archived);
+        const totalDur = active.reduce((sum, a) => {
+          const tr = trackById.get(a.trackId);
+          return sum + (tr ? effectiveDurationOf({ ...a, durationSeconds: tr.durationSeconds }) : 0);
+        }, 0);
+        return { plan, active, archived, totalDur, hasAny: all.length > 0 };
+      })
+      .filter((entry) => entry.hasAny && (entry.active.length > 0 || (showArchived && entry.archived.length > 0) || !q));
+  }, [state.prepPlans, q, showArchived, state.coachMusicAssignments, trackById]);
+
+  // Folders
+  const folderEntries = useMemo(() => {
+    const byFolder = new Map<string, CoachMusicAssignment[]>();
+    for (const a of state.coachMusicAssignments) {
+      if (a.targetType !== 'FOLDER' || !trackById.has(a.trackId)) continue;
+      const list = byFolder.get(a.targetId) ?? [];
+      list.push(a);
+      byFolder.set(a.targetId, list);
+    }
+    return state.coachMusicFolders
+      .map((folder) => {
+        const all = [...(byFolder.get(folder.id) ?? [])].sort((a, b) => a.order - b.order);
+        const matchesFolder = !q || folder.name.toLowerCase().includes(q);
+        const active = all.filter((a) => {
+          if (a.archived) return false;
+          if (!q || matchesFolder) return true;
+          return (trackById.get(a.trackId)?.title.toLowerCase() ?? '').includes(q);
+        });
+        const archived = all.filter((a) => a.archived);
+        const totalDur = active.reduce((sum, a) => {
+          const tr = trackById.get(a.trackId);
+          return sum + (tr ? effectiveDurationOf({ ...a, durationSeconds: tr.durationSeconds }) : 0);
+        }, 0);
+        return { folder, active, archived, totalDur };
+      })
+      .filter((entry) => !q || entry.active.length > 0 || entry.folder.name.toLowerCase().includes(q));
+  }, [q, state.coachMusicAssignments, state.coachMusicFolders, trackById]);
+
+  const dockActions: DockAction[] = [
+    {
+      id: 'import-audio',
+      icon: <Upload size={19} />,
+      label: t.music.importAction,
+      tone: 'PH',
+      onClick: () => fileInputRef.current?.click(),
+    },
+    {
+      id: 'new-folder',
+      icon: <FolderPlus size={19} />,
+      label: t.music.newFolderAction,
+      tone: 'FX',
+      onClick: () => openModal({ type: 'musicNewFolder' }),
+    },
+    {
+      id: 'music-bundle',
+      icon: <Archive size={19} />,
+      label: t.music.bundleAction,
+      tone: 'SR',
+      onClick: () => openModal({ type: 'musicBundle' }),
+    },
+  ];
+
+  const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length > 0) await openImportWithFiles(files, 'files');
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setDraggingFiles(false);
+    const files = Array.from(e.dataTransfer.files ?? []).filter(
+      (f) => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|aac|opus|flac|webm)$/i.test(f.name),
+    );
+    if (files.length > 0) await openImportWithFiles(files, 'files');
+  };
+
+  const hasAnyMusic = state.coachMusicTracks.length > 0 || state.coachMusicFolders.length > 0;
+
+  return (
+    <div
+      className={`space-y-4 ${draggingFiles ? 'rounded-2xl ring-2 ring-tone-border' : ''}`}
+      data-tone={draggingFiles ? 'PH' : undefined}
+      onDragOver={(e) => { e.preventDefault(); setDraggingFiles(true); }}
+      onDragLeave={() => setDraggingFiles(false)}
+      onDrop={(e) => void handleDrop(e)}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.opus"
+        className="hidden"
+        onChange={(e) => void handleFilePick(e)}
+      />
+
+      {/* Search + Multi-Facet Filter Bar */}
+      <div className="kh-card space-y-2.5 p-3">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              className="kh-input w-full pl-9"
+              placeholder={t.music.searchPlaceholder}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <select
+            className="kh-input sm:w-48"
+            value={groupFilter}
+            onChange={(e) => setGroupFilter(e.target.value)}
+          >
+            <option value="ALL">{t.music.allGroups}</option>
+            {state.coachGroups.map((g) => (
+              <option key={g.id} value={g.id}>{g.name}</option>
+            ))}
+            <option value="UNASSIGNED">{t.music.unassignedGroup}</option>
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: 'ALL', label: t.music.sectionAll },
+                { id: 'GYMNASTS', label: t.music.sectionGymnasts },
+                { id: 'PREP_PLANS', label: t.music.sectionPrepPlans },
+                { id: 'FOLDERS', label: t.music.sectionFolders },
+              ] as const
+            ).map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                className="kh-chip pressable"
+                data-tone="PH"
+                data-active={section === chip.id ? 'true' : undefined}
+                onClick={() => setSection(chip.id)}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="kh-chip pressable"
+            data-tone="NEUTRAL"
+            data-active={showArchived ? 'true' : undefined}
+            onClick={() => setShowArchived((v) => !v)}
+          >
+            <Archive size={12} />
+            <span>{t.music.showArchived}</span>
+          </button>
+        </div>
+      </div>
+
+      {!hasAnyMusic && (
+        <div className="kh-card space-y-3 p-6 text-center">
+          <Music size={28} className="mx-auto text-tone-accent" data-tone="PH" data-tone-ink />
+          <div className="text-sm font-extrabold text-ink">{t.music.noSongsYet}</div>
+          <p className="text-xs font-semibold text-muted">{t.music.dropHint}</p>
+          <button
+            type="button"
+            className="kh-btn pressable"
+            data-variant="tone"
+            data-tone="PH"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload size={15} />
+            <span>{t.music.importAction}</span>
+          </button>
+        </div>
+      )}
+
+      {/* 1. Gymnasts (subdivided by Group + Unassigned) */}
+      {(section === 'ALL' || section === 'GYMNASTS') && gymnastGroups.length > 0 && (
+        <Tile
+          id="coach-music-gymnasts"
+          tone="FX"
+          icon={<Users size={18} />}
+          code="GYM"
+          label={t.music.sectionGymnasts}
+          summary={`${gymnastGroups.reduce((sum, g) => sum + g.athletes.length, 0)}`}
+          expanded={isExpanded('coach-music:gymnasts')}
+          onToggle={() => toggleExpanded('coach-music:gymnasts')}
+        >
+          <div className="space-y-2.5">
+            {gymnastGroups.map((grp) => {
+              const gOpen = openGroups[grp.id] ?? true;
+              return (
+                <ExpandRow
+                  key={grp.id}
+                  open={gOpen}
+                  onToggle={() => setOpenGroups((p) => ({ ...p, [grp.id]: !gOpen }))}
+                  header={
+                    <div className="flex items-center gap-2">
+                      <span className="h-2.5 w-2.5 rounded-full bg-tone-accent" data-tone={grp.tone} />
+                      <span className="text-sm font-extrabold text-ink">{grp.name}</span>
+                      <span className="text-xs font-bold text-muted">({grp.athletes.length})</span>
+                    </div>
+                  }
+                >
+                  <div className="space-y-2">
+                    {grp.athletes.map(({ athlete, active, archived }) => {
+                      const aKey = `${grp.id}:${athlete.id}`;
+                      const aOpen = openAthletes[aKey] ?? false;
+                      const archOpen = openArchivedStrip[aKey] ?? false;
+                      const primary = active.find((s) => s.isPrimary) ?? active[0];
+                      return (
+                        <ExpandRow
+                          key={aKey}
+                          open={aOpen}
+                          onToggle={() => setOpenAthletes((p) => ({ ...p, [aKey]: !aOpen }))}
+                          header={
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-bold text-ink">{athlete.name}</div>
+                              <div className="truncate text-[11px] font-semibold text-muted">
+                                {primary ? trackById.get(primary.trackId)?.title : t.music.archivedCount.replace('{n}', String(archived.length))}
+                              </div>
+                            </div>
+                          }
+                          trailing={
+                            primary ? (
+                              <button
+                                type="button"
+                                className="kh-btn pressable !px-2"
+                                data-size="sm"
+                                data-variant="tone"
+                                data-tone="PH"
+                                onClick={() => playGymnast(athlete.id, grp.id, primary.id)}
+                                aria-label="Play"
+                              >
+                                <Play size={13} />
+                              </button>
+                            ) : undefined
+                          }
+                        >
+                          <div className="space-y-1.5">
+                            {active.map((a) => {
+                              const tr = trackById.get(a.trackId);
+                              if (!tr) return null;
+                              return (
+                                <AssignmentRow
+                                  key={a.id}
+                                  assignment={a}
+                                  track={tr}
+                                  showMainStar
+                                  onPlay={() => playGymnast(athlete.id, grp.id, a.id)}
+                                  onSetMain={() => mutate((prev) => setPrimaryGymnastSong(prev, athlete.id, a.id))}
+                                  onTrim={() => openModal({ type: 'musicTrim', assignmentId: a.id })}
+                                  onCopy={() => openModal({ type: 'musicCopy', sourceAssignmentId: a.id })}
+                                  onToggleArchive={() => mutate((prev) => setMusicAssignmentArchived(prev, a.id, true))}
+                                  onDelete={() => handleDeleteAssignment(a.id)}
+                                />
+                              );
+                            })}
+
+                            {archived.length > 0 && (
+                              <div className="pt-1">
+                                <button
+                                  type="button"
+                                  className="kh-chip pressable"
+                                  data-tone="NEUTRAL"
+                                  onClick={() => setOpenArchivedStrip((p) => ({ ...p, [aKey]: !archOpen }))}
+                                >
+                                  <Archive size={12} />
+                                  <span>{t.music.archivedCount.replace('{n}', String(archived.length))}</span>
+                                </button>
+                                <Collapse open={archOpen}>
+                                  <div className="mt-1.5 space-y-1.5">
+                                    {archived.map((a) => {
+                                      const tr = trackById.get(a.trackId);
+                                      if (!tr) return null;
+                                      return (
+                                        <AssignmentRow
+                                          key={a.id}
+                                          assignment={a}
+                                          track={tr}
+                                          onPlay={() => playGymnast(athlete.id, grp.id, a.id)}
+                                          onTrim={() => openModal({ type: 'musicTrim', assignmentId: a.id })}
+                                          onCopy={() => openModal({ type: 'musicCopy', sourceAssignmentId: a.id })}
+                                          onToggleArchive={() => mutate((prev) => setMusicAssignmentArchived(prev, a.id, false))}
+                                          onDelete={() => handleDeleteAssignment(a.id)}
+                                        />
+                                      );
+                                    })}
+                                  </div>
+                                </Collapse>
+                              </div>
+                            )}
+                          </div>
+                        </ExpandRow>
+                      );
+                    })}
+                  </div>
+                </ExpandRow>
+              );
+            })}
+          </div>
+        </Tile>
+      )}
+
+      {/* 2. Prep Plans */}
+      {(section === 'ALL' || section === 'PREP_PLANS') && prepPlanEntries.length > 0 && (
+        <Tile
+          id="coach-music-prep"
+          tone="COND"
+          icon={<ListMusic size={18} />}
+          code="PREP"
+          label={t.music.sectionPrepPlans}
+          summary={`${prepPlanEntries.length}`}
+          expanded={isExpanded('coach-music:prep')}
+          onToggle={() => toggleExpanded('coach-music:prep')}
+        >
+          <div className="space-y-2.5">
+            {prepPlanEntries.map(({ plan, active, archived, totalDur }) => {
+              const pKey = `prep:${plan.id}`;
+              const pOpen = openGroups[pKey] ?? false;
+              const archOpen = openArchivedStrip[pKey] ?? false;
+              const groupNames = (plan.groupIds ?? []).map((gid) => groupById.get(gid)?.name).filter(Boolean);
+              return (
+                <ExpandRow
+                  key={plan.id}
+                  open={pOpen}
+                  onToggle={() => setOpenGroups((p) => ({ ...p, [pKey]: !pOpen }))}
+                  header={
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-extrabold text-ink">{plan.name}</div>
+                      <div className="truncate text-[11px] font-semibold text-muted">
+                        {t.music.songsCount.replace('{n}', String(active.length))} · {fmtDur(totalDur)}
+                        {groupNames.length ? ` · ${groupNames.join(', ')}` : ''}
+                      </div>
+                    </div>
+                  }
+                  trailing={
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        className="kh-btn pressable !px-2"
+                        data-size="sm"
+                        title={t.music.addSong}
+                        onClick={() => openModal({ type: 'musicAddSong', targetType: 'PREP_PLAN', targetId: plan.id })}
+                      >
+                        <Plus size={13} />
+                      </button>
+                      {active.length > 0 && (
+                        <button
+                          type="button"
+                          className="kh-btn pressable !px-2"
+                          data-size="sm"
+                          data-variant="tone"
+                          data-tone="PH"
+                          aria-label="Play"
+                          onClick={() => playPrepPlan(plan.id)}
+                        >
+                          <Play size={13} />
+                        </button>
+                      )}
+                    </div>
+                  }
+                >
+                  <div className="space-y-2">
+                    <ReorderableAssignmentList
+                      targetType="PREP_PLAN"
+                      targetId={plan.id}
+                      assignments={active}
+                      trackById={trackById}
+                      onPlay={(aid) => playPrepPlan(plan.id, aid)}
+                      onTrim={(aid) => openModal({ type: 'musicTrim', assignmentId: aid })}
+                      onCopy={(aid) => openModal({ type: 'musicCopy', sourceAssignmentId: aid })}
+                      onToggleArchive={(aid, arch) => mutate((prev) => setMusicAssignmentArchived(prev, aid, arch))}
+                      onDelete={handleDeleteAssignment}
+                    />
+                    {archived.length > 0 && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          className="kh-chip pressable"
+                          data-tone="NEUTRAL"
+                          onClick={() => setOpenArchivedStrip((p) => ({ ...p, [pKey]: !archOpen }))}
+                        >
+                          <Archive size={12} />
+                          <span>{t.music.archivedCount.replace('{n}', String(archived.length))}</span>
+                        </button>
+                        <Collapse open={archOpen}>
+                          <div className="mt-1.5 space-y-1.5">
+                            {archived.map((a) => {
+                              const tr = trackById.get(a.trackId);
+                              if (!tr) return null;
+                              return (
+                                <AssignmentRow
+                                  key={a.id}
+                                  assignment={a}
+                                  track={tr}
+                                  onPlay={() => playPrepPlan(plan.id, a.id)}
+                                  onTrim={() => openModal({ type: 'musicTrim', assignmentId: a.id })}
+                                  onCopy={() => openModal({ type: 'musicCopy', sourceAssignmentId: a.id })}
+                                  onToggleArchive={() => mutate((prev) => setMusicAssignmentArchived(prev, a.id, false))}
+                                  onDelete={() => handleDeleteAssignment(a.id)}
+                                />
+                              );
+                            })}
+                          </div>
+                        </Collapse>
+                      </div>
+                    )}
+                  </div>
+                </ExpandRow>
+              );
+            })}
+          </div>
+        </Tile>
+      )}
+
+      {/* 3. Folders (Manual & Imported) */}
+      {(section === 'ALL' || section === 'FOLDERS') && (
+        <Tile
+          id="coach-music-folders"
+          tone="PH"
+          icon={<Folder size={18} />}
+          code="DIR"
+          label={t.music.sectionFolders}
+          summary={`${folderEntries.length}`}
+          expanded={isExpanded('coach-music:folders')}
+          onToggle={() => toggleExpanded('coach-music:folders')}
+          onAdd={() => openModal({ type: 'musicNewFolder' })}
+          addLabel={t.music.newFolderAction}
+        >
+          {folderEntries.length === 0 ? (
+            <p className="py-3 text-center text-xs font-semibold text-muted">{t.music.noSongsYet}</p>
+          ) : (
+            <div className="space-y-2.5">
+              {folderEntries.map(({ folder, active, totalDur }) => {
+                const fKey = `folder:${folder.id}`;
+                const fOpen = openGroups[fKey] ?? false;
+                return (
+                  <ExpandRow
+                    key={folder.id}
+                    open={fOpen}
+                    onToggle={() => setOpenGroups((p) => ({ ...p, [fKey]: !fOpen }))}
+                    header={
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-tone-accent" data-tone={folder.tone} />
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-extrabold text-ink">{folder.name}</div>
+                          <div className="text-[11px] font-semibold text-muted">
+                            {t.music.songsCount.replace('{n}', String(active.length))} · {fmtDur(totalDur)}
+                          </div>
+                        </div>
+                      </div>
+                    }
+                    trailing={
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          className="kh-btn pressable !px-2"
+                          data-size="sm"
+                          title={t.music.addSong}
+                          onClick={() => openModal({ type: 'musicAddSong', targetType: 'FOLDER', targetId: folder.id })}
+                        >
+                          <Plus size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="kh-btn pressable !px-2"
+                          data-size="sm"
+                          title={t.music.editFolderTitle}
+                          onClick={() => openModal({ type: 'musicNewFolder', folderId: folder.id })}
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="kh-btn pressable !px-2"
+                          data-size="sm"
+                          title={t.common.delete}
+                          onClick={() => handleDeleteFolder(folder.id)}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                        {active.length > 0 && (
+                          <button
+                            type="button"
+                            className="kh-btn pressable !px-2"
+                            data-size="sm"
+                            data-variant="tone"
+                            data-tone="PH"
+                            aria-label="Play"
+                            onClick={() => playFolder(folder.id)}
+                          >
+                            <Play size={13} />
+                          </button>
+                        )}
+                      </div>
+                    }
+                  >
+                    <ReorderableAssignmentList
+                      targetType="FOLDER"
+                      targetId={folder.id}
+                      assignments={active}
+                      trackById={trackById}
+                      onPlay={(aid) => playFolder(folder.id, aid)}
+                      onTrim={(aid) => openModal({ type: 'musicTrim', assignmentId: aid })}
+                      onCopy={(aid) => openModal({ type: 'musicCopy', sourceAssignmentId: aid })}
+                      onToggleArchive={(aid, arch) => mutate((prev) => setMusicAssignmentArchived(prev, aid, arch))}
+                      onDelete={handleDeleteAssignment}
+                    />
+                  </ExpandRow>
+                );
+              })}
+            </div>
+          )}
+        </Tile>
+      )}
+
+      <ActionDock tab="music" label={t.music.title} actions={dockActions} />
+    </div>
+  );
+}

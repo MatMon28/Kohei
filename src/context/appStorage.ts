@@ -80,6 +80,8 @@ export function defaultSettings(discipline: Discipline): Settings {
     focusTabataPresets: [],
     focusMode: normalizeFocusModeSettings(),
     coach: normalizeCoachSettings(),
+    coachMusicPageEnabled: true,
+    coachGymnastMusicOrder: {},
   };
 }
 
@@ -164,6 +166,11 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     focusTabataPresets,
     focusMode: normalizeFocusModeSettings(stored.focusMode),
     coach: normalizeCoachSettings(stored.coach),
+    coachMusicPageEnabled: stored.coachMusicPageEnabled ?? true,
+    coachGymnastMusicOrder:
+      stored.coachGymnastMusicOrder && typeof stored.coachGymnastMusicOrder === 'object'
+        ? stored.coachGymnastMusicOrder
+        : {},
     lastBackupAt: typeof stored.lastBackupAt === 'string' && stored.lastBackupAt ? stored.lastBackupAt : undefined,
     backupReminderDismissedAt: typeof stored.backupReminderDismissedAt === 'string' && stored.backupReminderDismissedAt ? stored.backupReminderDismissedAt : undefined,
   };
@@ -227,5 +234,8 @@ export function emptyState(boot: BootCache = {}): AppState {
     coachRecurringPlans: [],
     coachDayPlans: [],
     coachPlanTemplates: [],
+    coachMusicTracks: [],
+    coachMusicFolders: [],
+    coachMusicAssignments: [],
   };
 }

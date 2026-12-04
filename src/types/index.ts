@@ -11,6 +11,9 @@ import type {
   CoachDayPlan,
   CoachGroup,
   CoachInjury,
+  CoachMusicAssignment,
+  CoachMusicFolder,
+  CoachMusicTrack,
   CoachNote,
   CoachPerson,
   CoachPlace,
@@ -124,6 +127,10 @@ export interface Settings {
   backupReminderDismissedAt?: string;
   /** Coach Mode preferences (widgets, default block duration). */
   coach?: CoachSettings;
+  /** Whether the Coach Mode Music tab is shown in the main tab bar (default true). */
+  coachMusicPageEnabled?: boolean;
+  /** Last-used playback order of athleteIds per groupId (or 'UNASSIGNED'). */
+  coachGymnastMusicOrder?: Record<string, string[]>;
 }
 
 export interface CopMeta {
@@ -573,8 +580,11 @@ export interface AppState {
   coachRecurringPlans: CoachRecurringPlan[];
   coachDayPlans: CoachDayPlan[];
   coachPlanTemplates: CoachPlanTemplate[];
+  coachMusicTracks: CoachMusicTrack[];
+  coachMusicFolders: CoachMusicFolder[];
+  coachMusicAssignments: CoachMusicAssignment[];
 }
 
 export type GymnastTabId = 'training' | 'routines' | 'plan' | 'prep' | 'competition' | 'stats';
-export type CoachTabId = 'training' | 'schedule' | 'plan' | 'prep' | 'groups' | 'stats';
+export type CoachTabId = 'training' | 'schedule' | 'plan' | 'prep' | 'groups' | 'music' | 'stats';
 export type TabId = GymnastTabId | CoachTabId;

@@ -27,6 +27,7 @@
 - Service workers and install need `https://` or `http://localhost`. Over plain HTTP the app still works as a normal page, without offline support.
 - An update is picked up on the next launch after the worker has installed (`skipWaiting` + `clients.claim`).
 - On the first browser visit (before onboarding is completed, outside standalone mode / the Capacitor APK), `PwaInstallScreen.tsx` shows device-specific Home Screen install instructions (iOS Safari, Android, Desktop) and captures `beforeinstallprompt` via `src/utils/pwaInstall.ts` when available. Dismissing it records `installGuideSeen` in `kohei_ui_state`.
+- **Web Share Target (`public/manifest.webmanifest`, `public/offline-worker.js`):** Declares `share_target` (`POST ./share-audio`, `multipart/form-data` for `audio/*`). The service worker intercepts `POST /share-audio`, stages shared files into the `kohei-share-inbox` IndexedDB (`pendingAudioImports`), and redirects (`303`) to `./?import-audio=1`, which `CoachMusicContext` consumes to open `MusicImportModal`.
 
 ## Verify
 
