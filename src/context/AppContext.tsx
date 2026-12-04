@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { APPARATUS, DISCIPLINE_APPARATUS, TABS } from '../data/apparatus';
+import { APPARATUS, COACH_TABS, DISCIPLINE_APPARATUS, GYMNAST_TABS } from '../data/apparatus';
 import { getCachedCopCatalog, getCachedCopSkill, loadCopCatalog, toSkill } from '../data/copCatalog';
 import { translations, type Translations } from '../i18n/translations';
 import { writeBootCache } from '../storage/bootCache';
-import { persistState, wipeStorage } from '../storage/repository';
+import { flushPersistence, listProfiles, persistState, saveProfileState, switchActiveProfile, wipeStorage } from '../storage/repository';
 import { patchUiState, readUiState } from '../storage/uiState';
-import type { Apparatus, AppState, CopCatalogSkill, DayPlan, Language, LearningSkill, Skill, TabId, TrainingDayMeta } from '../types';
+import type { Apparatus, AppState, CopCatalogSkill, DayPlan, GymnastProfile, Language, LearningSkill, Skill, TabId, TrainingDayMeta } from '../types';
 import type { AttemptKind } from '../utils/attempts';
 import { todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
@@ -42,7 +42,15 @@ export type ModalSpec =
   | { type: 'applyPlanTemplate'; templateId: string; defaultStartDate?: string }
   | { type: 'copyFromPast'; targetType: 'week'; toWeekStart: string }
   | { type: 'copyFromPast'; targetType: 'day'; toDate: string }
-  | { type: 'copyFromPast'; targetType: 'apparatus'; toDate: string; apparatus: Apparatus; targetSessionId?: string; replaceBlockId?: string };
+  | { type: 'copyFromPast'; targetType: 'apparatus'; toDate: string; apparatus: Apparatus; targetSessionId?: string; replaceBlockId?: string }
+  | { type: 'coachBlock'; groupId?: string; date: string; sessionId?: string; blockId?: string; defaultStartTime?: string; defaultScope?: 'DAY' | 'RECURRING'; dockId?: string }
+  | { type: 'coachGroup'; groupId?: string; dockId?: string }
+  | { type: 'coachAthlete'; athleteId?: string; initialTab?: 'attendance' | 'injuries' | 'skills' | 'notes'; defaultGroupId?: string; dockId?: string }
+  | { type: 'coachInjury'; athleteId: string; injuryId?: string; dockId?: string }
+  | { type: 'coachPerson'; personId?: string; dockId?: string }
+  | { type: 'coachHours'; personId: string }
+  | { type: 'coachPlanTemplates'; groupId: string; weekStart: string }
+  | { type: 'coachCopyWeek'; groupId: string; toWeekStart: string };
 
 export type OpenModal = ModalSpec & { id: string };
 
@@ -51,6 +59,11 @@ interface PendingConfirm extends ConfirmOptions { resolve: (ok: boolean) => void
 
 export interface AppStateContextValue {
   state: AppState;
+  isCoach: boolean;
+  profiles: GymnastProfile[];
+  refreshProfiles: () => Promise<void>;
+  switchProfile: (profileId: string) => Promise<void>;
+  createSecondProfile: (nextState: AppState) => Promise<void>;
   /** Applies a pure transition (see context/actions.ts). Persisted to IndexedDB after the render. */
   mutate: (fn: (state: AppState) => AppState) => void;
   replaceState: (next: AppState) => void;
@@ -86,8 +99,8 @@ export interface AppUiContextValue {
   setExpandedMany: (entries: Array<[string, boolean]>) => void;
   clearTrainingExpanded: () => void;
   toggleExpanded: (key: string) => void;
-  seenPageTips: TabId[];
-  dismissPageTip: (tab: TabId) => void;
+  seenPageTips: string[];
+  dismissPageTip: (key: string) => void;
 
   modals: OpenModal[];
   openModal: (spec: ModalSpec) => void;
@@ -104,7 +117,25 @@ const AppUiContext = createContext<AppUiContextValue | null>(null);
 
 export function AppProvider({ initial, children }: { initial: AppState; children: ReactNode }) {
   const [state, setState] = useState<AppState>(initial);
+  const [profiles, setProfiles] = useState<GymnastProfile[]>(() => (initial.profile ? [initial.profile] : []));
   const persisted = useRef<AppState>(initial);
+  const isCoach = state.profile?.role === 'COACH';
+
+  const refreshProfiles = useCallback(async () => {
+    const list = await listProfiles();
+    setProfiles((prev) => {
+      if (list.length > 0) return list;
+      return prev;
+    });
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void listProfiles().then((list) => {
+      if (active && list.length > 0) setProfiles(list);
+    });
+    return () => { active = false; };
+  }, []);
   const prevBootRef = useRef({
     profile: initial.profile,
     theme: initial.settings.theme,
@@ -138,12 +169,21 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   }, [state]);
 
   const mutate = useCallback((fn: (current: AppState) => AppState) => setState(fn), []);
-  const replaceState = useCallback((next: AppState) => setState(next), []);
+  const replaceState = useCallback((next: AppState) => {
+    setState(next);
+    if (next.profile) {
+      setProfiles((prev) => {
+        const exists = prev.some((p) => p.id === next.profile!.id);
+        return exists ? prev.map((p) => (p.id === next.profile!.id ? next.profile! : p)) : [...prev, next.profile!];
+      });
+    }
+  }, []);
 
   const [activeTab, setActiveTabState] = useState<TabId>(() => {
     const saved = readUiState().activeTab as string | undefined;
     const normalized = saved === 'skills' ? 'routines' : saved === 'conditioning' ? 'prep' : saved;
-    return normalized && (TABS as readonly string[]).includes(normalized) ? (normalized as TabId) : 'training';
+    const allowed: readonly string[] = initial.profile?.role === 'COACH' ? COACH_TABS : GYMNAST_TABS;
+    return normalized && allowed.includes(normalized) ? (normalized as TabId) : 'training';
   });
   const setActiveTab = useCallback((tab: TabId) => {
     setActiveTabState(tab);
@@ -177,9 +217,55 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const [expanded, setExpandedSet] = useState<Set<string>>(
     () => new Set((readUiState().expandedTiles ?? []).filter((k) => !k.startsWith('training:'))),
   );
-  const [seenPageTips, setSeenPageTips] = useState<TabId[]>(() => readUiState().seenPageTips ?? []);
+  const [seenPageTips, setSeenPageTips] = useState<string[]>(() => readUiState().seenPageTips ?? []);
   const [modals, setModals] = useState<OpenModal[]>([]);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+
+  const switchProfile = useCallback(async (profileId: string) => {
+    if (state.profile?.id === profileId) return;
+    await persistState(persisted.current, state);
+    await flushPersistence();
+    const loaded = await switchActiveProfile(profileId);
+    if (!loaded) return;
+    persisted.current = loaded;
+    prevBootRef.current = {
+      profile: loaded.profile,
+      theme: loaded.settings.theme,
+      monoHue: loaded.settings.monoHue,
+      colorMode: loaded.settings.colorMode,
+      trainingDockButtons: loaded.settings.trainingDockButtons,
+    };
+    writeBootCache(loaded);
+    applyTheme(loaded.settings.theme, loaded.settings.colorMode, loaded.settings.monoHue);
+    setModals([]);
+    setActiveTab('training');
+    setState(loaded);
+    await refreshProfiles();
+  }, [state, setActiveTab, refreshProfiles]);
+
+  const createSecondProfile = useCallback(async (nextState: AppState) => {
+    if (!nextState.profile) return;
+    await persistState(persisted.current, state);
+    await flushPersistence();
+    await saveProfileState(nextState, { setActive: true, replaceAll: true });
+    persisted.current = nextState;
+    prevBootRef.current = {
+      profile: nextState.profile,
+      theme: nextState.settings.theme,
+      monoHue: nextState.settings.monoHue,
+      colorMode: nextState.settings.colorMode,
+      trainingDockButtons: nextState.settings.trainingDockButtons,
+    };
+    writeBootCache(nextState);
+    applyTheme(nextState.settings.theme, nextState.settings.colorMode, nextState.settings.monoHue);
+    setModals([]);
+    setActiveTab('training');
+    setState(nextState);
+    setProfiles((prev) => {
+      const exists = prev.some((p) => p.id === nextState.profile!.id);
+      return exists ? prev.map((p) => (p.id === nextState.profile!.id ? nextState.profile! : p)) : [...prev, nextState.profile!];
+    });
+  }, [state, setActiveTab]);
 
   const resetAll = useCallback(async () => {
     void stopFocusPinning();
@@ -201,6 +287,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     setActiveTabState('training');
     setSelectedDate(todayKey());
     setPlanFocusDate(null);
+    setProfiles([]);
     setState(fresh);
   }, []);
 
@@ -246,10 +333,10 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       return next;
     });
   }, []);
-  const dismissPageTip = useCallback((tab: TabId) => {
+  const dismissPageTip = useCallback((key: string) => {
     setSeenPageTips((current) => {
-      if (current.includes(tab)) return current;
-      const next = [...current, tab];
+      if (current.includes(key)) return current;
+      const next = [...current, key];
       patchUiState({ seenPageTips: next });
       return next;
     });
@@ -267,14 +354,15 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   }, []);
 
   const discipline = state.profile?.discipline ?? 'MAG';
-  const [copCatalog, setCopCatalog] = useState<CopCatalogSkill[]>(() => getCachedCopCatalog(discipline));
+  const [copCatalog, setCopCatalog] = useState<CopCatalogSkill[]>(() => (isCoach ? [] : getCachedCopCatalog(discipline)));
   useEffect(() => {
+    if (isCoach) return;
     let cancelled = false;
     void loadCopCatalog(discipline).then((entries) => {
       if (!cancelled) setCopCatalog(entries);
     });
     return () => { cancelled = true; };
-  }, [discipline]);
+  }, [discipline, isCoach]);
 
   const personalById = useMemo(() => new Map(state.skills.map((s) => [s.id, s])), [state.skills]);
   const copSkills = useMemo(() => copCatalog.map(toSkill), [copCatalog]);
@@ -312,13 +400,15 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const isExpanded = useCallback((key: string) => expanded.has(key), [expanded]);
 
   const stateValue = useMemo<AppStateContextValue>(() => ({
-    state, mutate, replaceState, resetAll, lang, t: translations[lang],
+    state, isCoach, profiles, refreshProfiles, switchProfile, createSecondProfile,
+    mutate, replaceState, resetAll, lang, t: translations[lang],
     apparatusList: DISCIPLINE_APPARATUS[discipline],
     code, apparatusName, skillName,
     copCatalog, allSkills, resolveSkill,
     learningSkillById, dayPlanByDate, dayMetaByDate,
   }), [
-    state, mutate, replaceState, resetAll, lang, discipline,
+    state, isCoach, profiles, refreshProfiles, switchProfile, createSecondProfile,
+    mutate, replaceState, resetAll, lang, discipline,
     code, apparatusName, skillName,
     copCatalog, allSkills, resolveSkill,
     learningSkillById, dayPlanByDate, dayMetaByDate,

@@ -1,11 +1,12 @@
 import { DISCIPLINE_APPARATUS } from '../data/apparatus';
+import { ALL_COACH_WIDGETS, BUILTIN_COACH_CATEGORIES, DEFAULT_COACH_SETTINGS } from '../data/coachDefaults';
 import { BUILTIN_PREP_CATEGORIES, sortPrepCategories } from '../data/prepCategories';
 import { SCHEMA_VERSION } from '../storage/migrations';
 import type { BootCache } from '../storage/bootCache';
 import { parseDay } from '../utils/dates';
 import { PREP_PLAN_MODES } from '../utils/prep';
 import { DEFAULT_MONO_HUE, normalizeMonoHue, normalizeTheme } from '../utils/themes';
-import type { Apparatus, AppState, Discipline, DockButton, FocusModeSettings, FocusWidgetId, PrepPlanMode, Settings, WeekdayKey } from '../types';
+import type { Apparatus, AppState, CoachSettings, CoachWidgetId, Discipline, DockButton, FocusModeSettings, FocusWidgetId, PrepPlanMode, Settings, WeekdayKey } from '../types';
 
 export const MAX_DOCK_BUTTONS = 6;
 export const DEFAULT_SESSION_MINUTES = 120;
@@ -44,6 +45,19 @@ export function normalizePrepDock(buttons: string[] | undefined, validCategoryId
   return clean.length ? clean : defaultPrepDock(validCategoryIds);
 }
 
+const VALID_COACH_WIDGETS = new Set<CoachWidgetId>(ALL_COACH_WIDGETS);
+
+export function normalizeCoachSettings(stored?: Partial<CoachSettings>): CoachSettings {
+  const enabledWidgets = Array.isArray(stored?.enabledWidgets)
+    ? [...new Set(stored.enabledWidgets.filter((w): w is CoachWidgetId => VALID_COACH_WIDGETS.has(w)))]
+    : [...DEFAULT_COACH_SETTINGS.enabledWidgets];
+  const defaultBlockMinutes =
+    typeof stored?.defaultBlockMinutes === 'number' && Number.isFinite(stored.defaultBlockMinutes) && stored.defaultBlockMinutes >= 5
+      ? Math.round(stored.defaultBlockMinutes)
+      : DEFAULT_COACH_SETTINGS.defaultBlockMinutes;
+  return { enabledWidgets, defaultBlockMinutes };
+}
+
 export function defaultSettings(discipline: Discipline): Settings {
   return {
     theme: 'classic',
@@ -65,6 +79,7 @@ export function defaultSettings(discipline: Discipline): Settings {
     focusTimerPresets: [...DEFAULT_FOCUS_TIMER_PRESETS],
     focusTabataPresets: [],
     focusMode: normalizeFocusModeSettings(),
+    coach: normalizeCoachSettings(),
   };
 }
 
@@ -148,6 +163,7 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     focusTimerPresets,
     focusTabataPresets,
     focusMode: normalizeFocusModeSettings(stored.focusMode),
+    coach: normalizeCoachSettings(stored.coach),
     lastBackupAt: typeof stored.lastBackupAt === 'string' && stored.lastBackupAt ? stored.lastBackupAt : undefined,
     backupReminderDismissedAt: typeof stored.backupReminderDismissedAt === 'string' && stored.backupReminderDismissedAt ? stored.backupReminderDismissedAt : undefined,
   };
@@ -200,5 +216,16 @@ export function emptyState(boot: BootCache = {}): AppState {
     planTemplates: [],
     focusCounterLogs: [],
     focusChallengeLogs: [],
+    coachPeople: [],
+    coachCategories: BUILTIN_COACH_CATEGORIES.map((c) => ({ ...c })),
+    coachPlaces: [],
+    coachGroups: [],
+    coachAthletes: [],
+    coachInjuries: [],
+    coachAttendance: [],
+    coachNotes: [],
+    coachRecurringPlans: [],
+    coachDayPlans: [],
+    coachPlanTemplates: [],
   };
 }

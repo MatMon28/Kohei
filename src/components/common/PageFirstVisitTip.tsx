@@ -1,11 +1,14 @@
 import { Sparkles, X } from 'lucide-react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { TAB_TONE } from '../../data/apparatus';
-import type { TabId } from '../../types';
+import type { CoachTabId, GymnastTabId, TabId } from '../../types';
 
-function PageFirstVisitTipCard({ tab, onDismiss }: { tab: TabId; onDismiss: () => void }) {
+function PageFirstVisitTipCard({ tab, isCoach, onDismiss }: { tab: TabId; isCoach: boolean; onDismiss: () => void }) {
   const { t } = useAppState();
-  const tip = t.firstVisit.tips[tab];
+  const tip = isCoach
+    ? t.firstVisit.coachTips[tab as CoachTabId]
+    : t.firstVisit.tips[tab as GymnastTabId];
+  if (!tip) return null;
   const tone = TAB_TONE[tab];
 
   return (
@@ -54,7 +57,9 @@ function PageFirstVisitTipCard({ tab, onDismiss }: { tab: TabId; onDismiss: () =
  * Persists dismissed tabs in `kohei_ui_state.seenPageTips` (cleared on resetAll).
  */
 export function PageFirstVisitTip({ tab }: { tab: TabId }) {
+  const { isCoach } = useAppState();
   const { seenPageTips, dismissPageTip } = useAppUi();
-  if (seenPageTips.includes(tab)) return null;
-  return <PageFirstVisitTipCard tab={tab} onDismiss={() => dismissPageTip(tab)} />;
+  const key = isCoach ? `coach:${tab}` : tab;
+  if (seenPageTips.includes(key)) return null;
+  return <PageFirstVisitTipCard tab={tab} isCoach={isCoach} onDismiss={() => dismissPageTip(key)} />;
 }

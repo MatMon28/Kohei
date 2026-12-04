@@ -1,4 +1,4 @@
-import type { AppState, ColorMode, Discipline, DockButton, Language, ThemeId } from '../types';
+import type { AppState, ColorMode, Discipline, DockButton, Language, ProfileRole, ThemeId } from '../types';
 import { canvasFor, resolveMode } from '../utils/themes';
 
 /**
@@ -17,7 +17,7 @@ export interface BootCache {
   canvas?: string;
   language?: Language;
   trainingDockButtons?: DockButton[];
-  profile?: { id: string; name: string; discipline: Discipline; onboardingCompleted: boolean };
+  profile?: { id: string; role?: ProfileRole; name: string; discipline: Discipline; onboardingCompleted: boolean };
 }
 
 export function readBootCache(): BootCache {
@@ -38,7 +38,7 @@ export function writeBootCache(state: AppState): void {
       language: state.profile?.language,
       trainingDockButtons: state.settings.trainingDockButtons,
       profile: state.profile
-        ? { id: state.profile.id, name: state.profile.name, discipline: state.profile.discipline, onboardingCompleted: state.profile.onboardingCompleted }
+        ? { id: state.profile.id, role: state.profile.role, name: state.profile.name, discipline: state.profile.discipline, onboardingCompleted: state.profile.onboardingCompleted }
         : undefined,
     };
     localStorage.setItem(BOOT_KEY, JSON.stringify(cache));

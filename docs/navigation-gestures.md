@@ -8,7 +8,8 @@
 
 ## Tabs and swipe
 
-- `TABS` and each tab's indicator tone are in `src/data/apparatus.ts`. `Header.tsx` renders the non-sticky top row (Profile + Focus Grip button, `kohei` wordmark, Settings) and a sticky floating `.kh-nav-wrap` / `.kh-nav-pill` with six tab buttons (only the active tab shows its short label `t.nav[tab]` beside the icon; the other five remain compact icon-only) and one sliding indicator whose `translate3d` and `width` track the real `offsetLeft` / `offsetWidth` of the buttons (interpolated during `PageSwiper` swipes), using custom line glyphs for `training` (`TrainingTabIcon`), `plan` (`PlanTabIcon`), `prep` (`PrepTabIcon`), and `competition` (`CompetitionTabIcon`) alongside `PencilRuler` for `routines` (Routines & Skills) and `TrendingUp` for `stats`. Like the dock, `.kh-nav-wrap` hides on scroll down and returns on a small scroll up via `useHideOnScroll()`.
+- `GYMNAST_TABS` / `COACH_TABS` and each tab's indicator tone are in `src/data/apparatus.ts`. `Header.tsx` renders the non-sticky top row (Profile + Focus Grip button [hidden in Coach Mode], `kohei` wordmark, optional quick account-switch button when both Gymnast and Coach profiles exist + Settings) and a sticky floating `.kh-nav-wrap` / `.kh-nav-pill` with six tab buttons (only the active tab shows its short label `t.nav[tab]` beside the icon; the other five remain compact icon-only) and one sliding indicator whose `translate3d` and `width` track the real `offsetLeft` / `offsetWidth` of the buttons (interpolated during `PageSwiper` swipes), using custom line glyphs for `training` (`TrainingTabIcon`), `plan` (`PlanTabIcon`), `prep` (`PrepTabIcon`), and `competition` (`CompetitionTabIcon`), plus `PencilRuler` (`routines`), `CalendarRange` (`schedule`), `Users` (`groups`), and `TrendingUp` (`stats`). Like the dock, `.kh-nav-wrap` hides on scroll down and returns on a small scroll up via `useHideOnScroll()`.
+- **Wide Coach container:** in `App.tsx`, `<main>` widens to `md:max-w-6xl` on Tablet/PC for Coach `training` and `schedule` while keeping the Header and `.kh-nav-pill` centered.
 - **Training Mode shell:** activating Training Mode locks `activeTab` to `'training'`, hides `.kh-nav-wrap` and `DayNavigator`, disables `PageSwiper` swiping, keeps `ActionDock` visible (except when `hideDockInFull` is enabled and a widget is in Full view), and replaces the top row with the Training Mode Header (Exit Grip button with confirmation, static locked date + Wake Lock indicator, Timer / Counter / Challenge toggles). Half view has a continuous bottom drag handle (`180px`–`72dvh` normal, `180px`–`60dvh` shared). When `LogAttemptModal` opens with Training tools open, it uses `focusCoexist` so only the most recent expanded widget stays in resizable Half view while any others collapse to Strip above it.
 - `PageSwiper.tsx` mounts only the active page. During a horizontal drag it mounts the neighbour beside it, moves the rail with the finger and publishes the fractional position through `utils/pagePosition.ts`; the indicator subscribes and follows without a React render.
 - Tuning (same feel as kakcal): the page locks to the finger after 6 px of mostly horizontal travel, follows at 0.9, and commits after about 14 % of the width (44-72 px) or a flick faster than 0.22 px / ms. At the first / last tab the page resists.
@@ -22,13 +23,16 @@ Each page renders its own `<ActionDock tab=...>`; it draws only while that tab i
 
 | Page | Actions |
 | --- | --- |
-| Training | `settings.trainingDockButtons`, max 6: apparatus (icon) -> logging sheet; Daily log -> opens and scrolls to the tile; Conditioning -> new session |
+| Training (Gymnast) | `settings.trainingDockButtons`, max 6: apparatus (icon) -> logging sheet; Daily log -> opens and scrolls to the tile; Conditioning -> new session |
+| Training (Coach) | Attendance (scrolls & expands), Notes (scrolls, expands & focuses), Timer 1 (toggles persistent Timer 1 with live running dot), Widgets (opens popover for Timer 2, Counter with badge, Challenge) |
+| Schedule (Coach) | `+ Add slot` opening `CoachBlockModal` |
+| Groups (Coach) | Context-aware `+` button for active sub-tab (`Add group`, `Add athlete`, `Add coach`) |
 | Apparatus | two icon-only buttons: `+` (new routine/vault) and skill icon (add skill) |
-| Conditioning | one circular icon-only `+` button |
+| Conditioning / Prep | up to 6 category icon buttons |
 | Competition | one circular icon-only button (trophy with a plus) |
-| Stats | one circular icon-only filter button |
+| Stats (Gymnast) | one circular icon-only filter button |
 
-A `DockAction` has `label` (accessible name and tooltip), `icon`, `tone`, and `onClick`.
+A `DockAction` has `label` (accessible name and tooltip), `icon`, `tone`, `onClick`, and optional `liveDot` / `badge` indicators.
 
 ## Dialogs & Undo
 

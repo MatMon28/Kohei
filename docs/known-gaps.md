@@ -11,7 +11,7 @@
 - **`@capacitor/cli` is not a dependency.** It could not be installed in the authoring environment (its `xcode` dependency did not resolve from the registry mirror), so `package.json` lists only `@capacitor/core`, `android` and `app`. `scripts/prepare-android.mjs` stops with the install command when the CLI is missing.
 - **The Android project has never been compiled.** `android/` was assembled from kakcal's Capacitor scaffold (Gradle wrapper, root `build.gradle`, `variables.gradle`, `gradle.properties` are unchanged copies) with a new application id, manifest, activity and resources. `capacitor.settings.gradle` and `app/capacitor.build.gradle` were written by hand in the generated format and are overwritten by the first `cap sync`. Expect to adjust the Android Gradle Plugin / Gradle versions to your Android Studio.
 - **Playwright is not a dependency**; `scripts/smoke.mjs` and `scripts/render-icons.py` need it installed separately ([setup-build.md](setup-build.md)).
-- **No unit tests.** There is no Vitest setup; the only automated check is the browser smoke test. The first candidates are `utils/attempts.ts`, `utils/stats.ts` and `context/actions.ts` (all pure).
+- **Component-level unit coverage is partial.** Vitest covers pure utils (`attempts`, `stats`, `coachSchedule`, `coachHours`, `coachInjuries`, `coachBackup`, etc.), themes, and invariants; full interactive UI flows rely on the Playwright browser smoke scripts.
 - `react-router-dom` and `framer-motion` come from the project template and are not imported.
 
 ## Behaviour

@@ -34,6 +34,14 @@
 | `SaveWeekAsPlanModal.tsx` | `{ type: 'saveWeekAsPlan', weekStart }` | Save a week's plan as a reusable template with optional generic slot conversion. |
 | `ApplyPlanModal.tsx` | `{ type: 'applyPlanTemplate', templateId, defaultStartDate? }` | Apply a reusable plan template (`Replace` / `Merge`) and bind generic slots. |
 | `CopyFromPastModal.tsx` | `{ type: 'copyFromPast', targetType, ... }` | Strictly pull-only copy from earlier weeks, days, or apparatus blocks. |
+| `../coach/modals/CoachBlockModal.tsx` | `{ type: 'coachBlock', ... }` | Single-source-of-truth Schedule/Plan block editor (`DAY` vs `RECURRING`, `Shared` vs `Split by Subgroup`, coach overrides, group-prioritized Prep plans). |
+| `../coach/modals/CoachGroupModal.tsx` | `{ type: 'coachGroup', groupId? }` | Create/edit `CoachGroup` (discipline, categories, days/hours, default Place, Coaches, Subgroups, and athlete membership). |
+| `../coach/modals/AthleteProfileModal.tsx` | `{ type: 'coachAthlete', athleteId? }` | 4-tab Athlete modal (`Attendance`, `Injuries & Limitations`, `Skills to Learn`, `General Notes`). |
+| `../coach/modals/CoachInjuryModal.tsx` | `{ type: 'coachInjury', athleteId, injuryId? }` | Create/edit/archive/unarchive `CoachInjury` (`Archive` auto-sets `toDate = today`). |
+| `../coach/modals/CoachPersonModal.tsx` | `{ type: 'coachPerson', personId? }` | Create/edit `CoachPerson` (name, initials, role, tone, `isMe`). |
+| `../coach/modals/CoachHoursModal.tsx` | `{ type: 'coachHours', personId }` | View auto-calculated weekly coach gym hours and set/reset per-weekday manual overrides. |
+| `../coach/modals/CoachPlanTemplatesModal.tsx` | `{ type: 'coachPlanTemplates', groupId, weekStart }` | Save, apply (`OVERRIDE` / `RECURRING`), and delete Coach weekly plan templates. |
+| `../coach/modals/CoachCopyWeekModal.tsx` | `{ type: 'coachCopyWeek', groupId, toWeekStart }` | Pull-only copy of a past week's schedule/plan for a Coach group. |
 | `settings/SettingsParts.tsx` | - | Collapsible `SettingsSection`, `SubSection`, `ToggleRow`, `ActionRow`. |
 
 `stacked: true` shows a Back button; `onSaved(id)` lets the dialog underneath select what was just created.

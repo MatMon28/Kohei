@@ -8,18 +8,29 @@ import { dayKey, formatDay, formatMonth, parseDay, shiftDay, todayKey, weekdayLa
 import { Modal } from '../common/Modal';
 import { ReturnToTodayButton, useFitsSideButton } from '../common/ReturnToTodayButton';
 
-/** Month grid; days that hold any entry (attempts, conditioning, daily log) are highlighted with a dot. */
-function CalendarModal({ onClose }: { onClose: () => void }) {
-  const { state, selectedDate, setSelectedDate, lang, t } = useApp();
+/** Month grid; days that hold any entry (attempts, conditioning, daily log, or custom markedDates) are highlighted with a dot. */
+function CalendarModal({
+  selectedDate,
+  onSelectDate,
+  markedDates,
+  onClose,
+}: {
+  selectedDate: string;
+  onSelectDate: (day: string) => void;
+  markedDates?: Set<string>;
+  onClose: () => void;
+}) {
+  const { state, lang, t } = useApp();
   const monday = state.settings.weekStartsOnMonday;
   const [cursor, setCursor] = useState(() => { const d = parseDay(selectedDate); return { year: d.getFullYear(), month: d.getMonth() }; });
   const { loggedDates } = getAttemptIndex(state);
   const marked = useMemo(() => {
+    if (markedDates) return markedDates;
     const dates = new Set<string>(loggedDates);
     for (const log of state.prepLogs) dates.add(log.date);
     for (const meta of state.dayMeta) dates.add(meta.date);
     return dates;
-  }, [loggedDates, state.prepLogs, state.dayMeta]);
+  }, [markedDates, loggedDates, state.prepLogs, state.dayMeta]);
 
   const first = new Date(cursor.year, cursor.month, 1);
   const offset = (first.getDay() - (monday ? 1 : 0) + 7) % 7;
@@ -33,7 +44,7 @@ function CalendarModal({ onClose }: { onClose: () => void }) {
     const d = new Date(year, month + delta, 1);
     return { year: d.getFullYear(), month: d.getMonth() };
   });
-  const pick = (day: string) => { setSelectedDate(day); onClose(); };
+  const pick = (day: string) => { onSelectDate(day); onClose(); };
 
   return (
     <Modal title={t.training.pickDay} onClose={onClose}
@@ -60,9 +71,21 @@ function CalendarModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** `< Date >` switcher that leads straight into the apparatus rows (no weekly goal bar in v1). */
-export function DayNavigator() {
-  const { selectedDate, setSelectedDate, lang, t } = useApp();
+/** `< Date >` switcher that leads straight into the apparatus rows (or Coach views). */
+export function DayNavigator({
+  date: controlledDate,
+  onChange: controlledOnChange,
+  markedDates,
+  ignoreFocus = false,
+}: {
+  date?: string;
+  onChange?: (day: string) => void;
+  markedDates?: Set<string>;
+  ignoreFocus?: boolean;
+} = {}) {
+  const { selectedDate: appDate, setSelectedDate: appSetDate, lang, t } = useApp();
+  const selectedDate = controlledDate ?? appDate;
+  const setSelectedDate = controlledOnChange ?? appSetDate;
   const { focusActive } = useFocus();
   const [calendar, setCalendar] = useState(false);
   const [dir, setDir] = useState<'next' | 'prev' | null>(null);
@@ -127,7 +150,7 @@ export function DayNavigator() {
     setDragX(0);
   };
 
-  if (focusActive) return null;
+  if (focusActive && !ignoreFocus) return null;
 
   return (
     <div ref={navRef} className="space-y-1.5" data-no-swipe>
@@ -169,7 +192,14 @@ export function DayNavigator() {
           <ReturnToTodayButton label={t.training.goToday} onClick={() => setSelectedDate(today)} />
         </div>
       )}
-      {calendar && <CalendarModal onClose={() => setCalendar(false)} />}
+      {calendar && (
+        <CalendarModal
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
+          markedDates={markedDates}
+          onClose={() => setCalendar(false)}
+        />
+      )}
     </div>
   );
 }

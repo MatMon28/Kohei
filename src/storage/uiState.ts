@@ -15,7 +15,7 @@ export interface PersistedUiState {
   expandedTiles?: string[];
   stats?: PersistedStatsUi;
   logDetailsExpanded?: boolean;
-  seenPageTips?: TabId[];
+  seenPageTips?: string[];
   installGuideSeen?: boolean;
 }
 

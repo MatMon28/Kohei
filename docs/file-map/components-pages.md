@@ -27,4 +27,11 @@
 | `focus/FocusWidgetHeader.tsx`, `FocusNumericKeypad.tsx` | Shared Focus widget layout bar (`Strip`/`Half`/`Full`/`Close`) and tactile on-screen numeric keypad. |
 | `competition/CompetitionView.tsx` | `MeetCard` (compressed header + event finals, expandable scorecards), `EventRow`, the circular icon-only dock button. |
 | `stats/StatsView.tsx` | Timeframe and apparatus controls, the five `StatCard`s in order, `FilterModal`, dock (`Filter`). |
+| `stats/StatCard.tsx` | Shared collapsible `StatCard` primitive used by both Gymnast and Coach Stats views. |
 | `stats/charts.tsx` | `LineChart` (responsive SVG with HTML labels and dots) and `BarRow`. |
+| `coach/CoachTrainingView.tsx` | Coach Training tab: Live Current Rotation Banner, Group switcher, Attendance & Limitations 3-state tap list, Coach Notes + Undo, 2-pane responsive widgets layout, ActionDock. |
+| `coach/CoachScheduleView.tsx`, `CoachScheduleGrid.tsx` | Coach Schedule tab: `My groups` vs `All gym`, Group & Place filters, adaptive Aligned Matrix vs Proportional Time-Axis Grid, Subgroup merge/split rendering, Desktop Full Week, Smartphone zoomable Full Week modal. |
+| `coach/CoachPlanView.tsx` | Coach Plan tab: Group pills, Week navigator, `Day by day \| Weekly`, `Shared \| Split by Subgroup` inline toggle, recurring base vs custom day overrides, templates & copy past week. |
+| `coach/CoachGroupsView.tsx` | Coach Groups tab: `Groups \| Athletes \| Coaches \| Categories` subtabs, Gym Places management, and context-aware ActionDock. |
+| `coach/CoachStatsView.tsx` | Coach Stats tab: Attendance %, Injuries & Limitations, Apparatus & Prep Hours, and Coached Hours `StatCard`s. |
+| `coach/widgets/CoachTimerCard.tsx`, `CoachCounterCard.tsx`, `CoachChallengeCard.tsx`, `CoachWidgetsPane.tsx` | Persistent Coach Mode Timer 1, Timer 2, Counter, and Challenge (with 1-tap Load from Active Group) cards. |

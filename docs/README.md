@@ -7,6 +7,7 @@
 | I want to... | Open |
 | --- | --- |
 | See everything v1 does, tab by tab | [features.md](features.md) |
+| See everything Coach Mode does (dual accounts, Schedule↔Plan, widgets, hours) | [coach-mode.md](coach-mode.md) |
 | See what is deliberately **not** in v1 and how the code is kept ready for it | [roadmap.md](roadmap.md) |
 | Read the detailed v2 spec for CoP 2025-2028 catalogs, D-score engine & CV | [cop-v2-spec.md](cop-v2-spec.md) |
 | Understand the stack, folders, state flow and plug-in boundaries | [architecture.md](architecture.md) |
@@ -30,6 +31,7 @@ After **every** new feature or new / renamed / deleted file, update the matching
 | --- | --- |
 | Any file (add / rename / delete) | the row in the matching `file-map/*.md` |
 | A user-visible behaviour of a tab, tile, dialog or the dock | [features.md](features.md) |
+| Coach Mode profiles, 6 tabs, widgets, Schedule↔Plan, hours or Coach stats | [coach-mode.md](coach-mode.md) |
 | `src/types/index.ts`, grouping, nailed rule, stats maths | [data-model.md](data-model.md) |
 | IndexedDB stores, the bootstrap cache, `SCHEMA_VERSION`, reset | [storage-and-privacy.md](storage-and-privacy.md) |
 | `src/styles/*`, `src/utils/themes.ts`, a new tone or theme | [themes.md](themes.md) |

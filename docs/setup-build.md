@@ -17,6 +17,8 @@
 | `npm run preview` | Serves `dist/`. |
 | `npm run typecheck` | `tsc -b`. |
 | `npm run lint` | ESLint. |
+| `npm run test` | `vitest run` (unit, theme, invariant, and Coach Mode tests). |
+| `npm run check` | `npm run typecheck && npm run lint && npm run test && vite build`. |
 | `npm run android:prepare` | `node scripts/prepare-android.mjs`: type check, clean Android web build, `cap sync android`, asset checks. Needs the Capacitor CLI (below). |
 | `npm run test:browser` | `node scripts/smoke.mjs`. Needs Playwright (below) and a fresh `npm run build`. |
 

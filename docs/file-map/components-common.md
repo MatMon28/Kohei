@@ -8,12 +8,12 @@
 
 | File | Role |
 | --- | --- |
-| `Header.tsx` | Non-sticky top row (Profile, wordmark, Settings) and sticky scroll-hiding six-tab floating pill (active tab shows icon + label; indicator tracks real button bounds and `pagePosition`). |
-| `PageFirstVisitTip.tsx` | Non-blocking first-visit contextual tip card shown once per tab and persisted in `kohei_ui_state.seenPageTips`. |
+| `Header.tsx` | Non-sticky top row (Profile, optional Focus Grip button in Gymnast Mode, wordmark, optional quick account-switch button, Settings) and sticky scroll-hiding six-tab floating pill (supports both `GYMNAST_TABS` and `COACH_TABS`). |
+| `PageFirstVisitTip.tsx` | Non-blocking first-visit contextual tip card shown once per tab (supporting both Gymnast `tips` and `coachTips`) and persisted in `kohei_ui_state.seenPageTips`. |
 | `SelectorActionBar.tsx` | Shared Add / Added (`+` copy in routine mode) bar used by `ElementSelectorModal`, `SkillDetailModal`, and `ImageLightbox`. |
 | `Brand.tsx` | `Wordmark`: lowercase `kohei`, the "o" drawn as a ring on straps. |
-| `PageSwiper.tsx` | Horizontal swipe between tabs; mounts the neighbour page during a drag; publishes the fractional position. |
-| `ActionDock.tsx` | Floating bottom bar per page (`DockAction`, `getDockTarget`), icon-only buttons, transparent wrapper when `data-single="true"`, hides on scroll down. |
+| `PageSwiper.tsx` | Generic horizontal swipe between tabs (`PageSwiper<T>`); mounts the neighbour page during a drag; publishes the fractional position. |
+| `ActionDock.tsx` | Floating bottom bar per page (`DockAction`, `getDockTarget`), icon-only buttons with optional `liveDot` / `badge` indicators, transparent wrapper when `data-single="true"`, hides on scroll down. |
 | `ImageLightbox.tsx` | Centered portal lightbox (`aria-modal="true"`) displaying a skill's illustration or shorthand at full size, with optional selector add/remove bar. |
 | `Modal.tsx` | `Modal` (sheet / centred card, swipe-down, dock-suck exit, focus trap, Escape, Back), `ConfirmHost`, `PageUndoRemoval`, `getOpenModalCount()`, `closeTopModal()`. |
 | `dialogExit.ts` | Live-node Web Animations exit pipeline (`createDialogHost`, `armTapRescue`, `finishExitAnimations`). |

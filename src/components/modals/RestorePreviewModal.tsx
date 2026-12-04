@@ -4,6 +4,7 @@ import { useAppState } from '../../context/AppContext';
 import {
   detectBackupConflicts,
   summarizeBackup,
+  type BackupAccountScope,
   type KoheiBackupEnvelope,
 } from '../../utils/backup';
 import { cn } from '../../utils/cn';
@@ -16,19 +17,34 @@ export type MergePriority = 'device' | 'backup';
 
 interface RestorePreviewModalProps {
   envelope: KoheiBackupEnvelope;
-  onApply: (mode: RestoreMode, priority: MergePriority) => void;
+  onApply: (mode: RestoreMode, priority: MergePriority, scope: BackupAccountScope) => void;
   onClose: () => void;
 }
 
 export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePreviewModalProps) {
-  const { state, t, lang } = useAppState();
+  const { state, isCoach, t, lang } = useAppState();
   const [mode, setMode] = useState<RestoreMode>('REPLACE');
   const [priority, setPriority] = useState<MergePriority | null>(null);
 
   const summary = useMemo(() => summarizeBackup(envelope), [envelope]);
+  const hasBoth = summary.hasGymnast && summary.hasCoach;
+  const [scope, setScope] = useState<BackupAccountScope>(() =>
+    hasBoth ? 'BOTH' : summary.hasCoach ? 'COACH' : 'GYMNAST',
+  );
+
+  const targetIncomingForConflict = useMemo(() => {
+    if (scope === 'COACH' && envelope.accounts?.coach) return envelope.accounts.coach;
+    if (scope === 'GYMNAST' && envelope.accounts?.gymnast) return envelope.accounts.gymnast;
+    return isCoach && envelope.accounts?.coach
+      ? envelope.accounts.coach
+      : !isCoach && envelope.accounts?.gymnast
+        ? envelope.accounts.gymnast
+        : envelope.state;
+  }, [scope, envelope, isCoach]);
+
   const conflicts = useMemo(
-    () => detectBackupConflicts(state, envelope.state),
-    [state, envelope.state],
+    () => detectBackupConflicts(state, targetIncomingForConflict),
+    [state, targetIncomingForConflict],
   );
 
   const exportedFormatted = useMemo(() => {
@@ -43,7 +59,10 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
   const needsConflictChoice = mode === 'MERGE' && conflicts.hasConflicts;
   const canApply = !needsConflictChoice || priority !== null;
 
-  const countRows: Array<[string, number]> = [
+  const showGymnastCounts = (scope === 'GYMNAST' || scope === 'BOTH') && summary.hasGymnast;
+  const showCoachCounts = (scope === 'COACH' || scope === 'BOTH') && summary.hasCoach && summary.coachCounts;
+
+  const gymnastCountRows: Array<[string, number]> = [
     [t.backup.counts.routines, summary.counts.routines],
     [t.backup.counts.skills, summary.counts.skills],
     [t.backup.counts.attempts, summary.counts.attempts],
@@ -51,6 +70,17 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
     [t.backup.counts.plans, summary.counts.plans],
     [t.backup.counts.competitions, summary.counts.competitions],
   ];
+
+  const coachCountRows: Array<[string, number]> = summary.coachCounts
+    ? [
+        [t.coach.nav.groups, summary.coachCounts.groups],
+        [t.coach.groups.athletes, summary.coachCounts.athletes],
+        [t.coach.nav.schedule, summary.coachCounts.schedules],
+        [t.coach.groups.injuries, summary.coachCounts.injuries],
+        [t.coach.nav.prep, summary.coachCounts.prepPlans],
+        [t.coach.training.notesTitle, summary.coachCounts.notes],
+      ]
+    : [];
 
   return (
     <Modal
@@ -67,7 +97,7 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
             disabled={!canApply}
             className="kh-btn pressable flex-1"
             data-variant="solid"
-            onClick={() => onApply(mode, priority ?? 'device')}
+            onClick={() => onApply(mode, priority ?? 'device', scope)}
           >
             {t.backup.applyRestore}
           </button>
@@ -75,25 +105,56 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
       )}
     >
       <div className="space-y-4">
+        {hasBoth && (
+          <div className="space-y-1.5">
+            <span className="kh-label">{t.backup.accountScope}</span>
+            <Segmented
+              value={scope}
+              label={t.backup.accountScope}
+              onChange={setScope}
+              options={[
+                { value: 'BOTH', label: t.backup.scopeBoth },
+                { value: 'GYMNAST', label: t.onboarding.roleGymnast },
+                { value: 'COACH', label: t.onboarding.roleCoach },
+              ]}
+            />
+          </div>
+        )}
+
         <div className="kh-inner space-y-2.5 p-3">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-muted">{t.backup.athlete}</span>
+            <span className="font-bold text-muted">{summary.role === 'COACH' ? t.onboarding.roleCoach : t.backup.athlete}</span>
             <span className="font-extrabold text-ink truncate">
-              {summary.athleteName} · {t.discipline[summary.discipline]} · {t.category[summary.category]}
+              {summary.athleteName}
+              {summary.role === 'GYMNAST' ? ` · ${t.discipline[summary.discipline]} · ${t.category[summary.category]}` : ''}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-bold text-muted">{t.backup.exportedOn}</span>
             <span className="font-extrabold tabular-nums text-ink">{exportedFormatted}</span>
           </div>
-          <dl className="grid grid-cols-3 gap-1.5 pt-1 text-center">
-            {countRows.map(([label, count]) => (
-              <div key={label} className="rounded-xl bg-inset px-2 py-2">
-                <dt className="truncate text-[0.625rem] font-extrabold uppercase tracking-[0.05em] text-muted">{label}</dt>
-                <dd className="text-sm font-extrabold tabular-nums text-ink">{count}</dd>
-              </div>
-            ))}
-          </dl>
+
+          {showGymnastCounts && (
+            <dl className="grid grid-cols-3 gap-1.5 pt-1 text-center">
+              {gymnastCountRows.map(([label, count]) => (
+                <div key={label} className="rounded-xl bg-inset px-2 py-2">
+                  <dt className="truncate text-[0.625rem] font-extrabold uppercase tracking-[0.05em] text-muted">{label}</dt>
+                  <dd className="text-sm font-extrabold tabular-nums text-ink">{count}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {showCoachCounts && (
+            <dl className="grid grid-cols-3 gap-1.5 pt-1 text-center">
+              {coachCountRows.map(([label, count]) => (
+                <div key={`c-${label}`} className="rounded-xl bg-inset px-2 py-2">
+                  <dt className="truncate text-[0.625rem] font-extrabold uppercase tracking-[0.05em] text-muted">{label}</dt>
+                  <dd className="text-sm font-extrabold tabular-nums text-ink">{count}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
 
         <div className="space-y-2">

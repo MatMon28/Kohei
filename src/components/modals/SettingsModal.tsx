@@ -1,21 +1,27 @@
 import {
-  AlertCircle, BellOff, Calendar, Check, CheckCircle2, ChevronDown, Clock, Database, Download, FileSpreadsheet,
-  Globe, GripVertical, Hash, LayoutGrid, Lock, Moon, NotebookPen, Palette, PanelBottomClose, Pencil, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, Upload, User, X,
+  AlertCircle, ArrowLeftRight, BellOff, Calendar, Check, CheckCircle2, ChevronDown, Clock, Database, Download, FileSpreadsheet,
+  Globe, GripVertical, Hash, LayoutGrid, Lock, MapPin, Moon, NotebookPen, Palette, PanelBottomClose, Pencil, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, Upload, User, X,
 } from 'lucide-react';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS, normalizeFocusModeSettings } from '../../context/appStorage';
+import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS, normalizeCoachSettings, normalizeFocusModeSettings } from '../../context/appStorage';
+import { COACH_TONES } from '../../data/coachDefaults';
+import { buildCoachDemoState } from '../../data/coachDemoData';
 import { buildDemoState } from '../../data/demoData';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
-import { getStorageInfo, type StorageInfo } from '../../storage/repository';
-import type { Apparatus, ColorMode, DockButton, FocusModeSettings, FocusWidgetId, Settings, WeekdayKey, WeekdayScheduleDefault } from '../../types';
+import { upsertCoachPlace, deleteCoachPlace } from '../../context/actions';
+import { getStorageInfo, loadStateForProfile, saveProfileState, type StorageInfo } from '../../storage/repository';
+import type { Apparatus, CoachPlace, CoachSettings, CoachWidgetId, ColorMode, DockButton, FocusModeSettings, FocusWidgetId, PrepTone, Settings, WeekdayKey, WeekdayScheduleDefault } from '../../types';
 import { isAndroidApp } from '../../utils/android';
+import { uid } from '../../utils/ids';
 import {
   applyUiPreferences,
   backupFilename,
   createBackupJson,
+  createMultiAccountBackupJson,
   mergeAppStates,
   parseBackupJson,
+  type BackupAccountScope,
   type KoheiBackupEnvelope,
 } from '../../utils/backup';
 import { cn } from '../../utils/cn';
@@ -76,7 +82,7 @@ const formatBytes = (bytes: number | undefined): string => {
  * with subsections expanded by default and icon-first controls.
  */
 export function SettingsModal({ onClose }: { onClose: () => void }) {
-  const { state, mutate, replaceState, resetAll, t, lang, apparatusList, apparatusName, confirm, openModal } = useApp();
+  const { state, isCoach, profiles, switchProfile, refreshProfiles, mutate, replaceState, resetAll, t, lang, apparatusList, apparatusName, confirm, openModal } = useApp();
   const { settings } = state;
   const patch = (change: Partial<Settings>) => mutate((s) => ({ ...s, settings: { ...s.settings, ...change } }));
   const [info, setInfo] = useState<StorageInfo | null>(null);
@@ -87,8 +93,13 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [recoveredExport, setRecoveredExport] = useState<NativeExportRecord | null>(null);
   const [pendingFile, setPendingFile] = useState<PendingExportFile | null>(null);
   const [restorePreview, setRestorePreview] = useState<KoheiBackupEnvelope | null>(null);
+  const [exportScopeOpen, setExportScopeOpen] = useState(false);
   const [excelModalOpen, setExcelModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [placeFormOpen, setPlaceFormOpen] = useState(false);
+  const [editingPlaceId, setEditingPlaceId] = useState<string | null>(null);
+  const [placeName, setPlaceName] = useState('');
+  const [placeTone, setPlaceTone] = useState<PrepTone>('FX');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [durationEditor, setDurationEditor] = useState<{
     title: string;
@@ -131,6 +142,12 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const focusMode = normalizeFocusModeSettings(settings.focusMode);
   const patchFocusMode = (change: Partial<FocusModeSettings>) =>
     patch({ focusMode: { ...focusMode, ...change } });
+
+  const coachSettings = normalizeCoachSettings(settings.coach);
+  const patchCoachSettings = (change: Partial<CoachSettings>) =>
+    patch({ coach: { ...coachSettings, ...change } });
+
+  const otherProfile = profiles.find((p) => p.id !== state.profile?.id);
 
   useEffect(() => {
     if (!androidApp || !dndNeedsAccess) return;
@@ -205,14 +222,18 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   };
   const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(dock.length, reorderDock);
 
-  const records = state.skills.length + state.routines.length + state.routineAttempts.length + state.vaultAttempts.length + state.skillAttempts.length +
-    state.prepPlans.length + state.prepLogs.length + state.dayMeta.length + state.competitions.length +
-    state.dayPlans.length + state.weekPlans.length + state.planTemplates.length +
-    state.focusCounterLogs.length + state.focusChallengeLogs.length;
+  const records = isCoach
+    ? state.coachPeople.length + state.coachGroups.length + state.coachAthletes.length + state.coachInjuries.length +
+      state.coachAttendance.length + state.coachNotes.length + state.coachRecurringPlans.length +
+      state.coachDayPlans.length + state.coachPlanTemplates.length + state.prepPlans.length + state.prepLogs.length
+    : state.skills.length + state.routines.length + state.routineAttempts.length + state.vaultAttempts.length + state.skillAttempts.length +
+      state.prepPlans.length + state.prepLogs.length + state.dayMeta.length + state.competitions.length +
+      state.dayPlans.length + state.weekPlans.length + state.planTemplates.length +
+      state.focusCounterLogs.length + state.focusChallengeLogs.length;
 
   const loadSample = async () => {
     if (await confirm({ title: t.confirm.sampleTitle, message: t.confirm.sampleMsg, confirmLabel: t.confirm.sampleConfirm, danger: false })) {
-      replaceState(buildDemoState(state));
+      replaceState(isCoach ? buildCoachDemoState(state) : buildDemoState(state));
     }
   };
   const reset = async () => {
@@ -289,14 +310,39 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     mutate((s) => ({ ...s, settings: { ...s.settings, lastBackupAt: now } }));
   };
 
-  const handleJsonBackup = () => {
-    void offerFile(
-      () => createBackupJson(state),
+  const runScopedJsonBackup = async (scope: BackupAccountScope) => {
+    setExportScopeOpen(false);
+    await offerFile(
+      async () => {
+        if (scope === 'GYMNAST' && !isCoach) return createBackupJson(state);
+        if (scope === 'COACH' && isCoach) return createBackupJson(state);
+        const gymProf = profiles.find((p) => p.role !== 'COACH');
+        const coachProf = profiles.find((p) => p.role === 'COACH');
+        const gymnastState = isCoach
+          ? (gymProf ? await loadStateForProfile(gymProf.id) : null) ?? undefined
+          : state;
+        const coachState = isCoach
+          ? state
+          : (coachProf ? await loadStateForProfile(coachProf.id) : null) ?? undefined;
+        return createMultiAccountBackupJson(
+          { gymnast: gymnastState, coach: coachState },
+          scope,
+          isCoach ? 'COACH' : 'GYMNAST',
+        );
+      },
       backupFilename(),
       (bytes) => withSize(t.backup.backupSaved, bytes),
       t.backup.exportError,
       markLastBackup,
     );
+  };
+
+  const handleJsonBackup = () => {
+    if (otherProfile) {
+      setExportScopeOpen((v) => !v);
+      return;
+    }
+    void runScopedJsonBackup(isCoach ? 'COACH' : 'GYMNAST');
   };
 
   const handleExcelExport = (selection: ExcelExportSelection) => {
@@ -341,18 +387,45 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
     reader.readAsText(file);
   };
 
-  const handleApplyRestore = (mode: RestoreMode, priority: MergePriority) => {
+  const handleApplyRestore = async (mode: RestoreMode, priority: MergePriority, scope: BackupAccountScope) => {
     if (!restorePreview) return;
     const envelope = restorePreview;
     setRestorePreview(null);
-    if (mode === 'REPLACE') {
-      replaceState(envelope.state);
-      applyUiPreferences(envelope.uiPreferences);
-      setBackupNotice({ text: t.backup.restoreSuccess, error: false });
-    } else {
-      replaceState(mergeAppStates(state, envelope.state, priority));
-      setBackupNotice({ text: t.backup.restoreMergeSuccess, error: false });
+
+    const incomingGymnast = envelope.accounts?.gymnast ?? (envelope.state.profile?.role !== 'COACH' ? envelope.state : undefined);
+    const incomingCoach = envelope.accounts?.coach ?? (envelope.state.profile?.role === 'COACH' ? envelope.state : undefined);
+
+    const applyForAccount = async (incoming: typeof envelope.state, targetRole: 'GYMNAST' | 'COACH') => {
+      const isActiveAccount = (targetRole === 'COACH') === isCoach;
+      if (isActiveAccount) {
+        if (mode === 'REPLACE') {
+          replaceState(incoming);
+          applyUiPreferences(envelope.uiPreferences);
+        } else {
+          replaceState(mergeAppStates(state, incoming, priority));
+        }
+        return;
+      }
+      const existingProf = profiles.find((p) => (targetRole === 'COACH' ? p.role === 'COACH' : p.role !== 'COACH'));
+      const existingState = existingProf ? await loadStateForProfile(existingProf.id) : null;
+      const finalState =
+        mode === 'MERGE' && existingState
+          ? mergeAppStates(existingState, incoming, priority)
+          : incoming;
+      await saveProfileState(finalState, { setActive: false, replaceAll: mode === 'REPLACE' });
+    };
+
+    if ((scope === 'GYMNAST' || scope === 'BOTH') && incomingGymnast) {
+      await applyForAccount(incomingGymnast, 'GYMNAST');
     }
+    if ((scope === 'COACH' || scope === 'BOTH') && incomingCoach) {
+      await applyForAccount(incomingCoach, 'COACH');
+    }
+    await refreshProfiles();
+    setBackupNotice({
+      text: mode === 'REPLACE' ? t.backup.restoreSuccess : t.backup.restoreMergeSuccess,
+      error: false,
+    });
   };
 
   const recoveredNotice = (() => {
@@ -479,7 +552,157 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           )}
         </SettingsSection>
 
-        {/* 3. Training Schedule */}
+        {/* 3. Training Schedule (Gymnast) OR Places & Default Schedule (Coach) */}
+        {isCoach ? (
+          <SettingsSection icon={<MapPin size={17} />} tone="DAILY" title={t.coach.settings.placesAndSchedule} defaultOpen={false}>
+            <SubSection title={t.settings.weekStart}>
+              <Segmented
+                value={settings.weekStartsOnMonday ? 'MON' : 'SUN'}
+                label={t.settings.weekStart}
+                options={[
+                  { value: 'MON', label: t.settings.monday },
+                  { value: 'SUN', label: t.settings.sunday },
+                ]}
+                onChange={(val) => patch({ weekStartsOnMonday: val === 'MON' })}
+              />
+            </SubSection>
+
+            <SubSection title={t.coach.settings.defaultBlockDuration}>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  className="kh-btn pressable tabular-nums"
+                  data-size="sm"
+                  data-variant="tone"
+                  data-tone="DAILY"
+                  onClick={() =>
+                    setDurationEditor({
+                      title: t.coach.settings.defaultBlockDuration,
+                      initialMinutes: coachSettings.defaultBlockMinutes,
+                      min: 5,
+                      max: 240,
+                      tone: 'DAILY',
+                      onSave: (defaultBlockMinutes) => patchCoachSettings({ defaultBlockMinutes }),
+                    })
+                  }
+                >
+                  <Clock size={13} />
+                  <span>{coachSettings.defaultBlockMinutes} {t.common.min}</span>
+                  <Pencil size={12} className="opacity-70" />
+                </button>
+              </div>
+            </SubSection>
+
+            <SubSection title={t.coach.settings.placesTitle} hint={t.coach.settings.placesHint}>
+              <div className="space-y-1.5">
+                {state.coachPlaces.map((place) => (
+                  <div key={place.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
+                    <span data-tone={place.tone ?? 'FX'} data-tone-ink className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink">
+                      <MapPin size={14} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-xs font-extrabold">{place.name}</span>
+                    <button
+                      type="button"
+                      className="kh-mini-btn pressable !size-7"
+                      aria-label={t.common.edit}
+                      onClick={() => {
+                        setEditingPlaceId(place.id);
+                        setPlaceName(place.name);
+                        setPlaceTone(place.tone ?? 'FX');
+                        setPlaceFormOpen(true);
+                      }}
+                    >
+                      <Pencil size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="kh-mini-btn pressable !size-7 !text-fail-accent"
+                      aria-label={t.common.delete}
+                      onClick={() => mutate((s) => deleteCoachPlace(s, place.id))}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  className="kh-btn pressable"
+                  data-size="sm"
+                  onClick={() => {
+                    if (placeFormOpen) {
+                      setPlaceFormOpen(false);
+                    } else {
+                      setEditingPlaceId(null);
+                      setPlaceName('');
+                      setPlaceTone('FX');
+                      setPlaceFormOpen(true);
+                    }
+                  }}
+                >
+                  {placeFormOpen ? <X size={14} /> : <Plus size={14} />} {t.coach.settings.addPlace}
+                </button>
+              </div>
+              {placeFormOpen && (
+                <div className="kh-inner space-y-2.5 p-3">
+                  <input
+                    type="text"
+                    className="kh-input w-full"
+                    data-size="sm"
+                    value={placeName}
+                    onChange={(e) => setPlaceName(e.target.value)}
+                    placeholder={t.coach.settings.placeNamePlaceholder}
+                    autoFocus
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {COACH_TONES.map((tn) => (
+                      <button
+                        key={tn}
+                        type="button"
+                        className="kh-chip pressable !h-7 !px-2.5 !text-xs"
+                        data-tone={tn}
+                        aria-pressed={placeTone === tn}
+                        onClick={() => setPlaceTone(tn)}
+                      >
+                        {tn}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex justify-end gap-1.5">
+                    <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => setPlaceFormOpen(false)}>
+                      {t.common.cancel}
+                    </button>
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      data-variant="solid"
+                      disabled={!placeName.trim()}
+                      onClick={() => {
+                        const existing = editingPlaceId ? state.coachPlaces.find((p) => p.id === editingPlaceId) : undefined;
+                        const maxOrder = state.coachPlaces.reduce((m, p) => Math.max(m, p.order), -1);
+                        const nextPlace: CoachPlace = {
+                          id: existing?.id ?? uid(),
+                          name: placeName.trim(),
+                          tone: placeTone,
+                          order: existing?.order ?? maxOrder + 1,
+                          updatedAt: new Date().toISOString(),
+                        };
+                        mutate((s) => upsertCoachPlace(s, nextPlace));
+                        setPlaceFormOpen(false);
+                        setEditingPlaceId(null);
+                        setPlaceName('');
+                      }}
+                    >
+                      {t.common.save}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </SubSection>
+          </SettingsSection>
+        ) : (
         <SettingsSection icon={<Calendar size={17} />} tone="DAILY" title={t.settings.trainingSchedule} defaultOpen={false}>
           <SubSection title={t.settings.weekStart}>
             <Segmented
@@ -656,8 +879,40 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </div>
           </SubSection>
         </SettingsSection>
+        )}
 
         {/* 4. Training Page */}
+        {isCoach ? (
+          <SettingsSection icon={<LayoutGrid size={17} />} tone="COND" title={t.settings.trainingPage} defaultOpen={false}>
+            <SubSection title={t.settings.trainingMode.widgetsTitle} hint={t.coach.settings.widgetsHint}>
+              {(
+                [
+                  { id: 'timer1', tone: 'COND', icon: <Timer size={16} />, title: t.coach.widgets.timer1 },
+                  { id: 'timer2', tone: 'SR', icon: <Timer size={16} />, title: t.coach.widgets.timer2 },
+                  { id: 'counter', tone: 'DAILY', icon: <Hash size={16} />, title: t.focus.counterTitle },
+                  { id: 'challenge', tone: 'PB', icon: <Trophy size={16} />, title: t.focus.challengeTitle },
+                ] as Array<{ id: CoachWidgetId; tone: string; icon: React.ReactNode; title: string }>
+              ).map((widget) => {
+                const on = coachSettings.enabledWidgets.includes(widget.id);
+                return (
+                  <ToggleRow
+                    key={widget.id}
+                    icon={widget.icon}
+                    tone={widget.tone}
+                    title={widget.title}
+                    on={on}
+                    onToggle={() => {
+                      const next = on
+                        ? coachSettings.enabledWidgets.filter((w) => w !== widget.id)
+                        : [...coachSettings.enabledWidgets, widget.id];
+                      patchCoachSettings({ enabledWidgets: next });
+                    }}
+                  />
+                );
+              })}
+            </SubSection>
+          </SettingsSection>
+        ) : (
         <SettingsSection icon={<LayoutGrid size={17} />} tone="COND" title={t.settings.trainingPage} defaultOpen={false}>
           <SubSection title={t.settings.dock} hint={`${t.settings.dockHint} (${fmt(t.settings.dockCount, { n: dock.length })})`}>
             <ol className="space-y-1.5">
@@ -777,11 +1032,13 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </div>
           </SubSection>
         </SettingsSection>
+        )}
 
         {/* 5. Prep Page */}
         <SettingsPrepSection patch={patch} />
 
-        {/* 6. Training Mode (Focus widgets + Android Pinning / DND) */}
+        {/* 6. Training Mode (Focus widgets + Android Pinning / DND) - Gymnast only */}
+        {!isCoach && (
         <SettingsSection icon={<GymnasticsGripIcon size={17} />} tone="FX" title={t.settings.trainingMode.title} defaultOpen={false}>
           <SubSection title={t.settings.trainingMode.widgetsTitle} hint={t.settings.trainingMode.widgetsHint}>
             {(
@@ -848,8 +1105,9 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </SubSection>
           )}
         </SettingsSection>
+        )}
 
-        {/* 6. Profile & Data */}
+        {/* 7. Profile & Data */}
         <SettingsSection
           icon={<Database size={17} />}
           tone="VT"
@@ -862,9 +1120,31 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               icon={<User size={16} />}
               tone="SR"
               title={t.settings.openProfile}
-              description={state.profile ? `${state.profile.name} · ${t.discipline[state.profile.discipline]} · ${t.category[state.profile.category]}` : undefined}
+              description={
+                state.profile
+                  ? isCoach
+                    ? `${state.profile.name} · ${t.onboarding.roleCoach}`
+                    : `${state.profile.name} · ${t.discipline[state.profile.discipline]} · ${t.category[state.profile.category]}`
+                  : undefined
+              }
               onClick={() => openModal({ type: 'profile' })}
             />
+            {otherProfile ? (
+              <ActionRow
+                icon={<ArrowLeftRight size={16} />}
+                tone="FX"
+                title={otherProfile.role === 'COACH' ? t.profile.switchToCoach : t.profile.switchToGymnast}
+                description={otherProfile.name}
+                onClick={() => void switchProfile(otherProfile.id)}
+              />
+            ) : (
+              <ActionRow
+                icon={<Plus size={16} />}
+                tone="FX"
+                title={isCoach ? t.profile.addGymnastProfile : t.profile.addCoachProfile}
+                onClick={() => openModal({ type: 'profile' })}
+              />
+            )}
           </SubSection>
 
           <SubSection title={t.settings.storage} hint={t.settings.storageHint}>
@@ -935,14 +1215,33 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               />
             </div>
 
-            <ActionRow
-              icon={<FileSpreadsheet size={16} />}
-              tone="COND"
-              title={t.backup.exportXlsx}
-              description={t.backup.exportXlsxHint}
-              onClick={() => setExcelModalOpen(true)}
-              trailing={<Download size={15} className="shrink-0 text-muted" aria-hidden="true" />}
-            />
+            {exportScopeOpen && otherProfile && (
+              <div className="kh-inner space-y-2 p-2.5">
+                <div className="text-xs font-extrabold text-ink">{t.backup.accountScope}</div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button type="button" className="kh-btn pressable flex-1" data-size="sm" data-variant="solid" onClick={() => void runScopedJsonBackup('BOTH')}>
+                    {t.backup.scopeBoth}
+                  </button>
+                  <button type="button" className="kh-btn pressable flex-1" data-size="sm" onClick={() => void runScopedJsonBackup('GYMNAST')}>
+                    {t.onboarding.roleGymnast}
+                  </button>
+                  <button type="button" className="kh-btn pressable flex-1" data-size="sm" onClick={() => void runScopedJsonBackup('COACH')}>
+                    {t.onboarding.roleCoach}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!isCoach && (
+              <ActionRow
+                icon={<FileSpreadsheet size={16} />}
+                tone="COND"
+                title={t.backup.exportXlsx}
+                description={t.backup.exportXlsxHint}
+                onClick={() => setExcelModalOpen(true)}
+                trailing={<Download size={15} className="shrink-0 text-muted" aria-hidden="true" />}
+              />
+            )}
           </SubSection>
         </SettingsSection>
 

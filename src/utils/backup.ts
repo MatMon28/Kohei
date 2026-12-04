@@ -1,9 +1,10 @@
-import { TABS } from '../data/apparatus';
+import { COACH_TABS, GYMNAST_TABS } from '../data/apparatus';
+import { ensureBuiltinCoachCategories } from '../data/coachDefaults';
 import { ensureBuiltinPrepCategories } from '../data/prepCategories';
 import { normalizeSettings } from '../context/appStorage';
 import { migrate, SCHEMA_VERSION } from '../storage/migrations';
 import { readUiState, writeUiState, type PersistedUiState } from '../storage/uiState';
-import type { AppState, Settings, TabId } from '../types';
+import type { AppState, ProfileRole, Settings, TabId } from '../types';
 import { parseDay, todayKey } from './dates';
 
 export const BACKUP_FORMAT = 'kohei-backup';
@@ -11,17 +12,33 @@ export const BACKUP_VERSION = '1.0';
 export const BACKUP_MAJOR_SUPPORTED = 1;
 export const BACKUP_REMINDER_INTERVAL_MS = 7 * 86_400_000;
 
+export type BackupAccountScope = 'GYMNAST' | 'COACH' | 'BOTH';
+
 export interface KoheiBackupEnvelope {
   format: typeof BACKUP_FORMAT;
   version: string;
   schemaVersion: number;
   exportedAt: string;
   state: AppState;
+  accounts?: {
+    gymnast?: AppState;
+    coach?: AppState;
+  };
   uiPreferences?: PersistedUiState;
+}
+
+export interface CoachBackupCounts {
+  groups: number;
+  athletes: number;
+  schedules: number;
+  injuries: number;
+  prepPlans: number;
+  notes: number;
 }
 
 export interface BackupSummary {
   exportedAt: string;
+  role: ProfileRole;
   athleteName: string;
   discipline: 'MAG' | 'WAG';
   category: 'SENIOR' | 'JUNIOR';
@@ -33,6 +50,9 @@ export interface BackupSummary {
     plans: number;
     competitions: number;
   };
+  coachCounts?: CoachBackupCounts;
+  hasGymnast: boolean;
+  hasCoach: boolean;
 }
 
 export interface BackupConflictSummary {
@@ -44,12 +64,18 @@ export interface BackupConflictSummary {
 }
 
 export type BackupParseResult =
-  | { ok: true; envelope: KoheiBackupEnvelope; state: AppState; uiPreferences?: PersistedUiState }
+  | {
+      ok: true;
+      envelope: KoheiBackupEnvelope;
+      state: AppState;
+      accounts: { gymnast?: AppState; coach?: AppState };
+      uiPreferences?: PersistedUiState;
+    }
   | { ok: false; error: 'INVALID_FORMAT' | 'UNSUPPORTED_VERSION'; version?: string };
 
 export const backupFilename = (date: string = todayKey()): string => `kohei_backup_${date}.json`;
 
-const VALID_TABS = new Set<string>(TABS);
+const VALID_TABS = new Set<string>([...GYMNAST_TABS, ...COACH_TABS]);
 const MAX_UI_PREF_CHARS = 20_000;
 
 /** Reads whitelisted UI preference keys from `kohei_ui_state`. */
@@ -69,7 +95,10 @@ export function collectUiPreferences(): PersistedUiState {
     out.logDetailsExpanded = raw.logDetailsExpanded;
   }
   if (Array.isArray(raw.seenPageTips)) {
-    out.seenPageTips = raw.seenPageTips.filter((tab): tab is TabId => typeof tab === 'string' && VALID_TABS.has(tab));
+    out.seenPageTips = raw.seenPageTips.filter(
+      (tab): tab is string =>
+        typeof tab === 'string' && (VALID_TABS.has(tab) || (tab.startsWith('coach:') && VALID_TABS.has(tab.slice(6)))),
+    );
   }
   if (typeof raw.installGuideSeen === 'boolean') {
     out.installGuideSeen = raw.installGuideSeen;
@@ -100,7 +129,10 @@ export function applyUiPreferences(raw: unknown): boolean {
     next.logDetailsExpanded = src.logDetailsExpanded;
   }
   if (Array.isArray(src.seenPageTips)) {
-    next.seenPageTips = src.seenPageTips.filter((tab): tab is TabId => typeof tab === 'string' && VALID_TABS.has(tab));
+    next.seenPageTips = src.seenPageTips.filter(
+      (tab): tab is string =>
+        typeof tab === 'string' && (VALID_TABS.has(tab) || (tab.startsWith('coach:') && VALID_TABS.has(tab.slice(6)))),
+    );
   }
   if (typeof src.installGuideSeen === 'boolean') {
     next.installGuideSeen = src.installGuideSeen;
@@ -110,12 +142,43 @@ export function applyUiPreferences(raw: unknown): boolean {
 }
 
 export function createBackupJson(state: AppState): string {
+  const role: ProfileRole = state.profile?.role === 'COACH' ? 'COACH' : 'GYMNAST';
   const envelope: KoheiBackupEnvelope = {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     schemaVersion: state.schemaVersion,
     exportedAt: new Date().toISOString(),
     state,
+    accounts: role === 'COACH' ? { coach: state } : { gymnast: state },
+    uiPreferences: collectUiPreferences(),
+  };
+  return JSON.stringify(envelope, null, 2);
+}
+
+export function createMultiAccountBackupJson(
+  accounts: { gymnast?: AppState; coach?: AppState },
+  scope: BackupAccountScope,
+  activeRole: ProfileRole = 'GYMNAST',
+): string {
+  const gymnast = scope === 'GYMNAST' || scope === 'BOTH' ? accounts.gymnast : undefined;
+  const coach = scope === 'COACH' || scope === 'BOTH' ? accounts.coach : undefined;
+  const primary =
+    (activeRole === 'COACH' ? coach ?? gymnast : gymnast ?? coach) ??
+    gymnast ??
+    coach;
+  if (!primary) {
+    throw new Error('No account selected for backup');
+  }
+  const envelope: KoheiBackupEnvelope = {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    schemaVersion: primary.schemaVersion,
+    exportedAt: new Date().toISOString(),
+    state: primary,
+    accounts: {
+      ...(gymnast ? { gymnast } : {}),
+      ...(coach ? { coach } : {}),
+    },
     uiPreferences: collectUiPreferences(),
   };
   return JSON.stringify(envelope, null, 2);
@@ -146,33 +209,21 @@ const ARRAY_KEYS: Array<keyof AppState> = [
   'planTemplates',
   'focusCounterLogs',
   'focusChallengeLogs',
+  'coachPeople',
+  'coachCategories',
+  'coachPlaces',
+  'coachGroups',
+  'coachAthletes',
+  'coachInjuries',
+  'coachAttendance',
+  'coachNotes',
+  'coachRecurringPlans',
+  'coachDayPlans',
+  'coachPlanTemplates',
 ];
 
-/**
- * Validates a `.json` backup envelope, rejects unsupported major versions (> 1),
- * and runs `migrate()` on `backup.state` without mutating live device data.
- */
-export function parseBackupJson(json: string): BackupParseResult {
-  if (typeof json !== 'string' || !json.trim()) {
-    return { ok: false, error: 'INVALID_FORMAT' };
-  }
-  let raw: unknown;
-  try {
-    raw = JSON.parse(json);
-  } catch {
-    return { ok: false, error: 'INVALID_FORMAT' };
-  }
-  if (!isPlainObject(raw) || raw.format !== BACKUP_FORMAT) {
-    return { ok: false, error: 'INVALID_FORMAT' };
-  }
-  const major = backupMajorVersion(raw.version);
-  if (major > BACKUP_MAJOR_SUPPORTED) {
-    return { ok: false, error: 'UNSUPPORTED_VERSION', version: String(raw.version ?? major) };
-  }
-  if (!isPlainObject(raw.state)) {
-    return { ok: false, error: 'INVALID_FORMAT' };
-  }
-  const rawState = raw.state;
+function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): AppState | null {
+  if (!isPlainObject(rawState)) return null;
   const profile = rawState.profile;
   if (
     !isPlainObject(profile) ||
@@ -182,27 +233,29 @@ export function parseBackupJson(json: string): BackupParseResult {
     (profile.discipline !== 'MAG' && profile.discipline !== 'WAG') ||
     (profile.category !== 'SENIOR' && profile.category !== 'JUNIOR')
   ) {
-    return { ok: false, error: 'INVALID_FORMAT' };
+    return null;
   }
   if (!Array.isArray(rawState.skills) || !Array.isArray(rawState.routines)) {
-    return { ok: false, error: 'INVALID_FORMAT' };
+    return null;
   }
   for (const key of ARRAY_KEYS) {
     if (rawState[key] !== undefined && !Array.isArray(rawState[key])) {
-      return { ok: false, error: 'INVALID_FORMAT' };
+      return null;
     }
   }
 
-  const storedVersion = typeof rawState.schemaVersion === 'number' && Number.isFinite(rawState.schemaVersion) && rawState.schemaVersion >= 1
-    ? Math.floor(rawState.schemaVersion)
-    : typeof raw.schemaVersion === 'number' && Number.isFinite(raw.schemaVersion) && raw.schemaVersion >= 1
-      ? Math.floor(raw.schemaVersion)
-      : 1;
+  const storedVersion =
+    typeof rawState.schemaVersion === 'number' && Number.isFinite(rawState.schemaVersion) && rawState.schemaVersion >= 1
+      ? Math.floor(rawState.schemaVersion)
+      : fallbackVersion;
+
+  const role: ProfileRole = profile.role === 'COACH' ? 'COACH' : 'GYMNAST';
 
   const hydrated: AppState = {
     schemaVersion: storedVersion,
     profile: {
       id: profile.id,
+      role,
       name: profile.name,
       discipline: profile.discipline,
       category: profile.category,
@@ -230,9 +283,74 @@ export function parseBackupJson(json: string): BackupParseResult {
     planTemplates: (rawState.planTemplates ?? []) as AppState['planTemplates'],
     focusCounterLogs: (rawState.focusCounterLogs ?? []) as AppState['focusCounterLogs'],
     focusChallengeLogs: (rawState.focusChallengeLogs ?? []) as AppState['focusChallengeLogs'],
+    coachPeople: (rawState.coachPeople ?? []) as AppState['coachPeople'],
+    coachCategories: (rawState.coachCategories ?? []) as AppState['coachCategories'],
+    coachPlaces: (rawState.coachPlaces ?? []) as AppState['coachPlaces'],
+    coachGroups: (rawState.coachGroups ?? []) as AppState['coachGroups'],
+    coachAthletes: (rawState.coachAthletes ?? []) as AppState['coachAthletes'],
+    coachInjuries: (rawState.coachInjuries ?? []) as AppState['coachInjuries'],
+    coachAttendance: (rawState.coachAttendance ?? []) as AppState['coachAttendance'],
+    coachNotes: (rawState.coachNotes ?? []) as AppState['coachNotes'],
+    coachRecurringPlans: (rawState.coachRecurringPlans ?? []) as AppState['coachRecurringPlans'],
+    coachDayPlans: (rawState.coachDayPlans ?? []) as AppState['coachDayPlans'],
+    coachPlanTemplates: (rawState.coachPlanTemplates ?? []) as AppState['coachPlanTemplates'],
   };
 
-  const migrated = migrate(hydrated, Math.min(storedVersion, SCHEMA_VERSION));
+  return migrate(hydrated, Math.min(storedVersion, SCHEMA_VERSION));
+}
+
+/**
+ * Validates a `.json` backup envelope, rejects unsupported major versions (> 1),
+ * and runs `migrate()` on `backup.state` (and optional `accounts`) without mutating live device data.
+ */
+export function parseBackupJson(json: string): BackupParseResult {
+  if (typeof json !== 'string' || !json.trim()) {
+    return { ok: false, error: 'INVALID_FORMAT' };
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return { ok: false, error: 'INVALID_FORMAT' };
+  }
+  if (!isPlainObject(raw) || raw.format !== BACKUP_FORMAT) {
+    return { ok: false, error: 'INVALID_FORMAT' };
+  }
+  const major = backupMajorVersion(raw.version);
+  if (major > BACKUP_MAJOR_SUPPORTED) {
+    return { ok: false, error: 'UNSUPPORTED_VERSION', version: String(raw.version ?? major) };
+  }
+
+  const envelopeVersion =
+    typeof raw.schemaVersion === 'number' && Number.isFinite(raw.schemaVersion) && raw.schemaVersion >= 1
+      ? Math.floor(raw.schemaVersion)
+      : 1;
+
+  const migrated = hydrateAndMigrateState(raw.state, envelopeVersion);
+  if (!migrated) {
+    return { ok: false, error: 'INVALID_FORMAT' };
+  }
+
+  const rawAccounts = isPlainObject(raw.accounts) ? raw.accounts : undefined;
+  let gymnast: AppState | undefined;
+  let coach: AppState | undefined;
+
+  if (rawAccounts?.gymnast !== undefined) {
+    const parsedGym = hydrateAndMigrateState(rawAccounts.gymnast, envelopeVersion);
+    if (!parsedGym) return { ok: false, error: 'INVALID_FORMAT' };
+    gymnast = parsedGym;
+  }
+  if (rawAccounts?.coach !== undefined) {
+    const parsedCoach = hydrateAndMigrateState(rawAccounts.coach, envelopeVersion);
+    if (!parsedCoach) return { ok: false, error: 'INVALID_FORMAT' };
+    coach = parsedCoach;
+  }
+
+  if (!gymnast && !coach) {
+    if (migrated.profile?.role === 'COACH') coach = migrated;
+    else gymnast = migrated;
+  }
+
   const uiPreferences = isPlainObject(raw.uiPreferences) ? (raw.uiPreferences as PersistedUiState) : undefined;
   const exportedAt = typeof raw.exportedAt === 'string' && raw.exportedAt ? raw.exportedAt : new Date().toISOString();
 
@@ -244,21 +362,44 @@ export function parseBackupJson(json: string): BackupParseResult {
       schemaVersion: migrated.schemaVersion,
       exportedAt,
       state: migrated,
+      accounts: {
+        ...(gymnast ? { gymnast } : {}),
+        ...(coach ? { coach } : {}),
+      },
       uiPreferences,
     },
     state: migrated,
+    accounts: {
+      ...(gymnast ? { gymnast } : {}),
+      ...(coach ? { coach } : {}),
+    },
     uiPreferences,
   };
 }
 
+export function summarizeCoachBackup(state: AppState): CoachBackupCounts {
+  return {
+    groups: state.coachGroups.length,
+    athletes: state.coachAthletes.length,
+    schedules: state.coachRecurringPlans.length + state.coachDayPlans.length + state.coachPlanTemplates.length,
+    injuries: state.coachInjuries.length,
+    prepPlans: state.prepPlans.length,
+    notes: state.coachNotes.length,
+  };
+}
+
 export function summarizeBackup(envelope: KoheiBackupEnvelope): BackupSummary {
-  const { state } = envelope;
+  const { state, accounts } = envelope;
+  const role: ProfileRole = state.profile?.role === 'COACH' ? 'COACH' : 'GYMNAST';
   const uniqueSkills = new Set<string>([
     ...state.skills.map((s) => s.id),
     ...state.learningSkills.map((ls) => ls.skillId),
   ]);
+  const coachState = accounts?.coach ?? (role === 'COACH' ? state : undefined);
+  const gymnastState = accounts?.gymnast ?? (role === 'GYMNAST' ? state : undefined);
   return {
     exportedAt: envelope.exportedAt,
+    role,
     athleteName: state.profile?.name ?? 'Kohei',
     discipline: state.profile?.discipline ?? 'MAG',
     category: state.profile?.category ?? 'SENIOR',
@@ -270,6 +411,9 @@ export function summarizeBackup(envelope: KoheiBackupEnvelope): BackupSummary {
       plans: state.dayPlans.length + state.weekPlans.length + state.planTemplates.length,
       competitions: state.competitions.length,
     },
+    coachCounts: coachState ? summarizeCoachBackup(coachState) : undefined,
+    hasGymnast: Boolean(gymnastState),
+    hasCoach: Boolean(coachState),
   };
 }
 
@@ -309,6 +453,17 @@ const MERGE_STORES: MergeStoreSpec[] = [
   { key: 'planTemplates', getId: (r) => (r as { id: string }).id },
   { key: 'focusCounterLogs', getId: (r) => (r as { id: string }).id },
   { key: 'focusChallengeLogs', getId: (r) => (r as { id: string }).id },
+  { key: 'coachPeople', getId: (r) => (r as { id: string }).id },
+  { key: 'coachCategories', getId: (r) => (r as { id: string }).id },
+  { key: 'coachPlaces', getId: (r) => (r as { id: string }).id },
+  { key: 'coachGroups', getId: (r) => (r as { id: string }).id },
+  { key: 'coachAthletes', getId: (r) => (r as { id: string }).id },
+  { key: 'coachInjuries', getId: (r) => (r as { id: string }).id },
+  { key: 'coachAttendance', getId: (r) => (r as { id: string }).id },
+  { key: 'coachNotes', getId: (r) => (r as { id: string }).id },
+  { key: 'coachRecurringPlans', getId: (r) => (r as { id: string }).id },
+  { key: 'coachDayPlans', getId: (r) => (r as { id: string }).id },
+  { key: 'coachPlanTemplates', getId: (r) => (r as { id: string }).id },
 ];
 
 /**
@@ -381,8 +536,7 @@ function latestIso(a?: string, b?: string): string | undefined {
 }
 
 /**
- * Combines `local` and `incoming` records by primary key (`id`, `date` for `dayMeta`/`dayPlans`,
- * `weekStart` for `weekPlans`). Conflicting keys resolve according to `priority`.
+ * Combines `local` and `incoming` records by primary key. Conflicting keys resolve according to `priority`.
  */
 export function mergeAppStates(local: AppState, incoming: AppState, priority: 'device' | 'backup'): AppState {
   const chosenProfile = priority === 'device' ? (local.profile ?? incoming.profile) : (incoming.profile ?? local.profile);
@@ -392,6 +546,9 @@ export function mergeAppStates(local: AppState, incoming: AppState, priority: 'd
 
   const prepCategories = ensureBuiltinPrepCategories(
     mergeByKey(local.prepCategories, incoming.prepCategories, (r) => (r as { id: string }).id, priority),
+  );
+  const coachCategories = ensureBuiltinCoachCategories(
+    mergeByKey(local.coachCategories, incoming.coachCategories, (r) => (r as { id: string }).id, priority),
   );
   const discipline = mergedProfile?.discipline ?? 'MAG';
   const baseSettings = priority === 'device' ? local.settings : incoming.settings;
@@ -425,6 +582,17 @@ export function mergeAppStates(local: AppState, incoming: AppState, priority: 'd
     planTemplates: mergeByKey(local.planTemplates, incoming.planTemplates, (r) => (r as { id: string }).id, priority),
     focusCounterLogs: mergeByKey(local.focusCounterLogs, incoming.focusCounterLogs, (r) => (r as { id: string }).id, priority),
     focusChallengeLogs: mergeByKey(local.focusChallengeLogs, incoming.focusChallengeLogs, (r) => (r as { id: string }).id, priority),
+    coachPeople: mergeByKey(local.coachPeople, incoming.coachPeople, (r) => (r as { id: string }).id, priority),
+    coachCategories,
+    coachPlaces: mergeByKey(local.coachPlaces, incoming.coachPlaces, (r) => (r as { id: string }).id, priority),
+    coachGroups: mergeByKey(local.coachGroups, incoming.coachGroups, (r) => (r as { id: string }).id, priority),
+    coachAthletes: mergeByKey(local.coachAthletes, incoming.coachAthletes, (r) => (r as { id: string }).id, priority),
+    coachInjuries: mergeByKey(local.coachInjuries, incoming.coachInjuries, (r) => (r as { id: string }).id, priority),
+    coachAttendance: mergeByKey(local.coachAttendance, incoming.coachAttendance, (r) => (r as { id: string }).id, priority),
+    coachNotes: mergeByKey(local.coachNotes, incoming.coachNotes, (r) => (r as { id: string }).id, priority),
+    coachRecurringPlans: mergeByKey(local.coachRecurringPlans, incoming.coachRecurringPlans, (r) => (r as { id: string }).id, priority),
+    coachDayPlans: mergeByKey(local.coachDayPlans, incoming.coachDayPlans, (r) => (r as { id: string }).id, priority),
+    coachPlanTemplates: mergeByKey(local.coachPlanTemplates, incoming.coachPlanTemplates, (r) => (r as { id: string }).id, priority),
   };
 }
 
@@ -452,14 +620,14 @@ function earliestRecordMs(state: AppState): number | null {
   for (const c of state.competitions) consider(c.date);
   for (const f of state.focusCounterLogs) { consider(f.loggedAt); consider(f.date); }
   for (const f of state.focusChallengeLogs) { consider(f.loggedAt); consider(f.date); }
+  for (const n of state.coachNotes) { consider(n.loggedAt); consider(n.date); }
+  for (const a of state.coachAttendance) consider(a.date);
+  for (const i of state.coachInjuries) consider(i.fromDate);
   return min;
 }
 
 /**
- * Returns true when the gentle 7-day backup reminder banner should be shown:
- * - onboarding completed, at least 1 logged record, Focus/Training Mode NOT active
- * - not dismissed within the last 7 days
- * - either `lastBackupAt` >= 7 days ago, or missing `lastBackupAt` and earliest log >= 7 days ago
+ * Returns true when the gentle 7-day backup reminder banner should be shown.
  */
 export function shouldShowBackupReminder(state: AppState, focusActive: boolean, nowMs: number = Date.now()): boolean {
   if (!state.profile?.onboardingCompleted || focusActive) return false;
@@ -471,7 +639,10 @@ export function shouldShowBackupReminder(state: AppState, focusActive: boolean, 
     state.dayMeta.length +
     state.competitions.length +
     state.focusCounterLogs.length +
-    state.focusChallengeLogs.length;
+    state.focusChallengeLogs.length +
+    state.coachNotes.length +
+    state.coachAttendance.length +
+    state.coachInjuries.length;
   if (loggedCount === 0) return false;
 
   const dismissedMs = parseTimestampMs(state.settings.backupReminderDismissedAt);

@@ -1,9 +1,11 @@
 import type {
-  Apparatus, AppState, DayPlan, EnvironmentTag, FocusChallengeLog, FocusCounterLog, Landing, LearningStatus,
+  Apparatus, AppState, AttendanceStatus, CoachAthlete, CoachCategory, CoachGroup, CoachInjury, CoachNote,
+  CoachPerson, CoachPlace, DayPlan, EnvironmentTag, FocusChallengeLog, FocusCounterLog, Landing, LearningStatus,
   LogKind, PlanTemplate, PrepCategory, PrepLog, PrepPlan, PrepPlanMode, Rating, Routine, RoutineType, Settings, Skill, TrainingDayMeta,
   WeekPlanMeta,
 } from '../types';
 import type { AttemptKind } from '../utils/attempts';
+import { todayKey } from '../utils/dates';
 import { cloneBlockWithNewIds, cloneSessionWithNewIds, weekDaysOf } from '../utils/planning';
 import { defaultSettings, isWeekdayDefaultRest, weekdayDefaultMinutes } from './appStorage';
 import { BUILTIN_PREP_CATEGORIES } from '../data/prepCategories';
@@ -544,7 +546,8 @@ export function countDeletableRecords(
     plans:
       state.dayPlans.filter((dp) => inDeleteRange(dp.date, range)).length +
       state.weekPlans.filter((wp) => inDeleteRange(wp.weekStart, range)).length +
-      (range ? 0 : state.planTemplates.length),
+      state.coachDayPlans.filter((dp) => inDeleteRange(dp.date, range)).length +
+      (range ? 0 : state.planTemplates.length + state.coachRecurringPlans.length + state.coachPlanTemplates.length),
     prepLogs: state.prepLogs.filter((l) => inDeleteRange(l.date, range)).length,
     prepPlansAndCategories: range
       ? 0
@@ -620,6 +623,9 @@ export function deleteDataSubsections(
       dayPlans: keepOutside(next.dayPlans, (dp) => dp.date),
       weekPlans: keepOutside(next.weekPlans, (wp) => wp.weekStart),
       planTemplates: range ? next.planTemplates : [],
+      coachDayPlans: keepOutside(next.coachDayPlans, (dp) => dp.date),
+      coachRecurringPlans: range ? next.coachRecurringPlans : [],
+      coachPlanTemplates: range ? next.coachPlanTemplates : [],
     };
   }
 
@@ -692,4 +698,190 @@ export function deleteDataSubsections(
   }
 
   return next;
+}
+
+// ---- Coach Mode pure state transitions ----
+
+const NEXT_ATTENDANCE: Record<AttendanceStatus, AttendanceStatus> = {
+  PRESENT: 'ABSENT',
+  ABSENT: 'LATE',
+  LATE: 'PRESENT',
+};
+
+/** 1 tap: PRESENT -> ABSENT -> LATE -> PRESENT (removes record when back to default PRESENT). */
+export function cycleCoachAttendance(state: AppState, date: string, groupId: string, athleteId: string): AppState {
+  const id = `${date}:${groupId}:${athleteId}`;
+  const current = state.coachAttendance.find((r) => r.id === id)?.status ?? 'PRESENT';
+  const nextStatus = NEXT_ATTENDANCE[current];
+  const rest = state.coachAttendance.filter((r) => r.id !== id);
+  if (nextStatus === 'PRESENT') {
+    return { ...state, coachAttendance: rest };
+  }
+  return {
+    ...state,
+    coachAttendance: [
+      ...rest,
+      { id, date, groupId, athleteId, status: nextStatus, updatedAt: new Date().toISOString() },
+    ],
+  };
+}
+
+export function upsertCoachInjury(state: AppState, injury: CoachInjury): AppState {
+  return { ...state, coachInjuries: upsert(state.coachInjuries, injury) };
+}
+
+export function archiveCoachInjury(state: AppState, injuryId: string, today: string = todayKey()): AppState {
+  return {
+    ...state,
+    coachInjuries: state.coachInjuries.map((inj) =>
+      inj.id === injuryId
+        ? { ...inj, archived: true, toDate: today, updatedAt: new Date().toISOString() }
+        : inj,
+    ),
+  };
+}
+
+export function unarchiveCoachInjury(state: AppState, injuryId: string): AppState {
+  return {
+    ...state,
+    coachInjuries: state.coachInjuries.map((inj) =>
+      inj.id === injuryId ? { ...inj, archived: false, updatedAt: new Date().toISOString() } : inj,
+    ),
+  };
+}
+
+export function deleteCoachInjury(state: AppState, injuryId: string): AppState {
+  return { ...state, coachInjuries: removeById(state.coachInjuries, injuryId) };
+}
+
+export function addCoachNote(state: AppState, note: CoachNote): AppState {
+  return { ...state, coachNotes: [note, ...state.coachNotes] };
+}
+
+export function deleteCoachNote(state: AppState, noteId: string): AppState {
+  return { ...state, coachNotes: removeById(state.coachNotes, noteId) };
+}
+
+export function restoreCoachNote(state: AppState, note: CoachNote): AppState {
+  return { ...state, coachNotes: appendIfMissing(state.coachNotes, note) };
+}
+
+export function upsertCoachGroup(state: AppState, group: CoachGroup): AppState {
+  return { ...state, coachGroups: upsert(state.coachGroups, group) };
+}
+
+export function deleteCoachGroup(state: AppState, groupId: string): AppState {
+  return {
+    ...state,
+    coachGroups: removeById(state.coachGroups, groupId),
+    coachAthletes: state.coachAthletes.map((a) => {
+      if (!a.groupIds.includes(groupId)) return a;
+      const nextSub = { ...a.subgroupByGroup };
+      delete nextSub[groupId];
+      return {
+        ...a,
+        groupIds: a.groupIds.filter((id) => id !== groupId),
+        subgroupByGroup: nextSub,
+        updatedAt: new Date().toISOString(),
+      };
+    }),
+    coachRecurringPlans: state.coachRecurringPlans.filter((rp) => rp.groupId !== groupId),
+    coachDayPlans: state.coachDayPlans.filter((dp) => dp.groupId !== groupId),
+    prepPlans: state.prepPlans.map((p) =>
+      p.groupIds?.includes(groupId) ? { ...p, groupIds: p.groupIds.filter((id) => id !== groupId) } : p,
+    ),
+  };
+}
+
+export function upsertCoachAthlete(state: AppState, athlete: CoachAthlete): AppState {
+  return { ...state, coachAthletes: upsert(state.coachAthletes, athlete) };
+}
+
+export function deleteCoachAthlete(state: AppState, athleteId: string): AppState {
+  return {
+    ...state,
+    coachAthletes: removeById(state.coachAthletes, athleteId),
+    coachInjuries: state.coachInjuries.filter((i) => i.athleteId !== athleteId),
+    coachAttendance: state.coachAttendance.filter((a) => a.athleteId !== athleteId),
+    coachNotes: state.coachNotes.filter((n) => n.athleteId !== athleteId),
+  };
+}
+
+export function upsertCoachPerson(state: AppState, person: CoachPerson): AppState {
+  return { ...state, coachPeople: upsert(state.coachPeople, person) };
+}
+
+export function deleteCoachPerson(state: AppState, personId: string): AppState {
+  return {
+    ...state,
+    coachPeople: removeById(state.coachPeople, personId),
+    coachGroups: state.coachGroups.map((g) => ({
+      ...g,
+      coachIds: g.coachIds.filter((id) => id !== personId),
+      subgroups: g.subgroups.map((sg) =>
+        sg.defaultCoachId === personId ? { ...sg, defaultCoachId: undefined } : sg,
+      ),
+    })),
+  };
+}
+
+export function setCoachHourOverride(
+  state: AppState,
+  personId: string,
+  key: string,
+  value: string | undefined,
+): AppState {
+  return {
+    ...state,
+    coachPeople: state.coachPeople.map((p) => {
+      if (p.id !== personId) return p;
+      const nextOverrides = { ...(p.hourOverrides ?? {}) };
+      if (!value || !value.trim()) {
+        delete nextOverrides[key];
+      } else {
+        nextOverrides[key] = value.trim();
+      }
+      return { ...p, hourOverrides: nextOverrides, updatedAt: new Date().toISOString() };
+    }),
+  };
+}
+
+export function upsertCoachCategory(state: AppState, category: CoachCategory): AppState {
+  return {
+    ...state,
+    coachCategories: upsert(state.coachCategories, category).sort((a, b) => a.order - b.order),
+  };
+}
+
+export function deleteCoachCategory(state: AppState, categoryId: string): AppState {
+  const cat = state.coachCategories.find((c) => c.id === categoryId);
+  if (!cat || cat.isBuiltin) return state;
+  return {
+    ...state,
+    coachCategories: removeById(state.coachCategories, categoryId),
+    coachGroups: state.coachGroups.map((g) => ({
+      ...g,
+      categoryIds: g.categoryIds.filter((id) => id !== categoryId),
+    })),
+    coachAthletes: state.coachAthletes.map((a) =>
+      a.categoryId === categoryId ? { ...a, categoryId: undefined } : a,
+    ),
+  };
+}
+
+export function upsertCoachPlace(state: AppState, place: CoachPlace): AppState {
+  return {
+    ...state,
+    coachPlaces: upsert(state.coachPlaces, place).sort((a, b) => a.order - b.order),
+  };
+}
+
+export function deleteCoachPlace(state: AppState, placeId: string): AppState {
+  return {
+    ...state,
+    coachPlaces: removeById(state.coachPlaces, placeId),
+    coachGroups: state.coachGroups.map((g) =>
+      g.defaultPlaceId === placeId ? { ...g, defaultPlaceId: undefined } : g,
+    ),
+  };
 }

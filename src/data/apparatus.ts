@@ -1,6 +1,6 @@
 import type {
-  Apparatus, Discipline, DifficultyLetter, ElementIconId, EnvironmentTag, Landing, Language, LearningStatus,
-  NailedRule, RoutineType, SorenessArea, TabId,
+  Apparatus, CoachDiscipline, CoachTabId, Discipline, DifficultyLetter, ElementIconId, EnvironmentTag, GymnastTabId,
+  Landing, Language, LearningStatus, NailedRule, RoutineType, SorenessArea, TabId,
 } from '../types';
 
 /**
@@ -23,6 +23,14 @@ export const DISCIPLINE_APPARATUS: Record<Discipline, Apparatus[]> = {
   MAG: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB'],
   WAG: ['VT', 'UB', 'BB', 'FX'],
 };
+
+export const ALL_APPARATUS: Apparatus[] = ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'UB', 'BB'];
+
+export function apparatusForCoachDiscipline(discipline: CoachDiscipline): Apparatus[] {
+  if (discipline === 'MAG') return DISCIPLINE_APPARATUS.MAG;
+  if (discipline === 'WAG') return DISCIPLINE_APPARATUS.WAG;
+  return ALL_APPARATUS;
+}
 
 export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'] as const;
 
@@ -55,13 +63,17 @@ export const STATUS_TONE: Record<LearningStatus, string> = {
   ARCHIVED: 'NEUTRAL',
 };
 
-export const TABS: TabId[] = ['training', 'routines', 'plan', 'prep', 'competition', 'stats'];
+export const GYMNAST_TABS: GymnastTabId[] = ['training', 'routines', 'plan', 'prep', 'competition', 'stats'];
+export const COACH_TABS: CoachTabId[] = ['training', 'schedule', 'plan', 'prep', 'groups', 'stats'];
+export const TABS: GymnastTabId[] = GYMNAST_TABS;
 /** Tone of each tab's indicator in the pill bar. */
 export const TAB_TONE: Record<TabId, string> = {
   training: 'FX',
   routines: 'SR',
+  schedule: 'SR',
   plan: 'HB',
   prep: 'COND',
   competition: 'PB',
+  groups: 'PB',
   stats: 'VT',
 };

@@ -1,9 +1,9 @@
-import { Clock, Hash, PencilRuler, Settings, TrendingUp, Trophy, User, Zap } from 'lucide-react';
+import { ArrowLeftRight, CalendarRange, Clock, Hash, PencilRuler, Settings, TrendingUp, Trophy, User, Users, Zap } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { DEFAULT_FOCUS_WIDGETS } from '../../context/appStorage';
 import { useFocus } from '../../context/FocusContext';
-import { TAB_TONE, TABS } from '../../data/apparatus';
+import { COACH_TABS, GYMNAST_TABS, TAB_TONE } from '../../data/apparatus';
 import type { TabId } from '../../types';
 import { cn } from '../../utils/cn';
 import { formatDay, todayKey } from '../../utils/dates';
@@ -34,19 +34,23 @@ export const CompetitionTabIcon = glyph(<><rect x="9" y="6" width="6" height="13
 const TAB_ICON: Record<TabId, ComponentType<TabGlyphProps>> = {
   training: TrainingTabIcon,
   routines: PencilRuler,
+  schedule: CalendarRange,
   plan: PlanTabIcon,
   prep: PrepTabIcon,
   competition: CompetitionTabIcon,
+  groups: Users,
   stats: TrendingUp,
 };
 
 /** Six tabs in a pill: active tab shows icon + label, others stay compact icon-only. Indicator tracks offsetLeft & offsetWidth. */
 function Tabs({ hidden }: { hidden: boolean }) {
-  const { activeTab, setActiveTab, t, lang } = useApp();
+  const { activeTab, setActiveTab, t, lang, isCoach } = useApp();
+  const tabs: TabId[] = isCoach ? COACH_TABS : GYMNAST_TABS;
   const navRef = useRef<HTMLElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const index = TABS.indexOf(activeTab);
+  const rawIndex = tabs.indexOf(activeTab);
+  const index = rawIndex >= 0 ? rawIndex : 0;
   const latest = useRef(index);
   const mountedRef = useRef(false);
 
@@ -56,28 +60,28 @@ function Tabs({ hidden }: { hidden: boolean }) {
     if (position === null) {
       const btn = tabRefs.current[latest.current];
       el.dataset.glide = glide ? 'true' : 'false';
-      el.dataset.tone = TAB_TONE[TABS[latest.current]];
+      el.dataset.tone = TAB_TONE[tabs[latest.current]];
       if (btn) {
         el.style.transform = `translate3d(${btn.offsetLeft}px, 0, 0)`;
         el.style.width = `${btn.offsetWidth}px`;
       }
       return;
     }
-    const clamped = Math.max(0, Math.min(TABS.length - 1, position));
+    const clamped = Math.max(0, Math.min(tabs.length - 1, position));
     const low = Math.floor(clamped);
-    const high = Math.min(TABS.length - 1, Math.ceil(clamped));
+    const high = Math.min(tabs.length - 1, Math.ceil(clamped));
     const frac = clamped - low;
     const btnLow = tabRefs.current[low];
     const btnHigh = tabRefs.current[high];
     el.dataset.glide = 'false';
-    el.dataset.tone = TAB_TONE[TABS[Math.round(clamped)]];
+    el.dataset.tone = TAB_TONE[tabs[Math.round(clamped)]];
     if (btnLow && btnHigh) {
       const x = btnLow.offsetLeft + (btnHigh.offsetLeft - btnLow.offsetLeft) * frac;
       const w = btnLow.offsetWidth + (btnHigh.offsetWidth - btnLow.offsetWidth) * frac;
       el.style.transform = `translate3d(${x}px, 0, 0)`;
       el.style.width = `${w}px`;
     }
-  }, []);
+  }, [tabs]);
 
   // Layout effect: must run before PageSwiper's own layout effect, which may reset the page position.
   useLayoutEffect(() => {
@@ -106,7 +110,7 @@ function Tabs({ hidden }: { hidden: boolean }) {
     <nav ref={navRef} className="kh-nav-pill pointer-events-auto" aria-label={t.nav.primary} data-no-swipe>
       <span ref={indicator} className="kh-tab-indicator" data-glide="false" data-tone={TAB_TONE[activeTab]}
         aria-hidden="true" />
-      {TABS.map((tab, i) => {
+      {tabs.map((tab, i) => {
         const Icon = TAB_ICON[tab];
         const isActive = activeTab === tab;
         return (
@@ -134,9 +138,9 @@ function Tabs({ hidden }: { hidden: boolean }) {
   );
 }
 
-/** Top shell: non-sticky Profile + Grip · `kohei` wordmark · Settings, or Focus Header when Focus Mode is active. */
+/** Top shell: non-sticky Profile + Grip · `kohei` wordmark · (Quick Switch +) Settings, or Focus Header when Focus Mode is active. */
 export function Header() {
-  const { state, t, lang, openModal, activeTab, setActiveTab } = useApp();
+  const { state, isCoach, profiles, switchProfile, t, lang, openModal, activeTab, setActiveTab } = useApp();
   const {
     focusActive,
     session,
@@ -146,8 +150,9 @@ export function Header() {
     toggleTool,
   } = useFocus();
   const hidden = useHideOnScroll();
+  const otherProfile = profiles.find((p) => p.id !== state.profile?.id);
 
-  if (focusActive) {
+  if (focusActive && !isCoach) {
     const lockedDate = session.lockedDate;
     const isToday = lockedDate === todayKey();
     const timerRunning = isAnyTimerRunning(session.timer);
@@ -300,15 +305,28 @@ export function Header() {
               <button type="button" className="kh-icon-btn pressable" onClick={() => openModal({ type: 'profile' })} aria-label={t.nav.profile} title={t.nav.profile}>
                 <User size={21} />
               </button>
-              <button type="button" className="kh-icon-btn pressable" onClick={enterFocusMode} aria-label={t.focus.enterFocus} title={t.focus.enterFocus}>
-                <GymnasticsGripIcon size={21} />
-              </button>
+              {!isCoach && (
+                <button type="button" className="kh-icon-btn pressable" onClick={enterFocusMode} aria-label={t.focus.enterFocus} title={t.focus.enterFocus}>
+                  <GymnasticsGripIcon size={21} />
+                </button>
+              )}
             </div>
             <button type="button" className="rounded-xl px-2 transition-opacity hover:opacity-80" aria-label="kohei"
               onClick={() => { if (activeTab !== 'training') setActiveTab('training'); else window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
               <Wordmark className="h-11 sm:h-12" />
             </button>
-            <div className="flex items-center justify-end">
+            <div className="flex items-center justify-end gap-2">
+              {otherProfile && (
+                <button
+                  type="button"
+                  className="kh-icon-btn pressable"
+                  onClick={() => void switchProfile(otherProfile.id)}
+                  aria-label={otherProfile.role === 'COACH' ? t.profile.switchToCoach : t.profile.switchToGymnast}
+                  title={otherProfile.role === 'COACH' ? t.profile.switchToCoach : t.profile.switchToGymnast}
+                >
+                  <ArrowLeftRight size={19} />
+                </button>
+              )}
               <button type="button" className="kh-icon-btn pressable" onClick={() => openModal({ type: 'settings' })} aria-label={t.nav.settings} title={t.nav.settings}>
                 <Settings size={21} />
               </button>

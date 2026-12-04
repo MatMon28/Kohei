@@ -12,7 +12,7 @@
 npm run check
 ```
 
-Runs `npm run typecheck && npm run lint && npm run test && vite build`. The Vitest suite (`tests/invariants.test.ts`, `tests/themes.test.ts`) verifies CSS `@import` order, `index.html` pre-paint canvas colours, EN/IT key parity, persisted store alignment, theme token completeness, and WCAG AA contrast. `.github/workflows/ci.yml` runs these checks on push/PR to `main`.
+Runs `npm run typecheck && npm run lint && npm run test && vite build`. The Vitest suite (23 files, 147 tests) covers CSS `@import` order, `index.html` pre-paint canvas colours, EN/IT key parity, persisted store alignment, theme token completeness, WCAG AA contrast, CoP catalogs, D-score engine, planning, selective backup, and Coach Mode (`coachSchedule.test.ts`, `coachHours.test.ts`, `coachInjuries.test.ts`, `coachBackup.test.ts`). `.github/workflows/ci.yml` runs these checks on push/PR to `main`.
 
 ```sh
 npm run build
@@ -42,6 +42,7 @@ Exit code 1 when a check fails.
 - Inline ✓ on a group logs immediately; the new attempt has the inherited environment and no score.
 - WAG in Italian: dock `VT PA TR CL`.
 - Classic Light and Dark on every page.
+- Coach Mode (Playwright desktop & mobile flows, 12/12 checks, zero console/page errors): dual-role onboarding & header quick-switch, 6-tab wide container (`Training`, `Schedule`, `Plan`, `Groups`, `Stats`, `Prep`), persistent widget drawer (`CoachWidgetsContext` timers kept across tab switches), weekly-plan → today attendance/session auto-generation, athlete injuries/skills/notes, Stats overview & weekly coached hours, and selective dual-account JSON backup/restore.
 
 ## Not verified
 

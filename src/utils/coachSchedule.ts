@@ -1,0 +1,401 @@
+import type {
+  AppState,
+  CoachDayPlan,
+  CoachGroup,
+  CoachPlannedBlock,
+  CoachPlannedSession,
+  CoachPlanTemplate,
+  CoachRecurringPlan,
+  WeekdayKey,
+} from '../types';
+import { shiftDay } from './dates';
+import { uid } from './ids';
+import { weekDaysOf, weekdayKeyOf } from './planning';
+
+export function parseTimeMinutes(hhmm: string): number {
+  const [hStr, mStr] = (hhmm || '').split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return 0;
+  return Math.max(0, Math.min(24 * 60, h * 60 + m));
+}
+
+export function formatTimeMinutes(totalMinutes: number): string {
+  const clamped = Math.max(0, Math.min(24 * 60, Math.round(totalMinutes)));
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export function computeBlockMinutes(startTime: string, endTime: string): number {
+  const diff = parseTimeMinutes(endTime) - parseTimeMinutes(startTime);
+  return Math.max(5, diff);
+}
+
+export function addMinutesToTime(hhmm: string, deltaMinutes: number): string {
+  return formatTimeMinutes(parseTimeMinutes(hhmm) + deltaMinutes);
+}
+
+export function nowMinutesOf(date: Date = new Date()): number {
+  return date.getHours() * 60 + date.getMinutes();
+}
+
+export interface EffectiveGroupDay {
+  source: 'OVERRIDE' | 'RECURRING' | 'GROUP_DEFAULT' | 'NONE';
+  isRest: boolean;
+  sessions: CoachPlannedSession[];
+}
+
+export function cloneCoachBlockWithNewIds(block: CoachPlannedBlock): CoachPlannedBlock {
+  return {
+    ...block,
+    id: uid(),
+    bySubgroup: block.bySubgroup
+      ? Object.fromEntries(Object.entries(block.bySubgroup).map(([k, v]) => [k, { ...v }]))
+      : undefined,
+  };
+}
+
+export function cloneCoachSessionWithNewIds(session: CoachPlannedSession): CoachPlannedSession {
+  return {
+    ...session,
+    id: uid(),
+    blocks: session.blocks.map(cloneCoachBlockWithNewIds),
+  };
+}
+
+/**
+ * Single source of truth resolver for Schedule, Plan, Training, and Hours:
+ * 1. Date override (`coachDayPlans`: `${date}:${groupId}`)
+ * 2. Recurring weekly base (`coachRecurringPlans`: `${groupId}:${weekday}`)
+ * 3. Group default trainingDays skeleton (if weekday is in `group.trainingDays`)
+ */
+export function resolveEffectiveGroupDay(
+  state: Pick<AppState, 'coachRecurringPlans' | 'coachDayPlans'>,
+  group: CoachGroup,
+  date: string,
+): EffectiveGroupDay {
+  const dayId = `${date}:${group.id}`;
+  const override = state.coachDayPlans.find((dp) => dp.id === dayId || (dp.date === date && dp.groupId === group.id));
+  if (override) {
+    return {
+      source: 'OVERRIDE',
+      isRest: override.isRest,
+      sessions: override.isRest ? [] : override.sessions,
+    };
+  }
+
+  const weekday = weekdayKeyOf(date);
+  const recId = `${group.id}:${weekday}`;
+  const recurring = state.coachRecurringPlans.find((rp) => rp.id === recId || (rp.groupId === group.id && rp.weekday === weekday));
+  if (recurring) {
+    return {
+      source: 'RECURRING',
+      isRest: recurring.isRest,
+      sessions: recurring.isRest ? [] : recurring.sessions,
+    };
+  }
+
+  if (group.trainingDays.includes(weekday)) {
+    return {
+      source: 'GROUP_DEFAULT',
+      isRest: false,
+      sessions: [
+        {
+          id: `default:${group.id}:${weekday}`,
+          groupId: group.id,
+          placeId: group.defaultPlaceId,
+          startTime: group.startTime,
+          endTime: group.endTime,
+          name: group.name,
+          isRest: false,
+          blocks: [],
+        },
+      ],
+    };
+  }
+
+  return { source: 'NONE', isRest: true, sessions: [] };
+}
+
+export function saveCoachDayOverride(
+  state: AppState,
+  groupId: string,
+  date: string,
+  isRest: boolean,
+  sessions: CoachPlannedSession[],
+): AppState {
+  const id = `${date}:${groupId}`;
+  const entry: CoachDayPlan = {
+    id,
+    date,
+    groupId,
+    isRest,
+    sessions: isRest ? [] : sessions,
+    updatedAt: new Date().toISOString(),
+  };
+  const rest = state.coachDayPlans.filter((dp) => dp.id !== id && !(dp.date === date && dp.groupId === groupId));
+  return { ...state, coachDayPlans: [...rest, entry] };
+}
+
+export function clearCoachDayOverride(state: AppState, groupId: string, date: string): AppState {
+  const id = `${date}:${groupId}`;
+  return {
+    ...state,
+    coachDayPlans: state.coachDayPlans.filter((dp) => dp.id !== id && !(dp.date === date && dp.groupId === groupId)),
+  };
+}
+
+export function saveCoachRecurringDay(
+  state: AppState,
+  groupId: string,
+  weekday: WeekdayKey,
+  isRest: boolean,
+  sessions: CoachPlannedSession[],
+  clearOverrideDate?: string,
+): AppState {
+  const id = `${groupId}:${weekday}`;
+  const entry: CoachRecurringPlan = {
+    id,
+    groupId,
+    weekday,
+    isRest,
+    sessions: isRest ? [] : sessions.map((s) => ({ ...s, isRest: false })),
+    updatedAt: new Date().toISOString(),
+  };
+  const nextRec = [...state.coachRecurringPlans.filter((rp) => rp.id !== id && !(rp.groupId === groupId && rp.weekday === weekday)), entry];
+  let next: AppState = { ...state, coachRecurringPlans: nextRec };
+  if (clearOverrideDate) {
+    next = clearCoachDayOverride(next, groupId, clearOverrideDate);
+  }
+  return next;
+}
+
+function normalizeSessionBounds(session: CoachPlannedSession): CoachPlannedSession {
+  const sorted = [...session.blocks].sort((a, b) => parseTimeMinutes(a.startTime) - parseTimeMinutes(b.startTime));
+  if (sorted.length === 0) return { ...session, blocks: sorted };
+  let minStart = parseTimeMinutes(session.startTime);
+  let maxEnd = parseTimeMinutes(session.endTime);
+  for (const b of sorted) {
+    const bs = parseTimeMinutes(b.startTime);
+    const be = parseTimeMinutes(b.endTime);
+    if (bs < minStart) minStart = bs;
+    if (be > maxEnd) maxEnd = be;
+  }
+  return {
+    ...session,
+    startTime: formatTimeMinutes(minStart),
+    endTime: formatTimeMinutes(maxEnd),
+    blocks: sorted,
+  };
+}
+
+/**
+ * Inserts or updates a block in either the specific day override (`DAY`) or the recurring weekly plan (`RECURRING`).
+ * Used by both Schedule and Plan modals — maintaining a single source of truth.
+ */
+export function upsertCoachBlockInDay(
+  state: AppState,
+  group: CoachGroup,
+  date: string,
+  sessionId: string | undefined,
+  block: CoachPlannedBlock,
+  scope: 'DAY' | 'RECURRING',
+): AppState {
+  const weekday = weekdayKeyOf(date);
+  const resolved = resolveEffectiveGroupDay(state, group, date);
+  let sessions = resolved.sessions.map((s) => ({
+    ...s,
+    blocks: s.blocks.map((b) => ({ ...b })),
+  }));
+
+  if (sessions.length === 0) {
+    sessions = [
+      {
+        id: uid(),
+        groupId: group.id,
+        placeId: block.placeId ?? group.defaultPlaceId,
+        startTime: block.startTime || group.startTime,
+        endTime: block.endTime || group.endTime,
+        name: group.name,
+        isRest: false,
+        blocks: [block],
+      },
+    ];
+  } else {
+    const targetIdx = sessionId ? sessions.findIndex((s) => s.id === sessionId) : 0;
+    const idx = targetIdx >= 0 ? targetIdx : 0;
+    const target = sessions[idx];
+    const exists = target.blocks.some((b) => b.id === block.id);
+    const nextBlocks = exists
+      ? target.blocks.map((b) => (b.id === block.id ? block : b))
+      : [...target.blocks, block];
+    sessions[idx] = normalizeSessionBounds({
+      ...target,
+      isRest: false,
+      blocks: nextBlocks,
+    });
+  }
+
+  if (scope === 'RECURRING') {
+    return saveCoachRecurringDay(state, group.id, weekday, false, sessions, date);
+  }
+  return saveCoachDayOverride(state, group.id, date, false, sessions);
+}
+
+export function deleteCoachBlockFromDay(
+  state: AppState,
+  group: CoachGroup,
+  date: string,
+  sessionId: string,
+  blockId: string,
+  scope: 'DAY' | 'RECURRING',
+): AppState {
+  const weekday = weekdayKeyOf(date);
+  const resolved = resolveEffectiveGroupDay(state, group, date);
+  const sessions = resolved.sessions.map((s) =>
+    s.id === sessionId ? { ...s, blocks: s.blocks.filter((b) => b.id !== blockId) } : s,
+  );
+  if (scope === 'RECURRING') {
+    return saveCoachRecurringDay(state, group.id, weekday, false, sessions, date);
+  }
+  return saveCoachDayOverride(state, group.id, date, false, sessions);
+}
+
+export function saveCoachWeekAsTemplate(
+  state: AppState,
+  group: CoachGroup,
+  weekStart: string,
+  name: string,
+): CoachPlanTemplate {
+  const days = weekDaysOf(weekStart).map((date) => {
+    const resolved = resolveEffectiveGroupDay(state, group, date);
+    return {
+      weekIndex: 0,
+      weekday: weekdayKeyOf(date),
+      isRest: resolved.isRest,
+      sessions: resolved.sessions.map(cloneCoachSessionWithNewIds),
+    };
+  });
+  return {
+    id: uid(),
+    name: name.trim(),
+    groupId: group.id,
+    weeksCount: 1,
+    days,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function applyCoachPlanTemplate(
+  state: AppState,
+  group: CoachGroup,
+  template: CoachPlanTemplate,
+  startWeekStart: string,
+  target: 'OVERRIDE' | 'RECURRING',
+): AppState {
+  let next = state;
+  const weekDates = weekDaysOf(startWeekStart);
+
+  for (const tplDay of template.days) {
+    const clonedSessions = tplDay.sessions.map((s) => ({
+      ...cloneCoachSessionWithNewIds(s),
+      groupId: group.id,
+    }));
+    if (target === 'RECURRING') {
+      const targetDate = weekDates.find((d) => weekdayKeyOf(d) === tplDay.weekday);
+      next = saveCoachRecurringDay(next, group.id, tplDay.weekday, tplDay.isRest, clonedSessions, targetDate);
+    } else {
+      const baseWeek = shiftDay(startWeekStart, tplDay.weekIndex * 7);
+      const targetDate = weekDaysOf(baseWeek).find((d) => weekdayKeyOf(d) === tplDay.weekday);
+      if (targetDate) {
+        next = saveCoachDayOverride(next, group.id, targetDate, tplDay.isRest, clonedSessions);
+      }
+    }
+  }
+  return next;
+}
+
+export function copyCoachWeekFromPast(
+  state: AppState,
+  group: CoachGroup,
+  fromWeekStart: string,
+  toWeekStart: string,
+): AppState {
+  const fromDates = weekDaysOf(fromWeekStart);
+  const toDates = weekDaysOf(toWeekStart);
+  let next = state;
+  for (let i = 0; i < 7; i += 1) {
+    const sourceResolved = resolveEffectiveGroupDay(state, group, fromDates[i]);
+    const clonedSessions = sourceResolved.sessions.map((s) => ({
+      ...cloneCoachSessionWithNewIds(s),
+      groupId: group.id,
+    }));
+    next = saveCoachDayOverride(next, group.id, toDates[i], sourceResolved.isRest, clonedSessions);
+  }
+  return next;
+}
+
+export interface LiveCoachRotation {
+  group: CoachGroup;
+  session: CoachPlannedSession;
+  currentBlock?: CoachPlannedBlock;
+  nextBlock?: CoachPlannedBlock;
+}
+
+/**
+ * Finds active sessions whose start..end spans `nowMinutes` on `date`.
+ * Paired subgroups stay together under their parent group.
+ */
+export function resolveLiveCoachRotations(
+  state: Pick<AppState, 'coachGroups' | 'coachRecurringPlans' | 'coachDayPlans'>,
+  date: string,
+  nowMinutes: number,
+  onlyCoachId?: string,
+): LiveCoachRotation[] {
+  const out: LiveCoachRotation[] = [];
+  for (const group of state.coachGroups) {
+    if (onlyCoachId && !group.coachIds.includes(onlyCoachId)) continue;
+    const resolved = resolveEffectiveGroupDay(state, group, date);
+    if (resolved.isRest) continue;
+    for (const session of resolved.sessions) {
+      if (session.isRest) continue;
+      const blocks = [...session.blocks].sort((a, b) => parseTimeMinutes(a.startTime) - parseTimeMinutes(b.startTime));
+      const sessStart = blocks.length ? Math.min(parseTimeMinutes(session.startTime), parseTimeMinutes(blocks[0].startTime)) : parseTimeMinutes(session.startTime);
+      const sessEnd = blocks.length ? Math.max(parseTimeMinutes(session.endTime), parseTimeMinutes(blocks[blocks.length - 1].endTime)) : parseTimeMinutes(session.endTime);
+      if (nowMinutes < sessStart || nowMinutes >= sessEnd) continue;
+
+      const currentIdx = blocks.findIndex(
+        (b) => nowMinutes >= parseTimeMinutes(b.startTime) && nowMinutes < parseTimeMinutes(b.endTime),
+      );
+      const currentBlock = currentIdx >= 0 ? blocks[currentIdx] : undefined;
+      const nextBlock =
+        currentIdx >= 0
+          ? blocks[currentIdx + 1]
+          : blocks.find((b) => parseTimeMinutes(b.startTime) > nowMinutes);
+
+      out.push({ group, session, currentBlock, nextBlock });
+    }
+  }
+  return out;
+}
+
+/**
+ * Returns true if multiple groups share identical time boundaries and block start/end divisions,
+ * allowing the clean Aligned Rotation Matrix; false switches to the Proportional Time-Axis Grid.
+ */
+export function groupsShareTimeDivisions(
+  sessionsByGroup: Array<{ group: CoachGroup; sessions: CoachPlannedSession[] }>,
+): boolean {
+  const active = sessionsByGroup.filter((g) => g.sessions.some((s) => !s.isRest && s.blocks.length > 0));
+  if (active.length <= 1) return true;
+
+  const signatureOf = (sessions: CoachPlannedSession[]) => {
+    const blocks = sessions.flatMap((s) => s.blocks).sort((a, b) => parseTimeMinutes(a.startTime) - parseTimeMinutes(b.startTime));
+    return blocks.map((b) => `${b.startTime}-${b.endTime}`).join('|');
+  };
+
+  const firstSig = signatureOf(active[0].sessions);
+  if (!firstSig) return true;
+  return active.every((entry) => signatureOf(entry.sessions) === firstSig);
+}

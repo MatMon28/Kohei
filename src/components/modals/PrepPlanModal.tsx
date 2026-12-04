@@ -9,7 +9,7 @@ import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
-import { Field, NumField } from '../common/Controls';
+import { ChipMulti, Field, NumField } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { PrepCategoryPicker, PrepModePicker } from '../prep/PrepCompactPickers';
 
@@ -25,13 +25,14 @@ export function PrepPlanModal({
 }: {
   planId?: string; categoryId?: string; duplicateFromId?: string; dockId?: string; onClose: () => void;
 }) {
-  const { state, t, mutate } = useApp();
+  const { state, isCoach, t, mutate } = useApp();
   const existing = planId ? state.prepPlans.find((p) => p.id === planId) : undefined;
   const source = existing ?? (duplicateFromId ? state.prepPlans.find((p) => p.id === duplicateFromId) : undefined);
 
   const [name, setName] = useState(existing ? existing.name : source ? `${source.name} (${t.common.copySuffix})` : '');
   const [categoryId, setCategoryId] = useState(source?.categoryId ?? initialCategoryId ?? state.prepCategories[0]?.id ?? 'conditioning');
   const [mode, setMode] = useState<PrepPlanMode>(source?.mode ?? 'SIMPLE');
+  const [groupIds, setGroupIds] = useState<string[]>(source?.groupIds ?? []);
   const [items, setItems] = useState<PrepExerciseItem[]>(() => (
     source?.items.length
       ? source.items.map((item) => ({ ...item, id: uid(), sets: item.sets?.map((s) => ({ ...s })) }))
@@ -162,6 +163,7 @@ export function PrepPlanModal({
         : undefined,
       durationMinutes: mode === 'DURATION_FOCUS' ? (durationMinutes ?? 0) : (durationMinutes ?? (autoMinutes || undefined)),
       notes: notes.trim() || undefined,
+      ...(groupIds.length > 0 ? { groupIds } : {}),
       isArchived: existing?.isArchived ?? false,
       updatedAt: new Date().toISOString(),
     };
@@ -181,7 +183,7 @@ export function PrepPlanModal({
   };
 
   const { dirty } = useUnsavedGuard({
-    name, categoryId, mode, items, tabataWork, tabataRest, tabataRounds, tabataBetween,
+    name, categoryId, mode, groupIds, items, tabataWork, tabataRest, tabataRounds, tabataBetween,
     circuitRounds, circuitBetween, durationMinutes, notes,
   });
 
@@ -234,6 +236,17 @@ export function PrepPlanModal({
         <Field label={t.prep.mode}>
           <PrepModePicker value={mode} tone={tone} onChange={switchMode} />
         </Field>
+
+        {isCoach && state.coachGroups.length > 0 && (
+          <Field label={t.coach.nav.groups}>
+            <ChipMulti
+              values={groupIds}
+              onChange={setGroupIds}
+              label={t.coach.nav.groups}
+              options={state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone }))}
+            />
+          </Field>
+        )}
 
         {mode === 'TABATA' && (
           <div className="kh-card space-y-2.5 p-3">

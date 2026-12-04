@@ -21,6 +21,10 @@
 | `utils/scrollToTile.ts` | Smoothly scrolls to a tile/day top below the sticky navigation pill (`scrollToTileTop`). |
 | `utils/useUnsavedGuard.ts` | Draft dirty-state hook used with `Modal`'s 3-action unsaved-changes confirmation. |
 | `utils/planning.ts` | Pure planning helpers: week math, target keys, attempt matching, `summarizeDayPlan`, `aggregateWeekPlan`, cloning, generic slot collection & template application. |
+| `utils/coachSchedule.ts` | Pure Coach Schedule↔Plan single-source-of-truth resolver (`resolveEffectiveGroupDay`), recurring propagation, block upserts/deletes, templates, copy past week, and live rotation matching. |
+| `utils/coachHours.ts` | Auto-calculated Coach gym hours (`computeCoachDayHours`, `computeCoachRangeHours`, `mergeMinuteIntervals`, `parseHourOverride`). |
+| `utils/coachStats.ts` | Coach Stats aggregations (`computeAttendanceStats`, `computeInjuryStats`, `computePlannedHoursStats`, `computeCoachedHoursStats`). |
+| `data/coachDefaults.ts`, `data/coachDemoData.ts` | Built-in Coach categories, default places, Coach settings defaults, and deterministic `buildCoachDemoState()`. |
 | `utils/pagePosition.ts` | Tiny store of the fractional page position during a swipe. |
 | `utils/ids.ts`, `utils/cn.ts`, `utils/android.ts` | UUIDs, class-name join, `isAndroidApp()`. |
 | `utils/fileExport.ts` | Cross-platform `saveLocalFile`, `shareLocalFile`, `canShareFile`, `withSize`, and Android `KoheiExport` recovery helpers. |

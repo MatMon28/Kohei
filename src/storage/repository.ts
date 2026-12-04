@@ -9,7 +9,7 @@ import {
 } from './idb';
 import { migrate, SCHEMA_VERSION } from './migrations';
 
-/** Key of a record inside its store. Day logs and day plans are keyed by day, week plans by weekStart, everything else by UUID. */
+/** Key of a record inside its store. Day logs and day plans are keyed by day, week plans by weekStart, everything else by id. */
 const recordKey = (store: EntityStore, record: unknown): string => {
   if (store === 'dayMeta' || store === 'dayPlans') return (record as { date: string }).date;
   if (store === 'weekPlans') return (record as { weekStart: string }).weekStart;
@@ -18,7 +18,40 @@ const recordKey = (store: EntityStore, record: unknown): string => {
 
 let idbAvailable = true;
 
-/** Reads the athlete's whole state. Resolves an empty state (onboarding) when nothing is stored. */
+interface FallbackMultiStore {
+  activeProfileId?: string;
+  profiles: Record<string, AppState>;
+}
+
+function readFallbackStore(): FallbackMultiStore {
+  try {
+    const raw = localStorage.getItem(FALLBACK_KEY);
+    if (!raw) return { profiles: {} };
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && 'profiles' in parsed && !('schemaVersion' in parsed)) {
+      const multi = parsed as FallbackMultiStore;
+      return {
+        activeProfileId: multi.activeProfileId,
+        profiles: multi.profiles ?? {},
+      };
+    }
+    const legacy = parsed as AppState;
+    if (legacy?.profile?.id) {
+      return { activeProfileId: legacy.profile.id, profiles: { [legacy.profile.id]: legacy } };
+    }
+    return { profiles: {} };
+  } catch {
+    return { profiles: {} };
+  }
+}
+
+function writeFallbackStore(store: FallbackMultiStore): void {
+  try {
+    localStorage.setItem(FALLBACK_KEY, JSON.stringify(store));
+  } catch { /* quota: keep session alive */ }
+}
+
+/** Reads the active profile's whole state. Resolves an empty state (onboarding) when nothing is stored. */
 export async function loadState(): Promise<AppState> {
   const db = await openDb();
   if (!db) {
@@ -33,24 +66,7 @@ export async function loadState(): Promise<AppState> {
         requestResult<string | undefined>(meta.get('activeProfileId')),
       ]);
       if (!activeId) return emptyState(readBootCache());
-      const [profile, settingsRow] = await Promise.all([
-        requestResult<GymnastProfile | undefined>(tx.objectStore(STORE_PROFILES).get(activeId)),
-        requestResult<(Settings & { profileId: string }) | undefined>(tx.objectStore(STORE_SETTINGS).get(activeId)),
-      ]);
-      if (!profile) return emptyState(readBootCache());
-      const base = emptyState(readBootCache());
-      const state: AppState = { ...base, profile };
-      if (settingsRow) {
-        const { profileId: _profileId, ...settings } = settingsRow;
-        state.settings = settings as Settings;
-      }
-      await Promise.all(ENTITY_STORES.map(async (name) => {
-        const rows = await requestResult<Array<{ profileId: string; key: string; value: unknown }>>(
-          tx.objectStore(name).index('profileId').getAll(activeId),
-        );
-        (state[name] as unknown[]) = rows.map((row) => row.value);
-      }));
-      return migrate(state, version ?? SCHEMA_VERSION);
+      return readProfileStateInTx(tx, activeId, version ?? SCHEMA_VERSION);
     });
   } catch (error) {
     console.error('Could not read the diary from IndexedDB', error);
@@ -58,18 +74,41 @@ export async function loadState(): Promise<AppState> {
   }
 }
 
-function loadFallback(): AppState {
-  try {
-    const raw = localStorage.getItem(FALLBACK_KEY);
-    if (!raw) return emptyState(readBootCache());
-    const stored = JSON.parse(raw) as AppState;
-    return migrate({ ...emptyState(readBootCache()), ...stored }, stored.schemaVersion ?? 1);
-  } catch {
-    return emptyState(readBootCache());
+async function readProfileStateInTx(tx: IDBTransaction, profileId: string, version: number): Promise<AppState> {
+  const [profile, settingsRow] = await Promise.all([
+    requestResult<GymnastProfile | undefined>(tx.objectStore(STORE_PROFILES).get(profileId)),
+    requestResult<(Settings & { profileId: string }) | undefined>(tx.objectStore(STORE_SETTINGS).get(profileId)),
+  ]);
+  if (!profile) return emptyState(readBootCache());
+  const base = emptyState(readBootCache());
+  const state: AppState = { ...base, profile };
+  if (settingsRow) {
+    const { profileId: _profileId, ...settings } = settingsRow;
+    state.settings = settings as Settings;
   }
+  await Promise.all(ENTITY_STORES.map(async (name) => {
+    const rows = await requestResult<Array<{ profileId: string; key: string; value: unknown }>>(
+      tx.objectStore(name).index('profileId').getAll(profileId),
+    );
+    (state[name] as unknown[]) = rows.map((row) => row.value);
+  }));
+  return migrate(state, version);
+}
+
+function loadFallback(profileId?: string): AppState {
+  const store = readFallbackStore();
+  const targetId = profileId ?? store.activeProfileId;
+  if (!targetId || !store.profiles[targetId]) return emptyState(readBootCache());
+  const stored = store.profiles[targetId];
+  return migrate({ ...emptyState(readBootCache()), ...stored }, stored.schemaVersion ?? 1);
 }
 
 let queue: Promise<void> = Promise.resolve();
+
+/** Awaits all pending write-through persistence operations. */
+export async function flushPersistence(): Promise<void> {
+  await queue;
+}
 
 /**
  * Write-through persistence: compares two state objects by reference and writes only the records that changed,
@@ -82,7 +121,11 @@ export function persistState(prev: AppState, next: AppState): Promise<void> {
 
 async function writeDiff(prev: AppState, next: AppState): Promise<void> {
   if (!idbAvailable) {
-    try { localStorage.setItem(FALLBACK_KEY, JSON.stringify(next)); } catch { /* quota: keep the session alive */ }
+    if (!next.profile) return;
+    const store = readFallbackStore();
+    store.activeProfileId = next.profile.id;
+    store.profiles[next.profile.id] = next;
+    writeFallbackStore(store);
     return;
   }
   const profile = next.profile;
@@ -114,12 +157,114 @@ async function writeDiff(prev: AppState, next: AppState): Promise<void> {
   });
 }
 
+/** Lists all profiles stored in IndexedDB (or fallback). */
+export async function listProfiles(): Promise<GymnastProfile[]> {
+  const db = await openDb();
+  if (!db) {
+    const store = readFallbackStore();
+    return Object.values(store.profiles)
+      .map((s) => s.profile)
+      .filter((p): p is GymnastProfile => Boolean(p));
+  }
+  try {
+    return await withStores([STORE_PROFILES], 'readonly', (tx) =>
+      requestResult<GymnastProfile[]>(tx.objectStore(STORE_PROFILES).getAll()),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Loads a specific profile's AppState without changing `activeProfileId`. */
+export async function loadStateForProfile(profileId: string): Promise<AppState | null> {
+  await queue;
+  const db = await openDb();
+  if (!db) {
+    const store = readFallbackStore();
+    if (!store.profiles[profileId]) return null;
+    return loadFallback(profileId);
+  }
+  try {
+    return await withStores([STORE_META, STORE_PROFILES, STORE_SETTINGS, ...ENTITY_STORES], 'readonly', async (tx) => {
+      const version = (await requestResult<number | undefined>(tx.objectStore(STORE_META).get('schemaVersion'))) ?? SCHEMA_VERSION;
+      const profile = await requestResult<GymnastProfile | undefined>(tx.objectStore(STORE_PROFILES).get(profileId));
+      if (!profile) return null;
+      return readProfileStateInTx(tx, profileId, version);
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Saves a complete AppState for a profile (used when creating a second profile or restoring). */
+export async function saveProfileState(
+  state: AppState,
+  options: { setActive?: boolean; replaceAll?: boolean } = {},
+): Promise<void> {
+  await queue;
+  const profile = state.profile;
+  if (!profile) return;
+  const db = await openDb();
+  if (!db) {
+    const store = readFallbackStore();
+    if (options.setActive) store.activeProfileId = profile.id;
+    store.profiles[profile.id] = state;
+    writeFallbackStore(store);
+    return;
+  }
+  await withStores([STORE_META, STORE_PROFILES, STORE_SETTINGS, ...ENTITY_STORES], 'readwrite', async (tx) => {
+    tx.objectStore(STORE_PROFILES).put(profile);
+    tx.objectStore(STORE_SETTINGS).put({ ...state.settings, profileId: profile.id });
+    if (options.setActive) {
+      tx.objectStore(STORE_META).put(profile.id, 'activeProfileId');
+    }
+    tx.objectStore(STORE_META).put(state.schemaVersion, 'schemaVersion');
+
+    for (const name of ENTITY_STORES) {
+      const store = tx.objectStore(name);
+      if (options.replaceAll) {
+        const existingKeys = await requestResult<IDBValidKey[]>(store.index('profileId').getAllKeys(profile.id));
+        for (const k of existingKeys) store.delete(k);
+      }
+      for (const record of state[name] as unknown[]) {
+        const id = recordKey(name, record);
+        store.put({ key: `${profile.id}:${id}`, profileId: profile.id, value: record });
+      }
+    }
+  });
+}
+
+/** Switches `activeProfileId` and returns the loaded AppState for the target profile. */
+export async function switchActiveProfile(profileId: string): Promise<AppState | null> {
+  await queue;
+  const db = await openDb();
+  if (!db) {
+    const store = readFallbackStore();
+    if (!store.profiles[profileId]) return null;
+    store.activeProfileId = profileId;
+    writeFallbackStore(store);
+    return loadFallback(profileId);
+  }
+  try {
+    return await withStores([STORE_META, STORE_PROFILES, STORE_SETTINGS, ...ENTITY_STORES], 'readwrite', async (tx) => {
+      const profile = await requestResult<GymnastProfile | undefined>(tx.objectStore(STORE_PROFILES).get(profileId));
+      if (!profile) return null;
+      tx.objectStore(STORE_META).put(profileId, 'activeProfileId');
+      const version = (await requestResult<number | undefined>(tx.objectStore(STORE_META).get('schemaVersion'))) ?? SCHEMA_VERSION;
+      return readProfileStateInTx(tx, profileId, version);
+    });
+  } catch {
+    return null;
+  }
+}
+
 /** Deletes every stored byte: the database, the bootstrap cache and the fallback copy. */
 export async function wipeStorage(): Promise<void> {
   await queue;
   clearBootCache();
   clearUiState();
   clearFocusSession();
+  try { localStorage.removeItem('kohei_coach_widgets'); } catch { /* ignore */ }
   await deleteDatabase();
 }
 

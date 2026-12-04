@@ -1,5 +1,6 @@
 import type { AppState, PlannedBlock } from '../types';
-import { defaultSettings, normalizeSettings } from '../context/appStorage';
+import { defaultSettings, normalizeCoachSettings, normalizeSettings } from '../context/appStorage';
+import { ensureBuiltinCoachCategories } from '../data/coachDefaults';
 import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories } from '../data/prepCategories';
 
 /**
@@ -7,7 +8,7 @@ import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories } from '../data/pr
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 type Migration = (state: AppState) => AppState;
 
@@ -72,6 +73,21 @@ const MIGRATIONS: Record<number, Migration> = {
       prepCategories: ensureBuiltinPrepCategories(updated),
     };
   },
+  // v8 -> v9: Coach Mode stores.
+  8: (state) => ({
+    ...state,
+    coachPeople: state.coachPeople ?? [],
+    coachCategories: ensureBuiltinCoachCategories(state.coachCategories),
+    coachPlaces: state.coachPlaces ?? [],
+    coachGroups: state.coachGroups ?? [],
+    coachAthletes: state.coachAthletes ?? [],
+    coachInjuries: state.coachInjuries ?? [],
+    coachAttendance: state.coachAttendance ?? [],
+    coachNotes: state.coachNotes ?? [],
+    coachRecurringPlans: state.coachRecurringPlans ?? [],
+    coachDayPlans: state.coachDayPlans ?? [],
+    coachPlanTemplates: state.coachPlanTemplates ?? [],
+  }),
 };
 
 export function migrate(state: AppState, storedVersion: number): AppState {
@@ -82,6 +98,9 @@ export function migrate(state: AppState, storedVersion: number): AppState {
   }
   const discipline = next.profile?.discipline ?? 'MAG';
   const prepCategories = ensureBuiltinPrepCategories(next.prepCategories);
+  const coachCategories = ensureBuiltinCoachCategories(next.coachCategories);
+  const settings = normalizeSettings(next.settings ?? defaultSettings(discipline), discipline, prepCategories.map((c) => c.id));
+  settings.coach = normalizeCoachSettings(settings.coach);
   return {
     ...next,
     schemaVersion: SCHEMA_VERSION,
@@ -90,6 +109,17 @@ export function migrate(state: AppState, storedVersion: number): AppState {
     prepLogs: next.prepLogs ?? [],
     focusCounterLogs: next.focusCounterLogs ?? [],
     focusChallengeLogs: next.focusChallengeLogs ?? [],
-    settings: normalizeSettings(next.settings ?? defaultSettings(discipline), discipline, prepCategories.map((c) => c.id)),
+    coachPeople: next.coachPeople ?? [],
+    coachCategories,
+    coachPlaces: next.coachPlaces ?? [],
+    coachGroups: next.coachGroups ?? [],
+    coachAthletes: next.coachAthletes ?? [],
+    coachInjuries: next.coachInjuries ?? [],
+    coachAttendance: next.coachAttendance ?? [],
+    coachNotes: next.coachNotes ?? [],
+    coachRecurringPlans: next.coachRecurringPlans ?? [],
+    coachDayPlans: next.coachDayPlans ?? [],
+    coachPlanTemplates: next.coachPlanTemplates ?? [],
+    settings,
   };
 }

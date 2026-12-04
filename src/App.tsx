@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { CoachGroupsView } from './components/coach/CoachGroupsView';
+import { CoachPlanView } from './components/coach/CoachPlanView';
+import { CoachScheduleView } from './components/coach/CoachScheduleView';
+import { CoachStatsView } from './components/coach/CoachStatsView';
+import { CoachTrainingView } from './components/coach/CoachTrainingView';
 import { closeTopModal, ConfirmHost, PageUndoRemoval } from './components/common/Modal';
 import { Header } from './components/common/Header';
 import { PageFirstVisitTip } from './components/common/PageFirstVisitTip';
@@ -14,11 +19,13 @@ import { RoutinesView } from './components/routines/RoutinesView';
 import { StatsView } from './components/stats/StatsView';
 import { TrainingView } from './components/training/TrainingView';
 import { AppProvider, useApp } from './context/AppContext';
+import { CoachWidgetsProvider } from './context/CoachWidgetsContext';
 import { FocusProvider, useFocus } from './context/FocusContext';
-import { TABS } from './data/apparatus';
+import { COACH_TABS, GYMNAST_TABS } from './data/apparatus';
 import { patchUiState, readUiState } from './storage/uiState';
-import type { AppState, Language, TabId } from './types';
+import type { AppState, CoachTabId, GymnastTabId, Language, TabId } from './types';
 import { isAndroidApp } from './utils/android';
+import { cn } from './utils/cn';
 import { isStandaloneApp } from './utils/pwaInstall';
 
 function shouldShowInstallGate(onboardingCompleted: boolean): boolean {
@@ -29,7 +36,7 @@ function shouldShowInstallGate(onboardingCompleted: boolean): boolean {
   return !readUiState().installGuideSeen;
 }
 
-function renderTab(tab: TabId) {
+function renderGymnastTab(tab: GymnastTabId) {
   switch (tab) {
     case 'training': return <TrainingView />;
     case 'routines': return <RoutinesView />;
@@ -40,9 +47,20 @@ function renderTab(tab: TabId) {
   }
 }
 
-/** First launch shows the one-screen setup; afterwards the shell: header, five swipeable pages, dialogs. */
+function renderCoachTab(tab: CoachTabId) {
+  switch (tab) {
+    case 'training': return <CoachTrainingView />;
+    case 'schedule': return <CoachScheduleView />;
+    case 'plan': return <CoachPlanView />;
+    case 'prep': return <PrepView />;
+    case 'groups': return <CoachGroupsView />;
+    case 'stats': return <CoachStatsView />;
+  }
+}
+
+/** First launch shows the one-screen setup; afterwards the shell: header, six swipeable pages, dialogs. */
 function Shell() {
-  const { state, activeTab, setActiveTab, setSelectedDate } = useApp();
+  const { state, isCoach, activeTab, setActiveTab, setSelectedDate } = useApp();
   const { focusActive, session, requestExitFocusMode } = useFocus();
   const tab = useRef(activeTab);
   const focusRef = useRef(focusActive);
@@ -51,12 +69,12 @@ function Shell() {
   useEffect(() => { focusRef.current = focusActive; }, [focusActive]);
   useEffect(() => { exitFocusRef.current = requestExitFocusMode; }, [requestExitFocusMode]);
 
-  // Keep Focus Mode locked to Training tab and the date active when entering Focus Mode.
+  // Keep Focus Mode locked to Training tab and the date active when entering Focus Mode (Gymnast only).
   useEffect(() => {
-    if (!focusActive) return;
+    if (!focusActive || isCoach) return;
     if (activeTab !== 'training') setActiveTab('training');
     if (session.lockedDate) setSelectedDate(session.lockedDate);
-  }, [focusActive, activeTab, setActiveTab, session.lockedDate, setSelectedDate]);
+  }, [focusActive, isCoach, activeTab, setActiveTab, session.lockedDate, setSelectedDate]);
 
   const [installGateOpen, setInstallGateOpen] = useState(() => shouldShowInstallGate(Boolean(state.profile?.onboardingCompleted)));
   const [bootLang, setBootLang] = useState<Language>(() => (navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en'));
@@ -93,13 +111,39 @@ function Shell() {
     }
     return (<><Onboarding initialLanguage={bootLang} /><ConfirmHost /></>);
   }
+
+  const wideCoachMain = isCoach && (activeTab === 'schedule' || activeTab === 'training');
+  const safeGymTab: GymnastTabId = (GYMNAST_TABS as readonly string[]).includes(activeTab) ? (activeTab as GymnastTabId) : 'training';
+  const safeCoachTab: CoachTabId = (COACH_TABS as readonly string[]).includes(activeTab) ? (activeTab as CoachTabId) : 'training';
+
   return (
     <>
       <Header />
-      <FocusWorkspace />
-      <main data-surface className="mx-auto max-w-3xl px-3 pb-36 pt-3 sm:px-4">
-        {!focusActive && <PageFirstVisitTip tab={activeTab} />}
-        <PageSwiper tabs={TABS} active={activeTab} onChange={setActiveTab} render={renderTab} disabled={focusActive} />
+      {!isCoach && <FocusWorkspace />}
+      <main
+        data-surface
+        className={cn(
+          'mx-auto px-3 pb-36 pt-3 sm:px-4',
+          wideCoachMain ? 'max-w-3xl md:max-w-6xl' : 'max-w-3xl',
+        )}
+      >
+        {(!focusActive || isCoach) && <PageFirstVisitTip tab={activeTab} />}
+        {isCoach ? (
+          <PageSwiper<CoachTabId>
+            tabs={COACH_TABS}
+            active={safeCoachTab}
+            onChange={(next: TabId) => setActiveTab(next)}
+            render={renderCoachTab}
+          />
+        ) : (
+          <PageSwiper<GymnastTabId>
+            tabs={GYMNAST_TABS}
+            active={safeGymTab}
+            onChange={(next: TabId) => setActiveTab(next)}
+            render={renderGymnastTab}
+            disabled={focusActive}
+          />
+        )}
       </main>
       <ModalHost />
       <PageUndoRemoval />
@@ -112,7 +156,9 @@ export default function App({ initial }: { initial: AppState }) {
   return (
     <AppProvider initial={initial}>
       <FocusProvider>
-        <Shell />
+        <CoachWidgetsProvider>
+          <Shell />
+        </CoachWidgetsProvider>
       </FocusProvider>
     </AppProvider>
   );

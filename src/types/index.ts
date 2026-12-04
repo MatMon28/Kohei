@@ -4,6 +4,24 @@
  * FIG 2025-2028 catalogue and rules engine can plug in later without destructive migrations (docs/data-model.md).
  */
 
+import type {
+  CoachAthlete,
+  CoachAttendanceRecord,
+  CoachCategory,
+  CoachDayPlan,
+  CoachGroup,
+  CoachInjury,
+  CoachNote,
+  CoachPerson,
+  CoachPlace,
+  CoachPlanTemplate,
+  CoachRecurringPlan,
+  CoachSettings,
+  ProfileRole,
+} from './coach';
+
+export * from './coach';
+
 export type Discipline = 'MAG' | 'WAG';
 export type Category = 'SENIOR' | 'JUNIOR';
 export type Language = 'en' | 'it';
@@ -39,6 +57,7 @@ export type Rating = 1 | 2 | 3 | 4 | 5;
 
 export interface GymnastProfile {
   id: string;
+  role?: ProfileRole;
   name: string;
   discipline: Discipline;
   category: Category;
@@ -46,6 +65,8 @@ export interface GymnastProfile {
   defaultNailedRule: NailedRule;
   onboardingCompleted: boolean;
 }
+
+export type AppProfile = GymnastProfile;
 
 export type LogKind = 'ROUTINE' | 'SKILL';
 export interface LastLogPreferences {
@@ -101,6 +122,8 @@ export interface Settings {
   lastBackupAt?: string;
   /** ISO timestamp when the 7-day backup reminder was last dismissed. */
   backupReminderDismissedAt?: string;
+  /** Coach Mode preferences (widgets, default block duration). */
+  coach?: CoachSettings;
 }
 
 export interface CopMeta {
@@ -301,6 +324,8 @@ export interface PrepPlan {
   /** Total duration in minutes (explicit for DURATION_FOCUS, or auto-computed/overridden). */
   durationMinutes?: number;
   notes?: string;
+  /** Coach Mode: optional group tags for prioritizing & filtering prep plans. */
+  groupIds?: string[];
   isArchived: boolean;
   updatedAt: string;
 }
@@ -537,6 +562,19 @@ export interface AppState {
   planTemplates: PlanTemplate[];
   focusCounterLogs: FocusCounterLog[];
   focusChallengeLogs: FocusChallengeLog[];
+  coachPeople: CoachPerson[];
+  coachCategories: CoachCategory[];
+  coachPlaces: CoachPlace[];
+  coachGroups: CoachGroup[];
+  coachAthletes: CoachAthlete[];
+  coachInjuries: CoachInjury[];
+  coachAttendance: CoachAttendanceRecord[];
+  coachNotes: CoachNote[];
+  coachRecurringPlans: CoachRecurringPlan[];
+  coachDayPlans: CoachDayPlan[];
+  coachPlanTemplates: CoachPlanTemplate[];
 }
 
-export type TabId = 'training' | 'routines' | 'plan' | 'prep' | 'competition' | 'stats';
+export type GymnastTabId = 'training' | 'routines' | 'plan' | 'prep' | 'competition' | 'stats';
+export type CoachTabId = 'training' | 'schedule' | 'plan' | 'prep' | 'groups' | 'stats';
+export type TabId = GymnastTabId | CoachTabId;

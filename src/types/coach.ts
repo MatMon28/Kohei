@@ -1,0 +1,187 @@
+import type { Apparatus, Discipline, LearningStatus, PrepTone, WeekdayKey } from './index';
+
+export type ProfileRole = 'GYMNAST' | 'COACH';
+export type CoachDiscipline = 'MAG' | 'WAG' | 'BOTH';
+export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE';
+export type CoachWidgetId = 'timer1' | 'timer2' | 'counter' | 'challenge';
+
+export interface CoachPerson {
+  id: string;
+  name: string;
+  initials: string;
+  role: string;
+  tone: PrepTone;
+  isMe: boolean;
+  /** Keyed by WeekdayKey ('mon'..'sun') or 'YYYY-MM-DD' date key. Value can be '3.5', '2,5', or '16:00-19:30'. */
+  hourOverrides?: Record<string, string>;
+  updatedAt: string;
+}
+
+export interface CoachCategory {
+  id: string;
+  name: string;
+  isBuiltin?: boolean;
+  order: number;
+  updatedAt?: string;
+}
+
+export interface CoachPlace {
+  id: string;
+  name: string;
+  tone?: PrepTone;
+  order: number;
+  updatedAt?: string;
+}
+
+export interface CoachSubgroup {
+  id: string;
+  name: string;
+  short: string;
+  defaultCoachId?: string;
+}
+
+export interface CoachGroup {
+  id: string;
+  name: string;
+  discipline: CoachDiscipline;
+  categoryIds: string[];
+  tone: PrepTone;
+  coachIds: string[];
+  defaultPlaceId?: string;
+  trainingDays: WeekdayKey[];
+  startTime: string;
+  endTime: string;
+  subgroups: CoachSubgroup[];
+  updatedAt: string;
+}
+
+export interface CoachAthleteSkill {
+  id: string;
+  apparatus: Apparatus;
+  name: string;
+  status: LearningStatus;
+  notes?: string;
+}
+
+export interface CoachAthlete {
+  id: string;
+  name: string;
+  discipline: Discipline;
+  categoryId?: string;
+  groupIds: string[];
+  subgroupByGroup: Record<string, string | undefined>;
+  skillsToLearn: CoachAthleteSkill[];
+  notes: string;
+  updatedAt: string;
+}
+
+export interface CoachInjury {
+  id: string;
+  athleteId: string;
+  title: string;
+  restrictedApparatus: Apparatus[];
+  fromDate: string;
+  toDate?: string;
+  notes?: string;
+  archived: boolean;
+  updatedAt: string;
+}
+
+export interface CoachAttendanceRecord {
+  /** Keyed by `${date}:${groupId}:${athleteId}`. */
+  id: string;
+  date: string;
+  groupId: string;
+  athleteId: string;
+  status: AttendanceStatus;
+  updatedAt: string;
+}
+
+export interface CoachNote {
+  id: string;
+  date: string;
+  loggedAt: string;
+  groupId: string;
+  athleteId?: string;
+  text: string;
+  updatedAt: string;
+}
+
+export interface CoachSubgroupBlockDetail {
+  kind: 'APPARATUS' | 'PREP';
+  /** Apparatus id (e.g. 'FX') or PrepCategory id (e.g. 'conditioning'). */
+  activity: string;
+  prepPlanId?: string;
+  title?: string;
+  notes?: string;
+  coachIdOverride?: string;
+}
+
+export interface CoachPlannedBlock {
+  id: string;
+  kind: 'APPARATUS' | 'PREP';
+  startTime: string;
+  endTime: string;
+  minutes: number;
+  placeId?: string;
+  coachIdOverride?: string;
+  splitBySubgroup: boolean;
+  /** Apparatus id or PrepCategory id when splitBySubgroup === false. */
+  activity: string;
+  prepPlanId?: string;
+  title?: string;
+  notes?: string;
+  bySubgroup?: Record<string, CoachSubgroupBlockDetail>;
+}
+
+export interface CoachPlannedSession {
+  id: string;
+  groupId: string;
+  placeId?: string;
+  startTime: string;
+  endTime: string;
+  name: string;
+  isRest: boolean;
+  blocks: CoachPlannedBlock[];
+}
+
+export interface CoachRecurringPlan {
+  /** Keyed by `${groupId}:${weekday}`. */
+  id: string;
+  groupId: string;
+  weekday: WeekdayKey;
+  isRest: boolean;
+  sessions: CoachPlannedSession[];
+  updatedAt: string;
+}
+
+export interface CoachDayPlan {
+  /** Keyed by `${date}:${groupId}`. */
+  id: string;
+  date: string;
+  groupId: string;
+  isRest: boolean;
+  sessions: CoachPlannedSession[];
+  updatedAt: string;
+}
+
+export interface CoachPlanTemplateDay {
+  weekIndex: number;
+  weekday: WeekdayKey;
+  isRest: boolean;
+  sessions: CoachPlannedSession[];
+}
+
+export interface CoachPlanTemplate {
+  id: string;
+  name: string;
+  groupId?: string;
+  weeksCount: number;
+  days: CoachPlanTemplateDay[];
+  updatedAt: string;
+}
+
+export interface CoachSettings {
+  enabledWidgets: CoachWidgetId[];
+  defaultBlockMinutes: number;
+}

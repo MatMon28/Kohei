@@ -1,0 +1,572 @@
+import {
+  BookmarkCheck,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Moon,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { apparatusForCoachDiscipline } from '../../data/apparatus';
+import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
+import type { Apparatus, CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
+import { cn } from '../../utils/cn';
+import {
+  deleteCoachBlockFromDay,
+  resolveEffectiveGroupDay,
+  saveCoachDayOverride,
+  saveCoachRecurringDay,
+  clearCoachDayOverride,
+  upsertCoachBlockInDay,
+} from '../../utils/coachSchedule';
+import { formatDay, formatMinutes, shiftDay, todayKey } from '../../utils/dates';
+import { weekDaysOf, weekStartOf, weekdayKeyOf } from '../../utils/planning';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { ApparatusIcon } from '../common/ApparatusIcon';
+import { Segmented } from '../common/Controls';
+import { ReturnToTodayButton } from '../common/ReturnToTodayButton';
+import { EmptyHint, Tile } from '../common/Tile';
+
+export function CoachPlanView() {
+  const { state, mutate, replaceState, openModal, t, lang, code, isExpanded, toggleExpanded } = useApp();
+  const monday = state.settings.weekStartsOnMonday;
+  const currentWeekStart = weekStartOf(todayKey(), monday);
+  const [weekStart, setWeekStart] = useState(currentWeekStart);
+  const [viewMode, setViewMode] = useState<'DAY' | 'WEEKLY'>('DAY');
+  const [selectedGroupId, setSelectedGroupId] = useState<string>(() => state.coachGroups[0]?.id ?? '');
+
+  const activeGroup: CoachGroup | undefined = useMemo(
+    () => state.coachGroups.find((g) => g.id === selectedGroupId) ?? state.coachGroups[0],
+    [state.coachGroups, selectedGroupId],
+  );
+
+  const weekDates = useMemo(() => weekDaysOf(weekStart), [weekStart]);
+  const prepCatMap = useMemo(() => new Map(state.prepCategories.map((c) => [c.id, c])), [state.prepCategories]);
+  const prepCategories = useMemo(() => sortPrepCategories(state.prepCategories), [state.prepCategories]);
+  const personMap = useMemo(() => new Map(state.coachPeople.map((p) => [p.id, p])), [state.coachPeople]);
+
+  const orderedPrepPlans = useMemo(() => {
+    const active = state.prepPlans.filter((p) => !p.isArchived);
+    return [...active].sort((a, b) => {
+      const aMatch = activeGroup && a.groupIds?.includes(activeGroup.id) ? 0 : 1;
+      const bMatch = activeGroup && b.groupIds?.includes(activeGroup.id) ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return a.name.localeCompare(b.name);
+    });
+  }, [state.prepPlans, activeGroup]);
+
+  const weeklySummary = useMemo(() => {
+    if (!activeGroup) return { totalMinutes: 0, byApparatus: [] as Array<{ ap: Apparatus; mins: number }>, byPrep: [] as Array<{ id: string; mins: number }> };
+    let totalMinutes = 0;
+    const apMap = new Map<Apparatus, number>();
+    const pMap = new Map<string, number>();
+
+    for (const date of weekDates) {
+      const resolved = resolveEffectiveGroupDay(state, activeGroup, date);
+      if (resolved.isRest) continue;
+      for (const s of resolved.sessions) {
+        if (s.isRest) continue;
+        for (const b of s.blocks) {
+          totalMinutes += b.minutes;
+          if (!b.splitBySubgroup) {
+            if (b.kind === 'APPARATUS') apMap.set(b.activity as Apparatus, (apMap.get(b.activity as Apparatus) ?? 0) + b.minutes);
+            else pMap.set(b.activity, (pMap.get(b.activity) ?? 0) + b.minutes);
+          } else {
+            const subs = Object.values(b.bySubgroup ?? {});
+            const slice = subs.length > 0 ? b.minutes / subs.length : b.minutes;
+            for (const sub of subs) {
+              if (sub.kind === 'APPARATUS') apMap.set(sub.activity as Apparatus, (apMap.get(sub.activity as Apparatus) ?? 0) + slice);
+              else pMap.set(sub.activity, (pMap.get(sub.activity) ?? 0) + slice);
+            }
+          }
+        }
+      }
+    }
+    return {
+      totalMinutes,
+      byApparatus: [...apMap.entries()].map(([ap, mins]) => ({ ap, mins })).sort((a, b) => b.mins - a.mins),
+      byPrep: [...pMap.entries()].map(([id, mins]) => ({ id, mins })).sort((a, b) => b.mins - a.mins),
+    };
+  }, [activeGroup, weekDates, state]);
+
+  if (!activeGroup) {
+    return (
+      <section className="kh-card p-4">
+        <EmptyHint>{t.coach.training.noGroupsYet}</EmptyHint>
+      </section>
+    );
+  }
+
+  const apparatusList = apparatusForCoachDiscipline(activeGroup.discipline);
+
+  const toggleRest = (date: string, currentlyRest: boolean, sessions: CoachPlannedSession[], isOverride: boolean) => {
+    if (isOverride) {
+      mutate((s) => saveCoachDayOverride(s, activeGroup.id, date, !currentlyRest, sessions));
+    } else {
+      mutate((s) => saveCoachRecurringDay(s, activeGroup.id, weekdayKeyOf(date), !currentlyRest, sessions));
+    }
+  };
+
+  const toggleBlockSplitInline = (date: string, sessionId: string, block: CoachPlannedBlock, nextSplit: boolean, isOverride: boolean) => {
+    const scope = isOverride ? 'DAY' : 'RECURRING';
+    const nextBySub = { ...(block.bySubgroup ?? {}) };
+    if (nextSplit) {
+      activeGroup.subgroups.forEach((sg, idx) => {
+        if (!nextBySub[sg.id]) {
+          nextBySub[sg.id] = {
+            kind: block.kind,
+            activity: block.kind === 'APPARATUS' ? (apparatusList[idx % apparatusList.length] ?? 'FX') : block.activity,
+            prepPlanId: block.prepPlanId,
+          };
+        }
+      });
+    }
+    const updated: CoachPlannedBlock = {
+      ...block,
+      splitBySubgroup: nextSplit,
+      bySubgroup: nextSplit ? nextBySub : block.bySubgroup,
+    };
+    mutate((s) => upsertCoachBlockInDay(s, activeGroup, date, sessionId, updated, scope));
+  };
+
+  const updateSubgroupInline = (
+    date: string,
+    sessionId: string,
+    block: CoachPlannedBlock,
+    subgroupId: string,
+    patch: Partial<NonNullable<CoachPlannedBlock['bySubgroup']>[string]>,
+    isOverride: boolean,
+  ) => {
+    const scope = isOverride ? 'DAY' : 'RECURRING';
+    const cur = block.bySubgroup?.[subgroupId] ?? { kind: 'APPARATUS', activity: apparatusList[0] };
+    const updated: CoachPlannedBlock = {
+      ...block,
+      bySubgroup: {
+        ...(block.bySubgroup ?? {}),
+        [subgroupId]: { ...cur, ...patch },
+      },
+    };
+    mutate((s) => upsertCoachBlockInDay(s, activeGroup, date, sessionId, updated, scope));
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* Group Selector Pills */}
+      <div className="flex flex-wrap gap-1.5" data-no-swipe>
+        {state.coachGroups.map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            data-tone={g.tone}
+            aria-pressed={activeGroup.id === g.id}
+            onClick={() => setSelectedGroupId(g.id)}
+            className="kh-chip pressable"
+          >
+            {g.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Week Navigator */}
+      <div className="flex items-center justify-center gap-2" data-no-swipe>
+        {weekStart !== currentWeekStart && (
+          <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
+        )}
+        <button
+          type="button"
+          className="kh-icon-btn pressable"
+          onClick={() => setWeekStart((ws) => shiftDay(ws, -7))}
+          aria-label={t.plan.prevWeek}
+        >
+          <ChevronLeft size={20} />
+        </button>
+        <div className="flex h-11 min-w-[12.5rem] items-center justify-center rounded-full border border-line bg-card px-4 text-sm font-extrabold capitalize">
+          {formatDay(weekStart, lang, 'short')} – {formatDay(shiftDay(weekStart, 6), lang, 'short')}
+        </div>
+        <button
+          type="button"
+          className="kh-icon-btn pressable"
+          onClick={() => setWeekStart((ws) => shiftDay(ws, 7))}
+          aria-label={t.plan.nextWeek}
+        >
+          <ChevronRight size={20} />
+        </button>
+      </div>
+
+      {/* View Switcher & Plan Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-2" data-no-swipe>
+        <Segmented
+          value={viewMode}
+          onChange={setViewMode}
+          label={t.plan.dayByDay}
+          className="!w-auto"
+          options={[
+            { value: 'DAY', label: t.plan.dayByDay },
+            { value: 'WEEKLY', label: t.plan.weekly },
+          ]}
+        />
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            className="kh-btn pressable"
+            data-size="sm"
+            onClick={() => openModal({ type: 'coachPlanTemplates', groupId: activeGroup.id, weekStart })}
+          >
+            <BookmarkCheck size={14} /> {t.plan.reusablePlans}
+          </button>
+          <button
+            type="button"
+            className="kh-btn pressable"
+            data-size="sm"
+            onClick={() => openModal({ type: 'coachCopyWeek', groupId: activeGroup.id, toWeekStart: weekStart })}
+          >
+            <Copy size={14} /> {t.plan.copyPastWeek}
+          </button>
+        </div>
+      </div>
+
+      {viewMode === 'DAY' ? (
+        <div className="space-y-2.5">
+          {weekDates.map((date) => {
+            const resolved = resolveEffectiveGroupDay(state, activeGroup, date);
+            const isOverride = resolved.source === 'OVERRIDE';
+            const wd = weekdayKeyOf(date);
+            const blocksCount = resolved.sessions.reduce((sum, s) => sum + s.blocks.length, 0);
+            const totalMins = resolved.sessions.reduce(
+              (sum, s) => sum + s.blocks.reduce((bs, b) => bs + b.minutes, 0),
+              0,
+            );
+
+            return (
+              <Tile
+                key={date}
+                tone={resolved.isRest ? 'NEUTRAL' : activeGroup.tone}
+                icon={resolved.isRest ? <Moon size={19} /> : <span className="text-xs font-extrabold uppercase">{t.plan.weekdays[wd].slice(0, 3)}</span>}
+                code={formatDay(date, lang, 'long')}
+                label={formatDay(date, lang, 'long')}
+                summary={
+                  resolved.isRest
+                    ? t.plan.rest
+                    : `${blocksCount} ${t.coach.training.blocksCount}${totalMins > 0 ? ` · ${formatMinutes(totalMins)}` : ''} · ${isOverride ? t.coach.plan.customDayTag : t.coach.plan.recurringTag}`
+                }
+                expanded={isExpanded(`coach-plan:${activeGroup.id}:${date}`)}
+                onToggle={() => toggleExpanded(`coach-plan:${activeGroup.id}:${date}`)}
+                onAdd={() =>
+                  openModal({
+                    type: 'coachBlock',
+                    groupId: activeGroup.id,
+                    date,
+                    defaultScope: isOverride ? 'DAY' : 'RECURRING',
+                  })
+                }
+                addLabel={t.coach.schedule.addSlot}
+              >
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      onClick={() => toggleRest(date, resolved.isRest, resolved.sessions, isOverride)}
+                    >
+                      <Moon size={14} /> {resolved.isRest ? t.coach.plan.setTrainingDay : t.plan.rest}
+                    </button>
+
+                    {isOverride && (
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          className="kh-btn pressable"
+                          data-size="sm"
+                          onClick={() => mutate((s) => clearCoachDayOverride(s, activeGroup.id, date))}
+                        >
+                          <RotateCcw size={13} /> {t.coach.plan.resetToRecurring}
+                        </button>
+                        <button
+                          type="button"
+                          className="kh-btn pressable"
+                          data-size="sm"
+                          onClick={() =>
+                            mutate((s) => saveCoachRecurringDay(s, activeGroup.id, wd, resolved.isRest, resolved.sessions, date))
+                          }
+                        >
+                          {t.coach.plan.applyToRecurring}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {!resolved.isRest && resolved.sessions.map((session) => (
+                    <div key={session.id} className="space-y-2">
+                      {session.blocks.map((block) => {
+                        const coach = block.coachIdOverride ? personMap.get(block.coachIdOverride) : undefined;
+                        return (
+                          <div key={block.id} className="kh-inner space-y-2.5 p-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                className="text-left"
+                                onClick={() =>
+                                  openModal({
+                                    type: 'coachBlock',
+                                    groupId: activeGroup.id,
+                                    date,
+                                    sessionId: session.id,
+                                    blockId: block.id,
+                                    defaultScope: isOverride ? 'DAY' : 'RECURRING',
+                                  })
+                                }
+                              >
+                                <span className="text-xs font-extrabold tabular-nums text-muted">
+                                  {block.startTime}–{block.endTime} ({block.minutes}′)
+                                </span>
+                                {coach && (
+                                  <span className="ml-2 kh-tag" data-tone={coach.tone}>{coach.name}</span>
+                                )}
+                              </button>
+
+                              <div className="flex items-center gap-1.5">
+                                {activeGroup.subgroups.length > 0 && (
+                                  <Segmented
+                                    value={block.splitBySubgroup ? 'SPLIT' : 'SHARED'}
+                                    onChange={(v) => toggleBlockSplitInline(date, session.id, block, v === 'SPLIT', isOverride)}
+                                    label={t.coach.plan.subgroupMode}
+                                    className="!w-auto"
+                                    options={[
+                                      { value: 'SHARED', label: t.coach.plan.shared },
+                                      { value: 'SPLIT', label: t.coach.plan.splitBySubgroup },
+                                    ]}
+                                  />
+                                )}
+                                <button
+                                  type="button"
+                                  className="kh-mini-btn pressable !size-8 !text-fail-accent"
+                                  aria-label={t.common.delete}
+                                  onClick={() => {
+                                    const snap = state;
+                                    mutate((s) =>
+                                      deleteCoachBlockFromDay(
+                                        s,
+                                        activeGroup,
+                                        date,
+                                        session.id,
+                                        block.id,
+                                        isOverride ? 'DAY' : 'RECURRING',
+                                      ),
+                                    );
+                                    offerRemovalUndo(() => replaceState(snap), { label: t.common.deleted });
+                                  }}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            </div>
+
+                            {!block.splitBySubgroup || activeGroup.subgroups.length === 0 ? (
+                              <button
+                                type="button"
+                                className="flex w-full items-center justify-between gap-2 rounded-xl bg-card px-3 py-2 text-left"
+                                onClick={() =>
+                                  openModal({
+                                    type: 'coachBlock',
+                                    groupId: activeGroup.id,
+                                    date,
+                                    sessionId: session.id,
+                                    blockId: block.id,
+                                    defaultScope: isOverride ? 'DAY' : 'RECURRING',
+                                  })
+                                }
+                              >
+                                <span className="flex items-center gap-2 text-sm font-extrabold">
+                                  {block.kind === 'APPARATUS' && <ApparatusIcon apparatus={block.activity as Apparatus} size={16} />}
+                                  <span>
+                                    {block.kind === 'APPARATUS'
+                                      ? code(block.activity as Apparatus)
+                                      : prepCatMap.get(block.activity)
+                                        ? prepCategoryName(prepCatMap.get(block.activity)!, lang)
+                                        : block.title || block.activity}
+                                  </span>
+                                </span>
+                                {block.notes && <span className="truncate text-xs text-muted">{block.notes}</span>}
+                              </button>
+                            ) : (
+                              <div className={cn('grid gap-2', activeGroup.subgroups.length > 1 && 'sm:grid-cols-2')}>
+                                {activeGroup.subgroups.map((sg) => {
+                                  const sub = block.bySubgroup?.[sg.id] ?? { kind: 'APPARATUS', activity: apparatusList[0] };
+                                  return (
+                                    <div key={sg.id} className="rounded-xl bg-card p-2.5 space-y-2 border border-line">
+                                      <div className="flex items-center justify-between gap-1">
+                                        <span className="text-xs font-extrabold">{sg.name}</span>
+                                        <Segmented
+                                          value={sub.kind}
+                                          onChange={(k) =>
+                                            updateSubgroupInline(
+                                              date,
+                                              session.id,
+                                              block,
+                                              sg.id,
+                                              {
+                                                kind: k,
+                                                activity: k === 'APPARATUS' ? apparatusList[0] : (prepCategories[0]?.id ?? 'conditioning'),
+                                              },
+                                              isOverride,
+                                            )
+                                          }
+                                          label={sg.name}
+                                          className="!w-auto"
+                                          options={[
+                                            { value: 'APPARATUS', label: t.coach.schedule.apparatusShort },
+                                            { value: 'PREP', label: t.coach.nav.prep },
+                                          ]}
+                                        />
+                                      </div>
+
+                                      {sub.kind === 'APPARATUS' ? (
+                                        <div className="flex flex-wrap gap-1">
+                                          {apparatusList.map((ap) => (
+                                            <button
+                                              key={ap}
+                                              type="button"
+                                              data-tone={ap}
+                                              aria-pressed={sub.activity === ap}
+                                              onClick={() => updateSubgroupInline(date, session.id, block, sg.id, { activity: ap }, isOverride)}
+                                              className="kh-chip pressable !min-h-7 !px-2 !text-xs"
+                                            >
+                                              {code(ap)}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <select
+                                          className="kh-input !min-h-8 !text-xs"
+                                          value={sub.prepPlanId ?? ''}
+                                          onChange={(e) => {
+                                            const id = e.target.value;
+                                            const plan = orderedPrepPlans.find((p) => p.id === id);
+                                            updateSubgroupInline(
+                                              date,
+                                              session.id,
+                                              block,
+                                              sg.id,
+                                              {
+                                                prepPlanId: id || undefined,
+                                                activity: plan ? plan.categoryId : sub.activity,
+                                                title: plan?.name,
+                                              },
+                                              isOverride,
+                                            );
+                                          }}
+                                        >
+                                          <option value="">{t.coach.plan.selectPrepPlan}</option>
+                                          {orderedPrepPlans.map((p) => (
+                                            <option key={p.id} value={p.id}>
+                                              {p.groupIds?.includes(activeGroup.id) ? '★ ' : ''}{p.name}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      )}
+
+                                      <div className="flex gap-1.5">
+                                        <input
+                                          type="text"
+                                          className="kh-input !min-h-8 flex-1 !text-xs"
+                                          value={sub.notes ?? ''}
+                                          onChange={(e) => updateSubgroupInline(date, session.id, block, sg.id, { notes: e.target.value }, isOverride)}
+                                          placeholder={t.coach.plan.notesPlaceholder}
+                                        />
+                                      </div>
+                                      {state.coachPeople.length > 0 && (
+                                        <select
+                                          className="kh-input !min-h-8 !text-xs"
+                                          value={sub.coachIdOverride ?? ''}
+                                          onChange={(e) =>
+                                            updateSubgroupInline(
+                                              date,
+                                              session.id,
+                                              block,
+                                              sg.id,
+                                              { coachIdOverride: e.target.value || undefined },
+                                              isOverride,
+                                            )
+                                          }
+                                        >
+                                          <option value="">{t.coach.plan.defaultCoach}</option>
+                                          {state.coachPeople.map((p) => (
+                                            <option key={p.id} value={p.id}>{p.name}</option>
+                                          ))}
+                                        </select>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    className="kh-btn pressable w-full"
+                    data-size="sm"
+                    onClick={() =>
+                      openModal({
+                        type: 'coachBlock',
+                        groupId: activeGroup.id,
+                        date,
+                        defaultScope: isOverride ? 'DAY' : 'RECURRING',
+                      })
+                    }
+                  >
+                    <Plus size={14} /> {t.coach.schedule.addSlot}
+                  </button>
+                </div>
+              </Tile>
+            );
+          })}
+        </div>
+      ) : (
+        <section className="kh-card space-y-3 p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-extrabold">{t.coach.plan.weeklyTotal}</span>
+            <span className="kh-tag tabular-nums" data-tone={activeGroup.tone}>
+              {formatMinutes(weeklySummary.totalMinutes)}
+            </span>
+          </div>
+          {weeklySummary.byApparatus.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{t.coach.schedule.apparatus}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {weeklySummary.byApparatus.map(({ ap, mins }) => (
+                  <span key={ap} data-tone={ap} className="kh-tag tabular-nums">
+                    <ApparatusIcon apparatus={ap} size={13} /> {code(ap)} · {formatMinutes(mins)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {weeklySummary.byPrep.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{t.coach.nav.prep}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {weeklySummary.byPrep.map(({ id, mins }) => {
+                  const cat = prepCatMap.get(id);
+                  return (
+                    <span key={id} data-tone={cat?.tone ?? 'COND'} className="kh-tag tabular-nums">
+                      {cat ? prepCategoryName(cat, lang) : id} · {formatMinutes(mins)}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

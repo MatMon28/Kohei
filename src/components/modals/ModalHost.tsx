@@ -16,6 +16,14 @@ import { SaveWeekAsPlanModal } from './SaveWeekAsPlanModal';
 import { SettingsModal } from './SettingsModal';
 import { SkillDetailModal } from './SkillDetailModal';
 import { SkillFormModal } from './SkillFormModal';
+import { AthleteProfileModal } from '../coach/modals/AthleteProfileModal';
+import { CoachBlockModal } from '../coach/modals/CoachBlockModal';
+import { CoachCopyWeekModal } from '../coach/modals/CoachCopyWeekModal';
+import { CoachGroupModal } from '../coach/modals/CoachGroupModal';
+import { CoachHoursModal } from '../coach/modals/CoachHoursModal';
+import { CoachInjuryModal } from '../coach/modals/CoachInjuryModal';
+import { CoachPersonModal } from '../coach/modals/CoachPersonModal';
+import { CoachPlanTemplatesModal } from '../coach/modals/CoachPlanTemplatesModal';
 
 /** Renders the stack of global dialogs opened with `openModal` (later entries sit on top). */
 export function ModalHost() {
@@ -72,6 +80,51 @@ export function ModalHost() {
                 onClose={onClose}
               />
             );
+          case 'coachBlock':
+            return (
+              <CoachBlockModal
+                key={modal.id}
+                groupId={modal.groupId}
+                date={modal.date}
+                sessionId={modal.sessionId}
+                blockId={modal.blockId}
+                defaultStartTime={modal.defaultStartTime}
+                defaultScope={modal.defaultScope}
+                dockId={modal.dockId}
+                onClose={onClose}
+              />
+            );
+          case 'coachGroup':
+            return <CoachGroupModal key={modal.id} groupId={modal.groupId} dockId={modal.dockId} onClose={onClose} />;
+          case 'coachAthlete':
+            return (
+              <AthleteProfileModal
+                key={modal.id}
+                athleteId={modal.athleteId}
+                initialTab={modal.initialTab}
+                defaultGroupId={modal.defaultGroupId}
+                dockId={modal.dockId}
+                onClose={onClose}
+              />
+            );
+          case 'coachInjury':
+            return (
+              <CoachInjuryModal
+                key={modal.id}
+                athleteId={modal.athleteId}
+                injuryId={modal.injuryId}
+                dockId={modal.dockId}
+                onClose={onClose}
+              />
+            );
+          case 'coachPerson':
+            return <CoachPersonModal key={modal.id} personId={modal.personId} dockId={modal.dockId} onClose={onClose} />;
+          case 'coachHours':
+            return <CoachHoursModal key={modal.id} personId={modal.personId} onClose={onClose} />;
+          case 'coachPlanTemplates':
+            return <CoachPlanTemplatesModal key={modal.id} groupId={modal.groupId} weekStart={modal.weekStart} onClose={onClose} />;
+          case 'coachCopyWeek':
+            return <CoachCopyWeekModal key={modal.id} groupId={modal.groupId} toWeekStart={modal.toWeekStart} onClose={onClose} />;
         }
       })}
     </>

@@ -16,15 +16,16 @@ React 19 + TypeScript (strict) + Vite 7 + Tailwind CSS v4 (`@tailwindcss/vite`),
 src/
   main.tsx, App.tsx, index.css     entry, shell, @import list
   styles/                          fonts, theme tokens, motion, chrome, cards
-  types/                           data contracts
+  types/                           data contracts (`index.ts`, `coach.ts`)
   i18n/                            en.ts, it.ts, translations.ts
-  data/                            apparatus registry, sample diary
-  storage/                         IndexedDB wrapper, repository, migrations, bootstrap cache
-  context/                         AppContext (state + UI), pure actions, defaults
-  engine/dscore/                   D-score engine boundary (stub)
-  utils/                           dates, ids, search, attempts, stats, themes, page position
+  data/                            apparatus registry, sample diaries (`demoData.ts`, `coachDemoData.ts`), Coach defaults
+  storage/                         IndexedDB wrapper, multi-profile repository, migrations, bootstrap cache
+  context/                         AppContext (state + UI), FocusContext, CoachWidgetsContext, actions, defaults
+  engine/dscore/                   D-score engine (FIG 2025-2028)
+  utils/                           dates, ids, search, attempts, stats, coachSchedule, coachHours, coachStats, themes, backup
   components/common/               shell and shared controls
-  components/<tab>/                one folder per page
+  components/coach/                Coach Mode pages, schedule grid, widgets, and Coach modals
+  components/<tab>/                one folder per Gymnast page
   components/modals/               global dialogs
 public/                            manifest, service worker, icons
 scripts/                           Android preparation, icon rendering, smoke test

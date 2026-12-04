@@ -27,7 +27,7 @@ import { PrepFullscreenSheet } from './PrepFullscreenSheet';
 import { PrepLogCard } from './PrepLogCard';
 
 function PrepPlanRow({ plan, category, logs }: { plan: PrepPlan; category: PrepCategory; logs: PrepLog[] }) {
-  const { t, lang, mutate, openModal, confirm } = useApp();
+  const { state, isCoach, t, lang, mutate, openModal, confirm } = useApp();
   const [open, setOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
@@ -93,6 +93,19 @@ function PrepPlanRow({ plan, category, logs }: { plan: PrepPlan; category: PrepC
         </>
       )}>
       <div className="space-y-3 border-t border-line pt-3">
+        {isCoach && (plan.groupIds?.length ?? 0) > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {plan.groupIds!.map((gid) => {
+              const grp = state.coachGroups.find((g) => g.id === gid);
+              if (!grp) return null;
+              return (
+                <span key={gid} className="kh-tag" data-tone={grp.tone}>
+                  {grp.name}
+                </span>
+              );
+            })}
+          </div>
+        )}
         {plan.mode === 'TABATA' && plan.tabata && (
           <div className="flex flex-wrap gap-1.5 text-xs font-bold tabular-nums">
             <span className="kh-tag" data-tone={category.tone}>{plan.tabata.workSeconds}s / {plan.tabata.restSeconds}s</span>
@@ -205,15 +218,16 @@ function PrepPlanRow({ plan, category, logs }: { plan: PrepPlan; category: PrepC
   );
 }
 
-function PrepCategoryTile({ category }: { category: PrepCategory }) {
-  const { state, t, lang, isExpanded, toggleExpanded, openModal } = useApp();
+function PrepCategoryTile({ category, groupFilterId }: { category: PrepCategory; groupFilterId?: string }) {
+  const { state, isCoach, t, lang, isExpanded, toggleExpanded, openModal } = useApp();
   const [showArchived, setShowArchived] = useState(false);
 
   const plans = useMemo(
     () => state.prepPlans
       .filter((p) => p.categoryId === category.id)
+      .filter((p) => !isCoach || !groupFilterId || (p.groupIds ?? []).includes(groupFilterId))
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)),
-    [state.prepPlans, category.id],
+    [state.prepPlans, category.id, isCoach, groupFilterId],
   );
   const active = plans.filter((p) => !p.isArchived);
   const archived = plans.filter((p) => p.isArchived);
@@ -604,8 +618,9 @@ function PrepHistorySubview() {
 
 /** Dedicated Prep tab: Plans (grouped by category) and History (filterable chronological logs). */
 export function PrepView() {
-  const { state, t, lang, openModal } = useApp();
+  const { state, isCoach, t, lang, openModal } = useApp();
   const [subview, setSubview] = useState<'plans' | 'history'>('plans');
+  const [groupFilterId, setGroupFilterId] = useState<string>('');
   const hiddenSet = new Set(state.settings.hiddenPrepCategories ?? []);
   const sortedCategories = sortPrepCategories(state.prepCategories);
   const visibleCategories = sortedCategories.filter((cat) => !hiddenSet.has(cat.id));
@@ -642,8 +657,32 @@ export function PrepView() {
 
       {subview === 'plans' ? (
         <div className="space-y-3">
+          {isCoach && state.coachGroups.length > 0 && (
+            <div className="flex flex-wrap gap-1.5" data-no-swipe>
+              <button
+                type="button"
+                className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                aria-pressed={!groupFilterId}
+                onClick={() => setGroupFilterId('')}
+              >
+                {t.coach.schedule.allGroupsChip}
+              </button>
+              {state.coachGroups.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  data-tone={g.tone}
+                  className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                  aria-pressed={groupFilterId === g.id}
+                  onClick={() => setGroupFilterId(groupFilterId === g.id ? '' : g.id)}
+                >
+                  {g.name}
+                </button>
+              ))}
+            </div>
+          )}
           {visibleCategories.map((category) => (
-            <PrepCategoryTile key={category.id} category={category} />
+            <PrepCategoryTile key={category.id} category={category} groupFilterId={groupFilterId || undefined} />
           ))}
         </div>
       ) : (

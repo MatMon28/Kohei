@@ -4,19 +4,19 @@ import type { TabId } from '../../types';
 import { setPagePosition } from '../../utils/pagePosition';
 import { getOpenModalCount } from './Modal';
 
-interface PageSwiperProps {
-  tabs: TabId[];
-  active: TabId;
-  onChange: (tab: TabId) => void;
-  render: (tab: TabId) => ReactNode;
+interface PageSwiperProps<T extends string = TabId> {
+  tabs: T[];
+  active: T;
+  onChange: (tab: T) => void;
+  render: (tab: T) => ReactNode;
   disabled?: boolean;
 }
 
 /** The neighbour page shown beside the rail while a swipe is in flight (or the page a swipe just left). */
-type Peer = { tab: TabId; side: number; top: number };
-interface Drag {
+type Peer<T extends string = TabId> = { tab: T; side: number; top: number };
+interface Drag<T extends string = TabId> {
   id: number; origin: Element; startX: number; startY: number; startTime: number; scrollY: number; width: number;
-  locked: boolean; side: number; target?: TabId; offset: number; lastX: number; lastTime: number; velocity: number;
+  locked: boolean; side: number; target?: T; offset: number; lastX: number; lastTime: number; velocity: number;
 }
 
 /**
@@ -52,17 +52,17 @@ function listCanScroll(origin: Element, surface: HTMLElement, dx: number): boole
  * Horizontal swipe navigation between the six tabs, synced with the tab pill through `pagePosition`.
  * Only the active page is mounted; its neighbour is mounted beside it for the duration of a drag.
  */
-export function PageSwiper(props: PageSwiperProps) {
+export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) {
   const { active, render } = props;
   const latest = useRef(props);
   useLayoutEffect(() => { latest.current = props; });
   const rail = useRef<HTMLDivElement>(null);
-  const drag = useRef<Drag | null>(null);
+  const drag = useRef<Drag<T> | null>(null);
   const motion = useRef<Animation | null>(null);
   const frame = useRef(0);
-  const previous = useRef(active);
-  const swipeDestination = useRef<TabId | null>(null);
-  const [peer, setPeer] = useState<Peer | null>(null);
+  const previous = useRef<T>(active);
+  const swipeDestination = useRef<T | null>(null);
+  const [peer, setPeer] = useState<Peer<T> | null>(null);
 
   const rest = useCallback(() => {
     cancelAnimationFrame(frame.current);
