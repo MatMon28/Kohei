@@ -1,6 +1,7 @@
 import { ChevronDown, Columns2, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
+import { restoreCoachBlockDelete, snapshotCoachBlockDelete } from '../../../context/coachUndoActions';
 import { normalizeCoachSettings } from '../../../context/appStorage';
 import { apparatusForCoachDiscipline } from '../../../data/apparatus';
 import { prepCategoryName, sortPrepCategories } from '../../../data/prepCategories';
@@ -52,7 +53,7 @@ export function CoachBlockModal({
   dockId?: string;
   onClose: () => void;
 }) {
-  const { state, mutate, replaceState, confirm, t, lang, code } = useApp();
+  const { state, mutate, confirm, t, lang, code } = useApp();
   const defaultMinutes = normalizeCoachSettings(state.settings.coach).defaultBlockMinutes;
 
   const [groupId, setGroupId] = useState<string>(initialGroupId ?? state.coachGroups[0]?.id ?? '');
@@ -339,10 +340,10 @@ export function CoachBlockModal({
     if (!(await confirm({ title: t.confirm.deleteTitle, message: `${actLabel} (${existingBlock.startTime}–${existingBlock.endTime})`, danger: true }))) {
       return;
     }
-    const prevSnapshot = state;
+    const snap = snapshotCoachBlockDelete(state, group.id, date, scope);
     mutate((s) => deleteCoachBlockFromDay(s, group, date, sessionId, existingBlock.id, scope));
     onClose();
-    offerRemovalUndo(() => replaceState(prevSnapshot), { label: t.common.deleted });
+    offerRemovalUndo(() => mutate((s) => restoreCoachBlockDelete(s, snap)), { label: t.common.deleted });
   };
 
   const weekdayLabel = t.plan.weekdays[weekdayKeyOf(date)];

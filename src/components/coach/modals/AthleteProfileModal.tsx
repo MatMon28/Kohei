@@ -7,6 +7,7 @@ import {
   unarchiveCoachInjury,
   upsertCoachAthlete,
 } from '../../../context/actions';
+import { restoreCoachAthleteBundle, snapshotCoachAthleteDelete } from '../../../context/coachUndoActions';
 import { DISCIPLINE_APPARATUS, LEARNING_STATUSES, STATUS_TONE } from '../../../data/apparatus';
 import type { Apparatus, AttendanceStatus, CoachAthlete, CoachAthleteSkill, Discipline, LearningStatus } from '../../../types';
 import { resolveEffectiveGroupDay } from '../../../utils/coachSchedule';
@@ -33,7 +34,7 @@ export function AthleteProfileModal({
   dockId?: string;
   onClose: () => void;
 }) {
-  const { state, mutate, replaceState, openModal, confirm, lang, code, t } = useApp();
+  const { state, mutate, openModal, confirm, lang, code, t } = useApp();
   const existing = athleteId ? state.coachAthletes.find((a) => a.id === athleteId) : undefined;
 
   const [tab, setTab] = useState<AthleteTab>(initialTab);
@@ -82,10 +83,12 @@ export function AthleteProfileModal({
   const removeAthlete = async () => {
     if (!existing) return;
     if (!(await confirm({ title: t.confirm.deleteTitle, message: existing.name, danger: true }))) return;
-    const snap = state;
+    const snap = snapshotCoachAthleteDelete(state, existing.id);
     mutate((s) => deleteCoachAthlete(s, existing.id));
     onClose();
-    offerRemovalUndo(() => replaceState(snap), { label: t.common.deleted });
+    if (snap) {
+      offerRemovalUndo(() => mutate((s) => restoreCoachAthleteBundle(s, snap)), { label: t.common.deleted });
+    }
   };
 
   const injuries = useMemo(

@@ -3,15 +3,13 @@ import type {
   PlannedSkillTarget, PlanTemplate, PrepLog, Routine, RoutineType, Skill, TargetCountMode, WeekdayKey, WeekPlanMeta,
 } from '../types';
 import type { UAttempt } from './attempts';
-import { parseDay, shiftDay } from './dates';
+import { parseDay, shiftDay, weekdayKeyOf } from './dates';
 import { uid } from './ids';
+
+export { weekdayKeyOf };
 
 export const WEEKDAYS_MON_FIRST: WeekdayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 export const WEEKDAYS_SUN_FIRST: WeekdayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-
-const JS_DAY_TO_WEEKDAY: WeekdayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-
-export const weekdayKeyOf = (date: string): WeekdayKey => JS_DAY_TO_WEEKDAY[parseDay(date).getDay()];
 
 export const orderedWeekdays = (mondayFirst: boolean): WeekdayKey[] =>
   (mondayFirst ? WEEKDAYS_MON_FIRST : WEEKDAYS_SUN_FIRST);

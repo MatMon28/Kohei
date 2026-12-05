@@ -52,7 +52,7 @@ export interface ChallengeWidgetController {
   stepChallengeTimedCursor: (delta: -1 | 1) => void;
   editChallengeTimedSlot: (seconds: number) => void;
   endChallenge: () => void;
-  setChallengeResultsMeta: (meta: { title?: string; notes?: string }) => void;
+  setChallengeResultsMeta: (meta: { title?: string; note?: string }) => void;
   saveChallengeResult: () => void;
   rematchChallenge: () => void;
   newChallengeSetup: () => void;

@@ -17,12 +17,7 @@ import type {
 import { shiftDay, todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
 import { WEEKDAYS_MON_FIRST } from '../utils/planning';
-
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  return (parts[0]?.slice(0, 2) || 'MC').toUpperCase();
-}
+import { initialsOf } from '../utils/search';
 
 export function buildCoachDemoState(base: AppState): AppState {
   const lang = base.profile?.language ?? 'en';

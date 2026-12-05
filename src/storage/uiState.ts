@@ -1,3 +1,4 @@
+import { COACH_TABS, GYMNAST_TABS } from '../data/apparatus';
 import type { Apparatus, CoachTabId, TabId } from '../types';
 import type { StatsFilters, Timeframe } from '../utils/stats';
 
@@ -75,4 +76,134 @@ export function clearUiState(): void {
   try {
     localStorage.removeItem(UI_STATE_KEY);
   } catch { /* nothing to clear */ }
+}
+
+const trimStr = (v: unknown, max = 200): string | undefined =>
+  typeof v === 'string' ? v.slice(0, max) : undefined;
+
+/** Validates and whitelists `PersistedCoachFilters` from untrusted backup JSON or storage. */
+export function sanitizeCoachFilters(raw: unknown): PersistedCoachFilters | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const src = raw as Record<string, unknown>;
+  const out: PersistedCoachFilters = {};
+  const isObj = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+  if (isObj(src.schedule)) {
+    const scope = src.schedule.scope === 'MY' || src.schedule.scope === 'ALL' ? src.schedule.scope : undefined;
+    const groupFilterId = trimStr(src.schedule.groupFilterId);
+    const placeFilterId = trimStr(src.schedule.placeFilterId);
+    out.schedule = { ...(scope ? { scope } : {}), ...(groupFilterId !== undefined ? { groupFilterId } : {}), ...(placeFilterId !== undefined ? { placeFilterId } : {}) };
+  }
+  if (isObj(src.athletes)) {
+    const query = trimStr(src.athletes.query);
+    const groupFilterId = trimStr(src.athletes.groupFilterId);
+    out.athletes = { ...(query !== undefined ? { query } : {}), ...(groupFilterId !== undefined ? { groupFilterId } : {}) };
+  }
+  if (isObj(src.prep)) {
+    const groupFilterId = trimStr(src.prep.groupFilterId);
+    out.prep = { ...(groupFilterId !== undefined ? { groupFilterId } : {}) };
+  }
+  if (isObj(src.music)) {
+    const query = trimStr(src.music.query);
+    const section = trimStr(src.music.section);
+    const groupFilter = trimStr(src.music.groupFilter);
+    const showArchived = typeof src.music.showArchived === 'boolean' ? src.music.showArchived : undefined;
+    out.music = { ...(query !== undefined ? { query } : {}), ...(section !== undefined ? { section } : {}), ...(groupFilter !== undefined ? { groupFilter } : {}), ...(showArchived !== undefined ? { showArchived } : {}) };
+  }
+  if (isObj(src.musicStrip)) {
+    const query = trimStr(src.musicStrip.query);
+    const facet = trimStr(src.musicStrip.facet);
+    const groupFilter = trimStr(src.musicStrip.groupFilter);
+    out.musicStrip = { ...(query !== undefined ? { query } : {}), ...(facet !== undefined ? { facet } : {}), ...(groupFilter !== undefined ? { groupFilter } : {}) };
+  }
+  if (isObj(src.stats)) {
+    const timeframe = trimStr(src.stats.timeframe);
+    const groupFilterId = trimStr(src.stats.groupFilterId);
+    const athleteFilterId = trimStr(src.stats.athleteFilterId);
+    out.stats = { ...(timeframe !== undefined ? { timeframe } : {}), ...(groupFilterId !== undefined ? { groupFilterId } : {}), ...(athleteFilterId !== undefined ? { athleteFilterId } : {}) };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+const VALID_TABS = new Set<string>([...GYMNAST_TABS, ...COACH_TABS]);
+const COACH_TAB_SET = new Set<string>(COACH_TABS);
+const MAX_UI_PREF_CHARS = 20_000;
+
+/** Reads whitelisted UI preference keys from `kohei_ui_state`. */
+export function collectUiPreferences(): PersistedUiState {
+  const raw = readUiState();
+  const out: PersistedUiState = {};
+  if (typeof raw.activeTab === 'string' && VALID_TABS.has(raw.activeTab)) {
+    out.activeTab = raw.activeTab as TabId;
+  }
+  if (Array.isArray(raw.expandedTiles)) {
+    out.expandedTiles = raw.expandedTiles.filter((item): item is string => typeof item === 'string').slice(0, 200);
+  }
+  if (raw.stats && typeof raw.stats === 'object') {
+    out.stats = raw.stats;
+  }
+  const coachFilters = sanitizeCoachFilters(raw.coachFilters);
+  if (coachFilters) out.coachFilters = coachFilters;
+  if (typeof raw.coachQuickStartDismissed === 'boolean') {
+    out.coachQuickStartDismissed = raw.coachQuickStartDismissed;
+  }
+  if (Array.isArray(raw.seenCoachTours)) {
+    out.seenCoachTours = raw.seenCoachTours.filter((t): t is CoachTabId => typeof t === 'string' && COACH_TAB_SET.has(t));
+  }
+  if (typeof raw.logDetailsExpanded === 'boolean') {
+    out.logDetailsExpanded = raw.logDetailsExpanded;
+  }
+  if (Array.isArray(raw.seenPageTips)) {
+    out.seenPageTips = raw.seenPageTips.filter(
+      (tab): tab is string =>
+        typeof tab === 'string' && (VALID_TABS.has(tab) || (tab.startsWith('coach:') && VALID_TABS.has(tab.slice(6)))),
+    );
+  }
+  if (typeof raw.installGuideSeen === 'boolean') {
+    out.installGuideSeen = raw.installGuideSeen;
+  }
+  return out;
+}
+
+/** Validates and writes whitelisted UI preference keys to `kohei_ui_state`. */
+export function applyUiPreferences(raw: unknown): boolean {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  try {
+    if (JSON.stringify(raw).length > MAX_UI_PREF_CHARS) return false;
+  } catch {
+    return false;
+  }
+  const src = raw as Partial<PersistedUiState>;
+  const next: PersistedUiState = {};
+  if (typeof src.activeTab === 'string' && VALID_TABS.has(src.activeTab)) {
+    next.activeTab = src.activeTab;
+  }
+  if (Array.isArray(src.expandedTiles)) {
+    next.expandedTiles = src.expandedTiles.filter((item): item is string => typeof item === 'string').slice(0, 200);
+  }
+  if (src.stats && typeof src.stats === 'object' && !Array.isArray(src.stats)) {
+    next.stats = src.stats;
+  }
+  const coachFilters = sanitizeCoachFilters(src.coachFilters);
+  if (coachFilters) next.coachFilters = coachFilters;
+  if (typeof src.coachQuickStartDismissed === 'boolean') {
+    next.coachQuickStartDismissed = src.coachQuickStartDismissed;
+  }
+  if (Array.isArray(src.seenCoachTours)) {
+    next.seenCoachTours = src.seenCoachTours.filter((t): t is CoachTabId => typeof t === 'string' && COACH_TAB_SET.has(t));
+  }
+  if (typeof src.logDetailsExpanded === 'boolean') {
+    next.logDetailsExpanded = src.logDetailsExpanded;
+  }
+  if (Array.isArray(src.seenPageTips)) {
+    next.seenPageTips = src.seenPageTips.filter(
+      (tab): tab is string =>
+        typeof tab === 'string' && (VALID_TABS.has(tab) || (tab.startsWith('coach:') && VALID_TABS.has(tab.slice(6)))),
+    );
+  }
+  if (typeof src.installGuideSeen === 'boolean') {
+    next.installGuideSeen = src.installGuideSeen;
+  }
+  writeUiState(next);
+  return true;
 }

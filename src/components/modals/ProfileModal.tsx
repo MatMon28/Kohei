@@ -8,15 +8,10 @@ import { buildDemoState } from '../../data/demoData';
 import { NAILED_RULES } from '../../data/apparatus';
 import type { Category, CoachPerson, Discipline, GymnastProfile } from '../../types';
 import { uid } from '../../utils/ids';
+import { initialsOf } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Field, Segmented } from '../common/Controls';
 import { Modal } from '../common/Modal';
-
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  return (parts[0]?.slice(0, 2) || 'MC').toUpperCase();
-}
 
 /** Profile: Gymnast or Coach details + creating/switching to the second profile type. */
 export function ProfileModal({ onClose }: { onClose: () => void }) {

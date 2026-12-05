@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { restoreCoachBlockDelete, snapshotCoachBlockDelete } from '../../context/coachUndoActions';
 import { apparatusForCoachDiscipline } from '../../data/apparatus';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type { Apparatus, CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
@@ -37,7 +38,7 @@ import { EmptyHint, Tile } from '../common/Tile';
 import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 export function CoachPlanView() {
-  const { state, mutate, replaceState, confirm, openModal, t, lang, code, isExpanded, toggleExpanded } = useApp();
+  const { state, mutate, confirm, openModal, t, lang, code, isExpanded, toggleExpanded } = useApp();
   const { open: tourOpen, startTour, closeTour } = useCoachPageTour('plan');
   const monday = state.settings.weekStartsOnMonday;
   const weekNavRef = useRef<HTMLDivElement>(null);
@@ -355,7 +356,8 @@ export function CoachPlanView() {
                         if (!(await confirm({ title: t.confirm.deleteTitle, message: `${actLabel} (${block.startTime}–${block.endTime})`, danger: true }))) {
                           return;
                         }
-                        const snap = state;
+                        const scope = isOverride ? 'DAY' : 'RECURRING';
+                        const snap = snapshotCoachBlockDelete(state, activeGroup.id, date, scope);
                         mutate((s) =>
                           deleteCoachBlockFromDay(
                             s,
@@ -363,10 +365,10 @@ export function CoachPlanView() {
                             date,
                             session.id,
                             block.id,
-                            isOverride ? 'DAY' : 'RECURRING',
+                            scope,
                           ),
                         );
-                        offerRemovalUndo(() => replaceState(snap), { label: t.common.deleted });
+                        offerRemovalUndo(() => mutate((s) => restoreCoachBlockDelete(s, snap)), { label: t.common.deleted });
                       }}
                       onReorder={(from, to) => {
                         const nextBlocks = reorderCoachSessionBlocks(session.blocks, from, to);

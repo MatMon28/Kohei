@@ -164,6 +164,85 @@ try {
   await page.reload();
   check('app shell loads offline', await page.locator('.kh-nav-pill').waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
   await context.setOffline(false);
+  await context.close();
+
+  // 9. Coach Mode + Music pass in a fresh context.
+  const coachContext = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'en-GB' });
+  const coachPage = await coachContext.newPage();
+  coachPage.on('pageerror', (error) => errors.push(String(error)));
+  coachPage.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+
+  const dismissSpotlightTour = async (label) => {
+    const dialog = coachPage.getByRole('dialog');
+    const opened = await dialog.waitFor({ state: 'visible', timeout: 2000 }).then(() => true).catch(() => false);
+    if (opened) {
+      await dialog.getByRole('button', { name: 'Skip' }).click();
+      await dialog.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
+    }
+    check(`${label} spotlight tour opens and dismisses via Skip`, opened && !(await dialog.isVisible().catch(() => false)));
+  };
+
+  await coachPage.goto(URL_);
+  await coachPage.getByRole('button', { name: 'Continue to Kohei' }).click();
+  await coachPage.getByRole('button', { name: 'Coach', exact: true }).click();
+  await coachPage.getByLabel('Coach name').fill('Coach Smoke');
+  await coachPage.getByRole('button', { name: 'Start with coach sample data' }).click();
+  await coachPage.locator('.kh-nav-pill').waitFor();
+
+  await dismissSpotlightTour('Coach Training');
+  check('Coach tabs render in nav pill without horizontal overflow', await coachPage.evaluate(() => {
+    const pill = document.querySelector('.kh-nav-pill');
+    const tabs = document.querySelectorAll('.kh-tab');
+    return Boolean(pill && tabs.length === 7 && pill.getBoundingClientRect().right <= window.innerWidth && pill.scrollWidth <= pill.clientWidth + 2);
+  }));
+
+  // Expand Attendance, cycle first athlete Present -> Absent, reload, and verify persistence.
+  const attendanceTile = coachPage.locator('#coach-tile-attendance');
+  await attendanceTile.waitFor();
+  const firstPresentBtn = attendanceTile.locator('button').filter({ has: coachPage.locator('.kh-tag', { hasText: /^Present$/ }) }).first();
+  if (!(await firstPresentBtn.isVisible().catch(() => false))) {
+    await attendanceTile.locator('button').first().click();
+  }
+  await firstPresentBtn.click();
+  const cycledToAbsent = await attendanceTile.locator('.kh-tag', { hasText: /^Absent$/ }).first().isVisible();
+  await coachPage.waitForTimeout(300);
+  await coachPage.reload();
+  await coachPage.locator('.kh-nav-pill').waitFor();
+  const absentAfterReload = await coachPage.locator('#coach-tile-attendance .kh-tag', { hasText: /^Absent$/ }).first().isVisible().catch(() => false);
+  check('Coach attendance Present -> Absent persists across reload', cycledToAbsent && absentAfterReload);
+
+  // Schedule tab: dismiss Spotlight Tour, add a rotation block, reload, and verify persistence.
+  await coachPage.locator('.kh-tab[data-tab-id="schedule"]').click();
+  await dismissSpotlightTour('Coach Schedule');
+  const scheduleGrid = coachPage.locator('[data-tour-id="coach-schedule-grid"]');
+  await scheduleGrid.waitFor();
+  const blocksBefore = await scheduleGrid.locator('button[data-tone]').count();
+  await scheduleGrid.getByRole('button', { name: 'Add slot' }).first().click();
+  const blockDialog = coachPage.getByRole('dialog');
+  await blockDialog.waitFor();
+  await blockDialog.locator('.kh-tile').first().click();
+  await blockDialog.getByRole('button', { name: 'Save' }).click();
+  await blockDialog.waitFor({ state: 'hidden' });
+  const blocksAfterSave = await scheduleGrid.locator('button[data-tone]').count();
+  await coachPage.waitForTimeout(300);
+  await coachPage.reload();
+  await coachPage.locator('.kh-nav-pill').waitFor();
+  await coachPage.locator('.kh-tab[data-tab-id="schedule"]').click();
+  await scheduleGrid.waitFor();
+  const blocksAfterReload = await scheduleGrid.locator('button[data-tone]').count();
+  check('Coach schedule rotation block persists across reload', blocksAfterSave > blocksBefore && blocksAfterReload === blocksAfterSave);
+
+  // Music tab: dismiss Spotlight Tour, verify search input & collapsible Filters toggle.
+  await coachPage.locator('.kh-tab[data-tab-id="music"]').click();
+  await dismissSpotlightTour('Coach Music');
+  const musicSearchVisible = await coachPage.getByRole('searchbox').isVisible();
+  const filtersBtn = coachPage.getByRole('button', { name: 'Filters' });
+  const filtersVisible = await filtersBtn.isVisible();
+  await filtersBtn.click();
+  const filtersExpanded = await coachPage.locator('select').first().isVisible();
+  check('Coach Music search input and collapsible Filters work cleanly', musicSearchVisible && filtersVisible && filtersExpanded);
+
+  await coachContext.close();
 
   check('no console or page errors', errors.length === 0);
   if (errors.length) console.log(errors.join('\n'));

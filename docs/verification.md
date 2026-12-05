@@ -12,7 +12,7 @@
 npm run check
 ```
 
-Runs `npm run typecheck && npm run lint && npm run test && vite build`. The Vitest suite (23 files, 147 tests) covers CSS `@import` order, `index.html` pre-paint canvas colours, EN/IT key parity, persisted store alignment, theme token completeness, WCAG AA contrast, CoP catalogs, D-score engine, planning, selective backup, and Coach Mode (`coachSchedule.test.ts`, `coachHours.test.ts`, `coachInjuries.test.ts`, `coachBackup.test.ts`). `.github/workflows/ci.yml` runs these checks on push/PR to `main`.
+Runs `npm run typecheck && npm run lint && npm run test && vite build`. TypeScript checks `src/` with `noUnusedLocals`, `noUnusedParameters`, and `verbatimModuleSyntax`; ESLint covers TS/TSX, `scripts/**/*.mjs`, `eslint.config.js`, and `public/offline-worker.js`; the Vitest suite covers CSS `@import` order, `index.html` pre-paint canvas colours, EN/IT key parity, persisted store alignment, ratchet invariants (anti-cheating suppressions, undo inverse operations, Android native path containment, unused dependencies, 650-line file-size ceilings, and `wipeStorage()` parity), theme token completeness, WCAG AA contrast, CoP catalogs, D-score engine, planning, selective backup, and Coach Mode (`coachSchedule.test.ts`, `coachHours.test.ts`, `coachInjuries.test.ts`, `coachBackup.test.ts`). `.github/workflows/ci.yml` runs these checks on push/PR to `main`.
 
 ```sh
 npm run build

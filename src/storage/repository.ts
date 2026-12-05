@@ -1,5 +1,6 @@
 import type { AppState, GymnastProfile, Settings } from '../types';
 import { emptyState } from '../context/appStorage';
+import { clearAllAudioBinaries, clearShareInboxDb } from './audioStore';
 import { clearBootCache, FALLBACK_KEY, readBootCache } from './bootCache';
 import { clearFocusSession } from './focusSession';
 import { clearUiState } from './uiState';
@@ -199,20 +200,29 @@ export async function loadStateForProfile(profileId: string): Promise<AppState |
 /** Saves a complete AppState for a profile (used when creating a second profile or restoring). */
 export async function saveProfileState(
   state: AppState,
-  options: { setActive?: boolean; replaceAll?: boolean } = {},
+  options: { setActive?: boolean; replaceAll?: boolean; replacedProfileId?: string } = {},
 ): Promise<void> {
   await queue;
   const profile = state.profile;
   if (!profile) return;
+  const replacedId =
+    options.replaceAll && options.replacedProfileId && options.replacedProfileId !== profile.id
+      ? options.replacedProfileId
+      : undefined;
   const db = await openDb();
   if (!db) {
     const store = readFallbackStore();
+    if (replacedId) delete store.profiles[replacedId];
     if (options.setActive) store.activeProfileId = profile.id;
     store.profiles[profile.id] = state;
     writeFallbackStore(store);
     return;
   }
   await withStores([STORE_META, STORE_PROFILES, STORE_SETTINGS, ...ENTITY_STORES], 'readwrite', async (tx) => {
+    if (replacedId) {
+      tx.objectStore(STORE_PROFILES).delete(replacedId);
+      tx.objectStore(STORE_SETTINGS).delete(replacedId);
+    }
     tx.objectStore(STORE_PROFILES).put(profile);
     tx.objectStore(STORE_SETTINGS).put({ ...state.settings, profileId: profile.id });
     if (options.setActive) {
@@ -222,6 +232,10 @@ export async function saveProfileState(
 
     for (const name of ENTITY_STORES) {
       const store = tx.objectStore(name);
+      if (replacedId) {
+        const oldKeys = await requestResult<IDBValidKey[]>(store.index('profileId').getAllKeys(replacedId));
+        for (const k of oldKeys) store.delete(k);
+      }
       if (options.replaceAll) {
         const existingKeys = await requestResult<IDBValidKey[]>(store.index('profileId').getAllKeys(profile.id));
         for (const k of existingKeys) store.delete(k);
@@ -230,6 +244,35 @@ export async function saveProfileState(
         const id = recordKey(name, record);
         store.put({ key: `${profile.id}:${id}`, profileId: profile.id, value: record });
       }
+    }
+  });
+}
+
+/** Deletes a profile and all of its settings and entity records (used when REPLACE restore changes profile.id). */
+export async function deleteProfileData(profileId: string): Promise<void> {
+  if (!profileId) return;
+  await queue;
+  const db = await openDb();
+  if (!db) {
+    const store = readFallbackStore();
+    delete store.profiles[profileId];
+    if (store.activeProfileId === profileId) {
+      store.activeProfileId = Object.keys(store.profiles)[0] ?? null;
+    }
+    writeFallbackStore(store);
+    return;
+  }
+  await withStores([STORE_META, STORE_PROFILES, STORE_SETTINGS, ...ENTITY_STORES], 'readwrite', async (tx) => {
+    tx.objectStore(STORE_PROFILES).delete(profileId);
+    tx.objectStore(STORE_SETTINGS).delete(profileId);
+    const active = await requestResult<string | undefined>(tx.objectStore(STORE_META).get('activeProfileId'));
+    if (active === profileId) {
+      tx.objectStore(STORE_META).delete('activeProfileId');
+    }
+    for (const name of ENTITY_STORES) {
+      const store = tx.objectStore(name);
+      const existingKeys = await requestResult<IDBValidKey[]>(store.index('profileId').getAllKeys(profileId));
+      for (const k of existingKeys) store.delete(k);
     }
   });
 }
@@ -258,13 +301,15 @@ export async function switchActiveProfile(profileId: string): Promise<AppState |
   }
 }
 
-/** Deletes every stored byte: the database, the bootstrap cache and the fallback copy. */
+/** Deletes every stored byte: the database, audio binaries, share inbox, bootstrap cache, and fallback copy. */
 export async function wipeStorage(): Promise<void> {
   await queue;
   clearBootCache();
   clearUiState();
   clearFocusSession();
   try { localStorage.removeItem('kohei_coach_widgets'); } catch { /* ignore */ }
+  await clearAllAudioBinaries();
+  await clearShareInboxDb();
   await deleteDatabase();
 }
 

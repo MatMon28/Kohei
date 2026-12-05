@@ -2,10 +2,12 @@ import { ChevronDown, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { deleteCoachPerson, upsertCoachPerson } from '../../../context/actions';
+import { restoreCoachPersonBundle, snapshotCoachPersonDelete } from '../../../context/coachUndoActions';
 import { COACH_TONES } from '../../../data/coachDefaults';
 import type { CoachPerson, PrepTone } from '../../../types';
 import { cn } from '../../../utils/cn';
 import { uid } from '../../../utils/ids';
+import { initialsOf } from '../../../utils/search';
 import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
 import { Collapse } from '../../common/Collapse';
@@ -22,7 +24,7 @@ export function CoachPersonModal({
   dockId?: string;
   onClose: () => void;
 }) {
-  const { state, mutate, replaceState, confirm, t } = useApp();
+  const { state, mutate, confirm, t } = useApp();
   const existing = personId ? state.coachPeople.find((p) => p.id === personId) : undefined;
 
   const [name, setName] = useState(existing?.name ?? '');
@@ -37,17 +39,10 @@ export function CoachPersonModal({
   const save = () => {
     if (!name.trim()) return;
     const trimmed = name.trim();
-    const autoInitials = trimmed
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0])
-      .join('')
-      .toUpperCase();
     const person: CoachPerson = {
       id: existing?.id ?? uid(),
       name: trimmed,
-      initials: initials.trim().toUpperCase() || autoInitials || 'C',
+      initials: initials.trim().toUpperCase() || initialsOf(trimmed, 'C'),
       role: role.trim() || t.onboarding.roleCoach,
       tone,
       isMe,
@@ -70,10 +65,12 @@ export function CoachPersonModal({
   const remove = async () => {
     if (!existing) return;
     if (!(await confirm({ title: t.confirm.deleteTitle, message: existing.name, danger: true }))) return;
-    const snap = state;
+    const snap = snapshotCoachPersonDelete(state, existing.id);
     mutate((s) => deleteCoachPerson(s, existing.id));
     onClose();
-    offerRemovalUndo(() => replaceState(snap), { label: t.common.deleted });
+    if (snap) {
+      offerRemovalUndo(() => mutate((s) => restoreCoachPersonBundle(s, snap)), { label: t.common.deleted });
+    }
   };
 
   return (

@@ -6,7 +6,7 @@
 >
 > **Related:** [data-model.md](data-model.md), [architecture.md](architecture.md#state-flow), [pwa.md](pwa.md)
 
-## IndexedDB (`kohei`, version 5) — the source of truth
+## IndexedDB (`kohei`, version 6) — the source of truth
 
 | Store | Key | Contents |
 | --- | --- | --- |
@@ -14,9 +14,10 @@
 | `profiles` | `id` | `GymnastProfile` (`role?: 'GYMNAST' \| 'COACH'`) |
 | `settings` | `profileId` | `Settings` of that profile |
 | `skills`, `learningSkills`, `routines`, `routineAttempts`, `vaultAttempts`, `skillAttempts`, `prepCategories`, `prepPlans`, `prepLogs`, `competitions`, `planTemplates`, `focusCounterLogs`, `focusChallengeLogs` | `key = <profileId>:<id>` | `{ key, profileId, value }`, index `profileId` |
-| `coachPeople`, `coachCategories`, `coachPlaces`, `coachGroups`, `coachAthletes`, `coachInjuries`, `coachAttendance`, `coachNotes`, `coachRecurringPlans`, `coachDayPlans`, `coachPlanTemplates` | `key = <profileId>:<id>` | `{ key, profileId, value }`, index `profileId` (Coach Mode entities) |
+| `coachPeople`, `coachCategories`, `coachPlaces`, `coachGroups`, `coachAthletes`, `coachInjuries`, `coachAttendance`, `coachNotes`, `coachRecurringPlans`, `coachDayPlans`, `coachPlanTemplates`, `coachMusicTracks`, `coachMusicFolders`, `coachMusicAssignments` | `key = <profileId>:<id>` | `{ key, profileId, value }`, index `profileId` (Coach Mode entities) |
 | `dayMeta`, `dayPlans` | `key = <profileId>:<YYYY-MM-DD>` | same shape, one daily log / plan per day |
 | `weekPlans` | `key = <profileId>:<YYYY-MM-DD>` | same shape, one weekly plan meta per `weekStart` |
+| `audioBlobs` | `trackId` | Raw audio `Blob` binaries for Coach Music (Web/PWA) |
 
 Everything is **namespaced by profile** (`profileId` on every record and in every key). Both a Gymnast profile and a Coach profile can coexist in the same database and switch instantaneously (`listProfiles`, `loadStateForProfile`, `saveProfileState`, `switchActiveProfile` in `src/storage/repository.ts`).
 
@@ -40,7 +41,8 @@ To change a stored shape: bump `SCHEMA_VERSION`, add the step, update [data-mode
 - Deleting a **routine or saved vault** removes its training attempts; meets keep their scores and lose the link.
 - **Selective deletion** (`Settings > Profile & data > Delete data…`, `deleteDataSubsections`): deletes chosen macro categories with optional date-range filtering (detaching links or reassigning custom Prep categories to `'other'` when needed).
 - **Delete all data** (`resetAll`): waits for pending writes, clears the bootstrap cache and the fallback key, deletes the database and returns to onboarding.
-- **JSON Backup & Restore** (`src/utils/backup.ts`): exports a versioned `kohei-backup` (`v1.0`) JSON envelope containing `AppState` and whitelisted `kohei_ui_state` preferences, plus optional `accounts?: { gymnast?, coach? }` for dual-profile snapshots (`createMultiAccountBackupJson`); supports selective account export and restore (`Both / Gymnast / Coach`), validates major version (`<= 1`), and runs `migrate()` before restoring in `REPLACE` or `MERGE` (`device` vs `backup` conflict priority) mode. Standard JSON backups exclude raw audio binaries.
+- **JSON Backup & Restore** (`src/utils/backup.ts`): exports a versioned `kohei-backup` (`v1.0`) JSON envelope containing `AppState` and whitelisted `kohei_ui_state` preferences (including Coach filters, quick-start dismissal, and seen tour tabs), plus optional `accounts?: { gymnast?, coach? }` for dual-profile snapshots (`createMultiAccountBackupJson`); supports selective account export and restore (`Both / Gymnast / Coach`), validates major version (`<= 1`), validates per-store record primary keys and local `./cop-media/*.svg` paths (`src/utils/mediaPath.ts`), removes replaced profile records when `REPLACE` changes `profile.id`, and runs `migrate()` before restoring in `REPLACE` or `MERGE` (`device` vs `backup` conflict priority) mode. Standard JSON backups exclude raw audio binaries.
+- **Full Storage Wipe** (`wipeStorage()` in `src/storage/repository.ts`): clears `kohei` IndexedDB, `kohei-share-inbox` IndexedDB, all `localStorage` keys (`kohei_boot`, `kohei_state_fallback`, `kohei_ui_state`, `kohei_focus_session`, `kohei_coach_widgets`), and native/web audio binaries (`clearAllAudioBinaries()`).
 - **Coach Music Binaries & `.zip` Music Bundle (`src/storage/audioStore.ts`, `src/utils/musicBundle.ts`):** Web/PWA stores raw audio `Blob`s in the dedicated `audioBlobs` IndexedDB store (`DB_VERSION = 6`), while Android APK stores files in `filesDir/audio/<trackId>.<ext>`. Orphaned binaries are garbage-collected only when the last referencing `CoachMusicAssignment` is permanently deleted (after the 2-second undo window). `MusicBundleModal.tsx` exports/imports dedicated `.zip` bundles containing unique audio files + `manifest.json`.
 
 ## Privacy and network

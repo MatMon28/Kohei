@@ -1,4 +1,6 @@
-import type { Language } from '../types';
+import type { Language, WeekdayKey } from '../types';
+
+const JS_DAY_TO_WEEKDAY: WeekdayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -10,6 +12,8 @@ export function parseDay(key: string): Date {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(y, (m || 1) - 1, d || 1);
 }
+
+export const weekdayKeyOf = (date: string): WeekdayKey => JS_DAY_TO_WEEKDAY[parseDay(date).getDay()];
 
 export function shiftDay(key: string, days: number): string {
   const d = parseDay(key);

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { Skill } from '../../types';
 import { cn } from '../../utils/cn';
+import { sanitizeLocalMediaPath } from '../../utils/mediaPath';
 import { ShorthandSymbol } from './ShorthandSymbol';
 
 interface SkillIllustrationProps {
@@ -15,8 +16,9 @@ interface SkillIllustrationProps {
  * falling back to `<ShorthandSymbol />` when no illustration is available.
  */
 export function SkillIllustration({ skill, className, fallbackSize }: SkillIllustrationProps) {
-  if (skill?.skillImagePath) {
-    const maskUrl = `url("${skill.skillImagePath}")`;
+  const safeImagePath = sanitizeLocalMediaPath(skill?.skillImagePath);
+  if (safeImagePath) {
+    const maskUrl = `url("${safeImagePath}")`;
     return (
       <div
         className={cn('block rounded-xl bg-tone-soft text-tone-ink p-2 overflow-hidden', className)}

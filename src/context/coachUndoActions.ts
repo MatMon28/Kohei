@@ -1,0 +1,245 @@
+import type {
+  AppState,
+  CoachAthlete,
+  CoachAttendanceRecord,
+  CoachDayPlan,
+  CoachGroup,
+  CoachInjury,
+  CoachMusicAssignment,
+  CoachMusicFolder,
+  CoachMusicTrack,
+  CoachNote,
+  CoachPerson,
+  CoachRecurringPlan,
+  WeekdayKey,
+} from '../types';
+import { weekdayKeyOf } from '../utils/planning';
+
+const appendIfMissing = <T extends { id: string }>(list: T[], item: T): T[] =>
+  list.some((entry) => entry.id === item.id) ? list : [...list, item];
+
+export function restoreCoachInjury(state: AppState, injury: CoachInjury): AppState {
+  return { ...state, coachInjuries: appendIfMissing(state.coachInjuries, injury) };
+}
+
+export interface CoachAthleteDeleteSnapshot {
+  athlete: CoachAthlete;
+  injuries: CoachInjury[];
+  attendance: CoachAttendanceRecord[];
+  notes: CoachNote[];
+}
+
+export function snapshotCoachAthleteDelete(state: AppState, athleteId: string): CoachAthleteDeleteSnapshot | null {
+  const athlete = state.coachAthletes.find((a) => a.id === athleteId);
+  if (!athlete) return null;
+  return {
+    athlete,
+    injuries: state.coachInjuries.filter((i) => i.athleteId === athleteId),
+    attendance: state.coachAttendance.filter((a) => a.athleteId === athleteId),
+    notes: state.coachNotes.filter((n) => n.athleteId === athleteId),
+  };
+}
+
+export function restoreCoachAthleteBundle(state: AppState, snap: CoachAthleteDeleteSnapshot): AppState {
+  return {
+    ...state,
+    coachAthletes: appendIfMissing(state.coachAthletes, snap.athlete),
+    coachInjuries: snap.injuries.reduce((acc, item) => appendIfMissing(acc, item), state.coachInjuries),
+    coachAttendance: snap.attendance.reduce((acc, item) => appendIfMissing(acc, item), state.coachAttendance),
+    coachNotes: snap.notes.reduce((acc, item) => appendIfMissing(acc, item), state.coachNotes),
+  };
+}
+
+export interface CoachGroupDeleteSnapshot {
+  group: CoachGroup;
+  athleteLinks: Array<{ athleteId: string; subgroupId?: string }>;
+  recurringPlans: CoachRecurringPlan[];
+  dayPlans: CoachDayPlan[];
+  prepPlanIds: string[];
+}
+
+export function snapshotCoachGroupDelete(state: AppState, groupId: string): CoachGroupDeleteSnapshot | null {
+  const group = state.coachGroups.find((g) => g.id === groupId);
+  if (!group) return null;
+  return {
+    group,
+    athleteLinks: state.coachAthletes
+      .filter((a) => a.groupIds.includes(groupId))
+      .map((a) => ({ athleteId: a.id, subgroupId: a.subgroupByGroup[groupId] })),
+    recurringPlans: state.coachRecurringPlans.filter((rp) => rp.groupId === groupId),
+    dayPlans: state.coachDayPlans.filter((dp) => dp.groupId === groupId),
+    prepPlanIds: state.prepPlans.filter((p) => p.groupIds?.includes(groupId)).map((p) => p.id),
+  };
+}
+
+export function restoreCoachGroupBundle(state: AppState, snap: CoachGroupDeleteSnapshot): AppState {
+  const groupId = snap.group.id;
+  const linkByAthlete = new Map(snap.athleteLinks.map((l) => [l.athleteId, l]));
+  const prepIds = new Set(snap.prepPlanIds);
+
+  return {
+    ...state,
+    coachGroups: appendIfMissing(state.coachGroups, snap.group),
+    coachAthletes: state.coachAthletes.map((a) => {
+      const link = linkByAthlete.get(a.id);
+      if (!link) return a;
+      const nextGroupIds = a.groupIds.includes(groupId) ? a.groupIds : [...a.groupIds, groupId];
+      const nextSub = link.subgroupId ? { ...a.subgroupByGroup, [groupId]: link.subgroupId } : a.subgroupByGroup;
+      return { ...a, groupIds: nextGroupIds, subgroupByGroup: nextSub };
+    }),
+    coachRecurringPlans: snap.recurringPlans.reduce((acc, item) => appendIfMissing(acc, item), state.coachRecurringPlans),
+    coachDayPlans: snap.dayPlans.reduce((acc, item) => appendIfMissing(acc, item), state.coachDayPlans),
+    prepPlans: state.prepPlans.map((p) =>
+      prepIds.has(p.id) && !p.groupIds?.includes(groupId)
+        ? { ...p, groupIds: [...(p.groupIds ?? []), groupId] }
+        : p,
+    ),
+  };
+}
+
+export interface CoachPersonDeleteSnapshot {
+  person: CoachPerson;
+  groupLinks: Array<{ groupId: string; hadCoachId: boolean; subgroupIds: string[] }>;
+}
+
+export function snapshotCoachPersonDelete(state: AppState, personId: string): CoachPersonDeleteSnapshot | null {
+  const person = state.coachPeople.find((p) => p.id === personId);
+  if (!person) return null;
+  const groupLinks = state.coachGroups
+    .map((g) => ({
+      groupId: g.id,
+      hadCoachId: g.coachIds.includes(personId),
+      subgroupIds: g.subgroups.filter((sg) => sg.defaultCoachId === personId).map((sg) => sg.id),
+    }))
+    .filter((l) => l.hadCoachId || l.subgroupIds.length > 0);
+  return { person, groupLinks };
+}
+
+export function restoreCoachPersonBundle(state: AppState, snap: CoachPersonDeleteSnapshot): AppState {
+  const personId = snap.person.id;
+  const linkByGroup = new Map(snap.groupLinks.map((l) => [l.groupId, l]));
+  return {
+    ...state,
+    coachPeople: appendIfMissing(state.coachPeople, snap.person),
+    coachGroups: state.coachGroups.map((g) => {
+      const link = linkByGroup.get(g.id);
+      if (!link) return g;
+      const sgSet = new Set(link.subgroupIds);
+      return {
+        ...g,
+        coachIds: link.hadCoachId && !g.coachIds.includes(personId) ? [...g.coachIds, personId] : g.coachIds,
+        subgroups: g.subgroups.map((sg) =>
+          sgSet.has(sg.id) && !sg.defaultCoachId ? { ...sg, defaultCoachId: personId } : sg,
+        ),
+      };
+    }),
+  };
+}
+
+export interface MusicAssignmentDeleteSnapshot {
+  assignment: CoachMusicAssignment;
+  orphanedTracks: CoachMusicTrack[];
+  demotedFallbackId?: string;
+}
+
+export function snapshotMusicAssignmentDelete(
+  state: AppState,
+  assignmentId: string,
+  orphanedTracks: CoachMusicTrack[],
+): MusicAssignmentDeleteSnapshot | null {
+  const assignment = state.coachMusicAssignments.find((a) => a.id === assignmentId);
+  if (!assignment) return null;
+  let demotedFallbackId: string | undefined;
+  if (assignment.targetType === 'GYMNAST' && assignment.isPrimary) {
+    const fallback = state.coachMusicAssignments.find(
+      (a) => a.id !== assignmentId && a.targetType === 'GYMNAST' && a.targetId === assignment.targetId && !a.archived,
+    );
+    if (fallback) demotedFallbackId = fallback.id;
+  }
+  return { assignment, orphanedTracks, demotedFallbackId };
+}
+
+export function restoreMusicAssignmentBundle(state: AppState, snap: MusicAssignmentDeleteSnapshot): AppState {
+  const assignments = snap.demotedFallbackId
+    ? state.coachMusicAssignments.map((a) => (a.id === snap.demotedFallbackId ? { ...a, isPrimary: false } : a))
+    : state.coachMusicAssignments;
+  return {
+    ...state,
+    coachMusicTracks: snap.orphanedTracks.reduce((acc, t) => appendIfMissing(acc, t), state.coachMusicTracks),
+    coachMusicAssignments: appendIfMissing(assignments, snap.assignment),
+  };
+}
+
+export interface MusicFolderDeleteSnapshot {
+  folder: CoachMusicFolder;
+  assignments: CoachMusicAssignment[];
+  orphanedTracks: CoachMusicTrack[];
+}
+
+export function snapshotMusicFolderDelete(
+  state: AppState,
+  folderId: string,
+  orphanedTracks: CoachMusicTrack[],
+): MusicFolderDeleteSnapshot | null {
+  const folder = state.coachMusicFolders.find((f) => f.id === folderId);
+  if (!folder) return null;
+  return {
+    folder,
+    assignments: state.coachMusicAssignments.filter((a) => a.targetType === 'FOLDER' && a.targetId === folderId),
+    orphanedTracks,
+  };
+}
+
+export function restoreMusicFolderBundle(state: AppState, snap: MusicFolderDeleteSnapshot): AppState {
+  return {
+    ...state,
+    coachMusicFolders: appendIfMissing(state.coachMusicFolders, snap.folder),
+    coachMusicAssignments: snap.assignments.reduce((acc, a) => appendIfMissing(acc, a), state.coachMusicAssignments),
+    coachMusicTracks: snap.orphanedTracks.reduce((acc, t) => appendIfMissing(acc, t), state.coachMusicTracks),
+  };
+}
+
+export interface CoachBlockDeleteSnapshot {
+  groupId: string;
+  date: string;
+  weekday: WeekdayKey;
+  scope: 'DAY' | 'RECURRING';
+  prevDayPlan?: CoachDayPlan;
+  prevRecurringPlan?: CoachRecurringPlan;
+}
+
+export function snapshotCoachBlockDelete(
+  state: AppState,
+  groupId: string,
+  date: string,
+  scope: 'DAY' | 'RECURRING',
+): CoachBlockDeleteSnapshot {
+  const weekday = weekdayKeyOf(date);
+  const dayId = `${date}:${groupId}`;
+  const recId = `${groupId}:${weekday}`;
+  const prevDayPlan = state.coachDayPlans.find((dp) => dp.id === dayId || (dp.date === date && dp.groupId === groupId));
+  const prevRecurringPlan =
+    scope === 'RECURRING'
+      ? state.coachRecurringPlans.find((rp) => rp.id === recId || (rp.groupId === groupId && rp.weekday === weekday))
+      : undefined;
+  return { groupId, date, weekday, scope, prevDayPlan, prevRecurringPlan };
+}
+
+export function restoreCoachBlockDelete(state: AppState, snap: CoachBlockDeleteSnapshot): AppState {
+  const dayId = `${snap.date}:${snap.groupId}`;
+  const recId = `${snap.groupId}:${snap.weekday}`;
+  const restDays = state.coachDayPlans.filter(
+    (dp) => dp.id !== dayId && !(dp.date === snap.date && dp.groupId === snap.groupId),
+  );
+  const nextDayPlans = snap.prevDayPlan ? [...restDays, snap.prevDayPlan] : restDays;
+
+  if (snap.scope === 'DAY') {
+    return { ...state, coachDayPlans: nextDayPlans };
+  }
+
+  const restRec = state.coachRecurringPlans.filter(
+    (rp) => rp.id !== recId && !(rp.groupId === snap.groupId && rp.weekday === snap.weekday),
+  );
+  const nextRecPlans = snap.prevRecurringPlan ? [...restRec, snap.prevRecurringPlan] : restRec;
+  return { ...state, coachDayPlans: nextDayPlans, coachRecurringPlans: nextRecPlans };
+}

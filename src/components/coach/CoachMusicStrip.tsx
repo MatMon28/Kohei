@@ -18,16 +18,9 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useCoachMusic, type DelayedStartSec } from '../../context/CoachMusicContext';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
-import { effectiveDurationOf } from '../../utils/musicQueue';
+import { effectiveDurationOf, formatAudioPlayhead } from '../../utils/musicQueue';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { FilterToggleButton, SearchInput, Switch } from '../common/Controls';
-
-function fmtTime(sec: number): string {
-  const s = Math.max(0, Math.floor(sec));
-  const m = Math.floor(s / 60);
-  const rem = s % 60;
-  return `${m}:${String(rem).padStart(2, '0')}`;
-}
 
 /**
  * Unified Top Music Widget across all Coach Mode pages (`strip` | `half` | `full`).
@@ -269,7 +262,7 @@ export function CoachMusicStrip() {
                 {cuedNextLabel
                   ? t.music.readyFor.replace('{name}', cuedNextLabel)
                   : currentItem
-                    ? `${currentItem.targetLabel} · ${fmtTime(effectiveTimeSec)} / ${fmtTime(effectiveDurationSec)}`
+                    ? `${currentItem.targetLabel} · ${formatAudioPlayhead(effectiveTimeSec)} / ${formatAudioPlayhead(effectiveDurationSec)}`
                     : t.music.emptyQueue}
               </div>
             </div>
@@ -459,8 +452,8 @@ export function CoachMusicStrip() {
                     />
                   </div>
                   <div className="flex items-center justify-between text-xs font-bold tabular-nums text-muted">
-                    <span>{fmtTime(effectiveTimeSec)}</span>
-                    <span>{fmtTime(effectiveDurationSec)}</span>
+                    <span>{formatAudioPlayhead(effectiveTimeSec)}</span>
+                    <span>{formatAudioPlayhead(effectiveDurationSec)}</span>
                   </div>
                 </div>
 
@@ -590,7 +583,7 @@ export function CoachMusicStrip() {
                           >
                             <div className="truncate text-sm font-bold text-ink">{item.targetLabel}</div>
                             <div className="truncate text-[11px] font-semibold text-muted">
-                              {item.title} · {fmtTime(effectiveDurationOf(item))}
+                              {item.title} · {formatAudioPlayhead(effectiveDurationOf(item))}
                             </div>
                           </button>
                           {canSwapRow && (

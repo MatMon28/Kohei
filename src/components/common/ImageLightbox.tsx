@@ -3,6 +3,7 @@ import { useEffect, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import type { Skill } from '../../types';
+import { sanitizeLocalMediaPath } from '../../utils/mediaPath';
 import { SelectorActionBar, type SelectorMode } from './SelectorActionBar';
 import { ShorthandSymbol } from './ShorthandSymbol';
 
@@ -42,7 +43,7 @@ export function ImageLightbox({
   if (!skill) return null;
 
   const title = skillName(skill);
-  const imgPath = skill.skillImagePath || skill.shorthandSvgPath;
+  const imgPath = sanitizeLocalMediaPath(skill.skillImagePath) || sanitizeLocalMediaPath(skill.shorthandSvgPath);
 
   return createPortal(
     <div

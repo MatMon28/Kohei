@@ -4,7 +4,7 @@
    A new theme only has to redefine the properties in the `html[data-theme=...]` blocks (docs/themes.md). */
 @theme inline {
   --font-sans: var(--font-ui);
-  --font-brand: 'Nunito', 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-brand: 'Nunito', system-ui, sans-serif;
 
   --color-canvas: var(--bg-canvas);
   --color-card: var(--bg-card);

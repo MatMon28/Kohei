@@ -105,7 +105,10 @@ function checkStylesCss(filePath) {
 try {
   if (editedPath.endsWith('/src/index.css') || editedPath === 'src/index.css') {
     checkIndexCssOrder(path.resolve(repoRoot, 'src/index.css'));
-  } else if (/(?:^|\/)src\/components\/.*\.(?:tsx|ts)$/.test(editedPath)) {
+  } else if (
+    /(?:^|\/)src\/components\/.*\.(?:tsx|ts)$/.test(editedPath) ||
+    /(?:^|\/)src\/App\.tsx$/.test(editedPath)
+  ) {
     const resolved = path.isAbsolute(editedPath) ? editedPath : path.resolve(repoRoot, editedPath);
     checkComponentTokens(resolved);
   } else if (/(?:^|\/)src\/styles\/.*\.css$/.test(editedPath)) {

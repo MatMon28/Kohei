@@ -9,15 +9,10 @@ import { buildDemoState } from '../../data/demoData';
 import { translations } from '../../i18n/translations';
 import type { Category, CoachPerson, Discipline, GymnastProfile, Language, ProfileRole } from '../../types';
 import { uid } from '../../utils/ids';
+import { initialsOf } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Wordmark } from '../common/Brand';
 import { Field, Segmented } from '../common/Controls';
-
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  return (parts[0]?.slice(0, 2) || 'MC').toUpperCase();
-}
 
 /** One-screen first-launch setup: role (Gymnast / Coach), language, name, and optional sample data. */
 export function Onboarding({ initialLanguage }: { initialLanguage?: Language } = {}) {

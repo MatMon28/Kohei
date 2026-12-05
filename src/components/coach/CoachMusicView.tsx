@@ -10,10 +10,16 @@ import {
   setMusicAssignmentArchived,
   setPrimaryGymnastSong,
 } from '../../context/actions';
+import {
+  restoreMusicAssignmentBundle,
+  restoreMusicFolderBundle,
+  snapshotMusicAssignmentDelete,
+  snapshotMusicFolderDelete,
+} from '../../context/coachUndoActions';
 import { useCoachMusic } from '../../context/CoachMusicContext';
 import { deleteTrackBinaries } from '../../storage/audioStore';
 import type { CoachMusicAssignment, CoachMusicTrack } from '../../types';
-import { effectiveDurationOf } from '../../utils/musicQueue';
+import { effectiveDurationOf, formatAudioDuration } from '../../utils/musicQueue';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ActionDock, type DockAction } from '../common/ActionDock';
@@ -25,13 +31,6 @@ import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 type SectionFilter = 'ALL' | 'GYMNASTS' | 'PREP_PLANS' | 'FOLDERS';
-
-function fmtDur(sec: number): string {
-  const s = Math.max(0, Math.round(sec));
-  const m = Math.floor(s / 60);
-  const rem = s % 60;
-  return `${m}:${String(rem).padStart(2, '0')}`;
-}
 
 function AssignmentRow({
   assignment,
@@ -88,7 +87,7 @@ function AssignmentRow({
           )}
         </div>
         <div className="text-[11px] font-semibold tabular-nums text-muted">
-          {fmtDur(effDur)}
+          {formatAudioDuration(effDur)}
           {assignment.leadInSilenceSec > 0 ? ` · +${assignment.leadInSilenceSec}s` : ''}
         </div>
       </div>
@@ -256,12 +255,13 @@ export function CoachMusicView() {
     )?.title;
     if (!(await confirm({ title: t.confirm.deleteTitle, message: title, danger: true }))) return;
     if (currentItem?.assignmentId === assignmentId) stop();
-    const prevSnapshot = state;
     const { state: nextState, orphanedTracks } = deleteMusicAssignment(state, assignmentId);
+    const snap = snapshotMusicAssignmentDelete(state, assignmentId, orphanedTracks);
     mutate(() => nextState);
+    if (!snap) return;
     offerRemovalUndo(
       () => {
-        mutate(() => prevSnapshot);
+        mutate((s) => restoreMusicAssignmentBundle(s, snap));
       },
       {
         label: title,
@@ -275,12 +275,13 @@ export function CoachMusicView() {
   const handleDeleteFolder = async (folderId: string) => {
     const folderName = state.coachMusicFolders.find((f) => f.id === folderId)?.name;
     if (!(await confirm({ title: t.confirm.deleteTitle, message: folderName, danger: true }))) return;
-    const prevSnapshot = state;
     const { state: nextState, orphanedTracks } = deleteMusicFolder(state, folderId);
+    const snap = snapshotMusicFolderDelete(state, folderId, orphanedTracks);
     mutate(() => nextState);
+    if (!snap) return;
     offerRemovalUndo(
       () => {
-        mutate(() => prevSnapshot);
+        mutate((s) => restoreMusicFolderBundle(s, snap));
       },
       {
         label: folderName,
@@ -723,7 +724,7 @@ export function CoachMusicView() {
                     <div className="min-w-0">
                       <div className="truncate text-sm font-extrabold text-ink">{plan.name}</div>
                       <div className="truncate text-[11px] font-semibold text-muted">
-                        {t.music.songsCount.replace('{n}', String(active.length))} · {fmtDur(totalDur)}
+                        {t.music.songsCount.replace('{n}', String(active.length))} · {formatAudioDuration(totalDur)}
                         {groupNames.length ? ` · ${groupNames.join(', ')}` : ''}
                       </div>
                     </div>
@@ -840,7 +841,7 @@ export function CoachMusicView() {
                         <div className="min-w-0">
                           <div className="truncate text-sm font-extrabold text-ink">{folder.name}</div>
                           <div className="text-[11px] font-semibold text-muted">
-                            {t.music.songsCount.replace('{n}', String(active.length))} · {fmtDur(totalDur)}
+                            {t.music.songsCount.replace('{n}', String(active.length))} · {formatAudioDuration(totalDur)}
                           </div>
                         </div>
                       </div>

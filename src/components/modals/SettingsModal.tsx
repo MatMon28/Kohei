@@ -8,7 +8,7 @@ import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS, normalizeCoachSettings
 import { buildCoachDemoState } from '../../data/coachDemoData';
 import { buildDemoState } from '../../data/demoData';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
-import { getStorageInfo, loadStateForProfile, saveProfileState, type StorageInfo } from '../../storage/repository';
+import { deleteProfileData, getStorageInfo, loadStateForProfile, saveProfileState, type StorageInfo } from '../../storage/repository';
 import type { Apparatus, CoachSettings, CoachWidgetId, ColorMode, DockButton, FocusModeSettings, FocusWidgetId, Settings, TabId, WeekdayKey, WeekdayScheduleDefault } from '../../types';
 import { isAndroidApp } from '../../utils/android';
 import {
@@ -24,6 +24,7 @@ import {
 import { cn } from '../../utils/cn';
 import {
   canShareFile,
+  formatStorageBytes,
   onNativeExportFinished,
   saveLocalFile,
   shareLocalFile,
@@ -69,12 +70,6 @@ interface PendingExportFile {
 const withErrorDetail = (text: string, error: unknown): string => {
   const detail = (error as { message?: unknown } | null)?.message;
   return typeof detail === 'string' && detail.trim() ? `${text} (${detail.trim().slice(0, 400)})` : text;
-};
-
-const formatBytes = (bytes: number | undefined): string => {
-  if (bytes === undefined) return '–';
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
 /**
@@ -396,8 +391,12 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       const isActiveAccount = (targetRole === 'COACH') === isCoach;
       if (isActiveAccount) {
         if (mode === 'REPLACE') {
+          const oldId = state.profile?.id;
           replaceState(incoming);
           applyUiPreferences(envelope.uiPreferences);
+          if (oldId && incoming.profile?.id && oldId !== incoming.profile.id) {
+            await deleteProfileData(oldId);
+          }
         } else {
           replaceState(mergeAppStates(state, incoming, priority));
         }
@@ -409,7 +408,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         mode === 'MERGE' && existingState
           ? mergeAppStates(existingState, incoming, priority)
           : incoming;
-      await saveProfileState(finalState, { setActive: false, replaceAll: mode === 'REPLACE' });
+      await saveProfileState(finalState, {
+        setActive: false,
+        replaceAll: mode === 'REPLACE',
+        replacedProfileId: mode === 'REPLACE' ? existingProf?.id : undefined,
+      });
     };
 
     if ((scope === 'GYMNAST' || scope === 'BOTH') && incomingGymnast) {
@@ -1044,7 +1047,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
           <SubSection title={t.settings.storage} hint={t.settings.storageHint}>
             <dl className="grid grid-cols-3 gap-2 text-center">
-              {[[t.settings.engine, info?.engine ?? '…'], [t.settings.used, formatBytes(info?.usedBytes)], [t.settings.records, String(records)]].map(([label, value]) => (
+              {[[t.settings.engine, info?.engine ?? '…'], [t.settings.used, formatStorageBytes(info?.usedBytes)], [t.settings.records, String(records)]].map(([label, value]) => (
                 <div key={label} className="rounded-2xl bg-inset px-2 py-2.5">
                   <dt className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] text-muted">{label}</dt>
                   <dd className="truncate text-xs font-extrabold tabular-nums">{value}</dd>

@@ -12,7 +12,7 @@
 - `package-lock.json`, `dist/`
 
 ## Large files (grep symbol first; read only needed line range)
-`StatsView.tsx`, `src/i18n/en.ts`, `src/i18n/it.ts`, `src/styles/theme-*.css`.
+`FocusContext.tsx`, `TrainingView.tsx`, `SettingsModal.tsx`, `excelExport.ts`, `actions.ts`, `PrepLogModal.tsx`, `FocusTimerWidget.tsx`, `CoachTrainingView.tsx`, `CoachWidgetsContext.tsx`, `CoachMusicView.tsx`, `PrepPlanModal.tsx`, `PlanDayEditor.tsx`, `CoachBlockModal.tsx`, `planning.ts`, `PrepView.tsx`, `FocusChallengeWidget.tsx`, `PlanView.tsx`, `demoData.ts`, `CoachPlanView.tsx`, `backup.ts`, `ElementSelectorModal.tsx`, `CoachMusicStrip.tsx`, `RoutinesView.tsx`, `StatsView.tsx`, `src/types/index.ts`, `src/i18n/en.ts`, `src/i18n/it.ts`, `src/styles/theme-*.css`.
 
 ## Token efficiency
 - **Grep before reading:** Use `rg -n` to locate symbols first, then read only the needed line range (never whole files unless small).
@@ -27,6 +27,15 @@
 - **i18n parity:** Edit `src/i18n/en.ts` and `src/i18n/it.ts` together (`it` is typed as `typeof en`, so missing/extra keys fail `typecheck`); follow `docs/i18n.md`.
 - **Docs sync (mandatory in the same change):** Never leave documentation for later. Whenever you add, rename, delete, or change any feature, script, storage field, or file, update the matching `docs/*.md`, `docs/file-map/*.md`, `docs/README.md`, and `scripts/export-agent-context.mjs` in the same task (`docs/README.md#keeping-the-docs-current`, `.agents/skills/kohei-release-docs/SKILL.md`).
 - **Coach Quick-Start & Spotlight Tour sync:** Whenever any Coach Mode page, control, or workflow changes, update the Quick-Start steps, per-page Spotlight Tour targets/copy (`CoachSpotlightTour` + `en.ts`/`it.ts`), and temporary preview data (`coachTourPreview.ts`) in the same task.
+- **Verification integrity:** Never silence compiler, lint, or test errors with `: any`, `as any`, `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, or weakened/skipped assertions in `tests/` to make `npm run check` pass.
+- **Data safety, security & persistence boundaries:**
+  - Keep storage schema changes additive and versioned (`SCHEMA_VERSION` + `MIGRATIONS` in `src/storage/migrations.ts`) with a migration test.
+  - Validate imported JSON record shapes and restrict dynamic media paths (`shorthandSvgPath`, `skillImagePath`) to local relative `.svg` paths (never external URLs).
+  - Enforce canonical-path containment (`getCanonicalPath()`) and explicit size limits on every Android native file/ZIP operation under `filesDir` or `cacheDir`.
+  - Keep `wipeStorage()` (`src/storage/repository.ts`) synced with every storage layer (`kohei` IDB, `kohei-share-inbox` IDB, all `localStorage` keys, and native audio files).
+  - Undo (`offerRemovalUndo`) must capture only the removed record/inverse transition — never snapshot whole `AppState` or call `replaceState(snap)`.
+- **Modularity & reuse before creating:** Before writing a new utility (ZIP, base64, date/duration formatting, canonical path checks, timer/challenge logic), `rg` `src/utils/` and `android/` to reuse existing helpers. Keep pure domain logic out of React components, split new modules instead of inflating large files, and never add or upgrade dependencies in `package.json` without explicit user approval.
+- **Scope containment:** Do not refactor unrelated files, rename exports, or alter configs outside the requested task.
 
 ## Verification ladder
 1. Iterate with targeted checks: `npm run typecheck` and `npm run lint`.

@@ -1,11 +1,13 @@
-import { COACH_TABS, GYMNAST_TABS } from '../data/apparatus';
 import { ensureBuiltinCoachCategories } from '../data/coachDefaults';
 import { ensureBuiltinPrepCategories } from '../data/prepCategories';
 import { normalizeSettings } from '../context/appStorage';
 import { migrate, SCHEMA_VERSION } from '../storage/migrations';
-import { readUiState, writeUiState, type PersistedUiState } from '../storage/uiState';
-import type { AppState, ProfileRole, Settings, TabId } from '../types';
+import { applyUiPreferences, collectUiPreferences, type PersistedUiState } from '../storage/uiState';
+import type { AppState, ProfileRole, Settings } from '../types';
 import { parseDay, todayKey } from './dates';
+import { sanitizeLocalMediaPath } from './mediaPath';
+
+export { applyUiPreferences, collectUiPreferences };
 
 export const BACKUP_FORMAT = 'kohei-backup';
 export const BACKUP_VERSION = '1.0';
@@ -74,72 +76,6 @@ export type BackupParseResult =
   | { ok: false; error: 'INVALID_FORMAT' | 'UNSUPPORTED_VERSION'; version?: string };
 
 export const backupFilename = (date: string = todayKey()): string => `kohei_backup_${date}.json`;
-
-const VALID_TABS = new Set<string>([...GYMNAST_TABS, ...COACH_TABS]);
-const MAX_UI_PREF_CHARS = 20_000;
-
-/** Reads whitelisted UI preference keys from `kohei_ui_state`. */
-export function collectUiPreferences(): PersistedUiState {
-  const raw = readUiState();
-  const out: PersistedUiState = {};
-  if (typeof raw.activeTab === 'string' && VALID_TABS.has(raw.activeTab)) {
-    out.activeTab = raw.activeTab as TabId;
-  }
-  if (Array.isArray(raw.expandedTiles)) {
-    out.expandedTiles = raw.expandedTiles.filter((item): item is string => typeof item === 'string').slice(0, 200);
-  }
-  if (raw.stats && typeof raw.stats === 'object') {
-    out.stats = raw.stats;
-  }
-  if (typeof raw.logDetailsExpanded === 'boolean') {
-    out.logDetailsExpanded = raw.logDetailsExpanded;
-  }
-  if (Array.isArray(raw.seenPageTips)) {
-    out.seenPageTips = raw.seenPageTips.filter(
-      (tab): tab is string =>
-        typeof tab === 'string' && (VALID_TABS.has(tab) || (tab.startsWith('coach:') && VALID_TABS.has(tab.slice(6)))),
-    );
-  }
-  if (typeof raw.installGuideSeen === 'boolean') {
-    out.installGuideSeen = raw.installGuideSeen;
-  }
-  return out;
-}
-
-/** Validates and writes whitelisted UI preference keys to `kohei_ui_state`. */
-export function applyUiPreferences(raw: unknown): boolean {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
-  try {
-    if (JSON.stringify(raw).length > MAX_UI_PREF_CHARS) return false;
-  } catch {
-    return false;
-  }
-  const src = raw as Partial<PersistedUiState>;
-  const next: PersistedUiState = {};
-  if (typeof src.activeTab === 'string' && VALID_TABS.has(src.activeTab)) {
-    next.activeTab = src.activeTab;
-  }
-  if (Array.isArray(src.expandedTiles)) {
-    next.expandedTiles = src.expandedTiles.filter((item): item is string => typeof item === 'string').slice(0, 200);
-  }
-  if (src.stats && typeof src.stats === 'object' && !Array.isArray(src.stats)) {
-    next.stats = src.stats;
-  }
-  if (typeof src.logDetailsExpanded === 'boolean') {
-    next.logDetailsExpanded = src.logDetailsExpanded;
-  }
-  if (Array.isArray(src.seenPageTips)) {
-    next.seenPageTips = src.seenPageTips.filter(
-      (tab): tab is string =>
-        typeof tab === 'string' && (VALID_TABS.has(tab) || (tab.startsWith('coach:') && VALID_TABS.has(tab.slice(6)))),
-    );
-  }
-  if (typeof src.installGuideSeen === 'boolean') {
-    next.installGuideSeen = src.installGuideSeen;
-  }
-  writeUiState(next);
-  return true;
-}
 
 export function createBackupJson(state: AppState): string {
   const role: ProfileRole = state.profile?.role === 'COACH' ? 'COACH' : 'GYMNAST';
@@ -225,6 +161,33 @@ const ARRAY_KEYS: Array<keyof AppState> = [
   'coachMusicAssignments',
 ];
 
+function primaryKeyForStore(key: keyof AppState): 'date' | 'weekStart' | 'id' {
+  if (key === 'dayMeta' || key === 'dayPlans') return 'date';
+  if (key === 'weekPlans') return 'weekStart';
+  return 'id';
+}
+
+function sanitizeStoreArray<K extends keyof AppState>(key: K, raw: unknown): AppState[K] {
+  if (!Array.isArray(raw)) return [] as unknown as AppState[K];
+  const pk = primaryKeyForStore(key);
+  const out: Record<string, unknown>[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const keyVal = item[pk];
+    if (typeof keyVal !== 'string' || !keyVal) continue;
+    if (key === 'skills' || key === 'learningSkills') {
+      out.push({
+        ...item,
+        shorthandSvgPath: sanitizeLocalMediaPath(item.shorthandSvgPath),
+        ...(item.skillImagePath !== undefined ? { skillImagePath: sanitizeLocalMediaPath(item.skillImagePath) } : {}),
+      });
+    } else {
+      out.push(item);
+    }
+  }
+  return out as unknown as AppState[K];
+}
+
 function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): AppState | null {
   if (!isPlainObject(rawState)) return null;
   const profile = rawState.profile;
@@ -270,36 +233,36 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): App
       onboardingCompleted: Boolean(profile.onboardingCompleted),
     },
     settings: (isPlainObject(rawState.settings) ? rawState.settings : {}) as unknown as Settings,
-    skills: rawState.skills as AppState['skills'],
-    learningSkills: (rawState.learningSkills ?? []) as AppState['learningSkills'],
-    routines: rawState.routines as AppState['routines'],
-    routineAttempts: (rawState.routineAttempts ?? []) as AppState['routineAttempts'],
-    vaultAttempts: (rawState.vaultAttempts ?? []) as AppState['vaultAttempts'],
-    skillAttempts: (rawState.skillAttempts ?? []) as AppState['skillAttempts'],
-    prepCategories: (rawState.prepCategories ?? []) as AppState['prepCategories'],
-    prepPlans: (rawState.prepPlans ?? []) as AppState['prepPlans'],
-    prepLogs: (rawState.prepLogs ?? []) as AppState['prepLogs'],
-    dayMeta: (rawState.dayMeta ?? []) as AppState['dayMeta'],
-    competitions: (rawState.competitions ?? []) as AppState['competitions'],
-    dayPlans: (rawState.dayPlans ?? []) as AppState['dayPlans'],
-    weekPlans: (rawState.weekPlans ?? []) as AppState['weekPlans'],
-    planTemplates: (rawState.planTemplates ?? []) as AppState['planTemplates'],
-    focusCounterLogs: (rawState.focusCounterLogs ?? []) as AppState['focusCounterLogs'],
-    focusChallengeLogs: (rawState.focusChallengeLogs ?? []) as AppState['focusChallengeLogs'],
-    coachPeople: (rawState.coachPeople ?? []) as AppState['coachPeople'],
-    coachCategories: (rawState.coachCategories ?? []) as AppState['coachCategories'],
-    coachPlaces: (rawState.coachPlaces ?? []) as AppState['coachPlaces'],
-    coachGroups: (rawState.coachGroups ?? []) as AppState['coachGroups'],
-    coachAthletes: (rawState.coachAthletes ?? []) as AppState['coachAthletes'],
-    coachInjuries: (rawState.coachInjuries ?? []) as AppState['coachInjuries'],
-    coachAttendance: (rawState.coachAttendance ?? []) as AppState['coachAttendance'],
-    coachNotes: (rawState.coachNotes ?? []) as AppState['coachNotes'],
-    coachRecurringPlans: (rawState.coachRecurringPlans ?? []) as AppState['coachRecurringPlans'],
-    coachDayPlans: (rawState.coachDayPlans ?? []) as AppState['coachDayPlans'],
-    coachPlanTemplates: (rawState.coachPlanTemplates ?? []) as AppState['coachPlanTemplates'],
-    coachMusicTracks: (rawState.coachMusicTracks ?? []) as AppState['coachMusicTracks'],
-    coachMusicFolders: (rawState.coachMusicFolders ?? []) as AppState['coachMusicFolders'],
-    coachMusicAssignments: (rawState.coachMusicAssignments ?? []) as AppState['coachMusicAssignments'],
+    skills: sanitizeStoreArray('skills', rawState.skills),
+    learningSkills: sanitizeStoreArray('learningSkills', rawState.learningSkills),
+    routines: sanitizeStoreArray('routines', rawState.routines),
+    routineAttempts: sanitizeStoreArray('routineAttempts', rawState.routineAttempts),
+    vaultAttempts: sanitizeStoreArray('vaultAttempts', rawState.vaultAttempts),
+    skillAttempts: sanitizeStoreArray('skillAttempts', rawState.skillAttempts),
+    prepCategories: sanitizeStoreArray('prepCategories', rawState.prepCategories),
+    prepPlans: sanitizeStoreArray('prepPlans', rawState.prepPlans),
+    prepLogs: sanitizeStoreArray('prepLogs', rawState.prepLogs),
+    dayMeta: sanitizeStoreArray('dayMeta', rawState.dayMeta),
+    competitions: sanitizeStoreArray('competitions', rawState.competitions),
+    dayPlans: sanitizeStoreArray('dayPlans', rawState.dayPlans),
+    weekPlans: sanitizeStoreArray('weekPlans', rawState.weekPlans),
+    planTemplates: sanitizeStoreArray('planTemplates', rawState.planTemplates),
+    focusCounterLogs: sanitizeStoreArray('focusCounterLogs', rawState.focusCounterLogs),
+    focusChallengeLogs: sanitizeStoreArray('focusChallengeLogs', rawState.focusChallengeLogs),
+    coachPeople: sanitizeStoreArray('coachPeople', rawState.coachPeople),
+    coachCategories: sanitizeStoreArray('coachCategories', rawState.coachCategories),
+    coachPlaces: sanitizeStoreArray('coachPlaces', rawState.coachPlaces),
+    coachGroups: sanitizeStoreArray('coachGroups', rawState.coachGroups),
+    coachAthletes: sanitizeStoreArray('coachAthletes', rawState.coachAthletes),
+    coachInjuries: sanitizeStoreArray('coachInjuries', rawState.coachInjuries),
+    coachAttendance: sanitizeStoreArray('coachAttendance', rawState.coachAttendance),
+    coachNotes: sanitizeStoreArray('coachNotes', rawState.coachNotes),
+    coachRecurringPlans: sanitizeStoreArray('coachRecurringPlans', rawState.coachRecurringPlans),
+    coachDayPlans: sanitizeStoreArray('coachDayPlans', rawState.coachDayPlans),
+    coachPlanTemplates: sanitizeStoreArray('coachPlanTemplates', rawState.coachPlanTemplates),
+    coachMusicTracks: sanitizeStoreArray('coachMusicTracks', rawState.coachMusicTracks),
+    coachMusicFolders: sanitizeStoreArray('coachMusicFolders', rawState.coachMusicFolders),
+    coachMusicAssignments: sanitizeStoreArray('coachMusicAssignments', rawState.coachMusicAssignments),
   };
 
   return migrate(hydrated, Math.min(storedVersion, SCHEMA_VERSION));

@@ -19,12 +19,14 @@
 | `src/context/CoachMusicContext.tsx` | `CoachMusicProvider` / `useCoachMusic()`: Coach Mode background music queue, playback state, delayed start, timer auto-mute mutual exclusion, and PWA/Android share-target import ingestion. |
 | `src/context/FocusContext.tsx` | `FocusProvider` / `useFocus()` / `useFocusClock()`: Focus Mode session state, Wake Lock, audio cues, Option A tool sizing, Timer/Tabata/Counter/Challenge transitions, and Auto-rest trigger. |
 | `src/context/actions.ts` | Pure state transitions: `addAttempt`, `patchAttempt`, `deleteAttempt`, `rememberLog`, `saveSkill`, `deleteSkill`, `deleteRoutine`, `patchDayMeta`, `deleteDayMeta`, `upsertDayPlan`, `toggleRestDay`, `upsertWeekPlanMeta`, `upsertPlanTemplate`, `deletePlanTemplate`, `copyFromPastWeek`, `copyFromPastDay`, `copyApparatusFromPastDay`, `upsert`, `removeById`. |
+| `src/context/coachUndoActions.ts` | Inverse-operation Coach Mode undo helpers (`restoreCoachInjury`, athlete/person/group/block/music-folder restore helpers). |
+| `src/context/coachUndoActions.ts` | Targeted record-level snapshots and pure inverse Undo transitions for coach deletions (injuries, athletes, groups, people, music assignments/folders, and schedule blocks). |
 | `src/context/appStorage.ts` | Defaults and normalisers: `defaultSettings`, `defaultDock`, `normalizeDock` (max 6, valid for the discipline), `normalizeSettings`, `apparatusMinutes`, `weekdayDefaultMinutes`, `isWeekdayDefaultRest`, `emptyState`. |
 | `src/i18n/en.ts`, `it.ts`, `translations.ts` | String catalogue ([../i18n.md](../i18n.md)). |
 | `capacitor.config.json` | `appId app.kohei.diary`, `webDir dist`, no `server.url`, canvas background. |
 | `vite.config.ts` | React, Tailwind v4, `base: './'`, the `stampOfflineWorker` plugin, the hosted editor's optional source-tag plugin. |
 | `vercel.json`, `public/_headers` | Cache headers for the worker, manifest, icons and hashed assets. |
-| `package.json`, `tsconfig*.json`, `eslint.config.js` | Scripts ([../setup-build.md](../setup-build.md)), strict TypeScript, ESLint (underscore-prefixed unused values allowed). |
+| `package.json`, `tsconfig*.json`, `eslint.config.js` | Scripts ([../setup-build.md](../setup-build.md)), strict TypeScript (`noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`), ESLint (TS/TSX, `scripts/**/*.mjs`, `public/offline-worker.js` with service-worker globals; underscore-prefixed unused values allowed). |
 
 ## Styles (nine styles x three modes)
 

@@ -2,6 +2,7 @@ import { Archive, ArchiveRestore, ChevronDown, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { archiveCoachInjury, deleteCoachInjury, unarchiveCoachInjury, upsertCoachInjury } from '../../../context/actions';
+import { restoreCoachInjury } from '../../../context/coachUndoActions';
 import { ALL_APPARATUS } from '../../../data/apparatus';
 import type { Apparatus, CoachInjury } from '../../../types';
 import { cn } from '../../../utils/cn';
@@ -24,7 +25,7 @@ export function CoachInjuryModal({
   dockId?: string;
   onClose: () => void;
 }) {
-  const { state, mutate, replaceState, code, confirm, t } = useApp();
+  const { state, mutate, code, confirm, t } = useApp();
   const athlete = state.coachAthletes.find((a) => a.id === athleteId);
   const existing = injuryId ? state.coachInjuries.find((i) => i.id === injuryId) : undefined;
 
@@ -72,10 +73,10 @@ export function CoachInjuryModal({
   const remove = async () => {
     if (!existing) return;
     if (!(await confirm({ title: t.confirm.deleteTitle, message: existing.title, danger: true }))) return;
-    const snap = state;
+    const deleted = existing;
     mutate((s) => deleteCoachInjury(s, existing.id));
     onClose();
-    offerRemovalUndo(() => replaceState(snap), { label: t.common.deleted });
+    offerRemovalUndo(() => mutate((s) => restoreCoachInjury(s, deleted)), { label: t.common.deleted });
   };
 
   return (

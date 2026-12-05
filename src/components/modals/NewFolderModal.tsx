@@ -52,7 +52,7 @@ export function NewFolderModal({
       .filter((entry) => entry.songs.length > 0);
   }, [selectedGroupId, state.coachAthletes, state.coachMusicAssignments, trackById]);
 
-  const toggleAthlete = (athleteId: string, songs: CoachMusicAssignment[], defaultSong?: CoachMusicAssignment) => {
+  const toggleAthlete = (_athleteId: string, songs: CoachMusicAssignment[], defaultSong?: CoachMusicAssignment) => {
     setSelectedAssignmentIds((prev) => {
       const next = new Set(prev);
       const anyChecked = songs.some((s) => next.has(s.id));

@@ -3,6 +3,7 @@ import { ArrowDownToLine, BicepsFlexed, Bird, Music2, Orbit, RotateCw, Tornado }
 import { ROMAN } from '../../data/apparatus';
 import type { ElementIconId, Skill } from '../../types';
 import { cn } from '../../utils/cn';
+import { sanitizeLocalMediaPath } from '../../utils/mediaPath';
 
 /** Pendulum glyph for swing elements (no lucide equivalent). */
 function SwingIcon({ size = 18 }: { size?: number }) {
@@ -36,8 +37,9 @@ export function ShorthandSymbol({ skill, size = 40, className }: { skill: Pick<S
   const box = cn('flex-none grid place-items-center rounded-xl bg-tone-soft text-tone-ink', className);
   const style = { width: size, height: size };
   if (!skill) return <span className={box} style={style} aria-hidden="true">?</span>;
-  if (skill.shorthandSvgPath) {
-    const maskUrl = `url("${skill.shorthandSvgPath}")`;
+  const safeSvgPath = sanitizeLocalMediaPath(skill.shorthandSvgPath);
+  if (safeSvgPath) {
+    const maskUrl = `url("${safeSvgPath}")`;
     return (
       <span
         className={cn('flex-none block rounded-xl bg-tone-soft text-tone-ink p-1.5', className)}

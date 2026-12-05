@@ -12,15 +12,15 @@ The styles are ported from the Kakcal app (`MatMon28/Kakcal`, `docs/styles-guide
 
 | Style | Visual language & typography | Tiles, cards, borders & elevation | Tone handling |
 | --- | --- | --- | --- |
-| **Classic** (baseline) | Warm oat canvas, soft pastels (`Plus Jakarta Sans`). | 24 px borderless pastel tiles (`--tile-border-width: 0px`, subtle 1 px hairline in Light), flat cards (`--card-shadow: none`), bare outline glyphs (no icon plate), full-pill nav and dock. **Dark and Lite Dark keep pastel tiles with dark ink**; only the canvas and surfaces go dark. | Full-field pastel `--pal-*` families, identical fills in all three modes. |
+| **Classic** (baseline) | Warm oat canvas, soft pastels (`Nunito`). | 24 px borderless pastel tiles (`--tile-border-width: 0px`, subtle 1 px hairline in Light), flat cards (`--card-shadow: none`), bare outline glyphs (no icon plate), full-pill nav and dock. **Dark and Lite Dark keep pastel tiles with dark ink**; only the canvas and surfaces go dark. | Full-field pastel `--pal-*` families, identical fills in all three modes. |
 | **Angular** | Tactical chamfered polygons (`Chakra Petch`). | `0px` radius + `--clip-lg/md/sm/xs/dock` chamfers, borderless (`--tile-border-width: 0`), no shadows. | Full-field tactical tones (orange / steel / amber). |
-| **Aurora** | Frosted glass on a lavender-violet gradient, mint + coral heroes (`Plus Jakarta Sans`). | 22 px, translucent surfaces with `backdrop-filter: blur(16px)`, soft shadows, opaque `prefers-reduced-transparency` fallbacks. | Full-field translucent tones (`rgba`) with opaque fallbacks. |
+| **Aurora** | Frosted glass on a lavender-violet gradient, mint + coral heroes (`Nunito`). | 22 px, translucent surfaces with `backdrop-filter: blur(16px)`, soft shadows, opaque `prefers-reduced-transparency` fallbacks. | Full-field translucent tones (`rgba`) with opaque fallbacks. |
 | **Pop** | Neo-brutalist bold solids (`Space Grotesk`). | 20 px, `2px / 2.5px` outlines, hard offset shadows (`#000` Light, `#fde047` Lite Dark / Dark), 8 px controls. | Vibrant solids with near-black ink. |
 | **Playful** | Soft bubbly indigo / pastel surfaces (`Space Grotesk`). | 24 px, subtle 1 px borders in all modes, soft shadows, rounded 32 / 40 px nav and dock. | Soft jewel tones (deep in dark modes, pastel in light). |
-| **Minimal** | Hairline crisp slate (`Plus Jakarta Sans`). | 14 px, flat `1px solid` borders, no shadows, 11 px rounded-square dock buttons. | **Text and icons only:** fields stay neutral `--bg-card`; only elements marked `data-tone-ink` and glyphs take `--tone-accent` (`>= 4.5:1` AA on `--bg-card` **and** `--bg-inset`). |
+| **Minimal** | Hairline crisp slate (`Nunito`). | 14 px, flat `1px solid` borders, no shadows, 11 px rounded-square dock buttons. | **Text and icons only:** fields stay neutral `--bg-card`; only elements marked `data-tone-ink` and glyphs take `--tone-accent` (`>= 4.5:1` AA on `--bg-card` **and** `--bg-inset`). |
 | **Mono** | One hue, ten choices (`MONO_HUES`), computed at runtime by `getMonoVariables()` (`Space Grotesk`). | 18 px, `1.5px` hue-tinted borders, flat. | Single-hue stepped tonal washes per palette family. |
-| **Glass** | iOS Liquid Glass: balanced frosted panels on pearl-white cool mist (`#eef2fa`) + specular sheen (`Plus Jakarta Sans`). | 26 px, multi-rim specular highlight (`--card-shadow` + `--glass-sheen`); live `blur(14px) saturate(160%)` only on floating chrome (header, tab pill, dock, dialogs, icon buttons) and a GPU-promoted `body::before` backdrop for zero scroll lag. | Balanced crystal washes with high-contrast inner cards. |
-| **Material** | Material You / M3 flat tonal containers (`Roboto`, fallback `Plus Jakarta Sans`). | 24 px flat borderless containers, concentric squircles (`corner-shape: squircle` where supported), 8 px chips, state layers. | Full-field flat tonal containers. |
+| **Glass** | iOS Liquid Glass: balanced frosted panels on pearl-white cool mist (`#eef2fa`) + specular sheen (`Nunito`). | 26 px, multi-rim specular highlight (`--card-shadow` + `--glass-sheen`); live `blur(14px) saturate(160%)` only on floating chrome (header, tab pill, dock, dialogs, icon buttons) and a GPU-promoted `body::before` backdrop for zero scroll lag. | Balanced crystal washes with high-contrast inner cards. |
+| **Material** | Material You / M3 flat tonal containers (`Roboto`). | 24 px flat borderless containers, concentric squircles (`corner-shape: squircle` where supported), 8 px chips, state layers. | Full-field flat tonal containers. |
 
 ## Kakcal -> Kohei token mapping
 
@@ -85,7 +85,7 @@ All `themed-*.css`, `chrome.css` and `cards.css` live in `@layer components`, so
 
 ## Fonts
 
-One latin woff2 per face, bundled (offline-first): Plus Jakarta Sans Variable (Classic, Aurora, Minimal, Glass), Space Grotesk Variable (Pop, Playful, Mono), Chakra Petch 500 / 600 / 700 (Angular), Roboto 400 / 500 / 700 (Material), Nunito 800 / 900 (wordmark). `--font-ui` selects the face; components never name a font.
+One latin woff2 per face, bundled (offline-first): Nunito 400–900 (Classic, Aurora, Minimal, Glass, wordmark), Space Grotesk Variable (Pop, Playful, Mono), Chakra Petch 500 / 600 / 700 (Angular), Roboto 400 / 500 / 700 (Material). `--font-ui` selects the face; components never name a font.
 
 ## Android
 

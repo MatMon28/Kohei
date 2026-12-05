@@ -8,7 +8,7 @@
 
 ## Stack
 
-React 19 + TypeScript (strict) + Vite 7 + Tailwind CSS v4 (`@tailwindcss/vite`), `lucide-react` icons, hand-written responsive SVG charts, no router and no state library. Fonts are bundled (`@fontsource-variable/plus-jakarta-sans`, `@fontsource/nunito`, Latin subset). Capacitor 8 (`@capacitor/core`, `android`, `app`) wraps the same build for Android. There is no backend and no network request at run time.
+React 19 + TypeScript (strict) + Vite 7 + Tailwind CSS v4 (`@tailwindcss/vite`), `lucide-react` icons, hand-written responsive SVG charts, no router and no state library. Fonts are bundled (`@fontsource/nunito`, `@fontsource-variable/space-grotesk`, `@fontsource/chakra-petch`, `@fontsource/roboto`, Latin subset). Capacitor 8 (`@capacitor/core`, `android`, `app`) wraps the same build for Android. There is no backend and no network request at run time.
 
 ## Folders (mirrors kakcal)
 
@@ -49,7 +49,7 @@ UI-only chrome (`ModalHost`, `ConfirmHost`, `PageFirstVisitTip`, `ActionDock`) r
 ## Plug-in boundaries
 
 - **`<ShorthandSymbol/>`** is the only way a skill is drawn. Order: official shorthand SVG -> custom element icon -> "EG + letter" badge.
-- **`src/engine/dscore/`** exposes the final interface and returns `status: 'NOT_IMPLEMENTED'`; `effectiveDScore()` falls back to the manual value. Replacing the body of `calculateDScore` is the whole integration.
+- **`src/engine/dscore/`** implements the pure FIG 2025-2028 MAG/WAG D-score engine (`calculateDScore`, `effectiveDScore`, `validateTwoVaults`); `effectiveDScore()` uses the engine result when elements are present and falls back to the manual value when empty or overridden.
 - **Themes:** components use semantic utilities only; a theme is a token block plus a registry entry ([themes.md](themes.md)).
 - **Profiles:** all stored records are namespaced by `profileId` ([storage-and-privacy.md](storage-and-privacy.md)).
 - **Schema:** `SCHEMA_VERSION` + `MIGRATIONS` in `storage/migrations.ts`.

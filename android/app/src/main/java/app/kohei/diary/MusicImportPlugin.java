@@ -45,7 +45,39 @@ public class MusicImportPlugin extends Plugin {
     private static final String TAG = "KoheiMusicImport";
     private static final String PREFS = "kohei_music_import";
     private static final String KEY_PENDING = "pending_items";
+    private static final int MAX_ZIP_ENTRIES = 256;
+    private static final int MAX_MANIFEST_BYTES = 2 * 1024 * 1024;
+    private static final long MAX_AUDIO_ENTRY_BYTES = 64L * 1024 * 1024;
+    private static final long MAX_TOTAL_EXTRACTED_BYTES = 256L * 1024 * 1024;
     private static MusicImportPlugin activeInstance;
+
+    private static boolean isInsideDir(File baseDir, File target) throws IOException {
+        String baseCanonical = baseDir.getCanonicalPath();
+        String targetCanonical = target.getCanonicalPath();
+        return targetCanonical.startsWith(baseCanonical + File.separator);
+    }
+
+    private static String safeFilename(String requested, String fallback) {
+        if (requested == null || requested.trim().isEmpty()) return fallback;
+        String clean = requested.replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (clean.isEmpty() || clean.equals(".") || clean.equals("..") || clean.contains("..") || clean.length() > 120) {
+            return fallback;
+        }
+        return clean;
+    }
+
+    private static boolean isSafeZipEntryName(String name) {
+        if (name == null || name.isEmpty() || name.startsWith("/") || name.contains("\\") || name.indexOf('\0') >= 0) {
+            return false;
+        }
+        String[] parts = name.split("/", -1);
+        for (String part : parts) {
+            if (part.isEmpty() || ".".equals(part) || "..".equals(part)) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     @Override
     public void load() {
@@ -228,8 +260,18 @@ public class MusicImportPlugin extends Plugin {
     public void deleteAudioFile(PluginCall call) {
         String rel = call.getString("relativePath");
         if (rel != null && rel.startsWith("audio/")) {
-            File target = new File(getContext().getFilesDir(), rel);
-            if (target.exists()) target.delete();
+            try {
+                File audioDir = new File(getContext().getFilesDir(), "audio");
+                File target = new File(getContext().getFilesDir(), rel);
+                if (!isInsideDir(audioDir, target)) {
+                    call.reject("Invalid relativePath");
+                    return;
+                }
+                if (target.exists()) target.delete();
+            } catch (IOException e) {
+                call.reject("Invalid relativePath");
+                return;
+            }
         }
         call.resolve();
     }
@@ -248,11 +290,17 @@ public class MusicImportPlugin extends Plugin {
 
     @PluginMethod
     public void saveAudioFile(PluginCall call) {
-        String trackId = call.getString("trackId");
-        String ext = call.getString("ext", "mp3");
+        String rawTrackId = call.getString("trackId");
+        String rawExt = call.getString("ext", "mp3");
         String base64 = call.getString("base64");
-        if (trackId == null || base64 == null) {
+        if (rawTrackId == null || base64 == null) {
             call.reject("Missing trackId or base64");
+            return;
+        }
+        String trackId = rawTrackId.replaceAll("[^a-zA-Z0-9_-]", "");
+        String ext = (rawExt != null ? rawExt : "mp3").toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        if (trackId.isEmpty() || ext.isEmpty() || ext.length() > 10) {
+            call.reject("Invalid trackId or ext");
             return;
         }
         try {
@@ -261,6 +309,10 @@ public class MusicImportPlugin extends Plugin {
             if (!audioDir.exists()) audioDir.mkdirs();
             String rel = "audio/" + trackId + "." + ext;
             File out = new File(getContext().getFilesDir(), rel);
+            if (!isInsideDir(audioDir, out)) {
+                call.reject("Invalid audio file path");
+                return;
+            }
             try (FileOutputStream fos = new FileOutputStream(out)) {
                 fos.write(data);
             }
@@ -279,26 +331,45 @@ public class MusicImportPlugin extends Plugin {
             call.reject("Missing relativePath");
             return;
         }
-        File target = new File(getContext().getFilesDir(), rel);
-        JSObject ret = new JSObject();
-        ret.put("uri", Uri.fromFile(target).toString());
-        call.resolve(ret);
+        try {
+            File audioDir = new File(getContext().getFilesDir(), "audio");
+            File target = new File(getContext().getFilesDir(), rel);
+            if (!isInsideDir(audioDir, target)) {
+                call.reject("Invalid relativePath");
+                return;
+            }
+            JSObject ret = new JSObject();
+            ret.put("uri", Uri.fromFile(target).toString());
+            call.resolve(ret);
+        } catch (IOException e) {
+            call.reject("Invalid relativePath");
+        }
     }
 
     @PluginMethod
     public void exportMusicBundleZip(PluginCall call) {
         String manifestJson = call.getString("manifestJson");
-        String filename = call.getString("filename", "kohei-music-bundle.zip");
+        String filename = safeFilename(call.getString("filename", "kohei-music-bundle.zip"), "kohei-music-bundle.zip");
         String language = call.getString("language", "en");
         JSArray tracks = call.getArray("tracks");
         if (manifestJson == null) {
             call.reject("Missing manifestJson");
             return;
         }
+        if (!(getActivity() instanceof MainActivity)) {
+            call.reject("No file picker available");
+            return;
+        }
 
         ExportStore.IO.execute(() -> {
             try {
-                File tmpZip = new File(getContext().getCacheDir(), filename);
+                File cacheDir = getContext().getCacheDir();
+                File tmpZip = new File(cacheDir, filename);
+                if (!isInsideDir(cacheDir, tmpZip)) {
+                    call.reject("Invalid export filename");
+                    return;
+                }
+                File audioDir = new File(getContext().getFilesDir(), "audio");
                 int count = 0;
                 try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(tmpZip)))) {
                     zos.setLevel(0); // STORE for fast lossless audio bundling
@@ -312,9 +383,9 @@ public class MusicImportPlugin extends Plugin {
                             JSONObject t = tracks.getJSONObject(i);
                             String rel = t.optString("nativeFilePath", "");
                             String entryName = t.optString("entryName", "");
-                            if (rel.isEmpty() || entryName.isEmpty()) continue;
+                            if (rel.isEmpty() || entryName.isEmpty() || !isSafeZipEntryName(entryName)) continue;
                             File f = new File(getContext().getFilesDir(), rel);
-                            if (!f.exists()) continue;
+                            if (!isInsideDir(audioDir, f) || !f.exists()) continue;
                             zos.putNextEntry(new ZipEntry(entryName));
                             try (BufferedInputStream bis = new BufferedInputStream(new FileInputStream(f))) {
                                 byte[] buf = new byte[16384];
@@ -343,6 +414,10 @@ public class MusicImportPlugin extends Plugin {
                         .putString("language", language)
                         .apply();
                 }
+                if (!(getActivity() instanceof MainActivity)) {
+                    call.reject("No file picker available");
+                    return;
+                }
                 final MainActivity activity = (MainActivity) getActivity();
                 final ExportStore store = new ExportStore(getContext().getApplicationContext());
                 final ExportStore.Pending pending = store.stage("zip", filename, zipBytes);
@@ -356,6 +431,7 @@ public class MusicImportPlugin extends Plugin {
                 store.beginPicker(id);
                 activity.launchExportPicker(intent, (error) -> {
                     Log.e(TAG, "could not open file picker", error);
+                    ExportPlugin.removePendingCall(id);
                     store.takeInflight();
                     store.forget(id);
                     call.reject("No file picker available: " + error.getClass().getSimpleName() + ": " + error.getMessage());
@@ -393,26 +469,64 @@ public class MusicImportPlugin extends Plugin {
                 try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {
                     ZipEntry entry;
                     byte[] buf = new byte[16384];
+                    int entryCount = 0;
+                    long totalExtractedBytes = 0L;
                     while ((entry = zis.getNextEntry()) != null) {
+                        entryCount++;
+                        if (entryCount > MAX_ZIP_ENTRIES) {
+                            throw new IOException("ZIP archive exceeds maximum entry count");
+                        }
+                        if (entry.isDirectory()) {
+                            zis.closeEntry();
+                            continue;
+                        }
                         String name = entry.getName();
+                        if (!isSafeZipEntryName(name)) {
+                            throw new IOException("Unsafe ZIP entry name");
+                        }
                         if ("manifest.json".equals(name)) {
                             ByteArrayOutputStream bos = new ByteArrayOutputStream();
                             int len;
-                            while ((len = zis.read(buf)) != -1) bos.write(buf, 0, len);
+                            int manifestRead = 0;
+                            while ((len = zis.read(buf)) != -1) {
+                                manifestRead += len;
+                                totalExtractedBytes += len;
+                                if (manifestRead > MAX_MANIFEST_BYTES || totalExtractedBytes > MAX_TOTAL_EXTRACTED_BYTES) {
+                                    throw new IOException("manifest.json exceeds maximum allowed size");
+                                }
+                                bos.write(buf, 0, len);
+                            }
                             manifestJson = bos.toString(StandardCharsets.UTF_8.name());
-                        } else if (name.startsWith("audio/") && !entry.isDirectory()) {
+                        } else if (name.startsWith("audio/")) {
                             String filePart = name.substring("audio/".length());
+                            if (filePart.isEmpty() || filePart.contains("/")) {
+                                throw new IOException("Invalid audio entry path");
+                            }
                             int dot = filePart.lastIndexOf('.');
-                            String trackId = dot > 0 ? filePart.substring(0, dot) : filePart;
+                            String rawTrackId = dot > 0 ? filePart.substring(0, dot) : filePart;
+                            String rawExt = dot > 0 && dot < filePart.length() - 1 ? filePart.substring(dot + 1) : "mp3";
+                            String trackId = rawTrackId.replaceAll("[^a-zA-Z0-9_-]", "");
+                            String ext = rawExt.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+                            if (trackId.isEmpty() || ext.isEmpty() || ext.length() > 10) {
+                                throw new IOException("Invalid audio entry filename");
+                            }
                             if (!existingIds.contains(trackId)) {
-                                String relPath = "audio/" + filePart;
+                                String relPath = "audio/" + trackId + "." + ext;
                                 File outFile = new File(getContext().getFilesDir(), relPath);
-                                long sizeBytes = 0;
+                                if (!isInsideDir(audioDir, outFile)) {
+                                    throw new IOException("ZIP entry escapes audio directory");
+                                }
+                                long sizeBytes = 0L;
                                 try (FileOutputStream fos = new FileOutputStream(outFile)) {
                                     int len;
                                     while ((len = zis.read(buf)) != -1) {
-                                        fos.write(buf, 0, len);
                                         sizeBytes += len;
+                                        totalExtractedBytes += len;
+                                        if (sizeBytes > MAX_AUDIO_ENTRY_BYTES || totalExtractedBytes > MAX_TOTAL_EXTRACTED_BYTES) {
+                                            outFile.delete();
+                                            throw new IOException("Audio entry exceeds maximum allowed size");
+                                        }
+                                        fos.write(buf, 0, len);
                                     }
                                 }
                                 JSObject tr = new JSObject();

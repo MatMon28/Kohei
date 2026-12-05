@@ -2,7 +2,7 @@
 
 > **Scope:** user-facing features, single-source-of-truth Schedule↔Plan resolution, persistent widgets, coach hour calculations, and selective backup for Coach Mode.
 >
-> **Read when:** you work on any Coach tab (`Training`, `Schedule`, `Plan`, `Prep`, `Groups`, `Stats`), dual-profile switching, or Coach data models.
+> **Read when:** you work on any Coach tab (`Training`, `Schedule`, `Plan`, `Prep`, `Groups`, `Stats`, `Music`), dual-profile switching, or Coach data models.
 >
 > **Related:** [features.md](features.md), [data-model.md](data-model.md), [storage-and-privacy.md](storage-and-privacy.md), [architecture.md](architecture.md)
 
@@ -11,7 +11,7 @@
 - **Onboarding (`src/components/onboarding/Onboarding.tsx`):** first launch offers an account-type selector (**Gymnast** | **Coach**). Coach onboarding asks for Language and Coach Name, creates the `COACH` profile plus an `isMe: true` `CoachPerson` and default `CoachPlace` entries (or loads `buildCoachDemoState()`).
 - **Adding & switching profiles (`ProfileModal.tsx`, `SettingsModal.tsx`, `Header.tsx`):** when a user has one profile type, `ProfileModal` and `SettingsModal > Profile & data` offer *Add Coach profile* or *Add Gymnast profile*. Once both profiles exist, a quick-switch icon button (`ArrowLeftRight`) renders next to Settings in `Header.tsx` to toggle immediately between Gymnast and Coach accounts.
 - **No Focus Mode lock in Coach Mode:** the 2-hole `GymnasticsGripIcon` Focus Mode button is hidden when `activeProfile.role === 'COACH'`.
-- **Six Coach tabs:** `Training`, `Schedule`, `Plan`, `Prep`, `Groups`, `Stats` (`COACH_TABS` in `src/data/apparatus.ts`), swipeable via generic `PageSwiper<T>`. On Tablet/PC (`>= 768px`), `<main>` expands to `md:max-w-6xl` for `Training` and `Schedule` while keeping the Header and `.kh-nav-pill` centered.
+- **Seven Coach tabs:** `Training`, `Schedule`, `Plan`, `Prep`, `Groups`, `Stats`, `Music` (`COACH_TABS` in `src/data/apparatus.ts`, toggleable/reorderable in `Settings > Pages`), swipeable via generic `PageSwiper<T>`. On Tablet/PC (`>= 768px`), `<main>` expands to `md:max-w-6xl` for `Training` and `Schedule` while keeping the Header and `.kh-nav-pill` centered.
 
 ## Tabs
 

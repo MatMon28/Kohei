@@ -43,6 +43,10 @@ public class ExportPlugin extends Plugin {
         if (id != null && call != null) CALLS.put(id, call);
     }
 
+    static void removePendingCall(String id) {
+        if (id != null) CALLS.remove(id);
+    }
+
     private static String localDate() {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     }
@@ -196,6 +200,9 @@ public class ExportPlugin extends Plugin {
             }
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("could not create " + dir);
             File file = new File(dir, filename);
+            if (!file.getCanonicalPath().startsWith(dir.getCanonicalPath() + File.separator)) {
+                throw new IOException("Invalid share path");
+            }
             try (FileOutputStream out = new FileOutputStream(file)) {
                 out.write(bytes);
                 out.getFD().sync();

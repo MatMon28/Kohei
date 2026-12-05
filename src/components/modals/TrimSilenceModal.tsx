@@ -5,14 +5,8 @@ import { forkUpdateAssignmentTrim, renameMusicTrack, setMusicAssignmentArchived 
 import { useCoachMusic } from '../../context/CoachMusicContext';
 import { getAudioBlob, getNativeAudioFileUri } from '../../storage/audioStore';
 import { isAndroidApp } from '../../utils/android';
+import { formatAudioTenths } from '../../utils/musicQueue';
 import { Modal } from '../common/Modal';
-
-function formatSec(sec: number): string {
-  const s = Math.max(0, sec);
-  const m = Math.floor(s / 60);
-  const rem = s - m * 60;
-  return `${m}:${rem < 10 ? '0' : ''}${rem.toFixed(1)}`;
-}
 
 export function TrimSilenceModal({
   assignmentId,
@@ -26,13 +20,15 @@ export function TrimSilenceModal({
 
   const assignment = state.coachMusicAssignments.find((a) => a.id === assignmentId);
   const track = assignment ? state.coachMusicTracks.find((tr) => tr.id === assignment.trackId) : undefined;
-  const maxDur = track && track.durationSeconds > 0 ? track.durationSeconds : Math.max(assignment?.trimEndSec ?? 30, 30);
+  const initialMaxDur = track && track.durationSeconds > 0 ? track.durationSeconds : Math.max(assignment?.trimEndSec ?? 30, 30);
 
+  const [maxDur, setMaxDur] = useState(initialMaxDur);
+  const [discoveredDuration, setDiscoveredDuration] = useState<number | null>(null);
   const [title, setTitle] = useState(track?.title ?? '');
   const [archived, setArchived] = useState(assignment?.archived ?? false);
   const [leadIn, setLeadIn] = useState(assignment?.leadInSilenceSec ?? 0);
   const [trimStart, setTrimStart] = useState(assignment?.trimStartSec ?? 0);
-  const [trimEnd, setTrimEnd] = useState(assignment?.trimEndSec && assignment.trimEndSec > 0 ? assignment.trimEndSec : maxDur);
+  const [trimEnd, setTrimEnd] = useState(assignment?.trimEndSec && assignment.trimEndSec > 0 ? assignment.trimEndSec : initialMaxDur);
   const [previewPlaying, setPreviewPlaying] = useState(false);
   const [playheadSec, setPlayheadSec] = useState(0); // effective preview position (0..effectiveDur)
 
@@ -64,6 +60,24 @@ export function TrimSilenceModal({
     audioRef.current = audio;
     let cancelled = false;
 
+    const handleLoadedMetadata = () => {
+      if (cancelled) return;
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        const dur = audio.duration;
+        setDiscoveredDuration(dur);
+        setMaxDur((prevMax) => (track && track.durationSeconds > 0 ? prevMax : dur));
+        if (!track || track.durationSeconds <= 0) {
+          setTrimEnd((prev) => {
+            if (!assignment?.trimEndSec || assignment.trimEndSec <= 0 || prev === 30) {
+              return dur;
+            }
+            return prev;
+          });
+        }
+      }
+    };
+    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+
     const load = async () => {
       if (!track) return;
       if (isAndroidApp() && track.nativeFilePath) {
@@ -82,6 +96,7 @@ export function TrimSilenceModal({
 
     return () => {
       cancelled = true;
+      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
       stopPreview();
       audio.src = '';
       if (urlRef.current) {
@@ -165,6 +180,14 @@ export function TrimSilenceModal({
     stopPreview();
     mutate((prev) => {
       let next = renameMusicTrack(prev, track!.id, title);
+      if (track && track.durationSeconds <= 0 && discoveredDuration !== null && discoveredDuration > 0) {
+        next = {
+          ...next,
+          coachMusicTracks: next.coachMusicTracks.map((tr) =>
+            tr.id === track.id ? { ...tr, durationSeconds: discoveredDuration } : tr,
+          ),
+        };
+      }
       next = forkUpdateAssignmentTrim(next, assignmentId, {
         trimStartSec: trimStart,
         trimEndSec: trimEnd,
@@ -200,7 +223,7 @@ export function TrimSilenceModal({
       footer={
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold tabular-nums text-muted">
-            {t.music.activeLengthLabel}: {formatSec(effectiveDur)}
+            {t.music.activeLengthLabel}: {formatAudioTenths(effectiveDur)}
           </span>
           <div className="flex items-center gap-2">
             <button type="button" className="kh-btn pressable" onClick={() => { stopPreview(); onClose(); }}>
@@ -315,7 +338,7 @@ export function TrimSilenceModal({
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="text-muted">{t.music.trimStartLabel}</span>
-              <span className="tabular-nums text-ink">{formatSec(trimStart)}</span>
+              <span className="tabular-nums text-ink">{formatAudioTenths(trimStart)}</span>
             </div>
             <input
               type="range"
@@ -331,7 +354,7 @@ export function TrimSilenceModal({
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="text-muted">{t.music.trimEndLabel}</span>
-              <span className="tabular-nums text-ink">{formatSec(trimEnd)}</span>
+              <span className="tabular-nums text-ink">{formatAudioTenths(trimEnd)}</span>
             </div>
             <input
               type="range"

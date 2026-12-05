@@ -10,8 +10,8 @@
 | --- | --- |
 | `utils/attempts.ts` | `UAttempt`, `AttemptIndex`, `getAttemptIndex`, `unifiedAttempts`, `findAttempt`, `groupKey`, `groupAttempts`, `NailedFilter`, `filterFromRule`, `countsAsNailed`, `hitRate`, `targetLabel`, `skillLabel`, `lastLoggedByTarget`, `yesterdaySuggestions`. |
 | `utils/stats.ts` | `resolveRange`, `previousRange`, `inRange`, `rate`, `dailyRates`, `splitAttempts`, `trainingTime`, `wellness`, `StatsFilters`. |
-| `utils/dates.ts` | Day keys, `shiftDay`, `rangeDays`, `formatDay`, `formatMonth`, `weekdayLabels`, `timeOf`, `isoAt`, `nowOn`, `formatMinutes`. |
-| `utils/search.ts` | `normalize`, `matches`, `canonicalizeSkillTokens`, `computeAthleteDifficultyProfile`, `rankSkillCandidates`, `fmt`, `parseNum`, `round3`, `formatScore`. |
+| `utils/dates.ts` | Day keys, `shiftDay`, `rangeDays`, `formatDay`, `formatMonth`, `weekdayKeyOf`, `weekdayLabels`, `timeOf`, `isoAt`, `nowOn`, `formatMinutes`. |
+| `utils/search.ts` | `normalize`, `matches`, `canonicalizeSkillTokens`, `computeAthleteDifficultyProfile`, `rankSkillCandidates`, `fmt`, `initialsOf`, `parseNum`, `round3`, `formatScore`. |
 | `data/copCatalog.ts` | Lazy in-memory cached loader for `cop-mag-2025.json` / `cop-wag-2025.json` (`loadCopCatalog`, `getCachedCopSkill`, `toSkill`). |
 | `utils/themes.ts` | Theme registry (`THEMES`, `THEME_LIST`), `resolveMode` (`light`/`lite-dark`/`dark`), `applyTheme`. |
 | `utils/spring.ts` | Damped spring CSS `linear()` curve generator (`SPRING`, `applyMotionTokens`, `prefersReducedMotion`). |
@@ -29,19 +29,21 @@
 | `utils/pagePosition.ts` | Tiny store of the fractional page position during a swipe. |
 | `utils/ids.ts`, `utils/cn.ts`, `utils/android.ts` | UUIDs, class-name join, `isAndroidApp()`. |
 | `utils/notifications.ts` | Theme-adapted notification icon and monochrome badge URLs (`getNotificationIconOptions`). |
-| `utils/fileExport.ts` | Cross-platform `saveLocalFile`, `shareLocalFile`, `canShareFile`, `withSize`, and Android `KoheiExport` recovery helpers. |
+| `utils/fileExport.ts` | Cross-platform `saveLocalFile`, `shareLocalFile`, `canShareFile`, `formatBytes`, `formatStorageBytes`, `withSize`, `arrayBufferToBase64`, `blobToBase64`, and Android `KoheiExport` recovery helpers. |
 | `utils/backup.ts` | Versioned `kohei-backup` envelope (with `accounts?: { gymnast?, coach? }`), `parseBackupJson` + migration, `detectBackupConflicts`, `mergeAppStates`, UI pref whitelist, `shouldShowBackupReminder`. |
-| `utils/excelExport.ts` | Zero-dependency OOXML `.xlsx` workbook builder, store-only ZIP writer, `buildExcelExport`, `countExcelRecords`. |
+| `utils/mediaPath.ts` | `sanitizeLocalMediaPath()` restricts dynamic skill SVG paths to local relative `./cop-media/*.svg` paths. |
+| `utils/excelExport.ts` | Zero-dependency OOXML `.xlsx` workbook builder (uses `buildZip` from `utils/zipStore.ts`), `buildExcelExport`, `countExcelRecords`. |
 | `utils/prep.ts` | `PREP_PLAN_MODES`, `computePrepDurationMinutes`, per-set execution helpers, `extractNextFlexibleTabataRun(items, startExerciseIndex?)`, `isPrepPlanCompleted`, and `buildUnifiedPrepDayEntries`. |
 | `utils/pwaInstall.ts` | `beforeinstallprompt` capture, `isStandaloneApp()`, `isIosDevice()`, `detectInstallTarget()`, `promptInstall()`, `usePwaInstallState()`. |
 | `data/apparatus.ts` | `APPARATUS` (codes and names per language), `DISCIPLINE_APPARATUS`, `apparatusForCoachDiscipline`, `VAULT_GROUPS`, `ROMAN`, the enumerations as arrays, `STATUS_TONE`, `GYMNAST_TABS`, `COACH_TABS`, `TABS`, `TAB_TONE`. |
 | `data/demoData.ts` | `buildDemoState()`: the sample diary (custom entries only, deterministic). |
 | `storage/idb.ts` | IndexedDB wrapper (`DB_VERSION = 6`) and Gymnast + Coach store names + `audioBlobs` binary store. |
 | `storage/audioStore.ts` | Platform-abstracted audio binary storage (`audioBlobs` IDB on Web/PWA, `KoheiMusicImport` filesDir on Android APK, PWA share inbox consumer). |
-| `utils/musicQueue.ts` | Pure Coach Music queue builders (`buildGymnastGroupQueue`, `buildPrepPlanQueue`, `buildFolderQueue`), auto-advance vs. gymnast cue-next, and song swap. |
+| `utils/musicQueue.ts` | Pure Coach Music queue builders (`buildGymnastGroupQueue`, `buildPrepPlanQueue`, `buildFolderQueue`), auto-advance vs. gymnast cue-next, song swap, and audio time/duration formatters (`formatAudioPlayhead`, `formatAudioDuration`, `formatAudioTenths`). |
 | `utils/musicImportLogic.ts` | Draft import state helpers, batch folder naming, and sticky group memory for multi-track imports. |
 | `utils/musicPlayer.ts` | Unified Web `HTMLAudioElement` + `MediaSession` and Android `KoheiMusicPlayer` engine with lead-in silence, trim bounds, and delayed start. |
-| `utils/zipStore.ts` | Zero-dependency PKZIP STORE writer and STORE/DEFLATE reader for Music Bundles. |
+| `utils/mediaPath.ts` | Allowlist sanitizer (`sanitizeLocalMediaPath`) restricting dynamic skill SVG paths to relative `./cop-media/*.svg` assets. |
+| `utils/zipStore.ts` | Zero-dependency PKZIP STORE writer and bounded STORE/DEFLATE reader for Music Bundles with Zip Slip and size-cap enforcement. |
 | `utils/musicBundle.ts` | Dedicated `.zip` Music Bundle export/import planner with track deduplication, ID/name matching, and unmatched fallback folder. |
 | `storage/repository.ts` | `loadState`, `persistState` (reference diff), `flushPersistence`, `listProfiles`, `loadStateForProfile`, `saveProfileState`, `switchActiveProfile`, `wipeStorage`, `getStorageInfo`, localStorage fallback. |
 | `storage/migrations.ts` | `SCHEMA_VERSION`, `MIGRATIONS`, `migrate`. |

@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'android', 'node_modules', 'public', 'exports']),
+  globalIgnores(['dist', 'android', 'node_modules', 'public/**', '!public/offline-worker.js', 'exports']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -35,5 +35,10 @@ export default defineConfig([
     files: ['scripts/**/*.mjs', 'eslint.config.js'],
     extends: [js.configs.recommended],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
+    files: ['public/offline-worker.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.serviceworker },
   },
 ])

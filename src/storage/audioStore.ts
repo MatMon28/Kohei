@@ -1,5 +1,6 @@
 import { registerPlugin } from '@capacitor/core';
 import { isAndroidApp } from '../utils/android';
+import { isIosDevice } from '../utils/pwaInstall';
 import { requestResult, STORE_AUDIO_BLOBS, withStores } from './idb';
 
 export interface NativePendingAudioImport {
@@ -78,9 +79,7 @@ export function audioExtensionForMime(mimeType: string, filename?: string): stri
 }
 
 export function isIosBrowser(): boolean {
-  if (typeof navigator === 'undefined' || isAndroidApp()) return false;
-  const ua = navigator.userAgent || '';
-  return /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return !isAndroidApp() && isIosDevice();
 }
 
 export async function saveAudioBlob(trackId: string, blob: Blob): Promise<void> {
@@ -155,6 +154,21 @@ export async function clearAllAudioBinaries(): Promise<void> {
     }
   }
   await clearAllAudioBlobs();
+}
+
+/** Deletes the `kohei-share-inbox` IndexedDB used by the PWA share-target service worker. */
+export async function clearShareInboxDb(): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  await new Promise<void>((resolve) => {
+    try {
+      const req = indexedDB.deleteDatabase(SHARE_INBOX_DB);
+      req.onsuccess = () => resolve();
+      req.onerror = () => resolve();
+      req.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
 }
 
 /** Reads & clears files staged by the PWA Service Worker (`kohei-share-inbox`). */

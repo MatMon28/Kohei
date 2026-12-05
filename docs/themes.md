@@ -17,7 +17,7 @@
 
 | File | Holds |
 | --- | --- |
-| `styles/fonts.css` | Bundled `@font-face` rules: Nunito (400–900), Plus Jakarta Sans, Space Grotesk, Chakra Petch, Roboto. |
+| `styles/fonts.css` | Bundled `@font-face` rules: Nunito (400–900), Space Grotesk, Chakra Petch, Roboto. |
 | `styles/theme-tokens.css` | `@theme inline` mapping, shape defaults, the Classic Light / Lite Dark / Dark blocks, apparatus and section tokens, `data-tone` switches, base rules. |
 | `styles/theme-angular.css`, `theme-aurora.css`, `theme-pop.css`, `theme-playful.css`, `theme-minimal-mono.css`, `theme-glass.css`, `theme-material.css` | Tokens of the other eight styles (see [styles-guide.md](styles-guide.md)). |
 | `styles/motion.css` | Easing variables, entrance animations, `.pressable`, `.kh-collapse`, swipe and dock classes, reduced-motion overrides. |

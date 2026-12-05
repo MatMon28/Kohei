@@ -27,10 +27,14 @@ export function CoachHoursModal({
   if (!person) return null;
 
   const resetAll = () => {
-    for (const date of weekDates) {
-      const wd = weekdayKeyOf(date);
-      mutate((s) => setCoachHourOverride(setCoachHourOverride(s, personId, date, undefined), personId, wd, undefined));
-    }
+    mutate((s) => {
+      let next = s;
+      for (const date of weekDates) {
+        const wd = weekdayKeyOf(date);
+        next = setCoachHourOverride(setCoachHourOverride(next, personId, date, undefined), personId, wd, undefined);
+      }
+      return next;
+    });
   };
 
   return (

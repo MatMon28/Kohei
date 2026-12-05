@@ -45,8 +45,8 @@ describe('repository invariants', () => {
     }
   });
 
-  it('keeps raw palette colours and hardcoded fonts out of components', () => {
-    const files: string[] = [];
+  it('keeps raw palette colours and hardcoded fonts out of components and App.tsx', () => {
+    const files: string[] = [path.join(ROOT, 'src/App.tsx')];
     const walk = (dir: string) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) walk(f); else if (/\.tsx?$/.test(e.name)) files.push(f); } };
     walk(path.join(ROOT, 'src/components'));
     const palette = /\b(?:bg|text|border|ring|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/;
@@ -113,5 +113,222 @@ describe('repository invariants', () => {
       .filter((f) => f.endsWith('.md') && f !== 'README.md' && f !== 'changes-patch.md')
       .filter((f) => !readme.includes(f));
     expect(docsNotIndexed, `Doc file(s) missing from docs/README.md`).toEqual([]);
+  });
+
+  it('enforces the anti-cheating suppression ratchet across src, vite.config.ts, and tests', () => {
+    const ALLOWLIST: Record<string, number> = {
+      'src/components/modals/TrimSilenceModal.tsx': 1,
+      'src/components/plan/PlanView.tsx': 1,
+      'src/components/training/TrainingView.tsx': 3,
+      'src/utils/excelExport.ts': 2,
+      'vite.config.ts': 2,
+    };
+
+    const walkTs = (relDir: string): string[] => {
+      const out: string[] = [];
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return out;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) out.push(...walkTs(rel));
+        else if (/\.tsx?$/.test(entry.name)) out.push(rel);
+      }
+      return out;
+    };
+
+    const files = [...walkTs('src'), 'vite.config.ts', ...walkTs('tests')];
+    const cheatRe = new RegExp(
+      ['@ts-' + 'ignore', '@ts-' + 'expect-error', 'eslint-' + 'disable', ':\\s*' + 'any\\b', '\\bas\\s+' + 'any\\b'].join('|'),
+      'g',
+    );
+
+    const counts: Record<string, number> = {};
+    for (const rel of files) {
+      if (rel === 'tests/invariants.test.ts') continue;
+      const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+      const matches = src.match(cheatRe);
+      if (matches && matches.length > 0) counts[rel] = matches.length;
+    }
+
+    for (const [rel, count] of Object.entries(counts)) {
+      expect(ALLOWLIST[rel], `Unlisted suppression(s) in ${rel} (${count})`).toBeDefined();
+      expect(count, `Suppression count increased in ${rel}`).toBeLessThanOrEqual(ALLOWLIST[rel]);
+    }
+    for (const rel of Object.keys(ALLOWLIST)) {
+      expect(counts[rel] ?? 0, `Stale anti-cheating allowlist entry: ${rel}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('enforces the undo inverse-operation ratchet for offerRemovalUndo', () => {
+    const ALLOWLIST = new Set<string>();
+
+    const offenders: string[] = [];
+    const walkSrc = (relDir: string) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walkSrc(rel);
+        else if (/\.tsx?$/.test(entry.name)) {
+          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+          if (!src.includes('offerRemovalUndo(')) continue;
+          const hasWholeSnapshot =
+            /offerRemovalUndo\([\s\S]{0,600}replaceState\(/.test(src) ||
+            /offerRemovalUndo\([\s\S]{0,600}mutate\(\(\)\s*=>\s*(?:prev|snap)/.test(src);
+          if (hasWholeSnapshot) offenders.push(rel);
+        }
+      }
+    };
+    walkSrc('src');
+
+    for (const rel of offenders) {
+      expect(ALLOWLIST.has(rel), `Unlisted whole-state undo in ${rel}`).toBe(true);
+    }
+    for (const rel of ALLOWLIST) {
+      expect(offenders.includes(rel), `Stale undo allowlist entry: ${rel}`).toBe(true);
+    }
+  });
+
+  it('enforces the Android native canonical-path containment ratchet', () => {
+    const ALLOWLIST = new Set<string>();
+
+    const offenders: string[] = [];
+    const walkJava = (relDir: string) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walkJava(rel);
+        else if (entry.name.endsWith('.java')) {
+          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+          if (/new\s+File\(/.test(src) && /(?:getFilesDir|getCacheDir)\(\)/.test(src) && !/getCanonicalPath\(\)/.test(src)) {
+            offenders.push(rel);
+          }
+        }
+      }
+    };
+    walkJava('android/app/src/main/java');
+
+    for (const rel of offenders) {
+      expect(ALLOWLIST.has(rel), `Unlisted Java file missing getCanonicalPath(): ${rel}`).toBe(true);
+    }
+    for (const rel of ALLOWLIST) {
+      expect(offenders.includes(rel), `Stale Android path-containment allowlist entry: ${rel}`).toBe(true);
+    }
+  });
+
+  it('enforces the unused runtime dependencies ratchet', () => {
+    const ALLOWLIST = new Set<string>();
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+    };
+
+    const corpusParts: string[] = [
+      fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'),
+      fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8'),
+    ];
+    const collectText = (relDir: string, skipDirs = new Set<string>()) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+          if (!skipDirs.has(entry.name)) collectText(`${relDir}/${entry.name}`, skipDirs);
+        } else if (/\.(?:ts|tsx|js|mjs|css|html|gradle|xml|json)$/.test(entry.name)) {
+          corpusParts.push(fs.readFileSync(path.join(ROOT, relDir, entry.name), 'utf8'));
+        }
+      }
+    };
+    collectText('src');
+    collectText('scripts');
+    collectText('android', new Set(['build', '.gradle']));
+    const corpus = corpusParts.join('\n');
+
+    const unused = Object.keys(pkg.dependencies).filter((dep) => !corpus.includes(dep));
+    for (const dep of unused) {
+      expect(ALLOWLIST.has(dep), `Unlisted unused dependency in package.json: ${dep}`).toBe(true);
+    }
+    for (const dep of ALLOWLIST) {
+      expect(unused.includes(dep), `Stale unused-dependency allowlist entry: ${dep}`).toBe(true);
+    }
+  });
+
+  it('enforces the 650-line file-size ceiling ratchet across src/', () => {
+    const MAX_LINES = 650;
+    const CEILINGS: Record<string, number> = {
+      'src/context/FocusContext.tsx': 1890,
+      'src/components/training/TrainingView.tsx': 1456,
+      'src/components/modals/SettingsModal.tsx': 1333,
+      'src/utils/excelExport.ts': 1309,
+      'src/context/actions.ts': 1218,
+      'src/components/modals/PrepLogModal.tsx': 1094,
+      'src/components/focus/FocusTimerWidget.tsx': 1037,
+      'src/components/coach/CoachTrainingView.tsx': 1021,
+      'src/context/CoachWidgetsContext.tsx': 961,
+      'src/components/coach/CoachMusicView.tsx': 951,
+      'src/components/modals/PrepPlanModal.tsx': 894,
+      'src/components/plan/PlanDayEditor.tsx': 871,
+      'src/components/coach/modals/CoachBlockModal.tsx': 814,
+      'src/utils/planning.ts': 798,
+      'src/components/prep/PrepView.tsx': 757,
+      'src/components/focus/FocusChallengeWidget.tsx': 746,
+      'src/components/plan/PlanView.tsx': 738,
+      'src/data/demoData.ts': 720,
+      'src/components/coach/CoachPlanView.tsx': 707,
+      'src/components/modals/ElementSelectorModal.tsx': 677,
+    };
+
+    const lineCounts: Record<string, number> = {};
+    const walkSrc = (relDir: string) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walkSrc(rel);
+        else if (/\.tsx?$/.test(entry.name) && !rel.startsWith('src/i18n/') && !rel.startsWith('src/types/')) {
+          const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split(/\r?\n/).length;
+          lineCounts[rel] = lines;
+          if (lines > MAX_LINES) {
+            expect(CEILINGS[rel], `Unlisted file over ${MAX_LINES} lines: ${rel} (${lines})`).toBeDefined();
+            expect(lines, `File ${rel} exceeded its ceiling`).toBeLessThanOrEqual(CEILINGS[rel]);
+          }
+        }
+      }
+    };
+    walkSrc('src');
+
+    for (const rel of Object.keys(CEILINGS)) {
+      expect(lineCounts[rel] ?? 0, `Stale file-size allowlist entry (<= ${MAX_LINES} lines): ${rel}`).toBeGreaterThan(MAX_LINES);
+    }
+  });
+
+  it('keeps wipeStorage() synced with every persisted localStorage key', () => {
+    const repoSrc = fs.readFileSync(path.join(ROOT, 'src/storage/repository.ts'), 'utf8');
+    const wipeMatch = repoSrc.match(/export async function wipeStorage\(\)[\s\S]*?\n\}/);
+    expect(wipeMatch, 'wipeStorage() not found in src/storage/repository.ts').not.toBeNull();
+    const wipeBody = wipeMatch![0];
+
+    const bootSrc = fs.readFileSync(path.join(ROOT, 'src/storage/bootCache.ts'), 'utf8');
+    const uiSrc = fs.readFileSync(path.join(ROOT, 'src/storage/uiState.ts'), 'utf8');
+    const focusSrc = fs.readFileSync(path.join(ROOT, 'src/storage/focusSession.ts'), 'utf8');
+
+    const clearsViaBootHelper =
+      wipeBody.includes('clearBootCache()') &&
+      bootSrc.includes("'kohei_boot'") &&
+      bootSrc.includes("'kohei_state_fallback'") &&
+      bootSrc.includes('localStorage.removeItem(BOOT_KEY)') &&
+      bootSrc.includes('localStorage.removeItem(FALLBACK_KEY)');
+    expect(clearsViaBootHelper || (wipeBody.includes('kohei_boot') && wipeBody.includes('kohei_state_fallback'))).toBe(true);
+
+    const clearsViaUiHelper =
+      wipeBody.includes('clearUiState()') && uiSrc.includes("'kohei_ui_state'") && uiSrc.includes('localStorage.removeItem(UI_STATE_KEY)');
+    expect(clearsViaUiHelper || wipeBody.includes('kohei_ui_state')).toBe(true);
+
+    const clearsViaFocusHelper =
+      wipeBody.includes('clearFocusSession()') &&
+      focusSrc.includes("'kohei_focus_session'") &&
+      focusSrc.includes('localStorage.removeItem(FOCUS_SESSION_KEY)');
+    expect(clearsViaFocusHelper || wipeBody.includes('kohei_focus_session')).toBe(true);
+
+    expect(wipeBody.includes('kohei_coach_widgets')).toBe(true);
   });
 });

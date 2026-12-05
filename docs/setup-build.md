@@ -16,8 +16,8 @@
 | `npm run build` | `tsc -b` then `vite build` -> `dist/index.html`, hashed `dist/assets/*` (JS, CSS, fonts), everything from `public/` and a stamped `offline-worker.js`. Fails on a type error. |
 | `npm run preview` | Serves `dist/`. |
 | `npm run typecheck` | `tsc -b`. |
-| `npm run lint` | ESLint. |
-| `npm run test` | `vitest run` (unit, theme, invariant, and Coach Mode tests). |
+| `npm run lint` | ESLint (`src/`, `tests/`, `scripts/**/*.mjs`, `eslint.config.js`, and `public/offline-worker.js`). |
+| `npm run test` | `vitest run` (unit, theme, invariant ratchets, and Coach Mode tests). |
 | `npm run check` | `npm run typecheck && npm run lint && npm run test && vite build`. |
 | `npm run android:prepare` | `node scripts/prepare-android.mjs`: type check, clean Android web build, `cap sync android`, asset checks. Needs the Capacitor CLI (below). |
 | `npm run test:browser` | `node scripts/smoke.mjs`. Needs Playwright (below) and a fresh `npm run build`. |

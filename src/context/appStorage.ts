@@ -3,10 +3,10 @@ import { ALL_COACH_WIDGETS, BUILTIN_COACH_CATEGORIES, DEFAULT_COACH_SETTINGS } f
 import { BUILTIN_PREP_CATEGORIES, sortPrepCategories } from '../data/prepCategories';
 import { SCHEMA_VERSION } from '../storage/migrations';
 import type { BootCache } from '../storage/bootCache';
-import { parseDay } from '../utils/dates';
+import { weekdayKeyOf } from '../utils/dates';
 import { PREP_PLAN_MODES } from '../utils/prep';
 import { DEFAULT_MONO_HUE, normalizeMonoHue, normalizeTheme } from '../utils/themes';
-import type { Apparatus, AppState, CoachSettings, CoachWidgetId, Discipline, DockButton, FocusModeSettings, FocusWidgetId, PrepPlanMode, Settings, WeekdayKey } from '../types';
+import type { Apparatus, AppState, CoachSettings, CoachWidgetId, Discipline, DockButton, FocusModeSettings, FocusWidgetId, PrepPlanMode, Settings } from '../types';
 
 export const MAX_DOCK_BUTTONS = 6;
 export const DEFAULT_SESSION_MINUTES = 120;
@@ -185,9 +185,7 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
   };
 }
 
-const JS_DAY_TO_WEEKDAY: WeekdayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-
-export const weekdayKeyOf = (date: string): WeekdayKey => JS_DAY_TO_WEEKDAY[parseDay(date).getDay()];
+export { weekdayKeyOf };
 
 export function weekdayDefaultMinutes(settings: Settings, date: string): number {
   const entry = settings.weekdayScheduleDefaults?.[weekdayKeyOf(date)];

@@ -29,7 +29,7 @@ export function MusicBundleModal({ onClose }: { onClose: () => void }) {
         return;
       }
       if (!res.blob) return;
-      if (canShareFile(res.filename, res.blob.type)) {
+      if (canShareFile(res.blob, res.filename)) {
         setPendingExport({ blob: res.blob, filename: res.filename, bytes: res.bytes, trackCount: res.trackCount });
       } else {
         await saveLocalFile(res.blob, res.filename);

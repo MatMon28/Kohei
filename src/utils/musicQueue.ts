@@ -30,6 +30,29 @@ export interface MusicQueueState {
   shouldAutoPlay: boolean;
 }
 
+export function formatAudioPlayhead(sec: number): string {
+  if (!Number.isFinite(sec) || sec <= 0) return '0:00';
+  const s = Math.floor(sec);
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${String(rem).padStart(2, '0')}`;
+}
+
+export function formatAudioDuration(sec: number): string {
+  if (!Number.isFinite(sec) || sec <= 0) return '0:00';
+  const s = Math.round(sec);
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${String(rem).padStart(2, '0')}`;
+}
+
+export function formatAudioTenths(sec: number): string {
+  const s = Math.max(0, sec);
+  const m = Math.floor(s / 60);
+  const rem = s - m * 60;
+  return `${m}:${rem < 10 ? '0' : ''}${rem.toFixed(1)}`;
+}
+
 export function effectiveDurationOf(item: Pick<MusicQueueItem, 'trimStartSec' | 'trimEndSec' | 'leadInSilenceSec' | 'durationSeconds'>): number {
   const end = item.trimEndSec > 0 ? item.trimEndSec : item.durationSeconds;
   const active = Math.max(0, end - Math.max(0, item.trimStartSec));

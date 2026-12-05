@@ -17,6 +17,12 @@ export function fmt(template: string, vars: Record<string, string | number>): st
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key] ?? ''));
 }
 
+export function initialsOf(name: string, fallback = 'MC'): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return (parts[0]?.slice(0, 2) || fallback).toUpperCase();
+}
+
 /** Parses "13,45" and "13.45"; empty or invalid -> undefined. */
 export function parseNum(text: string): number | undefined {
   const cleaned = text.replace(',', '.').trim();

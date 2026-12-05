@@ -5,7 +5,7 @@
    ========================================================================== */
 
 html[data-theme="material"] {
-  --font-ui: Roboto, 'Google Sans', 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-ui: Roboto, 'Google Sans', system-ui, sans-serif;
   --icon-btn-radius: 14px;
   --nav-radius: 18px;
   --nav-pill-radius: 14px;

@@ -15,7 +15,7 @@
 | `android/app/build.gradle` | Application id `app.kohei.diary`, version, R8 for release. |
 | `android/app/proguard-rules.pro` | Keeps `MainActivity`. |
 | `app/src/main/AndroidManifest.xml` | One activity, FileProvider, `INTERNET` and `ACCESS_NOTIFICATION_POLICY` permissions, `allowBackup="false"`. |
-| `app/src/main/java/app/kohei/diary/MainActivity.java` | `BridgeActivity`; registers `FocusModePlugin` and `ExportPlugin`, owns `"kohei-export-picker"`, runs `ExportStore.recover()`, and paints the WebView in the canvas colour. |
+| `app/src/main/java/app/kohei/diary/MainActivity.java` | `BridgeActivity`; registers `FocusModePlugin`, `ExportPlugin`, `MusicImportPlugin`, and `MusicPlayerPlugin`, owns `"kohei-export-picker"`, runs `ExportStore.recover()`, and paints the WebView in the canvas colour. |
 | `app/src/main/java/app/kohei/diary/FocusModePlugin.java` | Local Capacitor plugin (`FocusMode`) implementing Screen Pinning (`startLockTask`/`stopLockTask`) and Priority Do Not Disturb with prior-filter restore. |
 | `app/src/main/java/app/kohei/diary/ExportPlugin.java` | Local Capacitor plugin (`KoheiExport`) for SAF document export (`exportBackup`, `exportFile`, `takeLastExport`) and `FileProvider` sharing (`shareFile`). |
 | `app/src/main/java/app/kohei/diary/ExportStore.java` | Crash-safe export staging in `filesDir/exports`, 64 KB chunked SAF write + read-back verification, orphan cleanup, and boot recovery. |

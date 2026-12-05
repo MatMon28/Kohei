@@ -9,7 +9,9 @@ import {
 } from '../../storage/audioStore';
 import type { CoachMusicAssignment, CoachMusicFolder, CoachMusicTrack } from '../../types';
 import { isAndroidApp } from '../../utils/android';
+import { blobToBase64 } from '../../utils/fileExport';
 import { uid } from '../../utils/ids';
+import { formatAudioDuration } from '../../utils/musicQueue';
 import {
   applyStickyGroupSelection,
   defaultBatchFolderName,
@@ -17,27 +19,6 @@ import {
   type ImportAssignMode,
 } from '../../utils/musicImportLogic';
 import { Modal } from '../common/Modal';
-
-function formatDur(sec: number): string {
-  if (!Number.isFinite(sec) || sec <= 0) return '0:00';
-  const total = Math.round(sec);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = String(reader.result ?? '');
-      const comma = result.indexOf(',');
-      resolve(comma >= 0 ? result.slice(comma + 1) : result);
-    };
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
 
 export function MusicImportModal({
   initialItems,
@@ -300,7 +281,7 @@ export function MusicImportModal({
                     onChange={(e) => updateItem(idx, { title: e.target.value })}
                   />
                   <span className="text-xs font-bold tabular-nums text-muted">
-                    {formatDur(item.durationSeconds)}
+                    {formatAudioDuration(item.durationSeconds)}
                   </span>
                   {items.length > 1 && (
                     <button

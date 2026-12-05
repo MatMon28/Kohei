@@ -44,6 +44,12 @@ export function exportKind(name: string): ExportKind {
 export const formatBytes = (bytes: number): string =>
   (bytes < 1024 ? `${bytes} B` : bytes < 1_048_576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1_048_576).toFixed(1)} MB`);
 
+export const formatStorageBytes = (bytes: number | undefined): string => {
+  if (bytes === undefined) return '–';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
 export const withSize = (text: string, bytes: number): string => `${text} (${formatBytes(bytes)})`;
 
 function checkedResult(result: ExportResult | undefined | null): ExportResult {
@@ -65,14 +71,18 @@ function downloadBlob(blob: Blob, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-async function blobToBase64(blob: Blob): Promise<string> {
+export function arrayBufferToBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+export async function blobToBase64(blob: Blob): Promise<string> {
   if (typeof blob.arrayBuffer === 'function') {
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    let binary = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    }
-    return btoa(binary);
+    return arrayBufferToBase64(await blob.arrayBuffer());
   }
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();

@@ -13,6 +13,7 @@ import type {
   CoachMusicTrack,
 } from '../types';
 import { isAndroidApp } from './android';
+import { arrayBufferToBase64 } from './fileExport';
 import { uid } from './ids';
 import { buildZip, parseZip, type ZipInputEntry } from './zipStore';
 
@@ -278,16 +279,6 @@ export function planMusicBundleImport(
       fallbackFolderId,
     },
   };
-}
-
-function arrayBufferToBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf);
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
 }
 
 export async function importMusicBundleZip(

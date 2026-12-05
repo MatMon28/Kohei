@@ -2,6 +2,7 @@ import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { deleteCoachGroup, upsertCoachAthlete, upsertCoachGroup } from '../../../context/actions';
+import { restoreCoachGroupBundle, snapshotCoachGroupDelete } from '../../../context/coachUndoActions';
 import { COACH_TONES } from '../../../data/coachDefaults';
 import type { CoachAthlete, CoachDiscipline, CoachGroup, CoachSubgroup, PrepTone, WeekdayKey } from '../../../types';
 import { cn } from '../../../utils/cn';
@@ -24,7 +25,7 @@ export function CoachGroupModal({
   dockId?: string;
   onClose: () => void;
 }) {
-  const { state, mutate, replaceState, confirm, t } = useApp();
+  const { state, mutate, confirm, t } = useApp();
   const existing = groupId ? state.coachGroups.find((g) => g.id === groupId) : undefined;
 
   const [name, setName] = useState(existing?.name ?? '');
@@ -145,10 +146,12 @@ export function CoachGroupModal({
   const remove = async () => {
     if (!existing) return;
     if (!(await confirm({ title: t.confirm.deleteTitle, message: existing.name, danger: true }))) return;
-    const snap = state;
+    const snap = snapshotCoachGroupDelete(state, existing.id);
     mutate((s) => deleteCoachGroup(s, existing.id));
     onClose();
-    offerRemovalUndo(() => replaceState(snap), { label: t.common.deleted });
+    if (snap) {
+      offerRemovalUndo(() => mutate((s) => restoreCoachGroupBundle(s, snap)), { label: t.common.deleted });
+    }
   };
 
   const addSubgroup = () => {
