@@ -150,7 +150,7 @@ export const it: typeof en = {
     historySearch: 'Cerca titolo, esercizi o note…', historyEmpty: 'Nessuna registrazione corrisponde ai filtri.',
     noLogsYet: 'Nessuna sessione di preparazione registrata.',
     emptyDay: 'Nessuna voce registrata in questo giorno. Tocca + per registrare.',
-    logAction: 'Registra', loggedBadge: 'Registrata',
+    logAction: 'Registra', loggedBadge: 'Registrata', plansSummary: '{done}/{total} piani',
     resetFilters: 'Azzera',
   },
   comp: {

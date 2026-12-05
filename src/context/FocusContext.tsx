@@ -29,6 +29,7 @@ import {
   stopFocusPinning,
 } from '../utils/focusNative';
 import { DEFAULT_FOCUS_WIDGETS } from './appStorage';
+import { upsertLivePrepLog } from './actions';
 import {
   advanceTurnIndex,
   createInitialChallengeSession,
@@ -133,12 +134,15 @@ interface FocusContextValue {
     sourceKey: string;
     items: PrepExerciseItem[];
     blockTarget?: FlexibleTabataBlockTarget;
+    logId?: string;
+    startExerciseIndex?: number;
     prepSeconds?: number;
   }) => void;
   syncFlexibleTabataAfterItemsChange: (
     sourceKey: string,
     items: PrepExerciseItem[],
     blockTarget?: FlexibleTabataBlockTarget,
+    logId?: string,
   ) => void;
   toggleFlexibleTabata: () => void;
   skipFlexibleTabataPhase: () => void;
@@ -284,23 +288,38 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     (
       sourceKey: string,
       blockTarget: FlexibleTabataBlockTarget | undefined,
+      logId: string | undefined,
       entries: Array<{ exerciseIndex: number; setIndex: number; status: 'DONE' | 'FAILED'; achievedHoldSeconds?: number }>,
     ) => {
       if (!entries.length) return;
-      if (blockTarget) {
+      const patchEntries = (items: PrepExerciseItem[]) => {
+        let nextItems = items;
+        for (const entry of entries) {
+          nextItems = applyPrepSetPatch(nextItems, { exerciseIndex: entry.exerciseIndex, setIndex: entry.setIndex }, (set) => {
+            if (entry.status === 'DONE') return markPrepSet(set, 'DONE');
+            const target = prepSetTarget(set);
+            const achieved = entry.achievedHoldSeconds ?? Math.max(0, target - 1);
+            return { ...markPrepSet(set, 'FAILED'), achievedHoldSeconds: achieved };
+          });
+        }
+        return nextItems;
+      };
+
+      if (logId || blockTarget) {
         mutate((s) => {
-          let next = s;
-          for (const entry of entries) {
-            next = updatePrepBlockItems(next, blockTarget, (items) =>
-              applyPrepSetPatch(items, { exerciseIndex: entry.exerciseIndex, setIndex: entry.setIndex }, (set) => {
-                if (entry.status === 'DONE') return markPrepSet(set, 'DONE');
-                const target = prepSetTarget(set);
-                const achieved = entry.achievedHoldSeconds ?? Math.max(0, target - 1);
-                return { ...markPrepSet(set, 'FAILED'), achievedHoldSeconds: achieved };
-              }),
+          const existingLog = logId ? s.prepLogs.find((l) => l.id === logId) : undefined;
+          if (existingLog) {
+            const nextItems = patchEntries(existingLog.items);
+            return upsertLivePrepLog(
+              s,
+              { ...existingLog, items: nextItems },
+              blockTarget ? { blockTarget: { sessionId: blockTarget.sessionId, blockId: blockTarget.blockId } } : undefined,
             );
           }
-          return next;
+          if (blockTarget) {
+            return updatePrepBlockItems(s, blockTarget, patchEntries);
+          }
+          return s;
         });
         return;
       }
@@ -412,6 +431,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
             applyFlexStepMarks(
               timer.flexTabata.sourceKey,
               timer.flexTabata.blockTarget,
+              timer.flexTabata.logId,
               flexRec.completedWorkSteps.map((st) => ({
                 exerciseIndex: st.exerciseIndex,
                 setIndex: st.setIndex,
@@ -467,6 +487,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
           applyFlexStepMarks(
             cur.timer.flexTabata.sourceKey,
             cur.timer.flexTabata.blockTarget,
+            cur.timer.flexTabata.logId,
             flexRec.completedWorkSteps.map((st) => ({
               exerciseIndex: st.exerciseIndex,
               setIndex: st.setIndex,
@@ -852,8 +873,10 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       items: PrepExerciseItem[],
       blockTarget: FlexibleTabataBlockTarget | undefined,
       prepSeconds: number,
+      logId?: string,
+      startExerciseIndex?: number,
     ) => {
-      const analysis = extractNextFlexibleTabataRun(items);
+      const analysis = extractNextFlexibleTabataRun(items, startExerciseIndex);
       if (analysis.kind === 'COMPLETE') return;
       unlockFocusAudio();
       const now = Date.now();
@@ -865,6 +888,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         const pausedState: FlexibleTabataState = {
           sourceKey,
           blockTarget,
+          logId,
           steps: [],
           stepIndex: 0,
           phase: 'PAUSED_FOR_REPS',
@@ -895,6 +919,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       const init: FlexibleTabataState = {
         sourceKey,
         blockTarget,
+        logId,
         steps: analysis.steps,
         stepIndex: 0,
         phase: 'IDLE',
@@ -939,18 +964,27 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       sourceKey: string;
       items: PrepExerciseItem[];
       blockTarget?: FlexibleTabataBlockTarget;
+      logId?: string;
+      startExerciseIndex?: number;
       prepSeconds?: number;
     }) => {
       if (isCoach) return;
       const cur = sessionRef.current;
       if (!cur.active || !enabledWidgets.includes('timer')) return;
-      beginFlexRun(opts.sourceKey, opts.items, opts.blockTarget, opts.prepSeconds ?? 10);
+      beginFlexRun(
+        opts.sourceKey,
+        opts.items,
+        opts.blockTarget,
+        opts.prepSeconds ?? 10,
+        opts.logId,
+        opts.startExerciseIndex,
+      );
     },
     [isCoach, enabledWidgets, beginFlexRun],
   );
 
   const syncFlexibleTabataAfterItemsChange = useCallback(
-    (sourceKey: string, items: PrepExerciseItem[], blockTarget?: FlexibleTabataBlockTarget) => {
+    (sourceKey: string, items: PrepExerciseItem[], blockTarget?: FlexibleTabataBlockTarget, logId?: string) => {
       if (isCoach) return;
       const cur = sessionRef.current;
       const flex = cur.timer.flexTabata;
@@ -968,7 +1002,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
           exerciseIndex: analysis.steps[0].exerciseIndex,
           setIndex: analysis.steps[0].setIndex,
         });
-        beginFlexRun(sourceKey, items, blockTarget, restBefore ?? 10);
+        beginFlexRun(sourceKey, items, blockTarget, restBefore ?? 10, logId ?? flex.logId);
       }
     },
     [isCoach, beginFlexRun],
@@ -1063,7 +1097,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     const res = stopEarlyFlexibleTabataState(flex, now);
     if (!res) return;
     playWorkEndChime(cur.timer.muted);
-    applyFlexStepMarks(flex.sourceKey, flex.blockTarget, [{
+    applyFlexStepMarks(flex.sourceKey, flex.blockTarget, flex.logId, [{
       exerciseIndex: res.failedStep.exerciseIndex,
       setIndex: res.failedStep.setIndex,
       status: 'FAILED',

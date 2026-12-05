@@ -161,6 +161,7 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     lastLogPreferences: {
       byApparatus: stored.lastLogPreferences?.byApparatus ?? {},
       byTarget: stored.lastLogPreferences?.byTarget ?? {},
+      byPrepCategory: stored.lastLogPreferences?.byPrepCategory ?? {},
     },
     focusTimerPresets,
     focusTabataPresets,

@@ -65,8 +65,8 @@ export function readFocusSession(
     };
     let reconciled = reconcileTimers(mergedTimer, Date.now()).timer;
     if (reconciled.flexTabata) {
-      // Modal-scoped Flexible Tabata cannot resume after a full reload because modal draft state is local.
-      reconciled = reconciled.flexTabata.blockTarget
+      // Modal-scoped Flexible Tabata without a persisted logId/blockTarget cannot resume after a full reload.
+      reconciled = (reconciled.flexTabata.blockTarget || reconciled.flexTabata.logId)
         ? { ...reconciled, flexTabata: reconcileFlexibleTabata(reconciled.flexTabata, Date.now()).flex }
         : { ...reconciled, flexTabata: null };
     }

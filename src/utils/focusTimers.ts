@@ -18,6 +18,7 @@ export interface FlexibleTabataBlockTarget {
 export interface FlexibleTabataState {
   sourceKey: string;
   blockTarget?: FlexibleTabataBlockTarget;
+  logId?: string;
   steps: FlexibleTabataStep[];
   stepIndex: number;
   phase: FlexibleTabataPhase;

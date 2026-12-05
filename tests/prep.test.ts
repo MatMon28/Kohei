@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeDock } from '../src/context/appStorage';
+import { deleteLivePrepLog, upsertLivePrepLog } from '../src/context/actions';
+import { emptyState, normalizeDock } from '../src/context/appStorage';
 import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories, sortPrepCategories } from '../src/data/prepCategories';
-import { emptyState } from '../src/context/appStorage';
 import { migrate, SCHEMA_VERSION } from '../src/storage/migrations';
-import type { PlannedSession, PrepCategory, PrepLog } from '../src/types';
+import type { PlannedBlock, PlannedSession, PrepCategory, PrepLog } from '../src/types';
 import { computeSessionCalculatedMinutes } from '../src/utils/planning';
 import {
   arePrepSetsUniform,
+  buildUnifiedPrepDayEntries,
   buildUniformPrepSets,
   computePrepCompletionPct,
   computePrepDurationMinutes,
   extractNextFlexibleTabataRun,
   formatPrepSet,
   formatPrepSetOutcome,
+  isPrepPlanCompleted,
   isTimeOnlySet,
   markPrepSet,
   prepPlanToLog,
@@ -332,5 +334,124 @@ describe('enhanced prep sets, completion %, and mixed Flexible Tabata planning',
       ],
     });
     expect(restBeforePrepStep(afterReps, { exerciseIndex: 2, setIndex: 0 })).toBe(50);
+  });
+
+  it('starts Flexible Tabata from a specific exercise line when startExerciseIndex is given', () => {
+    const items = [
+      { id: 'e1', name: 'V-ups', sets: [{ reps: 15, restSeconds: 20 }] },
+      { id: 'e2', name: 'Arch Hold', sets: [{ holdSeconds: 25, restSeconds: 10 }, { holdSeconds: 30, restSeconds: 15 }] },
+    ];
+    const run = extractNextFlexibleTabataRun(items, 1);
+    expect(run).toEqual({
+      kind: 'TIME_RUN',
+      hasFollowingReps: true,
+      steps: [
+        { exerciseIndex: 1, setIndex: 0, exerciseName: 'Arch Hold', workSeconds: 25, restSeconds: 10 },
+        { exerciseIndex: 1, setIndex: 1, exerciseName: 'Arch Hold', workSeconds: 30, restSeconds: 15 },
+      ],
+    });
+  });
+});
+
+describe('unified Prep live entries & completion summary', () => {
+  it('deduplicates linked planned blocks + PrepLogs and computes completed/total plans', () => {
+    const block1: Extract<PlannedBlock, { kind: 'PREP' }> = {
+      id: 'blk-1',
+      kind: 'PREP',
+      categoryId: 'conditioning',
+      planId: 'plan-1',
+      title: 'Core Sets',
+      mode: 'SETS_REPS',
+      durationMinutes: 15,
+      loggedId: 'log-1',
+      items: [{ id: 'ex-1', name: 'Hollow', sets: [{ holdSeconds: 30 }] }],
+    };
+    const block2: Extract<PlannedBlock, { kind: 'PREP' }> = {
+      id: 'blk-2',
+      kind: 'PREP',
+      categoryId: 'conditioning',
+      planId: 'plan-2',
+      title: 'Mobility',
+      mode: 'SIMPLE',
+      durationMinutes: 10,
+      items: [{ id: 'ex-2', name: 'Pancake' }],
+    };
+    const log1: PrepLog = {
+      id: 'log-1',
+      date: '2026-04-20',
+      loggedAt: '2026-04-20T10:00:00',
+      categoryId: 'conditioning',
+      planId: 'plan-1',
+      title: 'Core Sets',
+      mode: 'SETS_REPS',
+      items: [{ id: 'ex-1', name: 'Hollow', sets: [{ holdSeconds: 30, status: 'DONE', achievedHoldSeconds: 30 }] }],
+    };
+    const standaloneLog: PrepLog = {
+      id: 'log-2',
+      date: '2026-04-20',
+      loggedAt: '2026-04-20T11:00:00',
+      categoryId: 'conditioning',
+      title: 'Extra',
+      mode: 'DURATION_FOCUS',
+      items: [],
+      durationMinutes: 15,
+    };
+
+    const entries = buildUnifiedPrepDayEntries(
+      [
+        { sessionId: 's1', block: block1 },
+        { sessionId: 's1', block: block2 },
+      ],
+      [log1, standaloneLog],
+      'Conditioning',
+    );
+
+    expect(entries).toHaveLength(3);
+    expect(entries[0].done).toBe(true);
+    expect(entries[1].done).toBe(false);
+    expect(entries[2].done).toBe(true);
+    expect(entries.filter((e) => e.done)).toHaveLength(2);
+  });
+
+  it('upserts live PrepLog, links matching planned block, and detaches on delete', () => {
+    const base = emptyState();
+    const block: Extract<PlannedBlock, { kind: 'PREP' }> = {
+      id: 'blk-1',
+      kind: 'PREP',
+      categoryId: 'conditioning',
+      planId: 'plan-1',
+      title: 'Core',
+      mode: 'SETS_REPS',
+      durationMinutes: 10,
+      items: [{ id: 'ex-1', name: 'Push-ups', sets: [{ reps: 10 }, { reps: 10 }] }],
+    };
+    const withPlan = {
+      ...base,
+      dayPlans: [{ date: '2026-04-20', isRest: false, sessions: [{ id: 'sess-1', name: 'PM', durationMinutes: 60, blocks: [block] }] }],
+    };
+
+    const partialItems = [{ id: 'ex-1', name: 'Push-ups', sets: [{ reps: 10, status: 'DONE' as const, achievedReps: 10 }, { reps: 10 }] }];
+    const log: PrepLog = {
+      id: 'live-1',
+      date: '2026-04-20',
+      loggedAt: '2026-04-20T16:00:00',
+      categoryId: 'conditioning',
+      planId: 'plan-1',
+      title: 'Core',
+      mode: 'SETS_REPS',
+      items: partialItems,
+    };
+
+    const afterFirstTap = upsertLivePrepLog(withPlan, log);
+    const linkedBlock = afterFirstTap.dayPlans[0].sessions[0].blocks[0];
+    expect(linkedBlock.kind === 'PREP' && linkedBlock.loggedId).toBe('live-1');
+    expect(linkedBlock.kind === 'PREP' && linkedBlock.done).toBe(false);
+    expect(isPrepPlanCompleted({ mode: 'SETS_REPS', items: partialItems })).toBe(false);
+
+    const afterDelete = deleteLivePrepLog(afterFirstTap, 'live-1');
+    const detachedBlock = afterDelete.dayPlans[0].sessions[0].blocks[0];
+    expect(afterDelete.prepLogs).toHaveLength(0);
+    expect(detachedBlock.kind === 'PREP' && detachedBlock.loggedId).toBeUndefined();
+    expect(detachedBlock.kind === 'PREP' && detachedBlock.done).toBe(false);
   });
 });

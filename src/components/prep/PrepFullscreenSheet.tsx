@@ -37,6 +37,8 @@ interface PrepFullscreenSheetProps {
   onUpdateItems?: (nextItems: PrepFullscreenItem[]) => void;
   sourceKey?: string;
   blockTarget?: FlexibleTabataBlockTarget;
+  logId?: string;
+  onEnsureLogId?: () => string;
   allDone?: boolean;
 }
 
@@ -60,6 +62,8 @@ export function PrepFullscreenSheet({
   onUpdateItems,
   sourceKey,
   blockTarget,
+  logId,
+  onEnsureLogId,
   allDone = false,
 }: PrepFullscreenSheetProps) {
   const { isCoach, t } = useApp();
@@ -105,6 +109,8 @@ export function PrepFullscreenSheet({
               tone={tone}
               sourceKey={sourceKey ?? 'fullscreen-prep'}
               blockTarget={blockTarget}
+              logId={logId}
+              onEnsureLogId={onEnsureLogId}
             />
           ) : items.length > 0 ? (
             <div className="space-y-2.5">

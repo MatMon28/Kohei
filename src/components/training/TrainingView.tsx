@@ -4,7 +4,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
-import { addAttempt, rememberLog, upsert, upsertDayPlan } from '../../context/actions';
+import { addAttempt, rememberLog, upsertDayPlan, upsertLivePrepLog } from '../../context/actions';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type {
@@ -28,10 +28,14 @@ import { PlanTabIcon } from '../common/Header';
 import { PrepIcon } from '../common/PrepIcon';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
-import { PrepLogCard } from '../prep/PrepLogCard';
 import { PrepFullscreenSheet } from '../prep/PrepFullscreenSheet';
 import { PrepSetRunner } from '../prep/PrepSetRunner';
-import type { PrepRunnerItem } from '../../utils/prep';
+import {
+  buildUnifiedPrepDayEntries,
+  markAllPrepItemsDone,
+  type PrepRunnerItem,
+  type UnifiedPrepEntry,
+} from '../../utils/prep';
 import { DailyLogEditor } from './DailyLogEditor';
 import { DayNavigator } from './DayNavigator';
 import { BackupReminderBanner } from '../modals/BackupReminderBanner';
@@ -453,7 +457,6 @@ function PrepCategoryDayTile({
   date,
   plannedBlocks,
   logs,
-  dayPlan,
   compact = false,
   expandedOverride,
   onToggleOverride,
@@ -468,79 +471,59 @@ function PrepCategoryDayTile({
   onToggleOverride?: () => void;
 }) {
   const { state, isCoach, t, lang, isExpanded, toggleExpanded, mutate, openModal } = useApp();
-  const { launchTabataInFocus } = useFocus();
-  const timerWidgetEnabled = (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer');
-  const [fullscreenBlockId, setFullscreenBlockId] = useState<string | null>(null);
-  const [collapsedBlocks, setCollapsedBlocks] = useState<Record<string, boolean>>({});
+  const { focusActive, launchTabataInFocus } = useFocus();
+  const timerWidgetEnabled = focusActive && !isCoach && (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer');
+  const [fullscreenKey, setFullscreenKey] = useState<string | null>(null);
+  const [collapsedEntries, setCollapsedEntries] = useState<Record<string, boolean>>({});
   const key = `training:prep:${category.id}`;
   const catName = prepCategoryName(category, lang);
 
-  const updateBlockItems = (sessionId: string, blockId: string, nextItems: PrepRunnerItem[]) => {
-    if (!dayPlan) return;
-    const allDone = nextItems.length > 0 && nextItems.every((i) => i.done);
-    const nextPlan: DayPlan = {
-      ...dayPlan,
-      sessions: dayPlan.sessions.map((sess) => (sess.id === sessionId
-        ? {
-            ...sess,
-            blocks: sess.blocks.map((b) => (b.id === blockId && b.kind === 'PREP' ? { ...b, items: nextItems, done: allDone } : b)),
-          }
-        : sess)),
-    };
-    mutate((s) => upsertDayPlan(s, nextPlan));
-  };
+  const entries = useMemo(
+    () => buildUnifiedPrepDayEntries(plannedBlocks, logs, catName),
+    [plannedBlocks, logs, catName],
+  );
 
-  const toggleItemDone = (sessionId: string, block: Extract<PlannedBlock, { kind: 'PREP' }>, itemId: string) => {
-    if (!dayPlan) return;
-    const nextItems = block.items.map((i) => (i.id === itemId ? { ...i, done: !i.done } : i));
-    updateBlockItems(sessionId, block.id, nextItems);
-  };
-
-  const quickLogBlock = (sessionId: string, block: Extract<PlannedBlock, { kind: 'PREP' }>) => {
-    const logId = uid();
+  const ensureEntryLog = (entry: UnifiedPrepEntry, nextItems?: PrepRunnerItem[], markDone?: boolean): string => {
+    const logId = entry.log?.id ?? entry.loggedId ?? uid();
     const record: PrepLog = {
       id: logId,
       date,
-      loggedAt: nowOn(date),
-      categoryId: block.categoryId,
-      planId: block.planId,
-      title: block.title || catName,
-      mode: block.mode,
-      items: block.items.map((i) => ({ ...i, sets: i.sets?.map((s) => ({ ...s })) })),
-      tabata: block.tabata,
-      circuit: block.circuit,
-      durationMinutes: block.durationMinutes || undefined,
+      loggedAt: entry.log?.loggedAt ?? nowOn(date),
+      categoryId: category.id,
+      planId: entry.planId,
+      title: entry.title || catName,
+      mode: entry.mode,
+      items: nextItems ?? entry.items.map((i) => ({ ...i, sets: i.sets?.map((s) => ({ ...s })) })),
+      tabata: entry.tabata,
+      circuit: entry.circuit,
+      durationMinutes: entry.durationMinutes,
+      notes: entry.notes,
     };
-    mutate((s) => {
-      let next: typeof s = { ...s, prepLogs: upsert(s.prepLogs, record) };
-      if (dayPlan) {
-        next = upsertDayPlan(next, {
-          ...dayPlan,
-          sessions: dayPlan.sessions.map((sess) => (sess.id === sessionId
-            ? {
-                ...sess,
-                blocks: sess.blocks.map((b) => (b.id === block.id && b.kind === 'PREP' ? { ...b, done: true, loggedId: logId } : b)),
-              }
-            : sess)),
-        });
-      }
-      return next;
-    });
+    mutate((s) => upsertLivePrepLog(s, record, {
+      blockTarget: entry.blockRef ? { sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id } : undefined,
+      done: markDone,
+    }));
+    return logId;
   };
 
-  const doneBlocks = plannedBlocks.filter(({ block }) => block.done || Boolean(block.loggedId)).length;
-  const summaryParts: string[] = [];
-  if (plannedBlocks.length > 0) {
-    summaryParts.push(`${doneBlocks}/${plannedBlocks.length}`);
-  }
-  if (logs.length > 0) {
-    summaryParts.push(logs.length === 1 ? t.training.session : fmt(t.training.sessions, { n: logs.length }));
-  }
-  const compactCount = plannedBlocks.length > 0
-    ? `${doneBlocks}/${plannedBlocks.length}`
-    : logs.length > 0
-      ? String(logs.length)
-      : '0';
+  const updateEntryItems = (entry: UnifiedPrepEntry, nextItems: PrepRunnerItem[]) => {
+    ensureEntryLog(entry, nextItems);
+  };
+
+  const toggleEntryItemDone = (entry: UnifiedPrepEntry, itemId: string) => {
+    const nextItems = entry.items.map((i) => (i.id === itemId ? { ...i, done: !i.done } : i));
+    const allDone = nextItems.length > 0 && nextItems.every((i) => Boolean(i.done));
+    ensureEntryLog(entry, nextItems, allDone);
+  };
+
+  const quickCompleteEntry = (entry: UnifiedPrepEntry) => {
+    const nextItems = markAllPrepItemsDone(entry.items);
+    ensureEntryLog(entry, nextItems, true);
+  };
+
+  const totalPlans = entries.length;
+  const completedPlans = entries.filter((e) => e.done).length;
+  const compactCount = totalPlans > 0 ? `${completedPlans}/${totalPlans}` : '0';
 
   return (
     <Tile
@@ -554,30 +537,38 @@ function PrepCategoryDayTile({
       onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
       onAdd={() => openModal({ type: 'prepLog', categoryId: category.id, date })}
       addLabel={`${t.prep.logTitle} · ${catName}`}
-      compactSummary={<span className={summaryParts.length ? undefined : 'opacity-65'}>{compactCount}</span>}
+      compactSummary={<span className={totalPlans > 0 ? undefined : 'opacity-65'}>{compactCount}</span>}
       summary={(
-        <span className={summaryParts.length ? undefined : 'opacity-55'}>
-          {summaryParts.length ? summaryParts.join(' · ') : t.training.noSessions}
+        <span className={totalPlans > 0 ? undefined : 'opacity-55'}>
+          {totalPlans > 0 ? fmt(t.prep.plansSummary, { done: completedPlans, total: totalPlans }) : t.training.noSessions}
         </span>
       )}
     >
       <div className="space-y-2.5">
-        {plannedBlocks.map(({ sessionId, block }) => {
-          const isLogged = Boolean(block.loggedId) || Boolean(block.done);
-          const isListCollapsed = Boolean(collapsedBlocks[block.id]);
+        {entries.map((entry) => {
+          const isListCollapsed = Boolean(collapsedEntries[entry.key]);
+          const hasSetRunner = !isCoach && entry.mode === 'SETS_REPS' && entry.items.some((it) => (it.sets?.length ?? 0) > 0);
+          const sourceKey = entry.blockRef
+            ? `block:${date}:${entry.blockRef.sessionId}:${entry.blockRef.block.id}`
+            : `log:${entry.loggedId ?? entry.key}`;
+          const blockTarget = entry.blockRef
+            ? { date, sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id }
+            : undefined;
+
           return (
-            <div key={block.id} className="kh-inner space-y-2 p-3">
+            <div key={entry.key} className="kh-inner space-y-2 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="break-words whitespace-normal text-sm font-extrabold leading-snug">
-                    {block.title || catName}
+                    {entry.title}
                   </div>
                   <div className="text-xs font-semibold text-muted tabular-nums">
-                    {t.prep.modes[block.mode]} · {block.durationMinutes} {t.common.min}
+                    {t.prep.modes[entry.mode]}
+                    {entry.durationMinutes ? ` · ${entry.durationMinutes} ${t.common.min}` : ''}
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {timerWidgetEnabled && block.mode === 'TABATA' && block.tabata && (
+                  {timerWidgetEnabled && entry.mode === 'TABATA' && entry.tabata && (
                     <button
                       type="button"
                       className="kh-btn pressable"
@@ -586,9 +577,9 @@ function PrepCategoryDayTile({
                       data-tone="COND"
                       onClick={() =>
                         launchTabataInFocus({
-                          workSeconds: block.tabata!.workSeconds,
-                          restSeconds: block.tabata!.restSeconds,
-                          rounds: block.tabata!.rounds,
+                          workSeconds: entry.tabata!.workSeconds,
+                          restSeconds: entry.tabata!.restSeconds,
+                          rounds: entry.tabata!.rounds,
                           prepSeconds: 10,
                         })
                       }
@@ -598,20 +589,22 @@ function PrepCategoryDayTile({
                       <Timer size={14} /> {t.focus.launchTabata}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="kh-btn pressable"
-                    data-size="sm"
-                    data-variant={isLogged ? undefined : 'tone'}
-                    data-tone={category.tone}
-                    onClick={() => quickLogBlock(sessionId, block)}
-                  >
-                    <Check size={14} /> {isLogged ? t.prep.loggedBadge : t.prep.logAction}
-                  </button>
+                  {!hasSetRunner && (
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      data-variant={entry.done ? undefined : 'tone'}
+                      data-tone={entry.done ? 'OK' : category.tone}
+                      onClick={() => quickCompleteEntry(entry)}
+                    >
+                      <Check size={14} /> {entry.done ? t.prep.loggedBadge : t.prep.logAction}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="kh-mini-btn pressable"
-                    onClick={() => setFullscreenBlockId(block.id)}
+                    onClick={() => setFullscreenKey(entry.key)}
                     aria-label={t.prep.expandList}
                     title={t.prep.expandList}
                   >
@@ -620,22 +613,28 @@ function PrepCategoryDayTile({
                   <button
                     type="button"
                     className="kh-mini-btn pressable"
-                    onClick={() => openModal({
-                      type: 'prepLog',
-                      categoryId: block.categoryId,
-                      planId: block.planId,
-                      date,
-                      blockContext: { sessionId, blockId: block.id },
-                    })}
+                    onClick={() => (
+                      entry.loggedId
+                        ? openModal({ type: 'prepLog', logId: entry.loggedId })
+                        : openModal({
+                            type: 'prepLog',
+                            categoryId: category.id,
+                            planId: entry.planId,
+                            date,
+                            blockContext: entry.blockRef
+                              ? { sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id }
+                              : undefined,
+                          })
+                    )}
                     aria-label={t.common.edit}
                   >
                     <Pencil size={14} />
                   </button>
-                  {block.items.length > 0 && (
+                  {entry.items.length > 0 && (
                     <button
                       type="button"
                       className="kh-mini-btn pressable"
-                      onClick={() => setCollapsedBlocks((prev) => ({ ...prev, [block.id]: !prev[block.id] }))}
+                      onClick={() => setCollapsedEntries((prev) => ({ ...prev, [entry.key]: !prev[entry.key] }))}
                       aria-expanded={!isListCollapsed}
                       aria-label={isListCollapsed ? t.common.expand : t.common.collapse}
                       title={isListCollapsed ? t.common.expand : t.common.collapse}
@@ -646,26 +645,28 @@ function PrepCategoryDayTile({
                 </div>
               </div>
 
-              {block.items.length > 0 && (
+              {entry.items.length > 0 && (
                 <Collapse open={!isListCollapsed}>
-                  {!isCoach && block.mode === 'SETS_REPS' && block.items.some((it) => (it.sets?.length ?? 0) > 0) ? (
+                  {hasSetRunner ? (
                     <PrepSetRunner
-                      items={block.items}
-                      onChange={(nextItems) => updateBlockItems(sessionId, block.id, nextItems)}
+                      items={entry.items}
+                      onChange={(nextItems) => updateEntryItems(entry, nextItems)}
                       tone={category.tone}
-                      sourceKey={`block:${date}:${sessionId}:${block.id}`}
-                      blockTarget={{ date, sessionId, blockId: block.id }}
+                      sourceKey={sourceKey}
+                      blockTarget={blockTarget}
+                      logId={entry.loggedId}
+                      onEnsureLogId={() => ensureEntryLog(entry)}
                       compact
                     />
                   ) : (
                     <div className="space-y-1">
-                      {block.items.map((item) => {
-                        const checked = Boolean(item.done || block.done);
+                      {entry.items.map((item) => {
+                        const checked = Boolean(item.done || entry.done);
                         return (
                           <button
                             key={item.id}
                             type="button"
-                            onClick={() => toggleItemDone(sessionId, block, item.id)}
+                            onClick={() => toggleEntryItemDone(entry, item.id)}
                             aria-pressed={checked}
                             className="flex w-full items-center gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
                           >
@@ -684,11 +685,7 @@ function PrepCategoryDayTile({
           );
         })}
 
-        {logs.length > 0 ? (
-          <div className="space-y-1.5">
-            {logs.map((log) => <PrepLogCard key={log.id} log={log} />)}
-          </div>
-        ) : plannedBlocks.length === 0 ? (
+        {entries.length === 0 && (
           <EmptyHint
             action={(
               <button
@@ -703,28 +700,37 @@ function PrepCategoryDayTile({
           >
             {t.prep.emptyDay}
           </EmptyHint>
-        ) : null}
+        )}
       </div>
       {(() => {
-        const active = fullscreenBlockId ? plannedBlocks.find((entry) => entry.block.id === fullscreenBlockId) : undefined;
+        const active = fullscreenKey ? entries.find((entry) => entry.key === fullscreenKey) : undefined;
         if (!active) return null;
+        const sourceKey = active.blockRef
+          ? `block:${date}:${active.blockRef.sessionId}:${active.blockRef.block.id}`
+          : `log:${active.loggedId ?? active.key}`;
+        const blockTarget = active.blockRef
+          ? { date, sessionId: active.blockRef.sessionId, blockId: active.blockRef.block.id }
+          : undefined;
         return (
           <PrepFullscreenSheet
             open
-            onClose={() => setFullscreenBlockId(null)}
-            title={active.block.title || catName}
-            subtitle={`${t.prep.modes[active.block.mode]} · ${active.block.durationMinutes} ${t.common.min}`}
+            onClose={() => setFullscreenKey(null)}
+            title={active.title}
+            subtitle={`${t.prep.modes[active.mode]}${active.durationMinutes ? ` · ${active.durationMinutes} ${t.common.min}` : ''}`}
             icon={category.icon}
             tone={category.tone}
-            mode={active.block.mode}
-            items={active.block.items}
-            tabata={active.block.tabata}
-            circuit={active.block.circuit}
-            allDone={Boolean(active.block.done)}
-            onToggleItem={(itemId) => toggleItemDone(active.sessionId, active.block, itemId)}
-            onUpdateItems={(nextItems) => updateBlockItems(active.sessionId, active.block.id, nextItems)}
-            sourceKey={`block:${date}:${active.sessionId}:${active.block.id}`}
-            blockTarget={{ date, sessionId: active.sessionId, blockId: active.block.id }}
+            mode={active.mode}
+            items={active.items}
+            tabata={active.tabata}
+            circuit={active.circuit}
+            notes={active.notes}
+            allDone={active.done}
+            onToggleItem={(itemId) => toggleEntryItemDone(active, itemId)}
+            onUpdateItems={(nextItems) => updateEntryItems(active, nextItems)}
+            sourceKey={sourceKey}
+            blockTarget={blockTarget}
+            logId={active.loggedId}
+            onEnsureLogId={() => ensureEntryLog(active)}
           />
         );
       })()}

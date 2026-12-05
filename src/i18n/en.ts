@@ -149,7 +149,7 @@ export const en = {
     historySearch: 'Search title, exercises or notes…', historyEmpty: 'No prep logs match these filters.',
     noLogsYet: 'No prep sessions logged yet.',
     emptyDay: 'No entries logged this day. Tap + to log.',
-    logAction: 'Log', loggedBadge: 'Logged',
+    logAction: 'Log', loggedBadge: 'Logged', plansSummary: '{done}/{total} plans',
     resetFilters: 'Reset',
   },
   comp: {

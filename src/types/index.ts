@@ -75,6 +75,7 @@ export type LogKind = 'ROUTINE' | 'SKILL';
 export interface LastLogPreferences {
   byApparatus: Partial<Record<Apparatus, { kind: LogKind; targetId?: string }>>;
   byTarget: Record<string, { routineType?: RoutineType; environmentTag?: EnvironmentTag }>;
+  byPrepCategory?: Partial<Record<string, { planId?: string }>>;
 }
 
 export type WeekdayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';

@@ -249,32 +249,46 @@ export type FlexibleTabataPlanAnalysis =
   | { kind: 'WAIT_REPS'; nextTimeStep?: PrepSetRef }
   | { kind: 'COMPLETE' };
 
-/** True if at least one unmarked set in the plan is time-only (`holdSeconds > 0` and no `reps`). */
-export function hasPendingTimeOnlySets(items: PrepExerciseItem[]): boolean {
-  return buildPrepExecutionSequence(items).some((step) => !isPrepSetMarked(step.set) && isTimeOnlySet(step.set));
+/** True if at least one unmarked set in the plan (or specific exercise) is time-only (`holdSeconds > 0` and no `reps`). */
+export function hasPendingTimeOnlySets(items: PrepExerciseItem[], exerciseIndex?: number): boolean {
+  return buildPrepExecutionSequence(items).some(
+    (step) => (exerciseIndex === undefined || step.exerciseIndex === exerciseIndex) && !isPrepSetMarked(step.set) && isTimeOnlySet(step.set),
+  );
 }
 
 /**
- * Analyzes remaining unmarked sets from the current cursor in execution order:
- * - `TIME_RUN`: contiguous run of unmarked time-only sets (with `hasFollowingReps` if rep sets come after).
+ * Analyzes remaining unmarked sets from the current cursor in execution order
+ * (or starting from `startExerciseIndex`'s first pending time-only set when provided):
+ * - `TIME_RUN`: contiguous run of unmarked time-only sets (with `hasFollowingReps` if other pending sets remain).
  * - `WAIT_REPS`: a rep-based set must be finished first before the next time-only set (`nextTimeStep`).
- * - `COMPLETE`: every set in the plan already has a status.
+ * - `COMPLETE`: every set in the plan already has a status (or no matching pending time-only set exists).
  */
-export function extractNextFlexibleTabataRun(items: PrepExerciseItem[]): FlexibleTabataPlanAnalysis {
+export function extractNextFlexibleTabataRun(
+  items: PrepExerciseItem[],
+  startExerciseIndex?: number,
+): FlexibleTabataPlanAnalysis {
   const pending = buildPrepExecutionSequence(items).filter((step) => !isPrepSetMarked(step.set));
   if (!pending.length) return { kind: 'COMPLETE' };
 
-  const first = pending[0];
-  if (!isTimeOnlySet(first.set)) {
-    const nextTime = pending.find((step) => isTimeOnlySet(step.set));
-    return {
-      kind: 'WAIT_REPS',
-      nextTimeStep: nextTime ? { exerciseIndex: nextTime.exerciseIndex, setIndex: nextTime.setIndex } : undefined,
-    };
+  let startIdx = 0;
+  if (startExerciseIndex !== undefined) {
+    const idx = pending.findIndex((step) => step.exerciseIndex === startExerciseIndex && isTimeOnlySet(step.set));
+    if (idx === -1) return { kind: 'COMPLETE' };
+    startIdx = idx;
+  } else {
+    const first = pending[0];
+    if (!isTimeOnlySet(first.set)) {
+      const nextTime = pending.find((step) => isTimeOnlySet(step.set));
+      return {
+        kind: 'WAIT_REPS',
+        nextTimeStep: nextTime ? { exerciseIndex: nextTime.exerciseIndex, setIndex: nextTime.setIndex } : undefined,
+      };
+    }
   }
 
   const steps: FlexibleTabataStep[] = [];
-  for (const entry of pending) {
+  for (let i = startIdx; i < pending.length; i += 1) {
+    const entry = pending[i];
     if (!isTimeOnlySet(entry.set)) break;
     const item = items[entry.exerciseIndex];
     steps.push({
@@ -420,4 +434,117 @@ export function addPrepBlockToDay(
       blocks: block.categoryId === 'warmup' ? [block, ...sess.blocks] : [...sess.blocks, block],
     })),
   };
+}
+
+/** True when a Prep plan/block/log is completely finished. */
+export function isPrepPlanCompleted(entry: {
+  mode: PrepPlanMode;
+  items: PrepRunnerItem[];
+  done?: boolean;
+  isLogged?: boolean;
+}): boolean {
+  if (entry.mode === 'SETS_REPS') {
+    const sets = entry.items.flatMap((item) => item.sets ?? []);
+    if (sets.length > 0) return sets.every(isPrepSetMarked);
+    return Boolean(entry.done) || (entry.items.length > 0 && entry.items.every((item) => item.done));
+  }
+  if (entry.mode === 'DURATION_FOCUS') {
+    return Boolean(entry.done || entry.isLogged);
+  }
+  if (entry.items.length > 0) {
+    if (entry.done) return true;
+    const anyDoneFlag = entry.items.some((item) => item.done !== undefined);
+    if (anyDoneFlag) return entry.items.every((item) => Boolean(item.done));
+    return Boolean(entry.isLogged);
+  }
+  return Boolean(entry.done || entry.isLogged);
+}
+
+/** Marks every item as `done: true` (used for 1-tap completion on non-SETS_REPS plans). */
+export function markAllPrepItemsDone<T extends PrepRunnerItem>(items: T[]): T[] {
+  return items.map((item) => ({ ...item, done: true }));
+}
+
+export interface UnifiedPrepEntry {
+  key: string;
+  planId?: string;
+  title: string;
+  mode: PrepPlanMode;
+  durationMinutes?: number;
+  items: PrepRunnerItem[];
+  tabata?: PrepTabataConfig;
+  circuit?: PrepCircuitConfig;
+  notes?: string;
+  done: boolean;
+  loggedId?: string;
+  log?: PrepLog;
+  blockRef?: { sessionId: string; block: PrepPlannedBlock };
+}
+
+/**
+ * Deduplicates planned PREP blocks and logged PrepLogs for one category on one date into
+ * a single list of live plan entries (eliminating duplicate planned + logged cards).
+ */
+export function buildUnifiedPrepDayEntries(
+  plannedBlocks: Array<{ sessionId: string; block: PrepPlannedBlock }>,
+  logs: PrepLog[],
+  fallbackTitle: string,
+): UnifiedPrepEntry[] {
+  const matchedLogIds = new Set<string>();
+  const entries: UnifiedPrepEntry[] = [];
+
+  for (const { sessionId, block } of plannedBlocks) {
+    const matchedLog = block.loggedId ? logs.find((l) => l.id === block.loggedId) : undefined;
+    if (matchedLog) matchedLogIds.add(matchedLog.id);
+
+    const mode = matchedLog?.mode ?? block.mode;
+    const items = matchedLog?.items ?? block.items;
+    const done = isPrepPlanCompleted({
+      mode,
+      items,
+      done: block.done,
+      isLogged: Boolean(matchedLog) && (mode === 'DURATION_FOCUS' || items.length === 0),
+    });
+
+    entries.push({
+      key: `block:${sessionId}:${block.id}`,
+      planId: matchedLog?.planId ?? block.planId,
+      title: matchedLog?.title || block.title || fallbackTitle,
+      mode,
+      durationMinutes: matchedLog?.durationMinutes ?? (block.durationMinutes || undefined),
+      items,
+      tabata: matchedLog?.tabata ?? block.tabata,
+      circuit: matchedLog?.circuit ?? block.circuit,
+      notes: matchedLog?.notes,
+      done,
+      loggedId: matchedLog?.id ?? block.loggedId,
+      log: matchedLog,
+      blockRef: { sessionId, block },
+    });
+  }
+
+  for (const log of logs) {
+    if (matchedLogIds.has(log.id)) continue;
+    const done = isPrepPlanCompleted({
+      mode: log.mode,
+      items: log.items,
+      isLogged: true,
+    });
+    entries.push({
+      key: `log:${log.id}`,
+      planId: log.planId,
+      title: log.title || fallbackTitle,
+      mode: log.mode,
+      durationMinutes: log.durationMinutes,
+      items: log.items,
+      tabata: log.tabata,
+      circuit: log.circuit,
+      notes: log.notes,
+      done,
+      loggedId: log.id,
+      log,
+    });
+  }
+
+  return entries;
 }

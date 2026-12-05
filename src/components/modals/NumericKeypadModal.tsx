@@ -1,8 +1,188 @@
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
 import { Modal } from '../common/Modal';
 import { FocusNumericKeypad } from '../focus/FocusNumericKeypad';
+
+export interface NumericKeypadStep {
+  key: string;
+  label: string;
+  value: number | undefined;
+  suffix?: string;
+  placeholder?: string;
+  allowDecimal?: boolean;
+  allowSign?: boolean;
+  allowEmpty?: boolean;
+  min?: number;
+  max?: number;
+}
+
+function parseKeypadText(
+  rawText: string,
+  opts: { allowDecimal?: boolean; allowSign?: boolean; allowEmpty?: boolean; min?: number; max?: number },
+): number | undefined {
+  const { allowDecimal = false, allowSign = false, allowEmpty = true, min = 0, max = 9999 } = opts;
+  const trimmed = rawText.trim();
+  if (trimmed === '' || trimmed === '-' || trimmed === '.' || trimmed === '-.') {
+    return allowEmpty ? undefined : Math.max(min, 0);
+  }
+  const raw = allowDecimal ? Number.parseFloat(trimmed) : Number.parseInt(trimmed, 10);
+  if (!Number.isFinite(raw)) {
+    return allowEmpty ? undefined : min;
+  }
+  const low = allowSign ? -Math.abs(max) : min;
+  const clamped = Math.max(low, Math.min(max, raw));
+  return allowDecimal ? Math.round(clamped * 100) / 100 : Math.round(clamped);
+}
+
+function formatStepText(text: string, step: NumericKeypadStep): string {
+  if (text === '') return step.placeholder ?? '—';
+  if (step.allowSign && text !== '-' && !text.startsWith('-')) return `+${text}`;
+  return text;
+}
+
+/**
+ * Guided multi-step numeric keypad modal (reusing FocusNumericKeypad and the stepped tab-bar
+ * pattern of TimeKeypadModal) so multi-field groups advance via Next -> Done without closing.
+ */
+export function MultiStepKeypadModal({
+  title,
+  tone = 'COND',
+  steps,
+  initialStepKey,
+  onSave,
+  onClose,
+}: {
+  title: string;
+  tone?: string;
+  steps: NumericKeypadStep[];
+  initialStepKey?: string;
+  onSave: (values: Record<string, number | undefined>) => void;
+  onClose: () => void;
+}) {
+  const { t } = useApp();
+  const [activeIdx, setActiveIdx] = useState<number>(() => {
+    if (!initialStepKey) return 0;
+    const idx = steps.findIndex((s) => s.key === initialStepKey);
+    return idx >= 0 ? idx : 0;
+  });
+  const [texts, setTexts] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    for (const s of steps) {
+      init[s.key] = s.value === undefined ? '' : String(s.value);
+    }
+    return init;
+  });
+  const [replaceOnNextKey, setReplaceOnNextKey] = useState(true);
+
+  if (!steps.length) return null;
+  const safeIdx = Math.min(activeIdx, steps.length - 1);
+  const activeStep = steps[safeIdx];
+  const isLastStep = safeIdx >= steps.length - 1;
+
+  const normalizeStepText = (idx: number, currentTexts: Record<string, string>): Record<string, string> => {
+    const st = steps[idx];
+    if (!st) return currentTexts;
+    const parsed = parseKeypadText(currentTexts[st.key] ?? '', st);
+    return { ...currentTexts, [st.key]: parsed === undefined ? '' : String(parsed) };
+  };
+
+  const switchStep = (nextIdx: number) => {
+    if (nextIdx === safeIdx) return;
+    setTexts((prev) => normalizeStepText(safeIdx, prev));
+    setActiveIdx(nextIdx);
+    setReplaceOnNextKey(true);
+  };
+
+  const commitAllAndClose = () => {
+    const out: Record<string, number | undefined> = {};
+    for (const st of steps) {
+      out[st.key] = parseKeypadText(texts[st.key] ?? '', st);
+    }
+    onSave(out);
+    onClose();
+  };
+
+  const handleSubmit = () => {
+    if (!isLastStep) {
+      switchStep(safeIdx + 1);
+      return;
+    }
+    commitAllAndClose();
+  };
+
+  const gridCols = steps.length === 2 ? 'grid-cols-2' : steps.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3';
+
+  return (
+    <Modal
+      title={title}
+      tone={tone}
+      onClose={onClose}
+      headerAction={(
+        <button
+          type="button"
+          className="kh-btn pressable"
+          data-size="sm"
+          data-variant="tone"
+          data-tone={tone}
+          onClick={commitAllAndClose}
+        >
+          <Check size={14} strokeWidth={2.8} /> {t.common.done}
+        </button>
+      )}
+    >
+      <div className="space-y-3">
+        <div role="tablist" aria-label={title} className={cn('grid gap-1.5', gridCols)}>
+          {steps.map((st, idx) => {
+            const isActive = idx === safeIdx;
+            const rawText = texts[st.key] ?? '';
+            const formatted = formatStepText(rawText, st);
+            return (
+              <button
+                key={st.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => switchStep(idx)}
+                className={cn(
+                  'pressable flex flex-col items-center justify-center rounded-2xl border px-2 py-2 transition-colors',
+                  isActive
+                    ? 'border-tone-border bg-tone text-tone-ink'
+                    : 'border-line bg-inset text-muted hover:bg-hover',
+                )}
+              >
+                <span className="w-full truncate text-center text-[11px] font-extrabold uppercase tracking-[0.05em]">
+                  {st.label}
+                </span>
+                <span className="text-lg font-extrabold tabular-nums" data-tone-ink={isActive ? '' : undefined}>
+                  {formatted}
+                  {st.suffix && rawText !== '' && rawText !== '-' ? (
+                    <span className="ml-0.5 text-xs font-bold opacity-80">{st.suffix}</span>
+                  ) : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <FocusNumericKeypad
+          value={texts[activeStep.key] ?? ''}
+          onChange={(next) => {
+            setReplaceOnNextKey(false);
+            setTexts((prev) => ({ ...prev, [activeStep.key]: next }));
+          }}
+          onSubmit={handleSubmit}
+          submitLabel={isLastStep ? t.common.done : t.common.next}
+          allowDecimal={Boolean(activeStep.allowDecimal)}
+          allowSign={Boolean(activeStep.allowSign)}
+          tone={tone}
+          replaceOnNextKey={replaceOnNextKey}
+        />
+      </div>
+    </Modal>
+  );
+}
 
 interface NumericKeypadModalProps {
   title: string;
@@ -123,6 +303,7 @@ export function KeypadNumField({
   size,
   ariaLabel,
   className,
+  onOpen,
 }: {
   value: number | undefined;
   onChange: (value: number | undefined) => void;
@@ -138,6 +319,7 @@ export function KeypadNumField({
   size?: 'sm';
   ariaLabel?: string;
   className?: string;
+  onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -151,7 +333,7 @@ export function KeypadNumField({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => (onOpen ? onOpen() : setOpen(true))}
         data-size={size}
         aria-label={ariaLabel ?? label}
         className={cn(

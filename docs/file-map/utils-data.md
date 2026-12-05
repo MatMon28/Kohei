@@ -32,7 +32,7 @@
 | `utils/fileExport.ts` | Cross-platform `saveLocalFile`, `shareLocalFile`, `canShareFile`, `withSize`, and Android `KoheiExport` recovery helpers. |
 | `utils/backup.ts` | Versioned `kohei-backup` envelope (with `accounts?: { gymnast?, coach? }`), `parseBackupJson` + migration, `detectBackupConflicts`, `mergeAppStates`, UI pref whitelist, `shouldShowBackupReminder`. |
 | `utils/excelExport.ts` | Zero-dependency OOXML `.xlsx` workbook builder, store-only ZIP writer, `buildExcelExport`, `countExcelRecords`. |
-| `utils/prep.ts` | `PREP_PLAN_MODES`, `computePrepDurationMinutes` across all Prep plan modes. |
+| `utils/prep.ts` | `PREP_PLAN_MODES`, `computePrepDurationMinutes`, per-set execution helpers, `extractNextFlexibleTabataRun(items, startExerciseIndex?)`, `isPrepPlanCompleted`, and `buildUnifiedPrepDayEntries`. |
 | `utils/pwaInstall.ts` | `beforeinstallprompt` capture, `isStandaloneApp()`, `isIosDevice()`, `detectInstallTarget()`, `promptInstall()`, `usePwaInstallState()`. |
 | `data/apparatus.ts` | `APPARATUS` (codes and names per language), `DISCIPLINE_APPARATUS`, `apparatusForCoachDiscipline`, `VAULT_GROUPS`, `ROMAN`, the enumerations as arrays, `STATUS_TONE`, `GYMNAST_TABS`, `COACH_TABS`, `TABS`, `TAB_TONE`. |
 | `data/demoData.ts` | `buildDemoState()`: the sample diary (custom entries only, deterministic). |
