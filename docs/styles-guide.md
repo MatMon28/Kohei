@@ -66,7 +66,7 @@ Every new UI surface must work across all **9 styles** and **3 modes** from day 
 2. **Use the shared classes** (`.kh-tile`, `.kh-card`, `.kh-inner`, `.kh-btn`, `.kh-chip`, `.kh-tag`, `.kh-seg`, `.kh-input`, `.kh-rate`, `.kh-switch`, `.kh-verdict`, `.kh-mark`, `.kh-icon-btn`) and `data-tone`. If you add a new card or control class, give it the radius token of its family (`--card-radius`, `--inner-radius`, `--pill-radius`, `--icon-btn-radius`, `--badge-radius`), add its Angular chamfer to `themed-overrides.css`, its Glass sheen to `themed-glass.css` and its Material no-outline / squircle rule to `themed-material.css`.
 3. **Tinted elements:** a glyph or title inside a tone field gets `data-tone-ink` so Minimal tints only that text (see `Tile.tsx`).
 4. **Never** put `border-line` on a pastel tile (use the tile's own outline), never put `text-tone-ink` on a plain card, and never use `--pill-radius` on multi-line containers.
-5. **Verify** with `npx vitest run tests/themes.test.ts tests/invariants.test.ts`, then inspect the **canary matrix**: `Classic · Light`, `Classic · Lite Dark`, `Classic · Dark`, `Glass · Light`, `Pop · Dark`, `Angular · Lite Dark`, `Minimal · Dark`, plus `Mono` and `Material` when adding tinted surfaces.
+5. **Verify** with `npx vitest run tests/themes.test.ts tests/invariants.test.ts` and `npm run test:themes` (`scripts/theme-canary.mjs`), covering the **canary matrix**: `Classic · Light`, `Classic · Lite Dark`, `Classic · Dark`, `Glass · Light`, `Pop · Dark`, `Angular · Lite Dark`, `Minimal · Dark`, plus `Mono` (`Cobalt` hue) and `Material` when adding tinted surfaces.
 
 ## CSS parts and ownership
 

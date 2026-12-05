@@ -3,7 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { emptyState } from '../src/context/appStorage';
 import { translations } from '../src/i18n/translations';
-import { ENTITY_STORES } from '../src/storage/idb';
+import { SCHEMA_VERSION } from '../src/storage/migrations';
+import { ENTITY_STORES, STORE_REGISTRY } from '../src/storage/storeRegistry';
 import { THEMES } from '../src/utils/themes';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -72,6 +73,31 @@ describe('repository invariants', () => {
     }
   });
 
+  it('keeps STORE_REGISTRY as the single source of truth for persisted stores', () => {
+    const state = emptyState();
+    const registryKeys = Object.keys(STORE_REGISTRY).sort();
+    expect([...ENTITY_STORES].sort()).toEqual(registryKeys);
+    const arrayKeys = Object.keys(state).filter((k) => Array.isArray((state as unknown as Record<string, unknown>)[k])).sort();
+    expect(arrayKeys).toEqual(registryKeys);
+    const backupSrc = fs.readFileSync(path.join(ROOT, 'src/utils/backup.ts'), 'utf8');
+    expect(backupSrc).not.toMatch(/\bMERGE_STORES\b|\bARRAY_KEYS\b/);
+    const registrySrc = fs.readFileSync(path.join(ROOT, 'src/storage/storeRegistry.ts'), 'utf8');
+    expect([...registrySrc.matchAll(/^import .*$/gm)].map((m) => m[0])).toEqual(["import type { AppState } from '../types';"]);
+  });
+
+  it('keeps frozen backup fixtures covering every schema migration up to SCHEMA_VERSION', () => {
+    const dir = path.join(ROOT, 'tests/fixtures');
+    const versions = fs
+      .readdirSync(dir)
+      .filter((f) => /^backup-.*\.json$/.test(f))
+      .map((f) => (JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as { schemaVersion: number }).schemaVersion);
+    expect(Math.min(...versions), 'a schemaVersion 1 fixture exercises every migration step').toBe(1);
+    expect(
+      Math.max(...versions),
+      'SCHEMA_VERSION was bumped: add or extend a frozen fixture in tests/fixtures/ for the latest step',
+    ).toBeGreaterThanOrEqual(SCHEMA_VERSION - 1);
+  });
+
   it('documents every src TS/TSX file in docs/file-map and registers every tracked file in export-agent-context', () => {
     const fileMapDir = path.join(ROOT, 'docs/file-map');
     const fileMapText = fs
@@ -119,7 +145,6 @@ describe('repository invariants', () => {
     const ALLOWLIST: Record<string, number> = {
       'src/components/modals/TrimSilenceModal.tsx': 1,
       'src/components/plan/PlanView.tsx': 1,
-      'src/components/training/TrainingView.tsx': 3,
       'src/utils/excelExport.ts': 2,
       'vite.config.ts': 2,
     };
@@ -255,15 +280,12 @@ describe('repository invariants', () => {
   it('enforces the 650-line file-size ceiling ratchet across src/', () => {
     const MAX_LINES = 650;
     const CEILINGS: Record<string, number> = {
-      'src/context/FocusContext.tsx': 1890,
-      'src/components/training/TrainingView.tsx': 1456,
-      'src/components/modals/SettingsModal.tsx': 1333,
+      'src/context/FocusContext.tsx': 1720,
       'src/utils/excelExport.ts': 1309,
-      'src/context/actions.ts': 1218,
       'src/components/modals/PrepLogModal.tsx': 1094,
       'src/components/focus/FocusTimerWidget.tsx': 1037,
       'src/components/coach/CoachTrainingView.tsx': 1021,
-      'src/context/CoachWidgetsContext.tsx': 961,
+      'src/context/CoachWidgetsContext.tsx': 860,
       'src/components/coach/CoachMusicView.tsx': 951,
       'src/components/modals/PrepPlanModal.tsx': 894,
       'src/components/plan/PlanDayEditor.tsx': 871,

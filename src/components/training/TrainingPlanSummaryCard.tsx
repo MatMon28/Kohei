@@ -1,0 +1,363 @@
+import { ArrowRight, ChevronDown, NotebookPen } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { upsertDayPlan } from '../../context/actions';
+import { isWeekdayDefaultRest } from '../../context/appStorage';
+import { prepCategoryName } from '../../data/prepCategories';
+import type { Apparatus, DayPlan, PlannedBlock } from '../../types';
+import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
+import { cn } from '../../utils/cn';
+import { formatMinutes } from '../../utils/dates';
+import {
+  aggregateWeekPlan, countMatchingRoutineAttempts, countMatchingSkillAttempts, summarizeDayPlan, weekDaysOf, weekStartOf,
+} from '../../utils/planning';
+import { fmt } from '../../utils/search';
+import { ApparatusIcon } from '../common/ApparatusIcon';
+import { Collapse } from '../common/Collapse';
+import { PlanTabIcon } from '../common/Header';
+import { PrepIcon } from '../common/PrepIcon';
+import { Tile } from '../common/Tile';
+import { DailyLogEditor } from './DailyLogEditor';
+import { TaskCheckBox } from './TaskCheckBox';
+
+const EMPTY_ATTEMPTS: UAttempt[] = [];
+
+/** Collapsible Training plan recap card at the top (expanded by default). */
+export function TrainingPlanSummaryCard({
+  date,
+  compact = false,
+  onRevealHidden,
+  onRequestScroll,
+}: {
+  date: string;
+  compact?: boolean;
+  onRevealHidden?: () => void;
+  onRequestScroll?: (elementId: string) => void;
+}) {
+  const { state, mutate, t, lang, apparatusList, openPlanForDate, resolveSkill, skillName, apparatusName, code, setExpanded, dayPlanByDate } = useApp();
+  const [open, setOpen] = useState(true);
+
+  const mondayFirst = state.settings.weekStartsOnMonday;
+  const weekStart = weekStartOf(date, mondayFirst);
+  const dayPlan = dayPlanByDate.get(date);
+  const effectiveRest = dayPlan ? dayPlan.isRest : isWeekdayDefaultRest(state.settings, date);
+  const weekMeta = state.weekPlans.find((w) => w.weekStart === weekStart);
+
+  const { byDate } = getAttemptIndex(state);
+  const dayAttempts = byDate.get(date) ?? EMPTY_ATTEMPTS;
+  const weekAttempts = useMemo(
+    () => weekDaysOf(weekStart).flatMap((d) => byDate.get(d) ?? EMPTY_ATTEMPTS),
+    [byDate, weekStart],
+  );
+  const routineNames = useMemo(() => new Map(state.routines.map((r) => [r.id, r.name])), [state.routines]);
+  const resolveRoutineName = useCallback((id: string) => routineNames.get(id), [routineNames]);
+  const resolveSkillName = useCallback((id: string) => {
+    const sk = resolveSkill(id);
+    if (!sk) return undefined;
+    return [skillName(sk), sk.nameEn, sk.nameIt].filter((v): v is string => Boolean(v));
+  }, [resolveSkill, skillName]);
+
+  const daySummary = useMemo(
+    () => summarizeDayPlan(effectiveRest ? { date, isRest: true, sessions: [] } : dayPlan, dayAttempts, apparatusList, resolveRoutineName, resolveSkillName),
+    [dayPlan, effectiveRest, date, dayAttempts, apparatusList, resolveRoutineName, resolveSkillName],
+  );
+
+  const weekSummary = useMemo(
+    () => aggregateWeekPlan(weekStart, dayPlanByDate, weekMeta, weekAttempts, apparatusList, {
+      prepLogs: state.prepLogs,
+      resolveRoutineName,
+      resolveSkillName,
+    }),
+    [weekStart, dayPlanByDate, weekMeta, weekAttempts, apparatusList, state.prepLogs, resolveRoutineName, resolveSkillName],
+  );
+
+  const activeSessions = !effectiveRest && dayPlan
+    ? dayPlan.sessions.filter((s) => s.blocks.length > 0)
+    : [];
+
+  const dateSet = useMemo(() => new Set([date]), [date]);
+
+  const weeklyAnytimeItems = useMemo(() => {
+    const items: Array<{ key: string; apparatus: Apparatus; label: string; left: number; done: boolean }> = [];
+    for (const apRollup of weekSummary.byApparatus) {
+      for (const r of apRollup.routines) {
+        if (r.extra > 0 || r.weeklyOnlyId) {
+          const left = Math.max(0, r.weeklyTarget - r.done);
+          items.push({ key: `r:${r.key}`, apparatus: apRollup.apparatus, label: r.target.label, left, done: left === 0 });
+        }
+      }
+      for (const s of apRollup.skills) {
+        if (s.extra > 0 || s.weeklyOnlyId) {
+          const left = Math.max(0, s.weeklyTarget - s.done);
+          items.push({ key: `s:${s.key}`, apparatus: apRollup.apparatus, label: s.target.label, left, done: left === 0 });
+        }
+      }
+    }
+    return items;
+  }, [weekSummary]);
+
+  const patchBlock = (sessionId: string, blockId: string, updater: (b: PlannedBlock) => PlannedBlock) => {
+    if (!dayPlan) return;
+    const nextPlan: DayPlan = {
+      ...dayPlan,
+      sessions: dayPlan.sessions.map((sess) => (sess.id === sessionId
+        ? { ...sess, blocks: sess.blocks.map((b) => (b.id === blockId ? updater(b) : b)) }
+        : sess)),
+    };
+    mutate((s) => upsertDayPlan(s, nextPlan));
+  };
+
+  const jumpToBlock = (block: PlannedBlock) => {
+    if (block.kind === 'APPARATUS') {
+      if ((state.settings.hiddenApparatus ?? []).includes(block.apparatus)) {
+        onRevealHidden?.();
+      }
+      setExpanded(`training:${block.apparatus}`, true);
+      onRequestScroll?.(`apparatus-tile-${block.apparatus}`);
+      return;
+    }
+    const tileKey = `training:prep:${block.categoryId}`;
+    setExpanded(tileKey, true);
+    onRequestScroll?.(`prep-cat-${block.categoryId}`);
+  };
+
+  const jumpToApparatus = (apparatus: Apparatus) => {
+    if ((state.settings.hiddenApparatus ?? []).includes(apparatus)) {
+      onRevealHidden?.();
+    }
+    setExpanded(`training:${apparatus}`, true);
+    onRequestScroll?.(`apparatus-tile-${apparatus}`);
+  };
+
+  if (!effectiveRest && activeSessions.length === 0 && weeklyAnytimeItems.length === 0) {
+    return null;
+  }
+
+  const isHalf = compact && !open;
+
+  return (
+    <section
+      className={cn('kh-card overflow-hidden', compact && (open ? 'col-span-2' : 'col-span-1'))}
+      data-tone="HB"
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className={cn('flex w-full items-center text-left', isHalf ? 'min-h-[3.75rem] gap-2 px-2.5 py-2.5' : 'min-h-[3.5rem] gap-2.5 px-3.5 py-2.5')}
+      >
+        <span className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
+          <PlanTabIcon size={16} />
+        </span>
+        {isHalf ? (
+          <span className="min-w-0 flex-1 truncate text-xs font-extrabold tabular-nums">
+            {effectiveRest
+              ? t.plan.rest
+              : daySummary.tasksTotal > 0
+                ? `${daySummary.tasksDone}/${daySummary.tasksTotal}`
+                : daySummary.repsTarget > 0
+                  ? `${daySummary.repsDone}/${daySummary.repsTarget}`
+                  : t.training.planSummaryTitle}
+          </span>
+        ) : (
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-extrabold">{t.training.planSummaryTitle}</span>
+            <span className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs font-semibold text-muted tabular-nums">
+              {effectiveRest ? (
+                <span>{t.plan.restDay}</span>
+              ) : (
+                <>
+                  {daySummary.repsTarget > 0 && (
+                    <span>{fmt(t.training.todayReps, { done: daySummary.repsDone, target: daySummary.repsTarget })}</span>
+                  )}
+                  {daySummary.tasksTotal > 0 && (
+                    <span>{fmt(t.training.todayTasks, { done: daySummary.tasksDone, total: daySummary.tasksTotal })}</span>
+                  )}
+                </>
+              )}
+              {!effectiveRest && daySummary.repsTarget === 0 && daySummary.tasksTotal === 0 && activeSessions.length === 0 && (
+                <span>{t.training.noPlanSet}</span>
+              )}
+            </span>
+          </span>
+        )}
+        {!isHalf && <ChevronDown size={18} className={cn('flex-none text-muted transition-transform duration-200', open && 'rotate-180')} />}
+      </button>
+
+      <Collapse open={open}>
+        <div className="space-y-3 border-t border-line px-3.5 pb-3.5 pt-3">
+          {effectiveRest ? (
+            <div className="rounded-2xl bg-inset px-3 py-2.5 text-xs font-semibold text-muted">{t.training.restDayHint}</div>
+          ) : activeSessions.length > 0 ? (
+            <div className="space-y-2">
+              {activeSessions.map((session) => (
+                <div key={session.id} className="space-y-1.5">
+                  {activeSessions.length > 1 && (
+                    <div className="px-1 text-[11px] font-extrabold uppercase tracking-wider text-muted">{session.name}</div>
+                  )}
+                  {session.blocks.map((block) => {
+                    if (block.kind === 'APPARATUS') {
+                      const rTarget = block.routines.reduce((s, r) => s + r.target, 0);
+                      const sTarget = block.skills.reduce((s, sk) => s + sk.target, 0);
+                      const rDone = block.routines.reduce((s, r) => s + Math.min(r.target, countMatchingRoutineAttempts(dayAttempts, r, block.apparatus, dateSet, resolveRoutineName)), 0);
+                      const sDone = block.skills.reduce((s, sk) => s + Math.min(sk.target, countMatchingSkillAttempts(dayAttempts, sk, block.apparatus, dateSet, resolveSkillName)), 0);
+                      const hasTargets = rTarget + sTarget > 0;
+                      const allMet = hasTargets && rDone >= rTarget && sDone >= sTarget;
+                      const checked = Boolean(block.done) || allMet;
+                      const parts: string[] = [];
+                      if (rTarget > 0) parts.push(`${t.short.R} ${rDone}/${rTarget}`);
+                      if (sTarget > 0) parts.push(`${t.short.S} ${sDone}/${sTarget}`);
+                      if (!parts.length) parts.push(`${block.minutes} ${t.common.min}`);
+
+                      return (
+                        <div key={block.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
+                          <button
+                            type="button"
+                            onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'APPARATUS' ? { ...b, done: !checked } : b))}
+                            aria-pressed={checked}
+                            aria-label={`${apparatusName(block.apparatus)} ${checked ? t.common.done : ''}`}
+                            className="flex-none p-0.5"
+                          >
+                            <TaskCheckBox checked={checked} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => jumpToBlock(block)}
+                            aria-label={apparatusName(block.apparatus)}
+                            className="pressable flex min-w-0 flex-1 items-center gap-2 rounded-xl py-0.5 text-left"
+                          >
+                            <span data-tone={block.apparatus} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
+                              <ApparatusIcon apparatus={block.apparatus} size={15} />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className={cn('block truncate text-sm font-extrabold', checked && 'line-through opacity-65')}>{apparatusName(block.apparatus)}</span>
+                              <span className="block truncate text-xs font-semibold text-muted tabular-nums">{parts.join(' · ')}</span>
+                            </span>
+                            <ArrowRight size={15} className="flex-none text-muted" aria-hidden="true" />
+                          </button>
+                        </div>
+                      );
+                    }
+
+                    const cat = state.prepCategories.find((c) => c.id === block.categoryId);
+                    const checked = Boolean(block.done || block.loggedId);
+                    const title = block.title || (cat ? prepCategoryName(cat, lang) : t.nav.prep);
+                    const tone = cat?.tone ?? 'COND';
+                    return (
+                      <div key={block.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
+                        <button
+                          type="button"
+                          onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'PREP' ? { ...b, done: !checked } : b))}
+                          aria-pressed={checked}
+                          aria-label={`${title} ${checked ? t.common.done : ''}`}
+                          className="flex-none p-0.5"
+                        >
+                          <TaskCheckBox checked={checked} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => jumpToBlock(block)}
+                          aria-label={title}
+                          className="pressable flex min-w-0 flex-1 items-center gap-2 rounded-xl py-0.5 text-left"
+                        >
+                          <span data-tone={tone} className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
+                            <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={15} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className={cn('block break-words whitespace-normal text-sm font-extrabold leading-snug', checked && 'line-through opacity-65')}>{title}</span>
+                            <span className="block break-words whitespace-normal text-xs font-semibold text-muted tabular-nums">
+                              {t.prep.modes[block.mode]} · {block.durationMinutes} {t.common.min}
+                            </span>
+                          </span>
+                          <ArrowRight size={15} className="flex-none text-muted" aria-hidden="true" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-2xl bg-inset px-3 py-2.5 text-xs font-semibold text-muted">{t.training.noPlanSet}</div>
+          )}
+
+          {weeklyAnytimeItems.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="px-1 text-[11px] font-extrabold uppercase tracking-wider text-muted">{t.training.planThisWeek}</div>
+              {weeklyAnytimeItems.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => jumpToApparatus(item.apparatus)}
+                  className="pressable flex w-full items-center gap-2 rounded-2xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
+                >
+                  <TaskCheckBox checked={item.done} />
+                  <span className="kh-tag flex-none font-extrabold" data-tone={item.apparatus}>{code(item.apparatus)}</span>
+                  <span className={cn('min-w-0 flex-1 truncate text-xs font-bold', item.done && 'line-through opacity-65')}>{item.label}</span>
+                  <span className="flex-none text-xs font-extrabold tabular-nums text-muted">
+                    {item.done ? t.common.done : fmt(t.training.planLeftCount, { n: item.left })}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="kh-btn pressable w-full"
+            data-size="sm"
+            data-variant="tone"
+            data-tone="HB"
+            onClick={() => openPlanForDate(date)}
+          >
+            <PlanTabIcon size={15} /> {t.training.openPlan}
+          </button>
+        </div>
+      </Collapse>
+    </section>
+  );
+}
+
+/** Daily log: notes, wellness and training duration. Compact summary, expands to the editor. */
+export function DailyLogTile({
+  date,
+  compact = false,
+  expandedOverride,
+  onToggleOverride,
+}: {
+  date: string;
+  compact?: boolean;
+  expandedOverride?: boolean;
+  onToggleOverride?: () => void;
+}) {
+  const { t, isExpanded, toggleExpanded, setExpanded, dayMetaByDate } = useApp();
+  const meta = dayMetaByDate.get(date);
+  const key = 'training:daily';
+  const perApparatus = Object.values(meta?.apparatusDurations ?? {}).reduce((sum, minutes) => sum + (minutes ?? 0), 0);
+  const minutes = meta?.totalDurationMinutes ?? (perApparatus || undefined);
+  const parts = meta ? [
+    meta.energyBefore !== undefined && `${t.daily.energyShort} ${meta.energyBefore}`,
+    meta.satisfaction !== undefined && `${t.daily.satisfactionShort} ${meta.satisfaction}`,
+    meta.soreness !== undefined && `${t.daily.sorenessShort} ${meta.soreness}`,
+    minutes !== undefined && formatMinutes(minutes),
+    meta.dayNotes && t.daily.hasNote,
+  ].filter(Boolean) as string[] : [];
+  return (
+    <Tile
+      id="daily-log-tile"
+      tone="DAILY"
+      icon={<NotebookPen size={20} />}
+      code={t.daily.title}
+      label={t.daily.title}
+      compact={compact}
+      expanded={expandedOverride ?? isExpanded(key)}
+      onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
+      onAdd={() => setExpanded(key, true)}
+      addLabel={t.daily.open}
+      compactSummary={parts.length ? <span>{parts.slice(0, 2).join(' · ')}</span> : <span className="opacity-55">—</span>}
+      summary={parts.length ? <span className="flex flex-wrap gap-x-2.5 gap-y-0.5">{parts.map((part) => <span key={part}>{part}</span>)}</span> : <span className="opacity-55">{t.daily.empty}</span>}
+    >
+      <DailyLogEditor date={date} />
+    </Tile>
+  );
+}

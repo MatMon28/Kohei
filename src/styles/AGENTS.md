@@ -1,0 +1,7 @@
+# Styles & Themes Rules
+
+- **Semantic utilities only:** Never put raw palette classes (`bg-green-200`), hex values, arbitrary colour classes (`bg-[#...]`, `text-[#...]`, `border-[#...]`), or hardcoded `font-family` in components. Use `bg-canvas`, `bg-card`, `bg-inset`, `bg-hover`, `border-line`, `text-ink`, `text-muted`, `text-on-ink`, `bg-tone`, `border-tone-border`, `text-tone-ink`, `bg-tone-soft`, `text-tone-accent`, `ok-*`, `fail-*`.
+- **`data-tone` & shared classes:** Set `data-tone` (`FX` / apparatus id, `COND`, `DAILY`, `OK`, `FAIL`, `NEUTRAL`) and reuse `.kh-tile`, `.kh-card`, `.kh-inner`, `.kh-btn`, `.kh-chip`, `.kh-tag`, `.kh-seg`, `.kh-input`, `.kh-rate`, `.kh-switch`, `.kh-verdict`, `.kh-mark`.
+- **Minimal `data-tone-ink` rule:** Mark tinted glyphs and titles with `data-tone-ink` (Minimal tints only those).
+- **CSS `@import` cascade order:** Never reorder `@import`s in `src/index.css` (`tests/invariants.test.ts` enforces exact order; see `docs/styles-guide.md`).
+- **Verification:** Check **Classic · Light**, **Classic · Lite Dark**, **Classic · Dark**, plus canary styles (`Glass · Light`, `Pop · Dark`, `Angular · Lite Dark`, `Minimal · Dark`); run `npm run build && npm run test:themes` (7-theme + Mono canary matrix).

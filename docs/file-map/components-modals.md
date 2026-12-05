@@ -43,6 +43,11 @@
 | `../coach/modals/CoachPlanTemplatesModal.tsx` | `{ type: 'coachPlanTemplates', groupId, weekStart }` | Save, apply (`OVERRIDE` / `RECURRING`), and delete Coach weekly plan templates. |
 | `../coach/modals/CoachCopyWeekModal.tsx` | `{ type: 'coachCopyWeek', groupId, toWeekStart }` | Pull-only copy of a past week's schedule/plan for a Coach group. |
 | `settings/SettingsParts.tsx` | - | Collapsible `SettingsSection`, `SubSection`, `ToggleRow`, `ActionRow`. |
+| `settings/SettingsAppearanceSection.tsx` | - | `Settings > Language` & `Theme` (color mode, 9 styles grid, Mono hue picker). |
+| `settings/SettingsPagesSection.tsx` | - | `Settings > Pages` (show/hide/reorder tabs for Gymnast & Coach). |
+| `settings/SettingsScheduleSection.tsx` | - | `Settings > Training Schedule` (Gymnast week start, weekday rest/duration defaults, session/apparatus durations) & `Places & default schedule` (Coach). |
+| `settings/SettingsTrainingSection.tsx` | - | `Settings > Training Page` (quick-add dock DnD, visible tiles grid, Coach widget toggles) & `Training Mode` (Focus widgets, Android Pinning/DND). |
+| `settings/SettingsDataSection.tsx` | - | `Settings > Profile & Data` (profile switch/add, storage stats, sample data, selective delete, JSON backup/restore, `.xlsx` export, Coach `.zip` music bundle). |
 | `MusicImportModal.tsx` | `{ type: 'musicImport', initialItems, source? }` | Single/multi-track audio import with editable titles, batch folder creation, and 2-step Group → Person picker with sticky group memory. |
 | `NewFolderModal.tsx` | `{ type: 'musicNewFolder', folderId? }` | Create/edit `CoachMusicFolder` with Quick import from a Group (select all or cherry-pick gymnasts & songs). |
 | `AddSongToFolderModal.tsx` | `{ type: 'musicAddSong', targetType, targetId }` | Rich song picker with search bar and multi-facet Group/Prep Plan/Folder filters. |

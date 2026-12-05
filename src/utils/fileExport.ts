@@ -34,7 +34,7 @@ const MIME_TYPES: Record<ExportKind, string> = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
 
-export function exportKind(name: string): ExportKind {
+function exportKind(name: string): ExportKind {
   if (name.endsWith('.json')) return 'json';
   if (name.endsWith('.xlsx')) return 'xlsx';
   if (name.endsWith('.zip')) return 'zip';

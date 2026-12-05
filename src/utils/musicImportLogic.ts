@@ -18,7 +18,7 @@ export interface DraftImportFile {
   prepPlanId: string;
 }
 
-export function stripAudioExtension(filename: string): string {
+function stripAudioExtension(filename: string): string {
   return filename.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim() || filename;
 }
 

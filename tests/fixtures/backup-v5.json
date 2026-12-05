@@ -1,0 +1,153 @@
+{
+  "format": "kohei-backup",
+  "version": "1.0",
+  "schemaVersion": 5,
+  "exportedAt": "2024-06-01T09:00:00.000Z",
+  "state": {
+    "schemaVersion": 5,
+    "profile": {
+      "id": "ath-v5",
+      "name": "Giulia",
+      "discipline": "MAG",
+      "category": "SENIOR",
+      "language": "en",
+      "defaultNailedRule": "NO_FALL",
+      "onboardingCompleted": true
+    },
+    "settings": {
+      "theme": "classic",
+      "colorMode": "system"
+    },
+    "skills": [
+      {
+        "id": "sk-1",
+        "source": "CUSTOM",
+        "discipline": "MAG",
+        "apparatus": "FX",
+        "nameEn": "Back tuck",
+        "hasLanding": true,
+        "shorthandSvgPath": null,
+        "tags": [],
+        "createdAt": "2024-01-05T10:00:00.000Z"
+      }
+    ],
+    "learningSkills": [],
+    "routines": [
+      {
+        "id": "rt-1",
+        "name": "Floor draft",
+        "discipline": "MAG",
+        "category": "SENIOR",
+        "apparatus": "FX",
+        "isVault": false,
+        "manualDScore": 3.2,
+        "slots": [],
+        "notes": "",
+        "isArchived": false,
+        "updatedAt": "2024-01-06T10:00:00.000Z"
+      }
+    ],
+    "routineAttempts": [],
+    "vaultAttempts": [],
+    "skillAttempts": [
+      {
+        "id": "sa-1",
+        "date": "2024-02-01",
+        "loggedAt": "2024-02-01T17:00:00.000Z",
+        "apparatus": "FX",
+        "skillId": "sk-1",
+        "nailed": true
+      }
+    ],
+    "dayMeta": [],
+    "competitions": [
+      {
+        "id": "cp-1",
+        "name": "Club Open",
+        "date": "2024-03-10",
+        "discipline": "MAG",
+        "category": "SENIOR",
+        "competitionContext": "INDIVIDUAL",
+        "events": [
+          {
+            "apparatus": "FX",
+            "fallCount": 0,
+            "routineMode": "NONE",
+            "skillOverrides": []
+          }
+        ],
+        "allAroundTotal": 0
+      }
+    ],
+    "dayPlans": [
+      {
+        "date": "2024-05-06",
+        "isRest": false,
+        "sessions": [
+          {
+            "id": "s-1",
+            "name": "Evening",
+            "durationMinutes": 50,
+            "blocks": [
+              {
+                "id": "b-app",
+                "kind": "APPARATUS",
+                "apparatus": "FX",
+                "minutes": 30,
+                "routines": [],
+                "skills": []
+              },
+              {
+                "id": "b-old",
+                "kind": "CONDITIONING",
+                "minutes": 20
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "weekPlans": [
+      {
+        "weekStart": "2024-05-06",
+        "targetSessions": 4
+      }
+    ],
+    "planTemplates": [
+      {
+        "id": "pt-1",
+        "name": "Base week",
+        "discipline": "MAG",
+        "shape": "N_DAYS",
+        "updatedAt": "2024-05-01T10:00:00.000Z",
+        "days": [
+          {
+            "label": "Day 1",
+            "sessions": [
+              {
+                "id": "s-t1",
+                "name": "Main",
+                "durationMinutes": 50,
+                "blocks": [
+                  {
+                    "id": "b-app",
+                    "kind": "APPARATUS",
+                    "apparatus": "FX",
+                    "minutes": 30,
+                    "routines": [],
+                    "skills": []
+                  },
+                  {
+                    "id": "b-old",
+                    "kind": "CONDITIONING",
+                    "minutes": 20
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -17,10 +17,10 @@ src/
   main.tsx, App.tsx, index.css     entry, shell, @import list
   styles/                          fonts, theme tokens, motion, chrome, cards
   types/                           data contracts (`index.ts`, `coach.ts`)
-  i18n/                            en.ts, it.ts, translations.ts
+  i18n/                            en.ts, it.ts, translations.ts, en/*.ts, it/*.ts
   data/                            apparatus registry, sample diaries (`demoData.ts`, `coachDemoData.ts`), Coach defaults
   storage/                         IndexedDB wrapper, multi-profile repository, migrations, bootstrap cache
-  context/                         AppContext (state + UI), FocusContext, CoachWidgetsContext, actions, defaults
+  context/                         AppContext (state + UI), FocusContext, CoachWidgetsContext, actions/, defaults
   engine/dscore/                   D-score engine (FIG 2025-2028)
   utils/                           dates, ids, search, attempts, stats, coachSchedule, coachHours, coachStats, themes, backup
   components/common/               shell and shared controls
@@ -40,7 +40,13 @@ docs/                              this documentation
 3. After each render an effect calls `persistState(prev, next)`: it compares the two states **by reference** and writes only the changed records, in one transaction, then refreshes the bootstrap cache only when `profile` or boot-relevant settings (`theme`, `monoHue`, `colorMode`, `trainingDockButtons`) changed.
 4. Derived views are computed on read: `utils/attempts.ts` exports `getAttemptIndex(state)` (memoized on `[routineAttempts, vaultAttempts, skillAttempts, skills, copCatalogRevision]`) providing `all`, `byDate`, `byApparatus`, `byTargetId`, `lastLoggedByTarget`, and `loggedDates`, plus grouping and nailed-rule helpers; `utils/stats.ts` builds ranges, rates and trends.
 
-UI-only chrome (`ModalHost`, `ConfirmHost`, `PageFirstVisitTip`, `ActionDock`) reads from `useAppUi()` so data mutations do not re-render inactive or closed chrome.
+UI-only chrome (`ModalHost`, `ConfirmHost`, `PageFirstVisitTip`, `ActionDock`) reads from `useAppUi()` so data mutations do not re-render inactive or closed chrome. `CoachWidgetsProvider` and `CoachMusicProvider` mount only when `isCoach` is true, and secondary role tabs plus heavy modals in `ModalHost` are code-split via `React.lazy` with `<Suspense>` inside each tab/modal (never outside `PageSwiper`) and idle preloading of the active role's tabs.
+
+## Layer boundaries and crash recovery
+
+`eslint.config.js` enforces the import layers with `no-restricted-imports` (`npm run lint`): `src/types` is dependency-free; `src/engine` is pure domain logic; `src/utils` and `src/storage` never import components, React contexts or `actions` (`context/appStorage` normalizers are allowed for now); Gymnast-only views (`training`, `routines`, `plan`, `competition`, `stats`) never import `coach/` or `Coach*` contexts (`prep/` is shared); components never import `storage/idb` directly.
+
+`ErrorBoundary` (`components/common/ErrorBoundary.tsx`) wraps `<App/>` in `main.tsx` (outside `AppProvider`, so it uses no context or i18n) and each tab in `App.tsx` (keyed by tab, so switching tabs resets it). Both scopes offer an emergency JSON backup (`storage/emergencyBackup.ts`), so a render crash never traps the athlete's data.
 
 ## Dialogs
 

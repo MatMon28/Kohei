@@ -22,7 +22,7 @@ function response(t: number, stiffness: number, damping: number): number {
 }
 
 /** Builds a spring from stiffness and damping (underdamped: damping < 2 * sqrt(stiffness)). */
-export function makeSpring(stiffness: number, damping: number): SpringEase {
+function makeSpring(stiffness: number, damping: number): SpringEase {
   const w0 = Math.sqrt(stiffness);
   const zeta = damping / (2 * w0);
   const seconds = Math.log(100) / (zeta * w0);

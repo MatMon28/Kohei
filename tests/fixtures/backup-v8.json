@@ -1,0 +1,74 @@
+{
+  "format": "kohei-backup",
+  "version": "1.0",
+  "schemaVersion": 8,
+  "exportedAt": "2024-06-01T09:00:00.000Z",
+  "state": {
+    "schemaVersion": 8,
+    "profile": {
+      "id": "ath-v8",
+      "name": "Luca",
+      "discipline": "MAG",
+      "category": "SENIOR",
+      "language": "en",
+      "defaultNailedRule": "NO_FALL",
+      "onboardingCompleted": true
+    },
+    "settings": {
+      "theme": "classic",
+      "colorMode": "dark"
+    },
+    "skills": [
+      {
+        "id": "sk-1",
+        "source": "CUSTOM",
+        "discipline": "MAG",
+        "apparatus": "FX",
+        "nameEn": "Back tuck",
+        "hasLanding": true,
+        "shorthandSvgPath": null,
+        "tags": [],
+        "createdAt": "2024-01-05T10:00:00.000Z"
+      }
+    ],
+    "learningSkills": [],
+    "routines": [],
+    "routineAttempts": [],
+    "vaultAttempts": [],
+    "skillAttempts": [
+      {
+        "id": "sa-1",
+        "date": "2024-02-01",
+        "loggedAt": "2024-02-01T17:00:00.000Z",
+        "apparatus": "FX",
+        "skillId": "sk-1",
+        "nailed": true
+      }
+    ],
+    "prepCategories": [
+      {
+        "id": "prep-custom",
+        "nameEn": "Mobility flow",
+        "icon": "STRETCH",
+        "tone": "LIME",
+        "order": 50
+      }
+    ],
+    "prepPlans": [],
+    "prepLogs": [
+      {
+        "id": "pl-1",
+        "date": "2024-07-01",
+        "loggedAt": "2024-07-01T08:00:00.000Z",
+        "categoryId": "prep-custom"
+      }
+    ],
+    "dayMeta": [],
+    "competitions": [],
+    "dayPlans": [],
+    "weekPlans": [],
+    "planTemplates": [],
+    "focusCounterLogs": [],
+    "focusChallengeLogs": []
+  }
+}

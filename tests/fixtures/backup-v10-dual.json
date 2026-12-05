@@ -1,0 +1,131 @@
+{
+  "format": "kohei-backup",
+  "version": "1.0",
+  "schemaVersion": 10,
+  "exportedAt": "2024-06-01T09:00:00.000Z",
+  "state": {
+    "schemaVersion": 10,
+    "profile": {
+      "id": "ath-v10",
+      "name": "Marco",
+      "discipline": "MAG",
+      "category": "SENIOR",
+      "language": "en",
+      "defaultNailedRule": "NO_FALL",
+      "onboardingCompleted": true
+    },
+    "settings": {
+      "theme": "classic",
+      "colorMode": "light"
+    },
+    "skills": [
+      {
+        "id": "sk-1",
+        "source": "CUSTOM",
+        "discipline": "MAG",
+        "apparatus": "FX",
+        "nameEn": "Back tuck",
+        "hasLanding": true,
+        "shorthandSvgPath": null,
+        "tags": [],
+        "createdAt": "2024-01-05T10:00:00.000Z"
+      }
+    ],
+    "learningSkills": [],
+    "routines": [],
+    "skillAttempts": [
+      {
+        "id": "sa-1",
+        "date": "2024-02-01",
+        "loggedAt": "2024-02-01T17:00:00.000Z",
+        "apparatus": "FX",
+        "skillId": "sk-1",
+        "nailed": true
+      }
+    ]
+  },
+  "accounts": {
+    "gymnast": {
+      "schemaVersion": 10,
+      "profile": {
+        "id": "ath-v10",
+        "name": "Marco",
+        "discipline": "MAG",
+        "category": "SENIOR",
+        "language": "en",
+        "defaultNailedRule": "NO_FALL",
+        "onboardingCompleted": true
+      },
+      "settings": {
+        "theme": "classic",
+        "colorMode": "light"
+      },
+      "skills": [
+        {
+          "id": "sk-1",
+          "source": "CUSTOM",
+          "discipline": "MAG",
+          "apparatus": "FX",
+          "nameEn": "Back tuck",
+          "hasLanding": true,
+          "shorthandSvgPath": null,
+          "tags": [],
+          "createdAt": "2024-01-05T10:00:00.000Z"
+        }
+      ],
+      "learningSkills": [],
+      "routines": [],
+      "skillAttempts": [
+        {
+          "id": "sa-1",
+          "date": "2024-02-01",
+          "loggedAt": "2024-02-01T17:00:00.000Z",
+          "apparatus": "FX",
+          "skillId": "sk-1",
+          "nailed": true
+        }
+      ]
+    },
+    "coach": {
+      "schemaVersion": 10,
+      "profile": {
+        "id": "coach-1",
+        "role": "COACH",
+        "name": "Coach Anna",
+        "discipline": "MAG",
+        "category": "SENIOR",
+        "language": "en",
+        "defaultNailedRule": "NO_FALL",
+        "onboardingCompleted": true
+      },
+      "settings": {
+        "theme": "classic",
+        "colorMode": "light",
+        "coachMusicPageEnabled": false
+      },
+      "skills": [],
+      "learningSkills": [],
+      "routines": [],
+      "coachGroups": [
+        {
+          "id": "cg-1",
+          "name": "Juniors"
+        }
+      ],
+      "coachAthletes": [
+        {
+          "id": "ca-1",
+          "name": "Sam"
+        }
+      ],
+      "coachMusicTracks": [
+        {
+          "id": "mt-1",
+          "title": "Floor mix",
+          "durationSeconds": 90,
+          "createdAt": "2024-09-01T10:00:00.000Z"
+        }
+      ]
+    }
+  }
+}

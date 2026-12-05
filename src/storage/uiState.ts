@@ -82,7 +82,7 @@ const trimStr = (v: unknown, max = 200): string | undefined =>
   typeof v === 'string' ? v.slice(0, max) : undefined;
 
 /** Validates and whitelists `PersistedCoachFilters` from untrusted backup JSON or storage. */
-export function sanitizeCoachFilters(raw: unknown): PersistedCoachFilters | undefined {
+function sanitizeCoachFilters(raw: unknown): PersistedCoachFilters | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const src = raw as Record<string, unknown>;
   const out: PersistedCoachFilters = {};

@@ -16,7 +16,7 @@ export const LETTER_VALUE: Record<DifficultyLetter, number> = {
 const LETTERS: DifficultyLetter[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 
 export const round3 = (n: number): number => Math.round(n * 1000) / 1000;
-export const round2 = (n: number): number => Math.round(n * 100) / 100;
+const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 export function valueToLetter(value: number | null | undefined): DifficultyLetter | undefined {
   if (value === null || value === undefined) return undefined;

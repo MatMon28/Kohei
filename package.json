@@ -9,12 +9,15 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:quiet": "vitest run --reporter=dot --silent=true",
     "check": "npm run typecheck && npm run lint && npm run test && vite build",
+    "check:quiet": "npm run typecheck && npm run lint && npm run test:quiet && vite build --logLevel=warn",
     "preview": "vite preview",
     "android:prepare": "node scripts/prepare-android.mjs",
     "cop:build": "node scripts/build-cop-catalog.mjs",
     "cop:check": "node scripts/build-cop-catalog.mjs --check",
-    "test:browser": "node scripts/smoke.mjs"
+    "test:browser": "node scripts/smoke.mjs",
+    "test:themes": "node scripts/theme-canary.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

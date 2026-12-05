@@ -13,7 +13,7 @@ import {
 import type { CoachAthlete, CoachWidgetId, FocusChallengeSetup } from '../types';
 import type { FocusToolSize } from '../storage/focusSession';
 import { todayKey } from '../utils/dates';
-import { playCountdownBeep, playWorkEndChime, playWorkStartBell, unlockFocusAudio } from '../utils/focusAudio';
+import { playWorkEndChime, playWorkStartBell, unlockFocusAudio } from '../utils/focusAudio';
 import {
   advanceTurnIndex,
   createInitialChallengeSession,
@@ -24,13 +24,22 @@ import {
   type FocusChallengeSessionState,
 } from '../utils/focusChallenge';
 import {
-  clampEarlyStartSeconds,
+  applyResetTabata,
+  applySetTabataConfig,
+  applySkipTabataPhase,
+  applyToggleCountdown,
+  applyToggleStopwatch,
+  applyToggleTabata,
+  createTimerCueTracker,
+  needsSecondTimerClock,
+  reconcileTimerAudioOnVisibility,
+  resetTabataCueTracker,
+  stepTimerCuesAndReconcile,
+  type TimerCueTracker,
+} from '../utils/focusTimerRunner';
+import {
   createInitialTimerState,
-  getCountdownRemainingMs,
-  getStopwatchElapsedMs,
-  getTabataRemainingMs,
   isAnyTimerRunning,
-  nextTabataStep,
   reconcileTimers,
   type FocusTabataConfig,
   type FocusTimerMode,
@@ -42,7 +51,7 @@ import { fmt } from '../utils/search';
 import { addFocusChallengeLog, addFocusCounterLog } from './actions';
 import { useApp } from './AppContext';
 
-export const COACH_WIDGETS_KEY = 'kohei_coach_widgets';
+const COACH_WIDGETS_KEY = 'kohei_coach_widgets';
 export type CoachTimerSlot = 'timer1' | 'timer2';
 
 interface CoachWidgetsPersistedState {
@@ -210,11 +219,15 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     } catch { /* ignore */ }
   }, [widgets]);
 
-  const anyRunning =
+  const needsSubsecondClock =
     isCoach &&
-    (isAnyTimerRunning(widgets.timer1) ||
-      isAnyTimerRunning(widgets.timer2) ||
+    (widgets.timer1.swStartedAt !== null ||
+      widgets.timer2.swStartedAt !== null ||
       widgets.challenge.timedStartedAt !== null);
+  const needsSecondClock =
+    isCoach &&
+    (needsSecondTimerClock(widgets.timer1) || needsSecondTimerClock(widgets.timer2));
+  const anyRunning = needsSubsecondClock || needsSecondClock;
 
   const wakeRef = useRef<WakeLockController | null>(null);
   useEffect(() => {
@@ -234,77 +247,19 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     widgetsRef.current = widgets;
   });
 
-  const audioRefs = useRef<{
-    timer1: { cd: number | null; tabBeep: string | null; tabBell: string | null };
-    timer2: { cd: number | null; tabBeep: string | null; tabBell: string | null };
-  }>({
-    timer1: { cd: null, tabBeep: null, tabBell: null },
-    timer2: { cd: null, tabBeep: null, tabBell: null },
+  const audioRefs = useRef<{ timer1: TimerCueTracker; timer2: TimerCueTracker }>({
+    timer1: createTimerCueTracker(),
+    timer2: createTimerCueTracker(),
   });
 
   useEffect(() => {
-    if (!anyRunning) return;
+    if (!needsSubsecondClock && !needsSecondClock) return;
     let raf = 0;
+    let intervalId = 0;
 
     const processSlot = (slot: CoachTimerSlot, timer: FocusTimerState, now: number): FocusTimerState | null => {
-      const cues = audioRefs.current[slot];
-      if (timer.cdEndAt !== null) {
-        const rem = getCountdownRemainingMs(timer, now);
-        if (rem > 0) {
-          const sec = Math.ceil(rem / 1000);
-          if (sec >= 1 && sec <= 3 && cues.cd !== sec) {
-            cues.cd = sec;
-            playCountdownBeep(timer.muted);
-          }
-        }
-      } else {
-        cues.cd = null;
-      }
-
-      if (timer.tabataEndAt !== null && (timer.tabataPhase === 'PREP' || timer.tabataPhase === 'REST')) {
-        const rem = getTabataRemainingMs(timer, now);
-        if (rem > 0) {
-          const L = clampEarlyStartSeconds(timer.tabataConfig.earlyStartSeconds);
-          const phaseSec = timer.tabataPhase === 'PREP' ? timer.tabataConfig.prepSeconds : timer.tabataConfig.restSeconds;
-          const sec = Math.ceil(rem / 1000);
-          const beepKey = `${timer.tabataPhase}:${timer.tabataRound}:${sec}`;
-          if (sec >= L + 1 && sec <= L + 3 && sec <= phaseSec && cues.tabBeep !== beepKey) {
-            cues.tabBeep = beepKey;
-            playCountdownBeep(timer.muted);
-          }
-          const bellKey = `${timer.tabataPhase}:${timer.tabataRound}`;
-          if (L > 0 && sec <= L && cues.tabBell !== bellKey) {
-            cues.tabBell = bellKey;
-            playWorkStartBell(timer.muted);
-          }
-        }
-      } else if (timer.tabataEndAt === null) {
-        cues.tabBeep = null;
-        cues.tabBell = null;
-      }
-
-      const res = reconcileTimers(timer, now);
-      if (res.countdownFinished || res.tabataPhaseChanged) {
-        if (res.countdownFinished) {
-          cues.cd = null;
-          playWorkEndChime(timer.muted);
-        }
-        if (res.tabataPhaseChanged) {
-          cues.tabBeep = null;
-          if (res.tabataWorkEnded || res.tabataFinished) {
-            playWorkEndChime(timer.muted);
-          } else if (res.tabataEnteredWorkFrom) {
-            const L = clampEarlyStartSeconds(timer.tabataConfig.earlyStartSeconds);
-            const bellKey = `${res.tabataEnteredWorkFrom.phase}:${res.tabataEnteredWorkFrom.round}`;
-            if (L === 0 || cues.tabBell !== bellKey) {
-              cues.tabBell = bellKey;
-              playWorkStartBell(timer.muted);
-            }
-          }
-        }
-        return res.timer;
-      }
-      return null;
+      const res = stepTimerCuesAndReconcile(timer, audioRefs.current[slot], now);
+      return res.countdownFinished || res.tabataPhaseChanged ? res.timer : null;
     };
 
     const tick = () => {
@@ -320,29 +275,42 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
         }));
       }
       emitClock(now);
-      raf = window.requestAnimationFrame(tick);
     };
 
     emitClock(Date.now());
-    raf = window.requestAnimationFrame(tick);
+    if (needsSubsecondClock) {
+      const loop = () => {
+        tick();
+        raf = window.requestAnimationFrame(loop);
+      };
+      raf = window.requestAnimationFrame(loop);
+    } else {
+      intervalId = window.setInterval(tick, 150);
+    }
 
     const onVis = () => {
       if (document.visibilityState !== 'visible') return;
       const now = Date.now();
-      setWidgets((prev) => ({
-        ...prev,
-        timer1: reconcileTimers(prev.timer1, now).timer,
-        timer2: reconcileTimers(prev.timer2, now).timer,
-      }));
+      const cur = widgetsRef.current;
+      const r1 = reconcileTimerAudioOnVisibility(cur.timer1, audioRefs.current.timer1, now);
+      const r2 = reconcileTimerAudioOnVisibility(cur.timer2, audioRefs.current.timer2, now);
+      if (r1.countdownFinished || r1.tabataPhaseChanged || r2.countdownFinished || r2.tabataPhaseChanged) {
+        setWidgets((prev) => ({
+          ...prev,
+          timer1: reconcileTimers(prev.timer1, now).timer,
+          timer2: reconcileTimers(prev.timer2, now).timer,
+        }));
+      }
       emitClock(now);
     };
 
     document.addEventListener('visibilitychange', onVis);
     return () => {
-      window.cancelAnimationFrame(raf);
+      if (raf) window.cancelAnimationFrame(raf);
+      if (intervalId) window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [anyRunning]);
+  }, [needsSubsecondClock, needsSecondClock]);
 
   const toggleWidget = useCallback((id: CoachWidgetId) => {
     setWidgets((prev) => ({ ...prev, open: { ...prev.open, [id]: !prev.open[id] } }));
@@ -373,11 +341,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     unlockFocusAudio();
     const now = Date.now();
     emitClock(now);
-    updateTimer(slot, (tmr) => (
-      tmr.swStartedAt !== null
-        ? { ...tmr, swAccumMs: getStopwatchElapsedMs(tmr, now), swStartedAt: null }
-        : { ...tmr, swStartedAt: now }
-    ));
+    updateTimer(slot, (tmr) => applyToggleStopwatch(tmr, now));
   }, [updateTimer]);
 
   const resetStopwatch = useCallback((slot: CoachTimerSlot) => {
@@ -394,13 +358,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     unlockFocusAudio();
     const now = Date.now();
     emitClock(now);
-    updateTimer(slot, (tmr) => {
-      if (tmr.cdEndAt !== null) {
-        return { ...tmr, cdRemainingMs: getCountdownRemainingMs(tmr, now), cdEndAt: null };
-      }
-      const rem = tmr.cdRemainingMs > 0 ? tmr.cdRemainingMs : tmr.cdDurationMs;
-      return { ...tmr, cdRemainingMs: rem, cdEndAt: now + rem };
-    });
+    updateTimer(slot, (tmr) => applyToggleCountdown(tmr, now));
   }, [updateTimer]);
 
   const resetCountdown = useCallback((slot: CoachTimerSlot) => {
@@ -425,23 +383,8 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   }, [mutate]);
 
   const setTabataConfig = useCallback((slot: CoachTimerSlot, config: FocusTabataConfig) => {
-    const safe: FocusTabataConfig = {
-      workSeconds: Math.max(1, Math.round(config.workSeconds)),
-      restSeconds: Math.max(0, Math.round(config.restSeconds)),
-      rounds: Math.max(1, Math.round(config.rounds)),
-      prepSeconds: Math.max(0, Math.round(config.prepSeconds)),
-      earlyStartSeconds: clampEarlyStartSeconds(config.earlyStartSeconds),
-    };
-    audioRefs.current[slot].tabBeep = null;
-    audioRefs.current[slot].tabBell = null;
-    updateTimer(slot, (tmr) => ({
-      ...tmr,
-      tabataConfig: safe,
-      tabataPhase: 'IDLE',
-      tabataRound: 1,
-      tabataRemainingMs: (safe.prepSeconds > 0 ? safe.prepSeconds : safe.workSeconds) * 1000,
-      tabataEndAt: null,
-    }));
+    resetTabataCueTracker(audioRefs.current[slot]);
+    updateTimer(slot, (tmr) => applySetTabataConfig(tmr, config));
   }, [updateTimer]);
 
   const toggleTabata = useCallback((slot: CoachTimerSlot) => {
@@ -449,63 +392,24 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     const now = Date.now();
     emitClock(now);
     updateTimer(slot, (tmr) => {
-      if (tmr.tabataEndAt !== null) {
-        audioRefs.current[slot].tabBeep = null;
-        audioRefs.current[slot].tabBell = null;
-        return { ...tmr, tabataRemainingMs: getTabataRemainingMs(tmr, now), tabataEndAt: null };
+      if (tmr.tabataEndAt !== null || tmr.tabataPhase === 'IDLE' || tmr.tabataPhase === 'DONE') {
+        resetTabataCueTracker(audioRefs.current[slot]);
       }
-      if (tmr.tabataPhase === 'IDLE' || tmr.tabataPhase === 'DONE') {
-        audioRefs.current[slot].tabBeep = null;
-        audioRefs.current[slot].tabBell = null;
-        const first = nextTabataStep('IDLE', 1, tmr.tabataConfig);
-        if (first.phase === 'WORK') playWorkStartBell(tmr.muted);
-        return {
-          ...tmr,
-          tabataPhase: first.phase,
-          tabataRound: first.round,
-          tabataRemainingMs: first.durationMs,
-          tabataEndAt: now + first.durationMs,
-        };
-      }
-      const rem = Math.max(1, tmr.tabataRemainingMs);
-      return { ...tmr, tabataRemainingMs: rem, tabataEndAt: now + rem };
+      return applyToggleTabata(tmr, now, playWorkStartBell);
     });
   }, [updateTimer]);
 
   const resetTabata = useCallback((slot: CoachTimerSlot) => {
-    audioRefs.current[slot].tabBeep = null;
-    audioRefs.current[slot].tabBell = null;
-    updateTimer(slot, (tmr) => {
-      const cfg = tmr.tabataConfig;
-      return {
-        ...tmr,
-        tabataPhase: 'IDLE',
-        tabataRound: 1,
-        tabataRemainingMs: (cfg.prepSeconds > 0 ? cfg.prepSeconds : cfg.workSeconds) * 1000,
-        tabataEndAt: null,
-      };
-    });
+    resetTabataCueTracker(audioRefs.current[slot]);
+    updateTimer(slot, applyResetTabata);
   }, [updateTimer]);
 
   const skipTabataPhase = useCallback((slot: CoachTimerSlot) => {
     unlockFocusAudio();
     const now = Date.now();
-    audioRefs.current[slot].tabBeep = null;
-    audioRefs.current[slot].tabBell = null;
+    resetTabataCueTracker(audioRefs.current[slot]);
     emitClock(now);
-    updateTimer(slot, (tmr) => {
-      if (tmr.tabataPhase === 'IDLE' || tmr.tabataPhase === 'DONE') return tmr;
-      const step = nextTabataStep(tmr.tabataPhase, tmr.tabataRound, tmr.tabataConfig);
-      const wasRunning = tmr.tabataEndAt !== null;
-      if (step.phase === 'DONE') playWorkEndChime(tmr.muted);
-      return {
-        ...tmr,
-        tabataPhase: step.phase,
-        tabataRound: step.round,
-        tabataRemainingMs: step.durationMs,
-        tabataEndAt: step.phase !== 'DONE' && wasRunning ? now + step.durationMs : null,
-      };
-    });
+    updateTimer(slot, (tmr) => applySkipTabataPhase(tmr, now, playWorkEndChime));
   }, [updateTimer]);
 
   // Counter

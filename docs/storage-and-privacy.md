@@ -33,7 +33,7 @@ Everything is **namespaced by profile** (`profileId` on every record and in ever
 
 `AppState.schemaVersion` is stored in `meta`. `src/storage/migrations.ts` holds `SCHEMA_VERSION` (11) and `MIGRATIONS[n]` (upgrades a state stored with version `n`, including v10 → v11 migrating `coachMusicPageEnabled === false` into `settings.hiddenPages`). `migrate()` runs right after the read and also normalises settings (`normalizeSettings`, `normalizeCoachSettings`: fills missing keys, validates the dock for the discipline, caps it at 6).
 
-To change a stored shape: bump `SCHEMA_VERSION`, add the step, update [data-model.md](data-model.md). A new object store additionally needs `DB_VERSION + 1` and a branch in `onupgradeneeded`. Never write a destructive step for attempt records.
+To change a stored shape: bump `SCHEMA_VERSION`, add the step, update [data-model.md](data-model.md), and add or extend a frozen backup fixture in `tests/fixtures/` (`tests/migrations.fixtures.test.ts` runs every fixture through `parseBackupJson()` and an IndexedDB round-trip; `tests/invariants.test.ts` fails when the newest fixture lags `SCHEMA_VERSION` by more than one step). A new `AppState` entity store is registered once in `src/storage/storeRegistry.ts` (`STORE_REGISTRY`: key field + Gymnast/Coach/Shared domain); IndexedDB stores, `migrate()` defaults, `emptyState()`, and backup validation / conflict detection / merge all derive from it, and typecheck fails until it is registered. A new object store additionally needs `DB_VERSION + 1` and a branch in `onupgradeneeded`. Never write a destructive step for attempt records.
 
 ## Deleting & Backups
 

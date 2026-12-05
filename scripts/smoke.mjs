@@ -133,7 +133,9 @@ try {
 
   // 6. CoP natural-language search, unselected default filters & RoutineBuilder.
   await page.getByRole('tab', { name: /Attrezzi/i }).click().catch(() => page.locator('.kh-tab').nth(1).click());
-  check('Routines switcher shows Attrezzi | Storico', await page.getByRole('main').getByRole('button', { name: 'Attrezzi' }).isVisible());
+  const attrezziBtn = page.getByRole('main').getByRole('button', { name: 'Attrezzi' });
+  await attrezziBtn.waitFor();
+  check('Routines switcher shows Attrezzi | Storico', await attrezziBtn.isVisible());
   await page.locator('[data-dock-action="new-routine"]').click();
   await page.getByLabel('Nome esercizio').fill('CoP Smoke');
   await page.getByRole('button', { name: 'Scegli gli elementi' }).click();
@@ -208,6 +210,7 @@ try {
   await coachPage.waitForTimeout(300);
   await coachPage.reload();
   await coachPage.locator('.kh-nav-pill').waitFor();
+  await coachPage.locator('#coach-tile-attendance').waitFor();
   const absentAfterReload = await coachPage.locator('#coach-tile-attendance .kh-tag', { hasText: /^Absent$/ }).first().isVisible().catch(() => false);
   check('Coach attendance Present -> Absent persists across reload', cycledToAbsent && absentAfterReload);
 

@@ -147,7 +147,7 @@ const serial = (date: string): number => {
 
 const quoteSheet = (name: string): string => `'${name.replace(/'/g, "''")}'`;
 
-export function sanitizeSheetName(raw: string, used: Set<string>): string {
+function sanitizeSheetName(raw: string, used: Set<string>): string {
   const cleaned = (raw.replace(/[\\/?*[\]:]/g, ' ').trim() || 'Sheet').slice(0, 31).trim() || 'Sheet';
   if (!used.has(cleaned)) {
     used.add(cleaned);
@@ -234,7 +234,7 @@ function cellDisplayLength(value: Cell): number {
   return String(value.value).length + 2;
 }
 
-export function sheetXml(sheet: Sheet): string {
+function sheetXml(sheet: Sheet): string {
   const hasHeader = Boolean(sheet.header && sheet.header.length > 0);
   const colCount = Math.max(
     sheet.header?.length ?? 0,
@@ -302,7 +302,7 @@ export function sheetXml(sheet: Sheet): string {
   );
 }
 
-export function stylesXml(): string {
+function stylesXml(): string {
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     '<numFmts count="6">' +
@@ -366,7 +366,7 @@ export function stylesXml(): string {
   );
 }
 
-export function buildWorkbook(sheets: Sheet[]): Blob {
+function buildWorkbook(sheets: Sheet[]): Blob {
   const used = new Set<string>();
   const normalized = sheets.map((s) => ({ ...s, name: sanitizeSheetName(s.name, used) }));
   const files = [
@@ -422,7 +422,7 @@ function normalizeRange(range?: ExcelDateRange): ExcelDateRange | undefined {
   return range;
 }
 
-export function isDateInRange(date: string, range?: ExcelDateRange): boolean {
+function isDateInRange(date: string, range?: ExcelDateRange): boolean {
   if (!range) return true;
   if (range.from && date < range.from) return false;
   if (range.to && date > range.to) return false;

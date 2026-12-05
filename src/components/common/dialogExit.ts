@@ -29,7 +29,7 @@ export function finishExitAnimations(): void {
  * 1. Any new press, key, wheel, or overlay open finishes closing animations immediately.
  * 2. Tap rescue for Chromium/Android WebView dropping a click right after a drag on `touch-action: none`.
  */
-export function installInputGuards(): void {
+function installInputGuards(): void {
   if (inputGuardsInstalled || typeof document === 'undefined') return;
   inputGuardsInstalled = true;
   const skip = () => { if (activeExits.size) finishExitAnimations(); };

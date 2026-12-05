@@ -10,7 +10,11 @@
 | --- | --- |
 | `onboarding/Onboarding.tsx` | One-screen first-launch setup: role picker (Gymnast / Coach), language, name, discipline, and optional sample diary or Coach demo club. |
 | `onboarding/PwaInstallScreen.tsx` | First-visit browser PWA install instructions (iOS, Android, Desktop) shown once before `Onboarding` when not in standalone mode or the APK. |
-| `training/TrainingView.tsx` | Training tab: `TrainingPlanSummaryCard`, 3-way layout switcher (`GRID` / `LIST` / `EXPANDED`), plan-driven interleaved `APPARATUS` + `PREP` tile ordering with multi-session completion shift, collapsible Prep checklists and `From yesterday`, Rest day & `Show all` filtering, `DailyLogTile`, and the Training dock. |
+| `training/TrainingView.tsx` | Training tab shell: layout switcher (`GRID` / `LIST` / `EXPANDED`), plan-driven tile ordering, Rest day & `Show all` filtering, and the Training dock. |
+| `training/ApparatusDayTile.tsx` | `ApparatusDayTile`, `GroupRow`, `SuggestedRow`, `PlannedTargetRow`, and `PlannedApparatusSessionEntry`. |
+| `training/PrepCategoryDayTile.tsx` | `PrepCategoryDayTile` with live checklist, `PrepSetRunner`, `PrepFullscreenSheet`, and Training-Mode Tabata launch. |
+| `training/TrainingPlanSummaryCard.tsx` | `TrainingPlanSummaryCard` (collapsible daily/weekly plan recap) and `DailyLogTile`. |
+| `training/TaskCheckBox.tsx` | Shared checkbox badge used in `PrepCategoryDayTile` and `TrainingPlanSummaryCard`. |
 | `training/DayNavigator.tsx` | `< Date >` switcher with horizontal swipe-to-step gesture, responsive `ReturnToTodayButton`, and month calendar. |
 | `training/DailyLogEditor.tsx` | Daily log editor (wellness ratings, soreness areas, session duration using weekday defaults, per-apparatus durations, notes, delete). |
 | `routines/RoutinesView.tsx` | Unified Apparatus tab (`Apparatus` / `Attrezzi`): `ApparatusWorkTile` per apparatus including VT with `Routines \| Skills` switcher, `RoutineRow` (archived group), `SkillRow` (active + collapsible `Archived` skills group), and `Browse CoP`; dock (`+ Routine`, `+ Skill`). |

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
 /** Scroll travel (px) before a floating bar slides away / comes back. Coming back is deliberately cheaper. */
-export const HIDE_AFTER_DOWN = 14;
-export const SHOW_AFTER_UP = 7;
-export const ALWAYS_SHOWN_ABOVE = 48;
+const HIDE_AFTER_DOWN = 14;
+const SHOW_AFTER_UP = 7;
+const ALWAYS_SHOWN_ABOVE = 48;
 
 /** Hides a floating bar while the page is scrolled down and brings it back after a small scroll up. */
 export function useHideOnScroll(): boolean {

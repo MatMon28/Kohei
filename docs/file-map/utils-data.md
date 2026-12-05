@@ -28,7 +28,6 @@
 | `data/prepCategories.ts` | `BUILTIN_PREP_CATEGORIES`, `PREP_ICONS`, `PREP_TONES`, `prepCategoryName`, `sortPrepCategories`. |
 | `utils/pagePosition.ts` | Tiny store of the fractional page position during a swipe. |
 | `utils/ids.ts`, `utils/cn.ts`, `utils/android.ts` | UUIDs, class-name join, `isAndroidApp()`. |
-| `utils/notifications.ts` | Theme-adapted notification icon and monochrome badge URLs (`getNotificationIconOptions`). |
 | `utils/fileExport.ts` | Cross-platform `saveLocalFile`, `shareLocalFile`, `canShareFile`, `formatBytes`, `formatStorageBytes`, `withSize`, `arrayBufferToBase64`, `blobToBase64`, and Android `KoheiExport` recovery helpers. |
 | `utils/backup.ts` | Versioned `kohei-backup` envelope (with `accounts?: { gymnast?, coach? }`), `parseBackupJson` + migration, `detectBackupConflicts`, `mergeAppStates`, UI pref whitelist, `shouldShowBackupReminder`. |
 | `utils/mediaPath.ts` | `sanitizeLocalMediaPath()` restricts dynamic skill SVG paths to local relative `./cop-media/*.svg` paths. |
@@ -48,8 +47,10 @@
 | `storage/repository.ts` | `loadState`, `persistState` (reference diff), `flushPersistence`, `listProfiles`, `loadStateForProfile`, `saveProfileState`, `switchActiveProfile`, `wipeStorage`, `getStorageInfo`, localStorage fallback. |
 | `storage/migrations.ts` | `SCHEMA_VERSION`, `MIGRATIONS`, `migrate`. |
 | `storage/bootCache.ts` | `kohei_boot` read / write / clear. |
+| `storage/storeRegistry.ts` | `STORE_REGISTRY` (every persisted `AppState` entity store: `keyField` + `domain`), `ENTITY_STORES`, `recordKey()`, `createEmptyEntityArrays()`. Dependency-free; consumed by `idb.ts`, `repository.ts`, `migrations.ts`, `appStorage.ts` and `utils/backup.ts`. |
+| `storage/emergencyBackup.ts` | `buildEmergencyBackup()`: context-free backup for the ErrorBoundary (`loadState()` -> backup envelope, else raw IndexedDB dump, else raw `kohei_state_fallback`). |
 | `storage/uiState.ts` | `kohei_ui_state` persistence for active tab, expanded tiles, and Stats filters/timeframe/apparatus. |
 | `storage/focusSession.ts` | `kohei_focus_session` persistence for active Focus Mode session across sleep/reloads. |
-| `utils/focusTimers.ts`, `focusChallenge.ts`, `focusAudio.ts`, `focusWakeLock.ts`, `focusNative.ts` | Pure Focus Timer/Tabata math, Challenge ranking/navigation helpers, Web Audio cues, Screen Wake Lock controller, and Capacitor Android `FocusMode` native bridge. |
+| `utils/focusTimers.ts`, `focusTimerRunner.ts`, `focusChallenge.ts`, `focusAudio.ts`, `focusWakeLock.ts`, `focusNative.ts` | Pure Focus Timer/Tabata math, shared timer cue/reconciliation runner (`stepTimerCuesAndReconcile`, `applyToggle*`), Challenge ranking/navigation helpers, Web Audio cues, Screen Wake Lock controller, and Capacitor Android `FocusMode` native bridge. |
 | `engine/dscore/index.ts` | Pure FIG 2025-2028 D-score engine (`calculateDScore`, `effectiveDScore`, `validateTwoVaults`, `DSCORE_ENGINE_VERSION`). |
 | `engine/dscore/constants.ts`, `selection.ts`, `elementGroups.ts`, `connections.ts`, `vault.ts` | Letter values, Top-8/strength/dance-acro selection, MAG/WAG EG/CR & dismount bonus, CV/SB chains, and VT rules. |

@@ -9,7 +9,7 @@ import { uid } from './ids';
 export { weekdayKeyOf };
 
 export const WEEKDAYS_MON_FIRST: WeekdayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-export const WEEKDAYS_SUN_FIRST: WeekdayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const WEEKDAYS_SUN_FIRST: WeekdayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 export const orderedWeekdays = (mondayFirst: boolean): WeekdayKey[] =>
   (mondayFirst ? WEEKDAYS_MON_FIRST : WEEKDAYS_SUN_FIRST);
@@ -140,7 +140,7 @@ export function countMatchingSkillAttempts(
  * Allocates matching attempts sequentially across ordered target rows (e.g. Morning then Afternoon).
  * Earlier occurrences consume up to `target` matching attempts; the final occurrence receives any remainder.
  */
-export function allocateSequentialTargetProgress<T extends { id: string; target: number }>(
+function allocateSequentialTargetProgress<T extends { id: string; target: number }>(
   items: Array<{ rowKey: string; signature: string; target: T }>,
   getMatches: (target: T) => UAttempt[],
 ): Map<string, number> {

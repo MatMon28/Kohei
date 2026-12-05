@@ -108,7 +108,7 @@ export function canonicalizeSkillTokens(text: string, includeRaw = false): strin
   return out;
 }
 
-export function isEditDistanceAtMost1(a: string, b: string): boolean {
+function isEditDistanceAtMost1(a: string, b: string): boolean {
   if (a === b) return true;
   if (Math.abs(a.length - b.length) > 1) return false;
   let i = 0;

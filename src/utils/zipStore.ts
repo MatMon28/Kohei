@@ -123,9 +123,9 @@ export interface ZipParseLimits {
   maxTotalBytes?: number;
 }
 
-export const DEFAULT_ZIP_MAX_ENTRIES = 256;
-export const DEFAULT_ZIP_MAX_ENTRY_BYTES = 64 * 1024 * 1024;
-export const DEFAULT_ZIP_MAX_TOTAL_BYTES = 256 * 1024 * 1024;
+const DEFAULT_ZIP_MAX_ENTRIES = 256;
+const DEFAULT_ZIP_MAX_ENTRY_BYTES = 64 * 1024 * 1024;
+const DEFAULT_ZIP_MAX_TOTAL_BYTES = 256 * 1024 * 1024;
 
 function assertSafeZipEntryName(name: string): void {
   if (!name || name.startsWith('/') || name.includes('\\') || name.includes('\0')) {

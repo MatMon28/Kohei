@@ -95,10 +95,6 @@ export function getVisibleCoachTabs(settings?: Settings): CoachTabId[] {
   return visible.length > 0 ? visible : [ordered[0]];
 }
 
-export function getCoachTabs(settings?: Settings): CoachTabId[] {
-  return getVisibleCoachTabs(settings);
-}
-export const TABS: GymnastTabId[] = GYMNAST_TABS;
 /** Tone of each tab's indicator in the pill bar. */
 export const TAB_TONE: Record<TabId, string> = {
   training: 'FX',

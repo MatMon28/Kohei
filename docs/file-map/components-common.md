@@ -9,6 +9,7 @@
 | File | Role |
 | --- | --- |
 | `Header.tsx` | Non-sticky top row (Profile, optional Focus Grip button in Gymnast Mode, wordmark, optional quick account-switch button, Settings) and sticky scroll-hiding six-tab floating pill (supports both `GYMNAST_TABS` and `COACH_TABS`). |
+| `ErrorBoundary.tsx` | Class `ErrorBoundary` (`scope="root"` around `<App/>` in `main.tsx`, outside `AppProvider`; `scope="tab"` per tab in `App.tsx`, keyed by tab). Context-free EN/IT recovery copy (language from `document.documentElement.lang` / boot cache), Reload / Retry / Go to Home tab, and "Download emergency JSON backup" via `storage/emergencyBackup.ts` + `saveLocalFile()`. |
 | `PageFirstVisitTip.tsx` | Non-blocking first-visit contextual tip card shown once per tab (supporting both Gymnast `tips` and `coachTips`) and persisted in `kohei_ui_state.seenPageTips`. |
 | `SelectorActionBar.tsx` | Shared Add / Added (`+` copy in routine mode) bar used by `ElementSelectorModal`, `SkillDetailModal`, and `ImageLightbox`. |
 | `Brand.tsx` | `Wordmark`: lowercase `kohei`, the "o" drawn as a ring on straps. |

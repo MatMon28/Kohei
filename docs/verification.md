@@ -9,10 +9,11 @@
 ## Automated: `npm run check` (CI) and `scripts/smoke.mjs`
 
 ```sh
-npm run check
+npm run check         # human / CI output
+npm run check:quiet   # compact output for agent runs (test:quiet + vite --logLevel=warn)
 ```
 
-Runs `npm run typecheck && npm run lint && npm run test && vite build`. TypeScript checks `src/` with `noUnusedLocals`, `noUnusedParameters`, and `verbatimModuleSyntax`; ESLint covers TS/TSX, `scripts/**/*.mjs`, `eslint.config.js`, and `public/offline-worker.js`; the Vitest suite covers CSS `@import` order, `index.html` pre-paint canvas colours, EN/IT key parity, persisted store alignment, ratchet invariants (anti-cheating suppressions, undo inverse operations, Android native path containment, unused dependencies, 650-line file-size ceilings, and `wipeStorage()` parity), theme token completeness, WCAG AA contrast, CoP catalogs, D-score engine, planning, selective backup, and Coach Mode (`coachSchedule.test.ts`, `coachHours.test.ts`, `coachInjuries.test.ts`, `coachBackup.test.ts`). `.github/workflows/ci.yml` runs these checks on push/PR to `main`.
+Runs `npm run typecheck && npm run lint && npm run test && vite build`. TypeScript checks `src/` with `noUnusedLocals`, `noUnusedParameters`, and `verbatimModuleSyntax`; ESLint covers TS/TSX, `scripts/**/*.mjs`, `eslint.config.js`, and `public/offline-worker.js`; the Vitest suite covers CSS `@import` order, `index.html` pre-paint canvas colours, EN/IT key parity, persisted store alignment, ratchet invariants (anti-cheating suppressions, undo inverse operations, Android native path containment, unused dependencies, 650-line file-size ceilings, and `wipeStorage()` parity), theme token completeness, WCAG AA contrast, CoP catalogs, D-score engine, planning, selective backup, and Coach Mode (`coachSchedule.test.ts`, `coachHours.test.ts`, `coachInjuries.test.ts`, `coachBackup.test.ts`). `.github/workflows/ci.yml` runs these checks on push/PR to `main` (job `verify`). A parallel `android-check` job (JDK 21, Node 22) runs `npm run android:prepare` and then `./gradlew compileDebugJavaWithJavac testDebugUnitTest --no-daemon` in `android/`, so the Android Java layer and its JVM unit tests (e.g. `ExportStoreTest`) are compiled and run on every push/PR. Lint also enforces the architectural layer boundaries (see [architecture.md](architecture.md)); `tests/errorBoundary.test.tsx` covers the React Error Boundary and emergency backup.
 
 ```sh
 npm run build
@@ -33,6 +34,15 @@ It serves `dist/` with `vite preview` on port 4318 and checks, on a 390 x 844 to
 
 Exit code 1 when a check fails.
 
+### Theme canary matrix (`npm run test:themes`)
+
+```sh
+npm run build
+npm run test:themes
+```
+
+Runs `node scripts/theme-canary.mjs` against `dist/` on port 4319 (390 × 844 touch viewport). It loads sample data, expands an apparatus tile, switches through `classic` (`light`, `lite-dark`, `dark`), `glass` (`light`), `pop` (`dark`), `angular` (`lite-dark`), `minimal` (`dark`), and `mono` (`dark`, Cobalt hue), and verifies `data-theme`/`data-mode`, zero console/page errors, zero horizontal overflow, computed tokens, and style-specific DOM signatures (Minimal neutral field + tinted `[data-tone-ink]`, Angular polygon `clip-path`, Glass gradient + `backdrop-filter`, Pop shadow + border, Mono inline `--bg-canvas` set and cleared).
+
 ## Checked by hand in the authoring session (Chromium, phone and desktop viewports)
 
 - Swipe left / right changes the tab, the pill indicator rests on the right tab, one page stays mounted.
@@ -46,7 +56,7 @@ Exit code 1 when a check fails.
 
 ## Not verified
 
-- The Android Gradle build and anything on a physical device.
+- The Android APK assembly/signing and anything on a physical device (CI only compiles the Java layer and runs JVM unit tests; it has not yet been observed green).
 - Safari / iOS and Firefox.
 - Screen-reader passes beyond accessible names, roles and focus handling.
 

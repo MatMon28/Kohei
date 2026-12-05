@@ -33,7 +33,7 @@ export function previousRange(range: StatsRange): StatsRange {
   return { from, to, days: rangeDays(from, to) };
 }
 
-export const inRange = (day: string, range: StatsRange): boolean => day >= range.from && day <= range.to;
+const inRange = (day: string, range: StatsRange): boolean => day >= range.from && day <= range.to;
 
 export interface Rate { nailed: number; total: number; pct: number | null }
 

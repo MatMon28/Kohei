@@ -31,6 +31,64 @@ export default defineConfig([
       'react-refresh/only-export-components': 'off',
     },
   },
+  // Layer boundaries (AGENTS.md > Hard invariants). Flat config replaces a rule per file, so overlapping scopes repeat their patterns.
+  {
+    files: ['src/types/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['**/components/**', '**/context/**', '**/storage/**', '**/utils/**', '**/engine/**', '**/data/**', 'react', 'react-dom', '@capacitor/**'],
+          message: 'src/types must stay dependency-free: no UI, state, storage, utils, engine, data, React or Capacitor imports.',
+        }],
+      }],
+    },
+  },
+  {
+    files: ['src/engine/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['**/components/**', '**/context/**', '**/storage/**', '**/data/**', 'react', 'react-dom', '@capacitor/**'],
+          message: 'src/engine is pure domain logic: no UI, state, storage, data, React or Capacitor imports.',
+        }],
+      }],
+    },
+  },
+  {
+    files: ['src/utils/**/*.{ts,tsx}', 'src/storage/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          // `context/appStorage` (pure settings normalizers) stays importable.
+          group: ['**/components/**', '**/context/AppContext*', '**/context/FocusContext*', '**/context/CoachWidgetsContext*', '**/context/CoachMusicContext*', '**/context/actions*'],
+          message: 'utils and storage must not import components, React contexts or actions.',
+        }],
+      }],
+    },
+  },
+  {
+    files: ['src/components/**/*.{ts,tsx}'],
+    ignores: ['src/components/{training,routines,plan,competition,stats}/**'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['**/storage/idb', '**/storage/idb.*'],
+          message: 'Components reach storage through AppContext, repository.ts, uiState.ts or audioStore.ts, never raw IndexedDB.',
+        }],
+      }],
+    },
+  },
+  {
+    files: ['src/components/{training,routines,plan,competition,stats}/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          { group: ['**/storage/idb', '**/storage/idb.*'], message: 'Components reach storage through AppContext, repository.ts, uiState.ts or audioStore.ts, never raw IndexedDB.' },
+          { group: ['**/coach/**', '**/context/Coach*'], message: 'Gymnast-only views must not import Coach Mode code (src/components/prep is shared and excluded).' },
+        ],
+      }],
+    },
+  },
   {
     files: ['scripts/**/*.mjs', 'eslint.config.js'],
     extends: [js.configs.recommended],

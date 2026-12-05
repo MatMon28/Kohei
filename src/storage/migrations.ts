@@ -2,6 +2,7 @@ import type { AppState, PlannedBlock } from '../types';
 import { defaultSettings, normalizeCoachSettings, normalizeSettings } from '../context/appStorage';
 import { ensureBuiltinCoachCategories } from '../data/coachDefaults';
 import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories } from '../data/prepCategories';
+import { ENTITY_STORES, type EntityStore } from './storeRegistry';
 
 /**
  * Versioned schema. Bump SCHEMA_VERSION and append a step to MIGRATIONS whenever a stored shape changes.
@@ -127,28 +128,14 @@ export function migrate(state: AppState, storedVersion: number): AppState {
   const coachCategories = ensureBuiltinCoachCategories(next.coachCategories);
   const settings = normalizeSettings(next.settings ?? defaultSettings(discipline), discipline, prepCategories.map((c) => c.id));
   settings.coach = normalizeCoachSettings(settings.coach);
+  const defaults: Record<string, unknown> = {};
+  for (const store of ENTITY_STORES) defaults[store] = next[store] ?? [];
   return {
     ...next,
+    ...(defaults as Pick<AppState, EntityStore>),
     schemaVersion: SCHEMA_VERSION,
     prepCategories,
-    prepPlans: next.prepPlans ?? [],
-    prepLogs: next.prepLogs ?? [],
-    focusCounterLogs: next.focusCounterLogs ?? [],
-    focusChallengeLogs: next.focusChallengeLogs ?? [],
-    coachPeople: next.coachPeople ?? [],
     coachCategories,
-    coachPlaces: next.coachPlaces ?? [],
-    coachGroups: next.coachGroups ?? [],
-    coachAthletes: next.coachAthletes ?? [],
-    coachInjuries: next.coachInjuries ?? [],
-    coachAttendance: next.coachAttendance ?? [],
-    coachNotes: next.coachNotes ?? [],
-    coachRecurringPlans: next.coachRecurringPlans ?? [],
-    coachDayPlans: next.coachDayPlans ?? [],
-    coachPlanTemplates: next.coachPlanTemplates ?? [],
-    coachMusicTracks: next.coachMusicTracks ?? [],
-    coachMusicFolders: next.coachMusicFolders ?? [],
-    coachMusicAssignments: next.coachMusicAssignments ?? [],
     settings,
   };
 }

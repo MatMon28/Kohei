@@ -111,23 +111,23 @@ export function normalizeMonoHue(value: unknown): string {
 
 /* ---- Colour maths (Mono is computed at runtime; the tests reuse these for the WCAG checks) ---- */
 
-export function hexToRgb(hex: string): [number, number, number] {
+function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
   return [parseInt(clean.slice(0, 2), 16), parseInt(clean.slice(2, 4), 16), parseInt(clean.slice(4, 6), 16)];
 }
 
-export function rgbToHex(r: number, g: number, b: number): string {
+function rgbToHex(r: number, g: number, b: number): string {
   return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 }
 
 /** Linear mix of two `#rrggbb` colours; `weight` is the share of `hex2`. */
-export function mixHex(hex1: string, hex2: string, weight: number): string {
+function mixHex(hex1: string, hex2: string, weight: number): string {
   const [r1, g1, b1] = hexToRgb(hex1);
   const [r2, g2, b2] = hexToRgb(hex2);
   return rgbToHex(r1 * (1 - weight) + r2 * weight, g1 * (1 - weight) + g2 * weight, b1 * (1 - weight) + b2 * weight);
 }
 
-export function getRelativeLuminance(hex: string): number {
+function getRelativeLuminance(hex: string): number {
   const [r, g, b] = hexToRgb(hex).map((c) => {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
@@ -151,7 +151,7 @@ export function getBestContrastText(bgHex: string): string {
 }
 
 /** Moves `fg` towards black (or white when `towardLight`) until it reaches `min` contrast on every background. */
-export function ensureContrast(fg: string, backgrounds: string[], min: number, towardLight: boolean): string {
+function ensureContrast(fg: string, backgrounds: string[], min: number, towardLight: boolean): string {
   let out = fg;
   for (let step = 0; step <= 20; step += 1) {
     if (backgrounds.every((bg) => getContrastRatio(out, bg) >= min)) return out;

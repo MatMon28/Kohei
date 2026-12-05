@@ -161,7 +161,6 @@ export function playWorkEndChime(muted: boolean): void {
   } catch { /* ignore audio errors in restricted environments */ }
 }
 
-export const playFinishChime = playWorkEndChime;
 
 /** Warm up AudioContext inside a user gesture handler so later timer cues play reliably on mobile WebViews. */
 export function unlockFocusAudio(): void {

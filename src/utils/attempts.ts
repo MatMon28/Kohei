@@ -156,7 +156,7 @@ export function findAttempt(state: AppState, kind: AttemptKind, id: string): UAt
  * Grouping key: the exact same routine + length, vault or skill. Lengths never merge; environments always do
  * (each attempt keeps its own environment tag).
  */
-export function groupKey(a: UAttempt): string {
+function groupKey(a: UAttempt): string {
   return a.kind === 'routine' ? `routine:${a.targetId}:${a.routineType}` : `${a.kind}:${a.targetId}`;
 }
 
@@ -199,11 +199,6 @@ export function countsAsNailed(a: UAttempt, filter: NailedFilter): boolean {
   if (filter.scoreMin4 && (a.execution ?? 0) < 4) return false;
   if (filter.stuckOnly && a.landing !== 'STUCK') return false;
   return true;
-}
-
-export function hitRate(list: UAttempt[], filter: NailedFilter): { nailed: number; total: number; pct: number | null } {
-  const nailed = list.reduce((sum, a) => sum + (countsAsNailed(a, filter) ? 1 : 0), 0);
-  return { nailed, total: list.length, pct: list.length ? Math.round((nailed / list.length) * 100) : null };
 }
 
 export function skillLabel(state: AppState, skillId: string, lang: Language): string | undefined {

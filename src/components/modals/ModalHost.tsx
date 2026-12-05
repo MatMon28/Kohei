@@ -1,35 +1,39 @@
+import { lazy, Suspense } from 'react';
 import { useAppUi } from '../../context/AppContext';
-import { AddSkillPickerModal } from './AddSkillPickerModal';
-import { ApplyPlanModal } from './ApplyPlanModal';
 import { AttemptEditModal } from './AttemptEditModal';
-import { CopBrowserModal } from './CopBrowserModal';
-import { CopyFromPastModal } from './CopyFromPastModal';
 import { LogAttemptModal } from './LogAttemptModal';
-import { MeetModal } from './MeetModal';
-import { PlanTemplatesModal } from './PlanTemplatesModal';
-import { PrepCategoryModal } from './PrepCategoryModal';
-import { PrepLogModal } from './PrepLogModal';
-import { PrepPlanModal } from './PrepPlanModal';
 import { ProfileModal } from './ProfileModal';
-import { RoutineBuilderModal } from './RoutineBuilderModal';
-import { SaveWeekAsPlanModal } from './SaveWeekAsPlanModal';
-import { SettingsModal } from './SettingsModal';
 import { SkillDetailModal } from './SkillDetailModal';
 import { SkillFormModal } from './SkillFormModal';
-import { AthleteProfileModal } from '../coach/modals/AthleteProfileModal';
-import { CoachBlockModal } from '../coach/modals/CoachBlockModal';
-import { CoachCopyWeekModal } from '../coach/modals/CoachCopyWeekModal';
-import { CoachGroupModal } from '../coach/modals/CoachGroupModal';
-import { CoachHoursModal } from '../coach/modals/CoachHoursModal';
-import { CoachInjuryModal } from '../coach/modals/CoachInjuryModal';
-import { CoachPersonModal } from '../coach/modals/CoachPersonModal';
-import { CoachPlanTemplatesModal } from '../coach/modals/CoachPlanTemplatesModal';
-import { AddSongToFolderModal } from './AddSongToFolderModal';
-import { CopyMusicModal } from './CopyMusicModal';
-import { MusicBundleModal } from './MusicBundleModal';
-import { MusicImportModal } from './MusicImportModal';
-import { NewFolderModal } from './NewFolderModal';
-import { TrimSilenceModal } from './TrimSilenceModal';
+
+const AddSkillPickerModal = lazy(() => import('./AddSkillPickerModal').then((m) => ({ default: m.AddSkillPickerModal })));
+const ApplyPlanModal = lazy(() => import('./ApplyPlanModal').then((m) => ({ default: m.ApplyPlanModal })));
+const CopBrowserModal = lazy(() => import('./CopBrowserModal').then((m) => ({ default: m.CopBrowserModal })));
+const CopyFromPastModal = lazy(() => import('./CopyFromPastModal').then((m) => ({ default: m.CopyFromPastModal })));
+const MeetModal = lazy(() => import('./MeetModal').then((m) => ({ default: m.MeetModal })));
+const PlanTemplatesModal = lazy(() => import('./PlanTemplatesModal').then((m) => ({ default: m.PlanTemplatesModal })));
+const PrepCategoryModal = lazy(() => import('./PrepCategoryModal').then((m) => ({ default: m.PrepCategoryModal })));
+const PrepLogModal = lazy(() => import('./PrepLogModal').then((m) => ({ default: m.PrepLogModal })));
+const PrepPlanModal = lazy(() => import('./PrepPlanModal').then((m) => ({ default: m.PrepPlanModal })));
+const RoutineBuilderModal = lazy(() => import('./RoutineBuilderModal').then((m) => ({ default: m.RoutineBuilderModal })));
+const SaveWeekAsPlanModal = lazy(() => import('./SaveWeekAsPlanModal').then((m) => ({ default: m.SaveWeekAsPlanModal })));
+const SettingsModal = lazy(() => import('./SettingsModal').then((m) => ({ default: m.SettingsModal })));
+
+const AthleteProfileModal = lazy(() => import('../coach/modals/AthleteProfileModal').then((m) => ({ default: m.AthleteProfileModal })));
+const CoachBlockModal = lazy(() => import('../coach/modals/CoachBlockModal').then((m) => ({ default: m.CoachBlockModal })));
+const CoachCopyWeekModal = lazy(() => import('../coach/modals/CoachCopyWeekModal').then((m) => ({ default: m.CoachCopyWeekModal })));
+const CoachGroupModal = lazy(() => import('../coach/modals/CoachGroupModal').then((m) => ({ default: m.CoachGroupModal })));
+const CoachHoursModal = lazy(() => import('../coach/modals/CoachHoursModal').then((m) => ({ default: m.CoachHoursModal })));
+const CoachInjuryModal = lazy(() => import('../coach/modals/CoachInjuryModal').then((m) => ({ default: m.CoachInjuryModal })));
+const CoachPersonModal = lazy(() => import('../coach/modals/CoachPersonModal').then((m) => ({ default: m.CoachPersonModal })));
+const CoachPlanTemplatesModal = lazy(() => import('../coach/modals/CoachPlanTemplatesModal').then((m) => ({ default: m.CoachPlanTemplatesModal })));
+
+const AddSongToFolderModal = lazy(() => import('./AddSongToFolderModal').then((m) => ({ default: m.AddSongToFolderModal })));
+const CopyMusicModal = lazy(() => import('./CopyMusicModal').then((m) => ({ default: m.CopyMusicModal })));
+const MusicBundleModal = lazy(() => import('./MusicBundleModal').then((m) => ({ default: m.MusicBundleModal })));
+const MusicImportModal = lazy(() => import('./MusicImportModal').then((m) => ({ default: m.MusicImportModal })));
+const NewFolderModal = lazy(() => import('./NewFolderModal').then((m) => ({ default: m.NewFolderModal })));
+const TrimSilenceModal = lazy(() => import('./TrimSilenceModal').then((m) => ({ default: m.TrimSilenceModal })));
 
 /** Renders the stack of global dialogs opened with `openModal` (later entries sit on top). */
 export function ModalHost() {
@@ -55,94 +59,98 @@ export function ModalHost() {
                 onClose={onClose}
               />
             );
-          case 'addSkill': return <AddSkillPickerModal key={modal.id} apparatus={modal.apparatus} dockId={modal.dockId} onClose={onClose} />;
-          case 'copBrowser': return <CopBrowserModal key={modal.id} apparatus={modal.apparatus} onClose={onClose} />;
-          case 'routine': return <RoutineBuilderModal key={modal.id} routineId={modal.routineId} apparatus={modal.apparatus} name={modal.name} stacked={modal.stacked} dockId={modal.dockId} onSaved={modal.onSaved} onClose={onClose} />;
-          case 'vault': return <RoutineBuilderModal key={modal.id} routineId={modal.routineId} apparatus="VT" name={modal.name} stacked={modal.stacked} dockId={modal.dockId} onSaved={modal.onSaved} onClose={onClose} />;
-          case 'prepPlan': return <PrepPlanModal key={modal.id} planId={modal.planId} categoryId={modal.categoryId} duplicateFromId={modal.duplicateFromId} dockId={modal.dockId} onClose={onClose} />;
-          case 'prepLog': return <PrepLogModal key={modal.id} logId={modal.logId} categoryId={modal.categoryId} planId={modal.planId} date={modal.date} blockContext={modal.blockContext} dockId={modal.dockId} onClose={onClose} />;
-          case 'prepCategories': return <PrepCategoryModal key={modal.id} dockId={modal.dockId} onClose={onClose} />;
-          case 'meet': return <MeetModal key={modal.id} meetId={modal.meetId} dockId={modal.dockId} onClose={onClose} />;
+          case 'addSkill': return <Suspense fallback={null} key={modal.id}><AddSkillPickerModal apparatus={modal.apparatus} dockId={modal.dockId} onClose={onClose} /></Suspense>;
+          case 'copBrowser': return <Suspense fallback={null} key={modal.id}><CopBrowserModal apparatus={modal.apparatus} onClose={onClose} /></Suspense>;
+          case 'routine': return <Suspense fallback={null} key={modal.id}><RoutineBuilderModal routineId={modal.routineId} apparatus={modal.apparatus} name={modal.name} stacked={modal.stacked} dockId={modal.dockId} onSaved={modal.onSaved} onClose={onClose} /></Suspense>;
+          case 'vault': return <Suspense fallback={null} key={modal.id}><RoutineBuilderModal routineId={modal.routineId} apparatus="VT" name={modal.name} stacked={modal.stacked} dockId={modal.dockId} onSaved={modal.onSaved} onClose={onClose} /></Suspense>;
+          case 'prepPlan': return <Suspense fallback={null} key={modal.id}><PrepPlanModal planId={modal.planId} categoryId={modal.categoryId} duplicateFromId={modal.duplicateFromId} dockId={modal.dockId} onClose={onClose} /></Suspense>;
+          case 'prepLog': return <Suspense fallback={null} key={modal.id}><PrepLogModal logId={modal.logId} categoryId={modal.categoryId} planId={modal.planId} date={modal.date} blockContext={modal.blockContext} dockId={modal.dockId} onClose={onClose} /></Suspense>;
+          case 'prepCategories': return <Suspense fallback={null} key={modal.id}><PrepCategoryModal dockId={modal.dockId} onClose={onClose} /></Suspense>;
+          case 'meet': return <Suspense fallback={null} key={modal.id}><MeetModal meetId={modal.meetId} dockId={modal.dockId} onClose={onClose} /></Suspense>;
           case 'profile': return <ProfileModal key={modal.id} onClose={onClose} />;
-          case 'settings': return <SettingsModal key={modal.id} onClose={onClose} />;
-          case 'planTemplates': return <PlanTemplatesModal key={modal.id} initialTemplateId={modal.initialTemplateId} onClose={onClose} />;
-          case 'saveWeekAsPlan': return <SaveWeekAsPlanModal key={modal.id} weekStart={modal.weekStart} onClose={onClose} />;
-          case 'applyPlanTemplate': return <ApplyPlanModal key={modal.id} templateId={modal.templateId} defaultStartDate={modal.defaultStartDate} onClose={onClose} />;
+          case 'settings': return <Suspense fallback={null} key={modal.id}><SettingsModal onClose={onClose} /></Suspense>;
+          case 'planTemplates': return <Suspense fallback={null} key={modal.id}><PlanTemplatesModal initialTemplateId={modal.initialTemplateId} onClose={onClose} /></Suspense>;
+          case 'saveWeekAsPlan': return <Suspense fallback={null} key={modal.id}><SaveWeekAsPlanModal weekStart={modal.weekStart} onClose={onClose} /></Suspense>;
+          case 'applyPlanTemplate': return <Suspense fallback={null} key={modal.id}><ApplyPlanModal templateId={modal.templateId} defaultStartDate={modal.defaultStartDate} onClose={onClose} /></Suspense>;
           case 'copyFromPast':
             if (modal.targetType === 'week') {
-              return <CopyFromPastModal key={modal.id} targetType="week" toWeekStart={modal.toWeekStart} onClose={onClose} />;
+              return <Suspense fallback={null} key={modal.id}><CopyFromPastModal targetType="week" toWeekStart={modal.toWeekStart} onClose={onClose} /></Suspense>;
             }
             if (modal.targetType === 'day') {
-              return <CopyFromPastModal key={modal.id} targetType="day" toDate={modal.toDate} onClose={onClose} />;
+              return <Suspense fallback={null} key={modal.id}><CopyFromPastModal targetType="day" toDate={modal.toDate} onClose={onClose} /></Suspense>;
             }
             return (
-              <CopyFromPastModal
-                key={modal.id}
-                targetType="apparatus"
-                toDate={modal.toDate}
-                apparatus={modal.apparatus}
-                targetSessionId={modal.targetSessionId}
-                replaceBlockId={modal.replaceBlockId}
-                onClose={onClose}
-              />
+              <Suspense fallback={null} key={modal.id}>
+                <CopyFromPastModal
+                  targetType="apparatus"
+                  toDate={modal.toDate}
+                  apparatus={modal.apparatus}
+                  targetSessionId={modal.targetSessionId}
+                  replaceBlockId={modal.replaceBlockId}
+                  onClose={onClose}
+                />
+              </Suspense>
             );
           case 'coachBlock':
             return (
-              <CoachBlockModal
-                key={modal.id}
-                groupId={modal.groupId}
-                date={modal.date}
-                sessionId={modal.sessionId}
-                blockId={modal.blockId}
-                defaultStartTime={modal.defaultStartTime}
-                defaultScope={modal.defaultScope}
-                dockId={modal.dockId}
-                onClose={onClose}
-              />
+              <Suspense fallback={null} key={modal.id}>
+                <CoachBlockModal
+                  groupId={modal.groupId}
+                  date={modal.date}
+                  sessionId={modal.sessionId}
+                  blockId={modal.blockId}
+                  defaultStartTime={modal.defaultStartTime}
+                  defaultScope={modal.defaultScope}
+                  dockId={modal.dockId}
+                  onClose={onClose}
+                />
+              </Suspense>
             );
           case 'coachGroup':
-            return <CoachGroupModal key={modal.id} groupId={modal.groupId} dockId={modal.dockId} onClose={onClose} />;
+            return <Suspense fallback={null} key={modal.id}><CoachGroupModal groupId={modal.groupId} dockId={modal.dockId} onClose={onClose} /></Suspense>;
           case 'coachAthlete':
             return (
-              <AthleteProfileModal
-                key={modal.id}
-                athleteId={modal.athleteId}
-                initialTab={modal.initialTab}
-                defaultGroupId={modal.defaultGroupId}
-                dockId={modal.dockId}
-                onClose={onClose}
-              />
+              <Suspense fallback={null} key={modal.id}>
+                <AthleteProfileModal
+                  athleteId={modal.athleteId}
+                  initialTab={modal.initialTab}
+                  defaultGroupId={modal.defaultGroupId}
+                  dockId={modal.dockId}
+                  onClose={onClose}
+                />
+              </Suspense>
             );
           case 'coachInjury':
             return (
-              <CoachInjuryModal
-                key={modal.id}
-                athleteId={modal.athleteId}
-                injuryId={modal.injuryId}
-                dockId={modal.dockId}
-                onClose={onClose}
-              />
+              <Suspense fallback={null} key={modal.id}>
+                <CoachInjuryModal
+                  athleteId={modal.athleteId}
+                  injuryId={modal.injuryId}
+                  dockId={modal.dockId}
+                  onClose={onClose}
+                />
+              </Suspense>
             );
           case 'coachPerson':
-            return <CoachPersonModal key={modal.id} personId={modal.personId} dockId={modal.dockId} onClose={onClose} />;
+            return <Suspense fallback={null} key={modal.id}><CoachPersonModal personId={modal.personId} dockId={modal.dockId} onClose={onClose} /></Suspense>;
           case 'coachHours':
-            return <CoachHoursModal key={modal.id} personId={modal.personId} onClose={onClose} />;
+            return <Suspense fallback={null} key={modal.id}><CoachHoursModal personId={modal.personId} onClose={onClose} /></Suspense>;
           case 'coachPlanTemplates':
-            return <CoachPlanTemplatesModal key={modal.id} groupId={modal.groupId} weekStart={modal.weekStart} onClose={onClose} />;
+            return <Suspense fallback={null} key={modal.id}><CoachPlanTemplatesModal groupId={modal.groupId} weekStart={modal.weekStart} onClose={onClose} /></Suspense>;
           case 'coachCopyWeek':
-            return <CoachCopyWeekModal key={modal.id} groupId={modal.groupId} toWeekStart={modal.toWeekStart} onClose={onClose} />;
+            return <Suspense fallback={null} key={modal.id}><CoachCopyWeekModal groupId={modal.groupId} toWeekStart={modal.toWeekStart} onClose={onClose} /></Suspense>;
           case 'musicImport':
-            return <MusicImportModal key={modal.id} initialItems={modal.initialItems} source={modal.source} onClose={onClose} />;
+            return <Suspense fallback={null} key={modal.id}><MusicImportModal initialItems={modal.initialItems} source={modal.source} onClose={onClose} /></Suspense>;
           case 'musicNewFolder':
-            return <NewFolderModal key={modal.id} folderId={modal.folderId} onClose={onClose} />;
+            return <Suspense fallback={null} key={modal.id}><NewFolderModal folderId={modal.folderId} onClose={onClose} /></Suspense>;
           case 'musicAddSong':
-            return <AddSongToFolderModal key={modal.id} targetType={modal.targetType} targetId={modal.targetId} onClose={onClose} />;
+            return <Suspense fallback={null} key={modal.id}><AddSongToFolderModal targetType={modal.targetType} targetId={modal.targetId} onClose={onClose} /></Suspense>;
           case 'musicTrim':
-            return <TrimSilenceModal key={modal.id} assignmentId={modal.assignmentId} onClose={onClose} />;
+            return <Suspense fallback={null} key={modal.id}><TrimSilenceModal assignmentId={modal.assignmentId} onClose={onClose} /></Suspense>;
           case 'musicCopy':
-            return <CopyMusicModal key={modal.id} sourceAssignmentId={modal.sourceAssignmentId} onClose={onClose} />;
+            return <Suspense fallback={null} key={modal.id}><CopyMusicModal sourceAssignmentId={modal.sourceAssignmentId} onClose={onClose} /></Suspense>;
           case 'musicBundle':
-            return <MusicBundleModal key={modal.id} onClose={onClose} />;
+            return <Suspense fallback={null} key={modal.id}><MusicBundleModal onClose={onClose} /></Suspense>;
         }
       })}
     </>

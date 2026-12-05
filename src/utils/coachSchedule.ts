@@ -46,7 +46,7 @@ export interface EffectiveGroupDay {
   sessions: CoachPlannedSession[];
 }
 
-export function cloneCoachBlockWithNewIds(block: CoachPlannedBlock): CoachPlannedBlock {
+function cloneCoachBlockWithNewIds(block: CoachPlannedBlock): CoachPlannedBlock {
   return {
     ...block,
     id: uid(),
@@ -56,7 +56,7 @@ export function cloneCoachBlockWithNewIds(block: CoachPlannedBlock): CoachPlanne
   };
 }
 
-export function cloneCoachSessionWithNewIds(session: CoachPlannedSession): CoachPlannedSession {
+function cloneCoachSessionWithNewIds(session: CoachPlannedSession): CoachPlannedSession {
   return {
     ...session,
     id: uid(),

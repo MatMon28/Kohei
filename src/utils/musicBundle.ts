@@ -17,8 +17,8 @@ import { arrayBufferToBase64 } from './fileExport';
 import { uid } from './ids';
 import { buildZip, parseZip, type ZipInputEntry } from './zipStore';
 
-export const MUSIC_BUNDLE_FORMAT = 'kohei-music-bundle';
-export const MUSIC_BUNDLE_VERSION = '1.0';
+const MUSIC_BUNDLE_FORMAT = 'kohei-music-bundle';
+const MUSIC_BUNDLE_VERSION = '1.0';
 
 export interface MusicBundleManifestTrack extends CoachMusicTrack {
   entryName: string;

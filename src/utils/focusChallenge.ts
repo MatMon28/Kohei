@@ -111,12 +111,12 @@ export function formatTimedClockMs(ms: number): string {
   return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(centi).padStart(2, '0')}`;
 }
 
-export function sumAttempts(attempts: number[]): number {
+function sumAttempts(attempts: number[]): number {
   return attempts.reduce((acc, n) => acc + n, 0);
 }
 
 /** Computes the scalar metric used by `rankingRule` for one athlete, or `null` when no attempts exist. */
-export function computeChallengeMetric(
+function computeChallengeMetric(
   attempts: number[],
   rule: FocusChallengeRankingRule,
 ): number | null {

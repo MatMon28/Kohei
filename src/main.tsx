@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { emptyState } from './context/appStorage';
 import { readBootCache } from './storage/bootCache';
 import { loadState } from './storage/repository';
@@ -44,7 +45,7 @@ void loadState()
     await loadCopCatalog(initial.profile?.discipline ?? 'MAG');
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
-        <App initial={initial} />
+        <ErrorBoundary scope="root"><App initial={initial} /></ErrorBoundary>
       </StrictMode>,
     );
     requestAnimationFrame(() => requestAnimationFrame(dismissSplash));
@@ -54,7 +55,7 @@ void loadState()
     dismissSplash();
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
-        <App initial={emptyState(readBootCache())} />
+        <ErrorBoundary scope="root"><App initial={emptyState(readBootCache())} /></ErrorBoundary>
       </StrictMode>,
     );
   });

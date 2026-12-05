@@ -12,7 +12,7 @@ import { Collapse } from './Collapse';
 import { ExpandRow } from './Tile';
 
 /** Edit / delete for one logged attempt (instant delete + 2s swipeable Undo toast). */
-export function useAttemptActions() {
+function useAttemptActions() {
   const { state, mutate, openModal, t } = useApp();
   return {
     edit: (a: UAttempt) => openModal({ type: 'attempt', kind: a.kind, attemptId: a.id }),
@@ -153,7 +153,7 @@ export function AttemptFields({
  * Chronological history of one routine / vault / skill: grouped by day (most recent first), each day expands
  * to its individual attempts with ✓/✗, timestamps, details and edit / delete. No inline quick-log here.
  */
-export function HistoryByDay({ attempts, showLength }: { attempts: UAttempt[]; showLength?: boolean }) {
+function HistoryByDay({ attempts, showLength }: { attempts: UAttempt[]; showLength?: boolean }) {
   const { t, lang } = useApp();
   const [open, setOpen] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(10);

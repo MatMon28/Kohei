@@ -2,6 +2,7 @@ import { ensureBuiltinCoachCategories } from '../data/coachDefaults';
 import { ensureBuiltinPrepCategories } from '../data/prepCategories';
 import { normalizeSettings } from '../context/appStorage';
 import { migrate, SCHEMA_VERSION } from '../storage/migrations';
+import { ENTITY_STORES, type EntityStore, recordKey, STORE_REGISTRY } from '../storage/storeRegistry';
 import { applyUiPreferences, collectUiPreferences, type PersistedUiState } from '../storage/uiState';
 import type { AppState, ProfileRole, Settings } from '../types';
 import { parseDay, todayKey } from './dates';
@@ -11,7 +12,7 @@ export { applyUiPreferences, collectUiPreferences };
 
 export const BACKUP_FORMAT = 'kohei-backup';
 export const BACKUP_VERSION = '1.0';
-export const BACKUP_MAJOR_SUPPORTED = 1;
+const BACKUP_MAJOR_SUPPORTED = 1;
 export const BACKUP_REMINDER_INTERVAL_MS = 7 * 86_400_000;
 
 export type BackupAccountScope = 'GYMNAST' | 'COACH' | 'BOTH';
@@ -120,7 +121,7 @@ export function createMultiAccountBackupJson(
   return JSON.stringify(envelope, null, 2);
 }
 
-export function backupMajorVersion(version: unknown): number {
+function backupMajorVersion(version: unknown): number {
   const major = Number.parseInt(String(version ?? '1'), 10);
   return Number.isFinite(major) && major > 0 ? major : 1;
 }
@@ -128,48 +129,9 @@ export function backupMajorVersion(version: unknown): number {
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
-const ARRAY_KEYS: Array<keyof AppState> = [
-  'skills',
-  'learningSkills',
-  'routines',
-  'routineAttempts',
-  'vaultAttempts',
-  'skillAttempts',
-  'prepCategories',
-  'prepPlans',
-  'prepLogs',
-  'dayMeta',
-  'competitions',
-  'dayPlans',
-  'weekPlans',
-  'planTemplates',
-  'focusCounterLogs',
-  'focusChallengeLogs',
-  'coachPeople',
-  'coachCategories',
-  'coachPlaces',
-  'coachGroups',
-  'coachAthletes',
-  'coachInjuries',
-  'coachAttendance',
-  'coachNotes',
-  'coachRecurringPlans',
-  'coachDayPlans',
-  'coachPlanTemplates',
-  'coachMusicTracks',
-  'coachMusicFolders',
-  'coachMusicAssignments',
-];
-
-function primaryKeyForStore(key: keyof AppState): 'date' | 'weekStart' | 'id' {
-  if (key === 'dayMeta' || key === 'dayPlans') return 'date';
-  if (key === 'weekPlans') return 'weekStart';
-  return 'id';
-}
-
-function sanitizeStoreArray<K extends keyof AppState>(key: K, raw: unknown): AppState[K] {
+function sanitizeStoreArray<K extends EntityStore>(key: K, raw: unknown): AppState[K] {
   if (!Array.isArray(raw)) return [] as unknown as AppState[K];
-  const pk = primaryKeyForStore(key);
+  const pk = STORE_REGISTRY[key].keyField;
   const out: Record<string, unknown>[] = [];
   for (const item of raw) {
     if (!isPlainObject(item)) continue;
@@ -188,6 +150,12 @@ function sanitizeStoreArray<K extends keyof AppState>(key: K, raw: unknown): App
   return out as unknown as AppState[K];
 }
 
+function sanitizeEntityStores(rawState: Record<string, unknown>): Pick<AppState, EntityStore> {
+  const out: Record<string, unknown> = {};
+  for (const store of ENTITY_STORES) out[store] = sanitizeStoreArray(store, rawState[store]);
+  return out as unknown as Pick<AppState, EntityStore>;
+}
+
 function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): AppState | null {
   if (!isPlainObject(rawState)) return null;
   const profile = rawState.profile;
@@ -204,7 +172,7 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): App
   if (!Array.isArray(rawState.skills) || !Array.isArray(rawState.routines)) {
     return null;
   }
-  for (const key of ARRAY_KEYS) {
+  for (const key of ENTITY_STORES) {
     if (rawState[key] !== undefined && !Array.isArray(rawState[key])) {
       return null;
     }
@@ -233,36 +201,7 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): App
       onboardingCompleted: Boolean(profile.onboardingCompleted),
     },
     settings: (isPlainObject(rawState.settings) ? rawState.settings : {}) as unknown as Settings,
-    skills: sanitizeStoreArray('skills', rawState.skills),
-    learningSkills: sanitizeStoreArray('learningSkills', rawState.learningSkills),
-    routines: sanitizeStoreArray('routines', rawState.routines),
-    routineAttempts: sanitizeStoreArray('routineAttempts', rawState.routineAttempts),
-    vaultAttempts: sanitizeStoreArray('vaultAttempts', rawState.vaultAttempts),
-    skillAttempts: sanitizeStoreArray('skillAttempts', rawState.skillAttempts),
-    prepCategories: sanitizeStoreArray('prepCategories', rawState.prepCategories),
-    prepPlans: sanitizeStoreArray('prepPlans', rawState.prepPlans),
-    prepLogs: sanitizeStoreArray('prepLogs', rawState.prepLogs),
-    dayMeta: sanitizeStoreArray('dayMeta', rawState.dayMeta),
-    competitions: sanitizeStoreArray('competitions', rawState.competitions),
-    dayPlans: sanitizeStoreArray('dayPlans', rawState.dayPlans),
-    weekPlans: sanitizeStoreArray('weekPlans', rawState.weekPlans),
-    planTemplates: sanitizeStoreArray('planTemplates', rawState.planTemplates),
-    focusCounterLogs: sanitizeStoreArray('focusCounterLogs', rawState.focusCounterLogs),
-    focusChallengeLogs: sanitizeStoreArray('focusChallengeLogs', rawState.focusChallengeLogs),
-    coachPeople: sanitizeStoreArray('coachPeople', rawState.coachPeople),
-    coachCategories: sanitizeStoreArray('coachCategories', rawState.coachCategories),
-    coachPlaces: sanitizeStoreArray('coachPlaces', rawState.coachPlaces),
-    coachGroups: sanitizeStoreArray('coachGroups', rawState.coachGroups),
-    coachAthletes: sanitizeStoreArray('coachAthletes', rawState.coachAthletes),
-    coachInjuries: sanitizeStoreArray('coachInjuries', rawState.coachInjuries),
-    coachAttendance: sanitizeStoreArray('coachAttendance', rawState.coachAttendance),
-    coachNotes: sanitizeStoreArray('coachNotes', rawState.coachNotes),
-    coachRecurringPlans: sanitizeStoreArray('coachRecurringPlans', rawState.coachRecurringPlans),
-    coachDayPlans: sanitizeStoreArray('coachDayPlans', rawState.coachDayPlans),
-    coachPlanTemplates: sanitizeStoreArray('coachPlanTemplates', rawState.coachPlanTemplates),
-    coachMusicTracks: sanitizeStoreArray('coachMusicTracks', rawState.coachMusicTracks),
-    coachMusicFolders: sanitizeStoreArray('coachMusicFolders', rawState.coachMusicFolders),
-    coachMusicAssignments: sanitizeStoreArray('coachMusicAssignments', rawState.coachMusicAssignments),
+    ...sanitizeEntityStores(rawState),
   };
 
   return migrate(hydrated, Math.min(storedVersion, SCHEMA_VERSION));
@@ -346,7 +285,7 @@ export function parseBackupJson(json: string): BackupParseResult {
   };
 }
 
-export function summarizeCoachBackup(state: AppState): CoachBackupCounts {
+function summarizeCoachBackup(state: AppState): CoachBackupCounts {
   return {
     groups: state.coachGroups.length,
     athletes: state.coachAthletes.length,
@@ -400,44 +339,6 @@ function stripBackupMeta(settings: Settings): Omit<Settings, 'lastBackupAt' | 'b
   return rest;
 }
 
-type MergeStoreSpec = {
-  key: keyof AppState;
-  getId: (item: unknown) => string;
-};
-
-const MERGE_STORES: MergeStoreSpec[] = [
-  { key: 'skills', getId: (r) => (r as { id: string }).id },
-  { key: 'learningSkills', getId: (r) => (r as { id: string }).id },
-  { key: 'routines', getId: (r) => (r as { id: string }).id },
-  { key: 'routineAttempts', getId: (r) => (r as { id: string }).id },
-  { key: 'vaultAttempts', getId: (r) => (r as { id: string }).id },
-  { key: 'skillAttempts', getId: (r) => (r as { id: string }).id },
-  { key: 'prepCategories', getId: (r) => (r as { id: string }).id },
-  { key: 'prepPlans', getId: (r) => (r as { id: string }).id },
-  { key: 'prepLogs', getId: (r) => (r as { id: string }).id },
-  { key: 'dayMeta', getId: (r) => (r as { date: string }).date },
-  { key: 'competitions', getId: (r) => (r as { id: string }).id },
-  { key: 'dayPlans', getId: (r) => (r as { date: string }).date },
-  { key: 'weekPlans', getId: (r) => (r as { weekStart: string }).weekStart },
-  { key: 'planTemplates', getId: (r) => (r as { id: string }).id },
-  { key: 'focusCounterLogs', getId: (r) => (r as { id: string }).id },
-  { key: 'focusChallengeLogs', getId: (r) => (r as { id: string }).id },
-  { key: 'coachPeople', getId: (r) => (r as { id: string }).id },
-  { key: 'coachCategories', getId: (r) => (r as { id: string }).id },
-  { key: 'coachPlaces', getId: (r) => (r as { id: string }).id },
-  { key: 'coachGroups', getId: (r) => (r as { id: string }).id },
-  { key: 'coachAthletes', getId: (r) => (r as { id: string }).id },
-  { key: 'coachInjuries', getId: (r) => (r as { id: string }).id },
-  { key: 'coachAttendance', getId: (r) => (r as { id: string }).id },
-  { key: 'coachNotes', getId: (r) => (r as { id: string }).id },
-  { key: 'coachRecurringPlans', getId: (r) => (r as { id: string }).id },
-  { key: 'coachDayPlans', getId: (r) => (r as { id: string }).id },
-  { key: 'coachPlanTemplates', getId: (r) => (r as { id: string }).id },
-  { key: 'coachMusicTracks', getId: (r) => (r as { id: string }).id },
-  { key: 'coachMusicFolders', getId: (r) => (r as { id: string }).id },
-  { key: 'coachMusicAssignments', getId: (r) => (r as { id: string }).id },
-];
-
 /**
  * Detects whether any singleton (`profile`, `settings`) or primary-keyed record exists on both
  * device and backup with differing content.
@@ -452,15 +353,15 @@ export function detectBackupConflicts(local: AppState, incoming: AppState): Back
     stableStringify(stripBackupMeta(local.settings)) !== stableStringify(stripBackupMeta(incoming.settings));
 
   let recordConflicts = 0;
-  for (const store of MERGE_STORES) {
-    const localList = local[store.key] as unknown[];
-    const incomingList = incoming[store.key] as unknown[];
+  for (const store of ENTITY_STORES) {
+    const localList = local[store] as unknown[];
+    const incomingList = incoming[store] as unknown[];
     const localById = new Map<string, string>();
     for (const item of localList) {
-      localById.set(store.getId(item), stableStringify(item));
+      localById.set(recordKey(store, item), stableStringify(item));
     }
     for (const item of incomingList) {
-      const id = store.getId(item);
+      const id = recordKey(store, item);
       const existing = localById.get(id);
       if (existing !== undefined && existing !== stableStringify(item)) {
         recordConflicts += 1;
@@ -534,40 +435,18 @@ export function mergeAppStates(local: AppState, incoming: AppState, priority: 'd
     prepCategories.map((c) => c.id),
   );
 
+  const mergedStores = {} as Record<EntityStore, unknown[]>;
+  for (const store of ENTITY_STORES) {
+    mergedStores[store] = mergeByKey(local[store] as unknown[], incoming[store] as unknown[], (r) => recordKey(store, r), priority);
+  }
+
   return {
     schemaVersion: Math.max(local.schemaVersion, incoming.schemaVersion, SCHEMA_VERSION),
     profile: mergedProfile,
     settings: mergedSettings,
-    skills: mergeByKey(local.skills, incoming.skills, (r) => (r as { id: string }).id, priority),
-    learningSkills: mergeByKey(local.learningSkills, incoming.learningSkills, (r) => (r as { id: string }).id, priority),
-    routines: mergeByKey(local.routines, incoming.routines, (r) => (r as { id: string }).id, priority),
-    routineAttempts: mergeByKey(local.routineAttempts, incoming.routineAttempts, (r) => (r as { id: string }).id, priority),
-    vaultAttempts: mergeByKey(local.vaultAttempts, incoming.vaultAttempts, (r) => (r as { id: string }).id, priority),
-    skillAttempts: mergeByKey(local.skillAttempts, incoming.skillAttempts, (r) => (r as { id: string }).id, priority),
+    ...(mergedStores as unknown as Pick<AppState, EntityStore>),
     prepCategories,
-    prepPlans: mergeByKey(local.prepPlans, incoming.prepPlans, (r) => (r as { id: string }).id, priority),
-    prepLogs: mergeByKey(local.prepLogs, incoming.prepLogs, (r) => (r as { id: string }).id, priority),
-    dayMeta: mergeByKey(local.dayMeta, incoming.dayMeta, (r) => (r as { date: string }).date, priority),
-    competitions: mergeByKey(local.competitions, incoming.competitions, (r) => (r as { id: string }).id, priority),
-    dayPlans: mergeByKey(local.dayPlans, incoming.dayPlans, (r) => (r as { date: string }).date, priority),
-    weekPlans: mergeByKey(local.weekPlans, incoming.weekPlans, (r) => (r as { weekStart: string }).weekStart, priority),
-    planTemplates: mergeByKey(local.planTemplates, incoming.planTemplates, (r) => (r as { id: string }).id, priority),
-    focusCounterLogs: mergeByKey(local.focusCounterLogs, incoming.focusCounterLogs, (r) => (r as { id: string }).id, priority),
-    focusChallengeLogs: mergeByKey(local.focusChallengeLogs, incoming.focusChallengeLogs, (r) => (r as { id: string }).id, priority),
-    coachPeople: mergeByKey(local.coachPeople, incoming.coachPeople, (r) => (r as { id: string }).id, priority),
     coachCategories,
-    coachPlaces: mergeByKey(local.coachPlaces, incoming.coachPlaces, (r) => (r as { id: string }).id, priority),
-    coachGroups: mergeByKey(local.coachGroups, incoming.coachGroups, (r) => (r as { id: string }).id, priority),
-    coachAthletes: mergeByKey(local.coachAthletes, incoming.coachAthletes, (r) => (r as { id: string }).id, priority),
-    coachInjuries: mergeByKey(local.coachInjuries, incoming.coachInjuries, (r) => (r as { id: string }).id, priority),
-    coachAttendance: mergeByKey(local.coachAttendance, incoming.coachAttendance, (r) => (r as { id: string }).id, priority),
-    coachNotes: mergeByKey(local.coachNotes, incoming.coachNotes, (r) => (r as { id: string }).id, priority),
-    coachRecurringPlans: mergeByKey(local.coachRecurringPlans, incoming.coachRecurringPlans, (r) => (r as { id: string }).id, priority),
-    coachDayPlans: mergeByKey(local.coachDayPlans, incoming.coachDayPlans, (r) => (r as { id: string }).id, priority),
-    coachPlanTemplates: mergeByKey(local.coachPlanTemplates, incoming.coachPlanTemplates, (r) => (r as { id: string }).id, priority),
-    coachMusicTracks: mergeByKey(local.coachMusicTracks, incoming.coachMusicTracks, (r) => (r as { id: string }).id, priority),
-    coachMusicFolders: mergeByKey(local.coachMusicFolders, incoming.coachMusicFolders, (r) => (r as { id: string }).id, priority),
-    coachMusicAssignments: mergeByKey(local.coachMusicAssignments, incoming.coachMusicAssignments, (r) => (r as { id: string }).id, priority),
   };
 }
 

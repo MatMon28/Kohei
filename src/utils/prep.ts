@@ -171,7 +171,7 @@ export function clearPrepSetResult(set: PrepSet): PrepSet {
 }
 
 /** Completion ratio (0..1) of one set; exceeding the target caps at 1, skipped / unmarked count 0. */
-export function prepSetCompletionRatio(set: PrepSet): number {
+function prepSetCompletionRatio(set: PrepSet): number {
   if (set.status !== 'DONE' && set.status !== 'FAILED') return 0;
   const target = prepSetTarget(set);
   const achieved = prepSetAchieved(set);
@@ -199,7 +199,7 @@ export interface PrepExecutionStep extends PrepSetRef {
 }
 
 /** Flat ordered execution sequence of every set across exercises (used for auto-advance and Flexible Tabata). */
-export function buildPrepExecutionSequence(items: PrepExerciseItem[]): PrepExecutionStep[] {
+function buildPrepExecutionSequence(items: PrepExerciseItem[]): PrepExecutionStep[] {
   const out: PrepExecutionStep[] = [];
   items.forEach((item, exerciseIndex) => {
     const sets = item.sets ?? [];
@@ -368,7 +368,7 @@ export interface PrepBlockTarget {
 
 type PrepPlannedBlock = Extract<PlannedBlock, { kind: 'PREP' }>;
 
-export function findPrepBlock(dayPlans: DayPlan[], target: PrepBlockTarget): PrepPlannedBlock | undefined {
+function findPrepBlock(dayPlans: DayPlan[], target: PrepBlockTarget): PrepPlannedBlock | undefined {
   const block = dayPlans
     .find((dp) => dp.date === target.date)
     ?.sessions.find((s) => s.id === target.sessionId)
@@ -391,47 +391,6 @@ export function updatePrepBlockItems(
         ...sess,
         blocks: sess.blocks.map((b) => (b.id === target.blockId && b.kind === 'PREP' ? { ...b, items: updater(b.items) } : b)),
       })),
-    })),
-  };
-}
-
-/** Builds a planned PREP block from a saved plan (execution fields stripped). */
-export function prepPlanToBlock(plan: PrepPlan, id: string): PrepPlannedBlock {
-  return {
-    id,
-    kind: 'PREP',
-    categoryId: plan.categoryId,
-    planId: plan.id,
-    title: plan.name,
-    mode: plan.mode,
-    durationMinutes: plan.durationMinutes ?? computePrepDurationMinutes(plan),
-    items: plan.items.map((item) => ({ ...item, sets: item.sets ? item.sets.map(stripPrepSetExecution) : undefined })),
-    tabata: plan.tabata ? { ...plan.tabata } : undefined,
-    circuit: plan.circuit ? { ...plan.circuit } : undefined,
-  };
-}
-
-/**
- * Adds a PREP block to a day: appended to the last session (Warm-up goes first in the first session),
- * or a new session when the day has none. Rest days become training days.
- */
-export function addPrepBlockToDay(
-  dayPlan: DayPlan | undefined,
-  date: string,
-  block: PrepPlannedBlock,
-  newSession: { id: string; name: string; durationMinutes: number },
-): DayPlan {
-  const sessions = dayPlan?.sessions ?? [];
-  if (!sessions.length) {
-    return { date, isRest: false, sessions: [{ ...newSession, blocks: [block] }] };
-  }
-  const targetIdx = block.categoryId === 'warmup' ? 0 : sessions.length - 1;
-  return {
-    date,
-    isRest: false,
-    sessions: sessions.map((sess, idx) => (idx !== targetIdx ? sess : {
-      ...sess,
-      blocks: block.categoryId === 'warmup' ? [block, ...sess.blocks] : [...sess.blocks, block],
     })),
   };
 }

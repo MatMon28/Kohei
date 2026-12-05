@@ -17,10 +17,13 @@
 | `npm run preview` | Serves `dist/`. |
 | `npm run typecheck` | `tsc -b`. |
 | `npm run lint` | ESLint (`src/`, `tests/`, `scripts/**/*.mjs`, `eslint.config.js`, and `public/offline-worker.js`). |
-| `npm run test` | `vitest run` (unit, theme, invariant ratchets, and Coach Mode tests). |
+| `npm run test` | `vitest run` (unit, theme, invariant ratchets, dead-code/i18n, and Coach Mode tests). |
+| `npm run test:quiet` | `vitest run --reporter=dot --silent=true` (compact dot reporter for agent runs; still prints full assertion diffs on failure). |
 | `npm run check` | `npm run typecheck && npm run lint && npm run test && vite build`. |
+| `npm run check:quiet` | `npm run typecheck && npm run lint && npm run test:quiet && vite build --logLevel=warn` (compact output for agent verification). |
 | `npm run android:prepare` | `node scripts/prepare-android.mjs`: type check, clean Android web build, `cap sync android`, asset checks. Needs the Capacitor CLI (below). |
 | `npm run test:browser` | `node scripts/smoke.mjs`. Needs Playwright (below) and a fresh `npm run build`. |
+| `npm run test:themes` | `node scripts/theme-canary.mjs`. Playwright 7-theme (+ Mono) canary matrix on `dist/` (port 4319). |
 
 ## Tools that are not in `package.json`
 
@@ -38,6 +41,7 @@ Why they are not dependencies: see [known-gaps.md](known-gaps.md).
 | --- | --- |
 | `node scripts/prepare-android.mjs` | See [android-apk.md](android-apk.md). |
 | `node scripts/smoke.mjs` | Browser smoke test of `dist/` ([verification.md](verification.md)). |
+| `node scripts/theme-canary.mjs` | Playwright 7-theme (+ Mono) live DOM canary matrix of `dist/` ([verification.md](verification.md)). |
 | `python3 scripts/render-icons.py` | Renders the PWA icons and the Android launcher artwork from `public/favicon.svg`. |
 
 ## Build notes

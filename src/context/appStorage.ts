@@ -2,6 +2,7 @@ import { DISCIPLINE_APPARATUS } from '../data/apparatus';
 import { ALL_COACH_WIDGETS, BUILTIN_COACH_CATEGORIES, DEFAULT_COACH_SETTINGS } from '../data/coachDefaults';
 import { BUILTIN_PREP_CATEGORIES, sortPrepCategories } from '../data/prepCategories';
 import { SCHEMA_VERSION } from '../storage/migrations';
+import { createEmptyEntityArrays } from '../storage/storeRegistry';
 import type { BootCache } from '../storage/bootCache';
 import { weekdayKeyOf } from '../utils/dates';
 import { PREP_PLAN_MODES } from '../utils/prep';
@@ -9,9 +10,9 @@ import { DEFAULT_MONO_HUE, normalizeMonoHue, normalizeTheme } from '../utils/the
 import type { Apparatus, AppState, CoachSettings, CoachWidgetId, Discipline, DockButton, FocusModeSettings, FocusWidgetId, PrepPlanMode, Settings } from '../types';
 
 export const MAX_DOCK_BUTTONS = 6;
-export const DEFAULT_SESSION_MINUTES = 120;
-export const DEFAULT_APPARATUS_MINUTES = 30;
-export const DEFAULT_VISIBLE_PREP_CATEGORIES = ['conditioning'];
+const DEFAULT_SESSION_MINUTES = 120;
+const DEFAULT_APPARATUS_MINUTES = 30;
+const DEFAULT_VISIBLE_PREP_CATEGORIES = ['conditioning'];
 export const DEFAULT_FOCUS_TIMER_PRESETS = [30, 60, 120];
 export const DEFAULT_FOCUS_WIDGETS: FocusWidgetId[] = ['timer', 'counter', 'challenge'];
 
@@ -39,7 +40,7 @@ export const defaultPrepDock = (validCategoryIds?: string[]): string[] => {
   return sortPrepCategories(BUILTIN_PREP_CATEGORIES).slice(0, MAX_DOCK_BUTTONS).map((c) => c.id);
 };
 
-export function normalizePrepDock(buttons: string[] | undefined, validCategoryIds?: string[]): string[] {
+function normalizePrepDock(buttons: string[] | undefined, validCategoryIds?: string[]): string[] {
   const validCats = new Set<string>(validCategoryIds ?? BUILTIN_PREP_CATEGORIES.map((c) => c.id));
   const clean = [...new Set((buttons ?? []).filter((id) => validCats.has(id)))].slice(0, MAX_DOCK_BUTTONS);
   return clean.length ? clean : defaultPrepDock(validCategoryIds);
@@ -214,35 +215,8 @@ export function emptyState(boot: BootCache = {}): AppState {
     schemaVersion: SCHEMA_VERSION,
     profile: null,
     settings,
-    skills: [],
-    learningSkills: [],
-    routines: [],
-    routineAttempts: [],
-    vaultAttempts: [],
-    skillAttempts: [],
+    ...createEmptyEntityArrays(),
     prepCategories: BUILTIN_PREP_CATEGORIES.map((c) => ({ ...c })),
-    prepPlans: [],
-    prepLogs: [],
-    dayMeta: [],
-    competitions: [],
-    dayPlans: [],
-    weekPlans: [],
-    planTemplates: [],
-    focusCounterLogs: [],
-    focusChallengeLogs: [],
-    coachPeople: [],
     coachCategories: BUILTIN_COACH_CATEGORIES.map((c) => ({ ...c })),
-    coachPlaces: [],
-    coachGroups: [],
-    coachAthletes: [],
-    coachInjuries: [],
-    coachAttendance: [],
-    coachNotes: [],
-    coachRecurringPlans: [],
-    coachDayPlans: [],
-    coachPlanTemplates: [],
-    coachMusicTracks: [],
-    coachMusicFolders: [],
-    coachMusicAssignments: [],
   };
 }

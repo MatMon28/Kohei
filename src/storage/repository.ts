@@ -6,16 +6,9 @@ import { clearFocusSession } from './focusSession';
 import { clearUiState } from './uiState';
 import {
   deleteDatabase, ENTITY_STORES, openDb, requestResult, STORE_META, STORE_PROFILES, STORE_SETTINGS, withStores,
-  type EntityStore,
 } from './idb';
 import { migrate, SCHEMA_VERSION } from './migrations';
-
-/** Key of a record inside its store. Day logs and day plans are keyed by day, week plans by weekStart, everything else by id. */
-const recordKey = (store: EntityStore, record: unknown): string => {
-  if (store === 'dayMeta' || store === 'dayPlans') return (record as { date: string }).date;
-  if (store === 'weekPlans') return (record as { weekStart: string }).weekStart;
-  return (record as { id: string }).id;
-};
+import { recordKey } from './storeRegistry';
 
 let idbAvailable = true;
 

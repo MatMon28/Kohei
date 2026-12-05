@@ -18,11 +18,11 @@
 | `src/context/CoachWidgetsContext.tsx` | `CoachWidgetsProvider` / `useCoachWidgets()` / `useCoachWidgetsClock()`: persistent Coach Training widgets (`timer1`, `timer2`, `counter`, `challenge`) that stay alive across tab switches and widget hide/show. |
 | `src/context/CoachMusicContext.tsx` | `CoachMusicProvider` / `useCoachMusic()`: Coach Mode background music queue, playback state, delayed start, timer auto-mute mutual exclusion, and PWA/Android share-target import ingestion. |
 | `src/context/FocusContext.tsx` | `FocusProvider` / `useFocus()` / `useFocusClock()`: Focus Mode session state, Wake Lock, audio cues, Option A tool sizing, Timer/Tabata/Counter/Challenge transitions, and Auto-rest trigger. |
-| `src/context/actions.ts` | Pure state transitions: `addAttempt`, `patchAttempt`, `deleteAttempt`, `rememberLog`, `saveSkill`, `deleteSkill`, `deleteRoutine`, `patchDayMeta`, `deleteDayMeta`, `upsertDayPlan`, `toggleRestDay`, `upsertWeekPlanMeta`, `upsertPlanTemplate`, `deletePlanTemplate`, `copyFromPastWeek`, `copyFromPastDay`, `copyApparatusFromPastDay`, `upsert`, `removeById`. |
+| `src/context/actions.ts`, `src/context/actions/` (`shared.ts`, `training.ts`, `routines.ts`, `planning.ts`, `prep.ts`, `deleteData.ts`, `coach.ts`, `music.ts`) | Pure state transitions barrel + domain modules. |
 | `src/context/coachUndoActions.ts` | Inverse-operation Coach Mode undo helpers (`restoreCoachInjury`, athlete/person/group/block/music-folder restore helpers). |
 | `src/context/coachUndoActions.ts` | Targeted record-level snapshots and pure inverse Undo transitions for coach deletions (injuries, athletes, groups, people, music assignments/folders, and schedule blocks). |
 | `src/context/appStorage.ts` | Defaults and normalisers: `defaultSettings`, `defaultDock`, `normalizeDock` (max 6, valid for the discipline), `normalizeSettings`, `apparatusMinutes`, `weekdayDefaultMinutes`, `isWeekdayDefaultRest`, `emptyState`. |
-| `src/i18n/en.ts`, `it.ts`, `translations.ts` | String catalogue ([../i18n.md](../i18n.md)). |
+| `src/i18n/en.ts`, `it.ts`, `en/` & `it/` (`core.ts`, `gymnast.ts`, `planPrepFocus.ts`, `settingsData.ts`, `coach.ts`, `music.ts`), `translations.ts` | String catalogue split by namespace ([../i18n.md](../i18n.md)). |
 | `capacitor.config.json` | `appId app.kohei.diary`, `webDir dist`, no `server.url`, canvas background. |
 | `vite.config.ts` | React, Tailwind v4, `base: './'`, the `stampOfflineWorker` plugin, the hosted editor's optional source-tag plugin. |
 | `vercel.json`, `public/_headers` | Cache headers for the worker, manifest, icons and hashed assets. |

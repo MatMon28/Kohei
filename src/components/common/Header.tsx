@@ -26,10 +26,9 @@ function glyph(children: ReactNode) {
   };
 }
 
-export const TrainingTabIcon = glyph(<><rect x="5" y="3.5" width="14" height="17" rx="1.5" /><path d="M9 8.5h6" /><path d="M9 12.5h6" /><path d="M9 16.5h3.5" /></>);
 export const PlanTabIcon = glyph(<><rect x="3.5" y="5" width="17" height="15.5" rx="1.5" /><path d="M3.5 9.5h17" /><path d="M8 3v3" /><path d="M16 3v3" /><path d="M8 14h8" /></>);
 export const PrepTabIcon = glyph(<path d="M13 3 5 13.5h6L10 21l9-11h-6L13 3Z" />);
-export const CompetitionTabIcon = glyph(<><rect x="9" y="6" width="6" height="13" rx="1" /><rect x="3" y="11" width="6" height="8" rx="1" /><rect x="15" y="13.5" width="6" height="5.5" rx="1" /></>);
+const CompetitionTabIcon = glyph(<><rect x="9" y="6" width="6" height="13" rx="1" /><rect x="3" y="11" width="6" height="8" rx="1" /><rect x="15" y="13.5" width="6" height="5.5" rx="1" /></>);
 
 export const TAB_ICON: Record<TabId, ComponentType<TabGlyphProps>> = {
   training: ClipboardCheck,
