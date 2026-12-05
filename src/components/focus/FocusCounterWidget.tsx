@@ -77,14 +77,13 @@ export function FocusCounterWidget({
           </button>
           <button
             type="button"
-            className="kh-btn pressable !min-h-8 !px-2.5 !text-xs"
-            data-on-tile="true"
+            className="kh-tile-btn pressable !size-8"
             disabled={count <= 0}
-            onClick={() => setSavingNote((v) => !v)}
-            aria-label={t.common.save}
-            title={t.common.save}
+            onClick={resetCounter}
+            aria-label={t.focus.reset}
+            title={t.focus.reset}
           >
-            {justSaved ? <Check size={13} /> : <Save size={13} />}
+            <RotateCcw size={14} />
           </button>
           <button
             type="button"

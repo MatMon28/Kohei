@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { CoachAthlete, CoachWidgetId, FocusChallengeSetup } from '../types';
+import type { FocusToolSize } from '../storage/focusSession';
 import { todayKey } from '../utils/dates';
 import { playCountdownBeep, playWorkEndChime, playWorkStartBell, unlockFocusAudio } from '../utils/focusAudio';
 import {
@@ -46,6 +47,7 @@ export type CoachTimerSlot = 'timer1' | 'timer2';
 
 interface CoachWidgetsPersistedState {
   open: Record<CoachWidgetId, boolean>;
+  sizes: Record<CoachWidgetId, FocusToolSize>;
   timer1: FocusTimerState;
   timer2: FocusTimerState;
   counter: { count: number; note: string };
@@ -73,6 +75,7 @@ export function useCoachWidgetsClock(): number {
 function createDefaultWidgetsState(lastChallengeSetup?: FocusChallengeSetup): CoachWidgetsPersistedState {
   return {
     open: { timer1: false, timer2: false, counter: false, challenge: false },
+    sizes: { timer1: 'STRIP', timer2: 'STRIP', counter: 'STRIP', challenge: 'HALF' },
     timer1: createInitialTimerState(),
     timer2: { ...createInitialTimerState(), mode: 'COUNTDOWN' },
     counter: { count: 0, note: '' },
@@ -105,6 +108,12 @@ function readPersistedWidgets(lastChallengeSetup?: FocusChallengeSetup): CoachWi
         counter: Boolean(parsed.open?.counter),
         challenge: Boolean(parsed.open?.challenge),
       },
+      sizes: {
+        timer1: parsed.sizes?.timer1 ?? defaults.sizes.timer1,
+        timer2: parsed.sizes?.timer2 ?? defaults.sizes.timer2,
+        counter: parsed.sizes?.counter ?? defaults.sizes.counter,
+        challenge: parsed.sizes?.challenge ?? defaults.sizes.challenge,
+      },
       timer1: mergeTimer(defaults.timer1, parsed.timer1),
       timer2: mergeTimer(defaults.timer2, parsed.timer2),
       counter: {
@@ -136,6 +145,7 @@ function readPersistedWidgets(lastChallengeSetup?: FocusChallengeSetup): CoachWi
 
 interface CoachWidgetsContextValue {
   open: Record<CoachWidgetId, boolean>;
+  sizes: Record<CoachWidgetId, FocusToolSize>;
   timer1: FocusTimerState;
   timer2: FocusTimerState;
   counter: { count: number; note: string };
@@ -148,6 +158,7 @@ interface CoachWidgetsContextValue {
   toggleWidget: (id: CoachWidgetId) => void;
   openWidget: (id: CoachWidgetId) => void;
   closeWidget: (id: CoachWidgetId) => void;
+  setWidgetSize: (id: CoachWidgetId, size: FocusToolSize) => void;
 
   setTimerMode: (slot: CoachTimerSlot, mode: FocusTimerMode) => void;
   toggleMute: (slot: CoachTimerSlot) => void;
@@ -341,6 +352,9 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   }, []);
   const closeWidget = useCallback((id: CoachWidgetId) => {
     setWidgets((prev) => ({ ...prev, open: { ...prev.open, [id]: false } }));
+  }, []);
+  const setWidgetSize = useCallback((id: CoachWidgetId, size: FocusToolSize) => {
+    setWidgets((prev) => ({ ...prev, sizes: { ...prev.sizes, [id]: size } }));
   }, []);
 
   const updateTimer = useCallback((slot: CoachTimerSlot, fn: (timer: FocusTimerState) => FocusTimerState) => {
@@ -827,6 +841,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CoachWidgetsContextValue>(() => ({
     open: widgets.open,
+    sizes: widgets.sizes,
     timer1: widgets.timer1,
     timer2: widgets.timer2,
     counter: widgets.counter,
@@ -838,6 +853,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     toggleWidget,
     openWidget,
     closeWidget,
+    setWidgetSize,
     setTimerMode,
     toggleMute,
     toggleStopwatch,
@@ -879,6 +895,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     toggleWidget,
     openWidget,
     closeWidget,
+    setWidgetSize,
     setTimerMode,
     toggleMute,
     toggleStopwatch,

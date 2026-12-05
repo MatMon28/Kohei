@@ -25,7 +25,7 @@ export function PrepPlanModal({
 }: {
   planId?: string; categoryId?: string; duplicateFromId?: string; dockId?: string; onClose: () => void;
 }) {
-  const { state, isCoach, t, mutate } = useApp();
+  const { state, isCoach, t, mutate, confirm } = useApp();
   const existing = planId ? state.prepPlans.find((p) => p.id === planId) : undefined;
   const source = existing ?? (duplicateFromId ? state.prepPlans.find((p) => p.id === duplicateFromId) : undefined);
 
@@ -175,8 +175,9 @@ export function PrepPlanModal({
     onClose();
   };
 
-  const remove = () => {
+  const remove = async () => {
     if (!existing) return;
+    if (!(await confirm({ title: t.confirm.deleteTitle, message: existing.name, danger: true }))) return;
     mutate((s) => ({ ...s, prepPlans: removeById(s.prepPlans, existing.id) }));
     offerRemovalUndo(() => mutate((s) => restorePrepPlan(s, existing)), { label: t.common.deleted });
     onClose();

@@ -51,6 +51,10 @@ html[data-theme="aurora"][data-mode="light"] {
   --pal-lavender-bg: rgba(220, 204, 254, 0.72); --pal-lavender-border: rgba(79, 70, 229, 0.16); --pal-lavender-ink: #17143b; --pal-lavender-soft: #f0eaff; --pal-lavender-accent: #6d28d9;
   --pal-teal-bg: rgba(178, 236, 236, 0.72); --pal-teal-border: rgba(79, 70, 229, 0.16); --pal-teal-ink: #17143b; --pal-teal-soft: #e1f5f8; --pal-teal-accent: #1f7784;
   --pal-sand-bg: rgba(255, 255, 255, 0.76); --pal-sand-border: rgba(79, 70, 229, 0.16); --pal-sand-ink: #17143b; --pal-sand-soft: #fdfdff; --pal-sand-accent: #2d119c;
+  --pal-coral-bg: rgba(254, 198, 180, 0.72); --pal-coral-border: rgba(79, 70, 229, 0.16); --pal-coral-ink: #17143b; --pal-coral-soft: #fdebe5; --pal-coral-accent: #a63314;
+  --pal-indigo-bg: rgba(199, 210, 254, 0.72); --pal-indigo-border: rgba(79, 70, 229, 0.16); --pal-indigo-ink: #17143b; --pal-indigo-soft: #e6ebff; --pal-indigo-accent: #3730a3;
+  --pal-lime-bg: rgba(217, 249, 157, 0.72); --pal-lime-border: rgba(79, 70, 229, 0.16); --pal-lime-ink: #17143b; --pal-lime-soft: #eefcd2; --pal-lime-accent: #3f6212;
+  --pal-magenta-bg: rgba(251, 207, 232, 0.72); --pal-magenta-border: rgba(79, 70, 229, 0.16); --pal-magenta-ink: #17143b; --pal-magenta-soft: #fdeaf5; --pal-magenta-accent: #9d174d;
 }
 
 html[data-theme="aurora"][data-mode="lite-dark"] {
@@ -79,6 +83,10 @@ html[data-theme="aurora"][data-mode="lite-dark"] {
   --pal-lavender-bg: rgba(167, 139, 250, 0.25); --pal-lavender-border: rgba(255, 255, 255, 0.18); --pal-lavender-ink: #ffffff; --pal-lavender-soft: #5f5783; --pal-lavender-accent: #b7aee0;
   --pal-teal-bg: rgba(45, 212, 191, 0.21); --pal-teal-border: rgba(255, 255, 255, 0.18); --pal-teal-ink: #ffffff; --pal-teal-soft: #446171; --pal-teal-accent: #97c0d8;
   --pal-sand-bg: rgba(255, 255, 255, 0.1); --pal-sand-border: rgba(255, 255, 255, 0.18); --pal-sand-ink: #ffffff; --pal-sand-soft: #55546b; --pal-sand-accent: #b0aee0;
+  --pal-coral-bg: rgba(251, 113, 133, 0.22); --pal-coral-border: rgba(255, 255, 255, 0.18); --pal-coral-ink: #ffffff; --pal-coral-soft: #6a4c60; --pal-coral-accent: #fda4af;
+  --pal-indigo-bg: rgba(129, 140, 248, 0.25); --pal-indigo-border: rgba(255, 255, 255, 0.18); --pal-indigo-ink: #ffffff; --pal-indigo-soft: #535483; --pal-indigo-accent: #a5b4fc;
+  --pal-lime-bg: rgba(163, 230, 53, 0.20); --pal-lime-border: rgba(255, 255, 255, 0.18); --pal-lime-ink: #ffffff; --pal-lime-soft: #536449; --pal-lime-accent: #bef264;
+  --pal-magenta-bg: rgba(244, 114, 182, 0.22); --pal-magenta-border: rgba(255, 255, 255, 0.18); --pal-magenta-ink: #ffffff; --pal-magenta-soft: #694b6f; --pal-magenta-accent: #f9a8d4;
 }
 
 html[data-theme="aurora"][data-mode="dark"] {
@@ -107,6 +115,10 @@ html[data-theme="aurora"][data-mode="dark"] {
   --pal-lavender-bg: rgba(167, 139, 250, 0.2); --pal-lavender-border: rgba(255, 255, 255, 0.1); --pal-lavender-ink: #ffffff; --pal-lavender-soft: #4a4364; --pal-lavender-accent: #c084fc;
   --pal-teal-bg: rgba(45, 212, 191, 0.17); --pal-teal-border: rgba(255, 255, 255, 0.1); --pal-teal-ink: #ffffff; --pal-teal-soft: #334a55; --pal-teal-accent: #97c3d8;
   --pal-sand-bg: rgba(255, 255, 255, 0.07); --pal-sand-border: rgba(255, 255, 255, 0.1); --pal-sand-ink: #ffffff; --pal-sand-soft: #3e3c4b; --pal-sand-accent: #a297d8;
+  --pal-coral-bg: rgba(251, 113, 133, 0.18); --pal-coral-border: rgba(255, 255, 255, 0.1); --pal-coral-ink: #ffffff; --pal-coral-soft: #543746; --pal-coral-accent: #fda4af;
+  --pal-indigo-bg: rgba(129, 140, 248, 0.2); --pal-indigo-border: rgba(255, 255, 255, 0.1); --pal-indigo-ink: #ffffff; --pal-indigo-soft: #3d3e64; --pal-indigo-accent: #a5b4fc;
+  --pal-lime-bg: rgba(163, 230, 53, 0.16); --pal-lime-border: rgba(255, 255, 255, 0.1); --pal-lime-ink: #ffffff; --pal-lime-soft: #3e4d32; --pal-lime-accent: #bef264;
+  --pal-magenta-bg: rgba(244, 114, 182, 0.18); --pal-magenta-border: rgba(255, 255, 255, 0.1); --pal-magenta-ink: #ffffff; --pal-magenta-soft: #523855; --pal-magenta-accent: #f9a8d4;
 }
 
 /* Opaque fallbacks: every translucent token gets a solid #rrggbb under reduced transparency. */
@@ -132,6 +144,14 @@ html[data-theme="aurora"][data-mode="dark"] {
     --pal-teal-border: #d4cffa;
     --pal-sand-bg: #fbfaff;
     --pal-sand-border: #d4cffa;
+    --pal-coral-bg: #fcd1c6;
+    --pal-coral-border: #d4cffa;
+    --pal-indigo-bg: #d1d9fe;
+    --pal-indigo-border: #d4cffa;
+    --pal-lime-bg: #def5b7;
+    --pal-lime-border: #d4cffa;
+    --pal-magenta-bg: #f7d6ea;
+    --pal-magenta-border: #d4cffa;
   }
   html[data-theme="aurora"][data-mode="lite-dark"] {
     --bg-card: #413f59;
@@ -154,6 +174,14 @@ html[data-theme="aurora"][data-mode="dark"] {
     --pal-teal-border: #504e66;
     --pal-sand-bg: #3e3d57;
     --pal-sand-border: #504e66;
+    --pal-coral-bg: #583a4e;
+    --pal-coral-border: #504e66;
+    --pal-indigo-bg: #403e6f;
+    --pal-indigo-border: #504e66;
+    --pal-lime-bg: #435042;
+    --pal-lime-border: #504e66;
+    --pal-magenta-bg: #55395a;
+    --pal-magenta-border: #504e66;
   }
   html[data-theme="aurora"][data-mode="dark"] {
     --bg-card: #242133;
@@ -176,5 +204,13 @@ html[data-theme="aurora"][data-mode="dark"] {
     --pal-teal-border: #2b283a;
     --pal-sand-bg: #242133;
     --pal-sand-border: #2b283a;
+    --pal-coral-bg: #3d2431;
+    --pal-coral-border: #2b283a;
+    --pal-indigo-bg: #27274d;
+    --pal-indigo-border: #2b283a;
+    --pal-lime-bg: #2a3423;
+    --pal-lime-border: #2b283a;
+    --pal-magenta-bg: #3a243e;
+    --pal-magenta-border: #2b283a;
   }
 }

@@ -18,9 +18,11 @@ import { uid } from '../../utils/ids';
 import { computePrepDurationMinutes, formatPrepDurationSeconds, formatPrepSet, PREP_PLAN_MODES } from '../../utils/prep';
 import { fmt, matches } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { ActionDock } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
-import { Segmented } from '../common/Controls';
+import { FilterToggleButton, Segmented } from '../common/Controls';
+import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from '../coach/CoachSpotlightTour';
 import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 import { PrepFullscreenSheet } from './PrepFullscreenSheet';
@@ -619,8 +621,15 @@ function PrepHistorySubview() {
 /** Dedicated Prep tab: Plans (grouped by category) and History (filterable chronological logs). */
 export function PrepView() {
   const { state, isCoach, t, lang, openModal } = useApp();
+  const { open: tourOpen, startTour, closeTour } = useCoachPageTour('prep', isCoach);
   const [subview, setSubview] = useState<'plans' | 'history'>('plans');
-  const [groupFilterId, setGroupFilterId] = useState<string>('');
+  const [groupFilterId, setGroupFilterId] = useState<string>(() => (isCoach ? readUiState().coachFilters?.prep?.groupFilterId ?? '' : ''));
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const updatePrepGroupFilter = (gid: string) => {
+    setGroupFilterId(gid);
+    if (isCoach) patchCoachFilters('prep', { groupFilterId: gid });
+  };
   const hiddenSet = new Set(state.settings.hiddenPrepCategories ?? []);
   const sortedCategories = sortPrepCategories(state.prepCategories);
   const visibleCategories = sortedCategories.filter((cat) => !hiddenSet.has(cat.id));
@@ -642,43 +651,68 @@ export function PrepView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-center">
-        <Segmented
-          value={subview}
-          onChange={setSubview}
-          label={t.nav.prep}
-          uniform
-          options={[
-            { value: 'plans', label: t.prep.subPlans },
-            { value: 'history', label: t.prep.subHistory },
-          ]}
-        />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-1 items-center justify-center gap-2" data-tour-id="coach-prep-header">
+          <Segmented
+            value={subview}
+            onChange={setSubview}
+            label={t.nav.prep}
+            uniform
+            options={[
+              { value: 'plans', label: t.prep.subPlans },
+              { value: 'history', label: t.prep.subHistory },
+            ]}
+          />
+          {isCoach && subview === 'plans' && state.coachGroups.length > 0 && (
+            <FilterToggleButton
+              open={filtersOpen}
+              onToggle={() => setFiltersOpen((v) => !v)}
+              activeCount={groupFilterId ? 1 : 0}
+              label={t.common.filters}
+            />
+          )}
+        </div>
+        {isCoach && <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />}
       </div>
 
       {subview === 'plans' ? (
         <div className="space-y-3">
-          {isCoach && state.coachGroups.length > 0 && (
-            <div className="flex flex-wrap gap-1.5" data-no-swipe>
-              <button
-                type="button"
-                className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                aria-pressed={!groupFilterId}
-                onClick={() => setGroupFilterId('')}
-              >
-                {t.coach.schedule.allGroupsChip}
-              </button>
-              {state.coachGroups.map((g) => (
+          {isCoach && filtersOpen && state.coachGroups.length > 0 && (
+            <div className="kh-card space-y-2 p-2.5" data-no-swipe>
+              <div className="flex flex-wrap gap-1.5">
                 <button
-                  key={g.id}
                   type="button"
-                  data-tone={g.tone}
                   className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                  aria-pressed={groupFilterId === g.id}
-                  onClick={() => setGroupFilterId(groupFilterId === g.id ? '' : g.id)}
+                  aria-pressed={!groupFilterId}
+                  onClick={() => updatePrepGroupFilter('')}
                 >
-                  {g.name}
+                  {t.coach.schedule.allGroupsChip}
                 </button>
-              ))}
+                {state.coachGroups.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    data-tone={g.tone}
+                    className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                    aria-pressed={groupFilterId === g.id}
+                    onClick={() => updatePrepGroupFilter(groupFilterId === g.id ? '' : g.id)}
+                  >
+                    {g.name}
+                  </button>
+                ))}
+              </div>
+              {groupFilterId && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    className="kh-btn pressable"
+                    data-size="sm"
+                    onClick={() => updatePrepGroupFilter('')}
+                  >
+                    {t.common.resetFilters}
+                  </button>
+                </div>
+              )}
             </div>
           )}
           {visibleCategories.map((category) => (
@@ -694,6 +728,16 @@ export function PrepView() {
         label={t.nav.prep}
         actions={dockActions}
       />
+      {isCoach && (
+        <CoachSpotlightTour
+          tab="prep"
+          open={tourOpen}
+          onClose={closeTour}
+          steps={[
+            { targetId: 'coach-prep-header', title: t.coach.tour.prep.headerTitle, body: t.coach.tour.prep.headerBody },
+          ]}
+        />
+      )}
     </div>
   );
 }

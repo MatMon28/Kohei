@@ -3,9 +3,11 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { CoachMusicAssignment, CoachMusicFolder, PrepTone } from '../../types';
 import { uid } from '../../utils/ids';
+import { COACH_TONES } from '../../data/coachDefaults';
+import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
 import { Modal } from '../common/Modal';
 
-const FOLDER_TONES: PrepTone[] = ['PH', 'FX', 'SR', 'VT', 'PB', 'HB', 'COND', 'DAILY', 'NEUTRAL'];
+const FOLDER_TONES: PrepTone[] = ['PH', ...COACH_TONES.filter((tn) => tn !== 'PH')];
 
 export function NewFolderModal({
   folderId,
@@ -182,21 +184,7 @@ export function NewFolderModal({
           <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
             {t.music.folderTone}
           </span>
-          <div className="flex flex-wrap gap-1.5">
-            {FOLDER_TONES.map((tn) => (
-              <button
-                key={tn}
-                type="button"
-                className="kh-chip pressable"
-                data-tone={tn}
-                data-active={tone === tn ? 'true' : undefined}
-                onClick={() => setTone(tn)}
-              >
-                <span className="h-2.5 w-2.5 rounded-full bg-tone-accent" data-tone={tn} />
-                <span>{tn}</span>
-              </button>
-            ))}
-          </div>
+          <ColorSwatchPicker tones={FOLDER_TONES} value={tone} onChange={setTone} ariaLabel={t.music.folderTone} />
         </div>
 
         <div className="kh-inner space-y-2.5 p-3">

@@ -1,5 +1,5 @@
 import {
-  ChevronDown,
+  Maximize2,
   Pause,
   Play,
   Plus,
@@ -14,6 +14,7 @@ import {
 import { useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { DEFAULT_FOCUS_TIMER_PRESETS } from '../../../context/appStorage';
+import { useCoachMusic } from '../../../context/CoachMusicContext';
 import { useCoachWidgets, useCoachWidgetsClock, type CoachTimerSlot } from '../../../context/CoachWidgetsContext';
 import { cn } from '../../../utils/cn';
 import {
@@ -27,16 +28,19 @@ import {
   type EarlyStartSeconds,
   type FocusTabataConfig,
 } from '../../../utils/focusTimers';
-import { Collapse } from '../../common/Collapse';
 import { NumField, Segmented } from '../../common/Controls';
 import { FocusNumericKeypad } from '../../focus/FocusNumericKeypad';
+import { FocusWidgetHeader } from '../../focus/FocusWidgetHeader';
 
 type TabataFieldKey = 'workSeconds' | 'restSeconds' | 'rounds' | 'prepSeconds';
 const TABATA_STEPS: TabataFieldKey[] = ['workSeconds', 'restSeconds', 'rounds', 'prepSeconds'];
 
 export function CoachTimerCard({ slot }: { slot: CoachTimerSlot }) {
   const { state, t } = useApp();
+  const { status: musicStatus } = useCoachMusic();
   const {
+    sizes,
+    setWidgetSize,
     timer1,
     timer2,
     closeWidget,
@@ -60,7 +64,9 @@ export function CoachTimerCard({ slot }: { slot: CoachTimerSlot }) {
   const title = slot === 'timer1' ? t.coach.widgets.timer1 : t.coach.widgets.timer2;
   const presets = state.settings.focusTimerPresets ?? DEFAULT_FOCUS_TIMER_PRESETS;
 
-  const [collapsed, setCollapsed] = useState(false);
+  const size = sizes[slot] ?? 'STRIP';
+  const externallyMuted = musicStatus === 'playing' || musicStatus === 'lead-in';
+  const showMuted = timer.muted || externallyMuted;
   const [addingPreset, setAddingPreset] = useState(false);
   const [customMin, setCustomMin] = useState<number | undefined>(undefined);
   const [customSec, setCustomSec] = useState<number | undefined>(45);
@@ -145,38 +151,77 @@ export function CoachTimerCard({ slot }: { slot: CoachTimerSlot }) {
         ? formatCountdownMs(cdRemaining)
         : formatCountdownMs(tabRemaining);
 
-  return (
-    <section data-tone={cardTone} data-coach-widget={slot} className="kh-tile overflow-hidden">
-      <div className="flex items-center gap-1.5 px-3 py-2">
+  const muteBtn = (
+    <button
+      type="button"
+      className="kh-tile-btn pressable !size-7"
+      onClick={() => toggleMute(slot)}
+      aria-label={showMuted ? t.focus.unmute : t.focus.mute}
+      title={showMuted ? t.focus.unmute : t.focus.mute}
+      aria-pressed={showMuted}
+    >
+      {showMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+    </button>
+  );
+
+  const toggleStripActive = () => {
+    if (timer.mode === 'STOPWATCH') toggleStopwatch(slot);
+    else if (timer.mode === 'COUNTDOWN') toggleCountdown(slot);
+    else toggleTabata(slot);
+  };
+
+  const resetStripActive = () => {
+    if (timer.mode === 'STOPWATCH') resetStopwatch(slot);
+    else if (timer.mode === 'COUNTDOWN') resetCountdown(slot);
+    else resetTabata(slot);
+  };
+
+  if (size === 'STRIP') {
+    return (
+      <section data-tone={cardTone} data-coach-widget={slot} className="kh-tile flex items-center gap-2 px-2.5 py-1.5">
+        <span className="grid size-7 flex-none place-items-center" data-tone-ink>
+          <TimerIcon size={16} />
+        </span>
         <button
           type="button"
-          onClick={() => setCollapsed((c) => !c)}
-          className="flex min-w-0 flex-1 items-center gap-2 text-left"
-          aria-expanded={!collapsed}
+          onClick={() => setWidgetSize(slot, 'HALF')}
+          className="min-w-0 flex-1 text-left"
         >
-          <span className="grid size-7 flex-none place-items-center" data-tone-ink>
-            <TimerIcon size={16} />
-          </span>
-          <span className="truncate text-xs font-extrabold uppercase tracking-[0.06em]" data-tone-ink>
+          <div className="truncate text-[10px] font-extrabold uppercase tracking-[0.06em] opacity-75" data-tone-ink>
             {title}
-          </span>
-          {collapsed && (
-            <span className="ml-auto font-extrabold tabular-nums text-sm" data-tone-ink>
-              {compactReadout}
-            </span>
-          )}
-          <ChevronDown size={15} className={cn('flex-none text-muted transition-transform', !collapsed && 'rotate-180')} />
+          </div>
+          <div className="font-extrabold tabular-nums text-lg leading-tight" data-tone-ink>
+            {compactReadout}
+          </div>
         </button>
 
         <button
           type="button"
-          className="kh-tile-btn pressable !size-7"
-          onClick={() => toggleMute(slot)}
-          aria-label={timer.muted ? t.focus.unmute : t.focus.mute}
-          title={timer.muted ? t.focus.unmute : t.focus.mute}
-          aria-pressed={timer.muted}
+          className="kh-btn pressable !min-h-8 !px-2.5"
+          data-on-tile="true"
+          onClick={toggleStripActive}
+          aria-label={isTimerRunning ? t.focus.pause : t.focus.start}
         >
-          {timer.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+          {isTimerRunning ? <Pause size={14} /> : <Play size={14} />}
+        </button>
+        <button
+          type="button"
+          className="kh-tile-btn pressable !size-8"
+          onClick={resetStripActive}
+          aria-label={t.focus.reset}
+          title={t.focus.reset}
+        >
+          <RotateCcw size={14} />
+        </button>
+        {muteBtn}
+        <button
+          type="button"
+          className="kh-tile-btn pressable !size-7"
+          onClick={() => setWidgetSize(slot, 'HALF')}
+          aria-label={t.focus.layoutHalf}
+          title={t.focus.layoutHalf}
+        >
+          <Maximize2 size={13} />
         </button>
         <button
           type="button"
@@ -187,10 +232,26 @@ export function CoachTimerCard({ slot }: { slot: CoachTimerSlot }) {
         >
           <X size={14} />
         </button>
-      </div>
+      </section>
+    );
+  }
 
-      <Collapse open={!collapsed}>
-        <div className="space-y-3 px-3 pb-3">
+  return (
+    <section
+      data-tone={cardTone}
+      data-coach-widget={slot}
+      className={size === 'FULL' ? 'kh-tile flex min-h-[55dvh] flex-col overflow-hidden' : 'kh-tile overflow-hidden'}
+    >
+      <FocusWidgetHeader
+        title={title}
+        icon={<TimerIcon size={16} />}
+        size={size}
+        onSizeChange={(next) => setWidgetSize(slot, next)}
+        onClose={() => closeWidget(slot)}
+        extraActions={muteBtn}
+      />
+
+      <div className="flex-1 space-y-3 px-3 pb-3">
           {!isTimerRunning && (
             <Segmented
               value={timer.mode}
@@ -472,7 +533,6 @@ export function CoachTimerCard({ slot }: { slot: CoachTimerSlot }) {
             </div>
           )}
         </div>
-      </Collapse>
     </section>
   );
 }

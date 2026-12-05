@@ -968,6 +968,17 @@ export function copyMusicAssignment(
   };
 }
 
+export function renameMusicTrack(state: AppState, trackId: string, title: string): AppState {
+  const trimmed = title.trim();
+  if (!trimmed) return state;
+  return {
+    ...state,
+    coachMusicTracks: state.coachMusicTracks.map((tr) =>
+      tr.id === trackId ? { ...tr, title: trimmed } : tr,
+    ),
+  };
+}
+
 /** Fork-on-edit: updates trim & lead-in silence for ONLY the specified assignment. */
 export function forkUpdateAssignmentTrim(
   state: AppState,

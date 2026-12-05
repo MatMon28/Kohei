@@ -155,9 +155,6 @@ export function DayNavigator({
   return (
     <div ref={navRef} className="space-y-1.5" data-no-swipe>
       <div className="flex items-center justify-center gap-2">
-        {!isToday && fitsSide && (
-          <ReturnToTodayButton label={t.training.goToday} onClick={() => setSelectedDate(today)} />
-        )}
         <button type="button" className="kh-icon-btn pressable" onClick={() => stepDay(-1)} aria-label={t.training.prevDay} title={t.training.prevDay}>
           <ChevronLeft size={20} />
         </button>
@@ -186,6 +183,9 @@ export function DayNavigator({
         <button type="button" className="kh-icon-btn pressable" onClick={() => stepDay(1)} aria-label={t.training.nextDay} title={t.training.nextDay}>
           <ChevronRight size={20} />
         </button>
+        {!isToday && fitsSide && (
+          <ReturnToTodayButton label={t.training.goToday} onClick={() => setSelectedDate(today)} />
+        )}
       </div>
       {!isToday && !fitsSide && (
         <div className="flex justify-center">

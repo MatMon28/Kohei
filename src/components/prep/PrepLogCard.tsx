@@ -13,7 +13,7 @@ import { PrepFullscreenSheet } from './PrepFullscreenSheet';
 
 /** One logged Prep session, expandable to show items/sets, duration, notes, Edit and Delete + Undo. */
 export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showCategory?: boolean }) {
-  const { state, t, lang, mutate, openModal } = useApp();
+  const { state, t, lang, mutate, openModal, confirm } = useApp();
   const [open, setOpen] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const category = state.prepCategories.find((c) => c.id === log.categoryId);
@@ -27,7 +27,8 @@ export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showC
   }
   if (showCategory && category) summaryParts.unshift(prepCategoryName(category, lang));
 
-  const remove = () => {
+  const remove = async () => {
+    if (!(await confirm({ title: t.confirm.deleteTitle, message: log.title, danger: true }))) return;
     mutate((s) => ({ ...s, prepLogs: removeById(s.prepLogs, log.id) }));
     offerRemovalUndo(() => mutate((s) => restorePrepLog(s, log)), { label: t.common.deleted });
   };

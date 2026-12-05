@@ -129,6 +129,10 @@ export interface Settings {
   coach?: CoachSettings;
   /** Whether the Coach Mode Music tab is shown in the main tab bar (default true). */
   coachMusicPageEnabled?: boolean;
+  /** Custom tab order for the active profile's role. */
+  pageOrder?: TabId[];
+  /** Tabs hidden by the user for the active profile's role. */
+  hiddenPages?: TabId[];
   /** Last-used playback order of athleteIds per groupId (or 'UNASSIGNED'). */
   coachGymnastMusicOrder?: Record<string, string[]>;
 }
@@ -275,7 +279,7 @@ export interface SkillAttempt {
   notes?: string;
 }
 
-export type PrepTone = 'FX' | 'PH' | 'SR' | 'VT' | 'PB' | 'HB' | 'COND' | 'DAILY' | 'NEUTRAL';
+export type PrepTone = 'FX' | 'PH' | 'SR' | 'VT' | 'PB' | 'HB' | 'COND' | 'DAILY' | 'CORAL' | 'INDIGO' | 'LIME' | 'MAGENTA' | 'NEUTRAL';
 export type PrepIconId = 'DUMBBELL' | 'MUSIC' | 'FLAME' | 'STRETCH' | 'SHIELD' | 'HEART_PULSE' | 'TIMER' | 'ZAP' | 'TARGET' | 'LIST';
 
 export interface PrepCategory {

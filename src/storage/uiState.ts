@@ -1,4 +1,4 @@
-import type { Apparatus, TabId } from '../types';
+import type { Apparatus, CoachTabId, TabId } from '../types';
 import type { StatsFilters, Timeframe } from '../utils/stats';
 
 export const UI_STATE_KEY = 'kohei_ui_state';
@@ -10,10 +10,22 @@ export interface PersistedStatsUi {
   filters: StatsFilters;
 }
 
+export interface PersistedCoachFilters {
+  schedule?: { scope?: 'MY' | 'ALL'; groupFilterId?: string; placeFilterId?: string };
+  athletes?: { query?: string; groupFilterId?: string };
+  prep?: { groupFilterId?: string };
+  music?: { query?: string; section?: string; groupFilter?: string; showArchived?: boolean };
+  musicStrip?: { query?: string; facet?: string; groupFilter?: string };
+  stats?: { timeframe?: string; groupFilterId?: string; athleteFilterId?: string };
+}
+
 export interface PersistedUiState {
   activeTab?: TabId;
   expandedTiles?: string[];
   stats?: PersistedStatsUi;
+  coachFilters?: PersistedCoachFilters;
+  coachQuickStartDismissed?: boolean;
+  seenCoachTours?: CoachTabId[];
   logDetailsExpanded?: boolean;
   seenPageTips?: string[];
   installGuideSeen?: boolean;
@@ -43,6 +55,20 @@ export function writeUiState(next: PersistedUiState): void {
 
 export function patchUiState(patch: Partial<PersistedUiState>): void {
   writeUiState({ ...readUiState(), ...patch });
+}
+
+export function patchCoachFilters<K extends keyof PersistedCoachFilters>(
+  slice: K,
+  value: PersistedCoachFilters[K],
+): void {
+  const prev = readUiState();
+  writeUiState({
+    ...prev,
+    coachFilters: {
+      ...(prev.coachFilters ?? {}),
+      [slice]: value,
+    },
+  });
 }
 
 export function clearUiState(): void {

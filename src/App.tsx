@@ -24,7 +24,7 @@ import { AppProvider, useApp } from './context/AppContext';
 import { CoachMusicProvider } from './context/CoachMusicContext';
 import { CoachWidgetsProvider } from './context/CoachWidgetsContext';
 import { FocusProvider, useFocus } from './context/FocusContext';
-import { getCoachTabs, GYMNAST_TABS } from './data/apparatus';
+import { getVisibleCoachTabs, getVisibleGymnastTabs } from './data/apparatus';
 import { patchUiState, readUiState } from './storage/uiState';
 import type { AppState, CoachTabId, GymnastTabId, Language, TabId } from './types';
 import { isAndroidApp } from './utils/android';
@@ -83,7 +83,21 @@ function Shell() {
   const [installGateOpen, setInstallGateOpen] = useState(() => shouldShowInstallGate(Boolean(state.profile?.onboardingCompleted)));
   const [bootLang, setBootLang] = useState<Language>(() => (navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en'));
 
-  // Android system Back: close the top dialog, else confirm exiting Focus Mode, else return to Training, else leave the app.
+  const visibleTabs: TabId[] = isCoach
+    ? getVisibleCoachTabs(state.settings)
+    : getVisibleGymnastTabs(state.settings);
+  const homeTab = visibleTabs[0];
+  const homeTabRef = useRef(homeTab);
+  useEffect(() => { homeTabRef.current = homeTab; }, [homeTab]);
+
+  // If the user hides the currently active tab in Settings > Pages, switch to the first visible page.
+  useEffect(() => {
+    if (!visibleTabs.includes(activeTab)) {
+      setActiveTab(homeTab);
+    }
+  }, [visibleTabs, activeTab, homeTab, setActiveTab]);
+
+  // Android system Back: close the top dialog, else confirm exiting Focus Mode, else return to home page, else leave the app.
   useEffect(() => {
     if (!isAndroidApp()) return;
     let cancelled = false;
@@ -92,7 +106,7 @@ function Shell() {
       const handle = await NativeApp.addListener('backButton', () => {
         if (closeTopModal()) return;
         if (focusRef.current) { void exitFocusRef.current(); return; }
-        if (tab.current !== 'training') { setActiveTab('training'); return; }
+        if (tab.current !== homeTabRef.current) { setActiveTab(homeTabRef.current); return; }
         void NativeApp.exitApp();
       });
       if (cancelled) void handle.remove(); else remove = () => { void handle.remove(); };
@@ -117,9 +131,10 @@ function Shell() {
   }
 
   const wideCoachMain = isCoach && (activeTab === 'schedule' || activeTab === 'training');
-  const coachTabs = getCoachTabs(state.settings);
-  const safeGymTab: GymnastTabId = (GYMNAST_TABS as readonly string[]).includes(activeTab) ? (activeTab as GymnastTabId) : 'training';
-  const safeCoachTab: CoachTabId = (coachTabs as readonly string[]).includes(activeTab) ? (activeTab as CoachTabId) : 'training';
+  const coachTabs = getVisibleCoachTabs(state.settings);
+  const gymTabs = getVisibleGymnastTabs(state.settings);
+  const safeGymTab: GymnastTabId = (gymTabs as readonly string[]).includes(activeTab) ? (activeTab as GymnastTabId) : gymTabs[0];
+  const safeCoachTab: CoachTabId = (coachTabs as readonly string[]).includes(activeTab) ? (activeTab as CoachTabId) : coachTabs[0];
 
   return (
     <>
@@ -133,7 +148,7 @@ function Shell() {
           wideCoachMain ? 'max-w-3xl md:max-w-6xl' : 'max-w-3xl',
         )}
       >
-        {(!focusActive || isCoach) && <PageFirstVisitTip tab={activeTab} />}
+        {!isCoach && !focusActive && <PageFirstVisitTip tab={safeGymTab} />}
         {isCoach ? (
           <PageSwiper<CoachTabId>
             tabs={coachTabs}
@@ -143,7 +158,7 @@ function Shell() {
           />
         ) : (
           <PageSwiper<GymnastTabId>
-            tabs={GYMNAST_TABS}
+            tabs={gymTabs}
             active={safeGymTab}
             onChange={(next: TabId) => setActiveTab(next)}
             render={renderGymnastTab}

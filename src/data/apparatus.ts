@@ -65,10 +65,38 @@ export const STATUS_TONE: Record<LearningStatus, string> = {
 
 export const GYMNAST_TABS: GymnastTabId[] = ['training', 'routines', 'plan', 'prep', 'competition', 'stats'];
 export const COACH_TABS: CoachTabId[] = ['training', 'schedule', 'plan', 'prep', 'groups', 'music', 'stats'];
+
+export function getOrderedGymnastTabs(settings?: Settings): GymnastTabId[] {
+  const rawOrder = settings?.pageOrder ?? [];
+  const valid = rawOrder.filter((id): id is GymnastTabId => (GYMNAST_TABS as readonly string[]).includes(id));
+  const seen = new Set(valid);
+  return [...valid, ...GYMNAST_TABS.filter((id) => !seen.has(id))];
+}
+
+export function getVisibleGymnastTabs(settings?: Settings): GymnastTabId[] {
+  const ordered = getOrderedGymnastTabs(settings);
+  const hidden = new Set(settings?.hiddenPages ?? []);
+  // Training is always visible in Gymnast Mode, though it can be reordered anywhere.
+  return ordered.filter((id) => id === 'training' || !hidden.has(id));
+}
+
+export function getOrderedCoachTabs(settings?: Settings): CoachTabId[] {
+  const rawOrder = settings?.pageOrder ?? [];
+  const valid = rawOrder.filter((id): id is CoachTabId => (COACH_TABS as readonly string[]).includes(id));
+  const seen = new Set(valid);
+  return [...valid, ...COACH_TABS.filter((id) => !seen.has(id))];
+}
+
+export function getVisibleCoachTabs(settings?: Settings): CoachTabId[] {
+  const ordered = getOrderedCoachTabs(settings);
+  const hidden = new Set(settings?.hiddenPages ?? []);
+  if (settings?.coachMusicPageEnabled === false) hidden.add('music');
+  const visible = ordered.filter((id) => !hidden.has(id));
+  return visible.length > 0 ? visible : [ordered[0]];
+}
+
 export function getCoachTabs(settings?: Settings): CoachTabId[] {
-  return settings?.coachMusicPageEnabled === false
-    ? COACH_TABS.filter((tab) => tab !== 'music')
-    : COACH_TABS;
+  return getVisibleCoachTabs(settings);
 }
 export const TABS: GymnastTabId[] = GYMNAST_TABS;
 /** Tone of each tab's indicator in the pill bar. */

@@ -1,7 +1,7 @@
-import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
+import { Archive, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { forkUpdateAssignmentTrim } from '../../context/actions';
+import { forkUpdateAssignmentTrim, renameMusicTrack, setMusicAssignmentArchived } from '../../context/actions';
 import { useCoachMusic } from '../../context/CoachMusicContext';
 import { getAudioBlob, getNativeAudioFileUri } from '../../storage/audioStore';
 import { isAndroidApp } from '../../utils/android';
@@ -28,6 +28,8 @@ export function TrimSilenceModal({
   const track = assignment ? state.coachMusicTracks.find((tr) => tr.id === assignment.trackId) : undefined;
   const maxDur = track && track.durationSeconds > 0 ? track.durationSeconds : Math.max(assignment?.trimEndSec ?? 30, 30);
 
+  const [title, setTitle] = useState(track?.title ?? '');
+  const [archived, setArchived] = useState(assignment?.archived ?? false);
   const [leadIn, setLeadIn] = useState(assignment?.leadInSilenceSec ?? 0);
   const [trimStart, setTrimStart] = useState(assignment?.trimStartSec ?? 0);
   const [trimEnd, setTrimEnd] = useState(assignment?.trimEndSec && assignment.trimEndSec > 0 ? assignment.trimEndSec : maxDur);
@@ -161,13 +163,18 @@ export function TrimSilenceModal({
 
   const handleSave = () => {
     stopPreview();
-    mutate((prev) =>
-      forkUpdateAssignmentTrim(prev, assignmentId, {
+    mutate((prev) => {
+      let next = renameMusicTrack(prev, track!.id, title);
+      next = forkUpdateAssignmentTrim(next, assignmentId, {
         trimStartSec: trimStart,
         trimEndSec: trimEnd,
         leadInSilenceSec: leadIn,
-      }),
-    );
+      });
+      if (assignment && archived !== assignment.archived) {
+        next = setMusicAssignmentArchived(next, assignmentId, archived);
+      }
+      return next;
+    });
     onClose();
   };
 
@@ -335,6 +342,35 @@ export function TrimSilenceModal({
               onChange={(e) => setTrimEnd(Math.max(Number(e.target.value), trimStart + 0.5))}
               className="w-full"
             />
+          </div>
+        </div>
+
+        {/* Song title + Archive toggle */}
+        <div className="kh-inner space-y-2.5 p-3">
+          <label className="block space-y-1">
+            <span className="text-xs font-bold text-muted">{t.music.songTitle}</span>
+            <input
+              type="text"
+              className="kh-input w-full"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-muted">
+              {archived ? t.common.archived : t.music.archive}
+            </span>
+            <button
+              type="button"
+              className="kh-btn pressable"
+              data-size="sm"
+              data-tone={archived ? 'OK' : 'NEUTRAL'}
+              aria-pressed={archived}
+              onClick={() => setArchived((v) => !v)}
+            >
+              <Archive size={14} />
+              <span>{archived ? t.music.unarchive : t.music.archive}</span>
+            </button>
           </div>
         </div>
       </div>

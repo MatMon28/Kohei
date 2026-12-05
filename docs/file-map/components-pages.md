@@ -33,7 +33,8 @@
 | `coach/CoachScheduleView.tsx`, `CoachScheduleGrid.tsx` | Coach Schedule tab: `My groups` vs `All gym`, Group & Place filters, adaptive Aligned Matrix vs Proportional Time-Axis Grid, Subgroup merge/split rendering, Desktop Full Week, Smartphone zoomable Full Week modal. |
 | `coach/CoachPlanView.tsx` | Coach Plan tab: Group pills, Week navigator, `Day by day \| Weekly`, `Shared \| Split by Subgroup` inline toggle, recurring base vs custom day overrides, templates & copy past week. |
 | `coach/CoachGroupsView.tsx` | Coach Groups tab: `Groups \| Athletes \| Coaches \| Categories` subtabs, Gym Places management, and context-aware ActionDock. |
-| `coach/CoachMusicStrip.tsx` | Unified top Coach Music Strip across all Coach pages, expanding inline to `half` search & quick-launch mode on the Training tab. |
+| `coach/CoachMusicStrip.tsx` | Unified top Coach Music widget (`strip` \| `half` \| `full`) across all Coach pages, with search/filters, timeline, Delayed Start, Up Next queue, and close-stops-playback. |
+| `coach/CoachSpotlightTour.tsx` | Per-page `(i)` info button and portal Live Spotlight Tour overlay highlighting `[data-tour-id]` targets on Coach pages. |
 | `coach/CoachMusicView.tsx` | Coach Music tab: drag-and-drop / file picker import, multi-facet search & filters, collapsible Gymnast (by group), Prep Plan, and Folder tiles with per-assignment archiving and reorder. |
 | `coach/CoachStatsView.tsx` | Coach Stats tab: Attendance %, Injuries & Limitations, Apparatus & Prep Hours, and Coached Hours `StatCard`s. |
 | `coach/widgets/CoachTimerCard.tsx`, `CoachCounterCard.tsx`, `CoachChallengeCard.tsx`, `CoachWidgetsPane.tsx` | Persistent Coach Mode Timer 1, Timer 2, Counter, and Challenge (with 1-tap Load from Active Group) cards. |

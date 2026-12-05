@@ -1,9 +1,27 @@
 import {
-  ArrowLeftRight, ChevronDown, ChevronUp, Maximize2, Music, Pause, Play, Search, SkipForward, VolumeX,
+  ArrowLeftRight,
+  Copy,
+  GripVertical,
+  Maximize2,
+  Music,
+  Pause,
+  Pencil,
+  Play,
+  RectangleHorizontal,
+  Search,
+  SkipBack,
+  SkipForward,
+  SquareSplitVertical,
+  Timer,
+  X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { useCoachMusic } from '../../context/CoachMusicContext';
+import { useCoachMusic, type DelayedStartSec } from '../../context/CoachMusicContext';
+import { patchCoachFilters, readUiState } from '../../storage/uiState';
+import { effectiveDurationOf } from '../../utils/musicQueue';
+import { usePointerReorder } from '../../utils/usePointerReorder';
+import { FilterToggleButton } from '../common/Controls';
 
 function fmtTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -13,11 +31,11 @@ function fmtTime(sec: number): string {
 }
 
 /**
- * Unified Top Music Strip across all Coach Mode pages.
- * On the Training tab, expands inline to `half` mode with search & quick-launch filters.
+ * Unified Top Music Widget across all Coach Mode pages (`strip` | `half` | `full`).
+ * Closing (`×`) always stops playback, clears the active queue, and hides the widget.
  */
 export function CoachMusicStrip() {
-  const { state, activeTab, t } = useApp();
+  const { state, activeTab, openModal, t } = useApp();
   const {
     queue,
     currentItem,
@@ -27,24 +45,47 @@ export function CoachMusicStrip() {
     effectiveTimeSec,
     effectiveDurationSec,
     cuedNextLabel,
+    delayedStartEnabled,
+    delayedStartSec,
     widgetMode,
     setWidgetMode,
+    setDelayedStart,
     togglePlayPause,
+    closeWidget,
     next,
+    prev,
+    seek,
+    jumpToQueueIndex,
     swapCurrentGymnastSong,
-    openFullPlayer,
+    swapQueueGymnastSong,
+    reorderQueue,
     playGymnast,
     playPrepPlan,
     playFolder,
   } = useCoachMusic();
 
-  const [query, setQuery] = useState('');
-  const [facet, setFacet] = useState<'ALL' | 'GYMNAST' | 'PREP_PLAN' | 'FOLDER'>('ALL');
-  const [groupFilter, setGroupFilter] = useState<string>('ALL');
+  const [query, setQuery] = useState(() => readUiState().coachFilters?.musicStrip?.query ?? '');
+  const [facet, setFacet] = useState<'ALL' | 'GYMNAST' | 'PREP_PLAN' | 'FOLDER'>(
+    () => (readUiState().coachFilters?.musicStrip?.facet as 'ALL' | 'GYMNAST' | 'PREP_PLAN' | 'FOLDER') ?? 'ALL',
+  );
+  const [groupFilter, setGroupFilter] = useState<string>(() => readUiState().coachFilters?.musicStrip?.groupFilter ?? 'ALL');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const persistStripFilters = (nextVal: { query?: string; facet?: 'ALL' | 'GYMNAST' | 'PREP_PLAN' | 'FOLDER'; groupFilter?: string }) => {
+    patchCoachFilters('musicStrip', {
+      query: nextVal.query ?? query,
+      facet: nextVal.facet ?? facet,
+      groupFilter: nextVal.groupFilter ?? groupFilter,
+    });
+  };
+
+  const items = queue?.items ?? [];
+  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(items.length, reorderQueue);
 
   const isTraining = activeTab === 'training';
   const showHalf = isTraining && widgetMode === 'half';
-  const visible = Boolean(currentItem) || showHalf;
+  const showFull = widgetMode === 'full';
+  const visible = widgetMode !== 'closed' || Boolean(currentItem);
 
   const trackById = useMemo(
     () => new Map(state.coachMusicTracks.map((tr) => [tr.id, tr])),
@@ -151,18 +192,67 @@ export function CoachMusicStrip() {
   const pct = effectiveDurationSec > 0 ? Math.min(100, Math.max(0, (effectiveTimeSec / effectiveDurationSec) * 100)) : 0;
   const canNext = Boolean(queue && queue.currentIndex + 1 < queue.items.length);
   const canSwap = Boolean(currentItem?.alternateAssignmentIds && currentItem.alternateAssignmentIds.length > 1);
+  const dur = Math.max(0.1, effectiveDurationSec);
+  const leadPct = currentItem ? (currentItem.leadInSilenceSec / dur) * 100 : 0;
+  const playheadPct = Math.min(100, Math.max(0, (effectiveTimeSec / dur) * 100));
+
+  const layoutControls = (
+    <div className="flex items-center gap-0.5 rounded-full bg-inset p-0.5">
+      <button
+        type="button"
+        aria-pressed={widgetMode === 'strip'}
+        onClick={() => setWidgetMode('strip')}
+        className={`pressable grid size-7 place-items-center rounded-full ${widgetMode === 'strip' ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
+        aria-label={t.focus.layoutStrip}
+        title={t.focus.layoutStrip}
+      >
+        <RectangleHorizontal size={13} />
+      </button>
+      {isTraining && (
+        <button
+          type="button"
+          aria-pressed={widgetMode === 'half'}
+          onClick={() => setWidgetMode('half')}
+          className={`pressable grid size-7 place-items-center rounded-full ${widgetMode === 'half' ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
+          aria-label={t.focus.layoutHalf}
+          title={t.focus.layoutHalf}
+        >
+          <SquareSplitVertical size={13} />
+        </button>
+      )}
+      <button
+        type="button"
+        aria-pressed={widgetMode === 'full'}
+        onClick={() => setWidgetMode('full')}
+        className={`pressable grid size-7 place-items-center rounded-full ${widgetMode === 'full' ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
+        aria-label={t.focus.layoutFull}
+        title={t.focus.layoutFull}
+      >
+        <Maximize2 size={13} />
+      </button>
+      <button
+        type="button"
+        onClick={closeWidget}
+        className="pressable grid size-7 place-items-center rounded-full text-muted hover:text-ink"
+        aria-label={t.common.close}
+        title={t.common.close}
+      >
+        <X size={14} />
+      </button>
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-3 pt-2 sm:px-4" data-no-swipe>
       <div className="kh-card overflow-hidden p-2.5" data-tone="PH">
-        {/* Compact Strip Bar */}
+        {/* Compact Strip Header */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             className="flex min-w-0 flex-1 items-center gap-2 text-left"
-            onClick={openFullPlayer}
+            onClick={() => setWidgetMode(showFull ? 'strip' : 'full')}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-tone-soft text-tone-accent" data-tone="PH" data-tone-ink>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-tone text-tone-ink" data-tone="PH" data-tone-ink>
               <Music size={16} />
             </span>
             <div className="min-w-0 flex-1">
@@ -170,12 +260,6 @@ export function CoachMusicStrip() {
                 <span className="truncate text-xs font-extrabold text-ink">
                   {currentItem ? currentItem.title : t.music.title}
                 </span>
-                {(status === 'playing' || status === 'lead-in') && (
-                  <span className="kh-tag shrink-0" data-tone="DAILY">
-                    <VolumeX size={10} />
-                    <span>{t.music.timersMuted}</span>
-                  </span>
-                )}
                 {status === 'delay' && (
                   <span className="kh-tag shrink-0" data-tone="COND">
                     -{delayRemainingSec}s
@@ -193,7 +277,7 @@ export function CoachMusicStrip() {
           </button>
 
           <div className="flex shrink-0 items-center gap-1">
-            {canSwap && (
+            {!showFull && canSwap && (
               <button
                 type="button"
                 className="kh-btn pressable !px-2"
@@ -205,7 +289,7 @@ export function CoachMusicStrip() {
                 <ArrowLeftRight size={14} />
               </button>
             )}
-            {currentItem && (
+            {!showFull && currentItem && (
               <button
                 type="button"
                 className="kh-btn pressable !px-2.5"
@@ -218,52 +302,31 @@ export function CoachMusicStrip() {
                 {isPlaying ? <Pause size={15} /> : <Play size={15} />}
               </button>
             )}
-            {canNext && (
+            {!showFull && canNext && (
               <button
                 type="button"
                 className="kh-btn pressable !px-2"
                 data-size="sm"
-                aria-label="Next"
+                aria-label={t.common.next}
                 onClick={next}
               >
                 <SkipForward size={14} />
               </button>
             )}
-            {isTraining && (
-              <button
-                type="button"
-                className="kh-btn pressable !px-2"
-                data-size="sm"
-                title={showHalf ? t.music.collapseHalf : t.music.expandHalf}
-                aria-label={showHalf ? t.music.collapseHalf : t.music.expandHalf}
-                onClick={() => setWidgetMode(showHalf ? 'strip' : 'half')}
-              >
-                {showHalf ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-              </button>
-            )}
-            <button
-              type="button"
-              className="kh-btn pressable !px-2"
-              data-size="sm"
-              title={t.music.openPlayer}
-              aria-label={t.music.openPlayer}
-              onClick={openFullPlayer}
-            >
-              <Maximize2 size={14} />
-            </button>
+            {layoutControls}
           </div>
         </div>
 
-        {currentItem && (
+        {currentItem && !showFull && (
           <div className="kh-music-progress mt-2" data-tone="PH">
             <div className="kh-music-progress-fill" style={{ width: `${pct}%` }} />
           </div>
         )}
 
-        {/* Half Mode: Training Page Inline Search & Multi-Facet Quick Launch */}
+        {/* Half Mode: Training Page Inline Search & Quick Launch */}
         {showHalf && (
           <div className="mt-3 space-y-2.5 border-t border-line pt-2.5">
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex items-center gap-2">
               <div className="relative flex-1">
                 <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                 <input
@@ -271,43 +334,69 @@ export function CoachMusicStrip() {
                   className="kh-input w-full pl-8 text-xs"
                   placeholder={t.music.searchPlaceholder}
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => { setQuery(e.target.value); persistStripFilters({ query: e.target.value }); }}
                 />
               </div>
-              <select
-                className="kh-input text-xs sm:w-44"
-                value={groupFilter}
-                onChange={(e) => setGroupFilter(e.target.value)}
-              >
-                <option value="ALL">{t.music.allGroups}</option>
-                {state.coachGroups.map((g) => (
-                  <option key={g.id} value={g.id}>{g.name}</option>
-                ))}
-                <option value="UNASSIGNED">{t.music.unassignedGroup}</option>
-              </select>
+              <FilterToggleButton
+                open={filtersOpen}
+                onToggle={() => setFiltersOpen((v) => !v)}
+                activeCount={(facet !== 'ALL' ? 1 : 0) + (groupFilter !== 'ALL' ? 1 : 0)}
+                label={t.common.filters}
+              />
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: 'ALL', label: t.music.sectionAll },
-                  { id: 'GYMNAST', label: t.music.sectionGymnasts },
-                  { id: 'PREP_PLAN', label: t.music.sectionPrepPlans },
-                  { id: 'FOLDER', label: t.music.sectionFolders },
-                ] as const
-              ).map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  className="kh-chip pressable"
-                  data-tone="PH"
-                  data-active={facet === chip.id ? 'true' : undefined}
-                  onClick={() => setFacet(chip.id)}
+            {filtersOpen && (
+              <div className="kh-inner space-y-2 p-2.5">
+                <select
+                  className="kh-input w-full text-xs"
+                  value={groupFilter}
+                  onChange={(e) => { setGroupFilter(e.target.value); persistStripFilters({ groupFilter: e.target.value }); }}
                 >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
+                  <option value="ALL">{t.music.allGroups}</option>
+                  {state.coachGroups.map((g) => (
+                    <option key={g.id} value={g.id}>{g.name}</option>
+                  ))}
+                  <option value="UNASSIGNED">{t.music.unassignedGroup}</option>
+                </select>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: 'ALL', label: t.music.sectionAll },
+                      { id: 'GYMNAST', label: t.music.sectionGymnasts },
+                      { id: 'PREP_PLAN', label: t.music.sectionPrepPlans },
+                      { id: 'FOLDER', label: t.music.sectionFolders },
+                    ] as const
+                  ).map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      className="kh-chip pressable"
+                      data-tone="PH"
+                      aria-pressed={facet === chip.id}
+                      onClick={() => { setFacet(chip.id); persistStripFilters({ facet: chip.id }); }}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+                {(facet !== 'ALL' || groupFilter !== 'ALL') && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      onClick={() => {
+                        setFacet('ALL');
+                        setGroupFilter('ALL');
+                        persistStripFilters({ facet: 'ALL', groupFilter: 'ALL' });
+                      }}
+                    >
+                      {t.common.resetFilters}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="max-h-48 space-y-1 overflow-y-auto">
               {quickResults.length === 0 ? (
@@ -329,6 +418,206 @@ export function CoachMusicStrip() {
                 ))
               )}
             </div>
+          </div>
+        )}
+
+        {/* Full Mode: Timeline, Transport, Delayed Start, Up Next Queue */}
+        {showFull && (
+          <div className="mt-3 space-y-3 border-t border-line pt-3">
+            {!currentItem || !queue ? (
+              <div className="py-6 text-center text-sm font-semibold text-muted">{t.music.emptyQueue}</div>
+            ) : (
+              <>
+                {queue.contextLabel && (
+                  <div className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">
+                    {queue.contextLabel}
+                  </div>
+                )}
+
+                {/* Visual Silence + Active Timeline + Seek */}
+                <div className="kh-inner space-y-2 p-3">
+                  <div
+                    className="relative flex h-8 w-full cursor-pointer overflow-hidden rounded-xl border border-line bg-card"
+                    data-tone="PH"
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                      seek(ratio * effectiveDurationSec);
+                    }}
+                  >
+                    {leadPct > 0 && (
+                      <div
+                        className="kh-music-silence-stripe h-full border-r border-line"
+                        style={{ width: `${leadPct}%` }}
+                      />
+                    )}
+                    <div
+                      className="h-full bg-tone"
+                      data-tone="PH"
+                      style={{ width: `${playheadPct}%` }}
+                    />
+                    <div
+                      className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-tone-accent"
+                      data-tone="PH"
+                      style={{ left: `${playheadPct}%` }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs font-bold tabular-nums text-muted">
+                    <span>{fmtTime(effectiveTimeSec)}</span>
+                    <span>{fmtTime(effectiveDurationSec)}</span>
+                  </div>
+                </div>
+
+                {/* Main Transport Controls */}
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    className="kh-btn pressable"
+                    disabled={queue.currentIndex <= 0}
+                    onClick={prev}
+                    aria-label={t.common.back}
+                  >
+                    <SkipBack size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="kh-btn pressable !px-6"
+                    data-variant="tone"
+                    data-tone="PH"
+                    onClick={togglePlayPause}
+                    aria-label={isPlaying ? 'Pause' : 'Play'}
+                  >
+                    {isPlaying ? <Pause size={20} /> : <Play size={20} />}
+                  </button>
+                  <button
+                    type="button"
+                    className="kh-btn pressable"
+                    disabled={queue.currentIndex + 1 >= items.length}
+                    onClick={next}
+                    aria-label={t.common.next}
+                  >
+                    <SkipForward size={18} />
+                  </button>
+                </div>
+
+                {/* Quick Actions + Delayed Start */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-y border-line py-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {canSwap && (
+                      <button type="button" className="kh-btn pressable" data-size="sm" onClick={swapCurrentGymnastSong}>
+                        <ArrowLeftRight size={14} />
+                        <span>{t.music.swapSong}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      onClick={() => openModal({ type: 'musicTrim', assignmentId: currentItem.assignmentId })}
+                    >
+                      <Pencil size={14} />
+                      <span>{t.common.edit}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      onClick={() => openModal({ type: 'musicCopy', sourceAssignmentId: currentItem.assignmentId })}
+                    >
+                      <Copy size={14} />
+                      <span>{t.music.copyLink}</span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Timer size={14} className="text-muted" />
+                    <span className="text-xs font-bold text-ink">{t.music.delayedStart}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={delayedStartEnabled}
+                      className="kh-switch pressable"
+                      onClick={() => setDelayedStart(!delayedStartEnabled)}
+                    />
+                    {delayedStartEnabled && (
+                      <div className="flex items-center gap-1">
+                        {([3, 5, 10] as DelayedStartSec[]).map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            className="kh-chip pressable"
+                            data-tone="PH"
+                            aria-pressed={delayedStartSec === s}
+                            onClick={() => setDelayedStart(true, s)}
+                          >
+                            {s}s
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Up Next Queue (reorderable) */}
+                <div className="space-y-1.5">
+                  <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
+                    {t.music.upNext} ({items.length})
+                  </div>
+                  <div className="max-h-56 space-y-1 overflow-y-auto">
+                    {items.map((item, idx) => {
+                      const isCurrent = idx === queue.currentIndex;
+                      const canSwapRow = Boolean(item.alternateAssignmentIds && item.alternateAssignmentIds.length > 1);
+                      return (
+                        <div
+                          key={`${item.assignmentId}-${idx}`}
+                          ref={registerRow(idx)}
+                          {...getRowDragProps(idx)}
+                          className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 ${
+                            isCurrent
+                              ? 'border-tone-border bg-inset text-ink ring-1 ring-tone-border'
+                              : 'border-line bg-inset text-ink'
+                          } ${dragIndex === idx ? 'opacity-70' : ''}`}
+                          data-tone={isCurrent ? 'PH' : undefined}
+                        >
+                          {items.length > 1 && (
+                            <button
+                              type="button"
+                              className="cursor-grab touch-none text-muted"
+                              aria-label={t.common.dragToReorder}
+                              {...getHandleProps(idx)}
+                            >
+                              <GripVertical size={15} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="min-w-0 flex-1 text-left"
+                            onClick={() => jumpToQueueIndex(idx)}
+                          >
+                            <div className="truncate text-sm font-bold text-ink">{item.targetLabel}</div>
+                            <div className="truncate text-[11px] font-semibold text-muted">
+                              {item.title} · {fmtTime(effectiveDurationOf(item))}
+                            </div>
+                          </button>
+                          {canSwapRow && (
+                            <button
+                              type="button"
+                              className="kh-btn pressable !px-2"
+                              data-size="sm"
+                              title={t.music.swapSong}
+                              aria-label={t.music.swapSong}
+                              onClick={() => swapQueueGymnastSong(idx)}
+                            >
+                              <ArrowLeftRight size={14} />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>

@@ -22,7 +22,7 @@ import {
 } from '../utils/musicQueue';
 
 export type DelayedStartSec = 3 | 5 | 10;
-export type MusicWidgetMode = 'strip' | 'half';
+export type MusicWidgetMode = 'closed' | 'strip' | 'half' | 'full';
 
 interface CoachMusicContextValue {
   queue: MusicQueueState | null;
@@ -45,6 +45,7 @@ interface CoachMusicContextValue {
   togglePlayPause: () => void;
   pauseForPreview: () => void;
   stop: () => void;
+  closeWidget: () => void;
   next: () => void;
   prev: () => void;
   seek: (effectiveSec: number) => void;
@@ -67,7 +68,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
   const [effectiveDurationSec, setEffectiveDurationSec] = useState(0);
   const [delayedStartEnabled, setDelayedStartEnabled] = useState(false);
   const [delayedStartSec, setDelayedStartSec] = useState<DelayedStartSec>(5);
-  const [widgetMode, setWidgetMode] = useState<MusicWidgetMode>('strip');
+  const [widgetMode, setWidgetMode] = useState<MusicWidgetMode>('closed');
 
   const queueRef = useRef<MusicQueueState | null>(queue);
   const stateRef = useRef(state);
@@ -233,6 +234,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       });
       if (!nextQ) return;
       setQueue(nextQ);
+      setWidgetMode((prev) => (prev === 'closed' ? 'strip' : prev));
       loadQueueItem(nextQ, true);
     },
     [loadQueueItem, t.music.unassignedGroup],
@@ -243,6 +245,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       const nextQ = buildPrepPlanQueue(stateRef.current, prepPlanId, { startAssignmentId });
       if (!nextQ) return;
       setQueue(nextQ);
+      setWidgetMode((prev) => (prev === 'closed' ? 'strip' : prev));
       loadQueueItem(nextQ, true);
     },
     [loadQueueItem],
@@ -253,6 +256,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       const nextQ = buildFolderQueue(stateRef.current, folderId, { startAssignmentId });
       if (!nextQ) return;
       setQueue(nextQ);
+      setWidgetMode((prev) => (prev === 'closed' ? 'strip' : prev));
       loadQueueItem(nextQ, true);
     },
     [loadQueueItem],
@@ -263,6 +267,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       const nextQ = buildSingleAssignmentQueue(stateRef.current, assignmentId, label);
       if (!nextQ) return;
       setQueue(nextQ);
+      setWidgetMode((prev) => (prev === 'closed' ? 'strip' : prev));
       loadQueueItem(nextQ, true);
     },
     [loadQueueItem],
@@ -291,6 +296,11 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
     void engineRef.current?.stop();
     setQueue(null);
   }, []);
+
+  const closeWidget = useCallback(() => {
+    stop();
+    setWidgetMode('closed');
+  }, [stop]);
 
   const next = useCallback(() => {
     const cur = queueRef.current;
@@ -410,8 +420,8 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const openFullPlayer = useCallback(() => {
-    openModal({ type: 'coachMusicPlayer' });
-  }, [openModal]);
+    setWidgetMode('full');
+  }, []);
 
   const currentItem = queue ? queue.items[queue.currentIndex] ?? null : null;
   const cuedNextLabel = queue?.cuedPaused && currentItem ? currentItem.targetLabel : null;
@@ -439,6 +449,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       togglePlayPause,
       pauseForPreview,
       stop,
+      closeWidget,
       next,
       prev,
       seek,
@@ -469,6 +480,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       togglePlayPause,
       pauseForPreview,
       stop,
+      closeWidget,
       next,
       prev,
       seek,

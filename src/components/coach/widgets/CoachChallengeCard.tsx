@@ -2,9 +2,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  ChevronDown,
   Crown,
   Flag,
+  Maximize2,
   Pause,
   Pencil,
   Play,
@@ -32,13 +32,15 @@ import {
 } from '../../../utils/focusChallenge';
 import { uid } from '../../../utils/ids';
 import { fmt } from '../../../utils/search';
-import { Collapse } from '../../common/Collapse';
 import { Field, NumField, Segmented } from '../../common/Controls';
 import { FocusNumericKeypad } from '../../focus/FocusNumericKeypad';
+import { FocusWidgetHeader } from '../../focus/FocusWidgetHeader';
 
 export function CoachChallengeCard({ groupAthletes }: { groupAthletes: CoachAthlete[] }) {
   const { t, confirm } = useApp();
   const {
+    sizes,
+    setWidgetSize,
     challenge: ch,
     closeWidget,
     updateChallengeSetup,
@@ -60,7 +62,7 @@ export function CoachChallengeCard({ groupAthletes }: { groupAthletes: CoachAthl
 
   const now = useCoachWidgetsClock();
   const { setup } = ch;
-  const [collapsed, setCollapsed] = useState(false);
+  const size = sizes.challenge ?? 'HALF';
   const [numDraft, setNumDraft] = useState('');
   const [timedKeypadOpen, setTimedKeypadOpen] = useState(false);
   const [timedDraft, setTimedDraft] = useState('');
@@ -80,24 +82,36 @@ export function CoachChallengeCard({ groupAthletes }: { groupAthletes: CoachAthl
     return String(val);
   };
 
-  return (
-    <section data-tone="PB" data-coach-widget="challenge" className="kh-tile overflow-hidden">
-      <div className="flex items-center gap-1.5 px-3 py-2">
+  if (size === 'STRIP') {
+    const leader = ranked[0];
+    return (
+      <section data-tone="PB" data-coach-widget="challenge" className="kh-tile flex items-center gap-2 px-2.5 py-1.5">
+        <span className="grid size-7 flex-none place-items-center" data-tone-ink>
+          <Trophy size={16} />
+        </span>
         <button
           type="button"
-          onClick={() => setCollapsed((c) => !c)}
-          className="flex min-w-0 flex-1 items-center gap-2 text-left"
-          aria-expanded={!collapsed}
+          onClick={() => setWidgetSize('challenge', 'HALF')}
+          className="min-w-0 flex-1 text-left"
         >
-          <span className="grid size-7 flex-none place-items-center" data-tone-ink>
-            <Trophy size={16} />
-          </span>
-          <span className="truncate text-xs font-extrabold uppercase tracking-[0.06em]" data-tone-ink>
+          <div className="truncate text-xs font-extrabold uppercase tracking-[0.06em]" data-tone-ink>
             {t.focus.challengeTitle}
-          </span>
-          <ChevronDown size={15} className={cn('ml-auto flex-none text-muted transition-transform', !collapsed && 'rotate-180')} />
+          </div>
+          <div className="truncate text-[11px] font-bold opacity-75" data-tone-ink>
+            {leader && leader.metricValue !== null
+              ? `${leader.name}: ${formatMetric(leader.metricValue)}`
+              : `${setup.participants.length} ${t.coach.groups.athletes}`}
+          </div>
         </button>
-
+        <button
+          type="button"
+          className="kh-tile-btn pressable !size-7"
+          onClick={() => setWidgetSize('challenge', 'HALF')}
+          aria-label={t.focus.layoutHalf}
+          title={t.focus.layoutHalf}
+        >
+          <Maximize2 size={13} />
+        </button>
         <button
           type="button"
           className="kh-tile-btn pressable !size-7"
@@ -107,10 +121,25 @@ export function CoachChallengeCard({ groupAthletes }: { groupAthletes: CoachAthl
         >
           <X size={14} />
         </button>
-      </div>
+      </section>
+    );
+  }
 
-      <Collapse open={!collapsed}>
-        <div className="space-y-3 px-3 pb-3">
+  return (
+    <section
+      data-tone="PB"
+      data-coach-widget="challenge"
+      className={size === 'FULL' ? 'kh-tile flex min-h-[55dvh] flex-col overflow-hidden' : 'kh-tile overflow-hidden'}
+    >
+      <FocusWidgetHeader
+        title={t.focus.challengeTitle}
+        icon={<Trophy size={16} />}
+        size={size}
+        onSizeChange={(next) => setWidgetSize('challenge', next)}
+        onClose={() => closeWidget('challenge')}
+      />
+
+      <div className="flex-1 space-y-3 px-3 pb-3">
           {ch.step === 'SETUP' && (
             <div className="space-y-3">
               {groupAthletes.length > 0 && (
@@ -419,7 +448,6 @@ export function CoachChallengeCard({ groupAthletes }: { groupAthletes: CoachAthl
             </div>
           )}
         </div>
-      </Collapse>
     </section>
   );
 }

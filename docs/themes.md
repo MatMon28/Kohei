@@ -30,7 +30,7 @@ Everything after `motion.css` is wrapped in `@layer components`, so a Tailwind u
 ## Tokens
 
 - **Surfaces and text** (`html[data-theme="<style>"][data-mode="light|lite-dark|dark"]`; Classic shown): `--bg-canvas` (`#EFE9DD` light, `#272A33` lite-dark, `#13151A` dark), `--bg-card`, `--bg-inset`, `--bg-hover`, `--border-default`, `--text-primary`, `--text-muted`, `--text-on-ink`, `--shadow-float`, `--scrim`, and the shape tokens `--card-radius` (24 px), `--inner-radius` (16 px), `--tile-border-width` (0 px in Classic), `--pill-radius`, `--icon-btn-radius`, `--nav-radius`, `--dock-radius`, `--card-border`, `--card-shadow`, `--clip-*`.
-- **Palette** (`--pal-<name>-bg|border|ink|soft|accent`): green, rose, sky, peach, gold, lavender, teal, sand. Classic keeps the pastel fill with dark ink in **all three modes** (Dark and Lite Dark only darken the canvas and surfaces); `accent` is the on-surface tone used as text or bar fill on cards.
+- **Palette** (`--pal-<name>-bg|border|ink|soft|accent`): green, rose, sky, peach, gold, lavender, teal, sand, coral, indigo, lime, magenta (12 chromatic families + `NEUTRAL`, picked visually via `ColorSwatchPicker.tsx`). Classic keeps the pastel fill with dark ink in **all three modes** (Dark and Lite Dark only darken the canvas and surfaces); `accent` is the on-surface tone used as text or bar fill on cards.
 - **Apparatus** (`--apparatus-<id>-bg|border|ink|soft|accent`):
 
 | Apparatus | Colour |

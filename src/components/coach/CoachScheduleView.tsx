@@ -4,14 +4,16 @@ import { useApp } from '../../context/AppContext';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { Apparatus } from '../../types';
 import { cn } from '../../utils/cn';
-import { resolveEffectiveGroupDay } from '../../utils/coachSchedule';
+import { getBlockSubgroupLanes, resolveEffectiveGroupDay } from '../../utils/coachSchedule';
 import { formatDay } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { ActionDock } from '../common/ActionDock';
-import { Segmented } from '../common/Controls';
+import { Segmented, FilterToggleButton } from '../common/Controls';
 import { Modal } from '../common/Modal';
+import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { DayNavigator } from '../training/DayNavigator';
 import { CoachScheduleGrid, type ScheduleGroupEntry } from './CoachScheduleGrid';
+import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 function FullWeekGrid({
   weekStart,
@@ -65,7 +67,7 @@ function FullWeekGrid({
                         <button
                           key={block.id}
                           type="button"
-                          data-tone={block.splitBySubgroup ? group.tone : (block.kind === 'APPARATUS' ? block.activity : 'COND')}
+                          data-tone={block.splitBySubgroup ? group.tone : (block.kind === 'APPARATUS' ? block.activity : (prepCatMap.get(block.activity)?.tone ?? 'COND'))}
                           onClick={() =>
                             openModal({
                               type: 'coachBlock',
@@ -77,17 +79,17 @@ function FullWeekGrid({
                           }
                           className="kh-tile pressable w-full p-1.5 text-left text-[11px]"
                         >
-                          <div className="font-bold tabular-nums text-muted">{block.startTime}</div>
+                          <div className="font-bold tabular-nums opacity-75" data-tone-ink>{block.startTime}</div>
                           <div className="truncate font-extrabold" data-tone-ink>
                             {block.splitBySubgroup
-                              ? group.subgroups
-                                  .map((sg) => {
-                                    const sub = block.bySubgroup?.[sg.id];
+                              ? getBlockSubgroupLanes(block, group)
+                                  .map((lane) => {
+                                    const sub = lane.detail;
                                     if (!sub) return null;
                                     const label = sub.kind === 'APPARATUS'
                                       ? code(sub.activity as Apparatus)
                                       : (prepCatMap.get(sub.activity) ? prepCategoryName(prepCatMap.get(sub.activity)!, lang) : sub.activity);
-                                    return `${sg.short}:${label}`;
+                                    return `${lane.short}:${label}`;
                                   })
                                   .filter(Boolean)
                                   .join(' ')
@@ -119,12 +121,22 @@ function FullWeekGrid({
 
 export function CoachScheduleView() {
   const { state, selectedDate, setSelectedDate, openModal, t } = useApp();
-  const [scope, setScope] = useState<'MY' | 'ALL'>('MY');
-  const [groupFilterId, setGroupFilterId] = useState<string>('');
-  const [placeFilterId, setPlaceFilterId] = useState<string>('');
+  const { open: tourOpen, startTour, closeTour } = useCoachPageTour('schedule');
+  const [scope, setScope] = useState<'MY' | 'ALL'>(() => readUiState().coachFilters?.schedule?.scope ?? 'MY');
+  const [groupFilterId, setGroupFilterId] = useState<string>(() => readUiState().coachFilters?.schedule?.groupFilterId ?? '');
+  const [placeFilterId, setPlaceFilterId] = useState<string>(() => readUiState().coachFilters?.schedule?.placeFilterId ?? '');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [desktopMode, setDesktopMode] = useState<'DAY' | 'WEEK'>('DAY');
   const [mobileWeekOpen, setMobileWeekOpen] = useState(false);
   const [weekZoom, setWeekZoom] = useState(1);
+
+  const persistScheduleFilters = (next: { scope?: 'MY' | 'ALL'; groupFilterId?: string; placeFilterId?: string }) => {
+    patchCoachFilters('schedule', {
+      scope: next.scope ?? scope,
+      groupFilterId: next.groupFilterId ?? groupFilterId,
+      placeFilterId: next.placeFilterId ?? placeFilterId,
+    });
+  };
 
   const myCoachId = useMemo(() => state.coachPeople.find((p) => p.isMe)?.id, [state.coachPeople]);
 
@@ -151,20 +163,14 @@ export function CoachScheduleView() {
 
   return (
     <div className="space-y-3">
-      <DayNavigator ignoreFocus />
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1" data-tour-id="coach-schedule-day">
+          <DayNavigator ignoreFocus />
+        </div>
+        <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />
+      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2" data-no-swipe>
-        <Segmented
-          value={scope}
-          onChange={setScope}
-          label={t.coach.schedule.scopeFilter}
-          className="!w-auto"
-          options={[
-            { value: 'MY', label: t.coach.schedule.myGroups },
-            { value: 'ALL', label: t.coach.schedule.allGym },
-          ]}
-        />
-
+      <div className="flex flex-wrap items-center justify-between gap-2" data-no-swipe data-tour-id="coach-schedule-controls">
         <div className="hidden md:block">
           <Segmented
             value={desktopMode}
@@ -186,50 +192,95 @@ export function CoachScheduleView() {
         >
           <CalendarRange size={15} /> {t.coach.schedule.fullWeek}
         </button>
+
+        <FilterToggleButton
+          open={filtersOpen}
+          onToggle={() => setFiltersOpen((v) => !v)}
+          activeCount={(scope === 'ALL' ? 1 : 0) + (groupFilterId ? 1 : 0) + (placeFilterId ? 1 : 0)}
+          label={t.common.filters}
+        />
       </div>
 
-      {/* Group & Place Filter Chips */}
-      <div className="flex flex-wrap gap-1.5" data-no-swipe>
-        {state.coachGroups.length > 1 && (
-          <>
-            <button
-              type="button"
-              className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-              aria-pressed={!groupFilterId}
-              onClick={() => setGroupFilterId('')}
-            >
-              <Users size={12} /> {t.coach.schedule.allGroupsChip}
-            </button>
-            {state.coachGroups.map((g) => (
+      {filtersOpen && (
+        <div className="kh-card space-y-2.5 p-3" data-no-swipe>
+          <Segmented
+            value={scope}
+            onChange={(val) => { setScope(val); persistScheduleFilters({ scope: val }); }}
+            label={t.coach.schedule.scopeFilter}
+            className="!w-auto"
+            options={[
+              { value: 'MY', label: t.coach.schedule.myGroups },
+              { value: 'ALL', label: t.coach.schedule.allGym },
+            ]}
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {state.coachGroups.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                  aria-pressed={!groupFilterId}
+                  onClick={() => { setGroupFilterId(''); persistScheduleFilters({ groupFilterId: '' }); }}
+                >
+                  <Users size={12} /> {t.coach.schedule.allGroupsChip}
+                </button>
+                {state.coachGroups.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    data-tone={g.tone}
+                    className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                    aria-pressed={groupFilterId === g.id}
+                    onClick={() => {
+                      const next = groupFilterId === g.id ? '' : g.id;
+                      setGroupFilterId(next);
+                      persistScheduleFilters({ groupFilterId: next });
+                    }}
+                  >
+                    {g.name}
+                  </button>
+                ))}
+              </>
+            )}
+            {state.coachPlaces.map((p) => (
               <button
-                key={g.id}
+                key={p.id}
                 type="button"
-                data-tone={g.tone}
+                data-tone={p.tone ?? 'NEUTRAL'}
                 className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                aria-pressed={groupFilterId === g.id}
-                onClick={() => setGroupFilterId(groupFilterId === g.id ? '' : g.id)}
+                aria-pressed={placeFilterId === p.id}
+                onClick={() => {
+                  const next = placeFilterId === p.id ? '' : p.id;
+                  setPlaceFilterId(next);
+                  persistScheduleFilters({ placeFilterId: next });
+                }}
               >
-                {g.name}
+                <MapPin size={12} /> {p.name}
               </button>
             ))}
-          </>
-        )}
-        {state.coachPlaces.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            data-tone={p.tone ?? 'NEUTRAL'}
-            className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-            aria-pressed={placeFilterId === p.id}
-            onClick={() => setPlaceFilterId(placeFilterId === p.id ? '' : p.id)}
-          >
-            <MapPin size={12} /> {p.name}
-          </button>
-        ))}
-      </div>
+          </div>
+          {(scope !== 'MY' || groupFilterId || placeFilterId) && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                className="kh-btn pressable"
+                data-size="sm"
+                onClick={() => {
+                  setScope('MY');
+                  setGroupFilterId('');
+                  setPlaceFilterId('');
+                  persistScheduleFilters({ scope: 'MY', groupFilterId: '', placeFilterId: '' });
+                }}
+              >
+                {t.common.resetFilters}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Desktop: Day Matrix or Full Week; Mobile: Day Matrix */}
-      <div className={cn(desktopMode === 'WEEK' ? 'md:hidden' : '')}>
+      <div className={cn(desktopMode === 'WEEK' ? 'md:hidden' : '')} data-tour-id="coach-schedule-grid">
         <CoachScheduleGrid entries={dayEntries} date={selectedDate} placeFilterId={placeFilterId || undefined} />
       </div>
       {desktopMode === 'WEEK' && (
@@ -298,6 +349,16 @@ export function CoachScheduleView() {
             tone: 'SR',
             onClick: () => openModal({ type: 'coachBlock', date: selectedDate, groupId: groupFilterId || undefined, dockId: 'add-slot' }),
           },
+        ]}
+      />
+      <CoachSpotlightTour
+        tab="schedule"
+        open={tourOpen}
+        onClose={closeTour}
+        steps={[
+          { targetId: 'coach-schedule-day', title: t.coach.tour.schedule.dayTitle, body: t.coach.tour.schedule.dayBody },
+          { targetId: 'coach-schedule-controls', title: t.coach.tour.schedule.controlsTitle, body: t.coach.tour.schedule.controlsBody },
+          { targetId: 'coach-schedule-grid', title: t.coach.tour.schedule.gridTitle, body: t.coach.tour.schedule.gridBody },
         ]}
       />
     </div>

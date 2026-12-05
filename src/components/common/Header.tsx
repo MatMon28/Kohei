@@ -1,9 +1,9 @@
-import { ArrowLeftRight, CalendarRange, Clock, Hash, Music, PencilRuler, Settings, TrendingUp, Trophy, User, Users, Zap } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react';
+import { ArrowLeftRight, CalendarDays, ClipboardCheck, Clock, Hash, LayoutGrid, Music, PencilRuler, Settings, TrendingUp, Trophy, User, Users, Zap } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { DEFAULT_FOCUS_WIDGETS } from '../../context/appStorage';
 import { useFocus } from '../../context/FocusContext';
-import { getCoachTabs, GYMNAST_TABS, TAB_TONE } from '../../data/apparatus';
+import { getVisibleCoachTabs, getVisibleGymnastTabs, TAB_TONE } from '../../data/apparatus';
 import type { TabId } from '../../types';
 import { cn } from '../../utils/cn';
 import { formatDay, todayKey } from '../../utils/dates';
@@ -31,11 +31,11 @@ export const PlanTabIcon = glyph(<><rect x="3.5" y="5" width="17" height="15.5" 
 export const PrepTabIcon = glyph(<path d="M13 3 5 13.5h6L10 21l9-11h-6L13 3Z" />);
 export const CompetitionTabIcon = glyph(<><rect x="9" y="6" width="6" height="13" rx="1" /><rect x="3" y="11" width="6" height="8" rx="1" /><rect x="15" y="13.5" width="6" height="5.5" rx="1" /></>);
 
-const TAB_ICON: Record<TabId, ComponentType<TabGlyphProps>> = {
-  training: TrainingTabIcon,
+export const TAB_ICON: Record<TabId, ComponentType<TabGlyphProps>> = {
+  training: ClipboardCheck,
   routines: PencilRuler,
-  schedule: CalendarRange,
-  plan: PlanTabIcon,
+  schedule: LayoutGrid,
+  plan: CalendarDays,
   prep: PrepTabIcon,
   competition: CompetitionTabIcon,
   groups: Users,
@@ -43,10 +43,10 @@ const TAB_ICON: Record<TabId, ComponentType<TabGlyphProps>> = {
   stats: TrendingUp,
 };
 
-/** Six tabs in a pill: active tab shows icon + label, others stay compact icon-only. Indicator tracks offsetLeft & offsetWidth. */
+/** Tabs in a pill: active tab shows icon + label, others stay compact icon-only. Indicator tracks offsetLeft & offsetWidth. */
 function Tabs({ hidden }: { hidden: boolean }) {
   const { state, activeTab, setActiveTab, t, lang, isCoach } = useApp();
-  const tabs: TabId[] = isCoach ? getCoachTabs(state.settings) : GYMNAST_TABS;
+  const tabs: TabId[] = isCoach ? getVisibleCoachTabs(state.settings) : getVisibleGymnastTabs(state.settings);
   const navRef = useRef<HTMLElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -107,8 +107,16 @@ function Tabs({ hidden }: { hidden: boolean }) {
     return () => observer.disconnect();
   }, [syncIndicator]);
 
+  if (tabs.length <= 1) return null;
+
   return (
-    <nav ref={navRef} className="kh-nav-pill pointer-events-auto" aria-label={t.nav.primary} data-no-swipe>
+    <nav
+      ref={navRef}
+      className="kh-nav-pill pointer-events-auto"
+      style={{ '--tab-others': Math.max(0, tabs.length - 1) } as CSSProperties}
+      aria-label={t.nav.primary}
+      data-no-swipe
+    >
       <span ref={indicator} className="kh-tab-indicator" data-glide="false" data-tone={TAB_TONE[activeTab]}
         aria-hidden="true" />
       {tabs.map((tab, i) => {
@@ -313,7 +321,11 @@ export function Header() {
               )}
             </div>
             <button type="button" className="rounded-xl px-2 transition-opacity hover:opacity-80" aria-label="kohei"
-              onClick={() => { if (activeTab !== 'training') setActiveTab('training'); else window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+              onClick={() => {
+                const home = isCoach ? getVisibleCoachTabs(state.settings)[0] : getVisibleGymnastTabs(state.settings)[0];
+                if (activeTab !== home) setActiveTab(home);
+                else window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}>
               <Wordmark className="h-11 sm:h-12" />
             </button>
             <div className="flex items-center justify-end gap-2">

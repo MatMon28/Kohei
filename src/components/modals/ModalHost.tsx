@@ -25,7 +25,6 @@ import { CoachInjuryModal } from '../coach/modals/CoachInjuryModal';
 import { CoachPersonModal } from '../coach/modals/CoachPersonModal';
 import { CoachPlanTemplatesModal } from '../coach/modals/CoachPlanTemplatesModal';
 import { AddSongToFolderModal } from './AddSongToFolderModal';
-import { CoachMusicPlayerModal } from './CoachMusicPlayerModal';
 import { CopyMusicModal } from './CopyMusicModal';
 import { MusicBundleModal } from './MusicBundleModal';
 import { MusicImportModal } from './MusicImportModal';
@@ -134,8 +133,6 @@ export function ModalHost() {
             return <CoachCopyWeekModal key={modal.id} groupId={modal.groupId} toWeekStart={modal.toWeekStart} onClose={onClose} />;
           case 'musicImport':
             return <MusicImportModal key={modal.id} initialItems={modal.initialItems} source={modal.source} onClose={onClose} />;
-          case 'coachMusicPlayer':
-            return <CoachMusicPlayerModal key={modal.id} onClose={onClose} />;
           case 'musicNewFolder':
             return <NewFolderModal key={modal.id} folderId={modal.folderId} onClose={onClose} />;
           case 'musicAddSong':

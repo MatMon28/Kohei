@@ -1,6 +1,6 @@
 import type { Language, PrepCategory, PrepIconId, PrepTone } from '../types';
 
-export const PREP_TONE_ORDER: PrepTone[] = ['FX', 'COND', 'SR', 'HB', 'PH', 'VT', 'PB', 'DAILY', 'NEUTRAL'];
+export const PREP_TONE_ORDER: PrepTone[] = ['FX', 'COND', 'SR', 'HB', 'PH', 'VT', 'PB', 'DAILY', 'CORAL', 'INDIGO', 'LIME', 'MAGENTA', 'NEUTRAL'];
 
 export const BUILTIN_PREP_CATEGORIES: PrepCategory[] = [
   { id: 'warmup', nameEn: 'Warm-up', nameIt: 'Riscaldamento', icon: 'FLAME', tone: 'FX', isBuiltin: true, order: 0 },

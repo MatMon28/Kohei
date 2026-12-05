@@ -3,12 +3,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  GripVertical,
   Moon,
+  Pencil,
   Plus,
   RotateCcw,
   Trash2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apparatusForCoachDiscipline } from '../../data/apparatus';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
@@ -16,23 +18,30 @@ import type { Apparatus, CoachGroup, CoachPlannedBlock, CoachPlannedSession } fr
 import { cn } from '../../utils/cn';
 import {
   deleteCoachBlockFromDay,
+  getBlockSubgroupLanes,
+  reorderCoachSessionBlocks,
   resolveEffectiveGroupDay,
   saveCoachDayOverride,
   saveCoachRecurringDay,
   clearCoachDayOverride,
   upsertCoachBlockInDay,
 } from '../../utils/coachSchedule';
+import { usePointerReorder } from '../../utils/usePointerReorder';
 import { formatDay, formatMinutes, shiftDay, todayKey } from '../../utils/dates';
 import { weekDaysOf, weekStartOf, weekdayKeyOf } from '../../utils/planning';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Segmented } from '../common/Controls';
-import { ReturnToTodayButton } from '../common/ReturnToTodayButton';
+import { ReturnToTodayButton, useFitsSideButton } from '../common/ReturnToTodayButton';
 import { EmptyHint, Tile } from '../common/Tile';
+import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 export function CoachPlanView() {
-  const { state, mutate, replaceState, openModal, t, lang, code, isExpanded, toggleExpanded } = useApp();
+  const { state, mutate, replaceState, confirm, openModal, t, lang, code, isExpanded, toggleExpanded } = useApp();
+  const { open: tourOpen, startTour, closeTour } = useCoachPageTour('plan');
   const monday = state.settings.weekStartsOnMonday;
+  const weekNavRef = useRef<HTMLDivElement>(null);
+  const fitsSide = useFitsSideButton(weekNavRef);
   const currentWeekStart = weekStartOf(todayKey(), monday);
   const [weekStart, setWeekStart] = useState(currentWeekStart);
   const [viewMode, setViewMode] = useState<'DAY' | 'WEEKLY'>('DAY');
@@ -154,8 +163,9 @@ export function CoachPlanView() {
 
   return (
     <div className="space-y-3">
-      {/* Group Selector Pills */}
-      <div className="flex flex-wrap gap-1.5" data-no-swipe>
+      {/* Group Selector Pills + Info */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5" data-no-swipe data-tour-id="coach-plan-groups">
         {state.coachGroups.map((g) => (
           <button
             key={g.id}
@@ -168,36 +178,45 @@ export function CoachPlanView() {
             {g.name}
           </button>
         ))}
+        </div>
+        <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />
       </div>
 
       {/* Week Navigator */}
-      <div className="flex items-center justify-center gap-2" data-no-swipe>
-        {weekStart !== currentWeekStart && (
-          <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
-        )}
-        <button
-          type="button"
-          className="kh-icon-btn pressable"
-          onClick={() => setWeekStart((ws) => shiftDay(ws, -7))}
-          aria-label={t.plan.prevWeek}
-        >
-          <ChevronLeft size={20} />
-        </button>
-        <div className="flex h-11 min-w-[12.5rem] items-center justify-center rounded-full border border-line bg-card px-4 text-sm font-extrabold capitalize">
-          {formatDay(weekStart, lang, 'short')} – {formatDay(shiftDay(weekStart, 6), lang, 'short')}
+      <div ref={weekNavRef} className="space-y-1.5" data-no-swipe data-tour-id="coach-plan-week">
+        <div className="flex items-center justify-center gap-2">
+          <button
+            type="button"
+            className="kh-icon-btn pressable"
+            onClick={() => setWeekStart((ws) => shiftDay(ws, -7))}
+            aria-label={t.plan.prevWeek}
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <div className="flex h-11 min-w-[12.5rem] items-center justify-center rounded-full border border-line bg-card px-4 text-sm font-extrabold capitalize">
+            {formatDay(weekStart, lang, 'short')} – {formatDay(shiftDay(weekStart, 6), lang, 'short')}
+          </div>
+          <button
+            type="button"
+            className="kh-icon-btn pressable"
+            onClick={() => setWeekStart((ws) => shiftDay(ws, 7))}
+            aria-label={t.plan.nextWeek}
+          >
+            <ChevronRight size={20} />
+          </button>
+          {weekStart !== currentWeekStart && fitsSide && (
+            <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
+          )}
         </div>
-        <button
-          type="button"
-          className="kh-icon-btn pressable"
-          onClick={() => setWeekStart((ws) => shiftDay(ws, 7))}
-          aria-label={t.plan.nextWeek}
-        >
-          <ChevronRight size={20} />
-        </button>
+        {weekStart !== currentWeekStart && !fitsSide && (
+          <div className="flex justify-center">
+            <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
+          </div>
+        )}
       </div>
 
       {/* View Switcher & Plan Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2" data-no-swipe>
+      <div className="flex flex-wrap items-center justify-between gap-2" data-no-swipe data-tour-id="coach-plan-actions">
         <Segmented
           value={viewMode}
           onChange={setViewMode}
@@ -300,214 +319,67 @@ export function CoachPlanView() {
                   </div>
 
                   {!resolved.isRest && resolved.sessions.map((session) => (
-                    <div key={session.id} className="space-y-2">
-                      {session.blocks.map((block) => {
-                        const coach = block.coachIdOverride ? personMap.get(block.coachIdOverride) : undefined;
-                        return (
-                          <div key={block.id} className="kh-inner space-y-2.5 p-3">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <button
-                                type="button"
-                                className="text-left"
-                                onClick={() =>
-                                  openModal({
-                                    type: 'coachBlock',
-                                    groupId: activeGroup.id,
-                                    date,
-                                    sessionId: session.id,
-                                    blockId: block.id,
-                                    defaultScope: isOverride ? 'DAY' : 'RECURRING',
-                                  })
-                                }
-                              >
-                                <span className="text-xs font-extrabold tabular-nums text-muted">
-                                  {block.startTime}–{block.endTime} ({block.minutes}′)
-                                </span>
-                                {coach && (
-                                  <span className="ml-2 kh-tag" data-tone={coach.tone}>{coach.name}</span>
-                                )}
-                              </button>
-
-                              <div className="flex items-center gap-1.5">
-                                {activeGroup.subgroups.length > 0 && (
-                                  <Segmented
-                                    value={block.splitBySubgroup ? 'SPLIT' : 'SHARED'}
-                                    onChange={(v) => toggleBlockSplitInline(date, session.id, block, v === 'SPLIT', isOverride)}
-                                    label={t.coach.plan.subgroupMode}
-                                    className="!w-auto"
-                                    options={[
-                                      { value: 'SHARED', label: t.coach.plan.shared },
-                                      { value: 'SPLIT', label: t.coach.plan.splitBySubgroup },
-                                    ]}
-                                  />
-                                )}
-                                <button
-                                  type="button"
-                                  className="kh-mini-btn pressable !size-8 !text-fail-accent"
-                                  aria-label={t.common.delete}
-                                  onClick={() => {
-                                    const snap = state;
-                                    mutate((s) =>
-                                      deleteCoachBlockFromDay(
-                                        s,
-                                        activeGroup,
-                                        date,
-                                        session.id,
-                                        block.id,
-                                        isOverride ? 'DAY' : 'RECURRING',
-                                      ),
-                                    );
-                                    offerRemovalUndo(() => replaceState(snap), { label: t.common.deleted });
-                                  }}
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              </div>
-                            </div>
-
-                            {!block.splitBySubgroup || activeGroup.subgroups.length === 0 ? (
-                              <button
-                                type="button"
-                                className="flex w-full items-center justify-between gap-2 rounded-xl bg-card px-3 py-2 text-left"
-                                onClick={() =>
-                                  openModal({
-                                    type: 'coachBlock',
-                                    groupId: activeGroup.id,
-                                    date,
-                                    sessionId: session.id,
-                                    blockId: block.id,
-                                    defaultScope: isOverride ? 'DAY' : 'RECURRING',
-                                  })
-                                }
-                              >
-                                <span className="flex items-center gap-2 text-sm font-extrabold">
-                                  {block.kind === 'APPARATUS' && <ApparatusIcon apparatus={block.activity as Apparatus} size={16} />}
-                                  <span>
-                                    {block.kind === 'APPARATUS'
-                                      ? code(block.activity as Apparatus)
-                                      : prepCatMap.get(block.activity)
-                                        ? prepCategoryName(prepCatMap.get(block.activity)!, lang)
-                                        : block.title || block.activity}
-                                  </span>
-                                </span>
-                                {block.notes && <span className="truncate text-xs text-muted">{block.notes}</span>}
-                              </button>
-                            ) : (
-                              <div className={cn('grid gap-2', activeGroup.subgroups.length > 1 && 'sm:grid-cols-2')}>
-                                {activeGroup.subgroups.map((sg) => {
-                                  const sub = block.bySubgroup?.[sg.id] ?? { kind: 'APPARATUS', activity: apparatusList[0] };
-                                  return (
-                                    <div key={sg.id} className="rounded-xl bg-card p-2.5 space-y-2 border border-line">
-                                      <div className="flex items-center justify-between gap-1">
-                                        <span className="text-xs font-extrabold">{sg.name}</span>
-                                        <Segmented
-                                          value={sub.kind}
-                                          onChange={(k) =>
-                                            updateSubgroupInline(
-                                              date,
-                                              session.id,
-                                              block,
-                                              sg.id,
-                                              {
-                                                kind: k,
-                                                activity: k === 'APPARATUS' ? apparatusList[0] : (prepCategories[0]?.id ?? 'conditioning'),
-                                              },
-                                              isOverride,
-                                            )
-                                          }
-                                          label={sg.name}
-                                          className="!w-auto"
-                                          options={[
-                                            { value: 'APPARATUS', label: t.coach.schedule.apparatusShort },
-                                            { value: 'PREP', label: t.coach.nav.prep },
-                                          ]}
-                                        />
-                                      </div>
-
-                                      {sub.kind === 'APPARATUS' ? (
-                                        <div className="flex flex-wrap gap-1">
-                                          {apparatusList.map((ap) => (
-                                            <button
-                                              key={ap}
-                                              type="button"
-                                              data-tone={ap}
-                                              aria-pressed={sub.activity === ap}
-                                              onClick={() => updateSubgroupInline(date, session.id, block, sg.id, { activity: ap }, isOverride)}
-                                              className="kh-chip pressable !min-h-7 !px-2 !text-xs"
-                                            >
-                                              {code(ap)}
-                                            </button>
-                                          ))}
-                                        </div>
-                                      ) : (
-                                        <select
-                                          className="kh-input !min-h-8 !text-xs"
-                                          value={sub.prepPlanId ?? ''}
-                                          onChange={(e) => {
-                                            const id = e.target.value;
-                                            const plan = orderedPrepPlans.find((p) => p.id === id);
-                                            updateSubgroupInline(
-                                              date,
-                                              session.id,
-                                              block,
-                                              sg.id,
-                                              {
-                                                prepPlanId: id || undefined,
-                                                activity: plan ? plan.categoryId : sub.activity,
-                                                title: plan?.name,
-                                              },
-                                              isOverride,
-                                            );
-                                          }}
-                                        >
-                                          <option value="">{t.coach.plan.selectPrepPlan}</option>
-                                          {orderedPrepPlans.map((p) => (
-                                            <option key={p.id} value={p.id}>
-                                              {p.groupIds?.includes(activeGroup.id) ? '★ ' : ''}{p.name}
-                                            </option>
-                                          ))}
-                                        </select>
-                                      )}
-
-                                      <div className="flex gap-1.5">
-                                        <input
-                                          type="text"
-                                          className="kh-input !min-h-8 flex-1 !text-xs"
-                                          value={sub.notes ?? ''}
-                                          onChange={(e) => updateSubgroupInline(date, session.id, block, sg.id, { notes: e.target.value }, isOverride)}
-                                          placeholder={t.coach.plan.notesPlaceholder}
-                                        />
-                                      </div>
-                                      {state.coachPeople.length > 0 && (
-                                        <select
-                                          className="kh-input !min-h-8 !text-xs"
-                                          value={sub.coachIdOverride ?? ''}
-                                          onChange={(e) =>
-                                            updateSubgroupInline(
-                                              date,
-                                              session.id,
-                                              block,
-                                              sg.id,
-                                              { coachIdOverride: e.target.value || undefined },
-                                              isOverride,
-                                            )
-                                          }
-                                        >
-                                          <option value="">{t.coach.plan.defaultCoach}</option>
-                                          {state.coachPeople.map((p) => (
-                                            <option key={p.id} value={p.id}>{p.name}</option>
-                                          ))}
-                                        </select>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
+                    <PlanSessionBlocksList
+                      key={session.id}
+                      session={session}
+                      date={date}
+                      isOverride={isOverride}
+                      activeGroup={activeGroup}
+                      apparatusList={apparatusList}
+                      prepCatMap={prepCatMap}
+                      prepCategories={prepCategories}
+                      orderedPrepPlans={orderedPrepPlans}
+                      personMap={personMap}
+                      coachPeople={state.coachPeople}
+                      code={code}
+                      lang={lang}
+                      t={t}
+                      onOpenBlock={(blockId) =>
+                        openModal({
+                          type: 'coachBlock',
+                          groupId: activeGroup.id,
+                          date,
+                          sessionId: session.id,
+                          blockId,
+                          defaultScope: isOverride ? 'DAY' : 'RECURRING',
+                        })
+                      }
+                      onToggleSplit={(block, split) => toggleBlockSplitInline(date, session.id, block, split, isOverride)}
+                      onUpdateSubgroup={(block, sgId, patch) =>
+                        updateSubgroupInline(date, session.id, block, sgId, patch, isOverride)
+                      }
+                      onDeleteBlock={async (block) => {
+                        const actLabel = block.kind === 'APPARATUS'
+                          ? code(block.activity as Apparatus)
+                          : (prepCatMap.get(block.activity) ? prepCategoryName(prepCatMap.get(block.activity)!, lang) : block.title || block.activity);
+                        if (!(await confirm({ title: t.confirm.deleteTitle, message: `${actLabel} (${block.startTime}–${block.endTime})`, danger: true }))) {
+                          return;
+                        }
+                        const snap = state;
+                        mutate((s) =>
+                          deleteCoachBlockFromDay(
+                            s,
+                            activeGroup,
+                            date,
+                            session.id,
+                            block.id,
+                            isOverride ? 'DAY' : 'RECURRING',
+                          ),
                         );
-                      })}
-                    </div>
+                        offerRemovalUndo(() => replaceState(snap), { label: t.common.deleted });
+                      }}
+                      onReorder={(from, to) => {
+                        const nextBlocks = reorderCoachSessionBlocks(session.blocks, from, to);
+                        const nextSessions = resolved.sessions.map((s) =>
+                          s.id === session.id ? { ...s, blocks: nextBlocks } : s,
+                        );
+                        mutate((s) =>
+                          isOverride
+                            ? saveCoachDayOverride(s, activeGroup.id, date, false, nextSessions)
+                            : saveCoachRecurringDay(s, activeGroup.id, wd, false, nextSessions, date),
+                        );
+                      }}
+                    />
                   ))}
 
                   <button
@@ -567,6 +439,248 @@ export function CoachPlanView() {
           )}
         </section>
       )}
+      <CoachSpotlightTour
+        tab="plan"
+        open={tourOpen}
+        onClose={closeTour}
+        steps={[
+          { targetId: 'coach-plan-groups', title: t.coach.tour.plan.groupsTitle, body: t.coach.tour.plan.groupsBody },
+          { targetId: 'coach-plan-week', title: t.coach.tour.plan.weekTitle, body: t.coach.tour.plan.weekBody },
+          { targetId: 'coach-plan-actions', title: t.coach.tour.plan.actionsTitle, body: t.coach.tour.plan.actionsBody },
+        ]}
+      />
+    </div>
+  );
+}
+
+function PlanSessionBlocksList({
+  session,
+  activeGroup,
+  apparatusList,
+  prepCatMap,
+  prepCategories,
+  orderedPrepPlans,
+  personMap,
+  coachPeople,
+  code,
+  lang,
+  t,
+  onOpenBlock,
+  onToggleSplit,
+  onUpdateSubgroup,
+  onDeleteBlock,
+  onReorder,
+}: {
+  session: CoachPlannedSession;
+  date: string;
+  isOverride: boolean;
+  activeGroup: CoachGroup;
+  apparatusList: Apparatus[];
+  prepCatMap: Map<string, import('../../types').PrepCategory>;
+  prepCategories: import('../../types').PrepCategory[];
+  orderedPrepPlans: import('../../types').PrepPlan[];
+  personMap: Map<string, import('../../types').CoachPerson>;
+  coachPeople: import('../../types').CoachPerson[];
+  code: (ap: Apparatus) => string;
+  lang: 'en' | 'it';
+  t: ReturnType<typeof useApp>['t'];
+  onOpenBlock: (blockId: string) => void;
+  onToggleSplit: (block: CoachPlannedBlock, split: boolean) => void;
+  onUpdateSubgroup: (block: CoachPlannedBlock, sgId: string, patch: Partial<import('../../types').CoachSubgroupBlockDetail>) => void;
+  onDeleteBlock: (block: CoachPlannedBlock) => void;
+  onReorder: (from: number, to: number) => void;
+}) {
+  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(session.blocks.length, onReorder);
+
+  return (
+    <div className="space-y-2">
+      {session.blocks.map((block, index) => {
+        const coach = block.coachIdOverride ? personMap.get(block.coachIdOverride) : undefined;
+        const lanes = block.splitBySubgroup ? getBlockSubgroupLanes(block, activeGroup) : [];
+        const blockTone = block.splitBySubgroup
+          ? activeGroup.tone
+          : block.kind === 'APPARATUS'
+            ? block.activity
+            : (prepCatMap.get(block.activity)?.tone ?? 'COND');
+        const dragging = dragIndex === index;
+
+        return (
+          <div
+            key={block.id}
+            ref={registerRow(index)}
+            {...getRowDragProps(index)}
+            className={cn(
+              'kh-inner space-y-2.5 p-3 transition-shadow',
+              dragging && 'shadow-lg ring-2 ring-tone-border',
+            )}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                {session.blocks.length > 1 && (
+                  <button
+                    type="button"
+                    className="kh-mini-btn pressable !size-7 cursor-grab active:cursor-grabbing text-muted"
+                    aria-label={t.common.dragToReorder}
+                    title={t.common.dragToReorder}
+                    {...getHandleProps(index)}
+                  >
+                    <GripVertical size={14} />
+                  </button>
+                )}
+                <button type="button" className="text-left" onClick={() => onOpenBlock(block.id)}>
+                  <span className="text-xs font-extrabold tabular-nums text-muted">
+                    {block.startTime}–{block.endTime} ({block.minutes}′)
+                  </span>
+                  {coach && <span className="ml-2 kh-tag" data-tone={coach.tone}>{coach.name}</span>}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {activeGroup.subgroups.length > 0 && (
+                  <Segmented
+                    value={block.splitBySubgroup ? 'SPLIT' : 'SHARED'}
+                    onChange={(v) => onToggleSplit(block, v === 'SPLIT')}
+                    label={t.coach.plan.subgroupMode}
+                    className="!w-auto"
+                    options={[
+                      { value: 'SHARED', label: t.coach.plan.shared },
+                      { value: 'SPLIT', label: t.coach.plan.splitBySubgroup },
+                    ]}
+                  />
+                )}
+                <button
+                  type="button"
+                  className="kh-mini-btn pressable !size-8"
+                  aria-label={t.common.edit}
+                  title={t.common.edit}
+                  onClick={() => onOpenBlock(block.id)}
+                >
+                  <Pencil size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="kh-mini-btn pressable !size-8 !text-fail-accent"
+                  aria-label={t.common.delete}
+                  onClick={() => onDeleteBlock(block)}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+
+            {!block.splitBySubgroup || lanes.length === 0 ? (
+              <button
+                type="button"
+                data-tone={blockTone}
+                className="kh-tile pressable flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
+                onClick={() => onOpenBlock(block.id)}
+              >
+                <span className="flex items-center gap-2 text-sm font-extrabold" data-tone-ink>
+                  {block.kind === 'APPARATUS' && <ApparatusIcon apparatus={block.activity as Apparatus} size={16} />}
+                  <span>
+                    {block.kind === 'APPARATUS'
+                      ? code(block.activity as Apparatus)
+                      : prepCatMap.get(block.activity)
+                        ? prepCategoryName(prepCatMap.get(block.activity)!, lang)
+                        : block.title || block.activity}
+                  </span>
+                </span>
+                {block.notes && <span className="truncate text-xs opacity-75" data-tone-ink>{block.notes}</span>}
+              </button>
+            ) : (
+              <div className={cn('grid gap-2', lanes.length > 1 && 'sm:grid-cols-2')}>
+                {lanes.map((lane) => {
+                  const sub = lane.detail ?? { kind: 'APPARATUS' as const, activity: apparatusList[0] };
+                  const laneTone = sub.kind === 'APPARATUS' ? sub.activity : (prepCatMap.get(sub.activity)?.tone ?? 'COND');
+                  return (
+                    <div key={lane.id} data-tone={laneTone} className="kh-tile space-y-2 p-2.5">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-extrabold" data-tone-ink>{lane.label}</span>
+                        <Segmented
+                          value={sub.kind}
+                          onTile
+                          onChange={(k) =>
+                            onUpdateSubgroup(block, lane.id, {
+                              kind: k,
+                              activity: k === 'APPARATUS' ? apparatusList[0] : (prepCategories[0]?.id ?? 'conditioning'),
+                            })
+                          }
+                          label={lane.label}
+                          className="!w-auto"
+                          options={[
+                            { value: 'APPARATUS', label: t.coach.schedule.apparatusShort },
+                            { value: 'PREP', label: t.coach.nav.prep },
+                          ]}
+                        />
+                      </div>
+
+                      {sub.kind === 'APPARATUS' ? (
+                        <div className="flex flex-wrap gap-1">
+                          {apparatusList.map((ap) => (
+                            <button
+                              key={ap}
+                              type="button"
+                              data-tone={ap}
+                              aria-pressed={sub.activity === ap}
+                              onClick={() => onUpdateSubgroup(block, lane.id, { activity: ap })}
+                              className="kh-chip pressable !min-h-7 !px-2 !text-xs"
+                            >
+                              {code(ap)}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <select
+                          className="kh-input !min-h-8 !text-xs"
+                          value={sub.prepPlanId ?? ''}
+                          onChange={(e) => {
+                            const id = e.target.value;
+                            const plan = orderedPrepPlans.find((p) => p.id === id);
+                            onUpdateSubgroup(block, lane.id, {
+                              prepPlanId: id || undefined,
+                              activity: plan ? plan.categoryId : sub.activity,
+                              title: plan?.name,
+                            });
+                          }}
+                        >
+                          <option value="">{t.coach.plan.selectPrepPlan}</option>
+                          {orderedPrepPlans.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.groupIds?.includes(activeGroup.id) ? '★ ' : ''}{p.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          className="kh-input !min-h-8 flex-1 !text-xs"
+                          value={sub.notes ?? ''}
+                          onChange={(e) => onUpdateSubgroup(block, lane.id, { notes: e.target.value })}
+                          placeholder={t.coach.plan.notesPlaceholder}
+                        />
+                      </div>
+                      {coachPeople.length > 0 && (
+                        <select
+                          className="kh-input !min-h-8 !text-xs"
+                          value={sub.coachIdOverride ?? ''}
+                          onChange={(e) => onUpdateSubgroup(block, lane.id, { coachIdOverride: e.target.value || undefined })}
+                        >
+                          <option value="">{t.coach.plan.defaultCoach}</option>
+                          {coachPeople.map((p) => (
+                            <option key={p.id} value={p.id}>{p.name}</option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

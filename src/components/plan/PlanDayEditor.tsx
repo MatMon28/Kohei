@@ -430,7 +430,7 @@ function SessionBlocks({
   onFinishDay?: () => void;
   registerBlockEl?: (blockId: string) => (el: HTMLElement | null) => void;
 }) {
-  const { state, t, lang, apparatusName } = useApp();
+  const { state, t, lang, apparatusName, confirm } = useApp();
 
   const reorderBlock = (from: number, to: number) => {
     if (from === to || from < 0 || to < 0 || from >= session.blocks.length || to >= session.blocks.length) return;
@@ -527,7 +527,10 @@ function SessionBlocks({
                     <ApparatusBlockBody
                       block={block}
                       onChange={(next) => onUpdateBlocks(session.blocks.map((b) => (b.id === block.id ? next : b)))}
-                      onDelete={() => onUpdateBlocks(session.blocks.filter((b) => b.id !== block.id))}
+                      onDelete={async () => {
+                        if (!(await confirm({ title: t.confirm.deleteTitle, message: blockTitle(block), danger: true }))) return;
+                        onUpdateBlocks(session.blocks.filter((b) => b.id !== block.id));
+                      }}
                       onCopyPastApparatus={onCopyPastApparatus ? () => onCopyPastApparatus(block.apparatus, block.id) : undefined}
                     />
                   )}
@@ -535,7 +538,10 @@ function SessionBlocks({
                     <PrepBlockBody
                       block={block}
                       onChange={(next) => onUpdateBlocks(session.blocks.map((b) => (b.id === block.id ? next : b)))}
-                      onDelete={() => onUpdateBlocks(session.blocks.filter((b) => b.id !== block.id))}
+                      onDelete={async () => {
+                        if (!(await confirm({ title: t.confirm.deleteTitle, message: blockTitle(block), danger: true }))) return;
+                        onUpdateBlocks(session.blocks.filter((b) => b.id !== block.id));
+                      }}
                     />
                   )}
 

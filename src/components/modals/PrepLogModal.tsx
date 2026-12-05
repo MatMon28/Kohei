@@ -23,7 +23,7 @@ export function PrepLogModal({
   dockId?: string;
   onClose: () => void;
 }) {
-  const { state, t, mutate } = useApp();
+  const { state, t, mutate, confirm } = useApp();
   const existing = logId ? state.prepLogs.find((l) => l.id === logId) : undefined;
   const initialPlan = !existing && initialPlanId ? state.prepPlans.find((p) => p.id === initialPlanId) : undefined;
 
@@ -146,8 +146,9 @@ export function PrepLogModal({
     onClose();
   };
 
-  const remove = () => {
+  const remove = async () => {
     if (!existing) return;
+    if (!(await confirm({ title: t.confirm.deleteTitle, message: existing.title, danger: true }))) return;
     mutate((s) => ({ ...s, prepLogs: removeById(s.prepLogs, existing.id) }));
     offerRemovalUndo(() => mutate((s) => restorePrepLog(s, existing)), { label: t.common.deleted });
     onClose();

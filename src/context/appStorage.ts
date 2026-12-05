@@ -167,6 +167,14 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     focusMode: normalizeFocusModeSettings(stored.focusMode),
     coach: normalizeCoachSettings(stored.coach),
     coachMusicPageEnabled: stored.coachMusicPageEnabled ?? true,
+    pageOrder: Array.isArray(stored.pageOrder) ? stored.pageOrder : undefined,
+    hiddenPages: (() => {
+      const baseHidden = Array.isArray(stored.hiddenPages) ? [...stored.hiddenPages] : [];
+      if (stored.coachMusicPageEnabled === false && !baseHidden.includes('music')) {
+        baseHidden.push('music');
+      }
+      return baseHidden;
+    })(),
     coachGymnastMusicOrder:
       stored.coachGymnastMusicOrder && typeof stored.coachGymnastMusicOrder === 'object'
         ? stored.coachGymnastMusicOrder

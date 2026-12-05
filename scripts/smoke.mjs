@@ -162,7 +162,7 @@ try {
   await page.waitForTimeout(800);
   await context.setOffline(true);
   await page.reload();
-  check('app shell loads offline', await page.locator('.kh-nav-pill').isVisible().catch(() => false));
+  check('app shell loads offline', await page.locator('.kh-nav-pill').waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
   await context.setOffline(false);
 
   check('no console or page errors', errors.length === 0);

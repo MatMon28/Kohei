@@ -8,7 +8,7 @@ import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories } from '../data/pr
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 type Migration = (state: AppState) => AppState;
 
@@ -100,6 +100,20 @@ const MIGRATIONS: Record<number, Migration> = {
       coachGymnastMusicOrder: state.settings?.coachGymnastMusicOrder ?? {},
     },
   }),
+  // v10 -> v11: Migrate coachMusicPageEnabled === false into settings.hiddenPages.
+  10: (state) => {
+    const prevHidden = Array.isArray(state.settings?.hiddenPages) ? state.settings.hiddenPages : [];
+    const hiddenPages = state.settings?.coachMusicPageEnabled === false && !prevHidden.includes('music')
+      ? [...prevHidden, 'music' as const]
+      : prevHidden;
+    return {
+      ...state,
+      settings: {
+        ...state.settings,
+        hiddenPages,
+      },
+    };
+  },
 };
 
 export function migrate(state: AppState, storedVersion: number): AppState {

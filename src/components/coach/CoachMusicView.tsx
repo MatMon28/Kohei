@@ -1,5 +1,5 @@
 import {
-  Archive, Copy, Folder, FolderPlus, GripVertical, ListMusic, Music, Pencil, Play, Plus, Scissors, Search, Star, Trash2, Upload, Users,
+  Archive, Copy, Folder, FolderPlus, GripVertical, ListMusic, Music, Pencil, Play, Plus, Search, Star, Trash2, Upload, Users,
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -18,7 +18,11 @@ import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
+import { FilterToggleButton } from '../common/Controls';
 import { ExpandRow, Tile } from '../common/Tile';
+import { patchCoachFilters, readUiState } from '../../storage/uiState';
+import { getCoachTourPreview } from '../../data/coachTourPreview';
+import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 type SectionFilter = 'ALL' | 'GYMNASTS' | 'PREP_PLANS' | 'FOLDERS';
 
@@ -37,7 +41,7 @@ function AssignmentRow({
   onSetMain,
   onTrim,
   onCopy,
-  onToggleArchive,
+  onToggleArchive: _onToggleArchive,
   onDelete,
   dragHandle,
 }: {
@@ -106,11 +110,11 @@ function AssignmentRow({
           type="button"
           className="kh-btn pressable !px-1.5"
           data-size="sm"
-          title={t.music.trimSilence}
-          aria-label={t.music.trimSilence}
+          title={t.common.edit}
+          aria-label={t.common.edit}
           onClick={onTrim}
         >
-          <Scissors size={13} />
+          <Pencil size={13} />
         </button>
         <button
           type="button"
@@ -121,16 +125,6 @@ function AssignmentRow({
           onClick={onCopy}
         >
           <Copy size={13} />
-        </button>
-        <button
-          type="button"
-          className="kh-btn pressable !px-1.5"
-          data-size="sm"
-          title={assignment.archived ? t.music.unarchive : t.music.archive}
-          aria-label={assignment.archived ? t.music.unarchive : t.music.archive}
-          onClick={onToggleArchive}
-        >
-          <Archive size={13} />
         </button>
         <button
           type="button"
@@ -221,13 +215,24 @@ function ReorderableAssignmentList({
 }
 
 export function CoachMusicView() {
-  const { state, mutate, openModal, isExpanded, toggleExpanded, t } = useApp();
-  const { playGymnast, playPrepPlan, playFolder, openImportWithFiles } = useCoachMusic();
+  const { state, mutate, openModal, confirm, isExpanded, toggleExpanded, lang, t } = useApp();
+  const { open: tourOpen, startTour, closeTour } = useCoachPageTour('music');
+  const { currentItem, stop, playGymnast, playPrepPlan, playFolder, openImportWithFiles } = useCoachMusic();
 
-  const [query, setQuery] = useState('');
-  const [section, setSection] = useState<SectionFilter>('ALL');
-  const [groupFilter, setGroupFilter] = useState<string>('ALL');
-  const [showArchived, setShowArchived] = useState(false);
+  const [query, setQuery] = useState(() => readUiState().coachFilters?.music?.query ?? '');
+  const [section, setSection] = useState<SectionFilter>(() => (readUiState().coachFilters?.music?.section as SectionFilter) ?? 'ALL');
+  const [groupFilter, setGroupFilter] = useState<string>(() => readUiState().coachFilters?.music?.groupFilter ?? 'ALL');
+  const [showArchived, setShowArchived] = useState(() => readUiState().coachFilters?.music?.showArchived ?? false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const persistMusicFilters = (next: { query?: string; section?: SectionFilter; groupFilter?: string; showArchived?: boolean }) => {
+    patchCoachFilters('music', {
+      query: next.query ?? query,
+      section: next.section ?? section,
+      groupFilter: next.groupFilter ?? groupFilter,
+      showArchived: next.showArchived ?? showArchived,
+    });
+  };
   const [draggingFiles, setDraggingFiles] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [openAthletes, setOpenAthletes] = useState<Record<string, boolean>>({});
@@ -245,12 +250,14 @@ export function CoachMusicView() {
 
   const q = query.trim().toLowerCase();
 
-  const handleDeleteAssignment = (assignmentId: string) => {
-    const prevSnapshot = state;
-    const { state: nextState, orphanedTracks } = deleteMusicAssignment(state, assignmentId);
+  const handleDeleteAssignment = async (assignmentId: string) => {
     const title = trackById.get(
       state.coachMusicAssignments.find((a) => a.id === assignmentId)?.trackId ?? '',
     )?.title;
+    if (!(await confirm({ title: t.confirm.deleteTitle, message: title, danger: true }))) return;
+    if (currentItem?.assignmentId === assignmentId) stop();
+    const prevSnapshot = state;
+    const { state: nextState, orphanedTracks } = deleteMusicAssignment(state, assignmentId);
     mutate(() => nextState);
     offerRemovalUndo(
       () => {
@@ -265,9 +272,10 @@ export function CoachMusicView() {
     );
   };
 
-  const handleDeleteFolder = (folderId: string) => {
-    const prevSnapshot = state;
+  const handleDeleteFolder = async (folderId: string) => {
     const folderName = state.coachMusicFolders.find((f) => f.id === folderId)?.name;
+    if (!(await confirm({ title: t.confirm.deleteTitle, message: folderName, danger: true }))) return;
+    const prevSnapshot = state;
     const { state: nextState, orphanedTracks } = deleteMusicFolder(state, folderId);
     mutate(() => nextState);
     offerRemovalUndo(
@@ -436,6 +444,8 @@ export function CoachMusicView() {
 
   const hasAnyMusic = state.coachMusicTracks.length > 0 || state.coachMusicFolders.length > 0;
 
+  const musicTourPreview = useMemo(() => (tourOpen && !hasAnyMusic ? getCoachTourPreview(lang) : null), [tourOpen, hasAnyMusic, lang]);
+
   return (
     <div
       className={`space-y-4 ${draggingFiles ? 'rounded-2xl ring-2 ring-tone-border' : ''}`}
@@ -453,9 +463,9 @@ export function CoachMusicView() {
         onChange={(e) => void handleFilePick(e)}
       />
 
-      {/* Search + Multi-Facet Filter Bar */}
-      <div className="kh-card space-y-2.5 p-3">
-        <div className="flex flex-col gap-2 sm:flex-row">
+      {/* Search + Collapsible Filter Panel + Info */}
+      <div className="space-y-2" data-tour-id="coach-music-search">
+        <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input
@@ -463,55 +473,85 @@ export function CoachMusicView() {
               className="kh-input w-full pl-9"
               placeholder={t.music.searchPlaceholder}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setQuery(e.target.value); persistMusicFilters({ query: e.target.value }); }}
             />
           </div>
-          <select
-            className="kh-input sm:w-48"
-            value={groupFilter}
-            onChange={(e) => setGroupFilter(e.target.value)}
-          >
-            <option value="ALL">{t.music.allGroups}</option>
-            {state.coachGroups.map((g) => (
-              <option key={g.id} value={g.id}>{g.name}</option>
-            ))}
-            <option value="UNASSIGNED">{t.music.unassignedGroup}</option>
-          </select>
+          <FilterToggleButton
+            open={filtersOpen}
+            onToggle={() => setFiltersOpen((v) => !v)}
+            activeCount={(section !== 'ALL' ? 1 : 0) + (groupFilter !== 'ALL' ? 1 : 0) + (showArchived ? 1 : 0)}
+            label={t.common.filters}
+          />
+          <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                { id: 'ALL', label: t.music.sectionAll },
-                { id: 'GYMNASTS', label: t.music.sectionGymnasts },
-                { id: 'PREP_PLANS', label: t.music.sectionPrepPlans },
-                { id: 'FOLDERS', label: t.music.sectionFolders },
-              ] as const
-            ).map((chip) => (
+        {filtersOpen && (
+          <div className="kh-card space-y-2.5 p-3">
+            <select
+              className="kh-input w-full"
+              value={groupFilter}
+              onChange={(e) => { setGroupFilter(e.target.value); persistMusicFilters({ groupFilter: e.target.value }); }}
+            >
+              <option value="ALL">{t.music.allGroups}</option>
+              {state.coachGroups.map((g) => (
+                <option key={g.id} value={g.id}>{g.name}</option>
+              ))}
+              <option value="UNASSIGNED">{t.music.unassignedGroup}</option>
+            </select>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: 'ALL', label: t.music.sectionAll },
+                    { id: 'GYMNASTS', label: t.music.sectionGymnasts },
+                    { id: 'PREP_PLANS', label: t.music.sectionPrepPlans },
+                    { id: 'FOLDERS', label: t.music.sectionFolders },
+                  ] as const
+                ).map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    className="kh-chip pressable"
+                    data-tone="PH"
+                    aria-pressed={section === chip.id}
+                    onClick={() => { setSection(chip.id); persistMusicFilters({ section: chip.id }); }}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
               <button
-                key={chip.id}
                 type="button"
                 className="kh-chip pressable"
-                data-tone="PH"
-                data-active={section === chip.id ? 'true' : undefined}
-                onClick={() => setSection(chip.id)}
+                data-tone="NEUTRAL"
+                aria-pressed={showArchived}
+                onClick={() => { const next = !showArchived; setShowArchived(next); persistMusicFilters({ showArchived: next }); }}
               >
-                {chip.label}
+                <Archive size={12} />
+                <span>{t.music.showArchived}</span>
               </button>
-            ))}
+            </div>
+
+            {(section !== 'ALL' || groupFilter !== 'ALL' || showArchived) && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  className="kh-btn pressable"
+                  data-size="sm"
+                  onClick={() => {
+                    setSection('ALL');
+                    setGroupFilter('ALL');
+                    setShowArchived(false);
+                    persistMusicFilters({ section: 'ALL', groupFilter: 'ALL', showArchived: false });
+                  }}
+                >
+                  {t.common.resetFilters}
+                </button>
+              </div>
+            )}
           </div>
-          <button
-            type="button"
-            className="kh-chip pressable"
-            data-tone="NEUTRAL"
-            data-active={showArchived ? 'true' : undefined}
-            onClick={() => setShowArchived((v) => !v)}
-          >
-            <Archive size={12} />
-            <span>{t.music.showArchived}</span>
-          </button>
-        </div>
+        )}
       </div>
 
       {!hasAnyMusic && (
@@ -604,7 +644,7 @@ export function CoachMusicView() {
                                   key={a.id}
                                   assignment={a}
                                   track={tr}
-                                  showMainStar
+                                  showMainStar={active.length >= 2}
                                   onPlay={() => playGymnast(athlete.id, grp.id, a.id)}
                                   onSetMain={() => mutate((prev) => setPrimaryGymnastSong(prev, athlete.id, a.id))}
                                   onTrim={() => openModal({ type: 'musicTrim', assignmentId: a.id })}
@@ -873,7 +913,22 @@ export function CoachMusicView() {
         </Tile>
       )}
 
+      {musicTourPreview && (
+        <div className="kh-card space-y-2 p-3 opacity-90 pointer-events-none" data-tone="PH" data-tour-id="coach-music-list" aria-hidden="true">
+          <div className="text-xs font-extrabold text-ink">{musicTourPreview.athletes[0].name}</div>
+          <div className="text-[11px] font-semibold text-muted">{musicTourPreview.musicSampleTitle} · 1:30</div>
+        </div>
+      )}
+
       <ActionDock tab="music" label={t.music.title} actions={dockActions} />
+      <CoachSpotlightTour
+        tab="music"
+        open={tourOpen}
+        onClose={closeTour}
+        steps={[
+          { targetId: 'coach-music-search', title: t.coach.tour.music.searchTitle, body: t.coach.tour.music.searchBody },
+        ]}
+      />
     </div>
   );
 }

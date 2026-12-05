@@ -51,6 +51,10 @@ html[data-theme="material"][data-mode="light"] {
   --pal-lavender-bg: #e4ddf0; --pal-lavender-border: #e4ddf0; --pal-lavender-ink: #3b2d5e; --pal-lavender-soft: #f2eef8; --pal-lavender-accent: #4c307e;
   --pal-teal-bg: #cde6e6; --pal-teal-border: #cde6e6; --pal-teal-ink: #1d1b20; --pal-teal-soft: #e6f3f3; --pal-teal-accent: #2a6f6f;
   --pal-sand-bg: #eee0cb; --pal-sand-border: #eee0cb; --pal-sand-ink: #1d1b20; --pal-sand-soft: #f7f0e5; --pal-sand-accent: #835f2b;
+  --pal-coral-bg: #f6d5cb; --pal-coral-border: #f6d5cb; --pal-coral-ink: #5a1f12; --pal-coral-soft: #faeae5; --pal-coral-accent: #9a3721;
+  --pal-indigo-bg: #d7dcf2; --pal-indigo-border: #d7dcf2; --pal-indigo-ink: #1e2756; --pal-indigo-soft: #ebedf8; --pal-indigo-accent: #384696;
+  --pal-lime-bg: #dcebc4; --pal-lime-border: #dcebc4; --pal-lime-ink: #274010; --pal-lime-soft: #edf5e1; --pal-lime-accent: #446e1c;
+  --pal-magenta-bg: #efd3e7; --pal-magenta-border: #efd3e7; --pal-magenta-ink: #521742; --pal-magenta-soft: #f7e9f3; --pal-magenta-accent: #8c2771;
 }
 
 html[data-theme="material"][data-mode="lite-dark"] {
@@ -76,6 +80,10 @@ html[data-theme="material"][data-mode="lite-dark"] {
   --pal-lavender-bg: #52456f; --pal-lavender-border: #52456f; --pal-lavender-ink: #ede4ff; --pal-lavender-soft: #675b80; --pal-lavender-accent: #b7a6dd;
   --pal-teal-bg: #2e4e4e; --pal-teal-border: #2e4e4e; --pal-teal-ink: #f2edf5; --pal-teal-soft: #476363; --pal-teal-accent: #97d8d8;
   --pal-sand-bg: #50412f; --pal-sand-border: #50412f; --pal-sand-ink: #f2edf5; --pal-sand-soft: #655848; --pal-sand-accent: #d8bb97;
+  --pal-coral-bg: #69382e; --pal-coral-border: #69382e; --pal-coral-ink: #ffe3dc; --pal-coral-soft: #7c4f46; --pal-coral-accent: #eba898;
+  --pal-indigo-bg: #3b446c; --pal-indigo-border: #3b446c; --pal-indigo-ink: #e2e6fc; --pal-indigo-soft: #515a7f; --pal-indigo-accent: #aab5eb;
+  --pal-lime-bg: #3b5528; --pal-lime-border: #3b5528; --pal-lime-ink: #e4f4ca; --pal-lime-soft: #516840; --pal-lime-accent: #b7db8a;
+  --pal-magenta-bg: #653558; --pal-magenta-border: #653558; --pal-magenta-ink: #fce0f4; --pal-magenta-soft: #784c6d; --pal-magenta-accent: #e09ed0;
 }
 
 html[data-theme="material"][data-mode="dark"] {
@@ -101,4 +109,8 @@ html[data-theme="material"][data-mode="dark"] {
   --pal-lavender-bg: #43385f; --pal-lavender-border: #43385f; --pal-lavender-ink: #e8defb; --pal-lavender-soft: #5a5072; --pal-lavender-accent: #aa97d8;
   --pal-teal-bg: #254444; --pal-teal-border: #254444; --pal-teal-ink: #e6e0e9; --pal-teal-soft: #3f5a5a; --pal-teal-accent: #97d8d8;
   --pal-sand-bg: #44372a; --pal-sand-border: #44372a; --pal-sand-ink: #e6e0e9; --pal-sand-soft: #5a4f44; --pal-sand-accent: #d8b897;
+  --pal-coral-bg: #582d24; --pal-coral-border: #582d24; --pal-coral-ink: #ffded6; --pal-coral-soft: #6d463e; --pal-coral-accent: #eba291;
+  --pal-indigo-bg: #2f375b; --pal-indigo-border: #2f375b; --pal-indigo-ink: #dce1fa; --pal-indigo-soft: #464e6f; --pal-indigo-accent: #a5b0e8;
+  --pal-lime-bg: #2f471e; --pal-lime-border: #2f471e; --pal-lime-ink: #ddf0be; --pal-lime-soft: #475d38; --pal-lime-accent: #b0d681;
+  --pal-magenta-bg: #542a48; --pal-magenta-border: #542a48; --pal-magenta-ink: #f9d8ef; --pal-magenta-soft: #69435e; --pal-magenta-accent: #dc96ca;
 }

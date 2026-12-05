@@ -1,17 +1,18 @@
 import {
   AlertCircle, Archive, ArrowLeftRight, BellOff, Calendar, Check, CheckCircle2, ChevronDown, Clock, Database, Download, FileSpreadsheet,
-  Globe, GripVertical, Hash, LayoutGrid, Lock, MapPin, Moon, Music, NotebookPen, Palette, PanelBottomClose, Pencil, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, Upload, User, X,
+  Globe, GripVertical, Hash, LayoutGrid, Lock, MapPin, Moon, NotebookPen, Palette, PanelBottomClose, Pencil, Plus, ShieldAlert, Sun, SunMoon, Timer, Trash2, Trophy, Upload, User, X,
 } from 'lucide-react';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS, normalizeCoachSettings, normalizeFocusModeSettings } from '../../context/appStorage';
 import { COACH_TONES } from '../../data/coachDefaults';
+import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
 import { buildCoachDemoState } from '../../data/coachDemoData';
 import { buildDemoState } from '../../data/demoData';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import { upsertCoachPlace, deleteCoachPlace } from '../../context/actions';
 import { getStorageInfo, loadStateForProfile, saveProfileState, type StorageInfo } from '../../storage/repository';
-import type { Apparatus, CoachPlace, CoachSettings, CoachWidgetId, ColorMode, DockButton, FocusModeSettings, FocusWidgetId, PrepTone, Settings, WeekdayKey, WeekdayScheduleDefault } from '../../types';
+import type { Apparatus, CoachPlace, CoachSettings, CoachWidgetId, ColorMode, DockButton, FocusModeSettings, FocusWidgetId, PrepTone, Settings, TabId, WeekdayKey, WeekdayScheduleDefault } from '../../types';
 import { isAndroidApp } from '../../utils/android';
 import { uid } from '../../utils/ids';
 import {
@@ -42,7 +43,9 @@ import { MONO_HUES, THEME_LIST } from '../../utils/themes';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { Segmented } from '../common/Controls';
+import { getOrderedCoachTabs, getOrderedGymnastTabs, getVisibleCoachTabs, getVisibleGymnastTabs, TAB_TONE } from '../../data/apparatus';
+import { TAB_ICON } from '../common/Header';
+import { Segmented, SwitchVisual } from '../common/Controls';
 import { GymnasticsGripIcon } from '../common/GymnasticsGripIcon';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
@@ -553,6 +556,9 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           )}
         </SettingsSection>
 
+        {/* 2b. Pages (hide & reorder) */}
+        <PagesSection isCoach={isCoach} settings={settings} patch={patch} t={t} />
+
         {/* 3. Training Schedule (Gymnast) OR Places & Default Schedule (Coach) */}
         {isCoach ? (
           <SettingsSection icon={<MapPin size={17} />} tone="DAILY" title={t.coach.settings.placesAndSchedule} defaultOpen={false}>
@@ -619,7 +625,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                       type="button"
                       className="kh-mini-btn pressable !size-7 !text-fail-accent"
                       aria-label={t.common.delete}
-                      onClick={() => mutate((s) => deleteCoachPlace(s, place.id))}
+                      onClick={async () => {
+                        if (await confirm({ title: t.confirm.deleteTitle, message: place.name, danger: true })) {
+                          mutate((s) => deleteCoachPlace(s, place.id));
+                        }
+                      }}
                     >
                       <Trash2 size={13} />
                     </button>
@@ -656,20 +666,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     placeholder={t.coach.settings.placeNamePlaceholder}
                     autoFocus
                   />
-                  <div className="flex flex-wrap gap-1.5">
-                    {COACH_TONES.map((tn) => (
-                      <button
-                        key={tn}
-                        type="button"
-                        className="kh-chip pressable !h-7 !px-2.5 !text-xs"
-                        data-tone={tn}
-                        aria-pressed={placeTone === tn}
-                        onClick={() => setPlaceTone(tn)}
-                      >
-                        {tn}
-                      </button>
-                    ))}
-                  </div>
+                  <ColorSwatchPicker tones={COACH_TONES} value={placeTone} onChange={setPlaceTone} ariaLabel={t.coach.groups.toneLabel} />
                   <div className="flex justify-end gap-1.5">
                     <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => setPlaceFormOpen(false)}>
                       {t.common.cancel}
@@ -911,15 +908,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   />
                 );
               })}
-            </SubSection>
-            <SubSection title={t.coach.settings.musicPageTitle} hint={t.coach.settings.musicPageHint}>
-              <ToggleRow
-                icon={<Music size={16} />}
-                tone="PH"
-                title={t.coach.settings.musicPageTitle}
-                on={state.settings.coachMusicPageEnabled ?? true}
-                onToggle={() => patch({ coachMusicPageEnabled: !(state.settings.coachMusicPageEnabled ?? true) })}
-              />
             </SubSection>
           </SettingsSection>
         ) : (
@@ -1311,5 +1299,117 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         />
       )}
     </Modal>
+  );
+}
+
+function PagesSection({
+  isCoach,
+  settings,
+  patch,
+  t,
+}: {
+  isCoach: boolean;
+  settings: Settings;
+  patch: (change: Partial<Settings>) => void;
+  t: ReturnType<typeof useApp>['t'];
+}) {
+  const orderedTabs: TabId[] = isCoach ? getOrderedCoachTabs(settings) : getOrderedGymnastTabs(settings);
+  const visibleTabs: TabId[] = isCoach ? getVisibleCoachTabs(settings) : getVisibleGymnastTabs(settings);
+  const visibleSet = new Set<TabId>(visibleTabs);
+
+  const reorderPages = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || from >= orderedTabs.length || to >= orderedTabs.length) return;
+    const next = [...orderedTabs];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    patch({ pageOrder: next });
+  };
+
+  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(orderedTabs.length, reorderPages);
+
+  const toggleTab = (tab: TabId) => {
+    if (!isCoach && tab === 'training') return;
+    const isVisible = visibleSet.has(tab);
+    if (isCoach && isVisible && visibleTabs.length <= 1) return;
+
+    const currentHidden = new Set<TabId>(settings.hiddenPages ?? []);
+    if (isVisible) {
+      currentHidden.add(tab);
+    } else {
+      currentHidden.delete(tab);
+    }
+    const nextHidden = Array.from(currentHidden);
+    const nextPatch: Partial<Settings> = { hiddenPages: nextHidden };
+    if (isCoach && tab === 'music') {
+      nextPatch.coachMusicPageEnabled = !isVisible ? true : false;
+    }
+    patch(nextPatch);
+  };
+
+  const resetPages = () => {
+    patch({ pageOrder: undefined, hiddenPages: [], coachMusicPageEnabled: true });
+  };
+
+  return (
+    <SettingsSection icon={<LayoutGrid size={17} />} tone="FX" title={t.settings.pagesTitle} defaultOpen={false}>
+      <p className="mb-2 text-xs text-muted">{t.settings.pagesHint}</p>
+      <ol className="space-y-1.5">
+        {orderedTabs.map((tab, index) => {
+          const Icon = TAB_ICON[tab];
+          const tone = TAB_TONE[tab];
+          const isVisible = visibleSet.has(tab);
+          const locked = (!isCoach && tab === 'training') || (isCoach && isVisible && visibleTabs.length <= 1);
+          const dragging = dragIndex === index;
+          const lockHint = !isCoach && tab === 'training' ? t.settings.pagesTrainingRequired : t.settings.pagesMinOneRequired;
+          return (
+            <li
+              key={tab}
+              ref={registerRow(index)}
+              {...getRowDragProps(index)}
+              className={`flex items-center gap-2 rounded-2xl bg-inset p-1.5 transition-shadow ${dragging ? 'shadow-lg ring-2 ring-tone-border' : ''}`}
+            >
+              <button
+                type="button"
+                className="kh-mini-btn !size-8 cursor-grab active:cursor-grabbing text-muted"
+                aria-label={`${t.common.dragToReorder}: ${t.nav[tab]}`}
+                title={t.common.dragToReorder}
+                {...getHandleProps(index)}
+              >
+                <GripVertical size={16} />
+              </button>
+              <span
+                className="grid size-8 flex-none place-items-center rounded-xl bg-tone text-tone-ink"
+                data-tone={tone}
+                data-tone-ink
+              >
+                <Icon size={16} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold text-ink">{t.nav[tab]}</span>
+                {locked && (
+                  <span className="block truncate text-[11px] text-muted">{lockHint}</span>
+                )}
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isVisible}
+                aria-label={t.nav[tab]}
+                disabled={locked}
+                onClick={() => toggleTab(tab)}
+                className="pressable disabled:opacity-50"
+              >
+                <SwitchVisual on={isVisible} />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-2.5 flex justify-end">
+        <button type="button" className="kh-btn pressable" data-size="sm" onClick={resetPages}>
+          {t.settings.pagesReset}
+        </button>
+      </div>
+    </SettingsSection>
   );
 }

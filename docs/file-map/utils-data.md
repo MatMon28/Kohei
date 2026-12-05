@@ -24,7 +24,7 @@
 | `utils/coachSchedule.ts` | Pure Coach Schedule↔Plan single-source-of-truth resolver (`resolveEffectiveGroupDay`), recurring propagation, block upserts/deletes, templates, copy past week, and live rotation matching. |
 | `utils/coachHours.ts` | Auto-calculated Coach gym hours (`computeCoachDayHours`, `computeCoachRangeHours`, `mergeMinuteIntervals`, `parseHourOverride`). |
 | `utils/coachStats.ts` | Coach Stats aggregations (`computeAttendanceStats`, `computeInjuryStats`, `computePlannedHoursStats`, `computeCoachedHoursStats`). |
-| `data/coachDefaults.ts`, `data/coachDemoData.ts` | Built-in Coach categories, default places, Coach settings defaults, and deterministic `buildCoachDemoState()`. |
+| `data/coachDefaults.ts`, `data/coachDemoData.ts`, `data/coachTourPreview.ts` | Built-in Coach categories, default places, Coach settings defaults, deterministic `buildCoachDemoState()`, and pure read-only `getCoachTourPreview()`. |
 | `data/prepCategories.ts` | `BUILTIN_PREP_CATEGORIES`, `PREP_ICONS`, `PREP_TONES`, `prepCategoryName`, `sortPrepCategories`. |
 | `utils/pagePosition.ts` | Tiny store of the fractional page position during a swipe. |
 | `utils/ids.ts`, `utils/cn.ts`, `utils/android.ts` | UUIDs, class-name join, `isAndroidApp()`. |

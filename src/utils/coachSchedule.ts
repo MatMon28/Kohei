@@ -243,6 +243,128 @@ export function upsertCoachBlockInDay(
   return saveCoachDayOverride(state, group.id, date, false, sessions);
 }
 
+/**
+ * Batch-appends multiple blocks sequentially into a single session in `DAY` or `RECURRING` scope.
+ */
+export function upsertCoachBlocksBatchInDay(
+  state: AppState,
+  group: CoachGroup,
+  date: string,
+  sessionId: string | undefined,
+  blocks: CoachPlannedBlock[],
+  scope: 'DAY' | 'RECURRING',
+): AppState {
+  if (blocks.length === 0) return state;
+  const weekday = weekdayKeyOf(date);
+  const resolved = resolveEffectiveGroupDay(state, group, date);
+  let sessions = resolved.sessions.map((s) => ({
+    ...s,
+    blocks: s.blocks.map((b) => ({ ...b })),
+  }));
+
+  if (sessions.length === 0) {
+    sessions = [
+      normalizeSessionBounds({
+        id: uid(),
+        groupId: group.id,
+        placeId: blocks[0].placeId ?? group.defaultPlaceId,
+        startTime: blocks[0].startTime || group.startTime,
+        endTime: blocks[blocks.length - 1].endTime || group.endTime,
+        name: group.name,
+        isRest: false,
+        blocks,
+      }),
+    ];
+  } else {
+    const targetIdx = sessionId ? sessions.findIndex((s) => s.id === sessionId) : 0;
+    const idx = targetIdx >= 0 ? targetIdx : 0;
+    const target = sessions[idx];
+    sessions[idx] = normalizeSessionBounds({
+      ...target,
+      isRest: false,
+      blocks: [...target.blocks, ...blocks],
+    });
+  }
+
+  if (scope === 'RECURRING') {
+    return saveCoachRecurringDay(state, group.id, weekday, false, sessions, date);
+  }
+  return saveCoachDayOverride(state, group.id, date, false, sessions);
+}
+
+/**
+ * Reorders blocks within a session and recalculates sequential `startTime` / `endTime`
+ * anchored at the earliest start time, strictly preserving each block's `minutes` duration.
+ */
+export function reorderCoachSessionBlocks(
+  blocks: CoachPlannedBlock[],
+  fromIndex: number,
+  toIndex: number,
+): CoachPlannedBlock[] {
+  if (
+    fromIndex === toIndex ||
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= blocks.length ||
+    toIndex >= blocks.length
+  ) {
+    return blocks;
+  }
+  const anchorStart = Math.min(...blocks.map((b) => parseTimeMinutes(b.startTime)));
+  const reordered = [...blocks];
+  const [moved] = reordered.splice(fromIndex, 1);
+  reordered.splice(toIndex, 0, moved);
+
+  let cursor = anchorStart;
+  return reordered.map((b) => {
+    const dur = Math.max(5, b.minutes || computeBlockMinutes(b.startTime, b.endTime));
+    const startTime = formatTimeMinutes(cursor);
+    const endTime = formatTimeMinutes(cursor + dur);
+    cursor += dur;
+    return {
+      ...b,
+      minutes: dur,
+      startTime,
+      endTime,
+    };
+  });
+}
+
+/**
+ * Resolves parallel lanes for a split block — using permanent `group.subgroups` when defined,
+ * or falling back to ad-hoc lane keys in `block.bySubgroup` when `group.subgroups` is empty.
+ */
+export function getBlockSubgroupLanes(
+  block: CoachPlannedBlock,
+  group: CoachGroup,
+): Array<{
+  id: string;
+  label: string;
+  short: string;
+  defaultCoachId?: string;
+  detail: CoachPlannedBlock['bySubgroup'] extends Record<string, infer V> | undefined ? V | undefined : never;
+}> {
+  if (group.subgroups.length > 0) {
+    return group.subgroups.map((sg) => ({
+      id: sg.id,
+      label: sg.name,
+      short: sg.short,
+      defaultCoachId: sg.defaultCoachId,
+      detail: block.bySubgroup?.[sg.id],
+    }));
+  }
+  const entries = Object.entries(block.bySubgroup ?? {}).sort(([a], [b]) =>
+    a.localeCompare(b, undefined, { numeric: true }),
+  );
+  return entries.map(([id, detail], idx) => ({
+    id,
+    label: id.match(/^\d+$/) ? `#${id}` : id,
+    short: id.match(/^\d+$/) ? id : String(idx + 1),
+    defaultCoachId: undefined,
+    detail,
+  }));
+}
+
 export function deleteCoachBlockFromDay(
   state: AppState,
   group: CoachGroup,

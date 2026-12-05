@@ -1,4 +1,4 @@
-import { Minus, Plus } from 'lucide-react';
+import { Minus, Plus, SlidersHorizontal } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { Rating } from '../../types';
 import { cn } from '../../utils/cn';
@@ -149,5 +149,46 @@ export function Mark({ ok, size, selected, className }: { ok: boolean; size?: 'x
         {ok ? <path d="M20 6 9 17l-5-5" /> : <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>}
       </svg>
     </span>
+  );
+}
+
+/** Toggleable Filter icon button with an active-count badge. */
+export function FilterToggleButton({
+  open,
+  onToggle,
+  activeCount = 0,
+  label,
+  className,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  activeCount?: number;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-label={label}
+      title={label}
+      data-tone={activeCount > 0 ? 'PB' : undefined}
+      className={cn(
+        'kh-icon-btn pressable relative flex-none border border-line bg-card',
+        open && 'ring-2 ring-tone-border',
+        className,
+      )}
+    >
+      <SlidersHorizontal size={17} />
+      {activeCount > 0 && (
+        <span
+          className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-tone-accent px-1 text-[10px] font-extrabold leading-none text-on-ink"
+          data-tone="PB"
+        >
+          {activeCount}
+        </span>
+      )}
+    </button>
   );
 }

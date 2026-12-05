@@ -323,7 +323,7 @@ export function MusicImportModal({
                         key={chip.id}
                         type="button"
                         className="kh-chip pressable"
-                        data-active={active ? 'true' : undefined}
+                        aria-pressed={active}
                         data-tone="PH"
                         onClick={() => updateItem(idx, { assignMode: chip.id })}
                       >

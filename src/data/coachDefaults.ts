@@ -5,7 +5,7 @@ export const BUILTIN_COACH_CATEGORIES: CoachCategory[] = [
   { id: 'junior', name: 'Junior', isBuiltin: true, order: 1 },
 ];
 
-export const COACH_TONES: PrepTone[] = ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'COND', 'DAILY', 'NEUTRAL'];
+export const COACH_TONES: PrepTone[] = ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'COND', 'DAILY', 'CORAL', 'INDIGO', 'LIME', 'MAGENTA', 'NEUTRAL'];
 
 export const ALL_COACH_WIDGETS: CoachWidgetId[] = ['timer1', 'timer2', 'counter', 'challenge'];
 

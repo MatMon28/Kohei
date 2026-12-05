@@ -1,4 +1,4 @@
-import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deletePrepCategory, upsertPrepCategory } from '../../context/actions';
@@ -6,6 +6,7 @@ import { PREP_ICONS, PREP_TONES, prepCategoryName } from '../../data/prepCategor
 import type { PrepCategory, PrepIconId, PrepTone } from '../../types';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
+import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
 import { Field } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
@@ -103,26 +104,7 @@ export function PrepCategoryModal({ dockId, onClose }: { dockId?: string; onClos
               </div>
             </Field>
             <Field label={t.prep.categoryTone}>
-              <div className="flex flex-wrap gap-2">
-                {PREP_TONES.map((tn) => (
-                  <button
-                    key={tn}
-                    type="button"
-                    data-tone={tn}
-                    data-tone-ink
-                    aria-pressed={tone === tn}
-                    onClick={() => setTone(tn)}
-                    className="kh-chip pressable h-9 w-9 justify-center p-0 bg-tone border-tone-border text-tone-ink"
-                    aria-label={tn}
-                  >
-                    {tone === tn ? (
-                      <Check size={15} strokeWidth={3} />
-                    ) : (
-                      <span className="size-3.5 rounded-full bg-tone-accent" aria-hidden="true" />
-                    )}
-                  </button>
-                ))}
-              </div>
+              <ColorSwatchPicker tones={PREP_TONES} value={tone} onChange={setTone} ariaLabel={t.prep.categoryTone} />
             </Field>
             <div className="flex gap-2 pt-1">
               <button type="button" className="kh-btn pressable flex-1" onClick={() => setShowForm(false)}>

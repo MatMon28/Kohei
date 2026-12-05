@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { Apparatus, CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
 import { cn } from '../../utils/cn';
-import { formatTimeMinutes, groupsShareTimeDivisions, parseTimeMinutes } from '../../utils/coachSchedule';
+import { formatTimeMinutes, getBlockSubgroupLanes, groupsShareTimeDivisions, parseTimeMinutes } from '../../utils/coachSchedule';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { EmptyHint } from '../common/Tile';
 
@@ -67,7 +67,8 @@ export function CoachScheduleGrid({
         blockId: block.id,
       });
 
-    if (!block.splitBySubgroup || group.subgroups.length === 0) {
+    const lanes = block.splitBySubgroup ? getBlockSubgroupLanes(block, group) : [];
+    if (!block.splitBySubgroup || lanes.length === 0) {
       const tone = block.kind === 'APPARATUS' ? block.activity : (prepCatMap.get(block.activity)?.tone ?? 'COND');
       const actName =
         block.kind === 'APPARATUS'
@@ -93,30 +94,30 @@ export function CoachScheduleGrid({
               {block.kind === 'APPARATUS' && <ApparatusIcon apparatus={block.activity as Apparatus} size={15} />}
               <span className="truncate">{actName}</span>
             </span>
-            <span className="text-[11px] font-extrabold tabular-nums text-muted">
+            <span className="text-[11px] font-extrabold tabular-nums opacity-75" data-tone-ink>
               {block.startTime}–{block.endTime}
             </span>
           </div>
           {(block.notes || coach || place) && (
-            <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold text-muted">
+            <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold opacity-75" data-tone-ink>
               {block.notes && <span className="truncate">{block.notes}</span>}
               {coach && <span className="kh-tag" data-tone={coach.tone}>{coach.initials}</span>}
-              {place && <span className="kh-tag" data-tone="NEUTRAL">{place.name}</span>}
+              {place && <span className="kh-tag" data-tone={place.tone ?? 'NEUTRAL'}>{place.name}</span>}
             </div>
           )}
         </button>
       );
     }
 
-    // Split by subgroup: subgroups strictly side-by-side under parent group
+    // Split by subgroup / parallel lanes: strictly side-by-side under parent group
     return (
       <div
         key={block.id}
         className={cn('grid gap-1.5', compact && 'h-full')}
-        style={{ gridTemplateColumns: `repeat(${group.subgroups.length}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))` }}
       >
-        {group.subgroups.map((sg) => {
-          const sub = block.bySubgroup?.[sg.id];
+        {lanes.map((lane) => {
+          const sub = lane.detail;
           const tone = sub
             ? sub.kind === 'APPARATUS'
               ? sub.activity
@@ -129,26 +130,26 @@ export function CoachScheduleGrid({
                 ? prepCategoryName(prepCatMap.get(sub.activity)!, lang)
                 : sub.title || sub.activity
             : '—';
-          const coachId = sub?.coachIdOverride ?? block.coachIdOverride ?? sg.defaultCoachId;
+          const coachId = sub?.coachIdOverride ?? block.coachIdOverride ?? lane.defaultCoachId;
           const coach = coachId ? personMap.get(coachId) : undefined;
           return (
             <button
-              key={sg.id}
+              key={lane.id}
               type="button"
               data-tone={tone}
               onClick={onEdit}
               className="kh-tile pressable flex h-full flex-col justify-between gap-1 p-2 text-left"
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="kh-tag !px-1.5 !py-0 text-[10px]" data-tone={group.tone}>{sg.short}</span>
-                <span className="text-[10px] font-bold tabular-nums text-muted">{block.startTime}</span>
+                <span className="kh-tag !px-1.5 !py-0 text-[10px]" data-tone={group.tone}>{lane.short}</span>
+                <span className="text-[10px] font-bold tabular-nums opacity-75" data-tone-ink>{block.startTime}</span>
               </div>
               <div className="flex items-center gap-1 text-xs font-extrabold" data-tone-ink>
                 {sub?.kind === 'APPARATUS' && <ApparatusIcon apparatus={sub.activity as Apparatus} size={13} />}
                 <span className="truncate">{actName}</span>
               </div>
               {(sub?.notes || coach) && (
-                <div className="flex flex-wrap items-center gap-1 text-[10px] font-semibold text-muted">
+                <div className="flex flex-wrap items-center gap-1 text-[10px] font-semibold opacity-75" data-tone-ink>
                   {sub?.notes && <span className="truncate">{sub.notes}</span>}
                   {coach && <span className="kh-tag !px-1 !py-0 text-[9px]" data-tone={coach.tone}>{coach.initials}</span>}
                 </div>

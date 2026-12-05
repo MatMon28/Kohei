@@ -31,7 +31,7 @@ After **every** new feature or new / renamed / deleted file, update the matching
 | --- | --- |
 | Any file (add / rename / delete) | the row in the matching `file-map/*.md` |
 | A user-visible behaviour of a tab, tile, dialog or the dock | [features.md](features.md) |
-| Coach Mode profiles, 6 tabs, widgets, Schedule↔Plan, hours or Coach stats | [coach-mode.md](coach-mode.md) |
+| Coach Mode profiles, 7 tabs, widgets, Schedule↔Plan, Quick-Start, Spotlight Tour, hours or Coach stats | [coach-mode.md](coach-mode.md) |
 | `src/types/index.ts`, grouping, nailed rule, stats maths | [data-model.md](data-model.md) |
 | IndexedDB stores, the bootstrap cache, `SCHEMA_VERSION`, reset | [storage-and-privacy.md](storage-and-privacy.md) |
 | `src/styles/*`, `src/utils/themes.ts`, a new tone or theme | [themes.md](themes.md) |

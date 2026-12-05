@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { APPARATUS, COACH_TABS, DISCIPLINE_APPARATUS, GYMNAST_TABS } from '../data/apparatus';
+import { APPARATUS, DISCIPLINE_APPARATUS, getVisibleCoachTabs, getVisibleGymnastTabs } from '../data/apparatus';
 import { getCachedCopCatalog, getCachedCopSkill, loadCopCatalog, toSkill } from '../data/copCatalog';
 import { translations, type Translations } from '../i18n/translations';
 import { writeBootCache } from '../storage/bootCache';
@@ -53,7 +53,6 @@ export type ModalSpec =
   | { type: 'coachPlanTemplates'; groupId: string; weekStart: string }
   | { type: 'coachCopyWeek'; groupId: string; toWeekStart: string }
   | { type: 'musicImport'; initialItems: DraftImportFile[]; source?: 'whatsapp' | 'share' | 'files' }
-  | { type: 'coachMusicPlayer' }
   | { type: 'musicNewFolder'; folderId?: string }
   | { type: 'musicAddSong'; targetType: CoachMusicTargetType; targetId: string }
   | { type: 'musicTrim'; assignmentId: string }
@@ -190,8 +189,10 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const [activeTab, setActiveTabState] = useState<TabId>(() => {
     const saved = readUiState().activeTab as string | undefined;
     const normalized = saved === 'skills' ? 'routines' : saved === 'conditioning' ? 'prep' : saved;
-    const allowed: readonly string[] = initial.profile?.role === 'COACH' ? COACH_TABS : GYMNAST_TABS;
-    return normalized && allowed.includes(normalized) ? (normalized as TabId) : 'training';
+    const allowed: readonly TabId[] = initial.profile?.role === 'COACH'
+      ? getVisibleCoachTabs(initial.settings)
+      : getVisibleGymnastTabs(initial.settings);
+    return normalized && (allowed as readonly string[]).includes(normalized) ? (normalized as TabId) : allowed[0];
   });
   const setActiveTab = useCallback((tab: TabId) => {
     setActiveTabState(tab);
@@ -246,7 +247,10 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     writeBootCache(loaded);
     applyTheme(loaded.settings.theme, loaded.settings.colorMode, loaded.settings.monoHue);
     setModals([]);
-    setActiveTab('training');
+    const targetTabs = loaded.profile?.role === 'COACH'
+      ? getVisibleCoachTabs(loaded.settings)
+      : getVisibleGymnastTabs(loaded.settings);
+    setActiveTab(targetTabs[0]);
     setState(loaded);
     await refreshProfiles();
   }, [state, setActiveTab, refreshProfiles]);
@@ -267,7 +271,10 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     writeBootCache(nextState);
     applyTheme(nextState.settings.theme, nextState.settings.colorMode, nextState.settings.monoHue);
     setModals([]);
-    setActiveTab('training');
+    const targetTabs = nextState.profile.role === 'COACH'
+      ? getVisibleCoachTabs(nextState.settings)
+      : getVisibleGymnastTabs(nextState.settings);
+    setActiveTab(targetTabs[0]);
     setState(nextState);
     setProfiles((prev) => {
       const exists = prev.some((p) => p.id === nextState.profile!.id);
@@ -292,7 +299,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     setModals([]);
     setExpandedSet(new Set());
     setSeenPageTips([]);
-    setActiveTabState('training');
+    setActiveTabState(getVisibleGymnastTabs(fresh.settings)[0]);
     setSelectedDate(todayKey());
     setPlanFocusDate(null);
     setProfiles([]);

@@ -6,6 +6,7 @@ import { PREP_ICONS, PREP_TONES, prepCategoryName, sortPrepCategories } from '..
 import type { PrepCategory, PrepIconId, PrepPlanMode, PrepTone } from '../../types';
 import { uid } from '../../utils/ids';
 import { PREP_PLAN_MODES } from '../../utils/prep';
+import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
 import { PrepIcon } from '../common/PrepIcon';
 
 const DEFAULT_MODES_FALLBACK: PrepPlanMode[] = ['SIMPLE', 'SETS_REPS', 'TIMED'];
@@ -188,20 +189,7 @@ export function PrepCategoryPicker({
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {PREP_TONES.map((tn) => (
-              <button
-                key={tn}
-                type="button"
-                className="kh-chip pressable !h-7 !px-2.5 !text-xs"
-                data-tone={tn}
-                aria-pressed={tone === tn}
-                onClick={() => setTone(tn)}
-              >
-                {tn}
-              </button>
-            ))}
-          </div>
+          <ColorSwatchPicker tones={PREP_TONES} value={tone} onChange={setTone} ariaLabel={t.prep.categoryTone} />
           <div className="flex justify-end gap-1.5">
             <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => setCreating(false)}>
               {t.common.cancel}

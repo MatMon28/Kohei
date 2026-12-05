@@ -11,21 +11,33 @@ import {
 import { formatDay, rangeDays, shiftDay, todayKey } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { ApparatusIcon } from '../common/ApparatusIcon';
-import { Segmented } from '../common/Controls';
+import { FilterToggleButton, Segmented } from '../common/Controls';
+import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { EmptyHint } from '../common/Tile';
 import { BarRow, LineChart } from '../stats/charts';
 import { StatCard } from '../stats/StatCard';
+import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 type CoachTimeframe = 'WEEK' | 'MONTH' | 'CUSTOM';
 
 export function CoachStatsView() {
   const { state, lang, code, t } = useApp();
+  const { open: tourOpen, startTour, closeTour } = useCoachPageTour('stats');
   const today = todayKey();
-  const [timeframe, setTimeframe] = useState<CoachTimeframe>('WEEK');
+  const [timeframe, setTimeframe] = useState<CoachTimeframe>(() => (readUiState().coachFilters?.stats?.timeframe as CoachTimeframe) ?? 'WEEK');
   const [customFrom, setCustomFrom] = useState(() => shiftDay(today, -13));
   const [customTo, setCustomTo] = useState(today);
-  const [groupFilterId, setGroupFilterId] = useState('');
-  const [athleteFilterId, setAthleteFilterId] = useState('');
+  const [groupFilterId, setGroupFilterId] = useState(() => readUiState().coachFilters?.stats?.groupFilterId ?? '');
+  const [athleteFilterId, setAthleteFilterId] = useState(() => readUiState().coachFilters?.stats?.athleteFilterId ?? '');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const persistStatsFilters = (next: { timeframe?: CoachTimeframe; groupFilterId?: string; athleteFilterId?: string }) => {
+    patchCoachFilters('stats', {
+      timeframe: next.timeframe ?? timeframe,
+      groupFilterId: next.groupFilterId ?? groupFilterId,
+      athleteFilterId: next.athleteFilterId ?? athleteFilterId,
+    });
+  };
 
   const dates = useMemo(() => {
     if (timeframe === 'WEEK') {
@@ -71,17 +83,28 @@ export function CoachStatsView() {
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-center" data-no-swipe>
-        <Segmented
-          value={timeframe}
-          onChange={setTimeframe}
-          label={t.stats.timeframe}
-          options={[
-            { value: 'WEEK', label: t.stats.week },
-            { value: 'MONTH', label: t.stats.month },
-            { value: 'CUSTOM', label: t.stats.custom },
-          ]}
-        />
+      <div className="flex items-center justify-between gap-2" data-no-swipe>
+        <div className="flex flex-1 items-center justify-center gap-2" data-tour-id="coach-stats-controls">
+          <Segmented
+            value={timeframe}
+            onChange={(val) => { setTimeframe(val); persistStatsFilters({ timeframe: val }); }}
+            label={t.stats.timeframe}
+            options={[
+              { value: 'WEEK', label: t.stats.week },
+              { value: 'MONTH', label: t.stats.month },
+              { value: 'CUSTOM', label: t.stats.custom },
+            ]}
+          />
+          {state.coachGroups.length > 0 && (
+            <FilterToggleButton
+              open={filtersOpen}
+              onToggle={() => setFiltersOpen((v) => !v)}
+              activeCount={(groupFilterId ? 1 : 0) + (athleteFilterId ? 1 : 0)}
+              label={t.common.filters}
+            />
+          )}
+        </div>
+        <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />
       </div>
 
       {timeframe === 'CUSTOM' && (
@@ -91,45 +114,60 @@ export function CoachStatsView() {
         </div>
       )}
 
-      {/* Group & Athlete Filter Chips */}
-      {state.coachGroups.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" data-no-swipe>
-          <button
-            type="button"
-            className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-            aria-pressed={!groupFilterId}
-            onClick={() => { setGroupFilterId(''); setAthleteFilterId(''); }}
-          >
-            {t.coach.schedule.allGroupsChip}
-          </button>
-          {state.coachGroups.map((g) => (
+      {/* Group & Athlete Filter Panel */}
+      {filtersOpen && state.coachGroups.length > 0 && (
+        <div className="kh-card space-y-2 p-3" data-no-swipe>
+          <div className="flex flex-wrap gap-1.5">
             <button
-              key={g.id}
               type="button"
-              data-tone={g.tone}
               className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-              aria-pressed={groupFilterId === g.id}
-              onClick={() => {
-                const next = groupFilterId === g.id ? '' : g.id;
-                setGroupFilterId(next);
-                setAthleteFilterId('');
-              }}
+              aria-pressed={!groupFilterId}
+              onClick={() => { setGroupFilterId(''); setAthleteFilterId(''); persistStatsFilters({ groupFilterId: '', athleteFilterId: '' }); }}
             >
-              {g.name}
+              {t.coach.schedule.allGroupsChip}
             </button>
-          ))}
-          {filterAthletes.length > 0 && (
-            <select
-              className="kh-input !min-h-7 w-auto !px-2.5 !py-0 !text-xs"
-              value={athleteFilterId}
-              onChange={(e) => setAthleteFilterId(e.target.value)}
-              aria-label={t.coach.groups.athletes}
-            >
-              <option value="">{t.coach.stats.allAthletes}</option>
-              {filterAthletes.map((a) => (
-                <option key={a.id} value={a.id}>{a.name}</option>
-              ))}
-            </select>
+            {state.coachGroups.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                data-tone={g.tone}
+                className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                aria-pressed={groupFilterId === g.id}
+                onClick={() => {
+                  const next = groupFilterId === g.id ? '' : g.id;
+                  setGroupFilterId(next);
+                  setAthleteFilterId('');
+                  persistStatsFilters({ groupFilterId: next, athleteFilterId: '' });
+                }}
+              >
+                {g.name}
+              </button>
+            ))}
+            {filterAthletes.length > 0 && (
+              <select
+                className="kh-input !min-h-7 w-auto !px-2.5 !py-0 !text-xs"
+                value={athleteFilterId}
+                onChange={(e) => { setAthleteFilterId(e.target.value); persistStatsFilters({ athleteFilterId: e.target.value }); }}
+                aria-label={t.coach.groups.athletes}
+              >
+                <option value="">{t.coach.stats.allAthletes}</option>
+                {filterAthletes.map((a) => (
+                  <option key={a.id} value={a.id}>{a.name}</option>
+                ))}
+              </select>
+            )}
+          </div>
+          {(groupFilterId || athleteFilterId) && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                className="kh-btn pressable"
+                data-size="sm"
+                onClick={() => { setGroupFilterId(''); setAthleteFilterId(''); persistStatsFilters({ groupFilterId: '', athleteFilterId: '' }); }}
+              >
+                {t.common.resetFilters}
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -329,6 +367,14 @@ export function CoachStatsView() {
           <EmptyHint>{t.coach.coaches.noCoaches}</EmptyHint>
         )}
       </StatCard>
+      <CoachSpotlightTour
+        tab="stats"
+        open={tourOpen}
+        onClose={closeTour}
+        steps={[
+          { targetId: 'coach-stats-controls', title: t.coach.tour.stats.controlsTitle, body: t.coach.tour.stats.controlsBody },
+        ]}
+      />
     </div>
   );
 }

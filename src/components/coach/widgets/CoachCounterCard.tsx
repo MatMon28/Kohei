@@ -1,13 +1,14 @@
-import { Check, ChevronDown, Hash, Minus, RotateCcw, Save, X } from 'lucide-react';
+import { Check, Hash, Maximize2, Minus, RotateCcw, Save, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { useCoachWidgets } from '../../../context/CoachWidgetsContext';
-import { cn } from '../../../utils/cn';
-import { Collapse } from '../../common/Collapse';
+import { FocusWidgetHeader } from '../../focus/FocusWidgetHeader';
 
 export function CoachCounterCard() {
   const { t } = useApp();
   const {
+    sizes,
+    setWidgetSize,
     counter,
     closeWidget,
     incrementCounter,
@@ -16,7 +17,7 @@ export function CoachCounterCard() {
     saveAndNewCounter,
   } = useCoachWidgets();
 
-  const [collapsed, setCollapsed] = useState(false);
+  const size = sizes.counter ?? 'STRIP';
   const [savingNote, setSavingNote] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const savedTimerRef = useRef<number | null>(null);
@@ -34,29 +35,52 @@ export function CoachCounterCard() {
     savedTimerRef.current = window.setTimeout(() => setJustSaved(false), 1600);
   };
 
-  return (
-    <section data-tone="DAILY" data-coach-widget="counter" className="kh-tile overflow-hidden">
-      <div className="flex items-center gap-1.5 px-3 py-2">
+  if (size === 'STRIP') {
+    return (
+      <section data-tone="DAILY" data-coach-widget="counter" className="kh-tile flex items-center gap-2 px-2.5 py-1.5">
+        <span className="grid size-7 flex-none place-items-center" data-tone-ink>
+          <Hash size={16} />
+        </span>
+
         <button
           type="button"
-          onClick={() => setCollapsed((c) => !c)}
-          className="flex min-w-0 flex-1 items-center gap-2 text-left"
-          aria-expanded={!collapsed}
+          onClick={() => incrementCounter(1)}
+          className="kh-btn pressable flex-1 !min-h-9 justify-between !px-3"
+          aria-label={`${t.focus.counterTapPlusOne} (${counter.count})`}
         >
-          <span className="grid size-7 flex-none place-items-center" data-tone-ink>
-            <Hash size={16} />
-          </span>
-          <span className="truncate text-xs font-extrabold uppercase tracking-[0.06em]" data-tone-ink>
-            {t.focus.counterTitle}
-          </span>
-          {collapsed && (
-            <span className="ml-auto font-extrabold tabular-nums text-sm" data-tone-ink>
-              {counter.count}
-            </span>
-          )}
-          <ChevronDown size={15} className={cn('flex-none text-muted transition-transform', !collapsed && 'rotate-180')} />
+          <span className="text-xs font-extrabold uppercase tracking-[0.05em] opacity-80">+1</span>
+          <span className="text-xl font-extrabold tabular-nums">{counter.count}</span>
         </button>
 
+        <button
+          type="button"
+          className="kh-tile-btn pressable !size-8"
+          onClick={() => incrementCounter(-1)}
+          disabled={counter.count <= 0}
+          aria-label={t.focus.minusOne}
+          title={t.focus.minusOne}
+        >
+          <Minus size={14} />
+        </button>
+        <button
+          type="button"
+          className="kh-tile-btn pressable !size-8"
+          onClick={resetCounter}
+          disabled={counter.count <= 0}
+          aria-label={t.focus.reset}
+          title={t.focus.reset}
+        >
+          <RotateCcw size={14} />
+        </button>
+        <button
+          type="button"
+          className="kh-tile-btn pressable !size-7"
+          onClick={() => setWidgetSize('counter', 'HALF')}
+          aria-label={t.focus.layoutHalf}
+          title={t.focus.layoutHalf}
+        >
+          <Maximize2 size={13} />
+        </button>
         <button
           type="button"
           className="kh-tile-btn pressable !size-7"
@@ -66,67 +90,83 @@ export function CoachCounterCard() {
         >
           <X size={14} />
         </button>
-      </div>
+      </section>
+    );
+  }
 
-      <Collapse open={!collapsed}>
-        <div className="space-y-2.5 px-3 pb-3">
+  return (
+    <section
+      data-tone="DAILY"
+      data-coach-widget="counter"
+      className={size === 'FULL' ? 'kh-tile flex min-h-[55dvh] flex-col overflow-hidden' : 'kh-tile overflow-hidden'}
+    >
+      <FocusWidgetHeader
+        title={t.focus.counterTitle}
+        icon={<Hash size={16} />}
+        size={size}
+        onSizeChange={(next) => setWidgetSize('counter', next)}
+        onClose={() => closeWidget('counter')}
+      />
+
+      <div className="flex flex-1 flex-col justify-between space-y-2.5 px-3 pb-3">
+        <button
+          type="button"
+          onClick={() => incrementCounter(1)}
+          aria-label={`${t.focus.counterTapPlusOne} (${counter.count})`}
+          className={`kh-inner pressable flex w-full flex-col items-center justify-center text-center ${size === 'FULL' ? 'flex-1 py-8' : 'py-5'}`}
+        >
+          <span className={`${size === 'FULL' ? 'text-6xl' : 'text-4xl'} font-extrabold tabular-nums`} data-tone-ink>
+            {counter.count}
+          </span>
+          <span className="mt-1 text-xs font-bold uppercase tracking-[0.06em] text-muted">{t.focus.counterTapPlusOne}</span>
+        </button>
+
+        <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => incrementCounter(1)}
-            aria-label={`${t.focus.counterTapPlusOne} (${counter.count})`}
-            className="kh-inner pressable flex w-full flex-col items-center justify-center py-5 text-center"
+            className="kh-btn pressable"
+            onClick={() => incrementCounter(-1)}
+            disabled={counter.count <= 0}
+            aria-label={t.focus.minusOne}
           >
-            <span className="text-4xl font-extrabold tabular-nums" data-tone-ink>{counter.count}</span>
-            <span className="mt-1 text-xs font-bold uppercase tracking-[0.06em] text-muted">{t.focus.counterTapPlusOne}</span>
+            <Minus size={16} />
           </button>
+          <button
+            type="button"
+            className="kh-btn pressable"
+            onClick={resetCounter}
+            disabled={counter.count <= 0}
+            aria-label={t.focus.reset}
+          >
+            <RotateCcw size={16} />
+          </button>
+          <button
+            type="button"
+            className="kh-btn pressable flex-1"
+            data-on-tile="true"
+            disabled={counter.count <= 0}
+            onClick={() => setSavingNote((v) => !v)}
+          >
+            {justSaved ? <Check size={16} /> : <Save size={16} />}
+            <span>{t.common.save}</span>
+          </button>
+        </div>
 
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="kh-btn pressable"
-              onClick={() => incrementCounter(-1)}
-              disabled={counter.count <= 0}
-              aria-label={t.focus.minusOne}
-            >
-              <Minus size={16} />
-            </button>
-            <button
-              type="button"
-              className="kh-btn pressable"
-              onClick={resetCounter}
-              disabled={counter.count <= 0}
-              aria-label={t.focus.reset}
-            >
-              <RotateCcw size={16} />
-            </button>
-            <button
-              type="button"
-              className="kh-btn pressable flex-1"
-              data-on-tile="true"
-              disabled={counter.count <= 0}
-              onClick={() => setSavingNote((v) => !v)}
-            >
-              {justSaved ? <Check size={16} /> : <Save size={16} />}
-              <span>{t.common.save}</span>
+        {savingNote && (
+          <div className="flex items-center gap-1.5">
+            <input
+              type="text"
+              className="kh-input !min-h-9 flex-1 !text-xs"
+              value={counter.note}
+              onChange={(e) => setCounterNote(e.target.value)}
+              placeholder={t.focus.counterNotePlaceholder}
+            />
+            <button type="button" className="kh-btn pressable" data-size="sm" data-on-tile="true" onClick={confirmSave}>
+              <Check size={14} /> {t.common.save}
             </button>
           </div>
-
-          {savingNote && (
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                className="kh-input !min-h-9 flex-1 !text-xs"
-                value={counter.note}
-                onChange={(e) => setCounterNote(e.target.value)}
-                placeholder={t.focus.counterNotePlaceholder}
-              />
-              <button type="button" className="kh-btn pressable" data-size="sm" data-on-tile="true" onClick={confirmSave}>
-                <Check size={14} /> {t.common.save}
-              </button>
-            </div>
-          )}
-        </div>
-      </Collapse>
+        )}
+      </div>
     </section>
   );
 }

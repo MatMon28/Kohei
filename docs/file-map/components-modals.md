@@ -44,7 +44,6 @@
 | `../coach/modals/CoachCopyWeekModal.tsx` | `{ type: 'coachCopyWeek', groupId, toWeekStart }` | Pull-only copy of a past week's schedule/plan for a Coach group. |
 | `settings/SettingsParts.tsx` | - | Collapsible `SettingsSection`, `SubSection`, `ToggleRow`, `ActionRow`. |
 | `MusicImportModal.tsx` | `{ type: 'musicImport', initialItems, source? }` | Single/multi-track audio import with editable titles, batch folder creation, and 2-step Group → Person picker with sticky group memory. |
-| `CoachMusicPlayerModal.tsx` | `{ type: 'coachMusicPlayer' }` | Full-view Coach Music player with silence/trim timeline, Delayed Start (`3s`/`5s`/`10s`), Swap song, and reorderable Up Next queue. |
 | `NewFolderModal.tsx` | `{ type: 'musicNewFolder', folderId? }` | Create/edit `CoachMusicFolder` with Quick import from a Group (select all or cherry-pick gymnasts & songs). |
 | `AddSongToFolderModal.tsx` | `{ type: 'musicAddSong', targetType, targetId }` | Rich song picker with search bar and multi-facet Group/Prep Plan/Folder filters. |
 | `TrimSilenceModal.tsx` | `{ type: 'musicTrim', assignmentId }` | Fork-on-edit visual lead-in silence & trim editor with live audio preview (`Play`, `Preview start`, `Preview last 3s`). |

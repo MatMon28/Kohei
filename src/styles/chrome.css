@@ -80,7 +80,7 @@ html:not([data-mode="light"]) .kh-logo-light { display: none; }
 .kh-tab[aria-current="page"] {
   width: auto;
   min-width: var(--tab-size);
-  max-width: calc(100% - 5 * (var(--tab-size) + var(--tab-gap)));
+  max-width: calc(100% - var(--tab-others, 5) * (var(--tab-size) + var(--tab-gap)));
   padding: 0 0.625rem;
   color: var(--tone-ink);
 }

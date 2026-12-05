@@ -535,9 +535,6 @@ export function PlanView() {
       <section className="kh-card space-y-3 p-3.5">
         <div ref={weekNavRef} className="space-y-1.5">
           <div className="flex items-center justify-center gap-2">
-            {weekStart !== currentWeekStart && fitsSide && (
-              <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
-            )}
             <button type="button" className="kh-icon-btn pressable" onClick={() => setWeekStart(shiftDay(weekStart, -7))} aria-label={t.plan.prevWeek}>
               <ChevronLeft size={20} />
             </button>
@@ -557,6 +554,9 @@ export function PlanView() {
             <button type="button" className="kh-icon-btn pressable" onClick={() => setWeekStart(shiftDay(weekStart, 7))} aria-label={t.plan.nextWeek}>
               <ChevronRight size={20} />
             </button>
+            {weekStart !== currentWeekStart && fitsSide && (
+              <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
+            )}
           </div>
           {weekStart !== currentWeekStart && !fitsSide && (
             <div className="flex justify-center">

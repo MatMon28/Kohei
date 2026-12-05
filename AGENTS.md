@@ -26,6 +26,7 @@
 - **CSS order:** Never reorder `@import`s in `src/index.css` (`docs/styles-guide.md#css-parts-and-ownership`); `tests/invariants.test.ts` enforces it.
 - **i18n parity:** Edit `src/i18n/en.ts` and `src/i18n/it.ts` together (`it` is typed as `typeof en`, so missing/extra keys fail `typecheck`); follow `docs/i18n.md`.
 - **Docs sync (mandatory in the same change):** Never leave documentation for later. Whenever you add, rename, delete, or change any feature, script, storage field, or file, update the matching `docs/*.md`, `docs/file-map/*.md`, `docs/README.md`, and `scripts/export-agent-context.mjs` in the same task (`docs/README.md#keeping-the-docs-current`, `.agents/skills/kohei-release-docs/SKILL.md`).
+- **Coach Quick-Start & Spotlight Tour sync:** Whenever any Coach Mode page, control, or workflow changes, update the Quick-Start steps, per-page Spotlight Tour targets/copy (`CoachSpotlightTour` + `en.ts`/`it.ts`), and temporary preview data (`coachTourPreview.ts`) in the same task.
 
 ## Verification ladder
 1. Iterate with targeted checks: `npm run typecheck` and `npm run lint`.

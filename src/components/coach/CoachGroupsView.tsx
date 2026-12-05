@@ -14,6 +14,7 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteCoachCategory, deleteCoachPlace, upsertCoachCategory, upsertCoachPlace } from '../../context/actions';
 import { COACH_TONES } from '../../data/coachDefaults';
+import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
 import type { CoachCategory, CoachPlace, PrepTone } from '../../types';
 import { computeCoachRangeHours } from '../../utils/coachHours';
 import { todayKey } from '../../utils/dates';
@@ -21,16 +22,30 @@ import { uid } from '../../utils/ids';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { matches } from '../../utils/search';
 import { ActionDock } from '../common/ActionDock';
-import { Segmented } from '../common/Controls';
+import { FilterToggleButton, Segmented } from '../common/Controls';
 import { EmptyHint, Tile } from '../common/Tile';
+import { patchCoachFilters, readUiState } from '../../storage/uiState';
+import { getCoachTourPreview } from '../../data/coachTourPreview';
+import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 type GroupsSubtab = 'groups' | 'athletes' | 'coaches' | 'categories';
 
 export function CoachGroupsView() {
-  const { state, mutate, openModal, isExpanded, toggleExpanded, confirm, t } = useApp();
+  const { state, mutate, openModal, isExpanded, toggleExpanded, confirm, lang, t } = useApp();
+  const { open: tourOpen, startTour, closeTour } = useCoachPageTour('groups');
   const [subtab, setSubtab] = useState<GroupsSubtab>('groups');
-  const [athleteQuery, setAthleteQuery] = useState('');
-  const [athleteGroupFilter, setAthleteGroupFilter] = useState('');
+  const [athleteQuery, setAthleteQuery] = useState(() => readUiState().coachFilters?.athletes?.query ?? '');
+  const [athleteGroupFilter, setAthleteGroupFilter] = useState(() => readUiState().coachFilters?.athletes?.groupFilterId ?? '');
+  const [athleteFiltersOpen, setAthleteFiltersOpen] = useState(false);
+
+  const updateAthleteQuery = (q: string) => {
+    setAthleteQuery(q);
+    patchCoachFilters('athletes', { query: q, groupFilterId: athleteGroupFilter });
+  };
+  const updateAthleteGroupFilter = (gid: string) => {
+    setAthleteGroupFilter(gid);
+    patchCoachFilters('athletes', { query: athleteQuery, groupFilterId: gid });
+  };
 
   // Inline category form
   const [catName, setCatName] = useState('');
@@ -127,24 +142,37 @@ export function CoachGroupsView() {
     return undefined;
   })();
 
+  const groupsTourPreview = useMemo(() => (tourOpen && state.coachGroups.length === 0 ? getCoachTourPreview(lang) : null), [tourOpen, state.coachGroups.length, lang]);
+
   return (
     <div className="space-y-3">
-      <div className="flex justify-center" data-no-swipe>
-        <Segmented
-          value={subtab}
-          onChange={setSubtab}
-          label={t.coach.nav.groups}
-          options={[
-            { value: 'groups', label: t.coach.nav.groups },
-            { value: 'athletes', label: t.coach.groups.athletes },
-            { value: 'coaches', label: t.coach.groups.coachesSubtab },
-            { value: 'categories', label: t.coach.groups.categoriesSubtab },
-          ]}
-        />
+      <div className="flex items-center justify-between gap-2" data-no-swipe>
+        <div className="flex-1 flex justify-center" data-tour-id="coach-groups-subtabs">
+          <Segmented
+            value={subtab}
+            onChange={setSubtab}
+            label={t.coach.nav.groups}
+            options={[
+              { value: 'groups', label: t.coach.nav.groups },
+              { value: 'athletes', label: t.coach.groups.athletes },
+              { value: 'coaches', label: t.coach.groups.coachesSubtab },
+              { value: 'categories', label: t.coach.groups.categoriesSubtab },
+            ]}
+          />
+        </div>
+        <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />
       </div>
 
       {subtab === 'groups' && (
-        <div className="space-y-3">
+        <div className="space-y-3" data-tour-id="coach-groups-list">
+          {groupsTourPreview && (
+            <section data-tone={groupsTourPreview.group.tone} className="kh-tile p-3 opacity-90 pointer-events-none" aria-hidden="true">
+              <div className="text-sm font-extrabold" data-tone-ink>{groupsTourPreview.group.name}</div>
+              <div className="text-xs opacity-75" data-tone-ink>
+                {groupsTourPreview.group.startTime}–{groupsTourPreview.group.endTime} · {groupsTourPreview.athletes.length} {t.coach.groups.athletes}
+              </div>
+            </section>
+          )}
           {state.coachGroups.length > 0 ? (
             state.coachGroups.map((group) => {
               const members = state.coachAthletes.filter((a) => a.groupIds.includes(group.id));
@@ -245,20 +273,7 @@ export function CoachGroupsView() {
                     placeholder={t.coach.settings.placeNamePlaceholder}
                     autoFocus
                   />
-                  <div className="flex flex-wrap gap-1">
-                    {COACH_TONES.map((tn) => (
-                      <button
-                        key={tn}
-                        type="button"
-                        data-tone={tn}
-                        aria-pressed={placeTone === tn}
-                        onClick={() => setPlaceTone(tn)}
-                        className="kh-chip pressable !min-h-6 !px-2 !text-[11px]"
-                      >
-                        {tn}
-                      </button>
-                    ))}
-                  </div>
+                  <ColorSwatchPicker tones={COACH_TONES} value={placeTone} onChange={setPlaceTone} ariaLabel={t.coach.groups.toneLabel} />
                   <button type="submit" className="kh-btn pressable w-full" data-size="sm" data-variant="solid" disabled={!placeName.trim()}>
                     {t.common.save}
                   </button>
@@ -270,7 +285,11 @@ export function CoachGroupsView() {
                   <button
                     type="button"
                     className="kh-mini-btn pressable !size-7 !text-fail-accent"
-                    onClick={() => mutate((s) => deleteCoachPlace(s, p.id))}
+                    onClick={async () => {
+                      if (await confirm({ title: t.confirm.deleteTitle, message: p.name, danger: true })) {
+                        mutate((s) => deleteCoachPlace(s, p.id));
+                      }
+                    }}
                     aria-label={t.common.delete}
                   >
                     <Trash2 size={13} />
@@ -284,39 +303,63 @@ export function CoachGroupsView() {
 
       {subtab === 'athletes' && (
         <div className="space-y-3">
-          <div className="relative">
-            <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              type="search"
-              className="kh-input pl-10"
-              value={athleteQuery}
-              onChange={(e) => setAthleteQuery(e.target.value)}
-              placeholder={t.coach.athletes.searchPlaceholder}
-            />
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                className="kh-input pl-10"
+                value={athleteQuery}
+                onChange={(e) => updateAthleteQuery(e.target.value)}
+                placeholder={t.coach.athletes.searchPlaceholder}
+              />
+            </div>
+            {state.coachGroups.length > 0 && (
+              <FilterToggleButton
+                open={athleteFiltersOpen}
+                onToggle={() => setAthleteFiltersOpen((v) => !v)}
+                activeCount={athleteGroupFilter ? 1 : 0}
+                label={t.common.filters}
+              />
+            )}
           </div>
 
-          {state.coachGroups.length > 0 && (
-            <div className="flex flex-wrap gap-1.5" data-no-swipe>
-              <button
-                type="button"
-                className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                aria-pressed={!athleteGroupFilter}
-                onClick={() => setAthleteGroupFilter('')}
-              >
-                {t.coach.schedule.allGroupsChip}
-              </button>
-              {state.coachGroups.map((g) => (
+          {athleteFiltersOpen && state.coachGroups.length > 0 && (
+            <div className="kh-card space-y-2 p-2.5" data-no-swipe>
+              <div className="flex flex-wrap gap-1.5">
                 <button
-                  key={g.id}
                   type="button"
-                  data-tone={g.tone}
                   className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                  aria-pressed={athleteGroupFilter === g.id}
-                  onClick={() => setAthleteGroupFilter(athleteGroupFilter === g.id ? '' : g.id)}
+                  aria-pressed={!athleteGroupFilter}
+                  onClick={() => updateAthleteGroupFilter('')}
                 >
-                  {g.name}
+                  {t.coach.schedule.allGroupsChip}
                 </button>
-              ))}
+                {state.coachGroups.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    data-tone={g.tone}
+                    className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                    aria-pressed={athleteGroupFilter === g.id}
+                    onClick={() => updateAthleteGroupFilter(athleteGroupFilter === g.id ? '' : g.id)}
+                  >
+                    {g.name}
+                  </button>
+                ))}
+              </div>
+              {athleteGroupFilter && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    className="kh-btn pressable"
+                    data-size="sm"
+                    onClick={() => updateAthleteGroupFilter('')}
+                  >
+                    {t.common.resetFilters}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -461,6 +504,15 @@ export function CoachGroupsView() {
       )}
 
       {dockAction && <ActionDock tab="groups" label={t.coach.nav.groups} actions={[dockAction]} />}
+      <CoachSpotlightTour
+        tab="groups"
+        open={tourOpen}
+        onClose={closeTour}
+        steps={[
+          { targetId: 'coach-groups-subtabs', title: t.coach.tour.groups.subtabsTitle, body: t.coach.tour.groups.subtabsBody },
+          { targetId: 'coach-groups-list', title: t.coach.tour.groups.listTitle, body: t.coach.tour.groups.listBody },
+        ]}
+      />
     </div>
   );
 }

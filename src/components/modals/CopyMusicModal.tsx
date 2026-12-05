@@ -75,7 +75,7 @@ export function CopyMusicModal({
               type="button"
               className="kh-chip pressable"
               data-tone="PH"
-              data-active={targetType === chip.id ? 'true' : undefined}
+              aria-pressed={targetType === chip.id}
               onClick={() => { setTargetType(chip.id); setTargetId(''); }}
             >
               {chip.label}
