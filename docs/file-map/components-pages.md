@@ -17,6 +17,7 @@
 | `plan/PlanView.tsx` | Plan tab: week navigator with responsive `ReturnToTodayButton` and `WeekCalendarModal`, `Day by day \| Weekly` subviews, stacked Mon–Sun day tiles with apparatus icons and silent Rest Day toggle, weekly session & roll-ups. |
 | `plan/PlanDayEditor.tsx` | Shared multi-session & reorderable block editor (`APPARATUS`, `PREP`) with apparatus icon chips, canonical Prep chips, and compact last-3 `PrepModePicker`. |
 | `prep/PrepView.tsx` | Prep tab: `Plans \| History` switcher, canonical colour-ordered category tiles (filtered by `hiddenPrepCategories`), filterable chronological `PrepLog` history, and 6-button category-icon `ActionDock`. |
+| `prep/PrepCategoryForm.tsx` | Shared create/edit form for custom Prep categories (`card` and `compact` variants) reused across `PrepCategoryModal`, `SettingsPrepSection`, and `PrepCompactPickers`. |
 | `prep/PrepCompactPickers.tsx` | Compact last-3-used + `...` `PrepCategoryPicker` (with inline `+ New category`) and `PrepModePicker`. |
 | `prep/PrepLogCard.tsx` | Expandable `PrepLog` card with items/sets, per-set outcomes (`✓`/`✗`/`Skipped`), weight overrides, notes, completion %, duration, full-screen view, edit and delete + Undo. |
 | `prep/PrepFullscreenSheet.tsx` | Full-screen (`100dvh`) portal overlay for Prep plans, Prep logs, and interactive planned Prep blocks (delegating `SETS_REPS` execution to `PrepSetRunner`). |
@@ -34,6 +35,7 @@
 | `coach/CoachScheduleView.tsx`, `CoachScheduleGrid.tsx` | Coach Schedule tab: `My groups` vs `All gym`, Group & Place filters, adaptive Aligned Matrix vs Proportional Time-Axis Grid, Subgroup merge/split rendering, Desktop Full Week, Smartphone zoomable Full Week modal. |
 | `coach/CoachPlanView.tsx` | Coach Plan tab: Group pills, Week navigator, `Day by day \| Weekly`, `Shared \| Split by Subgroup` inline toggle, recurring base vs custom day overrides, templates & copy past week. |
 | `coach/CoachGroupsView.tsx` | Coach Groups tab: `Groups \| Athletes \| Coaches \| Categories` subtabs, Gym Places management, and context-aware ActionDock. |
+| `coach/CoachPlacesManager.tsx` | Shared Coach gym-places list and create/edit/delete form reused in `CoachGroupsView` and `SettingsModal`. |
 | `coach/CoachMusicStrip.tsx` | Unified top Coach Music widget (`strip` \| `half` \| `full`) across all Coach pages, with search/filters, timeline, Delayed Start, Up Next queue, and close-stops-playback. |
 | `coach/CoachSpotlightTour.tsx` | Per-page `(i)` info button and portal Live Spotlight Tour overlay highlighting `[data-tour-id]` targets on Coach pages. |
 | `coach/CoachMusicView.tsx` | Coach Music tab: drag-and-drop / file picker import, multi-facet search & filters, collapsible Gymnast (by group), Prep Plan, and Folder tiles with per-assignment archiving and reorder. |

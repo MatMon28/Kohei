@@ -10,6 +10,8 @@ import { UndoRemovalNotice } from './UndoRemovalNotice';
 interface ModalProps {
   title: string;
   eyebrow?: string;
+  subtitle?: ReactNode;
+  headerLeading?: ReactNode;
   onClose: () => void;
   /** Explicit parent-step navigation (stacked dialogs: picker -> new skill -> back). */
   onBack?: () => void;
@@ -18,6 +20,7 @@ interface ModalProps {
   /** `data-tone` for the dialog subtree (apparatus colours on the logging sheet). */
   tone?: string;
   wide?: boolean;
+  fullscreen?: boolean;
   headerAction?: ReactNode;
   /** Id of the ActionDock button that opened this dialog: on close the dialog sucks into it. */
   dockId?: string;
@@ -62,7 +65,7 @@ export { finishExitAnimations };
 const FOCUS_SELECTOR = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
 
 /** Bottom sheet on phones, centred card on wider screens. Supports swipe-down and dock-suck exit. */
-export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone, wide, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
+export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack, children, footer, tone, wide, fullscreen, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
   const { t } = useApp();
   const top = useSyncExternalStore(subscribeToModals, getTopModal, getTopModal);
   const titleId = useId();
@@ -300,31 +303,41 @@ export function Modal({ title, eyebrow, onClose, onBack, children, footer, tone,
 
   return createPortal(
     <>
-      <div ref={viewportRef} className="kh-dialog-viewport" data-no-swipe
+      <div ref={viewportRef} className={fullscreen ? 'kh-dialog-viewport !p-0' : 'kh-dialog-viewport'} data-no-swipe
         data-focus-coexist={focusCoexist ? 'true' : undefined}
         aria-hidden={top !== undefined && top !== closeHandler ? true : undefined}>
-        <div ref={backdropRef} data-sheet-scrim className="kh-dialog-scrim anim-backdrop" onClick={closeHandler} aria-hidden="true" />
+        {!fullscreen && <div ref={backdropRef} data-sheet-scrim className="kh-dialog-scrim anim-backdrop" onClick={closeHandler} aria-hidden="true" />}
         <div ref={panelRef} data-sheet-panel role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-tone={tone}
-          data-wide={wide ? 'true' : undefined} className="kh-dialog anim-dialog">
-          <div className="shrink-0 touch-none flex justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true" data-sheet-handle {...dragHandlers}>
-            <span className="h-1.5 w-12 rounded-full bg-inset" />
-          </div>
-          <header className="flex flex-none items-center gap-2 border-b border-line px-4 pb-3 pt-2 sm:px-6 sm:pt-5 sm:pb-4 touch-none" {...dragHandlers}>
+          data-wide={wide ? 'true' : undefined}
+          className={fullscreen ? 'kh-dialog anim-dialog !max-w-none !w-full !h-[100dvh] !max-h-[100dvh] !rounded-none bg-canvas text-ink' : 'kh-dialog anim-dialog'}>
+          {!fullscreen && (
+            <div className="shrink-0 touch-none flex justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true" data-sheet-handle {...dragHandlers}>
+              <span className="h-1.5 w-12 rounded-full bg-inset" />
+            </div>
+          )}
+          <header
+            className={fullscreen
+              ? 'flex flex-none items-center gap-3 border-b border-line bg-card px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]'
+              : 'flex flex-none items-center gap-2 border-b border-line px-4 pb-3 pt-2 sm:px-6 sm:pt-5 sm:pb-4 touch-none'}
+            {...(fullscreen ? {} : dragHandlers)}
+          >
             {onBack && (
               <button type="button" onClick={handleBack} className="kh-icon-btn pressable -ml-1" aria-label={t.common.back} title={t.common.back}>
                 <ArrowLeft size={20} />
               </button>
             )}
+            {headerLeading}
             <div className="min-w-0 flex-1">
               {eyebrow && <div className="truncate text-[0.6875rem] font-extrabold uppercase tracking-[0.08em] text-muted">{eyebrow}</div>}
-              <h2 id={titleId} className="truncate text-xl font-extrabold leading-tight tracking-tight">{title}</h2>
+              <h2 id={titleId} className={fullscreen ? 'truncate text-base font-extrabold leading-tight' : 'truncate text-xl font-extrabold leading-tight tracking-tight'}>{title}</h2>
+              {subtitle && <p className="truncate text-xs font-semibold text-muted tabular-nums">{subtitle}</p>}
             </div>
             {headerAction}
             <button type="button" onClick={closeHandler} className="kh-icon-btn pressable -mr-1" aria-label={t.common.close} title={t.common.close}>
               <X size={20} />
             </button>
           </header>
-          <div className="kh-dialog-body min-h-0 flex-1" data-dialog-scroll>{children}</div>
+          <div className={fullscreen ? 'kh-dialog-body min-h-0 flex-1 !px-4 !py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]' : 'kh-dialog-body min-h-0 flex-1'} data-dialog-scroll>{children}</div>
           {top !== undefined && top === closeHandler && <UndoRemovalNotice />}
           {footer && <footer className="kh-dialog-footer flex-none">{footer}</footer>}
         </div>

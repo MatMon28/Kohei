@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, Plus, RotateCcw, Search, X } from 'lucide-react';
+import { ArrowUpRight, Check, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { DIFFICULTY_LETTERS, ROMAN, VAULT_GROUPS } from '../../data/apparatus';
@@ -6,6 +6,7 @@ import type { DScoreResult } from '../../engine/dscore';
 import type { Apparatus, DifficultyLetter, Skill } from '../../types';
 import { cn } from '../../utils/cn';
 import { fmt, formatScore, rankSkillCandidates } from '../../utils/search';
+import { SearchInput } from '../common/Controls';
 import { ImageLightbox } from '../common/ImageLightbox';
 import { Modal } from '../common/Modal';
 import { SelectorActionBar } from '../common/SelectorActionBar';
@@ -378,35 +379,18 @@ export function ElementSelectorModal({
               stickyVisible ? 'translate-y-0 opacity-100 pointer-events-auto' : '-translate-y-3 opacity-0 pointer-events-none',
             )}
           >
-            <div className="relative">
-              <Search
-                size={16}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-                aria-hidden="true"
-              />
-              <input
-                ref={stickySearchInputRef}
-                type="search"
-                className="kh-input !min-h-9 !pl-9 !pr-9 !text-sm"
-                value={query}
-                onChange={(e) => handleQueryChange(e.target.value, true)}
-                onKeyDown={(e) => { if (e.key === 'Enter') confirmSearch(); }}
-                placeholder={t.selector.searchElements}
-                aria-label={t.selector.searchElements}
-                tabIndex={stickyVisible ? undefined : -1}
-              />
-              {query && (
-                <button
-                  type="button"
-                  className="kh-mini-btn pressable absolute right-1.5 top-1/2 -translate-y-1/2 !size-6"
-                  aria-label={t.common.close}
-                  onClick={handleClearQuery}
-                  tabIndex={stickyVisible ? undefined : -1}
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
+            <SearchInput
+              inputRef={stickySearchInputRef}
+              size="sm"
+              value={query}
+              onChange={(v) => handleQueryChange(v, true)}
+              onClear={handleClearQuery}
+              clearLabel={t.common.close}
+              onKeyDown={(e) => { if (e.key === 'Enter') confirmSearch(); }}
+              placeholder={t.selector.searchElements}
+              ariaLabel={t.selector.searchElements}
+              tabIndex={stickyVisible ? undefined : -1}
+            />
             <div className="flex flex-wrap items-center gap-1">
               {groupOptions.map((g) => (
                 <button
@@ -470,33 +454,16 @@ export function ElementSelectorModal({
             </div>
           )}
 
-          <div className="relative">
-            <Search
-              size={18}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
-              aria-hidden="true"
-            />
-            <input
-              ref={mainSearchInputRef}
-              type="search"
-              className="kh-input pl-10 pr-10"
-              value={query}
-              onChange={(e) => handleQueryChange(e.target.value, false)}
-              onKeyDown={(e) => { if (e.key === 'Enter') confirmSearch(); }}
-              placeholder={t.selector.searchElements}
-              aria-label={t.selector.searchElements}
-            />
-            {query && (
-              <button
-                type="button"
-                className="kh-mini-btn pressable absolute right-2 top-1/2 -translate-y-1/2 !size-7"
-                aria-label={t.common.close}
-                onClick={handleClearQuery}
-              >
-                <X size={15} />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            inputRef={mainSearchInputRef}
+            value={query}
+            onChange={(v) => handleQueryChange(v, false)}
+            onClear={handleClearQuery}
+            clearLabel={t.common.close}
+            onKeyDown={(e) => { if (e.key === 'Enter') confirmSearch(); }}
+            placeholder={t.selector.searchElements}
+            ariaLabel={t.selector.searchElements}
+          />
 
           <div className="space-y-2.5">
             <div>

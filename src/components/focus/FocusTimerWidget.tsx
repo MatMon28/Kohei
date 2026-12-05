@@ -30,6 +30,7 @@ import {
   type EarlyStartSeconds,
   type FocusTabataConfig,
   type FocusTimerMode,
+  type FocusTimerState,
 } from '../../utils/focusTimers';
 import { fmt } from '../../utils/search';
 import { NumField, Segmented, SwitchVisual } from '../common/Controls';
@@ -39,45 +40,86 @@ import { FocusWidgetHeader } from './FocusWidgetHeader';
 type TabataFieldKey = 'workSeconds' | 'restSeconds' | 'rounds' | 'prepSeconds';
 const TABATA_STEPS: TabataFieldKey[] = ['workSeconds', 'restSeconds', 'rounds', 'prepSeconds'];
 
+export interface TimerWidgetController {
+  timer: FocusTimerState;
+  now: number;
+  title?: string;
+  baseTone?: string;
+  externallyMuted?: boolean;
+  showAutoRest?: boolean;
+  showTabataPresets?: boolean;
+  widgetScope?: 'focus' | 'coach';
+  coachSlot?: 'timer1' | 'timer2';
+  onSizeChange: (next: FocusToolSize) => void;
+  onClose: () => void;
+  setTimerMode: (mode: FocusTimerMode) => void;
+  toggleMute: () => void;
+  toggleStopwatch: () => void;
+  resetStopwatch: () => void;
+  selectCountdownPreset: (seconds: number) => void;
+  toggleCountdown: () => void;
+  resetCountdown: () => void;
+  addCountdownPreset: (seconds: number) => void;
+  removeCountdownPreset: (seconds: number) => void;
+  setTabataConfig: (cfg: FocusTabataConfig) => void;
+  toggleTabata: () => void;
+  skipTabataPhase: () => void;
+  resetTabata: () => void;
+}
+
 export function FocusTimerWidget({
   size,
   coexistCompact = false,
+  controller,
 }: {
   size: FocusToolSize;
   coexistCompact?: boolean;
+  controller?: TimerWidgetController;
 }) {
   const { state, t } = useApp();
-  const {
-    session,
-    closeTool,
-    setToolSize,
-    setTimerMode,
-    toggleMute,
-    toggleAutoRest,
-    toggleStopwatch,
-    resetStopwatch,
-    selectCountdownPreset,
-    toggleCountdown,
-    resetCountdown,
-    addCountdownPreset,
-    removeCountdownPreset,
-    setTabataConfig,
-    tabataSetupOpen,
-    setTabataSetupOpen,
-    toggleTabata,
-    skipTabataPhase,
-    resetTabata,
-    saveTabataPreset,
-    deleteTabataPreset,
-    applyTabataPreset,
-    toggleFlexibleTabata,
-    skipFlexibleTabataPhase,
-    stopEarlyFlexibleTabata,
-    clearFlexibleTabata,
-  } = useFocus();
+  const focus = useFocus();
+  const focusNow = useFocusClock();
 
-  const now = useFocusClock();
-  const timer = session.timer;
+  const [localTabataSetupOpen, setLocalTabataSetupOpen] = useState(false);
+
+  const timer = controller ? controller.timer : focus.session.timer;
+  const now = controller ? controller.now : focusNow;
+  const onSizeChange = controller ? controller.onSizeChange : (next: FocusToolSize) => focus.setToolSize('timer', next);
+  const onClose = controller ? controller.onClose : () => focus.closeTool('timer');
+  const setTimerMode = controller ? controller.setTimerMode : focus.setTimerMode;
+  const toggleMute = controller ? controller.toggleMute : focus.toggleMute;
+  const toggleAutoRest = focus.toggleAutoRest;
+  const toggleStopwatch = controller ? controller.toggleStopwatch : focus.toggleStopwatch;
+  const resetStopwatch = controller ? controller.resetStopwatch : focus.resetStopwatch;
+  const selectCountdownPreset = controller ? controller.selectCountdownPreset : focus.selectCountdownPreset;
+  const toggleCountdown = controller ? controller.toggleCountdown : focus.toggleCountdown;
+  const resetCountdown = controller ? controller.resetCountdown : focus.resetCountdown;
+  const addCountdownPreset = controller ? controller.addCountdownPreset : focus.addCountdownPreset;
+  const removeCountdownPreset = controller ? controller.removeCountdownPreset : focus.removeCountdownPreset;
+  const setTabataConfig = controller ? controller.setTabataConfig : focus.setTabataConfig;
+  const tabataSetupOpen = controller ? localTabataSetupOpen : focus.tabataSetupOpen;
+  const setTabataSetupOpen = controller ? setLocalTabataSetupOpen : focus.setTabataSetupOpen;
+  const toggleTabata = controller ? controller.toggleTabata : focus.toggleTabata;
+  const skipTabataPhase = controller ? controller.skipTabataPhase : focus.skipTabataPhase;
+  const resetTabata = controller ? controller.resetTabata : focus.resetTabata;
+  const saveTabataPreset = focus.saveTabataPreset;
+  const deleteTabataPreset = focus.deleteTabataPreset;
+  const applyTabataPreset = focus.applyTabataPreset;
+  const toggleFlexibleTabata = focus.toggleFlexibleTabata;
+  const skipFlexibleTabataPhase = focus.skipFlexibleTabataPhase;
+  const stopEarlyFlexibleTabata = focus.stopEarlyFlexibleTabata;
+  const clearFlexibleTabata = focus.clearFlexibleTabata;
+
+  const showAutoRest = controller?.showAutoRest ?? true;
+  const showTabataPresets = controller?.showTabataPresets ?? true;
+  const showMuted = timer.muted || Boolean(controller?.externallyMuted);
+  const baseTone = controller?.baseTone ?? 'COND';
+  const widgetScope = controller?.widgetScope ?? 'focus';
+  const widgetAttrs =
+    widgetScope === 'coach'
+      ? { 'data-coach-widget': controller?.coachSlot ?? 'timer1' }
+      : { 'data-focus-widget': 'timer' };
+
   const presets = state.settings.focusTimerPresets ?? DEFAULT_FOCUS_TIMER_PRESETS;
   const savedTabatas = state.settings.focusTabataPresets ?? [];
 
@@ -99,7 +141,7 @@ export function FocusTimerWidget({
   const swipedRef = useRef(false);
 
   const flex = timer.flexTabata ?? null;
-  const isFlexMode = Boolean(flex && flex.phase !== 'IDLE' && flex.phase !== 'PAUSED_FOR_REPS');
+  const isFlexMode = Boolean(!controller && flex && flex.phase !== 'IDLE' && flex.phase !== 'PAUSED_FOR_REPS');
   const flexStep = flex && isFlexMode ? flex.steps[flex.stepIndex] : undefined;
 
   const isTabataRunningOrPaused =
@@ -119,14 +161,14 @@ export function FocusTimerWidget({
   const activeTabPhase = isFlexMode ? flex!.phase : timer.tabataPhase;
   const cardTone =
     timer.mode !== 'TABATA'
-      ? 'COND'
+      ? baseTone
       : activeTabPhase === 'PREP'
         ? 'PB'
         : activeTabPhase === 'WORK'
           ? 'OK'
           : activeTabPhase === 'REST'
             ? 'SR'
-            : 'COND';
+            : baseTone;
 
   const swElapsed = getStopwatchElapsedMs(timer, now);
   const swRunning = timer.swStartedAt !== null;
@@ -152,7 +194,7 @@ export function FocusTimerWidget({
     setPresetName('');
     setTabataSetupOpen(true);
     if (!coexistCompact && size !== 'FULL') {
-      setToolSize('timer', 'FULL');
+      onSizeChange('FULL');
     }
   };
 
@@ -290,11 +332,11 @@ export function FocusTimerWidget({
       type="button"
       className="kh-tile-btn pressable !size-7"
       onClick={toggleMute}
-      aria-label={timer.muted ? t.focus.unmute : t.focus.mute}
-      title={timer.muted ? t.focus.unmute : t.focus.mute}
-      aria-pressed={timer.muted}
+      aria-label={showMuted ? t.focus.unmute : t.focus.mute}
+      title={showMuted ? t.focus.unmute : t.focus.mute}
+      aria-pressed={showMuted}
     >
-      {timer.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+      {showMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
     </button>
   );
 
@@ -318,7 +360,7 @@ export function FocusTimerWidget({
     return (
       <section
         data-tone={cardTone}
-        data-focus-widget="timer"
+        {...widgetAttrs}
         className="kh-tile flex items-center gap-2 px-2.5 py-1.5"
       >
         <span className="grid size-7 flex-none place-items-center" data-tone-ink>
@@ -343,7 +385,7 @@ export function FocusTimerWidget({
                 : `${t.focus.tabata} · ${timer.tabataRound}/${timer.tabataConfig.rounds}`}
         </button>
 
-        {timer.mode === 'COUNTDOWN' && timer.autoRest && (
+        {showAutoRest && timer.mode === 'COUNTDOWN' && timer.autoRest && (
           <span className="kh-tag flex-none" data-tone="OK">
             {t.focus.autoShort}
           </span>
@@ -402,7 +444,7 @@ export function FocusTimerWidget({
           <button
             type="button"
             className="kh-tile-btn pressable !size-7"
-            onClick={() => setToolSize('timer', 'HALF')}
+            onClick={() => onSizeChange('HALF')}
             aria-label={t.focus.layoutHalf}
             title={t.focus.layoutHalf}
           >
@@ -411,7 +453,7 @@ export function FocusTimerWidget({
           <button
             type="button"
             className="kh-tile-btn pressable !size-7"
-            onClick={() => closeTool('timer')}
+            onClick={onClose}
             aria-label={t.common.close}
             title={t.common.close}
           >
@@ -450,16 +492,19 @@ export function FocusTimerWidget({
   return (
     <section
       data-tone={cardTone}
-      data-focus-widget="timer"
+      {...widgetAttrs}
       style={{ containerType: 'size' }}
-      className="kh-tile flex h-full min-h-0 flex-col overflow-hidden"
+      className={cn(
+        'kh-tile flex min-h-0 flex-col overflow-hidden',
+        widgetScope === 'coach' && isFull ? 'min-h-[55dvh]' : 'h-full',
+      )}
     >
       <FocusWidgetHeader
-        title={isFull ? t.focus.timerTitle : activeModeLabel}
+        title={controller?.title ?? (isFull ? t.focus.timerTitle : activeModeLabel)}
         icon={<TimerIcon size={15} />}
         size={size}
-        onSizeChange={(next) => setToolSize('timer', next)}
-        onClose={() => closeTool('timer')}
+        onSizeChange={onSizeChange}
+        onClose={onClose}
         extraActions={isTimerActive ? undefined : muteBtn}
         compact={coexistCompact}
       />
@@ -559,7 +604,7 @@ export function FocusTimerWidget({
             {/* Auto-Rest + Preset Chips (hidden while running or paused) */}
             {!isCdActive && (
               <div className="space-y-2">
-                {!coexistCompact && (
+                {showAutoRest && !coexistCompact && (
                   <button
                     type="button"
                     role="switch"
@@ -787,24 +832,26 @@ export function FocusTimerWidget({
                 </div>
 
                 {/* Save Tabata configuration (Focus Mode only) */}
-                <div className="flex items-center gap-1.5 border-t border-line pt-2">
-                  <input
-                    type="text"
-                    className="kh-input !min-h-9 flex-1 !text-xs"
-                    value={presetName}
-                    onChange={(e) => setPresetName(e.target.value)}
-                    placeholder={t.focus.saveTabataPlaceholder}
-                  />
-                  <button
-                    type="button"
-                    className="kh-btn pressable"
-                    data-size="sm"
-                    disabled={!presetName.trim()}
-                    onClick={handleSaveTabataPreset}
-                  >
-                    {t.common.save}
-                  </button>
-                </div>
+                {showTabataPresets && (
+                  <div className="flex items-center gap-1.5 border-t border-line pt-2">
+                    <input
+                      type="text"
+                      className="kh-input !min-h-9 flex-1 !text-xs"
+                      value={presetName}
+                      onChange={(e) => setPresetName(e.target.value)}
+                      placeholder={t.focus.saveTabataPlaceholder}
+                    />
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      disabled={!presetName.trim()}
+                      onClick={handleSaveTabataPreset}
+                    >
+                      {t.common.save}
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <>
@@ -827,7 +874,7 @@ export function FocusTimerWidget({
                       </span>
                     </div>
 
-                    {savedTabatas.length > 0 && (
+                    {showTabataPresets && savedTabatas.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {savedTabatas.map((preset) => (
                           <div

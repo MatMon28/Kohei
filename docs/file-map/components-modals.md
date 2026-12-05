@@ -29,7 +29,6 @@
 | `DeleteDataModal.tsx` | (local in Settings) | Selective deletion across 10 macro categories with optional date range + full `Delete all data` wipe. |
 | `ExcelExportModal.tsx` | (local in Settings, lazy) | Timeframe (`7d`, `30d`, custom) and selectable sheet checklist with live row counts for `.xlsx` export. |
 | `BackupReminderBanner.tsx` | (Training tab) | Compact, dismissible 7-day backup reminder banner with 1-tap `Back up now` and `SaveOrShareModal`. |
-| `settings/DurationKeypadModal.tsx` | - | Guided `Hours -> Minutes -> Done` numeric keypad modal for Training Schedule durations. |
 | `settings/SettingsPrepSection.tsx` | - | `Settings > Prep Page` section: 6-button Prep dock reorder/add/reset, category visibility grid, and inline category create/edit/delete. |
 | `PlanTemplatesModal.tsx` | `{ type: 'planTemplates', initialTemplateId? }` | Manage and edit reusable plan templates (`N_DAYS` 1–14 or `WEEKDAYS` Mon–Sun). |
 | `SaveWeekAsPlanModal.tsx` | `{ type: 'saveWeekAsPlan', weekStart }` | Save a week's plan as a reusable template with optional generic slot conversion. |

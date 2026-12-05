@@ -8,7 +8,6 @@ import {
   Pencil,
   Play,
   RectangleHorizontal,
-  Search,
   SkipBack,
   SkipForward,
   SquareSplitVertical,
@@ -21,7 +20,7 @@ import { useCoachMusic, type DelayedStartSec } from '../../context/CoachMusicCon
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { effectiveDurationOf } from '../../utils/musicQueue';
 import { usePointerReorder } from '../../utils/usePointerReorder';
-import { FilterToggleButton } from '../common/Controls';
+import { FilterToggleButton, SearchInput, Switch } from '../common/Controls';
 
 function fmtTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -327,16 +326,13 @@ export function CoachMusicStrip() {
         {showHalf && (
           <div className="mt-3 space-y-2.5 border-t border-line pt-2.5">
             <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input
-                  type="search"
-                  className="kh-input w-full pl-8 text-xs"
-                  placeholder={t.music.searchPlaceholder}
-                  value={query}
-                  onChange={(e) => { setQuery(e.target.value); persistStripFilters({ query: e.target.value }); }}
-                />
-              </div>
+              <SearchInput
+                size="sm"
+                className="flex-1"
+                placeholder={t.music.searchPlaceholder}
+                value={query}
+                onChange={(v) => { setQuery(v); persistStripFilters({ query: v }); }}
+              />
               <FilterToggleButton
                 open={filtersOpen}
                 onToggle={() => setFiltersOpen((v) => !v)}
@@ -532,12 +528,10 @@ export function CoachMusicStrip() {
                   <div className="flex items-center gap-2">
                     <Timer size={14} className="text-muted" />
                     <span className="text-xs font-bold text-ink">{t.music.delayedStart}</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={delayedStartEnabled}
-                      className="kh-switch pressable"
-                      onClick={() => setDelayedStart(!delayedStartEnabled)}
+                    <Switch
+                      checked={delayedStartEnabled}
+                      onChange={(next) => setDelayedStart(next)}
+                      label={t.music.delayedStart}
                     />
                     {delayedStartEnabled && (
                       <div className="flex items-center gap-1">

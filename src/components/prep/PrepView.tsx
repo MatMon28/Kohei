@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, ChevronDown, Copy, Crown, Hash, Maximize2, Pencil, Plus, RotateCcw, Search, Trash2, Trophy, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronDown, Copy, Crown, Hash, Maximize2, Pencil, Plus, RotateCcw, Trash2, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -21,7 +21,7 @@ import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { ActionDock } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
-import { FilterToggleButton, Segmented } from '../common/Controls';
+import { FilterToggleButton, SearchInput, Segmented } from '../common/Controls';
 import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from '../coach/CoachSpotlightTour';
 import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
@@ -499,26 +499,15 @@ function PrepHistorySubview() {
     <div className="space-y-4">
       <div className="kh-card space-y-3 p-3.5">
         <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              type="text"
-              className="kh-input !pl-8 !pr-8"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t.prep.historySearch}
-            />
-            {query && (
-              <button
-                type="button"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
-                onClick={() => setQuery('')}
-                aria-label={t.common.clear}
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            type="text"
+            className="flex-1"
+            value={query}
+            onChange={setQuery}
+            onClear={() => setQuery('')}
+            clearLabel={t.common.clear}
+            placeholder={t.prep.historySearch}
+          />
           {hasFilters && (
             <button type="button" className="kh-chip pressable flex-none" onClick={reset}>
               <RotateCcw size={13} /> {t.prep.resetFilters}

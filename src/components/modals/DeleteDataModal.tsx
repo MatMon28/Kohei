@@ -1,4 +1,4 @@
-import { Check, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -9,10 +9,9 @@ import {
   type DeleteDateRange,
 } from '../../context/actions';
 import { clearAllAudioBinaries } from '../../storage/audioStore';
-import { cn } from '../../utils/cn';
 import { shiftDay, todayKey } from '../../utils/dates';
 import { fmt } from '../../utils/search';
-import { Segmented } from '../common/Controls';
+import { CheckboxRow, Segmented } from '../common/Controls';
 import { Modal } from '../common/Modal';
 
 const CATEGORY_ORDER: DeleteDataCategory[] = [
@@ -185,43 +184,21 @@ export function DeleteDataModal({
               const info = t.deleteData.categories[cat];
               const count = counts[cat];
               return (
-                <button
+                <CheckboxRow
                   key={cat}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={on}
+                  checked={on}
                   disabled={disabled}
-                  onClick={() => setSelected((prev) => ({ ...prev, [cat]: !prev[cat] }))}
-                  className={cn(
-                    'pressable flex w-full items-center justify-between gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-colors',
-                    disabled
-                      ? 'border-line bg-inset opacity-45 cursor-not-allowed'
-                      : on
-                        ? 'border-ink bg-inset'
-                        : 'border-line bg-inset/70 hover:bg-hover',
-                  )}
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'grid size-5 shrink-0 place-items-center rounded-md border',
-                        on ? 'border-ink bg-ink text-on-ink' : 'border-line bg-card',
-                      )}
-                    >
-                      {on && <Check size={12} strokeWidth={3} />}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-xs font-extrabold text-ink">{info.label}</span>
-                      <span className="block text-[11px] font-medium leading-snug text-muted">{info.desc}</span>
-                    </span>
-                  </span>
-                  {disabled ? (
-                    <span className="kh-tag shrink-0">{t.deleteData.allDatesOnly}</span>
-                  ) : (
-                    <span className="kh-tag shrink-0 tabular-nums">{count}</span>
-                  )}
-                </button>
+                  onToggle={() => setSelected((prev) => ({ ...prev, [cat]: !prev[cat] }))}
+                  label={info.label}
+                  description={info.desc}
+                  badge={
+                    disabled ? (
+                      <span className="kh-tag shrink-0">{t.deleteData.allDatesOnly}</span>
+                    ) : (
+                      <span className="kh-tag shrink-0 tabular-nums">{count}</span>
+                    )
+                  }
+                />
               );
             })}
           </div>

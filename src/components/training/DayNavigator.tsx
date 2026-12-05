@@ -4,8 +4,8 @@ import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
 import { getAttemptIndex } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
-import { dayKey, formatDay, formatMonth, parseDay, shiftDay, todayKey, weekdayLabels } from '../../utils/dates';
-import { Modal } from '../common/Modal';
+import { formatDay, shiftDay, todayKey } from '../../utils/dates';
+import { MonthCalendarModal } from '../common/MonthCalendarModal';
 import { ReturnToTodayButton, useFitsSideButton } from '../common/ReturnToTodayButton';
 
 /** Month grid; days that hold any entry (attempts, conditioning, daily log, or custom markedDates) are highlighted with a dot. */
@@ -20,9 +20,7 @@ function CalendarModal({
   markedDates?: Set<string>;
   onClose: () => void;
 }) {
-  const { state, lang, t } = useApp();
-  const monday = state.settings.weekStartsOnMonday;
-  const [cursor, setCursor] = useState(() => { const d = parseDay(selectedDate); return { year: d.getFullYear(), month: d.getMonth() }; });
+  const { state, t } = useApp();
   const { loggedDates } = getAttemptIndex(state);
   const marked = useMemo(() => {
     if (markedDates) return markedDates;
@@ -32,42 +30,22 @@ function CalendarModal({
     return dates;
   }, [markedDates, loggedDates, state.prepLogs, state.dayMeta]);
 
-  const first = new Date(cursor.year, cursor.month, 1);
-  const offset = (first.getDay() - (monday ? 1 : 0) + 7) % 7;
-  const count = new Date(cursor.year, cursor.month + 1, 0).getDate();
-  const cells: Array<string | null> = [
-    ...Array.from({ length: offset }, () => null),
-    ...Array.from({ length: count }, (_, i) => dayKey(new Date(cursor.year, cursor.month, i + 1))),
-  ];
   const today = todayKey();
-  const step = (delta: number) => setCursor(({ year, month }) => {
-    const d = new Date(year, month + delta, 1);
-    return { year: d.getFullYear(), month: d.getMonth() };
-  });
-  const pick = (day: string) => { onSelectDate(day); onClose(); };
-
   return (
-    <Modal title={t.training.pickDay} onClose={onClose}
-      footer={<button type="button" className="kh-btn pressable w-full" data-variant="solid" onClick={() => pick(today)}>{t.training.goToday}</button>}>
-      <div className="mb-3 flex items-center justify-between">
-        <button type="button" className="kh-icon-btn pressable" onClick={() => step(-1)} aria-label={t.training.prevDay}><ChevronLeft size={20} /></button>
-        <div className="text-base font-extrabold capitalize">{formatMonth(cursor.year, cursor.month, lang)}</div>
-        <button type="button" className="kh-icon-btn pressable" onClick={() => step(1)} aria-label={t.training.nextDay}><ChevronRight size={20} /></button>
-      </div>
-      <div className="grid grid-cols-7 gap-1 text-center">
-        {weekdayLabels(lang, monday).map((label, i) => <div key={i} className="pb-1 text-[0.6875rem] font-extrabold uppercase text-muted">{label}</div>)}
-        {cells.map((day, i) => (day ? (
-          <button key={day} type="button" onClick={() => pick(day)} aria-pressed={day === selectedDate}
-            aria-label={`${formatDay(day, lang)}${marked.has(day) ? ` · ${t.training.hasLogs}` : ''}`}
-            className={cn('pressable relative mx-auto grid aspect-square w-full max-w-12 place-items-center rounded-full text-[0.9375rem] font-bold tabular-nums',
-              day === selectedDate ? 'bg-ink text-on-ink' : marked.has(day) ? 'bg-ok text-ok-ink' : 'hover:bg-inset',
-              day === today && day !== selectedDate && 'ring-2 ring-ink ring-inset')}>
-            {Number(day.slice(8))}
-            {marked.has(day) && <span className={cn('absolute bottom-1.5 size-1 rounded-full', day === selectedDate ? 'bg-on-ink' : 'bg-ok-accent')} aria-hidden="true" />}
-          </button>
-        ) : <span key={`blank-${i}`} />))}
-      </div>
-    </Modal>
+    <MonthCalendarModal
+      mode="day"
+      title={t.training.pickDay}
+      anchorDate={selectedDate}
+      selectedDate={selectedDate}
+      markedDates={marked}
+      markedAriaSuffix={t.training.hasLogs}
+      prevLabel={t.training.prevDay}
+      nextLabel={t.training.nextDay}
+      footerLabel={t.training.goToday}
+      onFooterClick={() => onSelectDate(today)}
+      onSelectDay={onSelectDate}
+      onClose={onClose}
+    />
   );
 }
 

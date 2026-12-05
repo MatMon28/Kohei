@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Minus, Plus, SkipForward, Timer, X } from 'lucide-react';
+import { Check, ChevronDown, SkipForward, Timer, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus, useFocusClock } from '../../context/FocusContext';
@@ -24,6 +24,7 @@ import {
 } from '../../utils/prep';
 import { fmt } from '../../utils/search';
 import { Collapse } from '../common/Collapse';
+import { Stepper } from '../common/Controls';
 import { KeypadNumField } from '../modals/NumericKeypadModal';
 
 interface PrepSetRunnerProps {
@@ -401,32 +402,22 @@ export function PrepSetRunner({
                               <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
                                 {t.prep.achieved}
                               </span>
-                              <div className="inline-flex items-center gap-1 rounded-full bg-inset p-1">
-                                <button
-                                  type="button"
-                                  className="kh-mini-btn pressable"
-                                  disabled={(achieved ?? target) <= 0}
-                                  onClick={() => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, (s) =>
-                                    setPrepSetAchieved(s, Math.max(0, (prepSetAchieved(s) ?? prepSetTarget(s)) - 1)))}
-                                  aria-label="−1"
-                                >
-                                  <Minus size={14} strokeWidth={2.5} />
-                                </button>
-                                <span className="min-w-[4rem] text-center text-sm font-extrabold tabular-nums">
-                                  {set.status === 'SKIPPED' ? 0 : (achieved ?? target)}
-                                  {timeOnly ? t.prep.secShort : ''}
-                                  {target > 0 ? <span className="text-xs font-semibold text-muted">/{target}{timeOnly ? t.prep.secShort : ''}</span> : null}
-                                </span>
-                                <button
-                                  type="button"
-                                  className="kh-mini-btn pressable"
-                                  onClick={() => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, (s) =>
-                                    setPrepSetAchieved(s, (prepSetAchieved(s) ?? prepSetTarget(s)) + 1))}
-                                  aria-label="+1"
-                                >
-                                  <Plus size={14} strokeWidth={2.5} />
-                                </button>
-                              </div>
+                              <Stepper
+                                compact
+                                value={achieved ?? target}
+                                min={0}
+                                max={Infinity}
+                                label={t.prep.achieved}
+                                displayValue={(
+                                  <>
+                                    {set.status === 'SKIPPED' ? 0 : (achieved ?? target)}
+                                    {timeOnly ? t.prep.secShort : ''}
+                                    {target > 0 ? <span className="text-xs font-semibold text-muted">/{target}{timeOnly ? t.prep.secShort : ''}</span> : null}
+                                  </>
+                                )}
+                                onChange={(next) => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, (s) =>
+                                  setPrepSetAchieved(s, next))}
+                              />
                             </div>
 
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr]">

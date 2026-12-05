@@ -1,13 +1,11 @@
 import { MoreHorizontal, Plus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { upsertPrepCategory } from '../../context/actions';
-import { PREP_ICONS, PREP_TONES, prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
-import type { PrepCategory, PrepIconId, PrepPlanMode, PrepTone } from '../../types';
-import { uid } from '../../utils/ids';
+import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
+import type { PrepCategory, PrepPlanMode } from '../../types';
 import { PREP_PLAN_MODES } from '../../utils/prep';
-import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
 import { PrepIcon } from '../common/PrepIcon';
+import { PrepCategoryForm } from './PrepCategoryForm';
 
 const DEFAULT_MODES_FALLBACK: PrepPlanMode[] = ['SIMPLE', 'SETS_REPS', 'TIMED'];
 
@@ -82,12 +80,9 @@ export function PrepCategoryPicker({
   value: string;
   onChange: (categoryId: string) => void;
 }) {
-  const { state, mutate, t, lang } = useApp();
+  const { state, t, lang } = useApp();
   const [showAll, setShowAll] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [name, setName] = useState('');
-  const [icon, setIcon] = useState<PrepIconId>('DUMBBELL');
-  const [tone, setTone] = useState<PrepTone>('COND');
 
   const sorted = useMemo(() => sortPrepCategories(state.prepCategories), [state.prepCategories]);
   const compact = useMemo(
@@ -96,35 +91,6 @@ export function PrepCategoryPicker({
   );
   const visible = showAll ? sorted : compact;
   const hasMore = sorted.length > compact.length;
-
-  const createCategory = () => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    const maxOrder = state.prepCategories.reduce((m, c) => Math.max(m, c.order), 0);
-    const id = `cat_${uid()}`;
-    const nextCat: PrepCategory = {
-      id,
-      nameEn: trimmed,
-      nameIt: trimmed,
-      icon,
-      tone,
-      isBuiltin: false,
-      order: maxOrder + 1,
-    };
-    mutate((s) => {
-      const nextState = upsertPrepCategory(s, nextCat);
-      return {
-        ...nextState,
-        settings: {
-          ...nextState.settings,
-          recentPrepCategories: [id, ...(nextState.settings.recentPrepCategories ?? []).filter((x) => x !== id)].slice(0, 10),
-        },
-      };
-    });
-    onChange(id);
-    setName('');
-    setCreating(false);
-  };
 
   return (
     <div className="space-y-2">
@@ -163,49 +129,21 @@ export function PrepCategoryPicker({
       </div>
 
       {creating && (
-        <div className="kh-inner space-y-2.5 p-3">
-          <input
-            type="text"
-            className="kh-input w-full"
-            data-size="sm"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t.prep.categoryNamePlaceholder}
-            aria-label={t.prep.categoryName}
-            autoFocus
-          />
-          <div className="flex flex-wrap gap-1">
-            {PREP_ICONS.map((ic) => (
-              <button
-                key={ic}
-                type="button"
-                className="kh-mini-btn pressable"
-                data-tone={tone}
-                aria-pressed={icon === ic}
-                onClick={() => setIcon(ic)}
-                aria-label={ic}
-              >
-                <PrepIcon id={ic} size={14} />
-              </button>
-            ))}
-          </div>
-          <ColorSwatchPicker tones={PREP_TONES} value={tone} onChange={setTone} ariaLabel={t.prep.categoryTone} />
-          <div className="flex justify-end gap-1.5">
-            <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => setCreating(false)}>
-              {t.common.cancel}
-            </button>
-            <button
-              type="button"
-              className="kh-btn pressable"
-              data-size="sm"
-              data-variant="solid"
-              disabled={!name.trim()}
-              onClick={createCategory}
-            >
-              {t.common.save}
-            </button>
-          </div>
-        </div>
+        <PrepCategoryForm
+          variant="compact"
+          onMutateExtra={(nextState, cat) => ({
+            ...nextState,
+            settings: {
+              ...nextState.settings,
+              recentPrepCategories: [cat.id, ...(nextState.settings.recentPrepCategories ?? []).filter((x) => x !== cat.id)].slice(0, 10),
+            },
+          })}
+          onSaved={(cat) => {
+            onChange(cat.id);
+            setCreating(false);
+          }}
+          onCancel={() => setCreating(false)}
+        />
       )}
     </div>
   );

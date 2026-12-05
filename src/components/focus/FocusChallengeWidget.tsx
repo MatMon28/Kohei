@@ -16,11 +16,12 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus, useFocusClock } from '../../context/FocusContext';
 import type { FocusToolSize } from '../../storage/focusSession';
-import type { FocusChallengeMode } from '../../types';
+import type { FocusChallengeMode, FocusChallengeSetup } from '../../types';
 import { cn } from '../../utils/cn';
 import {
   ALL_RANKING_RULES,
@@ -29,42 +30,70 @@ import {
   formatTimedClockMs,
   formatTimedSeconds,
   getChallengeTimedElapsedMs,
+  type FocusChallengeSessionState,
 } from '../../utils/focusChallenge';
 import { uid } from '../../utils/ids';
 import { Field, NumField, Segmented } from '../common/Controls';
 import { FocusNumericKeypad } from './FocusNumericKeypad';
 import { FocusWidgetHeader } from './FocusWidgetHeader';
 
+export interface ChallengeWidgetController {
+  challenge: FocusChallengeSessionState;
+  now: number;
+  onSizeChange: (next: FocusToolSize) => void;
+  onClose: () => void;
+  updateChallengeSetup: (updater: (prev: FocusChallengeSetup) => FocusChallengeSetup) => void;
+  startChallenge: () => void;
+  selectChallengeParticipant: (index: number) => void;
+  logChallengeValue: (value: number) => void;
+  undoLastChallengeAttempt: () => void;
+  toggleChallengeTimed: () => void;
+  resetChallengeTimedClock: () => void;
+  stepChallengeTimedCursor: (delta: -1 | 1) => void;
+  editChallengeTimedSlot: (seconds: number) => void;
+  endChallenge: () => void;
+  setChallengeResultsMeta: (meta: { title?: string; notes?: string }) => void;
+  saveChallengeResult: () => void;
+  rematchChallenge: () => void;
+  newChallengeSetup: () => void;
+  setupHeaderSlot?: ReactNode;
+  widgetScope?: 'focus' | 'coach';
+}
+
 export function FocusChallengeWidget({
   size,
   coexistCompact = false,
+  controller,
 }: {
   size: FocusToolSize;
   coexistCompact?: boolean;
+  controller?: ChallengeWidgetController;
 }) {
   const { t, confirm } = useApp();
-  const {
-    session,
-    closeTool,
-    setToolSize,
-    updateChallengeSetup,
-    startChallenge,
-    selectChallengeParticipant,
-    logChallengeValue,
-    undoLastChallengeAttempt,
-    toggleChallengeTimed,
-    resetChallengeTimedClock,
-    stepChallengeTimedCursor,
-    editChallengeTimedSlot,
-    endChallenge,
-    setChallengeResultsMeta,
-    saveChallengeResult,
-    rematchChallenge,
-    newChallengeSetup,
-  } = useFocus();
+  const focus = useFocus();
+  const focusNow = useFocusClock();
 
-  const now = useFocusClock();
-  const ch = session.challenge;
+  const ch = controller ? controller.challenge : focus.session.challenge;
+  const now = controller ? controller.now : focusNow;
+  const onSizeChange = controller ? controller.onSizeChange : (next: FocusToolSize) => focus.setToolSize('challenge', next);
+  const onClose = controller ? controller.onClose : () => focus.closeTool('challenge');
+  const updateChallengeSetup = controller ? controller.updateChallengeSetup : focus.updateChallengeSetup;
+  const startChallenge = controller ? controller.startChallenge : focus.startChallenge;
+  const selectChallengeParticipant = controller ? controller.selectChallengeParticipant : focus.selectChallengeParticipant;
+  const logChallengeValue = controller ? controller.logChallengeValue : focus.logChallengeValue;
+  const undoLastChallengeAttempt = controller ? controller.undoLastChallengeAttempt : focus.undoLastChallengeAttempt;
+  const toggleChallengeTimed = controller ? controller.toggleChallengeTimed : focus.toggleChallengeTimed;
+  const resetChallengeTimedClock = controller ? controller.resetChallengeTimedClock : focus.resetChallengeTimedClock;
+  const stepChallengeTimedCursor = controller ? controller.stepChallengeTimedCursor : focus.stepChallengeTimedCursor;
+  const editChallengeTimedSlot = controller ? controller.editChallengeTimedSlot : focus.editChallengeTimedSlot;
+  const endChallenge = controller ? controller.endChallenge : focus.endChallenge;
+  const setChallengeResultsMeta = controller ? controller.setChallengeResultsMeta : focus.setChallengeResultsMeta;
+  const saveChallengeResult = controller ? controller.saveChallengeResult : focus.saveChallengeResult;
+  const rematchChallenge = controller ? controller.rematchChallenge : focus.rematchChallenge;
+  const newChallengeSetup = controller ? controller.newChallengeSetup : focus.newChallengeSetup;
+  const widgetScope = controller?.widgetScope ?? 'focus';
+  const widgetAttrs = widgetScope === 'coach' ? { 'data-coach-widget': 'challenge' } : { 'data-focus-widget': 'challenge' };
+
   const { setup } = ch;
   const isStrip = size === 'STRIP';
   const isFull = size === 'FULL' && !coexistCompact;
@@ -106,7 +135,7 @@ export function FocusChallengeWidget({
           : `${activeParticipant?.name ?? ''}${leaderNames.length ? ` · 1st: ${leaderNames[0]}` : ''}`;
 
     return (
-      <section data-tone="PB" data-focus-widget="challenge" className="kh-tile flex items-center gap-2 px-2.5 py-1.5">
+      <section data-tone="PB" {...widgetAttrs} className="kh-tile flex items-center gap-2 px-2.5 py-1.5">
         <span className="grid size-7 flex-none place-items-center" data-tone-ink>
           <Trophy size={16} />
         </span>
@@ -126,7 +155,7 @@ export function FocusChallengeWidget({
         <button
           type="button"
           className="kh-tile-btn pressable !size-7"
-          onClick={() => setToolSize('challenge', 'HALF')}
+          onClick={() => onSizeChange('HALF')}
           aria-label={t.focus.layoutHalf}
           title={t.focus.layoutHalf}
         >
@@ -135,7 +164,7 @@ export function FocusChallengeWidget({
         <button
           type="button"
           className="kh-tile-btn pressable !size-7"
-          onClick={() => closeTool('challenge')}
+          onClick={onClose}
           aria-label={t.common.close}
           title={t.common.close}
         >
@@ -198,16 +227,19 @@ export function FocusChallengeWidget({
   return (
     <section
       data-tone="PB"
-      data-focus-widget="challenge"
+      {...widgetAttrs}
       style={{ containerType: 'size' }}
-      className="kh-tile flex h-full min-h-0 flex-col overflow-hidden"
+      className={cn(
+        'kh-tile flex min-h-0 flex-col overflow-hidden',
+        widgetScope === 'coach' && isFull ? 'min-h-[55dvh]' : 'h-full',
+      )}
     >
       <FocusWidgetHeader
         title={t.focus.challengeTitle}
         icon={<Trophy size={15} />}
         size={size}
-        onSizeChange={(next) => setToolSize('challenge', next)}
-        onClose={() => closeTool('challenge')}
+        onSizeChange={onSizeChange}
+        onClose={onClose}
         compact={coexistCompact}
       />
 
@@ -221,6 +253,7 @@ export function FocusChallengeWidget({
         {ch.step === 'SETUP' && (
           <div className={cn('kh-inner flex min-h-0 flex-1 flex-col gap-3 p-3', coexistCompact && 'flex-none')}>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
+              {controller?.setupHeaderSlot}
               <Field label={t.focus.challengeMode}>
               <Segmented
                 value={setup.mode}

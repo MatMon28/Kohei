@@ -6,28 +6,43 @@ import type { FocusToolSize } from '../../storage/focusSession';
 import { cn } from '../../utils/cn';
 import { FocusWidgetHeader } from './FocusWidgetHeader';
 
+export interface CounterWidgetController {
+  count: number;
+  note: string;
+  onSizeChange: (next: FocusToolSize) => void;
+  onClose: () => void;
+  incrementCounter: (delta: number) => void;
+  resetCounter: () => void;
+  setCounterNote: (note: string) => void;
+  saveAndNewCounter: (note: string) => void;
+  widgetScope?: 'focus' | 'coach';
+}
+
 export function FocusCounterWidget({
   size,
   coexistCompact = false,
+  controller,
 }: {
   size: FocusToolSize;
   coexistCompact?: boolean;
+  controller?: CounterWidgetController;
 }) {
   const { t } = useApp();
-  const {
-    session,
-    closeTool,
-    setToolSize,
-    incrementCounter,
-    resetCounter,
-    setCounterNote,
-    saveAndNewCounter,
-  } = useFocus();
+  const focus = useFocus();
+  const count = controller ? controller.count : focus.session.counter.count;
+  const note = controller ? controller.note : focus.session.counter.note;
+  const onSizeChange = controller ? controller.onSizeChange : (next: FocusToolSize) => focus.setToolSize('counter', next);
+  const onClose = controller ? controller.onClose : () => focus.closeTool('counter');
+  const incrementCounter = controller ? controller.incrementCounter : focus.incrementCounter;
+  const resetCounter = controller ? controller.resetCounter : focus.resetCounter;
+  const setCounterNote = controller ? controller.setCounterNote : focus.setCounterNote;
+  const saveAndNewCounter = controller ? controller.saveAndNewCounter : focus.saveAndNewCounter;
+  const widgetScope = controller?.widgetScope ?? 'focus';
+  const widgetAttrs = widgetScope === 'coach' ? { 'data-coach-widget': 'counter' } : { 'data-focus-widget': 'counter' };
 
   const [savingNote, setSavingNote] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const savedTimerRef = useRef<number | null>(null);
-  const { count, note } = session.counter;
   const isStrip = size === 'STRIP';
   const isFull = size === 'FULL' && !coexistCompact;
 
@@ -47,7 +62,7 @@ export function FocusCounterWidget({
   // ---- STRIP VIEW ----
   if (isStrip) {
     return (
-      <section data-tone="DAILY" data-focus-widget="counter" className="kh-tile flex flex-col gap-1.5 px-2.5 py-1.5">
+      <section data-tone="DAILY" {...widgetAttrs} className="kh-tile flex flex-col gap-1.5 px-2.5 py-1.5">
         <div className="flex items-center gap-2">
           <span className="grid size-7 flex-none place-items-center" data-tone-ink>
             <Hash size={16} />
@@ -88,7 +103,7 @@ export function FocusCounterWidget({
           <button
             type="button"
             className="kh-tile-btn pressable !size-7"
-            onClick={() => setToolSize('counter', 'HALF')}
+            onClick={() => onSizeChange('HALF')}
             aria-label={t.focus.layoutHalf}
             title={t.focus.layoutHalf}
           >
@@ -97,7 +112,7 @@ export function FocusCounterWidget({
           <button
             type="button"
             className="kh-tile-btn pressable !size-7"
-            onClick={() => closeTool('counter')}
+            onClick={onClose}
             aria-label={t.common.close}
             title={t.common.close}
           >
@@ -130,16 +145,19 @@ export function FocusCounterWidget({
   return (
     <section
       data-tone="DAILY"
-      data-focus-widget="counter"
+      {...widgetAttrs}
       style={{ containerType: 'size' }}
-      className="kh-tile flex h-full min-h-0 flex-col overflow-hidden"
+      className={cn(
+        'kh-tile flex min-h-0 flex-col overflow-hidden',
+        widgetScope === 'coach' && isFull ? 'min-h-[55dvh]' : 'h-full',
+      )}
     >
       <FocusWidgetHeader
         title={t.focus.counterTitle}
         icon={<Hash size={15} />}
         size={size}
-        onSizeChange={(next) => setToolSize('counter', next)}
-        onClose={() => closeTool('counter')}
+        onSizeChange={onSizeChange}
+        onClose={onClose}
         compact={coexistCompact}
       />
 

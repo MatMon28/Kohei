@@ -1,5 +1,5 @@
 import {
-  Archive, Copy, Folder, FolderPlus, GripVertical, ListMusic, Music, Pencil, Play, Plus, Search, Star, Trash2, Upload, Users,
+  Archive, Copy, Folder, FolderPlus, GripVertical, ListMusic, Music, Pencil, Play, Plus, Star, Trash2, Upload, Users,
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -18,7 +18,7 @@ import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
-import { FilterToggleButton } from '../common/Controls';
+import { FilterToggleButton, SearchInput } from '../common/Controls';
 import { ExpandRow, Tile } from '../common/Tile';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
@@ -466,16 +466,12 @@ export function CoachMusicView() {
       {/* Search + Collapsible Filter Panel + Info */}
       <div className="space-y-2" data-tour-id="coach-music-search">
         <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              type="search"
-              className="kh-input w-full pl-9"
-              placeholder={t.music.searchPlaceholder}
-              value={query}
-              onChange={(e) => { setQuery(e.target.value); persistMusicFilters({ query: e.target.value }); }}
-            />
-          </div>
+          <SearchInput
+            className="flex-1"
+            placeholder={t.music.searchPlaceholder}
+            value={query}
+            onChange={(v) => { setQuery(v); persistMusicFilters({ query: v }); }}
+          />
           <FilterToggleButton
             open={filtersOpen}
             onToggle={() => setFiltersOpen((v) => !v)}

@@ -8,7 +8,7 @@ import { isWeekdayDefaultRest, weekdayDefaultMinutes } from '../../context/appSt
 import type { DayPlan, PlannedRoutineTarget, PlannedSkillTarget, WeekPlanMeta } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
-import { dayKey, formatDay, formatMonth, parseDay, shiftDay, todayKey, weekdayLabels } from '../../utils/dates';
+import { formatDay, parseDay, shiftDay, todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { aggregateWeekPlan, summarizeDayPlan, weekDaysOf, weekStartOf, type WeeklyApparatusRollup } from '../../utils/planning';
 import { scrollToTileTop } from '../../utils/scrollToTile';
@@ -17,7 +17,7 @@ import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { Segmented, Stepper } from '../common/Controls';
 import { PrepTabIcon } from '../common/Header';
-import { Modal } from '../common/Modal';
+import { MonthCalendarModal } from '../common/MonthCalendarModal';
 import { ReturnToTodayButton, useFitsSideButton } from '../common/ReturnToTodayButton';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
@@ -35,12 +35,8 @@ function WeekCalendarModal({
   onSelectWeek: (ws: string) => void;
   onClose: () => void;
 }) {
-  const { state, lang, t } = useApp();
+  const { state, t } = useApp();
   const monday = state.settings.weekStartsOnMonday;
-  const [cursor, setCursor] = useState(() => {
-    const d = parseDay(weekStart);
-    return { year: d.getFullYear(), month: d.getMonth() };
-  });
 
   const plannedDays = useMemo(() => {
     const set = new Set<string>();
@@ -52,110 +48,20 @@ function WeekCalendarModal({
     return set;
   }, [state.dayPlans]);
 
-  const weeks = useMemo(() => {
-    const first = dayKey(new Date(cursor.year, cursor.month, 1));
-    const last = dayKey(new Date(cursor.year, cursor.month + 1, 0));
-    const start = weekStartOf(first, monday);
-    const end = weekStartOf(last, monday);
-    const rows: Array<{ weekStart: string; days: string[] }> = [];
-    let ws = start;
-    while (ws <= end) {
-      rows.push({ weekStart: ws, days: weekDaysOf(ws) });
-      ws = shiftDay(ws, 7);
-    }
-    return rows;
-  }, [cursor.year, cursor.month, monday]);
-
-  const today = todayKey();
-  const step = (delta: number) => setCursor(({ year, month }) => {
-    const d = new Date(year, month + delta, 1);
-    return { year: d.getFullYear(), month: d.getMonth() };
-  });
-  const pick = (day: string) => {
-    onSelectWeek(weekStartOf(day, monday));
-    onClose();
-  };
-
   return (
-    <Modal
+    <MonthCalendarModal
+      mode="week"
       title={t.plan.pickWeek}
+      anchorDate={weekStart}
+      selectedWeekStart={weekStart}
+      markedDates={plannedDays}
+      prevLabel={t.plan.prevWeek}
+      nextLabel={t.plan.nextWeek}
+      footerLabel={t.plan.todaysWeek}
+      onFooterClick={() => onSelectWeek(currentWeekStart)}
+      onSelectDay={(day) => onSelectWeek(weekStartOf(day, monday))}
       onClose={onClose}
-      footer={(
-        <button
-          type="button"
-          className="kh-btn pressable w-full"
-          data-variant="solid"
-          onClick={() => {
-            onSelectWeek(currentWeekStart);
-            onClose();
-          }}
-        >
-          {t.plan.todaysWeek}
-        </button>
-      )}
-    >
-      <div className="mb-3 flex items-center justify-between">
-        <button type="button" className="kh-icon-btn pressable" onClick={() => step(-1)} aria-label={t.plan.prevWeek}>
-          <ChevronLeft size={20} />
-        </button>
-        <div className="text-base font-extrabold capitalize">{formatMonth(cursor.year, cursor.month, lang)}</div>
-        <button type="button" className="kh-icon-btn pressable" onClick={() => step(1)} aria-label={t.plan.nextWeek}>
-          <ChevronRight size={20} />
-        </button>
-      </div>
-      <div className="space-y-1 text-center">
-        <div className="grid grid-cols-7 gap-1 pb-1">
-          {weekdayLabels(lang, monday).map((label, i) => (
-            <div key={i} className="text-[0.6875rem] font-extrabold uppercase text-muted">{label}</div>
-          ))}
-        </div>
-        {weeks.map((row) => {
-          const isSelectedWeek = row.weekStart === weekStart;
-          return (
-            <div
-              key={row.weekStart}
-              className={cn(
-                'grid grid-cols-7 gap-1 rounded-full p-0.5 transition-colors',
-                isSelectedWeek && 'bg-ink text-on-ink',
-              )}
-            >
-              {row.days.map((day) => {
-                const inMonth = Number(day.slice(5, 7)) - 1 === cursor.month;
-                const hasPlan = plannedDays.has(day);
-                const isToday = day === today;
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    onClick={() => pick(day)}
-                    aria-pressed={isSelectedWeek}
-                    aria-label={formatDay(day, lang)}
-                    className={cn(
-                      'pressable relative mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full text-[0.9375rem] font-bold tabular-nums',
-                      !isSelectedWeek && 'hover:bg-inset',
-                      !inMonth && !isSelectedWeek && 'opacity-40',
-                      !inMonth && isSelectedWeek && 'opacity-75',
-                      isToday && (isSelectedWeek ? 'ring-2 ring-on-ink/70 ring-inset' : 'ring-2 ring-ink ring-inset'),
-                    )}
-                  >
-                    {Number(day.slice(8))}
-                    {hasPlan && (
-                      <span
-                        className={cn(
-                          'absolute bottom-1 size-1 rounded-full',
-                          isSelectedWeek ? 'bg-on-ink' : 'bg-ok-accent',
-                        )}
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-    </Modal>
+    />
   );
 }
 

@@ -5,32 +5,41 @@ import { FocusNumericKeypad } from '../focus/FocusNumericKeypad';
 import { Modal } from './Modal';
 
 /**
- * Guided 24-hour `Hours (00–23) -> Minutes (00–59) -> Done` numeric keypad modal.
+ * Shared two-step `Hours -> Minutes -> Done` numeric keypad modal used by both
+ * 24-hour clock pickers (`TimeKeypadModal`) and duration pickers (`DurationKeypadModal`).
  */
-export function TimeKeypadModal({
+function TwoStepHourMinuteModal({
   title,
-  value,
+  initialHours,
+  initialMinutes,
+  maxHours,
+  hourDigits,
+  hourLabel,
+  padHours,
   tone = 'FX',
-  onSave,
+  onComplete,
   onClose,
 }: {
   title: string;
-  value: string;
+  initialHours: number;
+  initialMinutes: number;
+  maxHours: number;
+  hourDigits: 1 | 2;
+  hourLabel: string;
+  padHours: boolean;
   tone?: string;
-  onSave: (hhmm: string) => void;
+  onComplete: (hours: number, minutes: number) => void;
   onClose: () => void;
 }) {
   const { t } = useApp();
-  const [rawH, rawM] = value.split(':');
-  const initH = Math.min(23, Math.max(0, Number.parseInt(rawH ?? '0', 10) || 0));
-  const initM = Math.min(59, Math.max(0, Number.parseInt(rawM ?? '0', 10) || 0));
-
   const [step, setStep] = useState<'h' | 'min'>('h');
-  const [hoursText, setHoursText] = useState(() => String(initH).padStart(2, '0'));
-  const [minsText, setMinsText] = useState(() => String(initM).padStart(2, '0'));
+  const [hoursText, setHoursText] = useState(() =>
+    padHours ? String(initialHours).padStart(2, '0') : String(initialHours),
+  );
+  const [minsText, setMinsText] = useState(() => String(initialMinutes).padStart(2, '0'));
   const [replaceOnNextKey, setReplaceOnNextKey] = useState(true);
 
-  const parsedHours = Math.min(23, Math.max(0, Number.parseInt(hoursText || '0', 10) || 0));
+  const parsedHours = Math.min(maxHours, Math.max(0, Number.parseInt(hoursText || '0', 10) || 0));
   const parsedMins = Math.min(59, Math.max(0, Number.parseInt(minsText || '0', 10) || 0));
 
   const switchStep = (nextStep: 'h' | 'min') => {
@@ -40,16 +49,21 @@ export function TimeKeypadModal({
 
   const handleDigitChange = (next: string) => {
     setReplaceOnNextKey(false);
-    const cleaned = next.replace(/\D/g, '').slice(0, 2);
-    if (cleaned === '') {
-      if (step === 'h') setHoursText('');
-      else setMinsText('');
-      return;
-    }
-    const num = Number.parseInt(cleaned, 10);
     if (step === 'h') {
-      setHoursText(String(Math.min(23, num)));
+      const cleaned = next.replace(/\D/g, '').slice(0, hourDigits);
+      if (cleaned === '') {
+        setHoursText('');
+        return;
+      }
+      const num = Number.parseInt(cleaned, 10);
+      setHoursText(String(Math.min(maxHours, num)));
     } else {
+      const cleaned = next.replace(/\D/g, '').slice(0, 2);
+      if (cleaned === '') {
+        setMinsText('');
+        return;
+      }
+      const num = Number.parseInt(cleaned, 10);
       setMinsText(String(Math.min(59, num)));
     }
   };
@@ -59,10 +73,12 @@ export function TimeKeypadModal({
       switchStep('min');
       return;
     }
-    const formatted = `${String(parsedHours).padStart(2, '0')}:${String(parsedMins).padStart(2, '0')}`;
-    onSave(formatted);
+    onComplete(parsedHours, parsedMins);
     onClose();
   };
+
+  const displayHours = hoursText === '' ? '0' : hoursText;
+  const displayMins = minsText === '' ? (padHours ? '0' : '00') : minsText;
 
   return (
     <Modal title={title} tone={tone} onClose={onClose}>
@@ -79,9 +95,9 @@ export function TimeKeypadModal({
                 : 'border-line bg-inset text-muted hover:bg-hover',
             )}
           >
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.06em]">HH</span>
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.06em]">{hourLabel}</span>
             <span className="text-2xl font-extrabold tabular-nums" data-tone-ink={step === 'h' ? '' : undefined}>
-              {(hoursText === '' ? '0' : hoursText).padStart(2, '0')}
+              {padHours ? displayHours.padStart(2, '0') : displayHours}
             </span>
           </button>
 
@@ -98,7 +114,7 @@ export function TimeKeypadModal({
           >
             <span className="text-[11px] font-extrabold uppercase tracking-[0.06em]">{t.common.min}</span>
             <span className="text-2xl font-extrabold tabular-nums" data-tone-ink={step === 'min' ? '' : undefined}>
-              {(minsText === '' ? '0' : minsText).padStart(2, '0')}
+              {displayMins.padStart(2, '0')}
             </span>
           </button>
         </div>
@@ -113,5 +129,78 @@ export function TimeKeypadModal({
         />
       </div>
     </Modal>
+  );
+}
+
+/**
+ * Guided 24-hour `Hours (00–23) -> Minutes (00–59) -> Done` numeric keypad modal.
+ */
+export function TimeKeypadModal({
+  title,
+  value,
+  tone = 'FX',
+  onSave,
+  onClose,
+}: {
+  title: string;
+  value: string;
+  tone?: string;
+  onSave: (hhmm: string) => void;
+  onClose: () => void;
+}) {
+  const [rawH, rawM] = value.split(':');
+  const initH = Math.min(23, Math.max(0, Number.parseInt(rawH ?? '0', 10) || 0));
+  const initM = Math.min(59, Math.max(0, Number.parseInt(rawM ?? '0', 10) || 0));
+
+  return (
+    <TwoStepHourMinuteModal
+      title={title}
+      initialHours={initH}
+      initialMinutes={initM}
+      maxHours={23}
+      hourDigits={2}
+      hourLabel="HH"
+      padHours
+      tone={tone}
+      onComplete={(h, m) => onSave(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`)}
+      onClose={onClose}
+    />
+  );
+}
+
+/**
+ * Guided `Hours -> Minutes -> Done` numeric keypad modal for editing schedule durations.
+ */
+export function DurationKeypadModal({
+  title,
+  initialMinutes,
+  min,
+  max,
+  tone = 'FX',
+  onSave,
+  onClose,
+}: {
+  title: string;
+  initialMinutes: number;
+  min: number;
+  max: number;
+  tone?: string;
+  onSave: (minutes: number) => void;
+  onClose: () => void;
+}) {
+  const safeInitial = Math.min(max, Math.max(min, Math.round(initialMinutes)));
+  return (
+    <TwoStepHourMinuteModal
+      title={title}
+      initialHours={Math.floor(safeInitial / 60)}
+      initialMinutes={safeInitial % 60}
+      maxHours={8}
+      hourDigits={1}
+      hourLabel="h"
+      padHours={false}
+      tone={tone}
+      onComplete={(h, m) => onSave(Math.min(max, Math.max(min, h * 60 + m)))}
+      onClose={onClose}
+    />
   );
 }

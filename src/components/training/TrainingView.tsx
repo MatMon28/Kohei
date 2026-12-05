@@ -1352,44 +1352,17 @@ export function TrainingView() {
       />
 
       <div className="flex justify-end">
-        <div role="radiogroup" aria-label={t.settings.tileLayout} className="kh-seg">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={layout === 'GRID'}
-            aria-pressed={layout === 'GRID'}
-            aria-label={t.settings.tileLayoutTwoCol}
-            title={t.settings.tileLayoutTwoCol}
-            className="!px-2.5 !py-1.5"
-            onClick={() => handleLayoutChange('GRID')}
-          >
-            <Columns2 size={16} strokeWidth={2} />
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={layout === 'LIST'}
-            aria-pressed={layout === 'LIST'}
-            aria-label={t.settings.tileLayoutOneCol}
-            title={t.settings.tileLayoutOneCol}
-            className="!px-2.5 !py-1.5"
-            onClick={() => handleLayoutChange('LIST')}
-          >
-            <LayoutList size={16} strokeWidth={2} />
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={layout === 'EXPANDED'}
-            aria-pressed={layout === 'EXPANDED'}
-            aria-label={t.settings.tileLayoutExpanded}
-            title={t.settings.tileLayoutExpanded}
-            className="!px-2.5 !py-1.5"
-            onClick={() => handleLayoutChange('EXPANDED')}
-          >
-            <ListTree size={16} strokeWidth={2} />
-          </button>
-        </div>
+        <Segmented<TrainingTileLayout>
+          role="radiogroup"
+          value={layout}
+          label={t.settings.tileLayout}
+          onChange={handleLayoutChange}
+          options={[
+            { value: 'GRID', label: <Columns2 size={16} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutTwoCol, title: t.settings.tileLayoutTwoCol, className: '!px-2.5 !py-1.5' },
+            { value: 'LIST', label: <LayoutList size={16} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutOneCol, title: t.settings.tileLayoutOneCol, className: '!px-2.5 !py-1.5' },
+            { value: 'EXPANDED', label: <ListTree size={16} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutExpanded, title: t.settings.tileLayoutExpanded, className: '!px-2.5 !py-1.5' },
+          ]}
+        />
       </div>
 
       <div className={isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'}>

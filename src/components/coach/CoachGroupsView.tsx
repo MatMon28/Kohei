@@ -4,7 +4,6 @@ import {
   MapPin,
   Pencil,
   Plus,
-  Search,
   Tag,
   Trash2,
   UserCheck,
@@ -12,20 +11,19 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { deleteCoachCategory, deleteCoachPlace, upsertCoachCategory, upsertCoachPlace } from '../../context/actions';
-import { COACH_TONES } from '../../data/coachDefaults';
-import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
-import type { CoachCategory, CoachPlace, PrepTone } from '../../types';
+import { deleteCoachCategory, upsertCoachCategory } from '../../context/actions';
+import type { CoachCategory } from '../../types';
 import { computeCoachRangeHours } from '../../utils/coachHours';
 import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { matches } from '../../utils/search';
 import { ActionDock } from '../common/ActionDock';
-import { FilterToggleButton, Segmented } from '../common/Controls';
+import { FilterToggleButton, SearchInput, Segmented } from '../common/Controls';
 import { EmptyHint, Tile } from '../common/Tile';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
+import { CoachPlacesManager } from './CoachPlacesManager';
 import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 type GroupsSubtab = 'groups' | 'athletes' | 'coaches' | 'categories';
@@ -49,10 +47,8 @@ export function CoachGroupsView() {
 
   // Inline category form
   const [catName, setCatName] = useState('');
-  // Inline place form
+  // Inline place form toggle (driven by Tile header + button)
   const [placeFormOpen, setPlaceFormOpen] = useState(false);
-  const [placeName, setPlaceName] = useState('');
-  const [placeTone, setPlaceTone] = useState<PrepTone>('FX');
 
   const placeMap = useMemo(() => new Map(state.coachPlaces.map((p) => [p.id, p])), [state.coachPlaces]);
   const personMap = useMemo(() => new Map(state.coachPeople.map((p) => [p.id, p])), [state.coachPeople]);
@@ -93,22 +89,6 @@ export function CoachGroupsView() {
     };
     mutate((s) => upsertCoachCategory(s, cat));
     setCatName('');
-  };
-
-  const addPlace = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!placeName.trim()) return;
-    const maxOrder = state.coachPlaces.reduce((m, p) => Math.max(m, p.order), 0);
-    const place: CoachPlace = {
-      id: uid(),
-      name: placeName.trim(),
-      tone: placeTone,
-      order: maxOrder + 1,
-      updatedAt: new Date().toISOString(),
-    };
-    mutate((s) => upsertCoachPlace(s, place));
-    setPlaceName('');
-    setPlaceFormOpen(false);
   };
 
   const dockAction = (() => {
@@ -262,41 +242,7 @@ export function CoachGroupsView() {
             onToggle={() => toggleExpanded('coach-grp:places')}
             onAdd={() => setPlaceFormOpen((v) => !v)}
           >
-            <div className="space-y-2">
-              {placeFormOpen && (
-                <form onSubmit={addPlace} className="kh-inner space-y-2 p-2.5">
-                  <input
-                    type="text"
-                    className="kh-input !min-h-9 !text-xs"
-                    value={placeName}
-                    onChange={(e) => setPlaceName(e.target.value)}
-                    placeholder={t.coach.settings.placeNamePlaceholder}
-                    autoFocus
-                  />
-                  <ColorSwatchPicker tones={COACH_TONES} value={placeTone} onChange={setPlaceTone} ariaLabel={t.coach.groups.toneLabel} />
-                  <button type="submit" className="kh-btn pressable w-full" data-size="sm" data-variant="solid" disabled={!placeName.trim()}>
-                    {t.common.save}
-                  </button>
-                </form>
-              )}
-              {state.coachPlaces.map((p) => (
-                <div key={p.id} className="kh-inner flex items-center justify-between gap-2 px-3 py-2">
-                  <span className="kh-tag" data-tone={p.tone ?? 'NEUTRAL'}>{p.name}</span>
-                  <button
-                    type="button"
-                    className="kh-mini-btn pressable !size-7 !text-fail-accent"
-                    onClick={async () => {
-                      if (await confirm({ title: t.confirm.deleteTitle, message: p.name, danger: true })) {
-                        mutate((s) => deleteCoachPlace(s, p.id));
-                      }
-                    }}
-                    aria-label={t.common.delete}
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              ))}
-            </div>
+            <CoachPlacesManager variant="tile" formOpen={placeFormOpen} onFormOpenChange={setPlaceFormOpen} />
           </Tile>
         </div>
       )}
@@ -304,16 +250,12 @@ export function CoachGroupsView() {
       {subtab === 'athletes' && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-              <input
-                type="search"
-                className="kh-input pl-10"
-                value={athleteQuery}
-                onChange={(e) => updateAthleteQuery(e.target.value)}
-                placeholder={t.coach.athletes.searchPlaceholder}
-              />
-            </div>
+            <SearchInput
+              className="flex-1"
+              value={athleteQuery}
+              onChange={updateAthleteQuery}
+              placeholder={t.coach.athletes.searchPlaceholder}
+            />
             {state.coachGroups.length > 0 && (
               <FilterToggleButton
                 open={athleteFiltersOpen}

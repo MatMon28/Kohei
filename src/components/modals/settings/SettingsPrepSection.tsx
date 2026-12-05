@@ -1,17 +1,16 @@
 import { GripVertical, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
-import { deletePrepCategory, upsertPrepCategory } from '../../../context/actions';
+import { deletePrepCategory } from '../../../context/actions';
 import { defaultPrepDock, MAX_DOCK_BUTTONS } from '../../../context/appStorage';
-import { PREP_ICONS, PREP_TONES, prepCategoryName, sortPrepCategories } from '../../../data/prepCategories';
-import type { PrepCategory, PrepIconId, PrepTone, Settings } from '../../../types';
+import { prepCategoryName, sortPrepCategories } from '../../../data/prepCategories';
+import type { PrepCategory, Settings } from '../../../types';
 import { cn } from '../../../utils/cn';
-import { uid } from '../../../utils/ids';
 import { fmt } from '../../../utils/search';
 import { usePointerReorder } from '../../../utils/usePointerReorder';
-import { ColorSwatchPicker } from '../../common/ColorSwatchPicker';
 import { PrepTabIcon } from '../../common/Header';
 import { PrepIcon } from '../../common/PrepIcon';
+import { PrepCategoryForm } from '../../prep/PrepCategoryForm';
 import { SettingsSection, SubSection } from './SettingsParts';
 
 export function SettingsPrepSection({
@@ -46,45 +45,16 @@ export function SettingsPrepSection({
   const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(prepDock.length, reorderPrepDock);
 
   const [formOpen, setFormOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [icon, setIcon] = useState<PrepIconId>('DUMBBELL');
-  const [tone, setTone] = useState<PrepTone>('COND');
+  const [editingCategory, setEditingCategory] = useState<PrepCategory | undefined>(undefined);
 
   const openNewForm = () => {
-    setEditingId(null);
-    setName('');
-    setIcon('DUMBBELL');
-    setTone('COND');
+    setEditingCategory(undefined);
     setFormOpen(true);
   };
 
   const openEditForm = (cat: PrepCategory) => {
-    setEditingId(cat.id);
-    setName(prepCategoryName(cat, lang));
-    setIcon(cat.icon);
-    setTone(cat.tone);
+    setEditingCategory(cat);
     setFormOpen(true);
-  };
-
-  const saveCategory = () => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    const existing = editingId ? state.prepCategories.find((c) => c.id === editingId) : undefined;
-    const maxOrder = state.prepCategories.reduce((m, c) => Math.max(m, c.order), 0);
-    const nextCat: PrepCategory = {
-      id: existing?.id ?? `cat_${uid()}`,
-      nameEn: existing ? (lang === 'en' ? trimmed : existing.nameEn) : trimmed,
-      nameIt: existing ? (lang === 'it' ? trimmed : existing.nameIt) : trimmed,
-      icon,
-      tone,
-      isBuiltin: existing?.isBuiltin ?? false,
-      order: existing?.order ?? maxOrder + 1,
-    };
-    mutate((s) => upsertPrepCategory(s, nextCat));
-    setFormOpen(false);
-    setEditingId(null);
-    setName('');
   };
 
   const removeCustomCategory = async (cat: PrepCategory) => {
@@ -227,49 +197,16 @@ export function SettingsPrepSection({
         </div>
 
         {formOpen && (
-          <div className="kh-inner space-y-2.5 p-3">
-            <input
-              type="text"
-              className="kh-input w-full"
-              data-size="sm"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t.prep.categoryNamePlaceholder}
-              aria-label={t.prep.categoryName}
-              autoFocus
-            />
-            <div className="flex flex-wrap gap-1">
-              {PREP_ICONS.map((ic) => (
-                <button
-                  key={ic}
-                  type="button"
-                  className="kh-mini-btn pressable"
-                  data-tone={tone}
-                  aria-pressed={icon === ic}
-                  onClick={() => setIcon(ic)}
-                  aria-label={ic}
-                >
-                  <PrepIcon id={ic} size={14} />
-                </button>
-              ))}
-            </div>
-            <ColorSwatchPicker tones={PREP_TONES} value={tone} onChange={setTone} ariaLabel={t.prep.categoryTone} />
-            <div className="flex justify-end gap-1.5">
-              <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => setFormOpen(false)}>
-                {t.common.cancel}
-              </button>
-              <button
-                type="button"
-                className="kh-btn pressable"
-                data-size="sm"
-                data-variant="solid"
-                disabled={!name.trim()}
-                onClick={saveCategory}
-              >
-                {t.common.save}
-              </button>
-            </div>
-          </div>
+          <PrepCategoryForm
+            key={editingCategory?.id ?? 'new'}
+            variant="compact"
+            initialCategory={editingCategory}
+            onSaved={() => {
+              setFormOpen(false);
+              setEditingCategory(undefined);
+            }}
+            onCancel={() => setFormOpen(false)}
+          />
         )}
 
         {customCategories.length > 0 && (

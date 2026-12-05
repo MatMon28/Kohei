@@ -1,7 +1,8 @@
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { fmt, normalize, rankSkillCandidates } from '../../utils/search';
+import { SearchInput } from './Controls';
 
 export interface PickerItem {
   id: string;
@@ -70,20 +71,23 @@ export function SearchPicker({ items, onPick, onCreate, placeholder, alwaysOpen,
 
   return (
     <div>
-      <div className="relative">
-        <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-        <input type="search" className="kh-input pl-10" value={query} placeholder={placeholder} aria-label={placeholder} autoFocus={autoFocus}
-          autoComplete="off" enterKeyHint="search"
-          onChange={(event) => setQuery(event.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return;
-            event.preventDefault();
-            if (results.length === 1 || (results.length && exact)) pick(results[0].id);
-            else if (typed && onCreate && !exact) { setQuery(''); onCreate(typed); }
-          }} />
-      </div>
+      <SearchInput
+        value={query}
+        onChange={setQuery}
+        placeholder={placeholder}
+        ariaLabel={placeholder}
+        autoFocus={autoFocus}
+        autoComplete="off"
+        enterKeyHint="search"
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          if (results.length === 1 || (results.length && exact)) pick(results[0].id);
+          else if (typed && onCreate && !exact) { setQuery(''); onCreate(typed); }
+        }}
+      />
       {open && (
         <div className="mt-2 overflow-hidden rounded-2xl bg-inset">
           {!typed && results.length > 0 && (

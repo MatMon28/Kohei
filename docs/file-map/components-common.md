@@ -17,17 +17,18 @@
 | `ActionDock.tsx` | Floating bottom bar per page (`DockAction`, `getDockTarget`), icon-only buttons with optional `liveDot` / `badge` indicators, transparent wrapper when `data-single="true"`, hides on scroll down. |
 | `ImageLightbox.tsx` | Centered portal lightbox (`aria-modal="true"`) displaying a skill's illustration or shorthand at full size, with optional selector add/remove bar. |
 | `Modal.tsx` | `Modal` (sheet / centred card, swipe-down, dock-suck exit, focus trap, Escape, Back), `ConfirmHost`, `PageUndoRemoval`, `getOpenModalCount()`, `closeTopModal()`. |
+| `MonthCalendarModal.tsx` | Shared 7-column month grid modal supporting both single-day (`mode="day"`) and whole-week (`mode="week"`) selection. |
 | `dialogExit.ts` | Live-node Web Animations exit pipeline (`createDialogHost`, `armTapRescue`, `finishExitAnimations`). |
 | `UndoRemovalNotice.tsx` | 2-second swipeable Undo toast (`PageUndoRemoval` / inline inside top modal). |
 | `Tile.tsx` | `Tile` (the full-width expandable row with full event/section title, stacked summary, and `+` next to the chevron), `ExpandRow` (expandable inner row), `EmptyHint`. |
 | `Collapse.tsx` | Grid-based inline expand / collapse that mounts its children lazily. |
 | `ColorSwatchPicker.tsx` | Visual 12-color + neutral swatch picker with localized color labels and active checkmark. |
-| `TimeKeypadModal.tsx` | Guided 24-hour (`HH` -> `mm`) numeric keypad modal for Coach schedule/block times. |
+| `TimeKeypadModal.tsx` | Shared guided `h -> min -> Done` numeric keypad modals: `TimeKeypadModal` (24-hour clock) and `DurationKeypadModal` (schedule durations). |
 | `SearchPicker.tsx` | The search-first picker: personal/recent first, natural-language bilingual & difficulty-aware ranking, `+ Create "[name]"`. |
 | `SkillRowCompact.tsx` | Compact single-row CoP / custom skill row (`[ShorthandSymbol] + Name + Code · Eponym + DV pill`). |
 | `targetItems.tsx` | `useTargetItems(apparatus)` -> personal + CoP picker items (skills, routines, saved vaults, CoP vaults) + `typicalDV`; `VaultGroupLabel`. |
 | `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / delete), `MarkStrip`, `AttemptFields` (score, optional collapsible details: landing, length, environment, note), `HistoryByDay`, `CollapsibleHistory`, `useAttemptActions`. |
-| `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge). |
+| `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`. |
 | `ApparatusIcon.tsx` | Line glyphs of the eight apparatus. |
 | `GymnasticsGripIcon.tsx` | Custom 2-hole gymnastics palm-guard grip outline icon for Focus Mode. |
 | `ReturnToTodayButton.tsx` | Shared coloured `Undo2` return-to-today/current-week button and `useFitsSideButton` responsive placement hook. |

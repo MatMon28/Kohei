@@ -1,60 +1,30 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { deletePrepCategory, upsertPrepCategory } from '../../context/actions';
-import { PREP_ICONS, PREP_TONES, prepCategoryName } from '../../data/prepCategories';
-import type { PrepCategory, PrepIconId, PrepTone } from '../../types';
-import { uid } from '../../utils/ids';
+import { deletePrepCategory } from '../../context/actions';
+import { prepCategoryName } from '../../data/prepCategories';
+import type { PrepCategory } from '../../types';
 import { fmt } from '../../utils/search';
-import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
-import { Field } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
+import { PrepCategoryForm } from '../prep/PrepCategoryForm';
 
 export function PrepCategoryModal({ dockId, onClose }: { dockId?: string; onClose: () => void }) {
   const { state, t, lang, mutate, confirm } = useApp();
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingCategory, setEditingCategory] = useState<PrepCategory | undefined>(undefined);
   const [showForm, setShowForm] = useState(false);
-  const [name, setName] = useState('');
-  const [icon, setIcon] = useState<PrepIconId>('DUMBBELL');
-  const [tone, setTone] = useState<PrepTone>('COND');
 
   const builtin = state.prepCategories.filter((c) => c.isBuiltin);
   const custom = state.prepCategories.filter((c) => !c.isBuiltin);
 
   const startCreate = () => {
-    setEditingId(null);
-    setName('');
-    setIcon('ZAP');
-    setTone('COND');
+    setEditingCategory(undefined);
     setShowForm(true);
   };
 
   const startEdit = (cat: PrepCategory) => {
-    setEditingId(cat.id);
-    setName(prepCategoryName(cat, lang));
-    setIcon(cat.icon);
-    setTone(cat.tone);
+    setEditingCategory(cat);
     setShowForm(true);
-  };
-
-  const saveForm = () => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    const existing = editingId ? state.prepCategories.find((c) => c.id === editingId) : undefined;
-    const maxOrder = state.prepCategories.reduce((m, c) => Math.max(m, c.order), 0);
-    const next: PrepCategory = {
-      id: existing?.id ?? `custom_${uid()}`,
-      nameEn: trimmed,
-      nameIt: lang === 'it' ? trimmed : existing?.nameIt,
-      icon,
-      tone,
-      isBuiltin: false,
-      order: existing?.order ?? maxOrder + 1,
-    };
-    mutate((s) => upsertPrepCategory(s, next));
-    setShowForm(false);
-    setEditingId(null);
   };
 
   const removeCustom = async (cat: PrepCategory) => {
@@ -64,9 +34,9 @@ export function PrepCategoryModal({ dockId, onClose }: { dockId?: string; onClos
       danger: true,
     })) {
       mutate((s) => deletePrepCategory(s, cat.id));
-      if (editingId === cat.id) {
+      if (editingCategory?.id === cat.id) {
         setShowForm(false);
-        setEditingId(null);
+        setEditingCategory(undefined);
       }
     }
   };
@@ -75,53 +45,17 @@ export function PrepCategoryModal({ dockId, onClose }: { dockId?: string; onClos
     <Modal title={t.prep.manageCategories} onClose={onClose} dockId={dockId}>
       <div className="space-y-4">
         {showForm ? (
-          <div className="kh-card space-y-3 p-3.5">
-            <div className="text-sm font-extrabold">{editingId ? t.prep.editCategory : t.prep.newCategory}</div>
-            <Field label={t.prep.categoryName}>
-              <input
-                type="text"
-                className="kh-input"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t.prep.categoryNamePlaceholder}
-                autoFocus
-              />
-            </Field>
-            <Field label={t.prep.categoryIcon}>
-              <div className="grid grid-cols-5 gap-1.5">
-                {PREP_ICONS.map((ic) => (
-                  <button
-                    key={ic}
-                    type="button"
-                    className="kh-chip pressable justify-center py-2"
-                    data-tone={tone}
-                    aria-pressed={icon === ic}
-                    onClick={() => setIcon(ic)}
-                  >
-                    <PrepIcon id={ic} size={18} />
-                  </button>
-                ))}
-              </div>
-            </Field>
-            <Field label={t.prep.categoryTone}>
-              <ColorSwatchPicker tones={PREP_TONES} value={tone} onChange={setTone} ariaLabel={t.prep.categoryTone} />
-            </Field>
-            <div className="flex gap-2 pt-1">
-              <button type="button" className="kh-btn pressable flex-1" onClick={() => setShowForm(false)}>
-                {t.common.cancel}
-              </button>
-              <button
-                type="button"
-                className="kh-btn pressable flex-1"
-                data-variant="tone"
-                data-tone={tone}
-                disabled={!name.trim()}
-                onClick={saveForm}
-              >
-                {t.common.save}
-              </button>
-            </div>
-          </div>
+          <PrepCategoryForm
+            key={editingCategory?.id ?? 'new'}
+            variant="card"
+            initialCategory={editingCategory}
+            defaultIcon="ZAP"
+            onSaved={() => {
+              setShowForm(false);
+              setEditingCategory(undefined);
+            }}
+            onCancel={() => setShowForm(false)}
+          />
         ) : (
           <button type="button" className="kh-btn pressable w-full" data-variant="tone" data-tone="COND" onClick={startCreate}>
             <Plus size={16} /> {t.prep.newCategory}

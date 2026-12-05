@@ -1,7 +1,6 @@
-import { Check, Download, FileSpreadsheet } from 'lucide-react';
+import { Download, FileSpreadsheet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAppState } from '../../context/AppContext';
-import { cn } from '../../utils/cn';
 import { shiftDay, todayKey } from '../../utils/dates';
 import {
   ALL_EXCEL_SHEETS,
@@ -10,7 +9,7 @@ import {
   type ExcelSheetId,
 } from '../../utils/excelExport';
 import { fmt } from '../../utils/search';
-import { Segmented } from '../common/Controls';
+import { CheckboxRow, Segmented } from '../common/Controls';
 import { Modal } from '../common/Modal';
 
 export type ExcelTimeframe = 'week' | 'month' | 'custom';
@@ -151,38 +150,15 @@ export function ExcelExportModal({ onClose, onExport }: ExcelExportModalProps) {
               const info = t.excel.sheets[id];
               const count = counts[id];
               return (
-                <button
+                <CheckboxRow
                   key={id}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={on}
-                  onClick={() => setSelected((prev) => ({ ...prev, [id]: !prev[id] }))}
-                  className={cn(
-                    'pressable flex w-full items-center justify-between gap-2.5 rounded-2xl border px-3 py-2 text-left transition-colors',
-                    on
-                      ? 'border-ink bg-inset'
-                      : 'border-line bg-inset/60 opacity-70 hover:bg-hover',
-                  )}
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'grid size-5 shrink-0 place-items-center rounded-md border',
-                        on ? 'border-ink bg-ink text-on-ink' : 'border-line bg-card',
-                      )}
-                    >
-                      {on && <Check size={12} strokeWidth={3} />}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-xs font-extrabold text-ink">{info.label}</span>
-                      <span className="block truncate text-[11px] font-medium text-muted">{info.desc}</span>
-                    </span>
-                  </span>
-                  {id !== 'summary' && (
-                    <span className="kh-tag shrink-0 tabular-nums">{count}</span>
-                  )}
-                </button>
+                  checked={on}
+                  truncate
+                  onToggle={() => setSelected((prev) => ({ ...prev, [id]: !prev[id] }))}
+                  label={info.label}
+                  description={info.desc}
+                  badge={id !== 'summary' ? <span className="kh-tag shrink-0 tabular-nums">{count}</span> : undefined}
+                />
               );
             })}
           </div>

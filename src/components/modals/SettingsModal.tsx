@@ -5,16 +5,12 @@ import {
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apparatusMinutes, defaultDock, MAX_DOCK_BUTTONS, normalizeCoachSettings, normalizeFocusModeSettings } from '../../context/appStorage';
-import { COACH_TONES } from '../../data/coachDefaults';
-import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
 import { buildCoachDemoState } from '../../data/coachDemoData';
 import { buildDemoState } from '../../data/demoData';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
-import { upsertCoachPlace, deleteCoachPlace } from '../../context/actions';
 import { getStorageInfo, loadStateForProfile, saveProfileState, type StorageInfo } from '../../storage/repository';
-import type { Apparatus, CoachPlace, CoachSettings, CoachWidgetId, ColorMode, DockButton, FocusModeSettings, FocusWidgetId, PrepTone, Settings, TabId, WeekdayKey, WeekdayScheduleDefault } from '../../types';
+import type { Apparatus, CoachSettings, CoachWidgetId, ColorMode, DockButton, FocusModeSettings, FocusWidgetId, Settings, TabId, WeekdayKey, WeekdayScheduleDefault } from '../../types';
 import { isAndroidApp } from '../../utils/android';
-import { uid } from '../../utils/ids';
 import {
   applyUiPreferences,
   backupFilename,
@@ -53,9 +49,10 @@ import { DeleteDataModal } from './DeleteDataModal';
 import type { ExcelExportSelection } from './ExcelExportModal';
 import { RestorePreviewModal, type MergePriority, type RestoreMode } from './RestorePreviewModal';
 import { SaveOrShareModal } from './SaveOrShareModal';
-import { DurationKeypadModal } from './settings/DurationKeypadModal';
+import { DurationKeypadModal } from '../common/TimeKeypadModal';
 import { ActionRow, SettingsSection, SubSection, ToggleRow } from './settings/SettingsParts';
 import { SettingsPrepSection } from './settings/SettingsPrepSection';
+import { CoachPlacesManager } from '../coach/CoachPlacesManager';
 
 const LazyExcelExportModal = lazy(() =>
   import('./ExcelExportModal').then((m) => ({ default: m.ExcelExportModal })),
@@ -99,10 +96,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [exportScopeOpen, setExportScopeOpen] = useState(false);
   const [excelModalOpen, setExcelModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [placeFormOpen, setPlaceFormOpen] = useState(false);
-  const [editingPlaceId, setEditingPlaceId] = useState<string | null>(null);
-  const [placeName, setPlaceName] = useState('');
-  const [placeTone, setPlaceTone] = useState<PrepTone>('FX');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [durationEditor, setDurationEditor] = useState<{
     title: string;
@@ -601,103 +594,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             </SubSection>
 
             <SubSection title={t.coach.settings.placesTitle} hint={t.coach.settings.placesHint}>
-              <div className="space-y-1.5">
-                {state.coachPlaces.map((place) => (
-                  <div key={place.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
-                    <span data-tone={place.tone ?? 'FX'} data-tone-ink className="grid size-7 flex-none place-items-center rounded-full bg-tone text-tone-ink">
-                      <MapPin size={14} />
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-xs font-extrabold">{place.name}</span>
-                    <button
-                      type="button"
-                      className="kh-mini-btn pressable !size-7"
-                      aria-label={t.common.edit}
-                      onClick={() => {
-                        setEditingPlaceId(place.id);
-                        setPlaceName(place.name);
-                        setPlaceTone(place.tone ?? 'FX');
-                        setPlaceFormOpen(true);
-                      }}
-                    >
-                      <Pencil size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      className="kh-mini-btn pressable !size-7 !text-fail-accent"
-                      aria-label={t.common.delete}
-                      onClick={async () => {
-                        if (await confirm({ title: t.confirm.deleteTitle, message: place.name, danger: true })) {
-                          mutate((s) => deleteCoachPlace(s, place.id));
-                        }
-                      }}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <div className="pt-1">
-                <button
-                  type="button"
-                  className="kh-btn pressable"
-                  data-size="sm"
-                  onClick={() => {
-                    if (placeFormOpen) {
-                      setPlaceFormOpen(false);
-                    } else {
-                      setEditingPlaceId(null);
-                      setPlaceName('');
-                      setPlaceTone('FX');
-                      setPlaceFormOpen(true);
-                    }
-                  }}
-                >
-                  {placeFormOpen ? <X size={14} /> : <Plus size={14} />} {t.coach.settings.addPlace}
-                </button>
-              </div>
-              {placeFormOpen && (
-                <div className="kh-inner space-y-2.5 p-3">
-                  <input
-                    type="text"
-                    className="kh-input w-full"
-                    data-size="sm"
-                    value={placeName}
-                    onChange={(e) => setPlaceName(e.target.value)}
-                    placeholder={t.coach.settings.placeNamePlaceholder}
-                    autoFocus
-                  />
-                  <ColorSwatchPicker tones={COACH_TONES} value={placeTone} onChange={setPlaceTone} ariaLabel={t.coach.groups.toneLabel} />
-                  <div className="flex justify-end gap-1.5">
-                    <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => setPlaceFormOpen(false)}>
-                      {t.common.cancel}
-                    </button>
-                    <button
-                      type="button"
-                      className="kh-btn pressable"
-                      data-size="sm"
-                      data-variant="solid"
-                      disabled={!placeName.trim()}
-                      onClick={() => {
-                        const existing = editingPlaceId ? state.coachPlaces.find((p) => p.id === editingPlaceId) : undefined;
-                        const maxOrder = state.coachPlaces.reduce((m, p) => Math.max(m, p.order), -1);
-                        const nextPlace: CoachPlace = {
-                          id: existing?.id ?? uid(),
-                          name: placeName.trim(),
-                          tone: placeTone,
-                          order: existing?.order ?? maxOrder + 1,
-                          updatedAt: new Date().toISOString(),
-                        };
-                        mutate((s) => upsertCoachPlace(s, nextPlace));
-                        setPlaceFormOpen(false);
-                        setEditingPlaceId(null);
-                        setPlaceName('');
-                      }}
-                    >
-                      {t.common.save}
-                    </button>
-                  </div>
-                </div>
-              )}
+              <CoachPlacesManager variant="settings" />
             </SubSection>
           </SettingsSection>
         ) : (

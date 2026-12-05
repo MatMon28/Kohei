@@ -1,9 +1,10 @@
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { copyMusicAssignment } from '../../context/actions';
 import type { CoachMusicTargetType } from '../../types';
 import { uid } from '../../utils/ids';
+import { SearchInput } from '../common/Controls';
 import { Modal } from '../common/Modal';
 
 export function AddSongToFolderModal({
@@ -126,17 +127,12 @@ export function AddSongToFolderModal({
   return (
     <Modal title={t.music.addSongModalTitle} tone="PH" wide onClose={onClose}>
       <div className="space-y-3">
-        <div className="relative">
-          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            type="search"
-            className="kh-input w-full pl-9"
-            placeholder={t.music.searchPlaceholder}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            autoFocus
-          />
-        </div>
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder={t.music.searchPlaceholder}
+          autoFocus
+        />
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <select

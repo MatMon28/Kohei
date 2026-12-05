@@ -1,6 +1,4 @@
 import { Check, SkipForward, X } from 'lucide-react';
-import { useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import type { PrepCircuitConfig, PrepExerciseItem, PrepIconId, PrepPlanMode, PrepTabataConfig } from '../../types';
 import { cn } from '../../utils/cn';
@@ -13,6 +11,7 @@ import {
   isPrepSetMarked,
 } from '../../utils/prep';
 import { fmt } from '../../utils/search';
+import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
 import { PrepSetRunner } from './PrepSetRunner';
 
@@ -65,51 +64,21 @@ export function PrepFullscreenSheet({
 }: PrepFullscreenSheetProps) {
   const { isCoach, t } = useApp();
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
   if (!open) return null;
 
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      data-no-swipe
-      className="fixed inset-0 z-[70] flex h-[100dvh] w-full flex-col bg-canvas text-ink"
-    >
-      <header className="flex flex-none items-center gap-3 border-b border-line bg-card px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+  return (
+    <Modal
+      fullscreen
+      title={title}
+      subtitle={subtitle}
+      onClose={onClose}
+      headerLeading={(
         <span data-tone={tone} className="grid size-9 flex-none place-items-center rounded-xl bg-tone text-tone-ink" data-tone-ink>
           <PrepIcon id={icon} size={18} />
         </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-base font-extrabold leading-tight">{title}</h2>
-          {subtitle && (
-            <p className="truncate text-xs font-semibold text-muted tabular-nums">{subtitle}</p>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="kh-icon-btn pressable"
-          aria-label={t.common.close}
-          title={t.common.close}
-        >
-          <X size={20} />
-        </button>
-      </header>
-
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto max-w-2xl space-y-3">
+      )}
+    >
+      <div className="mx-auto max-w-2xl space-y-3">
           {mode === 'TABATA' && tabata && (
             <div className="flex flex-wrap gap-1.5 text-xs font-bold tabular-nums">
               <span className="kh-tag" data-tone={tone}>{tabata.workSeconds}s / {tabata.restSeconds}s</span>
@@ -252,9 +221,7 @@ export function PrepFullscreenSheet({
               <p className="break-words whitespace-pre-wrap text-sm font-medium text-muted">{notes}</p>
             </div>
           )}
-        </div>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }

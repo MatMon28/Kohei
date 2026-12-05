@@ -1,5 +1,5 @@
-import { Minus, Plus, SlidersHorizontal } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Check, Minus, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { useState, type FocusEventHandler, type HTMLAttributes, type KeyboardEventHandler, type ReactNode, type Ref } from 'react';
 import type { Rating } from '../../types';
 import { cn } from '../../utils/cn';
 import { parseNum } from '../../utils/search';
@@ -14,16 +14,37 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 /** Segmented control. `onTile` tints it with the surrounding tile's tone instead of the neutral ink. */
-export function Segmented<T extends string>({ value, options, onChange, label, onTile, uniform, className }: {
-  value: T; options: Array<{ value: T; label: ReactNode }>; onChange: (value: T) => void; label: string; onTile?: boolean; uniform?: boolean; className?: string;
+export function Segmented<T extends string>({ value, options, onChange, label, onTile, uniform, role = 'group', className }: {
+  value: T;
+  options: Array<{ value: T; label: ReactNode; ariaLabel?: string; title?: string; className?: string }>;
+  onChange: (value: T) => void;
+  label: string;
+  onTile?: boolean;
+  uniform?: boolean;
+  role?: 'group' | 'radiogroup';
+  className?: string;
 }) {
+  const itemRole = role === 'radiogroup' ? 'radio' : undefined;
   return (
-    <div role="group" aria-label={label} className={cn('kh-seg', className)} data-on-tile={onTile ? 'true' : undefined} data-uniform={uniform ? 'true' : undefined}>
-      {options.map((option) => (
-        <button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
-          {option.label}
-        </button>
-      ))}
+    <div role={role} aria-label={label} className={cn('kh-seg', className)} data-on-tile={onTile ? 'true' : undefined} data-uniform={uniform ? 'true' : undefined}>
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role={itemRole}
+            aria-checked={itemRole ? active : undefined}
+            aria-pressed={active}
+            aria-label={option.ariaLabel}
+            title={option.title}
+            className={option.className}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -127,15 +148,17 @@ export function NumField({ value, onChange, placeholder, suffix, size, ariaLabel
 }
 
 /** − value + stepper for durations and counts. */
-export function Stepper({ value, onChange, step = 1, min = 0, max = 999, suffix, label }: {
-  value: number; onChange: (value: number) => void; step?: number; min?: number; max?: number; suffix?: string; label: string;
+export function Stepper({ value, onChange, step = 1, min = 0, max = 999, suffix, displayValue, label, compact }: {
+  value: number; onChange: (value: number) => void; step?: number; min?: number; max?: number; suffix?: string; displayValue?: ReactNode; label: string; compact?: boolean;
 }) {
   const clamp = (n: number) => Math.max(min, Math.min(max, n));
   return (
     <div role="group" aria-label={label} className="inline-flex items-center gap-1 rounded-full bg-inset p-1">
-      <button type="button" className="kh-mini-btn pressable" onClick={() => onChange(clamp(value - step))} disabled={value <= min} aria-label={`−${step}`}><Minus size={16} strokeWidth={2.5} /></button>
-      <span className="min-w-[3.75rem] text-center font-extrabold tabular-nums text-[0.9375rem]">{value}{suffix ? <span className="ml-1 text-xs font-bold text-muted">{suffix}</span> : null}</span>
-      <button type="button" className="kh-mini-btn pressable" onClick={() => onChange(clamp(value + step))} disabled={value >= max} aria-label={`+${step}`}><Plus size={16} strokeWidth={2.5} /></button>
+      <button type="button" className={cn('kh-mini-btn pressable', compact && '!size-7')} onClick={() => onChange(clamp(value - step))} disabled={value <= min} aria-label={`−${step}`}><Minus size={compact ? 13 : 16} strokeWidth={2.5} /></button>
+      <span className={cn('text-center font-extrabold tabular-nums', compact ? 'min-w-[3.25rem] px-1 text-xs' : 'min-w-[3.75rem] text-[0.9375rem]')}>
+        {displayValue ?? value}{suffix ? <span className={cn('ml-1 font-bold text-muted', compact ? 'text-[10px]' : 'text-xs')}>{suffix}</span> : null}
+      </span>
+      <button type="button" className={cn('kh-mini-btn pressable', compact && '!size-7')} onClick={() => onChange(clamp(value + step))} disabled={value >= max} aria-label={`+${step}`}><Plus size={compact ? 13 : 16} strokeWidth={2.5} /></button>
     </div>
   );
 }
@@ -189,6 +212,150 @@ export function FilterToggleButton({
           {activeCount}
         </span>
       )}
+    </button>
+  );
+}
+
+/** Shared search input with leading magnifying glass and optional clear button. */
+export function SearchInput({
+  value,
+  onChange,
+  onClear,
+  clearLabel,
+  placeholder,
+  ariaLabel,
+  inputRef,
+  size,
+  className,
+  inputClassName,
+  onKeyDown,
+  onFocus,
+  onBlur,
+  autoFocus,
+  autoComplete,
+  enterKeyHint,
+  tabIndex,
+  type = 'search',
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onClear?: () => void;
+  clearLabel?: string;
+  placeholder?: string;
+  ariaLabel?: string;
+  inputRef?: Ref<HTMLInputElement>;
+  size?: 'sm';
+  className?: string;
+  inputClassName?: string;
+  onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
+  onFocus?: FocusEventHandler<HTMLInputElement>;
+  onBlur?: FocusEventHandler<HTMLInputElement>;
+  autoFocus?: boolean;
+  autoComplete?: string;
+  enterKeyHint?: HTMLAttributes<HTMLInputElement>['enterKeyHint'];
+  tabIndex?: number;
+  type?: 'search' | 'text';
+}) {
+  return (
+    <div className={cn('relative', className)}>
+      <Search
+        size={size === 'sm' ? 14 : 16}
+        className={cn('pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted', size === 'sm' ? 'left-3' : 'left-3.5')}
+        aria-hidden="true"
+      />
+      <input
+        ref={inputRef}
+        type={type}
+        className={cn(
+          'kh-input w-full',
+          size === 'sm' ? '!min-h-9 !pl-8 !text-xs' : '!pl-10',
+          onClear && value ? (size === 'sm' ? '!pr-8' : '!pr-10') : undefined,
+          inputClassName,
+        )}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={ariaLabel ?? placeholder}
+        onKeyDown={onKeyDown}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        autoFocus={autoFocus}
+        autoComplete={autoComplete}
+        enterKeyHint={enterKeyHint}
+        tabIndex={tabIndex}
+      />
+      {onClear && value && (
+        <button
+          type="button"
+          className={cn(
+            'kh-mini-btn pressable absolute top-1/2 -translate-y-1/2',
+            size === 'sm' ? 'right-1.5 !size-6' : 'right-2 !size-7',
+          )}
+          onClick={onClear}
+          aria-label={clearLabel ?? 'Clear'}
+          tabIndex={tabIndex}
+        >
+          <X size={size === 'sm' ? 13 : 14} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Shared checklist row with a square check indicator, title, optional description, and trailing badge. */
+export function CheckboxRow({
+  checked,
+  onToggle,
+  label,
+  description,
+  badge,
+  disabled,
+  truncate,
+}: {
+  checked: boolean;
+  onToggle: () => void;
+  label: ReactNode;
+  description?: ReactNode;
+  badge?: ReactNode;
+  disabled?: boolean;
+  truncate?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={onToggle}
+      className={cn(
+        'pressable flex w-full items-center justify-between gap-2.5 rounded-2xl border px-3 py-2 text-left transition-colors',
+        disabled
+          ? 'cursor-not-allowed border-line bg-inset opacity-45'
+          : checked
+            ? 'border-ink bg-inset'
+            : 'border-line bg-inset/70 hover:bg-hover',
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-2.5">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'grid size-5 shrink-0 place-items-center rounded-md border',
+            checked ? 'border-ink bg-ink text-on-ink' : 'border-line bg-card',
+          )}
+        >
+          {checked && <Check size={12} strokeWidth={3} />}
+        </span>
+        <span className="min-w-0">
+          <span className={cn('block text-xs font-extrabold text-ink', truncate && 'truncate')}>{label}</span>
+          {description && (
+            <span className={cn('block text-[11px] font-medium leading-snug text-muted', truncate && 'truncate')}>
+              {description}
+            </span>
+          )}
+        </span>
+      </span>
+      {badge}
     </button>
   );
 }
