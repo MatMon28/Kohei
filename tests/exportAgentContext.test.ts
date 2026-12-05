@@ -1,0 +1,140 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  DEFAULT_ROOT,
+  MAX_BYTES,
+  MODULES,
+  classifyFile,
+  exportContext,
+  resolveModules,
+} from '../scripts/export-agent-context.mjs';
+
+const tempDirs: string[] = [];
+
+function makeTempDir(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kohei-export-test-'));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop();
+    if (dir) {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+describe('export-agent-context', () => {
+  it('maps every tracked file under src/, docs/, and android/app/src/main/java/ to exactly one module', () => {
+    const { modules, uncategorized, duplicates } = resolveModules(DEFAULT_ROOT);
+
+    expect(uncategorized, 'Uncategorized tracked files').toEqual([]);
+    expect(duplicates, 'Files matched by multiple modules').toEqual([]);
+    expect(modules).toHaveLength(MODULES.length);
+
+    for (const mod of modules) {
+      expect(mod.files.length, `Module "${mod.id}" should resolve at least one file`).toBeGreaterThan(0);
+      expect(new Set(mod.files).size, `Module "${mod.id}" should not have duplicate paths`).toBe(mod.files.length);
+    }
+  });
+
+  it('classifies representative paths deterministically and normalizes separators', () => {
+    expect(classifyFile('src\\components\\focus\\FocusWorkspace.tsx')).toBe('focus');
+    expect(classifyFile('./src/components/coach/CoachMusicView.tsx')).toBe('music');
+    expect(classifyFile('src/components/coach/CoachScheduleView.tsx')).toBe('coach');
+    expect(classifyFile('scripts/prepare-android.mjs')).toBe('android');
+    expect(classifyFile('scripts/export-agent-context.mjs')).toBe('scripts-tests');
+    expect(classifyFile('docs/file-map/app-shell.md')).toBe('docs');
+    expect(classifyFile('some/untracked/random.txt')).toBeNull();
+  });
+
+  it('exports only requested modules into a temp dir and deletes stale .txt files', () => {
+    const outDir = makeTempDir();
+    fs.writeFileSync(path.join(outDir, 'stale-previous.txt'), 'old content', 'utf8');
+    fs.writeFileSync(path.join(outDir, 'coach.txt'), 'old coach export', 'utf8');
+
+    const result = exportContext({
+      rootDir: DEFAULT_ROOT,
+      outDir,
+      only: ['focus', 'types-storage'],
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.deletedTxt.sort()).toEqual(['coach.txt', 'stale-previous.txt']);
+
+    const files = fs.readdirSync(outDir).sort();
+    expect(files).not.toContain('stale-previous.txt');
+    expect(files).not.toContain('coach.txt');
+    expect(files).toContain('CATALOG.md');
+    expect(files).toContain('README.md');
+
+    const txtFiles = files.filter((f) => f.endsWith('.txt'));
+    expect(txtFiles.length).toBeGreaterThanOrEqual(2);
+    for (const f of txtFiles) {
+      expect(f.startsWith('focus') || f.startsWith('types-storage')).toBe(true);
+      const size = fs.statSync(path.join(outDir, f)).size;
+      expect(size).toBeLessThanOrEqual(MAX_BYTES);
+    }
+
+    const readme = fs.readFileSync(path.join(outDir, 'README.md'), 'utf8');
+    expect(readme).toContain('focus, types-storage');
+    expect(readme).not.toContain('coach.txt');
+  });
+
+  it('generates CATALOG.md containing all module IDs in --catalog mode without deleting .txt files', () => {
+    const outDir = makeTempDir();
+    fs.writeFileSync(path.join(outDir, 'keep-me.txt'), 'existing', 'utf8');
+
+    const result = exportContext({
+      rootDir: DEFAULT_ROOT,
+      outDir,
+      catalogOnly: true,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(fs.existsSync(path.join(outDir, 'keep-me.txt'))).toBe(true);
+    expect(fs.existsSync(path.join(outDir, 'CATALOG.md'))).toBe(true);
+
+    const catalog = fs.readFileSync(path.join(outDir, 'CATALOG.md'), 'utf8');
+    for (const mod of MODULES) {
+      expect(catalog).toContain(`\`${mod.id}\``);
+    }
+  });
+
+  it('fails cleanly on unknown module IDs (both API and CLI)', () => {
+    const outDir = makeTempDir();
+    fs.writeFileSync(path.join(outDir, 'do-not-delete.txt'), 'keep', 'utf8');
+
+    expect(() =>
+      exportContext({
+        rootDir: DEFAULT_ROOT,
+        outDir,
+        only: ['focus', 'nonexistent-module'],
+      }),
+    ).toThrow(/Unknown module ID\(s\): nonexistent-module/);
+
+    // Must not delete existing files when validation fails
+    expect(fs.existsSync(path.join(outDir, 'do-not-delete.txt'))).toBe(true);
+
+    let exitCode = 0;
+    let stderr = '';
+    try {
+      execFileSync(
+        process.execPath,
+        [path.join(DEFAULT_ROOT, 'scripts', 'export-agent-context.mjs'), '--only=nope'],
+        { cwd: DEFAULT_ROOT, encoding: 'utf8', stdio: 'pipe' },
+      );
+    } catch (err) {
+      const e = err as { status?: number; stderr?: string };
+      exitCode = e.status ?? 1;
+      stderr = e.stderr ?? '';
+    }
+    expect(exitCode).not.toBe(0);
+    expect(stderr).toContain('Unknown module ID(s): nope');
+  });
+});

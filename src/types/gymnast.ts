@@ -1,0 +1,224 @@
+import type { ProfileRole } from './coach';
+import type {
+  Apparatus,
+  Category,
+  DifficultyLetter,
+  Discipline,
+  ElementIconId,
+  EnvironmentTag,
+  Landing,
+  Language,
+  LearningStatus,
+  NailedRule,
+  Rating,
+  RoutineType,
+  SorenessArea,
+} from './core';
+
+export interface GymnastProfile {
+  id: string;
+  role?: ProfileRole;
+  name: string;
+  discipline: Discipline;
+  category: Category;
+  language: Language;
+  defaultNailedRule: NailedRule;
+  onboardingCompleted: boolean;
+}
+
+export type AppProfile = GymnastProfile;
+
+export interface CopMeta {
+  category?: 'ACRO' | 'DANCE' | 'NON_ACRO' | 'STRENGTH' | 'SWING' | 'FLIGHT' | 'DISMOUNT';
+  direction?: 'FWD' | 'BWD' | 'SIDE' | 'NONE';
+  isFlight?: boolean;
+  flightDirection?: 'HB_TO_LB' | 'LB_TO_HB' | 'SAME_BAR';
+  isSalto?: boolean;
+  hasFullTwistOrMore?: boolean;
+  hasDoubleTwistOrMore?: boolean;
+  isMultipleSalto?: boolean;
+  isSplit180?: boolean;
+  isTurn360?: boolean;
+  isGripOrCloseCircle360?: boolean;
+  isGripChange?: boolean;
+  isNonFlightTurn360?: boolean;
+  isStrengthHold?: boolean;
+  vaultGroup?: 1 | 2 | 3 | 4 | 5;
+}
+
+export interface Skill {
+  id: string;
+  source: 'CUSTOM' | 'COP_2025_2028';
+  discipline: Discipline;
+  apparatus: Apparatus;
+  codeNumber?: string;
+  elementGroup?: 1 | 2 | 3 | 4 | 5 | 6;
+  nameEn: string;
+  nameIt?: string;
+  eponym?: string;
+  difficultyLetter?: DifficultyLetter;
+  difficultyValue?: number;
+  isDismount?: boolean;
+  /** User-editable only when `source === 'CUSTOM'`. */
+  hasLanding: boolean;
+  shorthandSvgPath: string | null;
+  skillImagePath?: string | null;
+  customIconId?: ElementIconId;
+  copMeta?: CopMeta;
+  tags: string[];
+  createdAt: string;
+}
+
+export interface CopCatalogSkill {
+  id: string;
+  source: 'COP_2025_2028';
+  discipline: Discipline;
+  apparatus: Apparatus;
+  codeNumber: string;
+  elementGroup: 1 | 2 | 3 | 4 | 5 | 6;
+  nameEn: string;
+  nameIt: string;
+  eponym?: string;
+  difficultyLetter?: DifficultyLetter;
+  difficultyValue: number;
+  isDismount: boolean;
+  hasLanding: boolean;
+  shorthandSvgPath: string | null;
+  skillImagePath?: string | null;
+  copMeta?: CopMeta;
+}
+
+export interface LearningSkill {
+  id: string;
+  skillId: string;
+  customName?: string;
+  status: LearningStatus;
+  environmentTags: EnvironmentTag[];
+  notes: string;
+}
+
+export interface RoutineSlot {
+  slotId: string;
+  skillId: string;
+  order: number;
+  connectedToNext?: boolean;
+  autoConnectionBonus?: number;
+  manualConnectionOverride?: { enabled: boolean; value: number };
+}
+
+/** Includes saved vaults (`isVault`, apparatus `VT`). */
+export interface Routine {
+  id: string;
+  name: string;
+  discipline: Discipline;
+  category: Category;
+  apparatus: Apparatus;
+  isVault: boolean;
+  vaultGroup?: 1 | 2 | 3 | 4 | 5;
+  vaultGroupName?: string;
+  manualDScore?: number;
+  useManualDScore?: boolean;
+  slots: RoutineSlot[];
+  notes: string;
+  isArchived: boolean;
+  updatedAt: string;
+}
+
+export interface RoutineAttempt {
+  id: string;
+  date: string;
+  loggedAt: string;
+  apparatus: Apparatus;
+  routineId?: string;
+  routineType: RoutineType;
+  nailed: boolean;
+  landing?: Landing;
+  execution?: Rating;
+  environmentTag?: EnvironmentTag;
+  notes?: string;
+}
+
+export interface VaultAttempt {
+  id: string;
+  date: string;
+  loggedAt: string;
+  vaultRoutineId?: string;
+  vaultName?: string;
+  vaultGroup?: number;
+  dValue?: number;
+  nailed: boolean;
+  landing?: Landing;
+  execution?: Rating;
+  environmentTag?: EnvironmentTag;
+  notes?: string;
+}
+
+export interface SkillAttempt {
+  id: string;
+  date: string;
+  loggedAt: string;
+  apparatus: Apparatus;
+  skillId: string;
+  nailed: boolean;
+  /** Preparation phase active when this attempt was logged (or backfilled on phase change). */
+  learningStatus?: LearningStatus;
+  /** Only when `skill.hasLanding`. */
+  landing?: Landing;
+  /** Only when `skill.hasLanding`. */
+  execution?: Rating;
+  environmentTag?: EnvironmentTag;
+  notes?: string;
+}
+
+/** Daily log. Every field is optional. */
+export interface TrainingDayMeta {
+  date: string;
+  totalDurationMinutes?: number;
+  apparatusDurations?: Partial<Record<Apparatus, number>>;
+  energyBefore?: Rating;
+  satisfaction?: Rating;
+  soreness?: Rating;
+  sorenessAreas?: SorenessArea[];
+  dayNotes?: string;
+}
+
+export type SkillOverrideStatus = 'CREDITED' | 'NOT_RECOGNIZED' | 'NOT_EXECUTED' | 'DOWNGRADED';
+export interface SkillOverride { slotId: string; skillId: string; status: SkillOverrideStatus; downgradedTo?: DifficultyLetter }
+
+export interface CompetitionVault {
+  vaultRoutineId?: string;
+  dScore?: number;
+  eScore?: number;
+  neutralDeduction?: number;
+  score?: number;
+}
+
+export interface CompetitionEvent {
+  apparatus: Apparatus;
+  dScore?: number;
+  eScore?: number;
+  neutralDeduction?: number;
+  finalScore?: number;
+  fallCount: number;
+  placement?: number;
+  routineMode: 'NONE' | 'SAVED' | 'MODIFIED' | 'AD_HOC';
+  routineId?: string;
+  skillOverrides: SkillOverride[];
+  /** VT only: 1 entry (all-around / qualification) or 2 (vault final, averaged). */
+  vaults?: CompetitionVault[];
+  notes?: string;
+}
+
+export interface Competition {
+  id: string;
+  name: string;
+  date: string;
+  location?: string;
+  discipline: Discipline;
+  category: Category;
+  /** Per meet, never per event and never in daily training logs. */
+  competitionContext: 'INDIVIDUAL' | 'TEAM';
+  events: CompetitionEvent[];
+  allAroundTotal: number;
+  allAroundPlacement?: number;
+}

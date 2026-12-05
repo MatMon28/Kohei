@@ -41,7 +41,6 @@
 | `utils/musicQueue.ts` | Pure Coach Music queue builders (`buildGymnastGroupQueue`, `buildPrepPlanQueue`, `buildFolderQueue`), auto-advance vs. gymnast cue-next, song swap, and audio time/duration formatters (`formatAudioPlayhead`, `formatAudioDuration`, `formatAudioTenths`). |
 | `utils/musicImportLogic.ts` | Draft import state helpers, batch folder naming, and sticky group memory for multi-track imports. |
 | `utils/musicPlayer.ts` | Unified Web `HTMLAudioElement` + `MediaSession` and Android `KoheiMusicPlayer` engine with lead-in silence, trim bounds, and delayed start. |
-| `utils/mediaPath.ts` | Allowlist sanitizer (`sanitizeLocalMediaPath`) restricting dynamic skill SVG paths to relative `./cop-media/*.svg` assets. |
 | `utils/zipStore.ts` | Zero-dependency PKZIP STORE writer and bounded STORE/DEFLATE reader for Music Bundles with Zip Slip and size-cap enforcement. |
 | `utils/musicBundle.ts` | Dedicated `.zip` Music Bundle export/import planner with track deduplication, ID/name matching, and unmatched fallback folder. |
 | `storage/repository.ts` | `loadState`, `persistState` (reference diff), `flushPersistence`, `listProfiles`, `loadStateForProfile`, `saveProfileState`, `switchActiveProfile`, `wipeStorage`, `getStorageInfo`, localStorage fallback. |
@@ -51,6 +50,6 @@
 | `storage/emergencyBackup.ts` | `buildEmergencyBackup()`: context-free backup for the ErrorBoundary (`loadState()` -> backup envelope, else raw IndexedDB dump, else raw `kohei_state_fallback`). |
 | `storage/uiState.ts` | `kohei_ui_state` persistence for active tab, expanded tiles, and Stats filters/timeframe/apparatus. |
 | `storage/focusSession.ts` | `kohei_focus_session` persistence for active Focus Mode session across sleep/reloads. |
-| `utils/focusTimers.ts`, `focusTimerRunner.ts`, `focusChallenge.ts`, `focusAudio.ts`, `focusWakeLock.ts`, `focusNative.ts` | Pure Focus Timer/Tabata math, shared timer cue/reconciliation runner (`stepTimerCuesAndReconcile`, `applyToggle*`), Challenge ranking/navigation helpers, Web Audio cues, Screen Wake Lock controller, and Capacitor Android `FocusMode` native bridge. |
+| `utils/focusTimers.ts`, `focusTimerRunner.ts`, `focusFlexRunner.ts`, `focusChallenge.ts`, `focusChallengeRunner.ts`, `focusAudio.ts`, `focusWakeLock.ts`, `focusNative.ts` | Pure Focus Timer/Tabata math, shared timer & Flexible Tabata cue/reconciliation runners (`stepTimerCuesAndReconcile`, `stepFlexTabataCuesAndReconcile`, `applyToggle*`), Challenge ranking/navigation + pure Challenge/Counter reducers (`applyStartChallenge`, `applyToggleChallengeTimed`, `applyLogChallengeValue`), Web Audio cues, Screen Wake Lock controller, and Capacitor Android `FocusMode` native bridge. |
 | `engine/dscore/index.ts` | Pure FIG 2025-2028 D-score engine (`calculateDScore`, `effectiveDScore`, `validateTwoVaults`, `DSCORE_ENGINE_VERSION`). |
 | `engine/dscore/constants.ts`, `selection.ts`, `elementGroups.ts`, `connections.ts`, `vault.ts` | Letter values, Top-8/strength/dance-acro selection, MAG/WAG EG/CR & dismount bonus, CV/SB chains, and VT rules. |

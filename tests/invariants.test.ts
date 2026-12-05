@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { classifyFile } from '../scripts/export-agent-context.mjs';
 import { emptyState } from '../src/context/appStorage';
 import { translations } from '../src/i18n/translations';
 import { SCHEMA_VERSION } from '../src/storage/migrations';
@@ -125,11 +126,9 @@ describe('repository invariants', () => {
       .filter((rel) => !fileMapText.includes(path.basename(rel)));
     expect(missingFromFileMap, `Unmapped src file(s) missing from docs/file-map/*.md`).toEqual([]);
 
-    const exportManifest = fs.readFileSync(path.join(ROOT, 'scripts/export-agent-context.mjs'), 'utf8');
-    const registered = new Set([...exportManifest.matchAll(/'([a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)+)'/g)].map((m) => m[1]));
     const uncategorized = srcFiles.filter((rel) => {
       if (/\.(png|jpg|jpeg|webp|svg|ico|bin|woff2?|ttf|jar|apk|aab|patch)$/i.test(rel)) return false;
-      return !registered.has(rel);
+      return classifyFile(rel) === null;
     });
     expect(uncategorized, `File(s) missing from scripts/export-agent-context.mjs`).toEqual([]);
 
@@ -277,15 +276,16 @@ describe('repository invariants', () => {
     }
   });
 
-  it('enforces the 650-line file-size ceiling ratchet across src/', () => {
+  it('enforces the 650-line file-size ceiling ratchet across src/ and 350-line ceiling on src/types/', () => {
     const MAX_LINES = 650;
+    const MAX_TYPES_LINES = 350;
     const CEILINGS: Record<string, number> = {
-      'src/context/FocusContext.tsx': 1720,
+      'src/context/FocusContext.tsx': 1300,
       'src/utils/excelExport.ts': 1309,
       'src/components/modals/PrepLogModal.tsx': 1094,
       'src/components/focus/FocusTimerWidget.tsx': 1037,
       'src/components/coach/CoachTrainingView.tsx': 1021,
-      'src/context/CoachWidgetsContext.tsx': 860,
+      'src/context/CoachWidgetsContext.tsx': 660,
       'src/components/coach/CoachMusicView.tsx': 951,
       'src/components/modals/PrepPlanModal.tsx': 894,
       'src/components/plan/PlanDayEditor.tsx': 871,
@@ -306,8 +306,12 @@ describe('repository invariants', () => {
       for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
         const rel = `${relDir}/${entry.name}`;
         if (entry.isDirectory()) walkSrc(rel);
-        else if (/\.tsx?$/.test(entry.name) && !rel.startsWith('src/i18n/') && !rel.startsWith('src/types/')) {
+        else if (/\.tsx?$/.test(entry.name) && !rel.startsWith('src/i18n/')) {
           const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split(/\r?\n/).length;
+          if (rel.startsWith('src/types/')) {
+            expect(lines, `Type file ${rel} exceeded ${MAX_TYPES_LINES} lines`).toBeLessThanOrEqual(MAX_TYPES_LINES);
+            continue;
+          }
           lineCounts[rel] = lines;
           if (lines > MAX_LINES) {
             expect(CEILINGS[rel], `Unlisted file over ${MAX_LINES} lines: ${rel} (${lines})`).toBeDefined();

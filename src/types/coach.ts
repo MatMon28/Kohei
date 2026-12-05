@@ -1,4 +1,5 @@
-import type { Apparatus, Discipline, LearningStatus, PrepTone, WeekdayKey } from './index';
+import type { Apparatus, Discipline, LearningStatus, WeekdayKey } from './core';
+import type { PrepTone } from './prep';
 
 export type ProfileRole = 'GYMNAST' | 'COACH';
 export type CoachDiscipline = 'MAG' | 'WAG' | 'BOTH';

@@ -12,7 +12,7 @@
 - `package-lock.json`, `dist/`
 
 ## Large files (> 600 lines; grep symbol first, read only needed line range)
-`FocusContext.tsx`, `excelExport.ts`, `PrepLogModal.tsx`, `FocusTimerWidget.tsx`, `CoachTrainingView.tsx`, `CoachMusicView.tsx`, `PrepPlanModal.tsx`, `PlanDayEditor.tsx`, `CoachWidgetsContext.tsx`, `CoachBlockModal.tsx`, `planning.ts`, `PrepView.tsx`, `FocusChallengeWidget.tsx`, `PlanView.tsx`, `demoData.ts`, `CoachPlanView.tsx`, `ElementSelectorModal.tsx`, `RoutinesView.tsx`, `CoachMusicStrip.tsx`, `src/types/index.ts`.
+`FocusContext.tsx`, `excelExport.ts`, `PrepLogModal.tsx`, `FocusTimerWidget.tsx`, `CoachTrainingView.tsx`, `CoachMusicView.tsx`, `PrepPlanModal.tsx`, `PlanDayEditor.tsx`, `CoachWidgetsContext.tsx`, `CoachBlockModal.tsx`, `planning.ts`, `PrepView.tsx`, `FocusChallengeWidget.tsx`, `PlanView.tsx`, `demoData.ts`, `CoachPlanView.tsx`, `ElementSelectorModal.tsx`, `RoutinesView.tsx`, `CoachMusicStrip.tsx`.
 
 ## Token efficiency
 - **Grep before reading:** Locate symbols first, then read only the needed line range.
@@ -30,7 +30,7 @@
 - **Inverse-only Undo:** `offerRemovalUndo` must capture only the removed record/inverse transition — never snapshot whole `AppState` or call `replaceState(snap)`.
 - **Modularity & reuse:** Search `src/utils/` and `android/` before creating utilities; keep domain logic out of React components; never add/upgrade `package.json` deps without approval.
 - **Scope containment:** Do not refactor unrelated files, rename exports, or alter configs outside the requested task.
-- **Docs sync:** Update matching `docs/*.md`, `docs/file-map/*.md`, `docs/README.md`, and `scripts/export-agent-context.mjs` in the same change.
+- **Docs sync:** Update matching `docs/*.md`, `docs/file-map/*.md`, and `docs/README.md` in the same change (`scripts/export-agent-context.mjs` uses glob-based module rules, so only new top-level areas need a new rule; verify with `node scripts/export-agent-context.mjs --check`).
 
 ## Scoped rules (read when working in that area)
 - `android/AGENTS.md` — Android Java, Gradle, Capacitor, or manifest files

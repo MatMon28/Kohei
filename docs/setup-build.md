@@ -42,6 +42,7 @@ Why they are not dependencies: see [known-gaps.md](known-gaps.md).
 | `node scripts/prepare-android.mjs` | See [android-apk.md](android-apk.md). |
 | `node scripts/smoke.mjs` | Browser smoke test of `dist/` ([verification.md](verification.md)). |
 | `node scripts/theme-canary.mjs` | Playwright 7-theme (+ Mono) live DOM canary matrix of `dist/` ([verification.md](verification.md)). |
+| `node scripts/export-agent-context.mjs --catalog` / `--only=<modules>` | Exports size-capped `.txt` agent context bundles into `exports/agent-context/` (`--catalog` prints the module catalog, `--only=<ids>` exports specific modules, `--check` verifies glob coverage). |
 | `python3 scripts/render-icons.py` | Renders the PWA icons and the Android launcher artwork from `public/favicon.svg`. |
 
 ## Build notes

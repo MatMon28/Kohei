@@ -21,7 +21,31 @@ import {
 } from '../storage/focusSession';
 import type { FocusChallengeSetup, FocusTabataPreset, FocusWidgetId, PrepExerciseItem } from '../types';
 import { isAndroidApp } from '../utils/android';
-import { playCountdownBeep, playWorkEndChime, playWorkStartBell, unlockFocusAudio } from '../utils/focusAudio';
+import { playWorkEndChime, playWorkStartBell, unlockFocusAudio } from '../utils/focusAudio';
+import {
+  applyEndChallenge,
+  applyEditChallengeTimedSlot,
+  applyIncrementCounter,
+  applyLogChallengeValue,
+  applyRematchChallenge,
+  applyResetChallengeTimedClock,
+  applySelectChallengeParticipant,
+  applySetChallengeResultsMeta,
+  applyStartChallenge,
+  applyStepChallengeTimedCursor,
+  applyToggleChallengeTimed,
+  applyUndoLastChallengeAttempt,
+  buildChallengeLogRecord,
+  buildCounterLogRecord,
+} from '../utils/focusChallengeRunner';
+import {
+  applySkipFlexTabataPhase,
+  applyStopEarlyFlexTabata,
+  applyToggleFlexTabata,
+  createFlexRunState,
+  reconcileFlexTabataOnVisibility,
+  stepFlexTabataCuesAndReconcile,
+} from '../utils/focusFlexRunner';
 import {
   disableFocusDnd,
   enableFocusDnd,
@@ -30,14 +54,7 @@ import {
 } from '../utils/focusNative';
 import { DEFAULT_FOCUS_WIDGETS } from './appStorage';
 import { upsertLivePrepLog } from './actions';
-import {
-  advanceTurnIndex,
-  createInitialChallengeSession,
-  defaultRankingRuleForMode,
-  evaluateChallengeStandings,
-  getChallengeTimedElapsedMs,
-  shouldAutoFinishChallenge,
-} from '../utils/focusChallenge';
+import { createInitialChallengeSession } from '../utils/focusChallenge';
 import {
   applyResetTabata,
   applySetTabataConfig,
@@ -54,13 +71,8 @@ import {
 } from '../utils/focusTimerRunner';
 import {
   clampEarlyStartSeconds,
-  getFlexTabataRemainingMs,
-  nextFlexibleTabataStep,
-  reconcileFlexibleTabata,
   reconcileTimers,
-  stopEarlyFlexibleTabataState,
   type FlexibleTabataBlockTarget,
-  type FlexibleTabataState,
   type FocusTabataConfig,
   type FocusTimerMode,
 } from '../utils/focusTimers';
@@ -360,45 +372,21 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       const cues = cuesRef.current;
 
       const reconciled = stepTimerCuesAndReconcile(timer, cues, now);
-
-      // Flexible Tabata 3-2-1 countdown beeps during PREP and REST
-      if (timer.flexTabata?.endAt !== null && (timer.flexTabata?.phase === 'PREP' || timer.flexTabata?.phase === 'REST')) {
-        const rem = getFlexTabataRemainingMs(timer.flexTabata, now);
-        if (rem > 0) {
-          const sec = Math.ceil(rem / 1000);
-          const beepKey = `flex:${timer.flexTabata.phase}:${timer.flexTabata.stepIndex}:${sec}`;
-          if (sec >= 1 && sec <= 3 && cues.flexBeep !== beepKey) {
-            cues.flexBeep = beepKey;
-            playCountdownBeep(timer.muted);
-          }
-        }
-      } else if (!timer.flexTabata?.endAt) {
-        cues.flexBeep = null;
-      }
-
-      const flexRec = timer.flexTabata ? reconcileFlexibleTabata(timer.flexTabata, now) : null;
+      const flexRec = stepFlexTabataCuesAndReconcile(timer, cues, now);
 
       if (reconciled.countdownFinished || reconciled.tabataPhaseChanged || flexRec?.changed) {
-        if (flexRec?.changed) {
-          cues.flexBeep = null;
-          if (flexRec.workEnded || flexRec.finished || flexRec.pausedForReps) {
-            playWorkEndChime(timer.muted);
-          } else if (flexRec.enteredWork) {
-            playWorkStartBell(timer.muted);
-          }
-          if (flexRec.completedWorkSteps.length > 0 && timer.flexTabata) {
-            applyFlexStepMarks(
-              timer.flexTabata.sourceKey,
-              timer.flexTabata.blockTarget,
-              timer.flexTabata.logId,
-              flexRec.completedWorkSteps.map((st) => ({
-                exerciseIndex: st.exerciseIndex,
-                setIndex: st.setIndex,
-                status: 'DONE' as const,
-                achievedHoldSeconds: st.workSeconds,
-              })),
-            );
-          }
+        if (flexRec?.changed && flexRec.completedWorkSteps.length > 0 && timer.flexTabata) {
+          applyFlexStepMarks(
+            timer.flexTabata.sourceKey,
+            timer.flexTabata.blockTarget,
+            timer.flexTabata.logId,
+            flexRec.completedWorkSteps.map((st) => ({
+              exerciseIndex: st.exerciseIndex,
+              setIndex: st.setIndex,
+              status: 'DONE' as const,
+              achievedHoldSeconds: st.workSeconds,
+            })),
+          );
         }
 
         const nextTimer = {
@@ -436,13 +424,8 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       const now = Date.now();
       const cur = sessionRef.current;
       const res = reconcileTimerAudioOnVisibility(cur.timer, cuesRef.current, now);
-      const flexRec = cur.timer.flexTabata ? reconcileFlexibleTabata(cur.timer.flexTabata, now) : null;
+      const flexRec = reconcileFlexTabataOnVisibility(cur.timer, cuesRef.current, now);
       if (res.countdownFinished || res.tabataPhaseChanged || flexRec?.changed) {
-        if (flexRec?.workEnded || flexRec?.finished || flexRec?.pausedForReps) {
-          playWorkEndChime(cur.timer.muted);
-        } else if (flexRec?.enteredWork) {
-          playWorkStartBell(cur.timer.muted);
-        }
         if (flexRec?.completedWorkSteps.length && cur.timer.flexTabata) {
           applyFlexStepMarks(
             cur.timer.flexTabata.sourceKey,
@@ -797,27 +780,14 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       logId?: string,
       startExerciseIndex?: number,
     ) => {
-      const analysis = extractNextFlexibleTabataRun(items, startExerciseIndex);
-      if (analysis.kind === 'COMPLETE') return;
-      unlockFocusAudio();
       const now = Date.now();
+      const run = createFlexRunState({ sourceKey, items, blockTarget, logId, startExerciseIndex, prepSeconds, now });
+      if (run.kind === 'COMPLETE') return;
+      unlockFocusAudio();
       cuesRef.current.flexBeep = null;
       emitClock(now);
 
-      if (analysis.kind === 'WAIT_REPS') {
-        if (!analysis.nextTimeStep) return;
-        const pausedState: FlexibleTabataState = {
-          sourceKey,
-          blockTarget,
-          logId,
-          steps: [],
-          stepIndex: 0,
-          phase: 'PAUSED_FOR_REPS',
-          remainingMs: 0,
-          endAt: null,
-          prepSeconds,
-          hasFollowingReps: true,
-        };
+      if (run.kind === 'WAIT_REPS') {
         setSession((prev) => {
           if (!prev.active || !enabledWidgets.includes('timer')) return prev;
           const wasOpen = prev.toolOpen.timer;
@@ -830,35 +800,14 @@ export function FocusProvider({ children }: { children: ReactNode }) {
               mode: 'COUNTDOWN',
               autoRest: true,
               tabataEndAt: null,
-              flexTabata: pausedState,
+              flexTabata: run.flex,
             },
           };
         });
         return;
       }
 
-      const init: FlexibleTabataState = {
-        sourceKey,
-        blockTarget,
-        logId,
-        steps: analysis.steps,
-        stepIndex: 0,
-        phase: 'IDLE',
-        remainingMs: 0,
-        endAt: null,
-        prepSeconds,
-        hasFollowingReps: analysis.hasFollowingReps,
-      };
-      const first = nextFlexibleTabataStep(init);
-      const runningState: FlexibleTabataState = {
-        ...init,
-        phase: first.phase,
-        stepIndex: first.stepIndex,
-        remainingMs: first.durationMs,
-        endAt: first.durationMs > 0 ? now + first.durationMs : null,
-      };
-      const curMuted = sessionRef.current.timer.muted;
-      if (first.phase === 'WORK') playWorkStartBell(curMuted);
+      if (run.playWorkStart) playWorkStartBell(sessionRef.current.timer.muted);
 
       setSession((prev) => {
         if (!prev.active || !enabledWidgets.includes('timer')) return prev;
@@ -872,7 +821,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
             mode: 'TABATA',
             cdEndAt: null,
             tabataEndAt: null,
-            flexTabata: runningState,
+            flexTabata: run.flex,
           },
         };
       });
@@ -933,44 +882,13 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     unlockFocusAudio();
     const now = Date.now();
     emitClock(now);
+    cuesRef.current.flexBeep = null;
     setSession((prev) => {
       const flex = prev.timer.flexTabata;
       if (!flex) return prev;
-      if (flex.endAt !== null) {
-        cuesRef.current.flexBeep = null;
-        return {
-          ...prev,
-          timer: {
-            ...prev.timer,
-            flexTabata: { ...flex, remainingMs: getFlexTabataRemainingMs(flex, now), endAt: null },
-          },
-        };
-      }
-      if (flex.phase === 'IDLE' || flex.phase === 'DONE') {
-        cuesRef.current.flexBeep = null;
-        const first = nextFlexibleTabataStep({ ...flex, phase: 'IDLE' });
-        if (first.phase === 'WORK') playWorkStartBell(prev.timer.muted);
-        return {
-          ...prev,
-          timer: {
-            ...prev.timer,
-            flexTabata: {
-              ...flex,
-              phase: first.phase,
-              stepIndex: first.stepIndex,
-              remainingMs: first.durationMs,
-              endAt: first.durationMs > 0 ? now + first.durationMs : null,
-            },
-          },
-        };
-      }
-      const rem = Math.max(1, flex.remainingMs);
       return {
         ...prev,
-        timer: {
-          ...prev.timer,
-          flexTabata: { ...flex, remainingMs: rem, endAt: now + rem },
-        },
+        timer: { ...prev.timer, flexTabata: applyToggleFlexTabata(flex, now, prev.timer.muted, playWorkStartBell) },
       };
     });
   }, []);
@@ -983,26 +901,16 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     const cur = sessionRef.current;
     const flex = cur.timer.flexTabata;
     if (!flex || flex.phase === 'IDLE' || flex.phase === 'DONE' || flex.phase === 'PAUSED_FOR_REPS') return;
-    const step = nextFlexibleTabataStep(flex);
-    const wasRunning = flex.endAt !== null;
-    if (step.phase === 'DONE' || step.phase === 'PAUSED_FOR_REPS') {
-      playWorkEndChime(cur.timer.muted);
-    } else if (step.phase === 'WORK') {
-      playWorkStartBell(cur.timer.muted);
-    }
-    const nextFlex: FlexibleTabataState = {
-      ...flex,
-      phase: step.phase,
-      stepIndex: step.stepIndex,
-      remainingMs: step.durationMs,
-      endAt: step.phase !== 'DONE' && step.phase !== 'PAUSED_FOR_REPS' && wasRunning ? now + step.durationMs : null,
-    };
+    const nextFlex = applySkipFlexTabataPhase(flex, now, cur.timer.muted, {
+      workStartBell: playWorkStartBell,
+      workEndChime: playWorkEndChime,
+    });
     setSession((prev) => ({
       ...prev,
       timer: {
         ...prev.timer,
         flexTabata: nextFlex,
-        ...(step.phase === 'PAUSED_FOR_REPS' ? { mode: 'COUNTDOWN' as const, autoRest: true } : {}),
+        ...(nextFlex.phase === 'PAUSED_FOR_REPS' ? { mode: 'COUNTDOWN' as const, autoRest: true } : {}),
       },
     }));
   }, []);
@@ -1015,9 +923,8 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     const cur = sessionRef.current;
     const flex = cur.timer.flexTabata;
     if (!flex) return;
-    const res = stopEarlyFlexibleTabataState(flex, now);
+    const res = applyStopEarlyFlexTabata(flex, now, cur.timer.muted, playWorkEndChime);
     if (!res) return;
-    playWorkEndChime(cur.timer.muted);
     applyFlexStepMarks(flex.sourceKey, flex.blockTarget, flex.logId, [{
       exerciseIndex: res.failedStep.exerciseIndex,
       setIndex: res.failedStep.setIndex,
@@ -1130,45 +1037,28 @@ export function FocusProvider({ children }: { children: ReactNode }) {
 
   // ---- Counter actions ----
   const incrementCounter = useCallback((delta = 1) => {
-    setSession((prev) => ({
-      ...prev,
-      counter: {
-        ...prev.counter,
-        count: Math.max(0, prev.counter.count + delta),
-      },
-    }));
+    setSession((prev) => ({ ...prev, counter: applyIncrementCounter(prev.counter, delta) }));
   }, []);
 
   const resetCounter = useCallback(() => {
-    setSession((prev) => ({
-      ...prev,
-      counter: { ...prev.counter, count: 0 },
-    }));
+    setSession((prev) => ({ ...prev, counter: { ...prev.counter, count: 0 } }));
   }, []);
 
   const setCounterNote = useCallback((note: string) => {
-    setSession((prev) => ({
-      ...prev,
-      counter: { ...prev.counter, note },
-    }));
+    setSession((prev) => ({ ...prev, counter: { ...prev.counter, note } }));
   }, []);
 
   const saveAndNewCounter = useCallback(
     (noteOverride?: string) => {
       const cur = sessionRef.current;
-      const note = (noteOverride ?? cur.counter.note).trim();
-      const log = {
+      const log = buildCounterLogRecord(cur.counter, {
         id: uid(),
         date: cur.lockedDate || todayKey(),
         loggedAt: new Date().toISOString(),
-        count: cur.counter.count,
-        ...(note ? { note } : {}),
-      };
+        noteOverride,
+      });
       mutate((s) => addFocusCounterLog(s, log));
-      setSession((prev) => ({
-        ...prev,
-        counter: { count: 0, note: '' },
-      }));
+      setSession((prev) => ({ ...prev, counter: { count: 0, note: '' } }));
     },
     [mutate],
   );
@@ -1176,329 +1066,65 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   // ---- Challenge actions ----
   const updateChallengeSetup = useCallback(
     (updater: (prev: FocusChallengeSetup) => FocusChallengeSetup) => {
-      setSession((prev) => {
-        const nextSetup = updater(prev.challenge.setup);
-        return {
-          ...prev,
-          challenge: {
-            ...prev.challenge,
-            setup: nextSetup,
-          },
-        };
-      });
+      setSession((prev) => ({
+        ...prev,
+        challenge: { ...prev.challenge, setup: updater(prev.challenge.setup) },
+      }));
     },
     [],
   );
 
   const startChallenge = useCallback(() => {
     const cur = sessionRef.current;
-    const cleanParticipants = cur.challenge.setup.participants
-      .map((p, idx) => ({ id: p.id, name: p.name.trim() || `Athlete ${idx + 1}` }))
-      .filter((p) => p.name.length > 0);
-    const setup: FocusChallengeSetup = {
-      ...cur.challenge.setup,
-      participants: cleanParticipants.length
-        ? cleanParticipants
-        : createInitialChallengeSession(undefined, state.profile?.name).setup.participants,
-      rankingRule: cur.challenge.setup.rankingRule ?? defaultRankingRuleForMode(cur.challenge.setup.mode),
-    };
+    const { nextChallenge, normalizedSetup } = applyStartChallenge(cur.challenge, {
+      defaultAthleteName: (idx) => `Athlete ${idx + 1}`,
+      fallbackName: state.profile?.name,
+      createId: uid,
+    });
     mutate((s) => ({
       ...s,
-      settings: { ...s.settings, focusLastChallengeSetup: setup },
+      settings: { ...s.settings, focusLastChallengeSetup: normalizedSetup },
     }));
-    const attemptsByParticipant: Record<string, number[]> = {};
-    for (const p of setup.participants) attemptsByParticipant[p.id] = [];
-    setSession((prev) => ({
-      ...prev,
-      challenge: {
-        ...prev.challenge,
-        step: 'LIVE',
-        setup,
-        attemptsByParticipant,
-        activeParticipantIndex: 0,
-        timedEntries: [],
-        timedCursor: 0,
-        timedAccumMs: 0,
-        timedStartedAt: null,
-        resultsTitle: '',
-        resultsNote: '',
-        savedLogId: null,
-      },
-    }));
+    setSession((prev) => ({ ...prev, challenge: nextChallenge }));
   }, [mutate, state.profile?.name]);
 
   const selectChallengeParticipant = useCallback((index: number) => {
-    setSession((prev) => {
-      if (prev.challenge.timedStartedAt !== null) return prev;
-      return {
-        ...prev,
-        challenge: {
-          ...prev.challenge,
-          activeParticipantIndex: Math.max(0, Math.min(prev.challenge.setup.participants.length - 1, index)),
-          // Return to live slot if selecting a participant while inspecting a past timed slot
-          timedCursor: prev.challenge.timedEntries.length,
-          timedAccumMs: 0,
-          timedStartedAt: null,
-        },
-      };
-    });
+    setSession((prev) => ({ ...prev, challenge: applySelectChallengeParticipant(prev.challenge, index) }));
   }, []);
 
   const logChallengeValue = useCallback((value: number) => {
-    if (!Number.isFinite(value)) return;
-    setSession((prev) => {
-      const ch = prev.challenge;
-      if (ch.step !== 'LIVE' || !ch.setup.participants.length) return prev;
-      const idx = Math.max(0, Math.min(ch.setup.participants.length - 1, ch.activeParticipantIndex));
-      const participant = ch.setup.participants[idx];
-      const existing = ch.attemptsByParticipant[participant.id] ?? [];
-      if (
-        ch.setup.mode === 'FIXED_ATTEMPTS' &&
-        typeof ch.setup.fixedAttemptsCount === 'number' &&
-        existing.length >= ch.setup.fixedAttemptsCount
-      ) {
-        return prev;
-      }
-      const nextAttempts = {
-        ...ch.attemptsByParticipant,
-        [participant.id]: [...existing, value],
-      };
-      const finished = shouldAutoFinishChallenge(ch.setup, nextAttempts);
-      const nextIndex = advanceTurnIndex(
-        idx,
-        ch.setup.participants,
-        ch.setup.orderMode,
-        ch.setup.mode,
-        nextAttempts,
-        ch.setup.fixedAttemptsCount,
-      );
-      return {
-        ...prev,
-        challenge: {
-          ...ch,
-          attemptsByParticipant: nextAttempts,
-          activeParticipantIndex: nextIndex,
-          step: finished ? 'RESULTS' : 'LIVE',
-        },
-      };
-    });
+    setSession((prev) => ({ ...prev, challenge: applyLogChallengeValue(prev.challenge, value) }));
   }, []);
 
   const undoLastChallengeAttempt = useCallback(() => {
-    setSession((prev) => {
-      const ch = prev.challenge;
-      const participants = ch.setup.participants;
-      if (!participants.length) return prev;
-      // In turn-based mode, undo the previous participant's latest attempt if current hasn't gone yet, or current's if free order.
-      let targetIdx = ch.activeParticipantIndex;
-      if (ch.setup.orderMode === 'TURN_BASED') {
-        const prevIdx = (ch.activeParticipantIndex - 1 + participants.length) % participants.length;
-        if ((ch.attemptsByParticipant[participants[prevIdx].id] ?? []).length > 0) {
-          targetIdx = prevIdx;
-        }
-      }
-      const target = participants[targetIdx];
-      const list = ch.attemptsByParticipant[target.id] ?? [];
-      if (!list.length) {
-        // Fallback: find any last participant with attempts
-        const fallbackIdx = [...participants]
-          .reverse()
-          .findIndex((p) => (ch.attemptsByParticipant[p.id] ?? []).length > 0);
-        if (fallbackIdx < 0) return prev;
-        targetIdx = participants.length - 1 - fallbackIdx;
-      }
-      const p = participants[targetIdx];
-      const arr = ch.attemptsByParticipant[p.id] ?? [];
-      if (!arr.length) return prev;
-      return {
-        ...prev,
-        challenge: {
-          ...ch,
-          attemptsByParticipant: {
-            ...ch.attemptsByParticipant,
-            [p.id]: arr.slice(0, -1),
-          },
-          activeParticipantIndex: targetIdx,
-        },
-      };
-    });
+    setSession((prev) => ({ ...prev, challenge: applyUndoLastChallengeAttempt(prev.challenge) }));
   }, []);
 
   const toggleChallengeTimed = useCallback(() => {
     unlockFocusAudio();
     const now = Date.now();
     emitClock(now);
-    setSession((prev) => {
-      const ch = prev.challenge;
-      if (ch.step !== 'LIVE' || ch.setup.mode !== 'TIMED' || !ch.setup.participants.length) return prev;
-      if (ch.timedStartedAt !== null) {
-        // Stop -> record immediately!
-        const elapsedMs = getChallengeTimedElapsedMs(ch, now);
-        const seconds = Number((elapsedMs / 1000).toFixed(2));
-        if (ch.timedCursor < ch.timedEntries.length) {
-          // Re-record an earlier slot in place
-          const slot = ch.timedEntries[ch.timedCursor];
-          const prevList = ch.attemptsByParticipant[slot.participantId] ?? [];
-          const updatedList = prevList.map((v, i) => (i === slot.attemptIndex ? seconds : v));
-          return {
-            ...prev,
-            challenge: {
-              ...ch,
-              attemptsByParticipant: {
-                ...ch.attemptsByParticipant,
-                [slot.participantId]: updatedList,
-              },
-              timedAccumMs: 0,
-              timedStartedAt: null,
-            },
-          };
-        }
-        // Live slot: append new recorded time for active participant and advance turn
-        const idx = Math.max(0, Math.min(ch.setup.participants.length - 1, ch.activeParticipantIndex));
-        const participant = ch.setup.participants[idx];
-        const prevList = ch.attemptsByParticipant[participant.id] ?? [];
-        const attemptIndex = prevList.length;
-        const nextAttempts = {
-          ...ch.attemptsByParticipant,
-          [participant.id]: [...prevList, seconds],
-        };
-        const nextEntries = [...ch.timedEntries, { participantId: participant.id, attemptIndex }];
-        const nextIdx = advanceTurnIndex(
-          idx,
-          ch.setup.participants,
-          ch.setup.orderMode,
-          ch.setup.mode,
-          nextAttempts,
-          ch.setup.fixedAttemptsCount,
-        );
-        return {
-          ...prev,
-          challenge: {
-            ...ch,
-            attemptsByParticipant: nextAttempts,
-            timedEntries: nextEntries,
-            timedCursor: nextEntries.length,
-            activeParticipantIndex: nextIdx,
-            timedAccumMs: 0,
-            timedStartedAt: null,
-          },
-        };
-      }
-      // Start stopwatch
-      return {
-        ...prev,
-        challenge: {
-          ...ch,
-          timedAccumMs: 0,
-          timedStartedAt: now,
-        },
-      };
-    });
+    setSession((prev) => ({ ...prev, challenge: applyToggleChallengeTimed(prev.challenge, now) }));
   }, []);
 
   const resetChallengeTimedClock = useCallback(() => {
-    setSession((prev) => ({
-      ...prev,
-      challenge: {
-        ...prev.challenge,
-        timedAccumMs: 0,
-        timedStartedAt: null,
-      },
-    }));
+    setSession((prev) => ({ ...prev, challenge: applyResetChallengeTimedClock(prev.challenge) }));
   }, []);
 
   const stepChallengeTimedCursor = useCallback((delta: -1 | 1) => {
-    setSession((prev) => {
-      const ch = prev.challenge;
-      if (ch.timedStartedAt !== null) return prev;
-      const nextCursor = Math.max(0, Math.min(ch.timedEntries.length, ch.timedCursor + delta));
-      return {
-        ...prev,
-        challenge: {
-          ...ch,
-          timedCursor: nextCursor,
-          timedAccumMs: 0,
-        },
-      };
-    });
+    setSession((prev) => ({ ...prev, challenge: applyStepChallengeTimedCursor(prev.challenge, delta) }));
   }, []);
 
   const editChallengeTimedSlot = useCallback((seconds: number) => {
-    if (!Number.isFinite(seconds) || seconds < 0) return;
-    const clean = Number(seconds.toFixed(2));
-    setSession((prev) => {
-      const ch = prev.challenge;
-      if (ch.timedCursor < ch.timedEntries.length) {
-        const slot = ch.timedEntries[ch.timedCursor];
-        const prevList = ch.attemptsByParticipant[slot.participantId] ?? [];
-        const updatedList = prevList.map((v, i) => (i === slot.attemptIndex ? clean : v));
-        return {
-          ...prev,
-          challenge: {
-            ...ch,
-            attemptsByParticipant: {
-              ...ch.attemptsByParticipant,
-              [slot.participantId]: updatedList,
-            },
-            timedAccumMs: 0,
-            timedStartedAt: null,
-          },
-        };
-      }
-      const idx = Math.max(0, Math.min(ch.setup.participants.length - 1, ch.activeParticipantIndex));
-      const participant = ch.setup.participants[idx];
-      if (!participant) return prev;
-      const prevList = ch.attemptsByParticipant[participant.id] ?? [];
-      const attemptIndex = prevList.length;
-      const nextAttempts = {
-        ...ch.attemptsByParticipant,
-        [participant.id]: [...prevList, clean],
-      };
-      const nextEntries = [...ch.timedEntries, { participantId: participant.id, attemptIndex }];
-      const nextIdx = advanceTurnIndex(
-        idx,
-        ch.setup.participants,
-        ch.setup.orderMode,
-        ch.setup.mode,
-        nextAttempts,
-        ch.setup.fixedAttemptsCount,
-      );
-      return {
-        ...prev,
-        challenge: {
-          ...ch,
-          attemptsByParticipant: nextAttempts,
-          timedEntries: nextEntries,
-          timedCursor: nextEntries.length,
-          activeParticipantIndex: nextIdx,
-          timedAccumMs: 0,
-          timedStartedAt: null,
-        },
-      };
-    });
+    setSession((prev) => ({ ...prev, challenge: applyEditChallengeTimedSlot(prev.challenge, seconds) }));
   }, []);
 
   const endChallenge = useCallback(() => {
-    setSession((prev) => ({
-      ...prev,
-      challenge: {
-        ...prev.challenge,
-        step: 'RESULTS',
-        timedStartedAt: null,
-        timedAccumMs: 0,
-      },
-    }));
+    setSession((prev) => ({ ...prev, challenge: applyEndChallenge(prev.challenge) }));
   }, []);
 
   const setChallengeResultsMeta = useCallback((patch: { title?: string; note?: string }) => {
-    setSession((prev) => ({
-      ...prev,
-      challenge: {
-        ...prev.challenge,
-        ...(patch.title !== undefined ? { resultsTitle: patch.title } : {}),
-        ...(patch.note !== undefined ? { resultsNote: patch.note } : {}),
-      },
-    }));
+    setSession((prev) => ({ ...prev, challenge: applySetChallengeResultsMeta(prev.challenge, patch) }));
   }, []);
 
   const saveChallengeResult = useCallback(() => {
@@ -1506,28 +1132,13 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     const ch = cur.challenge;
     if (ch.savedLogId) return;
     const id = uid();
-    const fallbackTitle = t.focus.challengeDefaultTitle;
-    const title = ch.resultsTitle.trim() || fallbackTitle;
-    const note = ch.resultsNote.trim() || undefined;
-    const { ranked } = evaluateChallengeStandings(
-      ch.setup.participants,
-      ch.attemptsByParticipant,
-      ch.setup.rankingRule,
-      ch.setup.mode,
-      ch.setup.targetNumber,
-    );
-    mutate((s) =>
-      addFocusChallengeLog(s, {
-        id,
-        date: cur.lockedDate || todayKey(),
-        loggedAt: new Date().toISOString(),
-        title,
-        mode: ch.setup.mode,
-        rankingRule: ch.setup.rankingRule,
-        results: ranked,
-        note,
-      }),
-    );
+    const record = buildChallengeLogRecord(ch, {
+      id,
+      date: cur.lockedDate || todayKey(),
+      loggedAt: new Date().toISOString(),
+      defaultTitle: t.focus.challengeDefaultTitle,
+    });
+    mutate((s) => addFocusChallengeLog(s, record));
     setSession((prev) => ({
       ...prev,
       challenge: { ...prev.challenge, savedLogId: id },
@@ -1535,27 +1146,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   }, [mutate, t.focus.challengeDefaultTitle]);
 
   const rematchChallenge = useCallback(() => {
-    setSession((prev) => {
-      const setup = prev.challenge.setup;
-      const attemptsByParticipant: Record<string, number[]> = {};
-      for (const p of setup.participants) attemptsByParticipant[p.id] = [];
-      return {
-        ...prev,
-        challenge: {
-          ...prev.challenge,
-          step: 'LIVE',
-          attemptsByParticipant,
-          activeParticipantIndex: 0,
-          timedEntries: [],
-          timedCursor: 0,
-          timedAccumMs: 0,
-          timedStartedAt: null,
-          resultsTitle: '',
-          resultsNote: '',
-          savedLogId: null,
-        },
-      };
-    });
+    setSession((prev) => ({ ...prev, challenge: applyRematchChallenge(prev.challenge) }));
   }, []);
 
   const newChallengeSetup = useCallback(() => {

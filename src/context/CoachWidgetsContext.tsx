@@ -15,14 +15,26 @@ import type { FocusToolSize } from '../storage/focusSession';
 import { todayKey } from '../utils/dates';
 import { playWorkEndChime, playWorkStartBell, unlockFocusAudio } from '../utils/focusAudio';
 import {
-  advanceTurnIndex,
   createInitialChallengeSession,
   defaultRankingRuleForMode,
-  evaluateChallengeStandings,
-  getChallengeTimedElapsedMs,
-  shouldAutoFinishChallenge,
   type FocusChallengeSessionState,
 } from '../utils/focusChallenge';
+import {
+  applyEndChallenge,
+  applyEditChallengeTimedSlot,
+  applyIncrementCounter,
+  applyLogChallengeValue,
+  applyRematchChallenge,
+  applyResetChallengeTimedClock,
+  applySelectChallengeParticipant,
+  applySetChallengeResultsMeta,
+  applyStartChallenge,
+  applyStepChallengeTimedCursor,
+  applyToggleChallengeTimed,
+  applyUndoLastChallengeAttempt,
+  buildChallengeLogRecord,
+  buildCounterLogRecord,
+} from '../utils/focusChallengeRunner';
 import {
   applyResetTabata,
   applySetTabataConfig,
@@ -414,10 +426,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
 
   // Counter
   const incrementCounter = useCallback((delta = 1) => {
-    setWidgets((prev) => ({
-      ...prev,
-      counter: { ...prev.counter, count: Math.max(0, prev.counter.count + delta) },
-    }));
+    setWidgets((prev) => ({ ...prev, counter: applyIncrementCounter(prev.counter, delta) }));
   }, []);
   const resetCounter = useCallback(() => {
     setWidgets((prev) => ({ ...prev, counter: { ...prev.counter, count: 0 } }));
@@ -428,26 +437,22 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   const saveAndNewCounter = useCallback((noteOverride?: string) => {
     const cur = widgetsRef.current.counter;
     if (cur.count <= 0) return;
-    const note = (noteOverride ?? cur.note).trim();
-    const date = selectedDate || todayKey();
-    mutate((s) =>
-      addFocusCounterLog(s, {
-        id: uid(),
-        date,
-        loggedAt: new Date().toISOString(),
-        count: cur.count,
-        ...(note ? { note } : {}),
-      }),
-    );
+    const log = buildCounterLogRecord(cur, {
+      id: uid(),
+      date: selectedDate || todayKey(),
+      loggedAt: new Date().toISOString(),
+      noteOverride,
+    });
+    mutate((s) => addFocusCounterLog(s, log));
     setWidgets((prev) => ({ ...prev, counter: { count: 0, note: '' } }));
   }, [mutate, selectedDate]);
 
   // Challenge
   const updateChallengeSetup = useCallback((updater: (prev: FocusChallengeSetup) => FocusChallengeSetup) => {
-    setWidgets((prev) => {
-      const nextSetup = updater(prev.challenge.setup);
-      return { ...prev, challenge: { ...prev.challenge, setup: nextSetup } };
-    });
+    setWidgets((prev) => ({
+      ...prev,
+      challenge: { ...prev.challenge, setup: updater(prev.challenge.setup) },
+    }));
   }, []);
 
   const loadChallengeFromGroup = useCallback((athletes: CoachAthlete[]) => {
@@ -464,268 +469,71 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   }, [t]);
 
   const startChallenge = useCallback(() => {
-    setWidgets((prev) => {
-      const cleanParticipants = prev.challenge.setup.participants
-        .map((p, idx) => ({ id: p.id || uid(), name: p.name.trim() || fmt(t.focus.athleteN, { n: idx + 1 }) }))
-        .slice(0, 24);
-      const safeParticipants = cleanParticipants.length ? cleanParticipants : [{ id: uid(), name: fmt(t.focus.athleteN, { n: 1 }) }];
-      const nextSetup: FocusChallengeSetup = { ...prev.challenge.setup, participants: safeParticipants };
-      mutate((s) => ({ ...s, settings: { ...s.settings, focusLastChallengeSetup: nextSetup } }));
-      const attemptsByParticipant: Record<string, number[]> = {};
-      for (const p of safeParticipants) attemptsByParticipant[p.id] = [];
-      return {
-        ...prev,
-        challenge: {
-          ...prev.challenge,
-          step: 'LIVE',
-          setup: nextSetup,
-          attemptsByParticipant,
-          activeParticipantIndex: 0,
-          timedEntries: [],
-          timedCursor: 0,
-          timedAccumMs: 0,
-          timedStartedAt: null,
-          resultsTitle: '',
-          resultsNote: '',
-          savedLogId: null,
-        },
-      };
+    const cur = widgetsRef.current;
+    const { nextChallenge, normalizedSetup } = applyStartChallenge(cur.challenge, {
+      defaultAthleteName: (idx) => fmt(t.focus.athleteN, { n: idx + 1 }),
+      maxParticipants: 24,
+      createId: uid,
     });
+    mutate((s) => ({ ...s, settings: { ...s.settings, focusLastChallengeSetup: normalizedSetup } }));
+    setWidgets((prev) => ({ ...prev, challenge: nextChallenge }));
   }, [mutate, t]);
 
   const selectChallengeParticipant = useCallback((index: number) => {
-    setWidgets((prev) => {
-      const count = prev.challenge.setup.participants.length;
-      if (index < 0 || index >= count) return prev;
-      return { ...prev, challenge: { ...prev.challenge, activeParticipantIndex: index } };
-    });
+    setWidgets((prev) => ({ ...prev, challenge: applySelectChallengeParticipant(prev.challenge, index) }));
   }, []);
 
   const logChallengeValue = useCallback((value: number) => {
-    if (!Number.isFinite(value)) return;
-    setWidgets((prev) => {
-      const ch = prev.challenge;
-      if (ch.step !== 'LIVE') return prev;
-      const participants = ch.setup.participants;
-      const active = participants[ch.activeParticipantIndex];
-      if (!active) return prev;
-      const nextAttempts = {
-        ...ch.attemptsByParticipant,
-        [active.id]: [...(ch.attemptsByParticipant[active.id] ?? []), value],
-      };
-      const autoDone = shouldAutoFinishChallenge(ch.setup, nextAttempts);
-      const nextIdx = advanceTurnIndex(
-        ch.activeParticipantIndex,
-        participants,
-        ch.setup.orderMode,
-        ch.setup.mode,
-        nextAttempts,
-        ch.setup.fixedAttemptsCount,
-      );
-      return {
-        ...prev,
-        challenge: {
-          ...ch,
-          attemptsByParticipant: nextAttempts,
-          activeParticipantIndex: nextIdx,
-          step: autoDone ? 'RESULTS' : 'LIVE',
-        },
-      };
-    });
+    setWidgets((prev) => ({ ...prev, challenge: applyLogChallengeValue(prev.challenge, value) }));
   }, []);
 
   const undoLastChallengeAttempt = useCallback(() => {
-    setWidgets((prev) => {
-      const ch = prev.challenge;
-      if (ch.step !== 'LIVE') return prev;
-      if (ch.setup.mode === 'TIMED') {
-        if (!ch.timedEntries.length) return prev;
-        const last = ch.timedEntries[ch.timedEntries.length - 1];
-        const prevList = [...(ch.attemptsByParticipant[last.participantId] ?? [])];
-        prevList.pop();
-        return {
-          ...prev,
-          challenge: {
-            ...ch,
-            attemptsByParticipant: { ...ch.attemptsByParticipant, [last.participantId]: prevList },
-            timedEntries: ch.timedEntries.slice(0, -1),
-            timedCursor: Math.max(0, ch.timedEntries.length - 1),
-          },
-        };
-      }
-      const active = ch.setup.participants[ch.activeParticipantIndex];
-      if (!active) return prev;
-      const list = ch.attemptsByParticipant[active.id] ?? [];
-      if (!list.length) return prev;
-      return {
-        ...prev,
-        challenge: {
-          ...ch,
-          attemptsByParticipant: { ...ch.attemptsByParticipant, [active.id]: list.slice(0, -1) },
-        },
-      };
-    });
+    setWidgets((prev) => ({ ...prev, challenge: applyUndoLastChallengeAttempt(prev.challenge) }));
   }, []);
 
   const toggleChallengeTimed = useCallback(() => {
     unlockFocusAudio();
     const now = Date.now();
     emitClock(now);
-    setWidgets((prev) => {
-      const ch = prev.challenge;
-      if (ch.step !== 'LIVE' || ch.setup.mode !== 'TIMED') return prev;
-      if (ch.timedStartedAt !== null) {
-        const elapsedMs = getChallengeTimedElapsedMs(ch, now);
-        const seconds = Math.max(0.1, Math.round(elapsedMs / 100) / 10);
-        const participants = ch.setup.participants;
-        const slotIdx = ch.timedCursor;
-        const participant = participants[slotIdx];
-        if (!participant) {
-          return { ...prev, challenge: { ...ch, timedStartedAt: null, timedAccumMs: elapsedMs } };
-        }
-        const prevAttempts = ch.attemptsByParticipant[participant.id] ?? [];
-        const attemptIndex = prevAttempts.length;
-        const nextAttempts = {
-          ...ch.attemptsByParticipant,
-          [participant.id]: [...prevAttempts, seconds],
-        };
-        const nextEntries = [...ch.timedEntries, { participantId: participant.id, attemptIndex }];
-        const allFinished = slotIdx + 1 >= participants.length;
-        playWorkEndChime(prev.timer1.muted);
-        return {
-          ...prev,
-          challenge: {
-            ...ch,
-            attemptsByParticipant: nextAttempts,
-            timedEntries: nextEntries,
-            timedCursor: allFinished ? slotIdx : slotIdx + 1,
-            timedAccumMs: 0,
-            timedStartedAt: null,
-            step: allFinished ? 'RESULTS' : 'LIVE',
-          },
-        };
-      }
-      return { ...prev, challenge: { ...ch, timedStartedAt: now } };
-    });
+    setWidgets((prev) => ({ ...prev, challenge: applyToggleChallengeTimed(prev.challenge, now) }));
   }, []);
 
   const resetChallengeTimedClock = useCallback(() => {
-    setWidgets((prev) => ({ ...prev, challenge: { ...prev.challenge, timedAccumMs: 0, timedStartedAt: null } }));
+    setWidgets((prev) => ({ ...prev, challenge: applyResetChallengeTimedClock(prev.challenge) }));
   }, []);
 
   const stepChallengeTimedCursor = useCallback((delta: -1 | 1) => {
-    setWidgets((prev) => {
-      const ch = prev.challenge;
-      if (ch.step !== 'LIVE' || ch.setup.mode !== 'TIMED') return prev;
-      const maxIdx = Math.max(0, ch.setup.participants.length - 1);
-      const next = Math.max(0, Math.min(maxIdx, ch.timedCursor + delta));
-      return { ...prev, challenge: { ...ch, timedCursor: next } };
-    });
+    setWidgets((prev) => ({ ...prev, challenge: applyStepChallengeTimedCursor(prev.challenge, delta) }));
   }, []);
 
   const editChallengeTimedSlot = useCallback((seconds: number) => {
-    if (!Number.isFinite(seconds) || seconds <= 0) return;
-    const rounded = Math.round(seconds * 10) / 10;
-    setWidgets((prev) => {
-      const ch = prev.challenge;
-      if (ch.step !== 'LIVE' || ch.setup.mode !== 'TIMED') return prev;
-      const participants = ch.setup.participants;
-      const target = participants[ch.timedCursor];
-      if (!target) return prev;
-      const existingIdx = ch.timedEntries.findIndex((e) => e.participantId === target.id);
-      const nextEntries = [...ch.timedEntries];
-      if (existingIdx >= 0) nextEntries[existingIdx] = { participantId: target.id, attemptIndex: 0 };
-      else nextEntries.push({ participantId: target.id, attemptIndex: 0 });
-      const nextAttempts = { ...ch.attemptsByParticipant, [target.id]: [rounded] };
-      const allFinished = nextEntries.length >= participants.length;
-      const nextCursor = allFinished ? ch.timedCursor : Math.min(participants.length - 1, ch.timedCursor + 1);
-      return {
-        ...prev,
-        challenge: {
-          ...ch,
-          attemptsByParticipant: nextAttempts,
-          timedEntries: nextEntries,
-          timedCursor: nextCursor,
-          timedAccumMs: 0,
-          timedStartedAt: null,
-          step: allFinished ? 'RESULTS' : 'LIVE',
-        },
-      };
-    });
+    setWidgets((prev) => ({ ...prev, challenge: applyEditChallengeTimedSlot(prev.challenge, seconds) }));
   }, []);
 
   const endChallenge = useCallback(() => {
-    setWidgets((prev) => ({
-      ...prev,
-      challenge: { ...prev.challenge, timedStartedAt: null, step: 'RESULTS' },
-    }));
+    setWidgets((prev) => ({ ...prev, challenge: applyEndChallenge(prev.challenge) }));
   }, []);
 
   const setChallengeResultsMeta = useCallback((patch: { title?: string; note?: string }) => {
-    setWidgets((prev) => ({
-      ...prev,
-      challenge: {
-        ...prev.challenge,
-        ...(patch.title !== undefined ? { resultsTitle: patch.title } : {}),
-        ...(patch.note !== undefined ? { resultsNote: patch.note } : {}),
-      },
-    }));
+    setWidgets((prev) => ({ ...prev, challenge: applySetChallengeResultsMeta(prev.challenge, patch) }));
   }, []);
 
   const saveChallengeResult = useCallback(() => {
     const ch = widgetsRef.current.challenge;
     if (ch.savedLogId) return;
-    const { ranked } = evaluateChallengeStandings(
-      ch.setup.participants,
-      ch.attemptsByParticipant,
-      ch.setup.rankingRule,
-      ch.setup.mode,
-      ch.setup.targetNumber,
-    );
     const id = uid();
-    const date = selectedDate || todayKey();
-    mutate((s) =>
-      addFocusChallengeLog(s, {
-        id,
-        date,
-        loggedAt: new Date().toISOString(),
-        title: ch.resultsTitle.trim() || t.focus.challengeDefaultTitle,
-        mode: ch.setup.mode,
-        rankingRule: ch.setup.rankingRule,
-        results: ranked.map((r) => ({
-          participantId: r.participantId,
-          name: r.name,
-          attempts: r.attempts,
-          rank: r.rank,
-          metricValue: r.metricValue,
-        })),
-        ...(ch.resultsNote.trim() ? { note: ch.resultsNote.trim() } : {}),
-      }),
-    );
+    const record = buildChallengeLogRecord(ch, {
+      id,
+      date: selectedDate || todayKey(),
+      loggedAt: new Date().toISOString(),
+      defaultTitle: t.focus.challengeDefaultTitle,
+    });
+    mutate((s) => addFocusChallengeLog(s, record));
     setWidgets((prev) => ({ ...prev, challenge: { ...prev.challenge, savedLogId: id } }));
   }, [mutate, selectedDate, t]);
 
   const rematchChallenge = useCallback(() => {
-    setWidgets((prev) => {
-      const attemptsByParticipant: Record<string, number[]> = {};
-      for (const p of prev.challenge.setup.participants) attemptsByParticipant[p.id] = [];
-      return {
-        ...prev,
-        challenge: {
-          ...prev.challenge,
-          step: 'LIVE',
-          attemptsByParticipant,
-          activeParticipantIndex: 0,
-          timedEntries: [],
-          timedCursor: 0,
-          timedAccumMs: 0,
-          timedStartedAt: null,
-          resultsTitle: '',
-          resultsNote: '',
-          savedLogId: null,
-        },
-      };
-    });
+    setWidgets((prev) => ({ ...prev, challenge: applyRematchChallenge(prev.challenge) }));
   }, []);
 
   const newChallengeSetup = useCallback(() => {
