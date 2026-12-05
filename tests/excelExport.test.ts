@@ -104,6 +104,25 @@ function makeExportState(): AppState {
     ],
     prepLogs: [
       { id: 'pl-1', date: '2026-12-02', loggedAt: '2026-12-02T17:00:00.000Z', categoryId: 'conditioning', title: 'Core circuit', mode: 'SIMPLE', items: [{ id: 'i1', name: 'Hollow hold', durationSeconds: 60 }], durationMinutes: 20 },
+      {
+        id: 'pl-2',
+        date: '2026-12-02',
+        loggedAt: '2026-12-02T17:30:00.000Z',
+        categoryId: 'conditioning',
+        title: 'Pull-ups',
+        mode: 'SETS_REPS',
+        items: [
+          {
+            id: 'i2',
+            name: 'Weighted pull-ups',
+            sets: [
+              { reps: 10, weightKg: 5, actualWeightKg: 8, status: 'DONE', achievedReps: 10 },
+              { reps: 10, weightKg: 5, status: 'FAILED', achievedReps: 8, note: 'Grip slipped' },
+            ],
+          },
+        ],
+        durationMinutes: 15,
+      },
     ],
     dayPlans: [
       { date: '2026-12-02', isRest: false, sessions: [{ id: 's1', name: 'Main', durationMinutes: 120, blocks: [{ id: 'b1', kind: 'APPARATUS', apparatus: 'FX', minutes: 45, routines: [{ id: 'rt1', routineId: 'r-1', label: 'Comp Floor', length: 'FULL', target: 2, countMode: 'NAILED' }], skills: [], done: true }] }] },
@@ -150,7 +169,7 @@ describe('zero-dependency Excel (.xlsx) export', () => {
     // 2 skillAttempts on same day/skill collapse to 1 row
     expect(counts.skills).toBe(1);
     expect(counts.dailyLogs).toBe(1);
-    expect(counts.prep).toBe(1);
+    expect(counts.prep).toBe(2);
     expect(counts.plan).toBe(1);
     expect(counts.challenges).toBe(1);
     expect(counts.competitions).toBe(1);
@@ -190,10 +209,12 @@ describe('zero-dependency Excel (.xlsx) export', () => {
     expect(skRows.length).toBe(3);
     expect(skXml).toContain('t="inlineStr"><is><t xml:space="preserve">=SUM(1,2) Malicious Skill</t></is>');
 
-    // Challenges included, Focus Counters NEVER included anywhere
+    // Challenges included, Focus Counters NEVER included anywhere; Prep set outcomes & notes exported
     const allXml = [...files.values()].join('\n');
     expect(allXml).toContain('Stick battle');
     expect(allXml).not.toContain('SECRET_COUNTER_NEVER_EXPORTED');
+    expect(allXml).toContain('Grip slipped');
+    expect(allXml).toContain('8/10');
   });
 
   it('localizes sheet names, apparatus codes (CL), and labels in Italian', async () => {

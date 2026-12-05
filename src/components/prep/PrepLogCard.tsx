@@ -1,11 +1,18 @@
-import { Maximize2, Pencil, Trash2 } from 'lucide-react';
+import { Check, Maximize2, Pencil, SkipForward, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { removeById, restorePrepLog } from '../../context/actions';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { PrepLog } from '../../types';
 import { timeOf } from '../../utils/dates';
-import { computePrepDurationMinutes, formatPrepDurationSeconds, formatPrepSet } from '../../utils/prep';
+import {
+  computePrepCompletionPct,
+  computePrepDurationMinutes,
+  formatPrepDurationSeconds,
+  formatPrepSet,
+  formatPrepSetOutcome,
+  isPrepSetMarked,
+} from '../../utils/prep';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ExpandRow } from '../common/Tile';
 import { PrepIcon } from '../common/PrepIcon';
@@ -19,12 +26,14 @@ export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showC
   const category = state.prepCategories.find((c) => c.id === log.categoryId);
   const tone = category?.tone ?? 'COND';
   const duration = log.durationMinutes ?? computePrepDurationMinutes(log);
+  const completionPct = computePrepCompletionPct(log.items);
 
   const summaryParts: string[] = [t.prep.modes[log.mode]];
   if (duration > 0) summaryParts.push(`${duration} ${t.common.min}`);
   if (log.items.length > 0 && log.mode !== 'DURATION_FOCUS') {
     summaryParts.push(log.items.length === 1 ? t.prep.oneItem : t.prep.itemsCount.replace('{n}', String(log.items.length)));
   }
+  if (completionPct !== undefined) summaryParts.push(`${completionPct}%`);
   if (showCategory && category) summaryParts.unshift(prepCategoryName(category, lang));
 
   const remove = async () => {
@@ -77,10 +86,42 @@ export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showC
                   </span>
                 </div>
                 {item.sets && item.sets.length > 0 && (
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {item.sets.map((set, index) => (
-                      <span key={index} className="kh-tag tabular-nums" data-tone={tone}>{formatPrepSet(set)}</span>
-                    ))}
+                  <div className="mt-1.5 space-y-1">
+                    <div className="flex flex-wrap gap-1.5">
+                      {item.sets.map((set, index) => {
+                        if (!isPrepSetMarked(set)) {
+                          return (
+                            <span key={index} className="kh-tag tabular-nums" data-tone={tone}>
+                              {formatPrepSet(set)}
+                            </span>
+                          );
+                        }
+                        const outcome = formatPrepSetOutcome(set);
+                        const weight = set.actualWeightKg !== undefined ? set.actualWeightKg : set.weightKg;
+                        const weightStr = weight
+                          ? ` ${weight > 0 ? `+${weight}` : weight}kg${set.actualWeightKg !== undefined && set.actualWeightKg !== set.weightKg ? '*' : ''}`
+                          : '';
+                        return (
+                          <span
+                            key={index}
+                            className="kh-tag gap-1 tabular-nums"
+                            data-tone={set.status === 'DONE' ? 'OK' : set.status === 'FAILED' ? 'FAIL' : 'NEUTRAL'}
+                          >
+                            {set.status === 'DONE'
+                              ? <Check size={11} strokeWidth={3} />
+                              : set.status === 'FAILED'
+                                ? <X size={11} strokeWidth={3} />
+                                : <SkipForward size={10} />}
+                            {set.status === 'SKIPPED' ? t.prep.skipped : `${outcome || formatPrepSet(set)}${weightStr}`}
+                          </span>
+                        );
+                      })}
+                    </div>
+                    {item.sets.some((s) => s.note) && (
+                      <div className="space-y-0.5 text-[0.75rem] font-medium text-muted">
+                        {item.sets.map((s, idx) => (s.note ? <p key={idx}>#{idx + 1}: {s.note}</p> : null))}
+                      </div>
+                    )}
                   </div>
                 )}
               </li>

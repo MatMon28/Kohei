@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ROUTINE_TYPES } from '../../data/apparatus';
 import { prepCategoryName } from '../../data/prepCategories';
+import { computePrepCompletionPct } from '../../utils/prep';
 import { patchUiState, readUiState } from '../../storage/uiState';
 import type { Apparatus, TrainingDayMeta } from '../../types';
 import { filterFromRule, getAttemptIndex, groupAttempts, targetLabel, type UAttempt } from '../../utils/attempts';
@@ -402,6 +403,11 @@ export function StatsView() {
                 <span className="pb-1 text-[0.8125rem] font-semibold text-muted">
                   {fmt(t.stats.prepSessionsLogged, { n: prep.totalSessions, time: formatMinutes(prep.totalMinutes) })}
                 </span>
+                {prep.avgCompletionPct !== null && (
+                  <span className="kh-tag mb-1 tabular-nums" data-tone={prep.avgCompletionPct >= 80 ? 'OK' : undefined}>
+                    {fmt(t.stats.prepAvgCompletion, { n: prep.avgCompletionPct })}
+                  </span>
+                )}
                 {prep.deltaSessions !== null && prep.deltaSessions !== 0 && (
                   <span className="kh-tag mb-1" data-tone={prep.deltaSessions > 0 ? 'OK' : 'FAIL'} title={t.stats.vsPrev}>
                     {prep.deltaSessions > 0 ? '+' : '−'}{Math.abs(prep.deltaSessions)} · {t.stats.vsPrev}
@@ -449,15 +455,21 @@ export function StatsView() {
                     </span>
                   </div>
                   <ul className="kh-divide mt-1.5">
-                    {logs.map((log) => (
-                      <li key={log.id} className="flex items-center justify-between gap-2 py-1 text-[0.8125rem]">
-                        <span className="w-16 flex-none font-bold tabular-nums text-muted">{formatDay(log.date, lang, 'tiny')}</span>
-                        <span className="min-w-0 flex-1 truncate font-semibold">{log.title}</span>
-                        {log.durationMinutes ? (
-                          <span className="flex-none font-bold tabular-nums text-muted">{formatMinutes(log.durationMinutes)}</span>
-                        ) : null}
-                      </li>
-                    ))}
+                    {logs.map((log) => {
+                      const pct = computePrepCompletionPct(log.items);
+                      return (
+                        <li key={log.id} className="flex items-center justify-between gap-2 py-1 text-[0.8125rem]">
+                          <span className="w-16 flex-none font-bold tabular-nums text-muted">{formatDay(log.date, lang, 'tiny')}</span>
+                          <span className="min-w-0 flex-1 truncate font-semibold">{log.title}</span>
+                          {pct !== undefined && (
+                            <span className="kh-tag flex-none tabular-nums" data-tone={pct >= 80 ? 'OK' : undefined}>{pct}%</span>
+                          )}
+                          {log.durationMinutes ? (
+                            <span className="flex-none font-bold tabular-nums text-muted">{formatMinutes(log.durationMinutes)}</span>
+                          ) : null}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ))}

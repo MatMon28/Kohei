@@ -1,6 +1,11 @@
 import type { FocusChallengeSetup } from '../types';
 import { createInitialChallengeSession, type FocusChallengeSessionState } from '../utils/focusChallenge';
-import { createInitialTimerState, reconcileTimers, type FocusTimerState } from '../utils/focusTimers';
+import {
+  createInitialTimerState,
+  reconcileFlexibleTabata,
+  reconcileTimers,
+  type FocusTimerState,
+} from '../utils/focusTimers';
 
 export const FOCUS_SESSION_KEY = 'kohei_focus_session';
 
@@ -58,7 +63,13 @@ export function readFocusSession(
         ...(parsed.timer?.tabataConfig ?? {}),
       },
     };
-    const reconciled = reconcileTimers(mergedTimer, Date.now()).timer;
+    let reconciled = reconcileTimers(mergedTimer, Date.now()).timer;
+    if (reconciled.flexTabata) {
+      // Modal-scoped Flexible Tabata cannot resume after a full reload because modal draft state is local.
+      reconciled = reconciled.flexTabata.blockTarget
+        ? { ...reconciled, flexTabata: reconcileFlexibleTabata(reconciled.flexTabata, Date.now()).flex }
+        : { ...reconciled, flexTabata: null };
+    }
     return {
       active: true,
       lockedDate: typeof parsed.lockedDate === 'string' && parsed.lockedDate ? parsed.lockedDate : fallbackDate,

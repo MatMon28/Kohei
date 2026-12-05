@@ -12,6 +12,7 @@ export function FocusNumericKeypad({
   onSubmit,
   submitLabel,
   allowDecimal = false,
+  allowSign = false,
   compact = false,
   tone,
   replaceOnNextKey = false,
@@ -22,6 +23,7 @@ export function FocusNumericKeypad({
   onSubmit: () => void;
   submitLabel?: string;
   allowDecimal?: boolean;
+  allowSign?: boolean;
   compact?: boolean;
   tone?: string;
   replaceOnNextKey?: boolean;
@@ -41,15 +43,32 @@ export function FocusNumericKeypad({
     }
     if (digit === '.') {
       if (!allowDecimal || value.includes('.')) return;
-      onChange(value === '' ? '0.' : `${value}.`);
+      if (value === '' || value === '-') {
+        onChange(`${value}0.`);
+        return;
+      }
+      onChange(`${value}.`);
       return;
     }
     if (value === '0') {
       onChange(digit);
       return;
     }
-    if (value.length >= 7) return;
+    if (value === '-0') {
+      onChange(`-${digit}`);
+      return;
+    }
+    if (value.length >= (allowSign ? 8 : 7)) return;
     onChange(`${value}${digit}`);
+  };
+
+  const toggleSign = () => {
+    if (!allowSign) return;
+    if (value.startsWith('-')) {
+      onChange(value.slice(1));
+      return;
+    }
+    onChange(value ? `-${value}` : '-');
   };
 
   const backspace = () => {
@@ -66,6 +85,12 @@ export function FocusNumericKeypad({
   const keyCls = cn(
     'kh-btn pressable !px-0 font-extrabold tabular-nums',
     compact ? '!min-h-9 text-sm' : '!min-h-11 text-base',
+    fillHeight && 'h-full',
+  );
+
+  const submitBtnCls = cn(
+    'kh-btn pressable font-extrabold',
+    compact ? '!min-h-9 text-xs' : '!min-h-11 text-sm',
     fillHeight && 'h-full',
   );
 
@@ -98,26 +123,68 @@ export function FocusNumericKeypad({
         <Delete size={compact ? 15 : 17} />
       </button>
 
-      {allowDecimal && (
-        <button type="button" className={cn(keyCls, 'text-xs')} onClick={clear}>
-          {t.common.clear}
-        </button>
+      {allowSign ? (
+        <>
+          <button
+            type="button"
+            className={keyCls}
+            onClick={toggleSign}
+            aria-label="±"
+            aria-pressed={value.startsWith('-')}
+          >
+            ±
+          </button>
+          {allowDecimal ? (
+            <>
+              <button type="button" className={cn(keyCls, 'col-span-2 text-xs')} onClick={clear}>
+                {t.common.clear}
+              </button>
+              <button
+                type="button"
+                data-variant="solid"
+                data-tone={tone}
+                className={cn(submitBtnCls, 'col-span-3')}
+                onClick={onSubmit}
+              >
+                <Check size={compact ? 14 : 16} strokeWidth={3} />
+                {submitLabel ?? t.focus.enter}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              data-variant="solid"
+              data-tone={tone}
+              className={cn(submitBtnCls, 'col-span-2')}
+              onClick={onSubmit}
+            >
+              <Check size={compact ? 14 : 16} strokeWidth={3} />
+              {submitLabel ?? t.focus.enter}
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          {allowDecimal && (
+            <button type="button" className={cn(keyCls, 'text-xs')} onClick={clear}>
+              {t.common.clear}
+            </button>
+          )}
+          <button
+            type="button"
+            data-variant="solid"
+            data-tone={tone}
+            className={cn(
+              submitBtnCls,
+              allowDecimal ? 'col-span-2' : 'col-span-3',
+            )}
+            onClick={onSubmit}
+          >
+            <Check size={compact ? 14 : 16} strokeWidth={3} />
+            {submitLabel ?? t.focus.enter}
+          </button>
+        </>
       )}
-      <button
-        type="button"
-        data-variant="solid"
-        data-tone={tone}
-        className={cn(
-          'kh-btn pressable font-extrabold',
-          compact ? '!min-h-9 text-xs' : '!min-h-11 text-sm',
-          fillHeight && 'h-full',
-          allowDecimal ? 'col-span-2' : 'col-span-3',
-        )}
-        onClick={onSubmit}
-      >
-        <Check size={compact ? 14 : 16} strokeWidth={3} />
-        {submitLabel ?? t.focus.enter}
-      </button>
     </div>
   );
 }

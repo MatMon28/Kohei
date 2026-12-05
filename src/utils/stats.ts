@@ -1,4 +1,5 @@
 import type { AppState, Apparatus, PrepCategory, PrepLog, RoutineType, SorenessArea, TrainingDayMeta } from '../types';
+import { computePrepCompletionPct } from './prep';
 import { countsAsNailed, type NailedFilter, type UAttempt } from './attempts';
 import { rangeDays, shiftDay } from './dates';
 
@@ -121,6 +122,8 @@ export interface PrepStats {
   prevSessions: number;
   deltaSessions: number | null;
   totalMinutes: number;
+  avgCompletionPct: number | null;
+  trackedSessions: number;
   dates: Set<string>;
   byCategory: PrepCategoryStat[];
 }
@@ -139,6 +142,16 @@ export function prepStats(
   const prevSessions = prevLogs.length;
   const deltaSessions = totalSessions > 0 || prevSessions > 0 ? totalSessions - prevSessions : null;
   const totalMinutes = inRangeLogs.reduce((sum, l) => sum + (l.durationMinutes ?? 0), 0);
+  let pctSum = 0;
+  let trackedSessions = 0;
+  for (const log of inRangeLogs) {
+    const pct = computePrepCompletionPct(log.items);
+    if (pct !== undefined) {
+      pctSum += pct;
+      trackedSessions += 1;
+    }
+  }
+  const avgCompletionPct = trackedSessions > 0 ? Math.round(pctSum / trackedSessions) : null;
   const dates = new Set(inRangeLogs.map((l) => l.date));
 
   const grouped = new Map<string, PrepLog[]>();
@@ -154,5 +167,5 @@ export function prepStats(
     return { category, count: catLogs.length, minutes, logs: catLogs };
   });
 
-  return { totalSessions, prevSessions, deltaSessions, totalMinutes, dates, byCategory };
+  return { totalSessions, prevSessions, deltaSessions, totalMinutes, avgCompletionPct, trackedSessions, dates, byCategory };
 }

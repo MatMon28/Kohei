@@ -24,12 +24,14 @@ import {
   formatPresetSeconds,
   formatStopwatchMs,
   getCountdownRemainingMs,
+  getFlexTabataRemainingMs,
   getStopwatchElapsedMs,
   getTabataRemainingMs,
   type EarlyStartSeconds,
   type FocusTabataConfig,
   type FocusTimerMode,
 } from '../../utils/focusTimers';
+import { fmt } from '../../utils/search';
 import { NumField, Segmented, SwitchVisual } from '../common/Controls';
 import { FocusNumericKeypad } from './FocusNumericKeypad';
 import { FocusWidgetHeader } from './FocusWidgetHeader';
@@ -68,6 +70,10 @@ export function FocusTimerWidget({
     saveTabataPreset,
     deleteTabataPreset,
     applyTabataPreset,
+    toggleFlexibleTabata,
+    skipFlexibleTabataPhase,
+    stopEarlyFlexibleTabata,
+    clearFlexibleTabata,
   } = useFocus();
 
   const now = useFocusClock();
@@ -92,8 +98,16 @@ export function FocusTimerWidget({
   const swipeStartRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
 
+  const flex = timer.flexTabata ?? null;
+  const isFlexMode = Boolean(flex && flex.phase !== 'IDLE' && flex.phase !== 'PAUSED_FOR_REPS');
+  const flexStep = flex && isFlexMode ? flex.steps[flex.stepIndex] : undefined;
+
   const isTabataRunningOrPaused =
-    timer.mode === 'TABATA' && (timer.tabataPhase === 'PREP' || timer.tabataPhase === 'WORK' || timer.tabataPhase === 'REST');
+    timer.mode === 'TABATA' && (
+      isFlexMode
+        ? flex!.phase !== 'DONE'
+        : (timer.tabataPhase === 'PREP' || timer.tabataPhase === 'WORK' || timer.tabataPhase === 'REST')
+    );
   const isSwActive = timer.swStartedAt !== null || timer.swAccumMs > 0;
   const isCdActive = timer.cdEndAt !== null || timer.cdRemainingMs < timer.cdDurationMs;
   const isTimerActive =
@@ -102,14 +116,15 @@ export function FocusTimerWidget({
     isTabataRunningOrPaused;
 
   // Dynamic semantic tone based on Tabata phase (all 9 styles stay WCAG AA compliant)
+  const activeTabPhase = isFlexMode ? flex!.phase : timer.tabataPhase;
   const cardTone =
     timer.mode !== 'TABATA'
       ? 'COND'
-      : timer.tabataPhase === 'PREP'
+      : activeTabPhase === 'PREP'
         ? 'PB'
-        : timer.tabataPhase === 'WORK'
+        : activeTabPhase === 'WORK'
           ? 'OK'
-          : timer.tabataPhase === 'REST'
+          : activeTabPhase === 'REST'
             ? 'SR'
             : 'COND';
 
@@ -119,8 +134,8 @@ export function FocusTimerWidget({
   const cdRemaining = getCountdownRemainingMs(timer, now);
   const cdRunning = timer.cdEndAt !== null;
 
-  const tabRemaining = getTabataRemainingMs(timer, now);
-  const tabRunning = timer.tabataEndAt !== null;
+  const tabRemaining = isFlexMode ? getFlexTabataRemainingMs(flex, now) : getTabataRemainingMs(timer, now);
+  const tabRunning = isFlexMode ? flex!.endAt !== null : timer.tabataEndAt !== null;
   const isTimerRunning =
     (timer.mode === 'STOPWATCH' && swRunning) ||
     (timer.mode === 'COUNTDOWN' && cdRunning) ||
@@ -260,13 +275,13 @@ export function FocusTimerWidget({
   };
 
   const tabataPhaseLabel =
-    timer.tabataPhase === 'PREP'
+    activeTabPhase === 'PREP'
       ? t.focus.tabataPrep
-      : timer.tabataPhase === 'WORK'
+      : activeTabPhase === 'WORK'
         ? t.focus.tabataWork
-        : timer.tabataPhase === 'REST'
+        : activeTabPhase === 'REST'
           ? t.focus.tabataRest
-          : timer.tabataPhase === 'DONE'
+          : activeTabPhase === 'DONE'
             ? t.focus.tabataDone
             : t.focus.tabataReady;
 
@@ -292,7 +307,13 @@ export function FocusTimerWidget({
           ? formatCountdownMs(cdRemaining)
           : formatCountdownMs(tabRemaining);
     const running = timer.mode === 'STOPWATCH' ? swRunning : timer.mode === 'COUNTDOWN' ? cdRunning : tabRunning;
-    const onToggle = timer.mode === 'STOPWATCH' ? toggleStopwatch : timer.mode === 'COUNTDOWN' ? toggleCountdown : toggleTabata;
+    const onToggle = timer.mode === 'STOPWATCH'
+      ? toggleStopwatch
+      : timer.mode === 'COUNTDOWN'
+        ? toggleCountdown
+        : isFlexMode
+          ? toggleFlexibleTabata
+          : toggleTabata;
 
     return (
       <section
@@ -317,7 +338,9 @@ export function FocusTimerWidget({
             ? t.focus.stopwatch
             : timer.mode === 'COUNTDOWN'
               ? t.focus.countdown
-              : `${t.focus.tabata} · ${timer.tabataRound}/${timer.tabataConfig.rounds}`}
+              : isFlexMode
+                ? `${flexStep?.exerciseName || t.focus.flexTabataLabel} · ${flex!.stepIndex + 1}/${flex!.steps.length}`
+                : `${t.focus.tabata} · ${timer.tabataRound}/${timer.tabataConfig.rounds}`}
         </button>
 
         {timer.mode === 'COUNTDOWN' && timer.autoRest && (
@@ -352,11 +375,24 @@ export function FocusTimerWidget({
           >
             {running ? <Pause size={13} /> : <Play size={13} />}
           </button>
+          {isTabataRunningOrPaused && isFlexMode && flex?.phase === 'WORK' && (
+            <button
+              type="button"
+              className="kh-btn pressable !min-h-8 !px-2 !text-xs"
+              data-variant="tone"
+              data-tone="FAIL"
+              onClick={stopEarlyFlexibleTabata}
+              aria-label={t.focus.stopEarlyFail}
+              title={t.focus.stopEarlyFail}
+            >
+              <X size={13} strokeWidth={3} />
+            </button>
+          )}
           {isTabataRunningOrPaused && (
             <button
               type="button"
               className="kh-btn pressable !min-h-8 !px-2 !text-xs"
-              onClick={skipTabataPhase}
+              onClick={isFlexMode ? skipFlexibleTabataPhase : skipTabataPhase}
               aria-label={t.focus.skip}
               title={t.focus.skip}
             >
@@ -506,6 +542,20 @@ export function FocusTimerWidget({
         {/* MODE 2: COUNTDOWN */}
         {timer.mode === 'COUNTDOWN' && (
           <div className={cn('flex flex-1 flex-col justify-between', coexistCompact ? 'gap-2' : isFull ? 'gap-4' : 'gap-2.5')}>
+            {flex?.phase === 'PAUSED_FOR_REPS' && (
+              <div className="kh-inner flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-extrabold">
+                <span className="truncate">{t.focus.flexTabataWaitingReps}</span>
+                <button
+                  type="button"
+                  className="kh-mini-btn pressable !size-6 flex-none"
+                  onClick={clearFlexibleTabata}
+                  aria-label={t.common.cancel}
+                  title={t.common.cancel}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            )}
             {/* Auto-Rest + Preset Chips (hidden while running or paused) */}
             {!isCdActive && (
               <div className="space-y-2">
@@ -821,25 +871,32 @@ export function FocusTimerWidget({
                       </div>
                       <div
                         className={cn(
-                          'flex items-center gap-1.5 font-extrabold tabular-nums',
+                          'flex flex-wrap items-center gap-1.5 font-extrabold tabular-nums',
                           coexistCompact ? 'mt-1 text-xs' : 'mt-2 justify-center gap-2 text-sm',
                         )}
                         data-tone-ink
                       >
                         <span className="uppercase tracking-[0.06em]">{tabataPhaseLabel}</span>
                         <span className="opacity-60">·</span>
-                        <span>
-                          {t.focus.roundLabel} {timer.tabataRound}/{timer.tabataConfig.rounds}
-                        </span>
+                        {isFlexMode ? (
+                          <span className="truncate">
+                            {flexStep?.exerciseName ? `${flexStep.exerciseName} · ` : ''}
+                            {fmt(t.focus.flexTabataStep, { a: flex!.stepIndex + 1, b: flex!.steps.length })}
+                          </span>
+                        ) : (
+                          <span>
+                            {t.focus.roundLabel} {timer.tabataRound}/{timer.tabataConfig.rounds}
+                          </span>
+                        )}
                       </div>
                     </div>
 
                     {/* Primary Tabata controls (Reset/End visible whenever stopped or paused) */}
-                    <div className={cn('kh-timer-actions flex items-center gap-2', isFull && 'gap-3')}>
+                    <div className={cn('kh-timer-actions flex flex-wrap items-center gap-2', isFull && 'gap-3')}>
                       <button
                         type="button"
                         data-on-tile="true"
-                        onClick={toggleTabata}
+                        onClick={isFlexMode ? toggleFlexibleTabata : toggleTabata}
                         className={cn(
                           'kh-btn pressable flex-1 font-extrabold',
                           coexistCompact ? '!min-h-9 !px-3 text-xs' : 'min-h-[clamp(2.5rem,13cqh,4rem)]',
@@ -849,10 +906,28 @@ export function FocusTimerWidget({
                         {tabRunning ? <Pause size={isFull ? 22 : 17} /> : <Play size={isFull ? 22 : 17} />}
                         {tabRunning ? t.focus.pause : t.focus.start}
                       </button>
+                      {isTabataRunningOrPaused && isFlexMode && flex?.phase === 'WORK' && (
+                        <button
+                          type="button"
+                          data-variant="tone"
+                          data-tone="FAIL"
+                          onClick={stopEarlyFlexibleTabata}
+                          className={cn(
+                            'kh-btn pressable font-extrabold',
+                            coexistCompact ? '!min-h-9 !px-2.5 text-xs' : 'min-h-[clamp(2.5rem,13cqh,4rem)] !px-3',
+                            isFull && '!px-4 text-base',
+                          )}
+                          aria-label={t.focus.stopEarlyFail}
+                          title={t.focus.stopEarlyFail}
+                        >
+                          <X size={isFull ? 20 : 16} strokeWidth={3} />
+                          <span>{t.focus.stopEarlyFail}</span>
+                        </button>
+                      )}
                       {isTabataRunningOrPaused && (
                         <button
                           type="button"
-                          onClick={skipTabataPhase}
+                          onClick={isFlexMode ? skipFlexibleTabataPhase : skipTabataPhase}
                           className={cn(
                             'kh-btn pressable',
                             coexistCompact ? '!min-h-9 !px-2.5 text-xs' : 'min-h-[clamp(2.5rem,13cqh,4rem)] !px-3',
@@ -868,7 +943,7 @@ export function FocusTimerWidget({
                       {!tabRunning && (
                         <button
                           type="button"
-                          onClick={resetTabata}
+                          onClick={isFlexMode ? clearFlexibleTabata : resetTabata}
                           className={cn(
                             'kh-btn pressable',
                             coexistCompact ? '!min-h-9 !px-2.5 text-xs' : 'min-h-[clamp(2.5rem,13cqh,4rem)] !px-3',

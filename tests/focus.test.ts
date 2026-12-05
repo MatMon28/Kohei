@@ -16,13 +16,18 @@ import {
   shouldAutoFinishChallenge,
 } from '../src/utils/focusChallenge';
 import {
+  computeFlexStopEarlySeconds,
   createInitialTimerState,
   DEFAULT_TABATA_CONFIG,
   formatPresetSeconds,
   getCountdownRemainingMs,
   getStopwatchElapsedMs,
+  nextFlexibleTabataStep,
   nextTabataStep,
+  reconcileFlexibleTabata,
   reconcileTimers,
+  stopEarlyFlexibleTabataState,
+  type FlexibleTabataState,
 } from '../src/utils/focusTimers';
 
 describe('Focus timers & Tabata phase engine', () => {
@@ -220,5 +225,72 @@ describe('Focus migrations & settings normalization', () => {
     expect(await hasFocusDndAccess()).toEqual({ granted: false });
     expect(await enableFocusDnd()).toEqual({ enabled: false });
     expect(await disableFocusDnd()).toEqual({ restored: false });
+  });
+});
+
+describe('Flexible Tabata runner & Smart Stop-Early', () => {
+  it('advances across variable work/rest durations and pauses for following rep sets', () => {
+    const base: FlexibleTabataState = {
+      sourceKey: 'block:2026-12-05:s1:b1',
+      steps: [
+        { exerciseIndex: 0, setIndex: 0, exerciseName: 'Hollow', workSeconds: 30, restSeconds: 15 },
+        { exerciseIndex: 0, setIndex: 1, exerciseName: 'Hollow', workSeconds: 45, restSeconds: 20 },
+      ],
+      stepIndex: 0,
+      phase: 'IDLE',
+      remainingMs: 0,
+      endAt: null,
+      prepSeconds: 5,
+      hasFollowingReps: true,
+    };
+
+    const s1 = nextFlexibleTabataStep(base);
+    expect(s1).toEqual({ phase: 'PREP', stepIndex: 0, durationMs: 5_000 });
+
+    const running: FlexibleTabataState = { ...base, phase: 'PREP', stepIndex: 0, remainingMs: 5_000, endAt: 5_000 };
+    // At t = 5s(PREP) + 30s(WORK1) + 15s(REST1) + 10s = 60_000: inside WORK2 (35s left), WORK1 completed!
+    const midWork2 = reconcileFlexibleTabata(running, 60_000);
+    expect(midWork2.changed).toBe(true);
+    expect(midWork2.completedWorkSteps).toHaveLength(1);
+    expect(midWork2.completedWorkSteps[0].setIndex).toBe(0);
+    expect(midWork2.flex.phase).toBe('WORK');
+    expect(midWork2.flex.stepIndex).toBe(1);
+    expect(midWork2.flex.remainingMs).toBe(35_000);
+
+    // After WORK2 (35s more -> 95s) + REST2 (20s -> 115s): transitions to PAUSED_FOR_REPS
+    const paused = reconcileFlexibleTabata(midWork2.flex, 120_000);
+    expect(paused.pausedForReps).toBe(true);
+    expect(paused.completedWorkSteps).toHaveLength(1);
+    expect(paused.completedWorkSteps[0].setIndex).toBe(1);
+    expect(paused.flex.phase).toBe('PAUSED_FOR_REPS');
+    expect(paused.flex.endAt).toBeNull();
+  });
+
+  it('computes Smart Stop-Early elapsed seconds and transitions directly into rest', () => {
+    // 30s hold stopped with 7.8s left -> readout shows 00:08, elapsed = 22s
+    expect(computeFlexStopEarlySeconds(30, 7_800)).toBe(22);
+    expect(computeFlexStopEarlySeconds(30, 30_000)).toBe(0);
+    expect(computeFlexStopEarlySeconds(30, 100)).toBe(29);
+
+    const workFlex: FlexibleTabataState = {
+      sourceKey: 'modal:1',
+      steps: [
+        { exerciseIndex: 0, setIndex: 0, exerciseName: 'L-sit', workSeconds: 30, restSeconds: 25 },
+      ],
+      stepIndex: 0,
+      phase: 'WORK',
+      remainingMs: 30_000,
+      endAt: 107_800,
+      prepSeconds: 10,
+      hasFollowingReps: false,
+    };
+
+    const res = stopEarlyFlexibleTabataState(workFlex, 100_000);
+    expect(res).not.toBeNull();
+    expect(res!.elapsedSeconds).toBe(22);
+    expect(res!.failedStep.exerciseName).toBe('L-sit');
+    expect(res!.nextFlex.phase).toBe('REST');
+    expect(res!.nextFlex.remainingMs).toBe(25_000);
+    expect(res!.nextFlex.endAt).toBe(125_000);
   });
 });

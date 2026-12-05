@@ -5,7 +5,21 @@ import { emptyState } from '../src/context/appStorage';
 import { migrate, SCHEMA_VERSION } from '../src/storage/migrations';
 import type { PlannedSession, PrepCategory, PrepLog } from '../src/types';
 import { computeSessionCalculatedMinutes } from '../src/utils/planning';
-import { computePrepDurationMinutes, formatPrepSet } from '../src/utils/prep';
+import {
+  arePrepSetsUniform,
+  buildUniformPrepSets,
+  computePrepCompletionPct,
+  computePrepDurationMinutes,
+  extractNextFlexibleTabataRun,
+  formatPrepSet,
+  formatPrepSetOutcome,
+  isTimeOnlySet,
+  markPrepSet,
+  prepPlanToLog,
+  prepRestAfterSet,
+  restBeforePrepStep,
+  setPrepSetAchieved,
+} from '../src/utils/prep';
 import { prepStats, previousRange, resolveRange } from '../src/utils/stats';
 
 describe('prep duration & formatting', () => {
@@ -137,5 +151,186 @@ describe('prep duration & formatting', () => {
     expect(migrated.prepCategories[0].tone).toBe('FX');
     expect(migrated.prepCategories.find((c) => c.id === 'rehab')?.tone).toBe('PH');
     expect(migrated.prepCategories.some((c) => c.id === 'custom_sr')).toBe(true);
+  });
+});
+
+describe('enhanced prep sets, completion %, and mixed Flexible Tabata planning', () => {
+  it('generates uniform sets, detects per-set overrides, and includes restAfterExerciseSeconds in duration', () => {
+    const uniform = buildUniformPrepSets(3, { reps: 10, weightKg: 5, restSeconds: 45 });
+    expect(uniform).toHaveLength(3);
+    expect(arePrepSetsUniform(uniform)).toBe(true);
+    expect(uniform[0]).toEqual({ reps: 10, weightKg: 5, restSeconds: 45 });
+
+    const pyramid = [...uniform.slice(0, 2), { reps: 8, weightKg: 10, restSeconds: 60 }];
+    expect(arePrepSetsUniform(pyramid)).toBe(false);
+
+    const mins = computePrepDurationMinutes({
+      mode: 'SETS_REPS',
+      items: [
+        {
+          id: 'e1',
+          name: 'Hollow hold',
+          sets: [{ holdSeconds: 30, restSeconds: 30 }, { holdSeconds: 30, restSeconds: 30 }],
+          restAfterExerciseSeconds: 120,
+        },
+      ],
+    });
+    // 2*(30+30) + 120 = 240s = 4 min
+    expect(mins).toBe(4);
+  });
+
+  it('handles 1-tap verdicts, pre-filled target-1 on fail, exceeding target, skipped, and non-mutating weight override', () => {
+    const plan = {
+      id: 'pl1',
+      categoryId: 'conditioning',
+      name: 'Pull-ups & Holds',
+      mode: 'SETS_REPS' as const,
+      items: [
+        {
+          id: 'i1',
+          name: 'Pull-ups',
+          sets: [{ reps: 10, weightKg: 5, restSeconds: 60 }, { reps: 10, weightKg: 5, restSeconds: 60 }],
+          restAfterExerciseSeconds: 90,
+        },
+      ],
+      isArchived: false,
+      updatedAt: '2026-12-01T10:00:00Z',
+    };
+
+    const log = prepPlanToLog(plan, '2026-12-05', 'log1', '2026-12-05T10:00:00Z');
+    const s0 = markPrepSet(log.items[0].sets![0], 'DONE');
+    expect(s0.status).toBe('DONE');
+    expect(s0.achievedReps).toBe(10);
+
+    const s1Failed = markPrepSet(log.items[0].sets![1], 'FAILED');
+    expect(s1Failed.status).toBe('FAILED');
+    expect(s1Failed.achievedReps).toBe(9);
+    expect(formatPrepSetOutcome(s1Failed)).toBe('9/10');
+
+    const s1Exceeded = setPrepSetAchieved(s1Failed, 12);
+    expect(s1Exceeded.status).toBe('DONE');
+    expect(s1Exceeded.achievedReps).toBe(12);
+    expect(formatPrepSetOutcome(s1Exceeded)).toBe('12/10');
+
+    const s1Skipped = markPrepSet(s1Failed, 'SKIPPED');
+    expect(s1Skipped.status).toBe('SKIPPED');
+    expect(s1Skipped.achievedReps).toBe(0);
+
+    // Applying weight override on log never mutates saved PrepPlan
+    log.items[0].sets![0] = { ...s0, actualWeightKg: 10 };
+    expect(plan.items[0].sets![0].weightKg).toBe(5);
+    expect(plan.items[0].sets![0].actualWeightKg).toBeUndefined();
+
+    // Rest lookup: set rest between sets, restAfterExerciseSeconds after final set
+    expect(prepRestAfterSet(plan.items[0], 0)).toBe(60);
+    expect(prepRestAfterSet(plan.items[0], 1)).toBe(90);
+  });
+
+  it('computes set-level completion % (capping exceeded sets at 100%) and averages in prepStats', () => {
+    expect(computePrepCompletionPct([{ id: '1', name: 'A', sets: [{ reps: 10 }] }])).toBeUndefined();
+
+    const pct = computePrepCompletionPct([
+      {
+        id: '1',
+        name: 'Pull-ups',
+        sets: [
+          { reps: 10, status: 'DONE', achievedReps: 12 },    // capped at 1.0
+          { reps: 10, status: 'FAILED', achievedReps: 8 },   // 0.8
+          { reps: 10, status: 'SKIPPED', achievedReps: 0 },  // 0.0
+        ],
+      },
+      {
+        id: '2',
+        name: 'Plank',
+        sets: [
+          { holdSeconds: 30, status: 'FAILED', achievedHoldSeconds: 15 }, // 0.5
+        ],
+      },
+    ]);
+    // (1.0 + 0.8 + 0 + 0.5) / 4 = 2.3 / 4 = 57.5% -> 58%
+    expect(pct).toBe(58);
+
+    const cats = ensureBuiltinPrepCategories([]);
+    const range = resolveRange('week', { from: '2026-12-01', to: '2026-12-07' }, '2026-12-05');
+    const prev = previousRange(range);
+    const stats = prepStats([
+      {
+        id: 'l1', date: '2026-12-05', loggedAt: '2026-12-05T10:00:00Z',
+        categoryId: 'conditioning', title: 'Sets 1', mode: 'SETS_REPS',
+        items: [{ id: 'a', name: 'A', sets: [{ reps: 10, status: 'DONE', achievedReps: 10 }] }],
+      },
+      {
+        id: 'l2', date: '2026-12-05', loggedAt: '2026-12-05T11:00:00Z',
+        categoryId: 'conditioning', title: 'Sets 2', mode: 'SETS_REPS',
+        items: [{ id: 'b', name: 'B', sets: [{ reps: 10, status: 'FAILED', achievedReps: 5 }] }],
+      },
+      {
+        id: 'l3', date: '2026-12-05', loggedAt: '2026-12-05T12:00:00Z',
+        categoryId: 'warmup', title: 'Simple', mode: 'SIMPLE',
+        items: [{ id: 'c', name: 'Jog' }],
+      },
+    ], cats, range, prev);
+
+    expect(stats.trackedSessions).toBe(2);
+    expect(stats.avgCompletionPct).toBe(75);
+  });
+
+  it('builds mixed time -> rep -> time Flexible Tabata segments accurately', () => {
+    expect(isTimeOnlySet({ holdSeconds: 30 })).toBe(true);
+    expect(isTimeOnlySet({ reps: 5, holdSeconds: 10 })).toBe(false);
+
+    const items = [
+      {
+        id: 'ex1',
+        name: 'Hollow Hold',
+        sets: [{ holdSeconds: 30, restSeconds: 15 }, { holdSeconds: 40, restSeconds: 15 }],
+        restAfterExerciseSeconds: 45,
+      },
+      {
+        id: 'ex2',
+        name: 'V-ups',
+        sets: [{ reps: 15, restSeconds: 30 }],
+        restAfterExerciseSeconds: 50,
+      },
+      {
+        id: 'ex3',
+        name: 'Arch Hold',
+        sets: [{ holdSeconds: 25, restSeconds: 10 }],
+      },
+    ];
+
+    const run1 = extractNextFlexibleTabataRun(items);
+    expect(run1).toEqual({
+      kind: 'TIME_RUN',
+      hasFollowingReps: true,
+      steps: [
+        { exerciseIndex: 0, setIndex: 0, exerciseName: 'Hollow Hold', workSeconds: 30, restSeconds: 15 },
+        { exerciseIndex: 0, setIndex: 1, exerciseName: 'Hollow Hold', workSeconds: 40, restSeconds: 45 },
+      ],
+    });
+
+    // After Hollow Hold finishes, V-ups (rep-based) is next
+    const afterTime1 = items.map((it, idx) => idx === 0
+      ? { ...it, sets: it.sets.map((s) => markPrepSet(s, 'DONE')) }
+      : it);
+    const waitReps = extractNextFlexibleTabataRun(afterTime1);
+    expect(waitReps).toEqual({
+      kind: 'WAIT_REPS',
+      nextTimeStep: { exerciseIndex: 2, setIndex: 0 },
+    });
+
+    // After V-ups is marked, Arch Hold resumes with V-ups' restAfterExerciseSeconds (50s)
+    const afterReps = afterTime1.map((it, idx) => idx === 1
+      ? { ...it, sets: it.sets.map((s) => markPrepSet(s, 'DONE')) }
+      : it);
+    const run2 = extractNextFlexibleTabataRun(afterReps);
+    expect(run2).toEqual({
+      kind: 'TIME_RUN',
+      hasFollowingReps: false,
+      steps: [
+        { exerciseIndex: 2, setIndex: 0, exerciseName: 'Arch Hold', workSeconds: 25, restSeconds: 10 },
+      ],
+    });
+    expect(restBeforePrepStep(afterReps, { exerciseIndex: 2, setIndex: 0 })).toBe(50);
   });
 });

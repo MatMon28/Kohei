@@ -17,8 +17,9 @@
 | `AddSkillPickerModal.tsx` | `{ type: 'addSkill', apparatus?, dockId? }` | Delegates to `ElementSelectorModal` (`mode="skills"`) to add/remove CoP or custom skills in the athlete's working list. |
 | `CopBrowserModal.tsx` | `{ type: 'copBrowser', apparatus }` | Delegates to `ElementSelectorModal` (`mode="skills"`) for one apparatus's CoP 2025-2028 catalog. |
 | `RoutineBuilderModal.tsx` | `{ type: 'routine' | 'vault', routineId?, apparatus?, name?, stacked?, dockId?, onSaved? }` | Unified Routine & Vault Builder: copy from existing saved routines/vaults, ordered elements with FLIP pointer-event DnD (grip + long-press), VT group/D-value, manual CV and D-score, notes. |
-| `PrepPlanModal.tsx` | `{ type: 'prepPlan', planId?, categoryId?, duplicateFromId?, dockId? }` | Progressive Prep plan builder (`SIMPLE`, `TIMED`, `SETS_REPS`, `TABATA`, `CIRCUIT`, `DURATION_FOCUS`) with pointer DnD. |
-| `PrepLogModal.tsx` | `{ type: 'prepLog', logId?, categoryId?, planId?, date?, blockContext?, dockId? }` | Log or edit a Prep session (pick a saved `PrepPlan` or log one-off). |
+| `PrepPlanModal.tsx` | `{ type: 'prepPlan', planId?, categoryId?, duplicateFromId?, dockId? }` | Progressive Prep plan builder (`SIMPLE`, `TIMED`, `SETS_REPS` with uniform-set setup, individual set overrides, `restAfterExerciseSeconds`, and on-screen numeric keypad, `TABATA`, `CIRCUIT`, `DURATION_FOCUS`) with pointer DnD. |
+| `PrepLogModal.tsx` | `{ type: 'prepLog', logId?, categoryId?, planId?, date?, blockContext?, dockId? }` | Gymnast quick preset picker (1-tap launch/log when saved plans exist) + log/edit Prep session with inline `PrepSetRunner` for `SETS_REPS`. |
+| `NumericKeypadModal.tsx` | (local via `KeypadNumField`) | Reusable tactile on-screen numeric keypad modal (using `FocusNumericKeypad` with optional decimal & `±` sign) avoiding the mobile OS soft keyboard. |
 | `PrepCategoryModal.tsx` | `{ type: 'prepCategories', dockId? }` | Manage built-in and custom Prep categories (name, icon, tone). |
 | `MeetModal.tsx` | `{ type: 'meet', meetId?, dockId? }` | Meet form with `EventEditor` per competed event, one- / two-vault scoring, per-meet skill credit. |
 | `ProfileModal.tsx` | `{ type: 'profile' }` | Gymnast or Coach profile details (name, discipline, category, nailed rule) plus creating and switching to the second profile type. |

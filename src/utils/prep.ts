@@ -1,5 +1,6 @@
 import type {
-  PrepCircuitConfig, PrepExerciseItem, PrepLog, PrepPlan, PrepPlanMode, PrepSet, PrepTabataConfig,
+  AppState, DayPlan, PlannedBlock, PrepCircuitConfig, PrepExerciseItem, PrepLog, PrepPlan, PrepPlanMode, PrepSet, PrepSetStatus,
+  PrepTabataConfig,
 } from '../types';
 
 export const PREP_PLAN_MODES: PrepPlanMode[] = ['SIMPLE', 'TIMED', 'SETS_REPS', 'TABATA', 'CIRCUIT', 'DURATION_FOCUS'];
@@ -42,7 +43,7 @@ export function computePrepDurationMinutes(input: {
   if (mode === 'SETS_REPS') {
     const totalSeconds = items.reduce((sum, item) => {
       const setsSec = (item.sets ?? []).reduce((s, set) => s + Math.max(0, set.holdSeconds ?? 0) + Math.max(0, set.restSeconds ?? 0), 0);
-      return sum + setsSec;
+      return sum + setsSec + Math.max(0, item.restAfterExerciseSeconds ?? 0);
     }, 0);
     if (durationMinutes !== undefined && durationMinutes > 0) return Math.round(durationMinutes);
     return totalSeconds > 0 ? Math.max(1, Math.round(totalSeconds / 60)) : 0;
@@ -80,10 +81,343 @@ export function prepPlanToLog(plan: PrepPlan, date: string, id: string, loggedAt
     planId: plan.id,
     title: plan.name,
     mode: plan.mode,
-    items: plan.items.map((item) => ({ ...item, sets: item.sets ? item.sets.map((s) => ({ ...s })) : undefined })),
+    items: plan.items.map((item) => ({ ...item, sets: item.sets ? item.sets.map(stripPrepSetExecution) : undefined })),
     tabata: plan.tabata ? { ...plan.tabata } : undefined,
     circuit: plan.circuit ? { ...plan.circuit } : undefined,
     durationMinutes: computePrepDurationMinutes(plan) || undefined,
     notes: plan.notes,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Per-set execution helpers (Gymnast Mode set runner, Flexible Tabata, history, stats, export)
+// ---------------------------------------------------------------------------
+
+export interface PrepSetRef {
+  exerciseIndex: number;
+  setIndex: number;
+}
+
+export type PrepRunnerItem = PrepExerciseItem & { done?: boolean };
+
+/** A set is time-only when it has a hold/work time and no reps target. */
+export function isTimeOnlySet(set: PrepSet): boolean {
+  return (set.holdSeconds ?? 0) > 0 && !(set.reps && set.reps > 0);
+}
+
+/** Target amount for a set: seconds for time-only sets, otherwise reps (0 when neither is set). */
+export function prepSetTarget(set: PrepSet): number {
+  if (isTimeOnlySet(set)) return Math.max(0, set.holdSeconds ?? 0);
+  return Math.max(0, set.reps ?? 0);
+}
+
+/** Achieved amount (seconds for time-only sets, otherwise reps), or undefined when not recorded. */
+export function prepSetAchieved(set: PrepSet): number | undefined {
+  return isTimeOnlySet(set) ? set.achievedHoldSeconds : set.achievedReps;
+}
+
+export function isPrepSetMarked(set: PrepSet): boolean {
+  return set.status === 'DONE' || set.status === 'FAILED' || set.status === 'SKIPPED';
+}
+
+/** Removes execution-only fields (used when copying a saved PrepPlan into a fresh log/block). */
+export function stripPrepSetExecution(set: PrepSet): PrepSet {
+  const copy: PrepSet = { ...set };
+  delete copy.status;
+  delete copy.achievedReps;
+  delete copy.achievedHoldSeconds;
+  delete copy.actualWeightKg;
+  delete copy.note;
+  return copy;
+}
+
+function withAchieved(set: PrepSet, achieved: number): PrepSet {
+  const clean = Math.max(0, Math.round(achieved));
+  if (isTimeOnlySet(set)) {
+    const next: PrepSet = { ...set, achievedHoldSeconds: clean };
+    delete next.achievedReps;
+    return next;
+  }
+  const next: PrepSet = { ...set, achievedReps: clean };
+  delete next.achievedHoldSeconds;
+  return next;
+}
+
+/**
+ * 1-tap marking: `DONE` fills achieved = target, `FAILED` pre-fills achieved = target − 1 (clamped ≥ 0),
+ * `SKIPPED` sets achieved to 0.
+ */
+export function markPrepSet(set: PrepSet, status: PrepSetStatus): PrepSet {
+  const target = prepSetTarget(set);
+  const achieved = status === 'DONE' ? target : status === 'FAILED' ? Math.max(0, target - 1) : 0;
+  return withAchieved({ ...set, status }, achieved);
+}
+
+/** Stepper edit: may go to 0 or above target. Status follows the value (≥ target → DONE, else FAILED). */
+export function setPrepSetAchieved(set: PrepSet, achieved: number): PrepSet {
+  const target = prepSetTarget(set);
+  const clean = Math.max(0, Math.round(achieved));
+  const status: PrepSetStatus = target === 0 || clean >= target ? 'DONE' : 'FAILED';
+  return withAchieved({ ...set, status }, clean);
+}
+
+/** Clears the outcome (status + achieved) but keeps per-set note and weight override. */
+export function clearPrepSetResult(set: PrepSet): PrepSet {
+  const next: PrepSet = { ...set };
+  delete next.status;
+  delete next.achievedReps;
+  delete next.achievedHoldSeconds;
+  return next;
+}
+
+/** Completion ratio (0..1) of one set; exceeding the target caps at 1, skipped / unmarked count 0. */
+export function prepSetCompletionRatio(set: PrepSet): number {
+  if (set.status !== 'DONE' && set.status !== 'FAILED') return 0;
+  const target = prepSetTarget(set);
+  const achieved = prepSetAchieved(set);
+  if (target <= 0) return set.status === 'DONE' ? 1 : 0;
+  if (achieved === undefined) return set.status === 'DONE' ? 1 : 0;
+  return Math.max(0, Math.min(1, achieved / target));
+}
+
+/**
+ * Set-level completion % (0..100, rounded) across every set of every exercise.
+ * Returns undefined when no set carries per-set tracking.
+ */
+export function computePrepCompletionPct(items: Array<Pick<PrepExerciseItem, 'sets'>>): number | undefined {
+  const sets = items.flatMap((item) => item.sets ?? []);
+  if (!sets.some(isPrepSetMarked)) return undefined;
+  const total = sets.reduce((sum, set) => sum + prepSetCompletionRatio(set), 0);
+  return Math.round((Math.round(total * 1e6) / 1e4) / sets.length);
+}
+
+export interface PrepExecutionStep extends PrepSetRef {
+  exerciseName: string;
+  set: PrepSet;
+  isLastOfExercise: boolean;
+  isLastOfPlan: boolean;
+}
+
+/** Flat ordered execution sequence of every set across exercises (used for auto-advance and Flexible Tabata). */
+export function buildPrepExecutionSequence(items: PrepExerciseItem[]): PrepExecutionStep[] {
+  const out: PrepExecutionStep[] = [];
+  items.forEach((item, exerciseIndex) => {
+    const sets = item.sets ?? [];
+    sets.forEach((set, setIndex) => {
+      out.push({
+        exerciseIndex,
+        setIndex,
+        exerciseName: item.name,
+        set,
+        isLastOfExercise: setIndex === sets.length - 1,
+        isLastOfPlan: false,
+      });
+    });
+  });
+  if (out.length) out[out.length - 1].isLastOfPlan = true;
+  return out;
+}
+
+/** First set (in execution order) without an outcome. */
+export function nextPendingPrepSet(items: PrepExerciseItem[]): PrepSetRef | undefined {
+  const step = buildPrepExecutionSequence(items).find((s) => !isPrepSetMarked(s.set));
+  return step ? { exerciseIndex: step.exerciseIndex, setIndex: step.setIndex } : undefined;
+}
+
+/** Rest after finishing a set: `set.restSeconds` between sets, `item.restAfterExerciseSeconds ?? set.restSeconds`
+ * after the final set of an exercise. Undefined when nothing is configured (> 0).
+ */
+export function prepRestAfterSet(item: PrepExerciseItem, setIndex: number): number | undefined {
+  const sets = item.sets ?? [];
+  const set = sets[setIndex];
+  if (!set) return undefined;
+  const isLast = setIndex === sets.length - 1;
+  const rest = isLast ? (item.restAfterExerciseSeconds ?? set.restSeconds) : set.restSeconds;
+  return rest !== undefined && rest > 0 ? Math.round(rest) : undefined;
+}
+
+export interface FlexibleTabataStep {
+  exerciseIndex: number;
+  setIndex: number;
+  exerciseName: string;
+  workSeconds: number;
+  restSeconds: number;
+}
+
+export type FlexibleTabataPlanAnalysis =
+  | { kind: 'TIME_RUN'; steps: FlexibleTabataStep[]; hasFollowingReps: boolean }
+  | { kind: 'WAIT_REPS'; nextTimeStep?: PrepSetRef }
+  | { kind: 'COMPLETE' };
+
+/** True if at least one unmarked set in the plan is time-only (`holdSeconds > 0` and no `reps`). */
+export function hasPendingTimeOnlySets(items: PrepExerciseItem[]): boolean {
+  return buildPrepExecutionSequence(items).some((step) => !isPrepSetMarked(step.set) && isTimeOnlySet(step.set));
+}
+
+/**
+ * Analyzes remaining unmarked sets from the current cursor in execution order:
+ * - `TIME_RUN`: contiguous run of unmarked time-only sets (with `hasFollowingReps` if rep sets come after).
+ * - `WAIT_REPS`: a rep-based set must be finished first before the next time-only set (`nextTimeStep`).
+ * - `COMPLETE`: every set in the plan already has a status.
+ */
+export function extractNextFlexibleTabataRun(items: PrepExerciseItem[]): FlexibleTabataPlanAnalysis {
+  const pending = buildPrepExecutionSequence(items).filter((step) => !isPrepSetMarked(step.set));
+  if (!pending.length) return { kind: 'COMPLETE' };
+
+  const first = pending[0];
+  if (!isTimeOnlySet(first.set)) {
+    const nextTime = pending.find((step) => isTimeOnlySet(step.set));
+    return {
+      kind: 'WAIT_REPS',
+      nextTimeStep: nextTime ? { exerciseIndex: nextTime.exerciseIndex, setIndex: nextTime.setIndex } : undefined,
+    };
+  }
+
+  const steps: FlexibleTabataStep[] = [];
+  for (const entry of pending) {
+    if (!isTimeOnlySet(entry.set)) break;
+    const item = items[entry.exerciseIndex];
+    steps.push({
+      exerciseIndex: entry.exerciseIndex,
+      setIndex: entry.setIndex,
+      exerciseName: entry.exerciseName,
+      workSeconds: Math.max(1, Math.round(entry.set.holdSeconds ?? 1)),
+      restSeconds: prepRestAfterSet(item, entry.setIndex) ?? 0,
+    });
+  }
+
+  return {
+    kind: 'TIME_RUN',
+    steps,
+    hasFollowingReps: steps.length < pending.length,
+  };
+}
+
+/** Rest duration configured on the set immediately preceding `nextStep` (for resuming Flexible Tabata after rep sets). */
+export function restBeforePrepStep(items: PrepExerciseItem[], nextStep: PrepSetRef): number | undefined {
+  const seq = buildPrepExecutionSequence(items);
+  const idx = seq.findIndex((s) => s.exerciseIndex === nextStep.exerciseIndex && s.setIndex === nextStep.setIndex);
+  if (idx <= 0) return undefined;
+  const prev = seq[idx - 1];
+  return prepRestAfterSet(items[prev.exerciseIndex], prev.setIndex);
+}
+
+const UNIFORM_KEYS = ['reps', 'holdSeconds', 'weightKg', 'restSeconds'] as const;
+
+/** True when every set shares the same reps / hold / weight / rest (so the compact uniform editor fits). */
+export function arePrepSetsUniform(sets: PrepSet[] | undefined): boolean {
+  if (!sets || sets.length <= 1) return true;
+  const [first, ...rest] = sets;
+  return rest.every((set) => UNIFORM_KEYS.every((key) => set[key] === first[key]));
+}
+
+/** Generates `count` identical sets from a template (undefined fields dropped, count clamped 1..50). */
+export function buildUniformPrepSets(count: number, template: PrepSet): PrepSet[] {
+  const safeCount = Math.max(1, Math.min(50, Math.round(count || 1)));
+  const clean: PrepSet = {};
+  for (const key of UNIFORM_KEYS) {
+    const value = template[key];
+    if (value !== undefined && Number.isFinite(value)) clean[key] = value;
+  }
+  return Array.from({ length: safeCount }, () => ({ ...clean }));
+}
+
+/** `9/10`, `22s/30s`, `12/10` (or just the achieved amount when there is no target). Null when unmarked/skipped. */
+export function formatPrepSetOutcome(set: PrepSet): string | null {
+  if (set.status !== 'DONE' && set.status !== 'FAILED') return null;
+  const timeOnly = isTimeOnlySet(set);
+  const target = prepSetTarget(set);
+  const achieved = prepSetAchieved(set) ?? (set.status === 'DONE' ? target : 0);
+  const unit = timeOnly ? 's' : '';
+  if (target <= 0) return achieved > 0 ? `${achieved}${unit}` : '';
+  return `${achieved}${unit}/${target}${unit}`;
+}
+
+/** Immutable per-set patch; recomputes each exercise's `done` flag (all sets marked). */
+export function applyPrepSetPatch<T extends PrepRunnerItem>(
+  items: T[],
+  ref: PrepSetRef,
+  updater: (set: PrepSet) => PrepSet,
+): T[] {
+  return items.map((item, exerciseIndex) => {
+    if (exerciseIndex !== ref.exerciseIndex || !item.sets?.[ref.setIndex]) return item;
+    const sets = item.sets.map((set, setIndex) => (setIndex === ref.setIndex ? updater(set) : set));
+    return { ...item, sets, done: sets.length > 0 && sets.every(isPrepSetMarked) };
+  });
+}
+
+export interface PrepBlockTarget {
+  date: string;
+  sessionId: string;
+  blockId: string;
+}
+
+type PrepPlannedBlock = Extract<PlannedBlock, { kind: 'PREP' }>;
+
+export function findPrepBlock(dayPlans: DayPlan[], target: PrepBlockTarget): PrepPlannedBlock | undefined {
+  const block = dayPlans
+    .find((dp) => dp.date === target.date)
+    ?.sessions.find((s) => s.id === target.sessionId)
+    ?.blocks.find((b) => b.id === target.blockId);
+  return block && block.kind === 'PREP' ? block : undefined;
+}
+
+/** Persists live set progress on a planned PREP block of a DayPlan. */
+export function updatePrepBlockItems(
+  state: AppState,
+  target: PrepBlockTarget,
+  updater: (items: PrepPlannedBlock['items']) => PrepPlannedBlock['items'],
+): AppState {
+  if (!findPrepBlock(state.dayPlans, target)) return state;
+  return {
+    ...state,
+    dayPlans: state.dayPlans.map((dp) => (dp.date !== target.date ? dp : {
+      ...dp,
+      sessions: dp.sessions.map((sess) => (sess.id !== target.sessionId ? sess : {
+        ...sess,
+        blocks: sess.blocks.map((b) => (b.id === target.blockId && b.kind === 'PREP' ? { ...b, items: updater(b.items) } : b)),
+      })),
+    })),
+  };
+}
+
+/** Builds a planned PREP block from a saved plan (execution fields stripped). */
+export function prepPlanToBlock(plan: PrepPlan, id: string): PrepPlannedBlock {
+  return {
+    id,
+    kind: 'PREP',
+    categoryId: plan.categoryId,
+    planId: plan.id,
+    title: plan.name,
+    mode: plan.mode,
+    durationMinutes: plan.durationMinutes ?? computePrepDurationMinutes(plan),
+    items: plan.items.map((item) => ({ ...item, sets: item.sets ? item.sets.map(stripPrepSetExecution) : undefined })),
+    tabata: plan.tabata ? { ...plan.tabata } : undefined,
+    circuit: plan.circuit ? { ...plan.circuit } : undefined,
+  };
+}
+
+/**
+ * Adds a PREP block to a day: appended to the last session (Warm-up goes first in the first session),
+ * or a new session when the day has none. Rest days become training days.
+ */
+export function addPrepBlockToDay(
+  dayPlan: DayPlan | undefined,
+  date: string,
+  block: PrepPlannedBlock,
+  newSession: { id: string; name: string; durationMinutes: number },
+): DayPlan {
+  const sessions = dayPlan?.sessions ?? [];
+  if (!sessions.length) {
+    return { date, isRest: false, sessions: [{ ...newSession, blocks: [block] }] };
+  }
+  const targetIdx = block.categoryId === 'warmup' ? 0 : sessions.length - 1;
+  return {
+    date,
+    isRest: false,
+    sessions: sessions.map((sess, idx) => (idx !== targetIdx ? sess : {
+      ...sess,
+      blocks: block.categoryId === 'warmup' ? [block, ...sess.blocks] : [...sess.blocks, block],
+    })),
   };
 }

@@ -15,4 +15,5 @@ description: >-
    - A `390px` phone-width frame so mobile spacing matches Kohei's single-column layout.
    - A compact top preview bar with a **Light / Dark** toggle using **Classic** style (`#F3EFE4` light / `#15171C` dark canvas).
    - Interactive state toggles (e.g., empty/filled, apparatus tone, dialog open/closed) so the user can test layout and contrast directly.
+   - Reuse and adapt existing Kohei component patterns, card layouts, and controls from other parts of the app wherever possible, unless a clearly better layout is warranted or the user specifically requests something new.
 5. Wait for explicit user approval before modifying real React/TSX source files.

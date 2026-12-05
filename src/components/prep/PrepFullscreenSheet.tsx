@@ -1,11 +1,20 @@
-import { Check, X } from 'lucide-react';
+import { Check, SkipForward, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import type { PrepCircuitConfig, PrepExerciseItem, PrepIconId, PrepPlanMode, PrepTabataConfig } from '../../types';
 import { cn } from '../../utils/cn';
-import { formatPrepDurationSeconds, formatPrepSet } from '../../utils/prep';
+import type { FlexibleTabataBlockTarget } from '../../utils/focusTimers';
+import {
+  computePrepCompletionPct,
+  formatPrepDurationSeconds,
+  formatPrepSet,
+  formatPrepSetOutcome,
+  isPrepSetMarked,
+} from '../../utils/prep';
+import { fmt } from '../../utils/search';
 import { PrepIcon } from '../common/PrepIcon';
+import { PrepSetRunner } from './PrepSetRunner';
 
 export interface PrepFullscreenItem extends PrepExerciseItem {
   done?: boolean;
@@ -25,6 +34,10 @@ interface PrepFullscreenSheetProps {
   notes?: string;
   /** When provided, items render interactive checkboxes (used for planned Prep blocks in Training). */
   onToggleItem?: (itemId: string) => void;
+  /** When provided on SETS_REPS, renders interactive PrepSetRunner. */
+  onUpdateItems?: (nextItems: PrepFullscreenItem[]) => void;
+  sourceKey?: string;
+  blockTarget?: FlexibleTabataBlockTarget;
   allDone?: boolean;
 }
 
@@ -45,9 +58,12 @@ export function PrepFullscreenSheet({
   circuit,
   notes,
   onToggleItem,
+  onUpdateItems,
+  sourceKey,
+  blockTarget,
   allDone = false,
 }: PrepFullscreenSheetProps) {
-  const { t } = useApp();
+  const { isCoach, t } = useApp();
 
   useEffect(() => {
     if (!open) return;
@@ -113,67 +129,120 @@ export function PrepFullscreenSheet({
             </div>
           )}
 
-          {items.length > 0 ? (
-            <ul className="space-y-2.5">
-              {items.map((item, idx) => {
-                const checked = Boolean(item.done || allDone);
-                const meta = [
-                  item.reps ? `${item.reps} ${t.prep.repsShort}` : null,
-                  item.durationSeconds ? formatPrepDurationSeconds(item.durationSeconds) : null,
-                  item.restSeconds ? `${t.prep.rest} ${item.restSeconds}s` : null,
-                ].filter(Boolean).join(' · ');
+          {mode === 'SETS_REPS' && !isCoach && onUpdateItems && items.some((it) => (it.sets?.length ?? 0) > 0) ? (
+            <PrepSetRunner
+              items={items}
+              onChange={onUpdateItems}
+              tone={tone}
+              sourceKey={sourceKey ?? 'fullscreen-prep'}
+              blockTarget={blockTarget}
+            />
+          ) : items.length > 0 ? (
+            <div className="space-y-2.5">
+              {(() => {
+                const pct = computePrepCompletionPct(items);
+                return pct !== undefined ? (
+                  <div className="flex items-center">
+                    <span className="kh-tag tabular-nums font-extrabold" data-tone={pct >= 80 ? 'OK' : tone}>
+                      {fmt(t.prep.completionPct, { n: pct })}
+                    </span>
+                  </div>
+                ) : null;
+              })()}
+              <ul className="space-y-2.5">
+                {items.map((item, idx) => {
+                  const checked = Boolean(item.done || allDone);
+                  const meta = [
+                    item.reps ? `${item.reps} ${t.prep.repsShort}` : null,
+                    item.durationSeconds ? formatPrepDurationSeconds(item.durationSeconds) : null,
+                    item.restSeconds ? `${t.prep.rest} ${item.restSeconds}s` : null,
+                    item.restAfterExerciseSeconds ? `${t.prep.restAfterExercise} ${item.restAfterExerciseSeconds}s` : null,
+                  ].filter(Boolean).join(' · ');
 
-                const body = (
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className={cn('min-w-0 flex-1 break-words whitespace-normal text-sm font-bold leading-snug', onToggleItem && checked && 'line-through opacity-65')}>
-                        <span className="mr-1.5 text-xs font-extrabold text-muted tabular-nums">{idx + 1}.</span>
-                        {item.name}
-                      </span>
-                      {meta && (
-                        <span className="text-xs font-semibold text-muted tabular-nums">{meta}</span>
+                  const body = (
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className={cn('min-w-0 flex-1 break-words whitespace-normal text-sm font-bold leading-snug', onToggleItem && checked && 'line-through opacity-65')}>
+                          <span className="mr-1.5 text-xs font-extrabold text-muted tabular-nums">{idx + 1}.</span>
+                          {item.name}
+                        </span>
+                        {meta && (
+                          <span className="text-xs font-semibold text-muted tabular-nums">{meta}</span>
+                        )}
+                      </div>
+                      {item.sets && item.sets.length > 0 && (
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap gap-1.5">
+                            {item.sets.map((set, sIdx) => {
+                              if (!isPrepSetMarked(set)) {
+                                return (
+                                  <span key={sIdx} className="kh-tag tabular-nums" data-tone={tone}>
+                                    {formatPrepSet(set)}
+                                  </span>
+                                );
+                              }
+                              const outcome = formatPrepSetOutcome(set);
+                              const weight = set.actualWeightKg !== undefined ? set.actualWeightKg : set.weightKg;
+                              const weightTag = weight ? ` ${weight > 0 ? `+${weight}` : weight}kg` : '';
+                              return (
+                                <span
+                                  key={sIdx}
+                                  className="kh-tag gap-1 tabular-nums"
+                                  data-tone={set.status === 'DONE' ? 'OK' : set.status === 'FAILED' ? 'FAIL' : 'NEUTRAL'}
+                                >
+                                  {set.status === 'DONE'
+                                    ? <Check size={11} strokeWidth={3} />
+                                    : set.status === 'FAILED'
+                                      ? <X size={11} strokeWidth={3} />
+                                      : <SkipForward size={10} />}
+                                  {set.status === 'SKIPPED' ? t.prep.skipped : `${outcome || formatPrepSet(set)}${weightTag}`}
+                                </span>
+                              );
+                            })}
+                          </div>
+                          {item.sets.some((s) => s.note) && (
+                            <div className="space-y-0.5 text-xs font-medium text-muted">
+                              {item.sets.map((s, sIdx) => s.note ? (
+                                <p key={sIdx}>#{sIdx + 1}: {s.note}</p>
+                              ) : null)}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {item.notes && (
+                        <p className="break-words whitespace-pre-wrap text-xs font-medium text-muted">{item.notes}</p>
                       )}
                     </div>
-                    {item.sets && item.sets.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {item.sets.map((set, sIdx) => (
-                          <span key={sIdx} className="kh-tag tabular-nums" data-tone={tone}>{formatPrepSet(set)}</span>
-                        ))}
-                      </div>
-                    )}
-                    {item.notes && (
-                      <p className="break-words whitespace-pre-wrap text-xs font-medium text-muted">{item.notes}</p>
-                    )}
-                  </div>
-                );
+                  );
 
-                return (
-                  <li key={item.id}>
-                    {onToggleItem ? (
-                      <button
-                        type="button"
-                        onClick={() => onToggleItem(item.id)}
-                        aria-pressed={checked}
-                        className="kh-card flex w-full items-start gap-3 px-3.5 py-3 text-left transition-colors hover:bg-hover"
-                      >
-                        <span
-                          data-tone={checked ? 'OK' : undefined}
-                          className={cn(
-                            'mt-0.5 grid size-6 flex-none place-items-center rounded-lg border-2 transition-colors',
-                            checked ? 'border-tone-border bg-tone text-tone-ink' : 'border-line bg-inset',
-                          )}
+                  return (
+                    <li key={item.id}>
+                      {onToggleItem ? (
+                        <button
+                          type="button"
+                          onClick={() => onToggleItem(item.id)}
+                          aria-pressed={checked}
+                          className="kh-card flex w-full items-start gap-3 px-3.5 py-3 text-left transition-colors hover:bg-hover"
                         >
-                          {checked && <Check size={14} strokeWidth={3.5} />}
-                        </span>
-                        {body}
-                      </button>
-                    ) : (
-                      <div className="kh-card px-3.5 py-3">{body}</div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                          <span
+                            data-tone={checked ? 'OK' : undefined}
+                            className={cn(
+                              'mt-0.5 grid size-6 flex-none place-items-center rounded-lg border-2 transition-colors',
+                              checked ? 'border-tone-border bg-tone text-tone-ink' : 'border-line bg-inset',
+                            )}
+                          >
+                            {checked && <Check size={14} strokeWidth={3.5} />}
+                          </span>
+                          {body}
+                        </button>
+                      ) : (
+                        <div className="kh-card px-3.5 py-3">{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           ) : (
             <p className="py-8 text-center text-sm font-medium text-muted">{t.prep.emptyDay}</p>
           )}

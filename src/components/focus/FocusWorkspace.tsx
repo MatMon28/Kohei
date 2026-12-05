@@ -38,8 +38,8 @@ export function FocusWorkspace() {
   const hasOpenTools = focusActive && openTools.length > 0;
   const hideDockInFull = normalizeFocusModeSettings(state.settings.focusMode).hideDockInFull;
 
-  // Coexistence is active when a LogAttemptModal is open in the dialog stack.
-  const isLogOpen = modals.some((m) => m.type === 'log');
+  // Coexistence is active when LogAttemptModal or PrepLogModal is open in the dialog stack.
+  const isLogOpen = modals.some((m) => m.type === 'log' || m.type === 'prepLog');
   const coexist = hasOpenTools && isLogOpen;
 
   const fullTool = openTools.find((id) => session.toolSize[id] === 'FULL');

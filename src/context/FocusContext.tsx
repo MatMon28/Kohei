@@ -19,7 +19,7 @@ import {
   type FocusToolId,
   type FocusToolSize,
 } from '../storage/focusSession';
-import type { FocusChallengeSetup, FocusTabataPreset, FocusWidgetId } from '../types';
+import type { FocusChallengeSetup, FocusTabataPreset, FocusWidgetId, PrepExerciseItem } from '../types';
 import { isAndroidApp } from '../utils/android';
 import { playCountdownBeep, playWorkEndChime, playWorkStartBell, unlockFocusAudio } from '../utils/focusAudio';
 import {
@@ -40,14 +40,29 @@ import {
 import {
   clampEarlyStartSeconds,
   getCountdownRemainingMs,
+  getFlexTabataRemainingMs,
   getStopwatchElapsedMs,
   getTabataRemainingMs,
   isAnyTimerRunning,
+  nextFlexibleTabataStep,
   nextTabataStep,
+  reconcileFlexibleTabata,
   reconcileTimers,
+  stopEarlyFlexibleTabataState,
+  type FlexibleTabataBlockTarget,
+  type FlexibleTabataState,
   type FocusTabataConfig,
   type FocusTimerMode,
 } from '../utils/focusTimers';
+import {
+  applyPrepSetPatch,
+  extractNextFlexibleTabataRun,
+  markPrepSet,
+  prepSetTarget,
+  restBeforePrepStep,
+  updatePrepBlockItems,
+  type PrepSetRef,
+} from '../utils/prep';
 import { createWakeLockController, type WakeLockController } from '../utils/focusWakeLock';
 import { todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
@@ -74,6 +89,17 @@ export function useFocusClock(): number {
   return useSyncExternalStore(subscribeClock, getClockSnapshot, getClockSnapshot);
 }
 
+export interface FlexRunnerCallbacks {
+  onMarkStep: (ref: PrepSetRef, status: 'DONE' | 'FAILED', achievedHoldSeconds?: number) => void;
+}
+
+export interface FlexStopEarlySignal {
+  sourceKey: string;
+  exerciseIndex: number;
+  setIndex: number;
+  seq: number;
+}
+
 interface FocusContextValue {
   session: FocusSessionState;
   focusActive: boolean;
@@ -98,7 +124,26 @@ interface FocusContextValue {
   resetCountdown: () => void;
   addCountdownPreset: (seconds: number) => void;
   removeCountdownPreset: (seconds: number) => void;
-  triggerAutoRest: () => void;
+  triggerAutoRest: (overrideSeconds?: number) => void;
+
+  // Flexible Tabata actions (Gymnast Prep sets in Training Mode)
+  lastStopEarly: FlexStopEarlySignal | null;
+  registerFlexRunner: (sourceKey: string, cb: FlexRunnerCallbacks) => () => void;
+  startFlexibleTabata: (opts: {
+    sourceKey: string;
+    items: PrepExerciseItem[];
+    blockTarget?: FlexibleTabataBlockTarget;
+    prepSeconds?: number;
+  }) => void;
+  syncFlexibleTabataAfterItemsChange: (
+    sourceKey: string,
+    items: PrepExerciseItem[],
+    blockTarget?: FlexibleTabataBlockTarget,
+  ) => void;
+  toggleFlexibleTabata: () => void;
+  skipFlexibleTabataPhase: () => void;
+  stopEarlyFlexibleTabata: () => void;
+  clearFlexibleTabata: () => void;
 
   setTabataConfig: (config: FocusTabataConfig) => void;
   tabataSetupOpen: boolean;
@@ -136,8 +181,10 @@ interface FocusContextValue {
 const FocusContext = createContext<FocusContextValue | null>(null);
 
 export function FocusProvider({ children }: { children: ReactNode }) {
-  const { state, mutate, selectedDate, setSelectedDate, setActiveTab, confirm, t } = useApp();
+  const { state, isCoach, mutate, selectedDate, setSelectedDate, setActiveTab, confirm, t } = useApp();
   const [wakeLockActive, setWakeLockActive] = useState(false);
+  const [lastStopEarly, setLastStopEarly] = useState<FlexStopEarlySignal | null>(null);
+  const flexRunnersRef = useRef<Map<string, FlexRunnerCallbacks>>(new Map());
 
   const [session, setSession] = useState<FocusSessionState>(() => {
     const restored = readFocusSession(
@@ -227,10 +274,49 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   const lastCdBeepRef = useRef<number | null>(null);
   const lastTabataBeepRef = useRef<string | null>(null);
   const lastTabataBellRef = useRef<string | null>(null);
+  const lastFlexBeepRef = useRef<string | null>(null);
   const sessionRef = useRef(session);
   useLayoutEffect(() => {
     sessionRef.current = session;
   });
+
+  const applyFlexStepMarks = useCallback(
+    (
+      sourceKey: string,
+      blockTarget: FlexibleTabataBlockTarget | undefined,
+      entries: Array<{ exerciseIndex: number; setIndex: number; status: 'DONE' | 'FAILED'; achievedHoldSeconds?: number }>,
+    ) => {
+      if (!entries.length) return;
+      if (blockTarget) {
+        mutate((s) => {
+          let next = s;
+          for (const entry of entries) {
+            next = updatePrepBlockItems(next, blockTarget, (items) =>
+              applyPrepSetPatch(items, { exerciseIndex: entry.exerciseIndex, setIndex: entry.setIndex }, (set) => {
+                if (entry.status === 'DONE') return markPrepSet(set, 'DONE');
+                const target = prepSetTarget(set);
+                const achieved = entry.achievedHoldSeconds ?? Math.max(0, target - 1);
+                return { ...markPrepSet(set, 'FAILED'), achievedHoldSeconds: achieved };
+              }),
+            );
+          }
+          return next;
+        });
+        return;
+      }
+      const cb = flexRunnersRef.current.get(sourceKey);
+      if (cb) {
+        for (const entry of entries) {
+          cb.onMarkStep(
+            { exerciseIndex: entry.exerciseIndex, setIndex: entry.setIndex },
+            entry.status,
+            entry.achievedHoldSeconds,
+          );
+        }
+      }
+    },
+    [mutate],
+  );
 
   // Animation frame loop + visibilitychange reconciliation when timers run.
   useEffect(() => {
@@ -279,8 +365,25 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         lastTabataBellRef.current = null;
       }
 
+      // Flexible Tabata 3-2-1 countdown beeps during PREP and REST
+      if (timer.flexTabata?.endAt !== null && (timer.flexTabata?.phase === 'PREP' || timer.flexTabata?.phase === 'REST')) {
+        const rem = getFlexTabataRemainingMs(timer.flexTabata, now);
+        if (rem > 0) {
+          const sec = Math.ceil(rem / 1000);
+          const beepKey = `flex:${timer.flexTabata.phase}:${timer.flexTabata.stepIndex}:${sec}`;
+          if (sec >= 1 && sec <= 3 && lastFlexBeepRef.current !== beepKey) {
+            lastFlexBeepRef.current = beepKey;
+            playCountdownBeep(timer.muted);
+          }
+        }
+      } else if (!timer.flexTabata?.endAt) {
+        lastFlexBeepRef.current = null;
+      }
+
       const reconciled = reconcileTimers(timer, now);
-      if (reconciled.countdownFinished || reconciled.tabataPhaseChanged) {
+      const flexRec = timer.flexTabata ? reconcileFlexibleTabata(timer.flexTabata, now) : null;
+
+      if (reconciled.countdownFinished || reconciled.tabataPhaseChanged || flexRec?.changed) {
         if (reconciled.countdownFinished) {
           lastCdBeepRef.current = null;
           playWorkEndChime(timer.muted);
@@ -298,10 +401,40 @@ export function FocusProvider({ children }: { children: ReactNode }) {
             }
           }
         }
-        sessionRef.current = { ...cur, timer: reconciled.timer };
+        if (flexRec?.changed) {
+          lastFlexBeepRef.current = null;
+          if (flexRec.workEnded || flexRec.finished || flexRec.pausedForReps) {
+            playWorkEndChime(timer.muted);
+          } else if (flexRec.enteredWork) {
+            playWorkStartBell(timer.muted);
+          }
+          if (flexRec.completedWorkSteps.length > 0 && timer.flexTabata) {
+            applyFlexStepMarks(
+              timer.flexTabata.sourceKey,
+              timer.flexTabata.blockTarget,
+              flexRec.completedWorkSteps.map((st) => ({
+                exerciseIndex: st.exerciseIndex,
+                setIndex: st.setIndex,
+                status: 'DONE' as const,
+                achievedHoldSeconds: st.workSeconds,
+              })),
+            );
+          }
+        }
+
+        const nextTimer = {
+          ...reconciled.timer,
+          ...(flexRec ? { flexTabata: flexRec.flex } : {}),
+          ...(flexRec?.pausedForReps ? { mode: 'COUNTDOWN' as const, autoRest: true } : {}),
+        };
+        sessionRef.current = { ...cur, timer: nextTimer };
         setSession((prev) => ({
           ...prev,
-          timer: reconcileTimers(prev.timer, now).timer,
+          timer: {
+            ...reconcileTimers(prev.timer, now).timer,
+            ...(flexRec ? { flexTabata: flexRec.flex } : {}),
+            ...(flexRec?.pausedForReps ? { mode: 'COUNTDOWN' as const, autoRest: true } : {}),
+          },
         }));
       }
 
@@ -315,22 +448,41 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     const onVisibility = () => {
       if (document.visibilityState !== 'visible') return;
       const now = Date.now();
-      setSession((prev) => {
-        const res = reconcileTimers(prev.timer, now);
-        if (res.countdownFinished || res.tabataPhaseChanged) {
-          if (res.countdownFinished || res.tabataWorkEnded || res.tabataFinished) {
-            playWorkEndChime(prev.timer.muted);
-          } else if (res.tabataEnteredWorkFrom) {
-            const bellKey = `${res.tabataEnteredWorkFrom.phase}:${res.tabataEnteredWorkFrom.round}`;
-            if (lastTabataBellRef.current !== bellKey) {
-              lastTabataBellRef.current = bellKey;
-              playWorkStartBell(prev.timer.muted);
-            }
+      const cur = sessionRef.current;
+      const res = reconcileTimers(cur.timer, now);
+      const flexRec = cur.timer.flexTabata ? reconcileFlexibleTabata(cur.timer.flexTabata, now) : null;
+      if (res.countdownFinished || res.tabataPhaseChanged || flexRec?.changed) {
+        if (res.countdownFinished || res.tabataWorkEnded || res.tabataFinished || flexRec?.workEnded || flexRec?.finished || flexRec?.pausedForReps) {
+          playWorkEndChime(cur.timer.muted);
+        } else if (res.tabataEnteredWorkFrom) {
+          const bellKey = `${res.tabataEnteredWorkFrom.phase}:${res.tabataEnteredWorkFrom.round}`;
+          if (lastTabataBellRef.current !== bellKey) {
+            lastTabataBellRef.current = bellKey;
+            playWorkStartBell(cur.timer.muted);
           }
-          return { ...prev, timer: res.timer };
+        } else if (flexRec?.enteredWork) {
+          playWorkStartBell(cur.timer.muted);
         }
-        return prev;
-      });
+        if (flexRec?.completedWorkSteps.length && cur.timer.flexTabata) {
+          applyFlexStepMarks(
+            cur.timer.flexTabata.sourceKey,
+            cur.timer.flexTabata.blockTarget,
+            flexRec.completedWorkSteps.map((st) => ({
+              exerciseIndex: st.exerciseIndex,
+              setIndex: st.setIndex,
+              status: 'DONE' as const,
+              achievedHoldSeconds: st.workSeconds,
+            })),
+          );
+        }
+        const nextTimer = {
+          ...res.timer,
+          ...(flexRec ? { flexTabata: flexRec.flex } : {}),
+          ...(flexRec?.pausedForReps ? { mode: 'COUNTDOWN' as const, autoRest: true } : {}),
+        };
+        sessionRef.current = { ...cur, timer: nextTimer };
+        setSession((prev) => ({ ...prev, timer: nextTimer }));
+      }
       emitClock(now);
     };
 
@@ -339,7 +491,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       window.cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [anyRunning]);
+  }, [anyRunning, applyFlexStepMarks]);
 
   const activateNativeDistractionBlocking = useCallback(() => {
     if (!isAndroidApp()) return;
@@ -366,6 +518,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         tabataPhase: 'IDLE',
         tabataRound: 1,
         tabataRemainingMs: prev.timer.tabataConfig.prepSeconds * 1000,
+        flexTabata: null,
       },
       active: true,
       lockedDate: day,
@@ -402,6 +555,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
           tabataRound: 1,
           tabataRemainingMs: (nextCfg.prepSeconds > 0 ? nextCfg.prepSeconds : nextCfg.workSeconds) * 1000,
           tabataEndAt: null,
+          flexTabata: null,
         },
       }));
     },
@@ -654,7 +808,8 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     [mutate],
   );
 
-  const triggerAutoRest = useCallback(() => {
+  const triggerAutoRest = useCallback((overrideSeconds?: number) => {
+    if (isCoach) return;
     const cur = sessionRef.current;
     if (!cur.active || !cur.timer.autoRest || !enabledWidgets.includes('timer')) return;
     unlockFocusAudio();
@@ -663,7 +818,9 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     emitClock(now);
     setSession((prev) => {
       if (!prev.active || !prev.timer.autoRest || !enabledWidgets.includes('timer')) return prev;
-      const durationMs = prev.timer.cdDurationMs || 60_000;
+      const durationMs = overrideSeconds !== undefined && overrideSeconds > 0
+        ? Math.round(overrideSeconds) * 1000
+        : (prev.timer.cdDurationMs || 60_000);
       const wasOpen = prev.toolOpen.timer;
       return {
         ...prev,
@@ -678,7 +835,263 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         },
       };
     });
-  }, [enabledWidgets]);
+  }, [enabledWidgets, isCoach]);
+
+  const registerFlexRunner = useCallback((sourceKey: string, cb: FlexRunnerCallbacks) => {
+    flexRunnersRef.current.set(sourceKey, cb);
+    return () => {
+      if (flexRunnersRef.current.get(sourceKey) === cb) {
+        flexRunnersRef.current.delete(sourceKey);
+      }
+    };
+  }, []);
+
+  const beginFlexRun = useCallback(
+    (
+      sourceKey: string,
+      items: PrepExerciseItem[],
+      blockTarget: FlexibleTabataBlockTarget | undefined,
+      prepSeconds: number,
+    ) => {
+      const analysis = extractNextFlexibleTabataRun(items);
+      if (analysis.kind === 'COMPLETE') return;
+      unlockFocusAudio();
+      const now = Date.now();
+      lastFlexBeepRef.current = null;
+      emitClock(now);
+
+      if (analysis.kind === 'WAIT_REPS') {
+        if (!analysis.nextTimeStep) return;
+        const pausedState: FlexibleTabataState = {
+          sourceKey,
+          blockTarget,
+          steps: [],
+          stepIndex: 0,
+          phase: 'PAUSED_FOR_REPS',
+          remainingMs: 0,
+          endAt: null,
+          prepSeconds,
+          hasFollowingReps: true,
+        };
+        setSession((prev) => {
+          if (!prev.active || !enabledWidgets.includes('timer')) return prev;
+          const wasOpen = prev.toolOpen.timer;
+          return {
+            ...prev,
+            toolOpen: { ...prev.toolOpen, timer: true },
+            toolSize: { ...prev.toolSize, timer: wasOpen ? prev.toolSize.timer : 'STRIP' },
+            timer: {
+              ...prev.timer,
+              mode: 'COUNTDOWN',
+              autoRest: true,
+              tabataEndAt: null,
+              flexTabata: pausedState,
+            },
+          };
+        });
+        return;
+      }
+
+      const init: FlexibleTabataState = {
+        sourceKey,
+        blockTarget,
+        steps: analysis.steps,
+        stepIndex: 0,
+        phase: 'IDLE',
+        remainingMs: 0,
+        endAt: null,
+        prepSeconds,
+        hasFollowingReps: analysis.hasFollowingReps,
+      };
+      const first = nextFlexibleTabataStep(init);
+      const runningState: FlexibleTabataState = {
+        ...init,
+        phase: first.phase,
+        stepIndex: first.stepIndex,
+        remainingMs: first.durationMs,
+        endAt: first.durationMs > 0 ? now + first.durationMs : null,
+      };
+      const curMuted = sessionRef.current.timer.muted;
+      if (first.phase === 'WORK') playWorkStartBell(curMuted);
+
+      setSession((prev) => {
+        if (!prev.active || !enabledWidgets.includes('timer')) return prev;
+        const wasOpen = prev.toolOpen.timer;
+        return {
+          ...prev,
+          toolOpen: { ...prev.toolOpen, timer: true },
+          toolSize: { ...prev.toolSize, timer: wasOpen ? prev.toolSize.timer : 'HALF' },
+          timer: {
+            ...prev.timer,
+            mode: 'TABATA',
+            cdEndAt: null,
+            tabataEndAt: null,
+            flexTabata: runningState,
+          },
+        };
+      });
+    },
+    [enabledWidgets],
+  );
+
+  const startFlexibleTabata = useCallback(
+    (opts: {
+      sourceKey: string;
+      items: PrepExerciseItem[];
+      blockTarget?: FlexibleTabataBlockTarget;
+      prepSeconds?: number;
+    }) => {
+      if (isCoach) return;
+      const cur = sessionRef.current;
+      if (!cur.active || !enabledWidgets.includes('timer')) return;
+      beginFlexRun(opts.sourceKey, opts.items, opts.blockTarget, opts.prepSeconds ?? 10);
+    },
+    [isCoach, enabledWidgets, beginFlexRun],
+  );
+
+  const syncFlexibleTabataAfterItemsChange = useCallback(
+    (sourceKey: string, items: PrepExerciseItem[], blockTarget?: FlexibleTabataBlockTarget) => {
+      if (isCoach) return;
+      const cur = sessionRef.current;
+      const flex = cur.timer.flexTabata;
+      if (!cur.active || !flex || flex.sourceKey !== sourceKey || flex.phase !== 'PAUSED_FOR_REPS') return;
+      const analysis = extractNextFlexibleTabataRun(items);
+      if (analysis.kind === 'COMPLETE') {
+        setSession((prev) => ({
+          ...prev,
+          timer: { ...prev.timer, flexTabata: null },
+        }));
+        return;
+      }
+      if (analysis.kind === 'TIME_RUN') {
+        const restBefore = restBeforePrepStep(items, {
+          exerciseIndex: analysis.steps[0].exerciseIndex,
+          setIndex: analysis.steps[0].setIndex,
+        });
+        beginFlexRun(sourceKey, items, blockTarget, restBefore ?? 10);
+      }
+    },
+    [isCoach, beginFlexRun],
+  );
+
+  const toggleFlexibleTabata = useCallback(() => {
+    unlockFocusAudio();
+    const now = Date.now();
+    emitClock(now);
+    setSession((prev) => {
+      const flex = prev.timer.flexTabata;
+      if (!flex) return prev;
+      if (flex.endAt !== null) {
+        lastFlexBeepRef.current = null;
+        return {
+          ...prev,
+          timer: {
+            ...prev.timer,
+            flexTabata: { ...flex, remainingMs: getFlexTabataRemainingMs(flex, now), endAt: null },
+          },
+        };
+      }
+      if (flex.phase === 'IDLE' || flex.phase === 'DONE') {
+        lastFlexBeepRef.current = null;
+        const first = nextFlexibleTabataStep({ ...flex, phase: 'IDLE' });
+        if (first.phase === 'WORK') playWorkStartBell(prev.timer.muted);
+        return {
+          ...prev,
+          timer: {
+            ...prev.timer,
+            flexTabata: {
+              ...flex,
+              phase: first.phase,
+              stepIndex: first.stepIndex,
+              remainingMs: first.durationMs,
+              endAt: first.durationMs > 0 ? now + first.durationMs : null,
+            },
+          },
+        };
+      }
+      const rem = Math.max(1, flex.remainingMs);
+      return {
+        ...prev,
+        timer: {
+          ...prev.timer,
+          flexTabata: { ...flex, remainingMs: rem, endAt: now + rem },
+        },
+      };
+    });
+  }, []);
+
+  const skipFlexibleTabataPhase = useCallback(() => {
+    unlockFocusAudio();
+    const now = Date.now();
+    lastFlexBeepRef.current = null;
+    emitClock(now);
+    const cur = sessionRef.current;
+    const flex = cur.timer.flexTabata;
+    if (!flex || flex.phase === 'IDLE' || flex.phase === 'DONE' || flex.phase === 'PAUSED_FOR_REPS') return;
+    const step = nextFlexibleTabataStep(flex);
+    const wasRunning = flex.endAt !== null;
+    if (step.phase === 'DONE' || step.phase === 'PAUSED_FOR_REPS') {
+      playWorkEndChime(cur.timer.muted);
+    } else if (step.phase === 'WORK') {
+      playWorkStartBell(cur.timer.muted);
+    }
+    const nextFlex: FlexibleTabataState = {
+      ...flex,
+      phase: step.phase,
+      stepIndex: step.stepIndex,
+      remainingMs: step.durationMs,
+      endAt: step.phase !== 'DONE' && step.phase !== 'PAUSED_FOR_REPS' && wasRunning ? now + step.durationMs : null,
+    };
+    setSession((prev) => ({
+      ...prev,
+      timer: {
+        ...prev.timer,
+        flexTabata: nextFlex,
+        ...(step.phase === 'PAUSED_FOR_REPS' ? { mode: 'COUNTDOWN' as const, autoRest: true } : {}),
+      },
+    }));
+  }, []);
+
+  const stopEarlyFlexibleTabata = useCallback(() => {
+    unlockFocusAudio();
+    const now = Date.now();
+    lastFlexBeepRef.current = null;
+    emitClock(now);
+    const cur = sessionRef.current;
+    const flex = cur.timer.flexTabata;
+    if (!flex) return;
+    const res = stopEarlyFlexibleTabataState(flex, now);
+    if (!res) return;
+    playWorkEndChime(cur.timer.muted);
+    applyFlexStepMarks(flex.sourceKey, flex.blockTarget, [{
+      exerciseIndex: res.failedStep.exerciseIndex,
+      setIndex: res.failedStep.setIndex,
+      status: 'FAILED',
+      achievedHoldSeconds: res.elapsedSeconds,
+    }]);
+    setLastStopEarly({
+      sourceKey: flex.sourceKey,
+      exerciseIndex: res.failedStep.exerciseIndex,
+      setIndex: res.failedStep.setIndex,
+      seq: now,
+    });
+    setSession((prev) => ({
+      ...prev,
+      timer: {
+        ...prev.timer,
+        flexTabata: res.nextFlex,
+        ...(res.pausedForReps ? { mode: 'COUNTDOWN' as const, autoRest: true } : {}),
+      },
+    }));
+  }, [applyFlexStepMarks]);
+
+  const clearFlexibleTabata = useCallback(() => {
+    lastFlexBeepRef.current = null;
+    setSession((prev) => ({
+      ...prev,
+      timer: { ...prev.timer, flexTabata: null },
+    }));
+  }, []);
 
   const setTabataConfig = useCallback((config: FocusTabataConfig) => {
     const safe: FocusTabataConfig = {
@@ -1317,6 +1730,14 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       addCountdownPreset,
       removeCountdownPreset,
       triggerAutoRest,
+      lastStopEarly,
+      registerFlexRunner,
+      startFlexibleTabata,
+      syncFlexibleTabataAfterItemsChange,
+      toggleFlexibleTabata,
+      skipFlexibleTabataPhase,
+      stopEarlyFlexibleTabata,
+      clearFlexibleTabata,
       setTabataConfig,
       tabataSetupOpen,
       setTabataSetupOpen,
@@ -1366,6 +1787,14 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       addCountdownPreset,
       removeCountdownPreset,
       triggerAutoRest,
+      lastStopEarly,
+      registerFlexRunner,
+      startFlexibleTabata,
+      syncFlexibleTabataAfterItemsChange,
+      toggleFlexibleTabata,
+      skipFlexibleTabataPhase,
+      stopEarlyFlexibleTabata,
+      clearFlexibleTabata,
       setTabataConfig,
       tabataSetupOpen,
       setTabataSetupOpen,

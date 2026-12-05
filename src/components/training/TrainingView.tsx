@@ -30,6 +30,8 @@ import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 import { PrepLogCard } from '../prep/PrepLogCard';
 import { PrepFullscreenSheet } from '../prep/PrepFullscreenSheet';
+import { PrepSetRunner } from '../prep/PrepSetRunner';
+import type { PrepRunnerItem } from '../../utils/prep';
 import { DailyLogEditor } from './DailyLogEditor';
 import { DayNavigator } from './DayNavigator';
 import { BackupReminderBanner } from '../modals/BackupReminderBanner';
@@ -465,7 +467,7 @@ function PrepCategoryDayTile({
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
-  const { state, t, lang, isExpanded, toggleExpanded, mutate, openModal } = useApp();
+  const { state, isCoach, t, lang, isExpanded, toggleExpanded, mutate, openModal } = useApp();
   const { launchTabataInFocus } = useFocus();
   const timerWidgetEnabled = (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer');
   const [fullscreenBlockId, setFullscreenBlockId] = useState<string | null>(null);
@@ -473,20 +475,25 @@ function PrepCategoryDayTile({
   const key = `training:prep:${category.id}`;
   const catName = prepCategoryName(category, lang);
 
-  const toggleItemDone = (sessionId: string, block: Extract<PlannedBlock, { kind: 'PREP' }>, itemId: string) => {
+  const updateBlockItems = (sessionId: string, blockId: string, nextItems: PrepRunnerItem[]) => {
     if (!dayPlan) return;
-    const nextItems = block.items.map((i) => (i.id === itemId ? { ...i, done: !i.done } : i));
     const allDone = nextItems.length > 0 && nextItems.every((i) => i.done);
     const nextPlan: DayPlan = {
       ...dayPlan,
       sessions: dayPlan.sessions.map((sess) => (sess.id === sessionId
         ? {
             ...sess,
-            blocks: sess.blocks.map((b) => (b.id === block.id && b.kind === 'PREP' ? { ...b, items: nextItems, done: allDone } : b)),
+            blocks: sess.blocks.map((b) => (b.id === blockId && b.kind === 'PREP' ? { ...b, items: nextItems, done: allDone } : b)),
           }
         : sess)),
     };
     mutate((s) => upsertDayPlan(s, nextPlan));
+  };
+
+  const toggleItemDone = (sessionId: string, block: Extract<PlannedBlock, { kind: 'PREP' }>, itemId: string) => {
+    if (!dayPlan) return;
+    const nextItems = block.items.map((i) => (i.id === itemId ? { ...i, done: !i.done } : i));
+    updateBlockItems(sessionId, block.id, nextItems);
   };
 
   const quickLogBlock = (sessionId: string, block: Extract<PlannedBlock, { kind: 'PREP' }>) => {
@@ -499,7 +506,7 @@ function PrepCategoryDayTile({
       planId: block.planId,
       title: block.title || catName,
       mode: block.mode,
-      items: block.items.map((i) => ({ ...i })),
+      items: block.items.map((i) => ({ ...i, sets: i.sets?.map((s) => ({ ...s })) })),
       tabata: block.tabata,
       circuit: block.circuit,
       durationMinutes: block.durationMinutes || undefined,
@@ -641,25 +648,36 @@ function PrepCategoryDayTile({
 
               {block.items.length > 0 && (
                 <Collapse open={!isListCollapsed}>
-                  <div className="space-y-1">
-                    {block.items.map((item) => {
-                      const checked = Boolean(item.done || block.done);
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => toggleItemDone(sessionId, block, item.id)}
-                          aria-pressed={checked}
-                          className="flex w-full items-center gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
-                        >
-                          <TaskCheckBox checked={checked} />
-                          <span className={cn('min-w-0 flex-1 break-words whitespace-normal text-xs font-bold leading-snug', checked && 'line-through opacity-65')}>
-                            {item.name}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {!isCoach && block.mode === 'SETS_REPS' && block.items.some((it) => (it.sets?.length ?? 0) > 0) ? (
+                    <PrepSetRunner
+                      items={block.items}
+                      onChange={(nextItems) => updateBlockItems(sessionId, block.id, nextItems)}
+                      tone={category.tone}
+                      sourceKey={`block:${date}:${sessionId}:${block.id}`}
+                      blockTarget={{ date, sessionId, blockId: block.id }}
+                      compact
+                    />
+                  ) : (
+                    <div className="space-y-1">
+                      {block.items.map((item) => {
+                        const checked = Boolean(item.done || block.done);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => toggleItemDone(sessionId, block, item.id)}
+                            aria-pressed={checked}
+                            className="flex w-full items-center gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
+                          >
+                            <TaskCheckBox checked={checked} />
+                            <span className={cn('min-w-0 flex-1 break-words whitespace-normal text-xs font-bold leading-snug', checked && 'line-through opacity-65')}>
+                              {item.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </Collapse>
               )}
             </div>
@@ -704,6 +722,9 @@ function PrepCategoryDayTile({
             circuit={active.block.circuit}
             allDone={Boolean(active.block.done)}
             onToggleItem={(itemId) => toggleItemDone(active.sessionId, active.block, itemId)}
+            onUpdateItems={(nextItems) => updateBlockItems(active.sessionId, active.block.id, nextItems)}
+            sourceKey={`block:${date}:${active.sessionId}:${active.block.id}`}
+            blockTarget={{ date, sessionId: active.sessionId, blockId: active.block.id }}
           />
         );
       })()}

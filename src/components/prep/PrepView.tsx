@@ -15,7 +15,7 @@ import type { FocusChallengeLog, FocusCounterLog, PrepCategory, PrepLog, PrepPla
 import { formatDay, timeOf } from '../../utils/dates';
 import { formatTimedSeconds } from '../../utils/focusChallenge';
 import { uid } from '../../utils/ids';
-import { computePrepDurationMinutes, formatPrepDurationSeconds, formatPrepSet, PREP_PLAN_MODES } from '../../utils/prep';
+import { computePrepCompletionPct, computePrepDurationMinutes, formatPrepDurationSeconds, formatPrepSet, PREP_PLAN_MODES } from '../../utils/prep';
 import { fmt, matches } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
@@ -65,13 +65,17 @@ function PrepPlanRow({ plan, category, logs }: { plan: PrepPlan; category: PrepC
     () => logs
       .filter((l) => l.planId === plan.id)
       .sort((a, b) => (a.loggedAt < b.loggedAt ? 1 : -1))
-      .map((l) => ({
-        id: l.id,
-        date: l.date,
-        label: l.durationMinutes ? `${l.durationMinutes} ${t.common.min}` : t.prep.modes[l.mode],
-        notes: l.notes,
-        onOpen: () => openModal({ type: 'prepLog', logId: l.id }),
-      })),
+      .map((l) => {
+        const pct = computePrepCompletionPct(l.items);
+        const base = l.durationMinutes ? `${l.durationMinutes} ${t.common.min}` : t.prep.modes[l.mode];
+        return {
+          id: l.id,
+          date: l.date,
+          label: pct !== undefined ? `${base} · ${pct}%` : base,
+          notes: l.notes,
+          onOpen: () => openModal({ type: 'prepLog', logId: l.id }),
+        };
+      }),
     [logs, plan.id, t, openModal],
   );
 

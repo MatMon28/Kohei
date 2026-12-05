@@ -13,7 +13,13 @@ import type {
 } from '../types';
 import { skillLabel } from './attempts';
 import { todayKey } from './dates';
-import { formatPrepDurationSeconds, formatPrepSet } from './prep';
+import {
+  computePrepCompletionPct,
+  formatPrepDurationSeconds,
+  formatPrepSet,
+  formatPrepSetOutcome,
+  isPrepSetMarked,
+} from './prep';
 import { trainingTime } from './stats';
 
 /**
@@ -638,7 +644,19 @@ function formatPrepExercises(items: PrepExerciseItem[]): string | null {
   for (const item of items) {
     const detail: string[] = [];
     if (item.sets?.length) {
-      detail.push(item.sets.map(formatPrepSet).join(', '));
+      detail.push(item.sets.map((set) => {
+        const note = set.note?.trim() ? ` [${set.note.trim()}]` : '';
+        if (!isPrepSetMarked(set)) return `${formatPrepSet(set)}${note}`;
+        const mark = set.status === 'DONE' ? '✓' : set.status === 'FAILED' ? '✗' : 'Skipped';
+        const outcome = formatPrepSetOutcome(set);
+        const weight = set.actualWeightKg !== undefined ? set.actualWeightKg : set.weightKg;
+        const weightStr = weight ? ` ${weight > 0 ? `+${weight}` : weight}kg` : '';
+        const body = set.status === 'SKIPPED' ? mark : `${mark} ${outcome || formatPrepSet(set)}${weightStr}`.trim();
+        return `${body}${note}`;
+      }).join(', '));
+      if (item.restAfterExerciseSeconds && item.restAfterExerciseSeconds > 0) {
+        detail.push(`after ${item.restAfterExerciseSeconds}s`);
+      }
     } else {
       if (typeof item.reps === 'number' && item.reps > 0) detail.push(`${item.reps}`);
       if (typeof item.durationSeconds === 'number' && item.durationSeconds > 0) {
@@ -878,12 +896,14 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
     const cat = categoriesById.get(l.categoryId);
     const catName = cat ? prepCategoryName(cat, lang) : l.categoryId;
     if (typeof l.durationMinutes === 'number') prepTotalMin += l.durationMinutes;
+    const completionPct = computePrepCompletionPct(l.items);
     return [
       { date: l.date },
       catName,
       l.title,
       t.prep.modes[l.mode],
       typeof l.durationMinutes === 'number' ? { value: l.durationMinutes, numFmt: 'int' } : null,
+      completionPct !== undefined ? { value: completionPct / 100, numFmt: 'pct' } : null,
       formatPrepExercises(l.items),
       l.notes?.trim() ? l.notes.trim() : null,
     ];
@@ -1187,11 +1207,12 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
         text('Title', 'Titolo'),
         t.prep.mode,
         text('Duration (min)', 'Durata (min)'),
+        text('Completion %', 'Completamento %'),
         t.prep.exercises,
         t.common.notes,
       ],
       rows: prepRows,
-      widths: [12, 18, 26, 14, 15, 38, 34],
+      widths: [12, 18, 26, 14, 15, 14, 42, 34],
     });
   }
 

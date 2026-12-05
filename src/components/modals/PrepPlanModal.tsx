@@ -1,22 +1,25 @@
-import { Copy, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { Copy, GripVertical, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { recordPrepMru, removeById, restorePrepPlan, upsert } from '../../context/actions';
 import type { PrepExerciseItem, PrepPlan, PrepPlanMode, PrepSet } from '../../types';
 import { uid } from '../../utils/ids';
-import { computePrepDurationMinutes } from '../../utils/prep';
+import {
+  arePrepSetsUniform, buildUniformPrepSets, computePrepDurationMinutes, stripPrepSetExecution,
+} from '../../utils/prep';
 import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
-import { ChipMulti, Field, NumField } from '../common/Controls';
+import { ChipMulti, Field } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { PrepCategoryPicker, PrepModePicker } from '../prep/PrepCompactPickers';
+import { KeypadNumField } from './NumericKeypadModal';
 
 const blankItem = (mode: PrepPlanMode): PrepExerciseItem => ({
   id: uid(),
   name: '',
-  ...(mode === 'SETS_REPS' ? { sets: [{}] } : {}),
+  ...(mode === 'SETS_REPS' ? { sets: buildUniformPrepSets(3, {}) } : {}),
   ...(mode === 'TIMED' ? { durationSeconds: 30 } : {}),
 });
 
@@ -56,6 +59,13 @@ export function PrepPlanModal({
   const [showTimeMap, setShowTimeMap] = useState<Record<string, boolean>>(() => {
     const map: Record<string, boolean> = {};
     for (const item of items) if (item.durationSeconds !== undefined) map[item.id] = true;
+    return map;
+  });
+  const [customSetsMap, setCustomSetsMap] = useState<Record<string, boolean>>(() => {
+    const map: Record<string, boolean> = {};
+    for (const item of items) {
+      if (item.sets && !arePrepSetsUniform(item.sets)) map[item.id] = true;
+    }
     return map;
   });
 
@@ -118,8 +128,12 @@ export function PrepPlanModal({
   const switchMode = (nextMode: PrepPlanMode) => {
     setMode(nextMode);
     if (nextMode === 'SETS_REPS') {
-      setItems((list) => list.map((item) => (item.sets?.length ? item : { ...item, sets: [{}] })));
+      setItems((list) => list.map((item) => (item.sets?.length ? item : { ...item, sets: buildUniformPrepSets(3, {}) })));
     }
+  };
+
+  const applyUniformSets = (itemId: string, count: number, template: PrepSet) => {
+    patchItem(itemId, { sets: buildUniformPrepSets(count, template) });
   };
 
   const cleanItems = useMemo(
@@ -127,8 +141,11 @@ export function PrepPlanModal({
       .map((item) => ({
         ...item,
         name: item.name.trim(),
+        restAfterExerciseSeconds: mode === 'SETS_REPS' && item.restAfterExerciseSeconds && item.restAfterExerciseSeconds > 0
+          ? item.restAfterExerciseSeconds
+          : undefined,
         sets: mode === 'SETS_REPS'
-          ? (item.sets ?? []).filter((s) => s.reps !== undefined || s.holdSeconds !== undefined || s.weightKg !== undefined || s.restSeconds !== undefined)
+          ? (item.sets?.length ? item.sets : [{}]).map(stripPrepSetExecution)
           : undefined,
       }))
       .filter((item) => item.name.length > 0),
@@ -253,16 +270,51 @@ export function PrepPlanModal({
           <div className="kh-card space-y-2.5 p-3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Field label={t.prep.workSeconds}>
-                <NumField value={tabataWork} onChange={(v) => setTabataWork(v ?? 20)} />
+                <KeypadNumField
+                  label={t.prep.workSeconds}
+                  value={tabataWork}
+                  onChange={(v) => setTabataWork(v ?? 20)}
+                  min={1}
+                  max={600}
+                  allowEmpty={false}
+                  suffix={t.prep.secShort}
+                  tone={tone}
+                />
               </Field>
               <Field label={t.prep.restSeconds}>
-                <NumField value={tabataRest} onChange={(v) => setTabataRest(v ?? 10)} />
+                <KeypadNumField
+                  label={t.prep.restSeconds}
+                  value={tabataRest}
+                  onChange={(v) => setTabataRest(v ?? 10)}
+                  min={0}
+                  max={600}
+                  allowEmpty={false}
+                  suffix={t.prep.secShort}
+                  tone={tone}
+                />
               </Field>
               <Field label={t.prep.rounds}>
-                <NumField value={tabataRounds} onChange={(v) => setTabataRounds(v ?? 1)} />
+                <KeypadNumField
+                  label={t.prep.rounds}
+                  value={tabataRounds}
+                  onChange={(v) => setTabataRounds(v ?? 1)}
+                  min={1}
+                  max={50}
+                  allowEmpty={false}
+                  tone={tone}
+                />
               </Field>
               <Field label={t.prep.restBetweenRounds}>
-                <NumField value={tabataBetween} onChange={setTabataBetween} placeholder="0" />
+                <KeypadNumField
+                  label={t.prep.restBetweenRounds}
+                  value={tabataBetween}
+                  onChange={setTabataBetween}
+                  placeholder="0"
+                  min={0}
+                  max={600}
+                  suffix={t.prep.secShort}
+                  tone={tone}
+                />
               </Field>
             </div>
             {autoMinutes > 0 && (
@@ -274,23 +326,49 @@ export function PrepPlanModal({
         {mode === 'CIRCUIT' && (
           <div className="kh-card grid grid-cols-2 gap-2 p-3">
             <Field label={t.prep.rounds}>
-              <NumField value={circuitRounds} onChange={(v) => setCircuitRounds(v ?? 1)} />
+              <KeypadNumField
+                label={t.prep.rounds}
+                value={circuitRounds}
+                onChange={(v) => setCircuitRounds(v ?? 1)}
+                min={1}
+                max={50}
+                allowEmpty={false}
+                tone={tone}
+              />
             </Field>
             <Field label={t.prep.restBetweenRounds}>
-              <NumField value={circuitBetween} onChange={setCircuitBetween} placeholder="0" />
+              <KeypadNumField
+                label={t.prep.restBetweenRounds}
+                value={circuitBetween}
+                onChange={setCircuitBetween}
+                placeholder="0"
+                min={0}
+                max={600}
+                suffix={t.prep.secShort}
+                tone={tone}
+              />
             </Field>
           </div>
         )}
 
         {mode === 'DURATION_FOCUS' ? (
           <Field label={t.prep.durationMinutes}>
-            <NumField value={durationMinutes} onChange={setDurationMinutes} placeholder="20" />
+            <KeypadNumField
+              label={t.prep.durationMinutes}
+              value={durationMinutes}
+              onChange={setDurationMinutes}
+              placeholder="20"
+              min={1}
+              max={600}
+              suffix={t.common.min}
+              tone={tone}
+            />
           </Field>
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="kh-label mb-0">{t.prep.exercises}</span>
-              {(mode === 'TIMED' || mode === 'CIRCUIT') && autoMinutes > 0 && (
+              {(mode === 'TIMED' || mode === 'CIRCUIT' || mode === 'SETS_REPS') && autoMinutes > 0 && (
                 <span className="text-xs font-extrabold text-muted tabular-nums">{fmt(t.prep.autoDuration, { n: autoMinutes })}</span>
               )}
             </div>
@@ -300,6 +378,9 @@ export function PrepPlanModal({
                 const isDragging = dragIndex === idx;
                 const showReps = mode === 'CIRCUIT' || showRepsMap[item.id];
                 const showTime = mode === 'TIMED' || mode === 'CIRCUIT' || showTimeMap[item.id];
+                const sets = item.sets?.length ? item.sets : [{}];
+                const firstSet = sets[0] ?? {};
+                const isCustomSets = Boolean(customSetsMap[item.id]);
 
                 return (
                   <div
@@ -346,11 +427,14 @@ export function PrepPlanModal({
                           </button>
                         ) : (
                           <div className="flex items-center gap-1">
-                            <NumField
+                            <KeypadNumField
+                              label={`${item.name || t.prep.exercises} · ${t.prep.reps}`}
                               value={item.reps}
                               onChange={(v) => patchItem(item.id, { reps: v })}
                               placeholder="10"
-                              className="!w-20 !h-8"
+                              size="sm"
+                              tone={tone}
+                              className="!w-20"
                             />
                             <span className="text-xs font-bold text-muted">{t.prep.repsShort}</span>
                           </div>
@@ -365,11 +449,14 @@ export function PrepPlanModal({
                           </button>
                         ) : (
                           <div className="flex items-center gap-1">
-                            <NumField
+                            <KeypadNumField
+                              label={`${item.name || t.prep.exercises} · ${t.prep.hold}`}
                               value={item.durationSeconds}
                               onChange={(v) => patchItem(item.id, { durationSeconds: v })}
                               placeholder="30"
-                              className="!w-20 !h-8"
+                              size="sm"
+                              tone={tone}
+                              className="!w-20"
                             />
                             <span className="text-xs font-bold text-muted">{t.prep.secShort}</span>
                           </div>
@@ -380,61 +467,226 @@ export function PrepPlanModal({
                     {(mode === 'TIMED' || mode === 'CIRCUIT') && (
                       <div className="grid grid-cols-2 gap-2 pl-8 sm:grid-cols-3">
                         {mode === 'CIRCUIT' && (
-                          <label className="block">
+                          <div className="block">
                             <span className="kh-label">{t.prep.reps}</span>
-                            <NumField value={item.reps} onChange={(v) => patchItem(item.id, { reps: v })} placeholder="—" />
-                          </label>
+                            <KeypadNumField
+                              label={`${item.name || t.prep.exercises} · ${t.prep.reps}`}
+                              value={item.reps}
+                              onChange={(v) => patchItem(item.id, { reps: v })}
+                              placeholder="—"
+                              tone={tone}
+                            />
+                          </div>
                         )}
                         {showTime && (
-                          <label className="block">
+                          <div className="block">
                             <span className="kh-label">{t.prep.secShort}</span>
-                            <NumField value={item.durationSeconds} onChange={(v) => patchItem(item.id, { durationSeconds: v })} placeholder="30" />
-                          </label>
+                            <KeypadNumField
+                              label={`${item.name || t.prep.exercises} · ${t.prep.hold}`}
+                              value={item.durationSeconds}
+                              onChange={(v) => patchItem(item.id, { durationSeconds: v })}
+                              placeholder="30"
+                              suffix={t.prep.secShort}
+                              tone={tone}
+                            />
+                          </div>
                         )}
-                        <label className="block">
+                        <div className="block">
                           <span className="kh-label">{t.prep.rest}</span>
-                          <NumField value={item.restSeconds} onChange={(v) => patchItem(item.id, { restSeconds: v })} placeholder="0" />
-                        </label>
+                          <KeypadNumField
+                            label={`${item.name || t.prep.exercises} · ${t.prep.rest}`}
+                            value={item.restSeconds}
+                            onChange={(v) => patchItem(item.id, { restSeconds: v })}
+                            placeholder="0"
+                            suffix={t.prep.secShort}
+                            tone={tone}
+                          />
+                        </div>
                       </div>
                     )}
 
                     {mode === 'SETS_REPS' && (
-                      <div className="space-y-1.5 pl-8">
-                        {(item.sets ?? []).map((set, setIdx) => (
-                          <div key={setIdx} className="grid grid-cols-[auto_1fr_1fr_1fr_1fr_auto] items-end gap-1.5">
-                            <span className="pb-2 text-[0.6875rem] font-extrabold text-muted tabular-nums">#{setIdx + 1}</span>
-                            <label className="block">
-                              {setIdx === 0 && <span className="kh-label">{t.prep.reps}</span>}
-                              <NumField value={set.reps} onChange={(v) => patchSet(item.id, setIdx, { reps: v })} placeholder="—" />
-                            </label>
-                            <label className="block">
-                              {setIdx === 0 && <span className="kh-label">{t.prep.hold}</span>}
-                              <NumField value={set.holdSeconds} onChange={(v) => patchSet(item.id, setIdx, { holdSeconds: v })} placeholder="—" />
-                            </label>
-                            <label className="block">
-                              {setIdx === 0 && <span className="kh-label">{t.prep.weight}</span>}
-                              <NumField value={set.weightKg} onChange={(v) => patchSet(item.id, setIdx, { weightKg: v })} signed placeholder="0" />
-                            </label>
-                            <label className="block">
-                              {setIdx === 0 && <span className="kh-label">{t.prep.rest}</span>}
-                              <NumField value={set.restSeconds} onChange={(v) => patchSet(item.id, setIdx, { restSeconds: v })} placeholder="—" />
-                            </label>
-                            <button
-                              type="button"
-                              className="kh-icon-btn pressable mb-0.5"
-                              onClick={() => removeSetFromItem(item.id, setIdx)}
-                              aria-label={t.prep.removeSet}
-                            >
-                              <Trash2 size={14} />
-                            </button>
+                      <div className="space-y-2 pl-8">
+                        {!isCustomSets ? (
+                          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                            <div>
+                              <span className="kh-label">{t.prep.setsCount}</span>
+                              <KeypadNumField
+                                label={`${item.name || t.prep.exercises} · ${t.prep.setsCount}`}
+                                value={sets.length}
+                                onChange={(v) => applyUniformSets(item.id, v ?? 1, firstSet)}
+                                min={1}
+                                max={50}
+                                allowEmpty={false}
+                                size="sm"
+                                tone={tone}
+                              />
+                            </div>
+                            <div>
+                              <span className="kh-label">{t.prep.reps}</span>
+                              <KeypadNumField
+                                label={`${item.name || t.prep.exercises} · ${t.prep.reps}`}
+                                value={firstSet.reps}
+                                onChange={(v) => applyUniformSets(item.id, sets.length, { ...firstSet, reps: v })}
+                                placeholder="—"
+                                size="sm"
+                                tone={tone}
+                              />
+                            </div>
+                            <div>
+                              <span className="kh-label">{t.prep.hold}</span>
+                              <KeypadNumField
+                                label={`${item.name || t.prep.exercises} · ${t.prep.hold}`}
+                                value={firstSet.holdSeconds}
+                                onChange={(v) => applyUniformSets(item.id, sets.length, { ...firstSet, holdSeconds: v })}
+                                placeholder="—"
+                                suffix={t.prep.secShort}
+                                size="sm"
+                                tone={tone}
+                              />
+                            </div>
+                            <div>
+                              <span className="kh-label">{t.prep.weight}</span>
+                              <KeypadNumField
+                                label={`${item.name || t.prep.exercises} · ${t.prep.weight}`}
+                                value={firstSet.weightKg}
+                                onChange={(v) => applyUniformSets(item.id, sets.length, { ...firstSet, weightKg: v })}
+                                signed
+                                allowDecimal
+                                placeholder="0"
+                                max={500}
+                                size="sm"
+                                tone={tone}
+                              />
+                            </div>
+                            <div>
+                              <span className="kh-label">{t.prep.rest}</span>
+                              <KeypadNumField
+                                label={`${item.name || t.prep.exercises} · ${t.prep.rest}`}
+                                value={firstSet.restSeconds}
+                                onChange={(v) => applyUniformSets(item.id, sets.length, { ...firstSet, restSeconds: v })}
+                                placeholder="—"
+                                suffix={t.prep.secShort}
+                                size="sm"
+                                tone={tone}
+                              />
+                            </div>
+                            <div>
+                              <span className="kh-label">{t.prep.restAfterExercise}</span>
+                              <KeypadNumField
+                                label={`${item.name || t.prep.exercises} · ${t.prep.restAfterExercise}`}
+                                value={item.restAfterExerciseSeconds}
+                                onChange={(v) => patchItem(item.id, { restAfterExerciseSeconds: v })}
+                                placeholder="—"
+                                suffix={t.prep.secShort}
+                                size="sm"
+                                tone={tone}
+                              />
+                            </div>
                           </div>
-                        ))}
-                        <div className="flex flex-wrap gap-1.5 pt-0.5">
-                          <button type="button" className="kh-btn pressable !h-8 !px-2.5 !text-xs" onClick={() => addSetToItem(item.id)}>
-                            <Plus size={13} /> {t.prep.addSet}
-                          </button>
-                          <button type="button" className="kh-btn pressable !h-8 !px-2.5 !text-xs" onClick={() => duplicateLastSet(item.id)}>
-                            <Copy size={13} /> {t.prep.duplicateSet}
+                        ) : (
+                          <div className="space-y-1.5">
+                            {sets.map((set, setIdx) => (
+                              <div key={setIdx} className="grid grid-cols-[auto_1fr_1fr_1fr_1fr_auto] items-end gap-1.5">
+                                <span className="pb-2 text-[0.6875rem] font-extrabold text-muted tabular-nums">#{setIdx + 1}</span>
+                                <div>
+                                  {setIdx === 0 && <span className="kh-label">{t.prep.reps}</span>}
+                                  <KeypadNumField
+                                    label={`#${setIdx + 1} · ${t.prep.reps}`}
+                                    value={set.reps}
+                                    onChange={(v) => patchSet(item.id, setIdx, { reps: v })}
+                                    placeholder="—"
+                                    size="sm"
+                                    tone={tone}
+                                  />
+                                </div>
+                                <div>
+                                  {setIdx === 0 && <span className="kh-label">{t.prep.hold}</span>}
+                                  <KeypadNumField
+                                    label={`#${setIdx + 1} · ${t.prep.hold}`}
+                                    value={set.holdSeconds}
+                                    onChange={(v) => patchSet(item.id, setIdx, { holdSeconds: v })}
+                                    placeholder="—"
+                                    size="sm"
+                                    tone={tone}
+                                  />
+                                </div>
+                                <div>
+                                  {setIdx === 0 && <span className="kh-label">{t.prep.weight}</span>}
+                                  <KeypadNumField
+                                    label={`#${setIdx + 1} · ${t.prep.weight}`}
+                                    value={set.weightKg}
+                                    onChange={(v) => patchSet(item.id, setIdx, { weightKg: v })}
+                                    signed
+                                    allowDecimal
+                                    placeholder="0"
+                                    max={500}
+                                    size="sm"
+                                    tone={tone}
+                                  />
+                                </div>
+                                <div>
+                                  {setIdx === 0 && <span className="kh-label">{t.prep.rest}</span>}
+                                  <KeypadNumField
+                                    label={`#${setIdx + 1} · ${t.prep.rest}`}
+                                    value={set.restSeconds}
+                                    onChange={(v) => patchSet(item.id, setIdx, { restSeconds: v })}
+                                    placeholder="—"
+                                    size="sm"
+                                    tone={tone}
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  className="kh-icon-btn pressable mb-0.5"
+                                  onClick={() => removeSetFromItem(item.id, setIdx)}
+                                  aria-label={t.prep.removeSet}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            ))}
+                            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                              <button type="button" className="kh-btn pressable !h-8 !px-2.5 !text-xs" onClick={() => addSetToItem(item.id)}>
+                                <Plus size={13} /> {t.prep.addSet}
+                              </button>
+                              <button type="button" className="kh-btn pressable !h-8 !px-2.5 !text-xs" onClick={() => duplicateLastSet(item.id)}>
+                                <Copy size={13} /> {t.prep.duplicateSet}
+                              </button>
+                              <div className="ml-auto flex items-center gap-1.5">
+                                <span className="text-[0.6875rem] font-extrabold text-muted">{t.prep.restAfterExercise}</span>
+                                <KeypadNumField
+                                  label={`${item.name || t.prep.exercises} · ${t.prep.restAfterExercise}`}
+                                  value={item.restAfterExerciseSeconds}
+                                  onChange={(v) => patchItem(item.id, { restAfterExerciseSeconds: v })}
+                                  placeholder="—"
+                                  suffix={t.prep.secShort}
+                                  size="sm"
+                                  tone={tone}
+                                  className="!w-20"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            className="kh-chip pressable !h-7 !px-2.5 !text-xs"
+                            data-tone={tone}
+                            aria-pressed={isCustomSets}
+                            onClick={() => {
+                              if (isCustomSets) {
+                                applyUniformSets(item.id, sets.length, firstSet);
+                                setCustomSetsMap((m) => ({ ...m, [item.id]: false }));
+                              } else {
+                                setCustomSetsMap((m) => ({ ...m, [item.id]: true }));
+                              }
+                            }}
+                          >
+                            <SlidersHorizontal size={12} />
+                            {isCustomSets ? t.prep.useUniformSets : t.prep.customizeSets}
                           </button>
                         </div>
                       </div>
@@ -452,10 +704,15 @@ export function PrepPlanModal({
 
         {mode !== 'DURATION_FOCUS' && (
           <Field label={`${t.prep.durationMinutes} (${t.common.optional})`}>
-            <NumField
+            <KeypadNumField
+              label={t.prep.durationMinutes}
               value={durationMinutes}
               onChange={setDurationMinutes}
               placeholder={autoMinutes > 0 ? String(autoMinutes) : '15'}
+              min={1}
+              max={600}
+              suffix={t.common.min}
+              tone={tone}
             />
           </Field>
         )}

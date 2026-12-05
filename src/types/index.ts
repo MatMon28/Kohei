@@ -294,12 +294,23 @@ export interface PrepCategory {
 
 export type PrepPlanMode = 'SIMPLE' | 'TIMED' | 'SETS_REPS' | 'TABATA' | 'CIRCUIT' | 'DURATION_FOCUS';
 
+export type PrepSetStatus = 'DONE' | 'FAILED' | 'SKIPPED';
+
 export interface PrepSet {
   reps?: number;
   holdSeconds?: number;
   /** `+` added weight, `-` assisted. */
   weightKg?: number;
   restSeconds?: number;
+  // ---- Execution fields (PrepLog items and planned PREP blocks only; never saved on PrepPlan templates) ----
+  status?: PrepSetStatus;
+  /** Reps actually performed (may be below or above `reps`). */
+  achievedReps?: number;
+  /** Seconds actually held / worked for time-only sets (incl. Flexible Tabata stop-early). */
+  achievedHoldSeconds?: number;
+  /** On-the-fly weight for this log only (never mutates the saved PrepPlan). */
+  actualWeightKg?: number;
+  note?: string;
 }
 
 export interface PrepExerciseItem {
@@ -309,6 +320,8 @@ export interface PrepExerciseItem {
   durationSeconds?: number;
   sets?: PrepSet[];
   restSeconds?: number;
+  /** SETS_REPS: rest between the last set of this exercise and the first set of the next one. */
+  restAfterExerciseSeconds?: number;
   notes?: string;
 }
 

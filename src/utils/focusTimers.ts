@@ -3,8 +3,29 @@
  * Anchored to Date.now() so timers never drift and reconcile cleanly after sleep/reload.
  */
 
+import type { FlexibleTabataStep } from './prep';
+
 export type FocusTimerMode = 'STOPWATCH' | 'COUNTDOWN' | 'TABATA';
 export type FocusTabataPhase = 'IDLE' | 'PREP' | 'WORK' | 'REST' | 'DONE';
+export type FlexibleTabataPhase = 'IDLE' | 'PREP' | 'WORK' | 'REST' | 'PAUSED_FOR_REPS' | 'DONE';
+
+export interface FlexibleTabataBlockTarget {
+  date: string;
+  sessionId: string;
+  blockId: string;
+}
+
+export interface FlexibleTabataState {
+  sourceKey: string;
+  blockTarget?: FlexibleTabataBlockTarget;
+  steps: FlexibleTabataStep[];
+  stepIndex: number;
+  phase: FlexibleTabataPhase;
+  remainingMs: number;
+  endAt: number | null;
+  prepSeconds: number;
+  hasFollowingReps: boolean;
+}
 
 export type EarlyStartSeconds = 0 | 1 | 2 | 3;
 
@@ -38,6 +59,7 @@ export interface FocusTimerState {
   tabataRound: number;
   tabataRemainingMs: number;
   tabataEndAt: number | null;
+  flexTabata?: FlexibleTabataState | null;
 }
 
 export const DEFAULT_TABATA_CONFIG: FocusTabataConfig = {
@@ -84,8 +106,14 @@ export function getTabataRemainingMs(timer: Pick<FocusTimerState, 'tabataRemaini
   return Math.max(0, timer.tabataEndAt - now);
 }
 
+export function getFlexTabataRemainingMs(flex: FlexibleTabataState | null | undefined, now: number): number {
+  if (!flex) return 0;
+  if (flex.endAt === null) return Math.max(0, flex.remainingMs);
+  return Math.max(0, flex.endAt - now);
+}
+
 export function isAnyTimerRunning(timer: FocusTimerState): boolean {
-  return timer.swStartedAt !== null || timer.cdEndAt !== null || timer.tabataEndAt !== null;
+  return timer.swStartedAt !== null || timer.cdEndAt !== null || timer.tabataEndAt !== null || Boolean(timer.flexTabata?.endAt);
 }
 
 /** Computes the next Tabata phase & round after `phase` at `round` finishes. */
@@ -197,6 +225,153 @@ export function reconcileTimers(timer: FocusTimerState, now: number): ReconcileR
   }
 
   return { timer: next, countdownFinished, tabataPhaseChanged, tabataFinished, tabataWorkEnded, tabataEnteredWorkFrom };
+}
+
+/** Computes elapsed work seconds on stop-early so displayedRemaining + elapsed === workSeconds. */
+export function computeFlexStopEarlySeconds(workSeconds: number, remainingMs: number): number {
+  const total = Math.max(1, Math.round(workSeconds));
+  const remSec = Math.ceil(Math.max(0, Math.min(total * 1000, remainingMs)) / 1000);
+  return Math.max(0, Math.min(total, total - remSec));
+}
+
+export function nextFlexibleTabataStep(flex: FlexibleTabataState): {
+  phase: FlexibleTabataPhase;
+  stepIndex: number;
+  durationMs: number;
+} {
+  if (!flex.steps.length) {
+    return {
+      phase: flex.hasFollowingReps ? 'PAUSED_FOR_REPS' : 'DONE',
+      stepIndex: 0,
+      durationMs: 0,
+    };
+  }
+  const idx = Math.max(0, Math.min(flex.steps.length - 1, flex.stepIndex));
+  const step = flex.steps[idx];
+
+  if (flex.phase === 'IDLE' || flex.phase === 'DONE') {
+    const prepMs = Math.max(0, Math.round(flex.prepSeconds)) * 1000;
+    if (prepMs > 0) return { phase: 'PREP', stepIndex: 0, durationMs: prepMs };
+    return { phase: 'WORK', stepIndex: 0, durationMs: Math.max(1, Math.round(flex.steps[0].workSeconds)) * 1000 };
+  }
+  if (flex.phase === 'PREP') {
+    return { phase: 'WORK', stepIndex: idx, durationMs: Math.max(1, Math.round(step.workSeconds)) * 1000 };
+  }
+  if (flex.phase === 'WORK') {
+    const restMs = Math.max(0, Math.round(step.restSeconds)) * 1000;
+    if (restMs > 0) return { phase: 'REST', stepIndex: idx, durationMs: restMs };
+    if (idx + 1 < flex.steps.length) {
+      return { phase: 'WORK', stepIndex: idx + 1, durationMs: Math.max(1, Math.round(flex.steps[idx + 1].workSeconds)) * 1000 };
+    }
+    return { phase: flex.hasFollowingReps ? 'PAUSED_FOR_REPS' : 'DONE', stepIndex: idx, durationMs: 0 };
+  }
+  if (flex.phase === 'REST') {
+    if (idx + 1 < flex.steps.length) {
+      return { phase: 'WORK', stepIndex: idx + 1, durationMs: Math.max(1, Math.round(flex.steps[idx + 1].workSeconds)) * 1000 };
+    }
+    return { phase: flex.hasFollowingReps ? 'PAUSED_FOR_REPS' : 'DONE', stepIndex: idx, durationMs: 0 };
+  }
+  return { phase: flex.phase, stepIndex: idx, durationMs: 0 };
+}
+
+export interface ReconcileFlexResult {
+  flex: FlexibleTabataState;
+  changed: boolean;
+  completedWorkSteps: FlexibleTabataStep[];
+  workEnded: boolean;
+  enteredWork: boolean;
+  finished: boolean;
+  pausedForReps: boolean;
+}
+
+export function reconcileFlexibleTabata(flex: FlexibleTabataState, now: number): ReconcileFlexResult {
+  const completedWorkSteps: FlexibleTabataStep[] = [];
+  let changed = false;
+  let workEnded = false;
+  let enteredWork = false;
+  let finished = false;
+  let pausedForReps = false;
+
+  if (flex.endAt === null || now < flex.endAt) {
+    return { flex, changed, completedWorkSteps, workEnded, enteredWork, finished, pausedForReps };
+  }
+
+  let phase = flex.phase;
+  let stepIndex = flex.stepIndex;
+  let endAt: number | null = flex.endAt;
+  let remainingMs = 0;
+
+  while (endAt !== null && now >= endAt) {
+    const prevPhase = phase;
+    const prevIdx = stepIndex;
+    const overshoot = now - endAt;
+    if (prevPhase === 'WORK' && flex.steps[prevIdx]) {
+      completedWorkSteps.push(flex.steps[prevIdx]);
+      workEnded = true;
+    }
+    const nextStep = nextFlexibleTabataStep({ ...flex, phase, stepIndex });
+    phase = nextStep.phase;
+    stepIndex = nextStep.stepIndex;
+    changed = true;
+    if (phase === 'WORK') enteredWork = true;
+    if (phase === 'DONE') {
+      endAt = null;
+      remainingMs = 0;
+      finished = true;
+      break;
+    }
+    if (phase === 'PAUSED_FOR_REPS') {
+      endAt = null;
+      remainingMs = 0;
+      pausedForReps = true;
+      break;
+    }
+    if (overshoot < nextStep.durationMs) {
+      endAt = now + (nextStep.durationMs - overshoot);
+      remainingMs = nextStep.durationMs - overshoot;
+      break;
+    }
+    endAt = endAt + nextStep.durationMs;
+  }
+
+  return {
+    flex: { ...flex, phase, stepIndex, endAt, remainingMs },
+    changed,
+    completedWorkSteps,
+    workEnded,
+    enteredWork,
+    finished,
+    pausedForReps,
+  };
+}
+
+/** Handles Smart Stop-Early during a Flexible Tabata WORK phase: computes elapsed seconds and transitions to REST/next. */
+export function stopEarlyFlexibleTabataState(flex: FlexibleTabataState, now: number): {
+  nextFlex: FlexibleTabataState;
+  failedStep: FlexibleTabataStep;
+  elapsedSeconds: number;
+  pausedForReps: boolean;
+  finished: boolean;
+} | null {
+  if (flex.phase !== 'WORK' || !flex.steps[flex.stepIndex]) return null;
+  const failedStep = flex.steps[flex.stepIndex];
+  const remainingMs = getFlexTabataRemainingMs(flex, now);
+  const elapsedSeconds = computeFlexStopEarlySeconds(failedStep.workSeconds, remainingMs);
+  const next = nextFlexibleTabataStep(flex);
+  const runningNext = next.phase !== 'DONE' && next.phase !== 'PAUSED_FOR_REPS' && next.durationMs > 0;
+  return {
+    nextFlex: {
+      ...flex,
+      phase: next.phase,
+      stepIndex: next.stepIndex,
+      remainingMs: next.durationMs,
+      endAt: runningNext ? now + next.durationMs : null,
+    },
+    failedStep,
+    elapsedSeconds,
+    pausedForReps: next.phase === 'PAUSED_FOR_REPS',
+    finished: next.phase === 'DONE',
+  };
 }
 
 /** Formats stopwatch ms as `MM:SS.d` (e.g. `00:00.0`). */
