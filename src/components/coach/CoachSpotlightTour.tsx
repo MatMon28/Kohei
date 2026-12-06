@@ -14,32 +14,26 @@ export interface CoachTourStep {
 
 export function useCoachPageTour(tab: CoachTabId, enabled = true) {
   const { activeTab } = useAppUi();
-  const [open, setOpen] = useState(() => {
-    if (!enabled || activeTab !== tab) return false;
-    const seen = readUiState().seenCoachTours ?? [];
-    return !seen.includes(tab);
-  });
-
-  useEffect(() => {
-    if (!enabled || activeTab !== tab) return;
-    const seen = readUiState().seenCoachTours ?? [];
-    if (!seen.includes(tab)) {
-      setOpen(true);
-    }
-  }, [enabled, activeTab, tab]);
+  const [seenLocally, setSeenLocally] = useState(() =>
+    (readUiState().seenCoachTours ?? []).includes(tab),
+  );
+  const [manualOpen, setManualOpen] = useState(false);
 
   const markSeen = useCallback(() => {
     const prev = readUiState().seenCoachTours ?? [];
     if (!prev.includes(tab)) {
       patchUiState({ seenCoachTours: [...prev, tab] });
     }
+    setSeenLocally(true);
   }, [tab]);
 
-  const startTour = useCallback(() => setOpen(true), []);
+  const startTour = useCallback(() => setManualOpen(true), []);
   const closeTour = useCallback(() => {
     markSeen();
-    setOpen(false);
+    setManualOpen(false);
   }, [markSeen]);
+
+  const open = manualOpen || (enabled && activeTab === tab && !seenLocally);
 
   return { open, startTour, closeTour };
 }

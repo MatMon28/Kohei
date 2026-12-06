@@ -104,9 +104,12 @@ export function CoachTrainingView() {
   const [nowMinutes, setNowMinutes] = useState(() => nowMinutesOf());
   useEffect(() => {
     if (activeTab !== 'training') return;
-    setNowMinutes(nowMinutesOf());
+    const raf = window.requestAnimationFrame(() => setNowMinutes(nowMinutesOf()));
     const id = window.setInterval(() => setNowMinutes(nowMinutesOf()), 30_000);
-    return () => window.clearInterval(id);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearInterval(id);
+    };
   }, [activeTab]);
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>(() => {
@@ -127,11 +130,13 @@ export function CoachTrainingView() {
   const [noteTargetAthleteId, setNoteTargetAthleteId] = useState<string>('');
   const [noteText, setNoteText] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
-  useEffect(() => {
-    if (activeTab !== 'training') {
+  const [prevActiveTab, setPrevActiveTab] = useState(activeTab);
+  if (prevActiveTab !== activeTab) {
+    setPrevActiveTab(activeTab);
+    if (activeTab !== 'training' && pickerOpen) {
       setPickerOpen(false);
     }
-  }, [activeTab]);
+  }
   const noteInputRef = useRef<HTMLInputElement>(null);
 
   const today = todayKey();
