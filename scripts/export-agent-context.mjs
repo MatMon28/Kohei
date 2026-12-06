@@ -7,7 +7,7 @@ export const DEFAULT_ROOT = path.resolve(__dirname, '..');
 export const DEFAULT_OUT_DIR = path.join(DEFAULT_ROOT, 'exports', 'agent-context');
 export const MAX_BYTES = 250_000; // Strictly <= 250 KB (decimal & binary)
 
-const BINARY_MEDIA_RE = /\.(png|jpg|jpeg|webp|svg|ico|bin|woff2?|ttf|jar|apk|aab|patch)$/i;
+const BINARY_MEDIA_RE = /\.(png|jpg|jpeg|webp|svg|ico|wav|bin|woff2?|ttf|jar|apk|aab|patch)$/i;
 
 /**
  * Feature-oriented, non-overlapping module definitions using directory/glob rules.

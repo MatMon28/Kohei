@@ -127,7 +127,7 @@ describe('repository invariants', () => {
     expect(missingFromFileMap, `Unmapped src file(s) missing from docs/file-map/*.md`).toEqual([]);
 
     const uncategorized = srcFiles.filter((rel) => {
-      if (/\.(png|jpg|jpeg|webp|svg|ico|bin|woff2?|ttf|jar|apk|aab|patch)$/i.test(rel)) return false;
+      if (/\.(png|jpg|jpeg|webp|svg|ico|wav|bin|woff2?|ttf|jar|apk|aab|patch)$/i.test(rel)) return false;
       return classifyFile(rel) === null;
     });
     expect(uncategorized, `File(s) missing from scripts/export-agent-context.mjs`).toEqual([]);
