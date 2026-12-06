@@ -45,7 +45,14 @@ export function rate(list: UAttempt[]): Rate {
 /** Nailed % per day (null on days without attempts). */
 export function dailyRates(list: UAttempt[], days: string[]): Array<number | null> {
   const byDay = new Map<string, UAttempt[]>();
-  for (const a of list) byDay.set(a.date, [...(byDay.get(a.date) ?? []), a]);
+  for (const a of list) {
+    let bucket = byDay.get(a.date);
+    if (!bucket) {
+      bucket = [];
+      byDay.set(a.date, bucket);
+    }
+    bucket.push(a);
+  }
   return days.map((day) => rate(byDay.get(day) ?? []).pct);
 }
 

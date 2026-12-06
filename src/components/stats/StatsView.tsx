@@ -1,5 +1,5 @@
 import { Activity, Clock, HeartPulse, ListOrdered, SlidersHorizontal, Sparkles, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ROUTINE_TYPES } from '../../data/apparatus';
 import { prepCategoryName } from '../../data/prepCategories';
@@ -115,7 +115,12 @@ export function StatsView() {
   const [filters, setFilters] = useState<StatsFilters>(() => savedStats?.filters ?? defaults());
   const [filterOpen, setFilterOpen] = useState(false);
 
+  const didMountRef = useRef(false);
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
     patchUiState({ stats: { timeframe, custom, apparatus, filters } });
   }, [timeframe, custom, apparatus, filters]);
 
@@ -165,18 +170,22 @@ export function StatsView() {
     () => range.days.map((day) => dayMetaByDate.get(day)).filter((meta): meta is TrainingDayMeta => Boolean(meta)),
     [range.days, dayMetaByDate],
   );
-  const time = trainingTime(metas, apparatusList, apparatus);
+  const time = useMemo(() => trainingTime(metas, apparatusList, apparatus), [metas, apparatusList, apparatus]);
   const well = useMemo(() => wellness(state, range, dayMetaByDate), [state, range, dayMetaByDate]);
   const maxMinutes = Math.max(1, ...time.perApparatus.map((entry) => entry.minutes), time.unassigned);
 
   const discipline = state.profile?.discipline ?? 'MAG';
-  const meets = state.competitions
-    .filter((meet) => meet.discipline === discipline && meet.date <= range.to && (filters.context === 'ALL' || meet.competitionContext === filters.context))
-    .sort((a, b) => (a.date < b.date ? -1 : 1))
-    .map((meet) => ({ meet, score: apparatus === 'ALL' ? meet.allAroundTotal : meet.events.find((event) => event.apparatus === apparatus)?.finalScore }))
-    .filter((entry): entry is { meet: typeof entry.meet; score: number } => entry.score !== undefined && entry.score > 0)
-    .slice(-8);
-  const scores = meets.map((entry) => entry.score);
+  const meets = useMemo(
+    () =>
+      state.competitions
+        .filter((meet) => meet.discipline === discipline && meet.date <= range.to && (filters.context === 'ALL' || meet.competitionContext === filters.context))
+        .sort((a, b) => (a.date < b.date ? -1 : 1))
+        .map((meet) => ({ meet, score: apparatus === 'ALL' ? meet.allAroundTotal : meet.events.find((event) => event.apparatus === apparatus)?.finalScore }))
+        .filter((entry): entry is { meet: typeof entry.meet; score: number } => entry.score !== undefined && entry.score > 0)
+        .slice(-8),
+    [state.competitions, discipline, range.to, filters.context, apparatus],
+  );
+  const scores = useMemo(() => meets.map((entry) => entry.score), [meets]);
 
   const routineRate = rate(data.now.routines);
   const skillRate = rate(data.now.skills);

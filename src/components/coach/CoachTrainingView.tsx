@@ -86,6 +86,7 @@ export function CoachTrainingView() {
     setExpanded,
     toggleExpanded,
     openModal,
+    activeTab,
     setActiveTab,
   } = useApp();
   const {
@@ -102,9 +103,11 @@ export function CoachTrainingView() {
   const [quickStartDismissed, setQuickStartDismissed] = useState(() => Boolean(readUiState().coachQuickStartDismissed));
   const [nowMinutes, setNowMinutes] = useState(() => nowMinutesOf());
   useEffect(() => {
+    if (activeTab !== 'training') return;
+    setNowMinutes(nowMinutesOf());
     const id = window.setInterval(() => setNowMinutes(nowMinutesOf()), 30_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [activeTab]);
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>(() => {
     const todayStr = todayKey();
@@ -124,6 +127,11 @@ export function CoachTrainingView() {
   const [noteTargetAthleteId, setNoteTargetAthleteId] = useState<string>('');
   const [noteText, setNoteText] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
+  useEffect(() => {
+    if (activeTab !== 'training') {
+      setPickerOpen(false);
+    }
+  }, [activeTab]);
   const noteInputRef = useRef<HTMLInputElement>(null);
 
   const today = todayKey();
@@ -819,7 +827,7 @@ export function CoachTrainingView() {
       </div>
 
       {/* Widgets Picker Popover above ActionDock */}
-      {pickerOpen && createPortal(
+      {pickerOpen && activeTab === 'training' && createPortal(
         <div
           data-no-swipe
           className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-[calc(100%-2rem)] max-w-xs -translate-x-1/2"

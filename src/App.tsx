@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { closeTopModal, ConfirmHost, PageUndoRemoval } from './components/common/Modal';
 import { Header } from './components/common/Header';
@@ -8,6 +8,11 @@ import { FocusWorkspace } from './components/focus/FocusWorkspace';
 import { ModalHost } from './components/modals/ModalHost';
 import { Onboarding } from './components/onboarding/Onboarding';
 import { PwaInstallScreen } from './components/onboarding/PwaInstallScreen';
+import { CompetitionView } from './components/competition/CompetitionView';
+import { PlanView } from './components/plan/PlanView';
+import { PrepView } from './components/prep/PrepView';
+import { RoutinesView } from './components/routines/RoutinesView';
+import { StatsView } from './components/stats/StatsView';
 import { TrainingView } from './components/training/TrainingView';
 import { AppProvider, useApp } from './context/AppContext';
 import { CoachMusicProvider } from './context/CoachMusicContext';
@@ -20,19 +25,19 @@ import { isAndroidApp } from './utils/android';
 import { cn } from './utils/cn';
 import { isStandaloneApp } from './utils/pwaInstall';
 
-const RoutinesView = lazy(() => import('./components/routines/RoutinesView').then((m) => ({ default: m.RoutinesView })));
-const PlanView = lazy(() => import('./components/plan/PlanView').then((m) => ({ default: m.PlanView })));
-const PrepView = lazy(() => import('./components/prep/PrepView').then((m) => ({ default: m.PrepView })));
-const CompetitionView = lazy(() => import('./components/competition/CompetitionView').then((m) => ({ default: m.CompetitionView })));
-const StatsView = lazy(() => import('./components/stats/StatsView').then((m) => ({ default: m.StatsView })));
+type CoachTabsModule = typeof import('./components/coach/coachTabs');
+let coachTabsPromise: Promise<CoachTabsModule> | null = null;
+let coachTabsResolved: CoachTabsModule | null = null;
 
-const CoachMusicStrip = lazy(() => import('./components/coach/CoachMusicStrip').then((m) => ({ default: m.CoachMusicStrip })));
-const CoachTrainingView = lazy(() => import('./components/coach/CoachTrainingView').then((m) => ({ default: m.CoachTrainingView })));
-const CoachScheduleView = lazy(() => import('./components/coach/CoachScheduleView').then((m) => ({ default: m.CoachScheduleView })));
-const CoachPlanView = lazy(() => import('./components/coach/CoachPlanView').then((m) => ({ default: m.CoachPlanView })));
-const CoachGroupsView = lazy(() => import('./components/coach/CoachGroupsView').then((m) => ({ default: m.CoachGroupsView })));
-const CoachMusicView = lazy(() => import('./components/coach/CoachMusicView').then((m) => ({ default: m.CoachMusicView })));
-const CoachStatsView = lazy(() => import('./components/coach/CoachStatsView').then((m) => ({ default: m.CoachStatsView })));
+function loadCoachTabs(): Promise<CoachTabsModule> {
+  if (!coachTabsPromise) {
+    coachTabsPromise = import('./components/coach/coachTabs').then((mod) => {
+      coachTabsResolved = mod;
+      return mod;
+    });
+  }
+  return coachTabsPromise;
+}
 
 function shouldShowInstallGate(onboardingCompleted: boolean): boolean {
   if (onboardingCompleted || isStandaloneApp() || isAndroidApp() || import.meta.env.VITE_ANDROID_RELEASE === 'true') {
@@ -45,23 +50,24 @@ function shouldShowInstallGate(onboardingCompleted: boolean): boolean {
 function gymnastTabContent(tab: GymnastTabId) {
   switch (tab) {
     case 'training': return <TrainingView />;
-    case 'routines': return <Suspense fallback={null}><RoutinesView /></Suspense>;
-    case 'plan': return <Suspense fallback={null}><PlanView /></Suspense>;
-    case 'prep': return <Suspense fallback={null}><PrepView /></Suspense>;
-    case 'competition': return <Suspense fallback={null}><CompetitionView /></Suspense>;
-    case 'stats': return <Suspense fallback={null}><StatsView /></Suspense>;
+    case 'routines': return <RoutinesView />;
+    case 'plan': return <PlanView />;
+    case 'prep': return <PrepView />;
+    case 'competition': return <CompetitionView />;
+    case 'stats': return <StatsView />;
   }
 }
 
-function coachTabContent(tab: CoachTabId) {
+function coachTabContent(tab: CoachTabId, mod: CoachTabsModule | null) {
+  if (tab === 'prep') return <PrepView />;
+  if (!mod) return null;
   switch (tab) {
-    case 'training': return <Suspense fallback={null}><CoachTrainingView /></Suspense>;
-    case 'schedule': return <Suspense fallback={null}><CoachScheduleView /></Suspense>;
-    case 'plan': return <Suspense fallback={null}><CoachPlanView /></Suspense>;
-    case 'prep': return <Suspense fallback={null}><PrepView /></Suspense>;
-    case 'groups': return <Suspense fallback={null}><CoachGroupsView /></Suspense>;
-    case 'music': return <Suspense fallback={null}><CoachMusicView /></Suspense>;
-    case 'stats': return <Suspense fallback={null}><CoachStatsView /></Suspense>;
+    case 'training': return <mod.CoachTrainingView />;
+    case 'schedule': return <mod.CoachScheduleView />;
+    case 'plan': return <mod.CoachPlanView />;
+    case 'groups': return <mod.CoachGroupsView />;
+    case 'music': return <mod.CoachMusicView />;
+    case 'stats': return <mod.CoachStatsView />;
   }
 }
 
@@ -70,8 +76,8 @@ function renderGymnastTab(tab: GymnastTabId, onHome: () => void) {
   return <ErrorBoundary key={tab} scope="tab" onHome={onHome}>{gymnastTabContent(tab)}</ErrorBoundary>;
 }
 
-function renderCoachTab(tab: CoachTabId, onHome: () => void) {
-  return <ErrorBoundary key={tab} scope="tab" onHome={onHome}>{coachTabContent(tab)}</ErrorBoundary>;
+function renderCoachTab(tab: CoachTabId, mod: CoachTabsModule | null, onHome: () => void) {
+  return <ErrorBoundary key={tab} scope="tab" onHome={onHome}>{coachTabContent(tab, mod)}</ErrorBoundary>;
 }
 
 /** First launch shows the one-screen setup; afterwards the shell: header, six swipeable pages, dialogs. */
@@ -126,37 +132,15 @@ function Shell() {
     return () => { cancelled = true; remove?.(); };
   }, [setActiveTab]);
 
-  // Preload the active role's tab chunks on idle so PageSwiper drags never suspend mid-swipe.
+  const [coachTabsMod, setCoachTabsMod] = useState<CoachTabsModule | null>(() => coachTabsResolved);
   useEffect(() => {
-    if (!state.profile?.onboardingCompleted) return;
-    const preload = () => {
-      if (isCoach) {
-        void import('./components/coach/CoachTrainingView');
-        void import('./components/coach/CoachScheduleView');
-        void import('./components/coach/CoachPlanView');
-        void import('./components/prep/PrepView');
-        void import('./components/coach/CoachGroupsView');
-        void import('./components/coach/CoachMusicView');
-        void import('./components/coach/CoachStatsView');
-      } else {
-        void import('./components/routines/RoutinesView');
-        void import('./components/plan/PlanView');
-        void import('./components/prep/PrepView');
-        void import('./components/competition/CompetitionView');
-        void import('./components/stats/StatsView');
-      }
-    };
-    const w = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    if (typeof w.requestIdleCallback === 'function') {
-      const id = w.requestIdleCallback(preload, { timeout: 1500 });
-      return () => w.cancelIdleCallback?.(id);
-    }
-    const timer = window.setTimeout(preload, 600);
-    return () => window.clearTimeout(timer);
-  }, [isCoach, state.profile?.onboardingCompleted]);
+    if (!isCoach || coachTabsMod) return;
+    let cancelled = false;
+    void loadCoachTabs().then((mod) => {
+      if (!cancelled) setCoachTabsMod(mod);
+    });
+    return () => { cancelled = true; };
+  }, [isCoach, coachTabsMod]);
 
   if (!state.profile?.onboardingCompleted) {
     if (installGateOpen) {
@@ -182,14 +166,12 @@ function Shell() {
 
   const goHome = () => setActiveTab(homeTab);
 
+  const profileKey = state.profile?.id ?? 'none';
+
   const shellBody = (
     <>
       <Header />
-      {isCoach && (
-        <Suspense fallback={null}>
-          <CoachMusicStrip />
-        </Suspense>
-      )}
+      {isCoach && coachTabsMod && <coachTabsMod.CoachMusicStrip />}
       {!isCoach && <FocusWorkspace />}
       <main
         data-surface
@@ -201,13 +183,15 @@ function Shell() {
         {!isCoach && !focusActive && <PageFirstVisitTip tab={safeGymTab} />}
         {isCoach ? (
           <PageSwiper<CoachTabId>
+            key={profileKey}
             tabs={coachTabs}
             active={safeCoachTab}
             onChange={(next: TabId) => setActiveTab(next)}
-            render={(next) => renderCoachTab(next, goHome)}
+            render={(next) => renderCoachTab(next, coachTabsMod, goHome)}
           />
         ) : (
           <PageSwiper<GymnastTabId>
+            key={profileKey}
             tabs={gymTabs}
             active={safeGymTab}
             onChange={(next: TabId) => setActiveTab(next)}

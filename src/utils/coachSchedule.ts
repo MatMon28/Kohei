@@ -64,6 +64,61 @@ function cloneCoachSessionWithNewIds(session: CoachPlannedSession): CoachPlanned
   };
 }
 
+interface CoachScheduleIndex {
+  dayPlanMap: Map<string, CoachDayPlan>;
+  recurringPlanMap: Map<string, CoachRecurringPlan>;
+}
+
+interface CachedCoachScheduleIndex {
+  coachDayPlans: AppState['coachDayPlans'];
+  coachRecurringPlans: AppState['coachRecurringPlans'];
+  index: CoachScheduleIndex;
+}
+
+let lastScheduleIndex: CachedCoachScheduleIndex | null = null;
+
+function getCoachScheduleIndex(
+  state: Pick<AppState, 'coachRecurringPlans' | 'coachDayPlans'>,
+): CoachScheduleIndex {
+  if (
+    lastScheduleIndex &&
+    lastScheduleIndex.coachDayPlans === state.coachDayPlans &&
+    lastScheduleIndex.coachRecurringPlans === state.coachRecurringPlans
+  ) {
+    return lastScheduleIndex.index;
+  }
+
+  const dayPlanMap = new Map<string, CoachDayPlan>();
+  for (const dp of state.coachDayPlans) {
+    const compositeKey = `${dp.date}:${dp.groupId}`;
+    if (!dayPlanMap.has(compositeKey)) {
+      dayPlanMap.set(compositeKey, dp);
+    }
+    if (dp.id && dp.id !== compositeKey && !dayPlanMap.has(dp.id)) {
+      dayPlanMap.set(dp.id, dp);
+    }
+  }
+
+  const recurringPlanMap = new Map<string, CoachRecurringPlan>();
+  for (const rp of state.coachRecurringPlans) {
+    const compositeKey = `${rp.groupId}:${rp.weekday}`;
+    if (!recurringPlanMap.has(compositeKey)) {
+      recurringPlanMap.set(compositeKey, rp);
+    }
+    if (rp.id && rp.id !== compositeKey && !recurringPlanMap.has(rp.id)) {
+      recurringPlanMap.set(rp.id, rp);
+    }
+  }
+
+  const index: CoachScheduleIndex = { dayPlanMap, recurringPlanMap };
+  lastScheduleIndex = {
+    coachDayPlans: state.coachDayPlans,
+    coachRecurringPlans: state.coachRecurringPlans,
+    index,
+  };
+  return index;
+}
+
 /**
  * Single source of truth resolver for Schedule, Plan, Training, and Hours:
  * 1. Date override (`coachDayPlans`: `${date}:${groupId}`)
@@ -75,8 +130,9 @@ export function resolveEffectiveGroupDay(
   group: CoachGroup,
   date: string,
 ): EffectiveGroupDay {
+  const { dayPlanMap, recurringPlanMap } = getCoachScheduleIndex(state);
   const dayId = `${date}:${group.id}`;
-  const override = state.coachDayPlans.find((dp) => dp.id === dayId || (dp.date === date && dp.groupId === group.id));
+  const override = dayPlanMap.get(dayId);
   if (override) {
     return {
       source: 'OVERRIDE',
@@ -87,7 +143,7 @@ export function resolveEffectiveGroupDay(
 
   const weekday = weekdayKeyOf(date);
   const recId = `${group.id}:${weekday}`;
-  const recurring = state.coachRecurringPlans.find((rp) => rp.id === recId || (rp.groupId === group.id && rp.weekday === weekday));
+  const recurring = recurringPlanMap.get(recId);
   if (recurring) {
     return {
       source: 'RECURRING',

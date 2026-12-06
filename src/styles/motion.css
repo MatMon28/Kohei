@@ -51,6 +51,7 @@
 .anim-stagger > *:nth-child(6) { animation-delay: 175ms; }
 .anim-stagger > *:nth-child(7) { animation-delay: 210ms; }
 .anim-stagger > *:nth-child(n + 8) { animation-delay: 245ms; }
+[data-page][data-settled="true"] .anim-stagger > * { animation: none; }
 
 /* A pressed control sinks slightly; released, it springs back. */
 .pressable { transition: transform 160ms var(--ease-bounce), background-color 140ms ease, filter 140ms ease, box-shadow 140ms ease; }

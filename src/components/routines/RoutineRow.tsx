@@ -1,8 +1,8 @@
 import { Archive, ArchiveRestore, Copy, Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteRoutine, restoreRoutineBundle, snapshotRoutineDelete, upsert } from '../../context/actions';
-import { calculateDScore, effectiveDScore } from '../../engine/dscore';
+import { calculateDScore } from '../../engine/dscore';
 import type { Routine } from '../../types';
 import type { UAttempt } from '../../utils/attempts';
 import { uid } from '../../utils/ids';
@@ -17,10 +17,17 @@ import { ExpandRow } from '../common/Tile';
 export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttempt[] }) {
   const { state, t, lang, mutate, openModal, confirm, skillName, resolveSkill, allSkills } = useApp();
   const [open, setOpen] = useState(false);
-  const context = { discipline: routine.discipline, category: routine.category };
-  const d = effectiveDScore(routine, allSkills, context);
-  const engine = calculateDScore(routine, allSkills, context);
-  const slots = [...routine.slots].sort((a, b) => a.order - b.order);
+  const engine = useMemo(
+    () => calculateDScore(routine, allSkills, { discipline: routine.discipline, category: routine.category }),
+    [routine, allSkills],
+  );
+  const d =
+    routine.useManualDScore && routine.manualDScore !== undefined
+      ? routine.manualDScore
+      : engine.status === 'OK' && engine.total !== null
+        ? engine.total
+        : routine.manualDScore;
+  const slots = useMemo(() => [...routine.slots].sort((a, b) => a.order - b.order), [routine.slots]);
 
   const edit = () => openModal(routine.isVault ? { type: 'vault', routineId: routine.id } : { type: 'routine', routineId: routine.id });
   const duplicate = () => {

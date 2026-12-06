@@ -1,13 +1,13 @@
 import type { Category, Discipline, Routine, Skill } from '../../types';
 import { round3, type DScoreWarningCode } from './constants';
-import type { DScoreContext, DScoreResult } from './index';
+import { getSkillMap, type DScoreContext, type DScoreResult } from './index';
 
 export function calculateVaultDScore(
   routine: Routine,
   skills: readonly Skill[],
   context?: DScoreContext,
 ): DScoreResult {
-  const byId = new Map(skills.map((s) => [s.id, s]));
+  const byId = getSkillMap(skills);
   const slot = routine.slots[0];
   const vaultSkill = slot ? byId.get(slot.skillId) : undefined;
   const dValue = vaultSkill?.difficultyValue ?? routine.manualDScore ?? null;

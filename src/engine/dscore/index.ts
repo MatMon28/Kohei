@@ -46,6 +46,17 @@ export interface DScoreResult {
   warnings: DScoreWarningCode[];
 }
 
+const skillMapCache = new WeakMap<readonly Skill[], ReadonlyMap<string, Skill>>();
+
+export function getSkillMap(skills: readonly Skill[]): ReadonlyMap<string, Skill> {
+  let map = skillMapCache.get(skills);
+  if (!map) {
+    map = new Map(skills.map((skill) => [skill.id, skill]));
+    skillMapCache.set(skills, map);
+  }
+  return map;
+}
+
 export const DSCORE_ENGINE_VERSION = 'cop-2025-2028-v1';
 
 export function calculateDScore(routine: Routine, skills: readonly Skill[], context: DScoreContext): DScoreResult {
@@ -73,7 +84,7 @@ export function calculateDScore(routine: Routine, skills: readonly Skill[], cont
     };
   }
 
-  const byId = new Map(skills.map((skill) => [skill.id, skill]));
+  const byId = getSkillMap(skills);
   const { resolved, warnings: selWarnings } = selectCountingSlots(
     routine,
     byId,

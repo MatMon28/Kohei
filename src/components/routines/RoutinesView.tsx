@@ -22,6 +22,8 @@ import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 import { RoutineRow } from './RoutineRow';
 
 const EMPTY_ATTEMPTS: UAttempt[] = [];
+const EMPTY_ROUTINES: Routine[] = [];
+const EMPTY_SKILLS: Skill[] = [];
 
 const pct = (list: UAttempt[]) => (list.length ? Math.round((list.filter((a) => a.nailed).length / list.length) * 100) : null);
 
@@ -99,16 +101,32 @@ function ApparatusWorkTile({
   const [showArchived, setShowArchived] = useState(false);
   const [showArchivedSkills, setShowArchivedSkills] = useState(false);
 
-  const byRecent = [...routines].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
-  const active = byRecent.filter((routine) => !routine.isArchived);
-  const archived = byRecent.filter((routine) => routine.isArchived);
+  const byRecent = useMemo(
+    () => [...routines].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)),
+    [routines],
+  );
+  const active = useMemo(() => byRecent.filter((routine) => !routine.isArchived), [byRecent]);
+  const archived = useMemo(() => byRecent.filter((routine) => routine.isArchived), [byRecent]);
   const lead = active[0];
-  const leadD = lead ? effectiveDScore(lead, allSkills, { discipline: lead.discipline, category: lead.category }) : undefined;
+  const leadD = useMemo(
+    () => (lead ? effectiveDScore(lead, allSkills, { discipline: lead.discipline, category: lead.category }) : undefined),
+    [lead, allSkills],
+  );
 
-  const archivedSkill = (skill: Skill) => learningSkillById.get(skill.id)?.status === 'ARCHIVED';
-  const orderedSkills = [...skills].sort((a, b) => Number(archivedSkill(a)) - Number(archivedSkill(b)) || skillName(a).localeCompare(skillName(b)));
-  const activeSkills = orderedSkills.filter((skill) => !archivedSkill(skill));
-  const archivedSkills = orderedSkills.filter((skill) => archivedSkill(skill));
+  const orderedSkills = useMemo(() => {
+    const isArchived = (skill: Skill) => learningSkillById.get(skill.id)?.status === 'ARCHIVED';
+    return [...skills].sort(
+      (a, b) => Number(isArchived(a)) - Number(isArchived(b)) || skillName(a).localeCompare(skillName(b)),
+    );
+  }, [skills, learningSkillById, skillName]);
+  const activeSkills = useMemo(
+    () => orderedSkills.filter((skill) => learningSkillById.get(skill.id)?.status !== 'ARCHIVED'),
+    [orderedSkills, learningSkillById],
+  );
+  const archivedSkills = useMemo(
+    () => orderedSkills.filter((skill) => learningSkillById.get(skill.id)?.status === 'ARCHIVED'),
+    [orderedSkills, learningSkillById],
+  );
   const skillAttempts = useMemo(() => apparatusAttempts.filter((a) => a.kind === 'skill'), [apparatusAttempts]);
   const skillRate = pct(skillAttempts);
 
@@ -497,7 +515,7 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
 
 /** Unified Routines & Skills tab: Routines & Skills | History switcher. */
 export function RoutinesView() {
-  const { state, t, apparatusList, openModal, allSkills } = useApp();
+  const { state, t, apparatusList, openModal, resolveSkill } = useApp();
   const [subview, setSubview] = useState<'routines' | 'history'>('routines');
   const discipline = state.profile?.discipline ?? 'MAG';
   const { all: allAttempts, byApparatus, byTargetId } = getAttemptIndex(state);
@@ -507,6 +525,35 @@ export function RoutinesView() {
     for (const a of state.skillAttempts) ids.add(a.skillId);
     return ids;
   }, [state.learningSkills, state.skillAttempts]);
+
+  const routinesByApparatus = useMemo(() => {
+    const map = new Map<Apparatus, Routine[]>();
+    for (const routine of state.routines) {
+      if (routine.discipline !== discipline) continue;
+      let bucket = map.get(routine.apparatus);
+      if (!bucket) {
+        bucket = [];
+        map.set(routine.apparatus, bucket);
+      }
+      bucket.push(routine);
+    }
+    return map;
+  }, [state.routines, discipline]);
+
+  const workingSkillsByApparatus = useMemo(() => {
+    const map = new Map<Apparatus, Skill[]>();
+    for (const id of workingIds) {
+      const skill = resolveSkill(id);
+      if (!skill || skill.discipline !== discipline) continue;
+      let bucket = map.get(skill.apparatus);
+      if (!bucket) {
+        bucket = [];
+        map.set(skill.apparatus, bucket);
+      }
+      bucket.push(skill);
+    }
+    return map;
+  }, [workingIds, resolveSkill, discipline]);
 
   return (
     <div className="space-y-4">
@@ -527,8 +574,8 @@ export function RoutinesView() {
         <div className="anim-stagger space-y-2.5">
           {apparatusList.map((apparatus) => (
             <ApparatusWorkTile key={apparatus} apparatus={apparatus}
-              routines={state.routines.filter((routine) => routine.apparatus === apparatus && routine.discipline === discipline)}
-              skills={allSkills.filter((skill) => skill.apparatus === apparatus && skill.discipline === discipline && workingIds.has(skill.id))}
+              routines={routinesByApparatus.get(apparatus) ?? EMPTY_ROUTINES}
+              skills={workingSkillsByApparatus.get(apparatus) ?? EMPTY_SKILLS}
               apparatusAttempts={byApparatus.get(apparatus) ?? EMPTY_ATTEMPTS}
               byTargetId={byTargetId} />
           ))}

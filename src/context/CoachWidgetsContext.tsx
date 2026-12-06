@@ -225,7 +225,12 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     readPersistedWidgets(state.settings.focusLastChallengeSetup),
   );
 
+  const didMountRef = useRef(false);
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
     try {
       localStorage.setItem(COACH_WIDGETS_KEY, JSON.stringify(widgets));
     } catch { /* ignore */ }

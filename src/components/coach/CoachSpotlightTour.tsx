@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Info, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useApp } from '../../context/AppContext';
+import { useApp, useAppUi } from '../../context/AppContext';
 import { TAB_TONE } from '../../data/apparatus';
 import { patchUiState, readUiState } from '../../storage/uiState';
 import type { CoachTabId } from '../../types';
@@ -13,11 +13,20 @@ export interface CoachTourStep {
 }
 
 export function useCoachPageTour(tab: CoachTabId, enabled = true) {
+  const { activeTab } = useAppUi();
   const [open, setOpen] = useState(() => {
-    if (!enabled) return false;
+    if (!enabled || activeTab !== tab) return false;
     const seen = readUiState().seenCoachTours ?? [];
     return !seen.includes(tab);
   });
+
+  useEffect(() => {
+    if (!enabled || activeTab !== tab) return;
+    const seen = readUiState().seenCoachTours ?? [];
+    if (!seen.includes(tab)) {
+      setOpen(true);
+    }
+  }, [enabled, activeTab, tab]);
 
   const markSeen = useCallback(() => {
     const prev = readUiState().seenCoachTours ?? [];
@@ -67,7 +76,8 @@ export function CoachSpotlightTour({
   steps: CoachTourStep[];
   onClose: () => void;
 }) {
-  const { t } = useApp();
+  const { t, activeTab } = useApp();
+  const isActive = open && activeTab === tab;
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const tone = TAB_TONE[tab];
@@ -76,7 +86,7 @@ export function CoachSpotlightTour({
   const current = validSteps[stepIndex];
 
   const measure = useCallback(() => {
-    if (!open || !current) return;
+    if (!isActive || !current) return;
     const el = document.querySelector(`[data-tour-id="${current.targetId}"]`);
     if (!el) {
       setRect(null);
@@ -94,7 +104,7 @@ export function CoachSpotlightTour({
       width: r.width + pad * 2,
       height: r.height + pad * 2,
     });
-  }, [open, current]);
+  }, [isActive, current]);
 
   const handleClose = useCallback(() => {
     setStepIndex(0);
@@ -102,7 +112,7 @@ export function CoachSpotlightTour({
   }, [onClose]);
 
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!isActive) return;
     const el = current ? document.querySelector(`[data-tour-id="${current.targetId}"]`) : null;
     if (el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -117,10 +127,10 @@ export function CoachSpotlightTour({
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
-  }, [open, current, measure]);
+  }, [isActive, current, measure]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!isActive) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         handleClose();
@@ -133,9 +143,9 @@ export function CoachSpotlightTour({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, handleClose, stepIndex, validSteps.length]);
+  }, [isActive, handleClose, stepIndex, validSteps.length]);
 
-  if (!open || !current) return null;
+  if (!isActive || !current) return null;
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 844;

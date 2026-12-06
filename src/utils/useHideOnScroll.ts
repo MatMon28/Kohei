@@ -27,11 +27,18 @@ export function useHideOnScroll(): boolean {
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(process); };
     const onOverlayOpen = () => setHidden(false);
+    const onScrollRestored = () => {
+      lastY = Math.max(0, window.scrollY);
+      travel = 0;
+      setHidden(false);
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('kh:overlay-open', onOverlayOpen);
+    document.addEventListener('kh:scroll-restored', onScrollRestored);
     return () => {
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('kh:overlay-open', onOverlayOpen);
+      document.removeEventListener('kh:scroll-restored', onScrollRestored);
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);

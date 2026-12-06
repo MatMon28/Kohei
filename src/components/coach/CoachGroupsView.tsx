@@ -12,7 +12,7 @@ import {
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteCoachCategory, upsertCoachCategory } from '../../context/actions';
-import type { CoachCategory } from '../../types';
+import type { CoachAthlete, CoachCategory, CoachGroup } from '../../types';
 import { computeCoachRangeHours } from '../../utils/coachHours';
 import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
@@ -53,6 +53,37 @@ export function CoachGroupsView() {
   const placeMap = useMemo(() => new Map(state.coachPlaces.map((p) => [p.id, p])), [state.coachPlaces]);
   const personMap = useMemo(() => new Map(state.coachPeople.map((p) => [p.id, p])), [state.coachPeople]);
   const categoryMap = useMemo(() => new Map(state.coachCategories.map((c) => [c.id, c])), [state.coachCategories]);
+  const groupMap = useMemo(() => new Map(state.coachGroups.map((g) => [g.id, g])), [state.coachGroups]);
+
+  const membersByGroupId = useMemo(() => {
+    const map = new Map<string, CoachAthlete[]>();
+    for (const a of state.coachAthletes) {
+      for (const gid of a.groupIds) {
+        let list = map.get(gid);
+        if (!list) {
+          list = [];
+          map.set(gid, list);
+        }
+        list.push(a);
+      }
+    }
+    return map;
+  }, [state.coachAthletes]);
+
+  const groupsByCoachId = useMemo(() => {
+    const map = new Map<string, CoachGroup[]>();
+    for (const g of state.coachGroups) {
+      for (const cid of g.coachIds) {
+        let list = map.get(cid);
+        if (!list) {
+          list = [];
+          map.set(cid, list);
+        }
+        list.push(g);
+      }
+    }
+    return map;
+  }, [state.coachGroups]);
 
   const activeInjuriesByAthlete = useMemo(() => {
     const map = new Map<string, number>();
@@ -66,6 +97,15 @@ export function CoachGroupsView() {
     () => weekDaysOf(weekStartOf(todayKey(), state.settings.weekStartsOnMonday)),
     [state.settings.weekStartsOnMonday],
   );
+
+  const weeklyHoursByCoachId = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof computeCoachRangeHours>>();
+    if (subtab !== 'coaches') return map;
+    for (const person of state.coachPeople) {
+      map.set(person.id, computeCoachRangeHours(state, person.id, weekDates));
+    }
+    return map;
+  }, [subtab, state, weekDates]);
 
   const filteredAthletes = useMemo(
     () =>
@@ -155,7 +195,7 @@ export function CoachGroupsView() {
           )}
           {state.coachGroups.length > 0 ? (
             state.coachGroups.map((group) => {
-              const members = state.coachAthletes.filter((a) => a.groupIds.includes(group.id));
+              const members = membersByGroupId.get(group.id) ?? [];
               const place = group.defaultPlaceId ? placeMap.get(group.defaultPlaceId) : undefined;
               const coaches = group.coachIds.map((id) => personMap.get(id)).filter(Boolean);
               const cats = group.categoryIds.map((id) => categoryMap.get(id)?.name).filter(Boolean);
@@ -323,7 +363,7 @@ export function CoachGroupsView() {
                         <span>{t.discipline[ath.discipline]}</span>
                         {cat && <span>· {cat.name}</span>}
                         {ath.groupIds.map((gid) => {
-                          const g = state.coachGroups.find((grp) => grp.id === gid);
+                          const g = groupMap.get(gid);
                           return g ? <span key={gid} className="kh-tag !py-0 text-[10px]" data-tone={g.tone}>{g.name}</span> : null;
                         })}
                       </div>
@@ -349,8 +389,9 @@ export function CoachGroupsView() {
         <div className="space-y-3">
           {state.coachPeople.length > 0 ? (
             state.coachPeople.map((person) => {
-              const weekly = computeCoachRangeHours(state, person.id, weekDates);
-              const assignedGroups = state.coachGroups.filter((g) => g.coachIds.includes(person.id));
+              const weekly = weeklyHoursByCoachId.get(person.id);
+              if (!weekly) return null;
+              const assignedGroups = groupsByCoachId.get(person.id) ?? [];
               return (
                 <Tile
                   key={person.id}

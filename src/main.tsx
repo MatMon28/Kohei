@@ -42,7 +42,9 @@ function dismissSplash(): void {
 // (no onboarding flash for a returning athlete). The pre-paint script in index.html already set the colours.
 void loadState()
   .then(async (initial) => {
-    await loadCopCatalog(initial.profile?.discipline ?? 'MAG');
+    if (initial.profile?.role !== 'COACH') {
+      await loadCopCatalog(initial.profile?.discipline ?? 'MAG');
+    }
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
         <ErrorBoundary scope="root"><App initial={initial} /></ErrorBoundary>

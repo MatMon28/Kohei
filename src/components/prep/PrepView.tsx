@@ -28,7 +28,9 @@ import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 import { PrepFullscreenSheet } from './PrepFullscreenSheet';
 import { PrepLogCard } from './PrepLogCard';
 
-function PrepPlanRow({ plan, category, logs }: { plan: PrepPlan; category: PrepCategory; logs: PrepLog[] }) {
+const EMPTY_PREP_LOGS: PrepLog[] = [];
+
+function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: PrepCategory; planLogs: PrepLog[] }) {
   const { state, isCoach, t, lang, mutate, openModal, confirm } = useApp();
   const [open, setOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -61,9 +63,9 @@ function PrepPlanRow({ plan, category, logs }: { plan: PrepPlan; category: PrepC
     }
   };
 
-  const historyItems = useMemo(
-    () => logs
-      .filter((l) => l.planId === plan.id)
+  const historyItems = useMemo(() => {
+    if (!open || planLogs.length === 0) return [];
+    return [...planLogs]
       .sort((a, b) => (a.loggedAt < b.loggedAt ? 1 : -1))
       .map((l) => {
         const pct = computePrepCompletionPct(l.items);
@@ -75,9 +77,8 @@ function PrepPlanRow({ plan, category, logs }: { plan: PrepPlan; category: PrepC
           notes: l.notes,
           onOpen: () => openModal({ type: 'prepLog', logId: l.id }),
         };
-      }),
-    [logs, plan.id, t, openModal],
-  );
+      });
+  }, [open, planLogs, t, openModal]);
 
   return (
     <ExpandRow open={open} onToggle={() => setOpen(!open)} className={plan.isArchived ? 'opacity-75' : undefined}
@@ -224,7 +225,7 @@ function PrepPlanRow({ plan, category, logs }: { plan: PrepPlan; category: PrepC
   );
 }
 
-function PrepCategoryTile({ category, groupFilterId }: { category: PrepCategory; groupFilterId?: string }) {
+function PrepCategoryTile({ category, groupFilterId, logsByPlanId }: { category: PrepCategory; groupFilterId?: string; logsByPlanId: Map<string, PrepLog[]> }) {
   const { state, isCoach, t, lang, isExpanded, toggleExpanded, openModal } = useApp();
   const [showArchived, setShowArchived] = useState(false);
 
@@ -256,7 +257,7 @@ function PrepCategoryTile({ category, groupFilterId }: { category: PrepCategory;
       {active.length > 0 ? (
         <div className="space-y-1.5">
           {active.map((plan) => (
-            <PrepPlanRow key={plan.id} plan={plan} category={category} logs={state.prepLogs} />
+            <PrepPlanRow key={plan.id} plan={plan} category={category} planLogs={logsByPlanId.get(plan.id) ?? EMPTY_PREP_LOGS} />
           ))}
         </div>
       ) : (
@@ -287,7 +288,7 @@ function PrepCategoryTile({ category, groupFilterId }: { category: PrepCategory;
           {showArchived && (
             <div className="mt-2 space-y-1.5">
               {archived.map((plan) => (
-                <PrepPlanRow key={plan.id} plan={plan} category={category} logs={state.prepLogs} />
+                <PrepPlanRow key={plan.id} plan={plan} category={category} planLogs={logsByPlanId.get(plan.id) ?? EMPTY_PREP_LOGS} />
               ))}
             </div>
           )}
@@ -609,24 +610,42 @@ export function PrepView() {
     setGroupFilterId(gid);
     if (isCoach) patchCoachFilters('prep', { groupFilterId: gid });
   };
-  const hiddenSet = new Set(state.settings.hiddenPrepCategories ?? []);
-  const sortedCategories = sortPrepCategories(state.prepCategories);
-  const visibleCategories = sortedCategories.filter((cat) => !hiddenSet.has(cat.id));
-  const dockIds = (state.settings.prepDockButtons && state.settings.prepDockButtons.length > 0
-    ? state.settings.prepDockButtons
-    : sortedCategories.slice(0, 6).map((c) => c.id));
-  const dockActions = dockIds.flatMap((catId) => {
-    const cat = state.prepCategories.find((c) => c.id === catId);
-    if (!cat) return [];
-    const dockId = `prep-dock:${cat.id}`;
-    return [{
-      id: dockId,
-      tone: cat.tone,
-      label: prepCategoryName(cat, lang),
-      icon: <PrepIcon id={cat.icon} size={20} />,
-      onClick: () => openModal({ type: 'prepPlan', categoryId: cat.id, dockId }),
-    }];
-  });
+  const logsByPlanId = useMemo(() => {
+    const map = new Map<string, PrepLog[]>();
+    for (const log of state.prepLogs) {
+      if (!log.planId) continue;
+      const list = map.get(log.planId);
+      if (list) list.push(log);
+      else map.set(log.planId, [log]);
+    }
+    return map;
+  }, [state.prepLogs]);
+
+  const sortedCategories = useMemo(
+    () => sortPrepCategories(state.prepCategories),
+    [state.prepCategories],
+  );
+  const visibleCategories = useMemo(() => {
+    const hiddenSet = new Set(state.settings.hiddenPrepCategories ?? []);
+    return sortedCategories.filter((cat) => !hiddenSet.has(cat.id));
+  }, [sortedCategories, state.settings.hiddenPrepCategories]);
+  const dockActions = useMemo(() => {
+    const dockIds = (state.settings.prepDockButtons && state.settings.prepDockButtons.length > 0
+      ? state.settings.prepDockButtons
+      : sortedCategories.slice(0, 6).map((c) => c.id));
+    return dockIds.flatMap((catId) => {
+      const cat = state.prepCategories.find((c) => c.id === catId);
+      if (!cat) return [];
+      const dockId = `prep-dock:${cat.id}`;
+      return [{
+        id: dockId,
+        tone: cat.tone,
+        label: prepCategoryName(cat, lang),
+        icon: <PrepIcon id={cat.icon} size={20} />,
+        onClick: () => openModal({ type: 'prepPlan', categoryId: cat.id, dockId }),
+      }];
+    });
+  }, [state.settings.prepDockButtons, sortedCategories, state.prepCategories, lang, openModal]);
 
   return (
     <div className="space-y-4">
@@ -695,7 +714,7 @@ export function PrepView() {
             </div>
           )}
           {visibleCategories.map((category) => (
-            <PrepCategoryTile key={category.id} category={category} groupFilterId={groupFilterId || undefined} />
+            <PrepCategoryTile key={category.id} category={category} groupFilterId={groupFilterId || undefined} logsByPlanId={logsByPlanId} />
           ))}
         </div>
       ) : (

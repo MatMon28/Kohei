@@ -1,7 +1,7 @@
 import {
   BookmarkCheck, BookmarkPlus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Copy, Moon, Plus, X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { toggleRestDay, upsertDayPlan, upsertWeekPlanMeta } from '../../context/actions';
 import { isWeekdayDefaultRest, weekdayDefaultMinutes } from '../../context/appStorage';
@@ -364,12 +364,12 @@ export function PlanView() {
     [byDate, weekDates],
   );
   const routineNames = useMemo(() => new Map(state.routines.map((r) => [r.id, r.name])), [state.routines]);
-  const resolveRoutineName = (id: string) => routineNames.get(id);
-  const resolveSkillName = (id: string) => {
+  const resolveRoutineName = useCallback((id: string) => routineNames.get(id), [routineNames]);
+  const resolveSkillName = useCallback((id: string) => {
     const sk = resolveSkill(id);
     if (!sk) return undefined;
     return [skillName(sk), sk.nameEn, sk.nameIt].filter((v): v is string => Boolean(v));
-  };
+  }, [resolveSkill, skillName]);
 
   const weekOffsetWeeks = Math.round((parseDay(weekStart).getTime() - parseDay(currentWeekStart).getTime()) / (7 * 86_400_000));
   const weekOffsetLabel = weekOffsetWeeks === 0
@@ -380,16 +380,29 @@ export function PlanView() {
 
   const weekRangeLabel = `${formatDay(weekDates[0], lang, 'short')} – ${formatDay(weekDates[6], lang, 'short')}`;
 
-  const weekMeta: WeekPlanMeta = state.weekPlans.find((w) => w.weekStart === weekStart) ?? { weekStart };
+  const weekMeta: WeekPlanMeta = useMemo(
+    () => state.weekPlans.find((w) => w.weekStart === weekStart) ?? { weekStart },
+    [state.weekPlans, weekStart],
+  );
   const weekAggregate = useMemo(
     () => aggregateWeekPlan(weekStart, dayPlanByDate, weekMeta, weekAttempts, apparatusList, {
       prepLogs: state.prepLogs,
       resolveRoutineName,
       resolveSkillName,
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [weekStart, dayPlanByDate, weekMeta, weekAttempts, apparatusList, state.prepLogs, routineNames],
+    [weekStart, dayPlanByDate, weekMeta, weekAttempts, apparatusList, state.prepLogs, resolveRoutineName, resolveSkillName],
   );
+
+  const daySummariesByDate = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof summarizeDayPlan>>();
+    for (const date of weekDates) {
+      map.set(
+        date,
+        summarizeDayPlan(dayPlanByDate.get(date), byDate.get(date) ?? EMPTY_ATTEMPTS, apparatusList, resolveRoutineName, resolveSkillName),
+      );
+    }
+    return map;
+  }, [weekDates, dayPlanByDate, byDate, apparatusList, resolveRoutineName, resolveSkillName]);
 
   const openDay = (date: string, dp: DayPlan | undefined, isRest: boolean) => {
     if (isRest) return;
@@ -548,7 +561,7 @@ export function PlanView() {
             const dp = dayPlanByDate.get(date);
             const isRest = dp ? dp.isRest : isWeekdayDefaultRest(state.settings, date);
             const open = !isRest && expandedDay === date;
-            const summary = summarizeDayPlan(dp, byDate.get(date) ?? EMPTY_ATTEMPTS, apparatusList, resolveRoutineName, resolveSkillName);
+            const summary = daySummariesByDate.get(date) ?? summarizeDayPlan(dp, byDate.get(date) ?? EMPTY_ATTEMPTS, apparatusList, resolveRoutineName, resolveSkillName);
             const isToday = date === today;
             const sessions = dp?.sessions ?? [];
 
