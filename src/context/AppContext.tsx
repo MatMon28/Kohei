@@ -6,6 +6,14 @@ import { writeBootCache } from '../storage/bootCache';
 import { clearFocusSession } from '../storage/focusSession';
 import { flushPersistence, listProfiles, persistState, saveProfileState, switchActiveProfile, wipeStorage } from '../storage/repository';
 import { patchUiState, readUiState } from '../storage/uiState';
+import {
+  clearTrainingTilesExpanded,
+  isTileExpanded,
+  resetExpandedTiles,
+  setTileExpanded,
+  setTilesExpandedMany,
+  toggleTileExpanded,
+} from '../utils/expandedStore';
 import type { Apparatus, AppState, CoachMusicTargetType, CopCatalogSkill, DayPlan, GymnastProfile, Language, LearningSkill, PrepCircuitConfig, PrepExerciseItem, PrepPlanMode, PrepTabataConfig, Skill, TabId, TrainingDayMeta } from '../types';
 import type { AttemptKind } from '../utils/attempts';
 import type { DraftImportFile } from '../utils/musicImportLogic';
@@ -247,9 +255,6 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       window.removeEventListener('focus', checkRollover);
     };
   }, []);
-  const [expanded, setExpandedSet] = useState<Set<string>>(
-    () => new Set((readUiState().expandedTiles ?? []).filter((k) => !k.startsWith('training:'))),
-  );
   const [seenPageTips, setSeenPageTips] = useState<string[]>(() => readUiState().seenPageTips ?? []);
   const [trainingPlanSummaryOpen, setTrainingPlanSummaryOpen] = useState(true);
   const [modals, setModals] = useState<OpenModal[]>([]);
@@ -330,7 +335,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     };
     applyTheme(fresh.settings.theme, fresh.settings.colorMode, fresh.settings.monoHue);
     setModals([]);
-    setExpandedSet(new Set());
+    resetExpandedTiles();
     setSeenPageTips([]);
     setTrainingPlanSummaryOpen(true);
     setActiveTabState(getVisibleGymnastTabs(fresh.settings)[0]);
@@ -348,40 +353,6 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const lang: Language = state.profile?.language ?? 'en';
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
-  const setExpanded = useCallback((key: string, open: boolean) => {
-    setExpandedSet((current) => {
-      if (current.has(key) === open) return current;
-      const next = new Set(current);
-      if (open) next.add(key); else next.delete(key);
-      patchUiState({ expandedTiles: [...next].filter((k) => !k.startsWith('training:')) });
-      return next;
-    });
-  }, []);
-  const setExpandedMany = useCallback((entries: Array<[string, boolean]>) => {
-    setExpandedSet((current) => {
-      const next = new Set(current);
-      for (const [key, open] of entries) {
-        if (open) next.add(key); else next.delete(key);
-      }
-      patchUiState({ expandedTiles: [...next].filter((k) => !k.startsWith('training:')) });
-      return next;
-    });
-  }, []);
-  const clearTrainingExpanded = useCallback(() => {
-    setExpandedSet((current) => {
-      const next = new Set([...current].filter((k) => !k.startsWith('training:')));
-      patchUiState({ expandedTiles: [...next] });
-      return next;
-    });
-  }, []);
-  const toggleExpanded = useCallback((key: string) => {
-    setExpandedSet((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key); else next.add(key);
-      patchUiState({ expandedTiles: [...next].filter((k) => !k.startsWith('training:')) });
-      return next;
-    });
-  }, []);
   const dismissPageTip = useCallback((key: string) => {
     setSeenPageTips((current) => {
       if (current.includes(key)) return current;
@@ -446,8 +417,6 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     return lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn;
   }, [learningSkillById, lang]);
 
-  const isExpanded = useCallback((key: string) => expanded.has(key), [expanded]);
-
   const stateValue = useMemo<AppStateContextValue>(() => ({
     state, isCoach, profiles, refreshProfiles, switchProfile, createSecondProfile,
     mutate, replaceState, resetAll, lang, t: translations[lang],
@@ -466,12 +435,15 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const uiValue = useMemo<AppUiContextValue>(() => ({
     activeTab, setActiveTab, selectedDate, setSelectedDate,
     planFocusDate, clearPlanFocusDate, openPlanForDate,
-    isExpanded, setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
+    isExpanded: isTileExpanded,
+    setExpanded: setTileExpanded,
+    setExpandedMany: setTilesExpandedMany,
+    clearTrainingExpanded: clearTrainingTilesExpanded,
+    toggleExpanded: toggleTileExpanded,
     seenPageTips, dismissPageTip, trainingPlanSummaryOpen, setTrainingPlanSummaryOpen,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
   }), [
     activeTab, setActiveTab, selectedDate, planFocusDate, clearPlanFocusDate, openPlanForDate,
-    isExpanded, setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
     seenPageTips, dismissPageTip, trainingPlanSummaryOpen,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
   ]);

@@ -41,9 +41,9 @@ function dismissSplash(): void {
 // The diary is read from IndexedDB before the first render, so the provider starts with the real state
 // (no onboarding flash for a returning athlete). The pre-paint script in index.html already set the colours.
 void loadState()
-  .then(async (initial) => {
+  .then((initial) => {
     if (initial.profile?.role !== 'COACH') {
-      await loadCopCatalog(initial.profile?.discipline ?? 'MAG');
+      void loadCopCatalog(initial.profile?.discipline ?? 'MAG');
     }
     createRoot(document.getElementById('root')!).render(
       <StrictMode>

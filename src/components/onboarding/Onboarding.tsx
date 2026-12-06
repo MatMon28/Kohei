@@ -4,8 +4,6 @@ import { useApp } from '../../context/AppContext';
 import { defaultSettings } from '../../context/appStorage';
 import { APPARATUS, DISCIPLINE_APPARATUS } from '../../data/apparatus';
 import { defaultCoachPlaces } from '../../data/coachDefaults';
-import { buildCoachDemoState } from '../../data/coachDemoData';
-import { buildDemoState } from '../../data/demoData';
 import { translations } from '../../i18n/translations';
 import type { Category, CoachPerson, Discipline, GymnastProfile, Language, ProfileRole } from '../../types';
 import { uid } from '../../utils/ids';
@@ -22,9 +20,11 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
   const [name, setName] = useState('');
   const [discipline, setDiscipline] = useState<Discipline>('MAG');
   const [category, setCategory] = useState<Category>('SENIOR');
+  const [busy, setBusy] = useState(false);
   const t = translations[language];
 
-  const start = (withSample: boolean) => {
+  const start = async (withSample: boolean) => {
+    if (busy) return;
     const profile: GymnastProfile = {
       id: uid(),
       role,
@@ -44,7 +44,13 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
 
     if (role === 'COACH') {
       if (withSample) {
-        replaceState(buildCoachDemoState(base));
+        setBusy(true);
+        try {
+          const { buildCoachDemoState } = await import('../../data/coachDemoData');
+          replaceState(buildCoachDemoState(base));
+        } finally {
+          setBusy(false);
+        }
       } else {
         const me: CoachPerson = {
           id: 'coach_me',
@@ -64,7 +70,18 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
       return;
     }
 
-    replaceState(withSample ? buildDemoState(base) : base);
+    if (withSample) {
+      setBusy(true);
+      try {
+        const { buildDemoState } = await import('../../data/demoData');
+        replaceState(buildDemoState(base));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    replaceState(base);
   };
 
   return (
@@ -127,10 +144,10 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
             </>
           )}
 
-          <button type="submit" className="kh-btn pressable w-full" data-variant="tone" data-tone="FX" data-size="lg">
+          <button type="submit" className="kh-btn pressable w-full" data-variant="tone" data-tone="FX" data-size="lg" disabled={busy}>
             {role === 'COACH' ? t.onboarding.startCoach : t.onboarding.start} <ArrowRight size={20} strokeWidth={2.6} />
           </button>
-          <button type="button" className="kh-btn pressable w-full" data-size="sm" onClick={() => start(true)}>
+          <button type="button" className="kh-btn pressable w-full" data-size="sm" disabled={busy} onClick={() => void start(true)}>
             {role === 'COACH' ? t.onboarding.sampleCoach : t.onboarding.sample}
           </button>
         </form>

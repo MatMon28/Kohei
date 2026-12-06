@@ -143,7 +143,6 @@ describe('repository invariants', () => {
   it('enforces the anti-cheating suppression ratchet across src, vite.config.ts, and tests', () => {
     const ALLOWLIST: Record<string, number> = {
       'src/components/modals/TrimSilenceModal.tsx': 1,
-      'src/components/plan/PlanView.tsx': 1,
       'src/utils/excelExport.ts': 2,
       'vite.config.ts': 2,
     };

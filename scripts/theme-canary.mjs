@@ -91,10 +91,10 @@ try {
       await themeToggle.click();
     }
 
-    await page.getByRole('group', { name: 'Mode' }).getByRole('button', { name: canary.modeLabel, exact: true }).click();
-    await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: canary.themeLabel, exact: false }).click();
+    await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: canary.modeLabel, exact: true }).click();
+    await page.getByRole('group', { name: 'Style' }).getByRole('button', { name: canary.themeLabel, exact: false }).click();
     if (canary.monoHue) {
-      await page.getByRole('group', { name: 'Accent hue' }).getByRole('button', { name: canary.monoHue, exact: true }).click();
+      await page.getByRole('group', { name: 'Mono hue' }).getByRole('button', { name: canary.monoHue, exact: true }).click();
     }
 
     const modalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
@@ -181,7 +181,11 @@ try {
 
   // Verify switching back from Mono to Classic clears inline --bg-canvas.
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Classic', exact: false }).click();
+  const resetThemeToggle = page.getByRole('button', { name: 'Theme' }).first();
+  if ((await resetThemeToggle.getAttribute('aria-expanded')) === 'false') {
+    await resetThemeToggle.click();
+  }
+  await page.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Classic', exact: false }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   const clearedInline = await page.evaluate(() => document.documentElement.style.getPropertyValue('--bg-canvas').trim() === '');
   record('mono -> classic clears inline --bg-canvas', clearedInline);

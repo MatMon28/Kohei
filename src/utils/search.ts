@@ -177,6 +177,42 @@ export interface SkillSearchCandidate {
   recency: string;
 }
 
+interface CachedSkillIndex {
+  labelNorm: string;
+  altNorm: string;
+  codeNorm: string;
+  epNorm: string;
+  canonical: string[];
+  tokens: string[];
+}
+
+const MAX_SKILL_SEARCH_CACHE = 4000;
+const skillSearchCache = new Map<string, CachedSkillIndex>();
+
+function getIndexedSkill(item: SkillSearchCandidate): CachedSkillIndex {
+  const key = `${item.label}\0${item.alt ?? ''}\0${item.codeNumber ?? ''}\0${item.eponym ?? ''}`;
+  const cached = skillSearchCache.get(key);
+  if (cached) return cached;
+
+  const labelNorm = normalize(item.label);
+  const altNorm = item.alt ? normalize(item.alt) : '';
+  const codeNorm = item.codeNumber ? normalize(item.codeNumber) : '';
+  const epNorm = item.eponym ? normalize(item.eponym) : '';
+  const itemText = [item.label, item.alt, item.codeNumber, item.eponym].filter(Boolean).join(' ');
+  const entry: CachedSkillIndex = {
+    labelNorm,
+    altNorm,
+    codeNorm,
+    epNorm,
+    canonical: canonicalizeSkillTokens(itemText),
+    tokens: canonicalizeSkillTokens(itemText, true),
+  };
+
+  if (skillSearchCache.size >= MAX_SKILL_SEARCH_CACHE) skillSearchCache.clear();
+  skillSearchCache.set(key, entry);
+  return entry;
+}
+
 /**
  * Ranks skill/vault candidates using natural-language token matching, typo tolerance,
  * exact code/eponym boosts, personal priority, and difficulty affinity.
@@ -196,14 +232,14 @@ export function rankSkillCandidates<T extends SkillSearchCandidate>(
   const scored: Array<{ item: T; score: number }> = [];
 
   for (const item of candidates) {
-    const labelNorm = normalize(item.label);
-    const altNorm = item.alt ? normalize(item.alt) : '';
-    const codeNorm = item.codeNumber ? normalize(item.codeNumber) : '';
-    const epNorm = item.eponym ? normalize(item.eponym) : '';
-
-    const itemText = [item.label, item.alt, item.codeNumber, item.eponym].filter(Boolean).join(' ');
-    const itemCanonical = canonicalizeSkillTokens(itemText);
-    const itemTokens = canonicalizeSkillTokens(itemText, true);
+    const {
+      labelNorm,
+      altNorm,
+      codeNorm,
+      epNorm,
+      canonical: itemCanonical,
+      tokens: itemTokens,
+    } = getIndexedSkill(item);
 
     let tokenScore = 0;
     let matchedAll = true;

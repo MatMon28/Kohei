@@ -9,7 +9,6 @@
   border: var(--tile-border-width) solid var(--tone-border);
   border-radius: var(--card-radius);
   color: var(--tone-ink);
-  container-type: inline-size;
 }
 html[data-theme="classic"][data-mode="light"] .kh-tile {
   border: 1px solid color-mix(in srgb, var(--tone-ink) 10%, transparent);
@@ -44,13 +43,11 @@ html[data-theme="classic"][data-mode="light"] .kh-tile {
   box-shadow: var(--card-shadow);
   border-radius: var(--card-radius);
   color: var(--text-primary);
-  container-type: inline-size;
 }
 .kh-inner {
   background: var(--bg-card);
   color: var(--text-primary);
   border-radius: var(--inner-radius);
-  container-type: inline-size;
 }
 .kh-soft { background: var(--tone-soft); color: var(--tone-ink); border-radius: var(--inner-radius); }
 
@@ -271,6 +268,11 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
 .kh-chart polyline, .kh-chart path { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 
 /* Vault group: number only in tight rows, number + name when the row is wide enough. */
+.kh-tile[data-tone="VT"],
+.kh-card:has(.kh-vg-name),
+.kh-inner:has(.kh-vg-name) {
+  container-type: inline-size;
+}
 .kh-vg-name { display: none; }
 @container (min-width: 26rem) { .kh-vg-name { display: inline; } }
 

@@ -77,7 +77,7 @@ export const MODULES = [
     include: [
       'src/components/common/**',
       'src/components/onboarding/**',
-      'src/utils/{cn,dates,ids,android,pagePosition,pwaInstall,scrollToTile,spring,undoRemoval,useHideOnScroll,usePointerReorder,useUnsavedGuard,mediaPath}.ts',
+      'src/utils/{cn,dates,ids,android,expandedStore,pagePosition,pwaInstall,scrollToTile,spring,undoRemoval,useHideOnScroll,usePointerReorder,useUnsavedGuard,mediaPath}.ts',
     ],
   },
   {

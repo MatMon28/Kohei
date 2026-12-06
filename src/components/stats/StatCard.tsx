@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
+import { useTileExpanded } from '../../utils/expandedStore';
 import { Collapse } from '../common/Collapse';
 
 /** Compressed-first stats card: headline and compact visual always visible, breakdown on expand. */
@@ -22,9 +23,9 @@ export function StatCard({
   summary: ReactNode;
   children: ReactNode;
 }) {
-  const { isExpanded, toggleExpanded, t } = useApp();
+  const { toggleExpanded, t } = useApp();
   const key = `${keyPrefix}${id}`;
-  const open = isExpanded(key);
+  const open = useTileExpanded(key);
   return (
     <section className="kh-card" data-tone={tone} aria-label={title}>
       <button type="button" className="flex w-full items-center gap-3 px-4 pb-2 pt-3.5 text-left" onClick={() => toggleExpanded(key)} aria-expanded={open}>

@@ -38,9 +38,7 @@ html[data-theme="glass"] .kh-btn[data-on-tile="true"],
 html[data-theme="aurora"] .kh-btn[data-on-tile="true"] { color: var(--bg-card-solid); }
 html[data-theme="glass"] .kh-dialog-scrim { background: var(--scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
-/* Aurora: frosted cards (live blur on the surfaces themselves, as in the original style). */
-html[data-theme="aurora"] .kh-tile,
-html[data-theme="aurora"] .kh-card,
+/* Aurora: live blur reserved for floating chrome so scrolling and PageSwiper drags stay smooth. */
 html[data-theme="aurora"] .kh-nav-pill,
 html[data-theme="aurora"] .kh-dock:not([data-single="true"]),
 html[data-theme="aurora"] .kh-dock[data-single="true"] .kh-dock-btn,

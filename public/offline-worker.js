@@ -124,7 +124,7 @@ self.addEventListener('fetch', (event) => {
   }
   const url = new URL(request.url);
   const base = new URL(scope);
-  if (url.origin === base.origin && url.pathname.includes('/cop-media/')) {
+  if (url.origin === base.origin && (url.pathname.includes('/cop-media/') || (url.pathname.includes('/assets/') && url.pathname.endsWith('.woff2')))) {
     event.respondWith(caches.open(CACHE).then(async (cache) => {
       const hit = await cache.match(request.url);
       if (hit) return hit;

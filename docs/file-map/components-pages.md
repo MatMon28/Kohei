@@ -39,6 +39,7 @@
 | `stats/StatsView.tsx` | Timeframe and apparatus controls, the five `StatCard`s in order, `FilterModal`, dock (`Filter`). |
 | `stats/StatCard.tsx` | Shared collapsible `StatCard` primitive used by both Gymnast and Coach Stats views. |
 | `stats/charts.tsx` | `LineChart` (responsive SVG with HTML labels and dots) and `BarRow`. |
+| `coach/coachTabs.ts` | Lazy-loaded barrel exporting Coach Mode tab views and `CoachMusicStrip` so Coach code stays split from the Gymnast bundle. |
 | `coach/CoachTrainingView.tsx` | Coach Training tab: Live Current Rotation Banner, Group switcher, Attendance & Limitations 3-state tap list, Coach Notes + Undo, 2-pane responsive widgets layout, ActionDock. |
 | `coach/CoachScheduleView.tsx`, `CoachScheduleGrid.tsx` | Coach Schedule tab: `My groups` vs `All gym`, Group & Place filters, adaptive Aligned Matrix vs Proportional Time-Axis Grid, Subgroup merge/split rendering, Desktop Full Week, Smartphone zoomable Full Week modal. |
 | `coach/CoachPlanView.tsx` | Coach Plan tab: Group pills, Week navigator, `Day by day \| Weekly`, `Shared \| Split by Subgroup` inline toggle, recurring base vs custom day overrides, templates & copy past week. |

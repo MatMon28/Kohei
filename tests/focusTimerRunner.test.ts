@@ -58,13 +58,14 @@ describe('focusTimerRunner', () => {
     stepTimerCuesAndReconcile(tmr, cues, 8500, audio);
     stepTimerCuesAndReconcile(tmr, cues, 9600, audio);
     expect(audio.beeps).toHaveLength(3);
-    expect(audio.chimes).toHaveLength(0);
+    expect(audio.bells).toHaveLength(0);
 
-    // Finish at 10_000
+    // Finish at 10_000 -> uses workStartBell for timer end
     const res = stepTimerCuesAndReconcile(tmr, cues, 10_000, audio);
     expect(res.countdownFinished).toBe(true);
     expect(res.timer.cdEndAt).toBeNull();
-    expect(audio.chimes).toHaveLength(1);
+    expect(audio.bells).toHaveLength(1);
+    expect(audio.chimes).toHaveLength(0);
     expect(cues.cd).toBeNull();
   });
 

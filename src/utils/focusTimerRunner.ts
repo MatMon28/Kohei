@@ -95,7 +95,7 @@ export function stepTimerCuesAndReconcile(
   const res = reconcileTimers(timer, now);
   if (res.countdownFinished) {
     cues.cd = null;
-    audio.workEndChime(timer.muted);
+    audio.workStartBell(timer.muted);
   }
   if (res.tabataPhaseChanged) {
     cues.tabBeep = null;
@@ -121,7 +121,10 @@ export function reconcileTimerAudioOnVisibility(
   audio: TimerAudioCallbacks = DEFAULT_TIMER_AUDIO,
 ): ReconcileResult {
   const res = reconcileTimers(timer, now);
-  if (res.countdownFinished || res.tabataWorkEnded || res.tabataFinished) {
+  if (res.countdownFinished) {
+    audio.workStartBell(timer.muted);
+  }
+  if (res.tabataWorkEnded || res.tabataFinished) {
     audio.workEndChime(timer.muted);
   } else if (res.tabataEnteredWorkFrom) {
     const bellKey = `${res.tabataEnteredWorkFrom.phase}:${res.tabataEnteredWorkFrom.round}`;

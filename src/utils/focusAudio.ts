@@ -1,12 +1,23 @@
+import workEndSoundUrl from '../assets/sounds/work-end.wav';
+import workStartSoundUrl from '../assets/sounds/work-start.wav';
+
 /**
  * Offline-first Web Audio API acoustic cues for Focus Mode timers.
- * Produces short crisp countdown beeps at 3s / 2s / 1s and a 3-note ascending finish chime (~0.75s).
- * Never flashes the screen and never loops.
+ * Produces short crisp countdown beeps at 3s / 2s / 1s and plays bundled WAV bells
+ * for Tabata start/end and Timer end. Never flashes the screen and never loops.
  */
 
 let sharedAudioCtx: AudioContext | null = null;
 let masterBus: AudioNode | null = null;
 let externalAudioMuted = false;
+
+type SoundKey = 'start' | 'end';
+const SOUND_URLS: Record<SoundKey, string> = {
+  start: workStartSoundUrl,
+  end: workEndSoundUrl,
+};
+const decodedBuffers: Partial<Record<SoundKey, AudioBuffer>> = {};
+const pendingDecodes: Partial<Record<SoundKey, Promise<AudioBuffer | null>>> = {};
 
 /**
  * Strictly mutes/unmutes all Timer and Tabata cues when Coach Music is actively playing.
@@ -87,82 +98,80 @@ export function playCountdownBeep(muted: boolean, ignoreExternalMute = false): v
   } catch { /* ignore audio errors in restricted environments */ }
 }
 
+function ensureBufferLoaded(ctx: AudioContext, key: SoundKey): Promise<AudioBuffer | null> {
+  if (decodedBuffers[key]) return Promise.resolve(decodedBuffers[key]);
+  const existing = pendingDecodes[key];
+  if (existing) return existing;
+  if (typeof fetch !== 'function') return Promise.resolve(null);
+
+  const task = fetch(SOUND_URLS[key])
+    .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`HTTP ${res.status}`))))
+    .then((buf) => ctx.decodeAudioData(buf))
+    .then((decoded) => {
+      decodedBuffers[key] = decoded;
+      return decoded;
+    })
+    .catch(() => null)
+    .finally(() => {
+      delete pendingDecodes[key];
+    });
+
+  pendingDecodes[key] = task;
+  return task;
+}
+
+function playBundledBell(key: SoundKey, muted: boolean): void {
+  if (muted || externalAudioMuted) return;
+  const ctx = getAudioContext();
+  if (ctx) {
+    const cached = decodedBuffers[key];
+    if (cached) {
+      try {
+        const dest = getMasterDestination(ctx);
+        const source = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        source.buffer = cached;
+        gain.gain.value = 0.9;
+        source.connect(gain);
+        gain.connect(dest);
+        source.start(ctx.currentTime);
+        return;
+      } catch { /* fall through to HTMLAudioElement fallback */ }
+    }
+    void ensureBufferLoaded(ctx, key);
+  }
+
+  // Immediate fallback if buffer is still decoding on first interaction
+  try {
+    if (typeof Audio !== 'undefined') {
+      const el = new Audio(SOUND_URLS[key]);
+      el.volume = 1;
+      void el.play().catch(() => { /* ignore autoplay restrictions */ });
+    }
+  } catch { /* ignore audio errors in restricted environments */ }
+}
+
 /**
- * Plays a loud, clear ringing bell (metallic harmonic overtones, crisp attack, ~0.95s decay)
- * to signal the start of a Work interval.
+ * Plays the bundled work-start boxing bell (`work-start.wav`)
+ * to signal the start of a Work interval or the end of a Timer countdown.
  */
 export function playWorkStartBell(muted: boolean): void {
-  if (muted || externalAudioMuted) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  try {
-    const dest = getMasterDestination(ctx);
-    const now = ctx.currentTime;
-    const partials = [
-      { freq: 987.77, amp: 0.52, dur: 0.95 },   // B5 fundamental
-      { freq: 1975.53, amp: 0.30, dur: 0.72 },  // 2.0x octave
-      { freq: 2722.0, amp: 0.22, dur: 0.52 },   // 2.756x bell partial
-      { freq: 4020.0, amp: 0.14, dur: 0.34 },   // 4.07x bright shimmer
-    ];
-    for (const p of partials) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(p.freq, now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(p.amp, now + 0.004);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + p.dur);
-      osc.connect(gain);
-      gain.connect(dest);
-      osc.start(now);
-      osc.stop(now + p.dur + 0.02);
-    }
-  } catch { /* ignore audio errors in restricted environments */ }
+  playBundledBell('start', muted);
 }
 
 /**
- * Plays a clearly distinct, longer ringing end-of-work bell/chime (~2.0s)
- * when a Work interval or Countdown finishes.
+ * Plays the bundled work-end bell (`work-end.wav`)
+ * when a Tabata Work interval or session finishes.
  */
 export function playWorkEndChime(muted: boolean): void {
-  if (muted || externalAudioMuted) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  try {
-    const dest = getMasterDestination(ctx);
-    const now = ctx.currentTime;
-    // Double-strike descending bell/gong with metallic harmonics and two-stage ~1.85s decay
-    const strikes = [
-      { freq: 880.0, start: 0, gain: 0.46 },     // A5
-      { freq: 659.25, start: 0.28, gain: 0.52 }, // E5 long ring
-    ];
-    for (const strike of strikes) {
-      const partials = [
-        { ratio: 1, gain: strike.gain, sustain: 0.65, end: 1.85 },
-        { ratio: 2.0, gain: strike.gain * 0.52, sustain: 0.45, end: 1.35 },
-        { ratio: 2.756, gain: strike.gain * 0.34, sustain: 0.30, end: 0.95 },
-        { ratio: 4.07, gain: strike.gain * 0.18, sustain: 0.18, end: 0.60 },
-      ];
-      for (const p of partials) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(strike.freq * p.ratio, now + strike.start);
-        gain.gain.setValueAtTime(0.0001, now + strike.start);
-        gain.gain.exponentialRampToValueAtTime(p.gain, now + strike.start + 0.006);
-        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, p.gain * 0.28), now + strike.start + p.sustain);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + strike.start + p.end);
-        osc.connect(gain);
-        gain.connect(dest);
-        osc.start(now + strike.start);
-        osc.stop(now + strike.start + p.end + 0.02);
-      }
-    }
-  } catch { /* ignore audio errors in restricted environments */ }
+  playBundledBell('end', muted);
 }
 
-
-/** Warm up AudioContext inside a user gesture handler so later timer cues play reliably on mobile WebViews. */
+/** Warm up AudioContext and preload bell buffers inside a user gesture handler. */
 export function unlockFocusAudio(): void {
-  getAudioContext();
+  const ctx = getAudioContext();
+  if (ctx) {
+    void ensureBufferLoaded(ctx, 'start');
+    void ensureBufferLoaded(ctx, 'end');
+  }
 }

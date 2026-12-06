@@ -285,6 +285,24 @@ export function ElementSelectorModal({
     return rankSkillCandidates(typed, candidates, { limit: 500 }).map((c) => c.skill);
   }, [apparatusSkills, selectedGroups, selectedLetters, isVT, query, skillName, selectedCounts]);
 
+  const [visibleCount, setVisibleCount] = useState(30);
+  const [seenFilter, setSeenFilter] = useState({ apparatus, query, selectedGroups, selectedLetters });
+  if (seenFilter.apparatus !== apparatus || seenFilter.query !== query || seenFilter.selectedGroups !== selectedGroups || seenFilter.selectedLetters !== selectedLetters) {
+    setSeenFilter({ apparatus, query, selectedGroups, selectedLetters });
+    setVisibleCount(30);
+  }
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const hasMore = visibleCount < filteredSkills.length;
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!hasMore || !el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setVisibleCount((c) => Math.min(filteredSkills.length, c + 30));
+    }, { rootMargin: '400px' });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, filteredSkills.length]);
+
   const title =
     mode === 'routine'
       ? t.selector.chooseElements
@@ -548,7 +566,7 @@ export function ElementSelectorModal({
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {filteredSkills.map((skill) => {
+            {filteredSkills.slice(0, visibleCount).map((skill) => {
               const count = selectedCounts.get(skill.id) ?? 0;
               const name = skillName(skill);
               const showEponym = Boolean(skill.eponym && skill.eponym !== name);
@@ -642,6 +660,7 @@ export function ElementSelectorModal({
             })}
           </div>
         )}
+        {hasMore && <div ref={sentinelRef} aria-hidden="true" />}
       </div>
       <ImageLightbox
         skill={lightboxSkill}

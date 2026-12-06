@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Activity, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { TabId } from '../../types';
 import { setPagePosition } from '../../utils/pagePosition';
@@ -307,7 +307,9 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
               className={ghost ? 'pointer-events-none absolute w-full' : isHidden ? 'hidden' : undefined}
               style={ghost ? { left: `calc(${ghost.side * 100}% + ${ghost.side * PAGE_GAP}px)`, top: ghost.top } : undefined}
             >
-              <TabPane tab={tab} visible={isVisible} render={render} />
+              <Activity mode={isVisible ? 'visible' : 'hidden'}>
+                <TabPane tab={tab} visible={isVisible} render={render} />
+              </Activity>
             </div>
           );
         })}

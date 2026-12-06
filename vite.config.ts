@@ -31,7 +31,11 @@ function stampOfflineWorker(): Plugin {
       if (!fs.existsSync(worker)) return;
       const assetsDir = path.join(outDir, 'assets');
       const assets = fs.existsSync(assetsDir)
-        ? walk(assetsDir).map((file) => path.relative(outDir, file).split(path.sep).join('/')).filter((file) => !file.endsWith('.map')).sort()
+        ? walk(assetsDir)
+            .map((file) => path.relative(outDir, file).split(path.sep).join('/'))
+            .filter((file) => !file.endsWith('.map'))
+            .filter((file) => !(file.endsWith('.woff2') && /\/(space-grotesk|chakra-petch|roboto)-/i.test(file)))
+            .sort()
         : [];
       const hash = createHash('sha1');
       hash.update(fs.readFileSync(path.join(outDir, 'index.html')));
