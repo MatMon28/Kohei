@@ -6,14 +6,14 @@ import { prepCategoryName } from '../../data/prepCategories';
 import { computePrepCompletionPct } from '../../utils/prep';
 import { patchUiState, readUiState } from '../../storage/uiState';
 import type { Apparatus, TrainingDayMeta } from '../../types';
-import { filterFromRule, getAttemptIndex, groupAttempts, targetLabel, type UAttempt } from '../../utils/attempts';
+import { getAttemptIndex, groupAttempts, targetLabel, type UAttempt } from '../../utils/attempts';
 import { formatDay, formatMinutes, shiftDay, todayKey } from '../../utils/dates';
 import { fmt, formatScore } from '../../utils/search';
 import {
   dailyRates, prepStats, previousRange, rate, resolveRange, splitAttempts, trainingTime, wellness, type Rate, type StatsFilters, type Timeframe,
 } from '../../utils/stats';
 import { ActionDock } from '../common/ActionDock';
-import { ChipMulti, Field, Segmented, SwitchRow } from '../common/Controls';
+import { ChipMulti, Field, Segmented } from '../common/Controls';
 import { PrepTabIcon } from '../common/Header';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
@@ -50,7 +50,7 @@ function NamedBar({ tone, name, tag, r }: { tone: string; name: string; tag?: st
 const delta = (now: Rate, before: Rate): number | null => (now.pct !== null && before.pct !== null ? now.pct - before.pct : null);
 const pctText = (r: Rate) => (r.pct === null ? '–' : `${r.pct}%`);
 
-/** Combinable filters: stricter nailed conditions, routine lengths, specific skills, competition context. */
+/** Combinable filters: routine lengths, specific skills, competition context. */
 function FilterModal({ filters, onChange, onReset, apparatus, onClose }: {
   filters: StatsFilters; onChange: (filters: StatsFilters) => void; onReset: () => void; apparatus: Apparatus | 'ALL'; onClose: () => void;
 }) {
@@ -66,12 +66,6 @@ function FilterModal({ filters, onChange, onReset, apparatus, onClose }: {
         </div>
       )}>
       <div className="space-y-5">
-        <Field label={t.stats.nailedTitle} hint={t.stats.nailedHint}>
-          <div className="space-y-3 rounded-2xl bg-inset p-3.5">
-            <SwitchRow label={t.stats.scoreMin4} checked={filters.scoreMin4} onChange={(scoreMin4) => onChange({ ...filters, scoreMin4 })} />
-            <SwitchRow label={t.stats.stuckOnly} checked={filters.stuckOnly} onChange={(stuckOnly) => onChange({ ...filters, stuckOnly })} />
-          </div>
-        </Field>
         <Field label={t.stats.lengths}>
           <ChipMulti values={filters.lengths} onChange={(lengths) => onChange({ ...filters, lengths })} label={t.stats.lengths}
             options={ROUTINE_TYPES.map((value) => ({ value, label: t.routineType[value] }))} />
@@ -110,7 +104,7 @@ export function StatsView() {
   const { state, t, lang, apparatusList, code, apparatusName, dayMetaByDate } = useApp();
   const today = todayKey();
   const savedStats = useMemo(() => readUiState().stats, []);
-  const defaults = (): StatsFilters => ({ ...filterFromRule(state.profile?.defaultNailedRule ?? 'NO_FALL'), lengths: [], skillIds: [], context: 'ALL' });
+  const defaults = (): StatsFilters => ({ lengths: [], skillIds: [], context: 'ALL' });
 
   const [timeframe, setTimeframe] = useState<Timeframe>(() => savedStats?.timeframe ?? 'week');
   const [custom, setCustom] = useState(() => savedStats?.custom ?? { from: shiftDay(today, -13), to: today });
@@ -161,8 +155,8 @@ export function StatsView() {
     }
     return {
       now, before,
-      progression: dailyRates(both(now), range.days, filters),
-      progressionBefore: dailyRates(both(before), prev.days, filters),
+      progression: dailyRates(both(now), range.days),
+      progressionBefore: dailyRates(both(before), prev.days),
       trainingDays: daySet.size,
     };
   }, [byDate, shown, range, prev, filters, apparatus, prep.dates]);
@@ -184,9 +178,9 @@ export function StatsView() {
     .slice(-8);
   const scores = meets.map((entry) => entry.score);
 
-  const routineRate = rate(data.now.routines, filters);
-  const skillRate = rate(data.now.skills, filters);
-  const activeFilters = Number(filters.scoreMin4) + Number(filters.stuckOnly) + Number(filters.lengths.length > 0) + Number(filters.skillIds.length > 0) + Number(filters.context !== 'ALL');
+  const routineRate = rate(data.now.routines);
+  const skillRate = rate(data.now.skills);
+  const activeFilters = Number(filters.lengths.length > 0) + Number(filters.skillIds.length > 0) + Number(filters.context !== 'ALL');
   const tag = (entry: Apparatus) => <span className="kh-tag !h-7 w-11 flex-none justify-center !text-[0.8125rem] font-extrabold" data-tone={entry} title={apparatusName(entry)}>{code(entry)}</span>;
   const empty = <p className="rounded-2xl bg-inset px-3 py-4 text-center text-[0.8125rem] font-medium text-muted">{t.stats.noData}</p>;
   const rangeLabels: [string, string] = [formatDay(range.from, lang, 'tiny'), formatDay(range.to, lang, 'tiny')];
@@ -216,8 +210,6 @@ export function StatsView() {
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-muted">
           <span className="tabular-nums">{formatDay(range.from, lang, 'short')} – {formatDay(range.to, lang, 'short')}</span>
-          {filters.scoreMin4 && <span className="kh-tag" data-tone="PB">{t.stats.scoreMin4}</span>}
-          {filters.stuckOnly && <span className="kh-tag" data-tone="PB">{t.stats.stuckOnly}</span>}
           {filters.lengths.map((value) => <span key={value} className="kh-tag" data-tone="SR">{t.routineType[value]}</span>)}
           {filters.skillIds.length > 0 && <span className="kh-tag" data-tone="HB">{filters.skillIds.length} {t.terms.skills.toLowerCase()}</span>}
           {filters.context !== 'ALL' && <span className="kh-tag" data-tone="VT">{t.comp[filters.context]}</span>}
@@ -234,13 +226,13 @@ export function StatsView() {
       </div>
 
       {/* 1. Per-apparatus routines % */}
-      <StatCard id="routines" tone="SR" icon={<ListOrdered size={18} />} title={apparatusList.includes('VT') && apparatus === 'ALL' ? t.stats.routinesTitleVT : apparatus === 'VT' ? `${t.terms.vaults} %` : t.stats.routinesTitle}
+      <StatCard id="routines" tone="SR" icon={<ListOrdered size={18} />} title={t.stats.routinesTitle}
         summary={(
           <>
-            <Kpi value={pctText(routineRate)} caption={fmt(t.stats.nailedOf, { a: routineRate.nailed, b: routineRate.total })} delta={delta(routineRate, rate(data.before.routines, filters))} />
+            <Kpi value={pctText(routineRate)} caption={fmt(t.stats.nailedOf, { a: routineRate.nailed, b: routineRate.total })} delta={delta(routineRate, rate(data.before.routines))} />
             <div className="space-y-2">
               {shown.map((entry) => {
-                const r = rate(data.now.routines.filter((a) => a.apparatus === entry), filters);
+                const r = rate(data.now.routines.filter((a) => a.apparatus === entry));
                 return <BarRow key={entry} tone={entry} lead={tag(entry)} pct={r.pct} value={pctText(r)} sub={`${r.nailed}/${r.total}`} />;
               })}
             </div>
@@ -250,7 +242,7 @@ export function StatsView() {
         {data.now.routines.length ? (
           <div className="space-y-3">
             {groupAttempts(data.now.routines).sort((a, b) => b.attempts.length - a.attempts.length).map((group) => (
-              <NamedBar key={group.key} tone={group.attempts[0].apparatus} r={rate(group.attempts, filters)}
+              <NamedBar key={group.key} tone={group.attempts[0].apparatus} r={rate(group.attempts)}
                 name={`${code(group.attempts[0].apparatus)} · ${targetLabel(state, group.kind, group.targetId, lang) ?? t.common.deletedItem}`}
                 tag={group.routineType ? t.routineType[group.routineType] : undefined} />
             ))}
@@ -262,10 +254,10 @@ export function StatsView() {
       <StatCard id="skills" tone="HB" icon={<Sparkles size={18} />} title={t.stats.skillsTitle}
         summary={(
           <>
-            <Kpi value={pctText(skillRate)} caption={fmt(t.stats.nailedOf, { a: skillRate.nailed, b: skillRate.total })} delta={delta(skillRate, rate(data.before.skills, filters))} />
+            <Kpi value={pctText(skillRate)} caption={fmt(t.stats.nailedOf, { a: skillRate.nailed, b: skillRate.total })} delta={delta(skillRate, rate(data.before.skills))} />
             <div className="space-y-2">
               {shown.map((entry) => {
-                const r = rate(data.now.skills.filter((a) => a.apparatus === entry), filters);
+                const r = rate(data.now.skills.filter((a) => a.apparatus === entry));
                 return <BarRow key={entry} tone={entry} lead={tag(entry)} pct={r.pct} value={pctText(r)} sub={`${r.nailed}/${r.total}`} />;
               })}
             </div>
@@ -275,7 +267,7 @@ export function StatsView() {
         {data.now.skills.length ? (
           <div className="space-y-3">
             {groupAttempts(data.now.skills).sort((a, b) => b.attempts.length - a.attempts.length).map((group) => (
-              <NamedBar key={group.key} tone={group.attempts[0].apparatus} r={rate(group.attempts, filters)}
+              <NamedBar key={group.key} tone={group.attempts[0].apparatus} r={rate(group.attempts)}
                 name={`${code(group.attempts[0].apparatus)} · ${targetLabel(state, 'skill', group.targetId, lang) ?? t.common.deletedItem}`} />
             ))}
           </div>
@@ -323,7 +315,7 @@ export function StatsView() {
             <div className="kh-label">{t.stats.soreAreas}</div>
             {well.areas.length ? (
               <div className="flex flex-wrap gap-1.5">
-                {well.areas.slice(0, 6).map((entry) => <span key={entry.area} className="kh-tag !h-7 !px-2.5 !text-[0.8125rem]" data-tone="PH">{t.areas[entry.area]} <span className="font-extrabold tabular-nums">×{entry.count}</span></span>)}
+                {well.areas.slice(0, 6).map((entry) => <span key={entry.area} className="kh-tag !h-7 !px-2.5 !text-[0.8125rem]" data-tone="PH">{(t.areas as Record<string, string>)[entry.area] ?? entry.area} <span className="font-extrabold tabular-nums">×{entry.count}</span></span>)}
               </div>
             ) : <p className="text-[0.8125rem] font-medium text-muted">{t.stats.noData}</p>}
           </div>

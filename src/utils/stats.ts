@@ -1,11 +1,11 @@
-import type { AppState, Apparatus, PrepCategory, PrepLog, RoutineType, SorenessArea, TrainingDayMeta } from '../types';
+import type { AppState, Apparatus, PrepCategory, PrepLog, RoutineType, TrainingDayMeta } from '../types';
 import { computePrepCompletionPct } from './prep';
-import { countsAsNailed, type NailedFilter, type UAttempt } from './attempts';
+import type { UAttempt } from './attempts';
 import { rangeDays, shiftDay } from './dates';
 
 export type Timeframe = 'week' | 'month' | 'custom';
 
-export interface StatsFilters extends NailedFilter {
+export interface StatsFilters {
   /** Empty = every length. */
   lengths: RoutineType[];
   /** Empty = every skill. */
@@ -37,16 +37,16 @@ const inRange = (day: string, range: StatsRange): boolean => day >= range.from &
 
 export interface Rate { nailed: number; total: number; pct: number | null }
 
-export function rate(list: UAttempt[], filter: NailedFilter): Rate {
-  const nailed = list.reduce((sum, a) => sum + (countsAsNailed(a, filter) ? 1 : 0), 0);
+export function rate(list: UAttempt[]): Rate {
+  const nailed = list.reduce((sum, a) => sum + (a.nailed ? 1 : 0), 0);
   return { nailed, total: list.length, pct: list.length ? Math.round((nailed / list.length) * 100) : null };
 }
 
 /** Nailed % per day (null on days without attempts). */
-export function dailyRates(list: UAttempt[], days: string[], filter: NailedFilter): Array<number | null> {
+export function dailyRates(list: UAttempt[], days: string[]): Array<number | null> {
   const byDay = new Map<string, UAttempt[]>();
   for (const a of list) byDay.set(a.date, [...(byDay.get(a.date) ?? []), a]);
-  return days.map((day) => rate(byDay.get(day) ?? [], filter).pct);
+  return days.map((day) => rate(byDay.get(day) ?? []).pct);
 }
 
 export function splitAttempts(list: UAttempt[], filters: StatsFilters): { routines: UAttempt[]; skills: UAttempt[] } {
@@ -87,7 +87,7 @@ export function trainingTime(metas: TrainingDayMeta[], apparatusList: Apparatus[
 export interface WellnessStats {
   energy: Array<number | null>; satisfaction: Array<number | null>; soreness: Array<number | null>;
   averages: { energy: number | null; satisfaction: number | null; soreness: number | null };
-  areas: Array<{ area: SorenessArea; count: number }>;
+  areas: Array<{ area: string; count: number }>;
 }
 
 const average = (values: Array<number | null>): number | null => {
@@ -101,7 +101,7 @@ export function wellness(state: AppState, range: StatsRange, dayMetaByDate?: Rea
   const energy = series((meta) => meta.energyBefore);
   const satisfaction = series((meta) => meta.satisfaction);
   const soreness = series((meta) => meta.soreness);
-  const counts = new Map<SorenessArea, number>();
+  const counts = new Map<string, number>();
   for (const day of range.days) for (const area of byDay.get(day)?.sorenessAreas ?? []) counts.set(area, (counts.get(area) ?? 0) + 1);
   return {
     energy, satisfaction, soreness,

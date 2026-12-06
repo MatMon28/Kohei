@@ -65,7 +65,7 @@ try {
   if (tipDismissible) await gotItBtn.click();
   check('first-visit tip appears and dismisses', tipDismissible && !(await gotItBtn.isVisible().catch(() => false)));
   check('MAG dock has six apparatus buttons', await page.locator('.kh-dock-btn').count() === 6);
-  check('apparatus rows show full event names', (await page.locator('.kh-tile').first().innerText()).startsWith('Floor Exercise'));
+  check('apparatus rows show full event names', (await page.locator('.kh-tile').first().innerText()).startsWith('Floor'));
 
   // 3. Search-first quick-create, then immediate-save logging.
   await page.locator('.kh-dock-btn').first().click();

@@ -218,7 +218,6 @@ describe('dead code & orphaned i18n checks', () => {
       'colors.',
       'discipline.',
       'category.',
-      'nailedRule.',
       'env.',
       'landing.',
       'routineType.',

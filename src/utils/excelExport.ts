@@ -697,7 +697,7 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
   const usedNames = new Set<string>();
   const sheetNames: Record<ExcelSheetId, string> = {
     summary: sanitizeSheetName(text('Summary', 'Riepilogo'), usedNames),
-    routinesAndVaults: sanitizeSheetName(text('Routines & Vaults', 'Esercizi e Volteggi'), usedNames),
+    routinesAndVaults: sanitizeSheetName(text('Routines', 'Esercizi'), usedNames),
     skills: sanitizeSheetName(text('Skills', 'Elementi'), usedNames),
     dailyLogs: sanitizeSheetName(text('Daily logs', 'Diario giornaliero'), usedNames),
     prep: sanitizeSheetName(text('Prep', 'Preparazione'), usedNames),
@@ -726,7 +726,7 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
     return [
       { date: g.date },
       codeOf(g.apparatus),
-      g.kind === 'VAULT' ? t.terms.vault : t.terms.routine,
+      t.terms.routine,
       g.name,
       g.lengthLabel,
       { value: g.nailed, numFmt: 'int' },
@@ -813,7 +813,7 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
       ? perEntries.map(([ap, mins]) => `${codeOf(ap)} ${mins}`).join(', ')
       : null;
     const areas = m.sorenessAreas?.length
-      ? m.sorenessAreas.map((area) => t.areas[area]).join(', ')
+      ? m.sorenessAreas.map((area) => (t.areas as Record<string, string>)[area] ?? area).join(', ')
       : null;
     return [
       { date: m.date },
@@ -994,7 +994,7 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
       'min',
     ],
     [
-      { text: text('Routines & Vaults nailed %', 'Esercizi e Volteggi % riusciti'), style: 'kpiLabel' },
+      { text: text('Routines nailed %', 'Esercizi % riusciti'), style: 'kpiLabel' },
       includeRv
         ? { formula: `IF(SUM(${rvRef}!G2:G${rvEndRow})>0,SUM(${rvRef}!F2:F${rvEndRow})/SUM(${rvRef}!G2:G${rvEndRow}),0)`, value: rvHitVal, numFmt: 'pct' }
         : { value: rvHitVal, numFmt: 'pct' },
@@ -1198,7 +1198,7 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
         t.common.location,
         text('Context', 'Contesto'),
         t.common.apparatus,
-        text('Routine / Vault', 'Esercizio / Volteggio'),
+        text('Routine', 'Esercizio'),
         t.comp.d,
         t.comp.e,
         t.comp.ndShort,

@@ -1,11 +1,16 @@
-import { Plus, Trash2, X } from 'lucide-react';
+import { ChevronDown, MoreHorizontal, Plus, Trash2, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteDayMeta, patchDayMeta } from '../../context/actions';
 import { apparatusMinutes, weekdayDefaultMinutes } from '../../context/appStorage';
 import { SORENESS_AREAS } from '../../data/apparatus';
 import type { Apparatus, TrainingDayMeta } from '../../types';
+import { cn } from '../../utils/cn';
+import { formatMinutes } from '../../utils/dates';
 import { fmt } from '../../utils/search';
-import { ChipMulti, Field, RatingPicker, Stepper } from '../common/Controls';
+import { Collapse } from '../common/Collapse';
+import { Field, RatingPicker, Stepper } from '../common/Controls';
+import { DurationKeypadModal } from '../common/TimeKeypadModal';
 
 /**
  * The daily log of one day, edited in place. Every field is optional and saves immediately:
@@ -19,11 +24,98 @@ export function DailyLogEditor({ date }: { date: string }) {
   const durations = meta.apparatusDurations ?? {};
   const defaultSession = weekdayDefaultMinutes(state.settings, date);
 
+  const [areasExpanded, setAreasExpanded] = useState(false);
+  const [newAreaText, setNewAreaText] = useState('');
+  const [perApparatusOpen, setPerApparatusOpen] = useState(false);
+  const [durationKeypadOpen, setDurationKeypadOpen] = useState(false);
+
+  const availableAreas = useMemo(
+    () => state.settings.sorenessAreas ?? [...SORENESS_AREAS],
+    [state.settings.sorenessAreas],
+  );
+  const recentAreas = useMemo(
+    () => (state.settings.recentSorenessAreas ?? []).filter((a) => availableAreas.includes(a)),
+    [state.settings.recentSorenessAreas, availableAreas],
+  );
+  const selectedAreas = meta.sorenessAreas ?? [];
+
+  const areaLabel = (area: string) =>
+    (area in t.areas ? t.areas[area as keyof typeof t.areas] : area);
+
+  const collapsedAreas = (() => {
+    const top3 = [...recentAreas, ...availableAreas.filter((a) => !recentAreas.includes(a))].slice(0, 3);
+    const out = [...top3];
+    for (const sel of selectedAreas) {
+      if (!out.includes(sel)) out.push(sel);
+    }
+    return out;
+  })();
+
+  const toggleArea = (area: string) => {
+    const isSelected = selectedAreas.includes(area);
+    const nextSelected = isSelected
+      ? selectedAreas.filter((a) => a !== area)
+      : [...selectedAreas, area];
+    mutate((s) => {
+      const withMeta = patchDayMeta(s, date, { sorenessAreas: nextSelected.length ? nextSelected : undefined });
+      if (isSelected) return withMeta;
+      const prevRecent = withMeta.settings.recentSorenessAreas ?? [];
+      return {
+        ...withMeta,
+        settings: {
+          ...withMeta.settings,
+          recentSorenessAreas: [area, ...prevRecent.filter((a) => a !== area)],
+        },
+      };
+    });
+  };
+
+  const deleteArea = (area: string) => {
+    mutate((s) => {
+      const current = s.settings.sorenessAreas ?? [...SORENESS_AREAS];
+      const nextAreas = current.filter((a) => a !== area);
+      const nextRecent = (s.settings.recentSorenessAreas ?? []).filter((a) => a !== area);
+      return {
+        ...s,
+        settings: {
+          ...s.settings,
+          sorenessAreas: nextAreas,
+          recentSorenessAreas: nextRecent,
+        },
+      };
+    });
+  };
+
+  const addCustomArea = () => {
+    const trimmed = newAreaText.trim();
+    if (!trimmed) return;
+    const existing = availableAreas.find((a) => a.toLowerCase() === trimmed.toLowerCase() || areaLabel(a).toLowerCase() === trimmed.toLowerCase());
+    const targetArea = existing ?? trimmed;
+    const nextSelected = selectedAreas.includes(targetArea) ? selectedAreas : [...selectedAreas, targetArea];
+    mutate((s) => {
+      const base = patchDayMeta(s, date, { sorenessAreas: nextSelected });
+      const current = base.settings.sorenessAreas ?? [...SORENESS_AREAS];
+      const nextAreas = current.includes(targetArea) ? current : [...current, targetArea];
+      const prevRecent = base.settings.recentSorenessAreas ?? [];
+      return {
+        ...base,
+        settings: {
+          ...base.settings,
+          sorenessAreas: nextAreas,
+          recentSorenessAreas: [targetArea, ...prevRecent.filter((a) => a !== targetArea)],
+        },
+      };
+    });
+    setNewAreaText('');
+  };
+
   const setApparatus = (apparatus: Apparatus, minutes: number | undefined) => {
     const next = { ...durations };
     if (minutes === undefined) delete next[apparatus]; else next[apparatus] = minutes;
     patch({ apparatusDurations: Object.keys(next).length ? next : undefined });
   };
+  const loggedApparatusCount = apparatusList.filter((ap) => durations[ap] !== undefined).length;
+  const loggedApparatusMinutes = apparatusList.reduce((sum, ap) => sum + (durations[ap] ?? 0), 0);
   const hasAny = dayMetaByDate.has(date);
 
   return (
@@ -37,11 +129,73 @@ export function DailyLogEditor({ date }: { date: string }) {
       <Field label={t.daily.soreness} hint="1–5">
         <RatingPicker value={meta.soreness} onChange={(soreness) => patch({ soreness })} label={t.daily.soreness} tone="PH" />
         {meta.soreness !== undefined && (
-          <div className="mt-2.5">
-            <div className="mb-1.5 text-xs font-bold text-muted">{t.daily.sorenessAreas}</div>
-            <ChipMulti values={meta.sorenessAreas ?? []} label={t.daily.sorenessAreas} tone="PH"
-              options={SORENESS_AREAS.map((value) => ({ value, label: t.areas[value] }))}
-              onChange={(areas) => patch({ sorenessAreas: areas.length ? areas : undefined })} />
+          <div className="mt-2.5 space-y-2">
+            <div className="text-xs font-bold text-muted">{t.daily.sorenessAreas}</div>
+            <div role="group" aria-label={t.daily.sorenessAreas} className="flex flex-wrap items-center gap-1.5">
+              {(areasExpanded ? availableAreas : collapsedAreas).map((area) => {
+                const active = selectedAreas.includes(area);
+                return (
+                  <span key={area} className="inline-flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      className="kh-chip pressable"
+                      data-tone="PH"
+                      aria-pressed={active}
+                      onClick={() => toggleArea(area)}
+                    >
+                      {areaLabel(area)}
+                    </button>
+                    {areasExpanded && (
+                      <button
+                        type="button"
+                        className="kh-mini-btn pressable !size-6 text-muted hover:text-ink"
+                        aria-label={`${t.common.remove} ${areaLabel(area)}`}
+                        onClick={() => deleteArea(area)}
+                      >
+                        <X size={12} strokeWidth={2.6} />
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
+              <button
+                type="button"
+                className="kh-chip pressable"
+                aria-expanded={areasExpanded}
+                aria-label={t.daily.moreAreas}
+                title={t.daily.moreAreas}
+                onClick={() => setAreasExpanded((v) => !v)}
+              >
+                <MoreHorizontal size={15} />
+              </button>
+            </div>
+            {areasExpanded && (
+              <div className="flex items-center gap-1.5 pt-1">
+                <input
+                  type="text"
+                  className="kh-input !min-h-9 flex-1 !py-1.5 text-sm"
+                  value={newAreaText}
+                  placeholder={t.daily.addAreaPlaceholder}
+                  onChange={(e) => setNewAreaText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCustomArea();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="kh-btn pressable"
+                  data-size="sm"
+                  disabled={!newAreaText.trim()}
+                  onClick={addCustomArea}
+                  aria-label={t.common.add}
+                >
+                  <Plus size={15} strokeWidth={2.6} /> {t.common.add}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </Field>
@@ -53,33 +207,72 @@ export function DailyLogEditor({ date }: { date: string }) {
           </button>
         ) : (
           <div className="flex items-center gap-1.5">
-            <Stepper value={meta.totalDurationMinutes} onChange={(totalDurationMinutes) => patch({ totalDurationMinutes })} step={15} max={600} suffix={t.common.min} label={t.daily.totalDuration} />
+            <Stepper
+              value={meta.totalDurationMinutes}
+              onChange={(totalDurationMinutes) => patch({ totalDurationMinutes })}
+              step={5}
+              max={600}
+              displayValue={(
+                <button
+                  type="button"
+                  className="pressable rounded-lg px-1.5 py-0.5 hover:bg-hover"
+                  onClick={() => setDurationKeypadOpen(true)}
+                  aria-label={t.daily.totalDuration}
+                >
+                  {formatMinutes(meta.totalDurationMinutes)}
+                </button>
+              )}
+              label={t.daily.totalDuration}
+            />
             <button type="button" className="kh-mini-btn pressable" onClick={() => patch({ totalDurationMinutes: undefined })} aria-label={t.common.clear} title={t.common.clear}><X size={16} /></button>
           </div>
         )}
       </Field>
 
-      <Field label={t.daily.perApparatus}>
-        <div className="flex flex-wrap gap-1.5">
-          {apparatusList.map((apparatus) => (
-            <button key={apparatus} type="button" className="kh-chip pressable" data-tone={apparatus} aria-pressed={durations[apparatus] !== undefined}
-              aria-label={`${code(apparatus)} · ${apparatusName(apparatus)}`} title={apparatusName(apparatus)}
-              onClick={() => setApparatus(apparatus, durations[apparatus] === undefined ? apparatusMinutes(state.settings, apparatus) : undefined)}>
-              {code(apparatus)}
-            </button>
-          ))}
-        </div>
-        {apparatusList.some((apparatus) => durations[apparatus] !== undefined) && (
-          <div className="mt-2.5 space-y-1.5">
-            {apparatusList.filter((apparatus) => durations[apparatus] !== undefined).map((apparatus) => (
-              <div key={apparatus} className="flex items-center gap-3">
-                <span data-tone={apparatus} className="kh-tag !h-7 w-12 justify-center !text-[0.8125rem] font-extrabold">{code(apparatus)}</span>
-                <Stepper value={durations[apparatus]!} onChange={(minutes) => setApparatus(apparatus, minutes)} step={5} min={5} max={300} suffix={t.common.min} label={apparatusName(apparatus)} />
+      <div>
+        <button
+          type="button"
+          className="flex w-full items-center justify-between gap-2 py-1 text-left"
+          onClick={() => setPerApparatusOpen((v) => !v)}
+          aria-expanded={perApparatusOpen}
+        >
+          <span className="flex items-center gap-2">
+            <span className="kh-label !mb-0">{t.daily.perApparatus}</span>
+            {loggedApparatusCount > 0 && (
+              <span className="kh-tag text-[11px] font-bold tabular-nums">
+                {loggedApparatusCount} · {formatMinutes(loggedApparatusMinutes)}
+              </span>
+            )}
+          </span>
+          <ChevronDown
+            size={15}
+            className={cn('text-muted transition-transform duration-150', !perApparatusOpen && '-rotate-90')}
+          />
+        </button>
+        <Collapse open={perApparatusOpen}>
+          <div className="pt-2">
+            <div className="flex flex-wrap gap-1.5">
+              {apparatusList.map((apparatus) => (
+                <button key={apparatus} type="button" className="kh-chip pressable" data-tone={apparatus} aria-pressed={durations[apparatus] !== undefined}
+                  aria-label={`${code(apparatus)} · ${apparatusName(apparatus)}`} title={apparatusName(apparatus)}
+                  onClick={() => setApparatus(apparatus, durations[apparatus] === undefined ? apparatusMinutes(state.settings, apparatus) : undefined)}>
+                  {code(apparatus)}
+                </button>
+              ))}
+            </div>
+            {apparatusList.some((apparatus) => durations[apparatus] !== undefined) && (
+              <div className="mt-2.5 space-y-1.5">
+                {apparatusList.filter((apparatus) => durations[apparatus] !== undefined).map((apparatus) => (
+                  <div key={apparatus} className="flex items-center gap-3">
+                    <span data-tone={apparatus} className="kh-tag !h-7 w-12 justify-center !text-[0.8125rem] font-extrabold">{code(apparatus)}</span>
+                    <Stepper value={durations[apparatus]!} onChange={(minutes) => setApparatus(apparatus, minutes)} step={5} min={5} max={300} suffix={t.common.min} label={apparatusName(apparatus)} />
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
-        )}
-      </Field>
+        </Collapse>
+      </div>
 
       <Field label={t.daily.notes}>
         <textarea className="kh-input" rows={3} value={meta.dayNotes ?? ''} placeholder={t.daily.notesPlaceholder}
@@ -91,6 +284,18 @@ export function DailyLogEditor({ date }: { date: string }) {
           onClick={async () => { if (await confirm({ title: t.daily.clearLog, message: t.daily.deleteMsg })) mutate((s) => deleteDayMeta(s, date)); }}>
           <Trash2 size={15} /> {t.daily.clearLog}
         </button>
+      )}
+
+      {durationKeypadOpen && (
+        <DurationKeypadModal
+          title={t.daily.totalDuration}
+          initialMinutes={meta.totalDurationMinutes ?? defaultSession}
+          min={0}
+          max={480}
+          tone="DAILY"
+          onSave={(minutes) => patch({ totalDurationMinutes: minutes })}
+          onClose={() => setDurationKeypadOpen(false)}
+        />
       )}
     </div>
   );

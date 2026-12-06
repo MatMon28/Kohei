@@ -424,6 +424,69 @@ export function markAllPrepItemsDone<T extends PrepRunnerItem>(items: T[]): T[] 
   return items.map((item) => ({ ...item, done: true }));
 }
 
+/** Marks every item as `done: false` (used to undo 1-tap completion on non-SETS_REPS plans). */
+export function unmarkAllPrepItemsDone<T extends PrepRunnerItem>(items: T[]): T[] {
+  return items.map((item) => ({ ...item, done: false }));
+}
+
+/** Converts TIMED or CIRCUIT items into synthetic SETS_REPS items for Flexible Tabata playback. */
+function buildTimedFlexItems(
+  mode: PrepPlanMode,
+  items: PrepExerciseItem[],
+  circuit?: PrepCircuitConfig,
+): PrepExerciseItem[] {
+  const timed = items.filter((it) => (it.durationSeconds ?? 0) > 0);
+  if (!timed.length) return [];
+  const rounds = mode === 'CIRCUIT' ? Math.max(1, circuit?.rounds ?? 1) : 1;
+  const between = mode === 'CIRCUIT' ? Math.max(0, circuit?.restBetweenRoundsSeconds ?? 0) : 0;
+  return timed.map((it, idx) => {
+    const isLast = idx === timed.length - 1;
+    const sets: PrepSet[] = Array.from({ length: rounds }, (_, rIdx) => ({
+      holdSeconds: it.durationSeconds,
+      restSeconds: isLast && rIdx < rounds - 1 && between > 0 ? between : (it.restSeconds ?? 0),
+    }));
+    return { ...it, sets };
+  });
+}
+
+export type PrepTimerLaunchInfo =
+  | { kind: 'TABATA'; tabata: PrepTabataConfig }
+  | { kind: 'FLEX_TABATA'; items: PrepExerciseItem[] }
+  | { kind: 'COUNTDOWN'; restSeconds: number };
+
+/** Determines whether a Prep entry supports Tabata/Flexible Tabata or Countdown auto-rest in Training Mode. */
+export function getPrepTimerLaunchInfo(entry: {
+  mode: PrepPlanMode;
+  items: PrepExerciseItem[];
+  tabata?: PrepTabataConfig;
+  circuit?: PrepCircuitConfig;
+}): PrepTimerLaunchInfo | null {
+  if (entry.mode === 'TABATA' && entry.tabata) {
+    return { kind: 'TABATA', tabata: entry.tabata };
+  }
+  if (entry.mode === 'SETS_REPS') {
+    const hasTimeWork = entry.items.some((it) => (it.sets ?? []).some(isTimeOnlySet));
+    if (hasTimeWork) {
+      return { kind: 'FLEX_TABATA', items: entry.items };
+    }
+  }
+  if (entry.mode === 'TIMED' || entry.mode === 'CIRCUIT') {
+    const flexItems = buildTimedFlexItems(entry.mode, entry.items, entry.circuit);
+    if (flexItems.length > 0) {
+      return { kind: 'FLEX_TABATA', items: flexItems };
+    }
+  }
+  // Countdown / Auto-rest fallback for reps + rest (no work timer)
+  for (const it of entry.items) {
+    for (const s of it.sets ?? []) {
+      if ((s.restSeconds ?? 0) > 0) return { kind: 'COUNTDOWN', restSeconds: s.restSeconds! };
+    }
+    if ((it.restSeconds ?? 0) > 0) return { kind: 'COUNTDOWN', restSeconds: it.restSeconds! };
+    if ((it.restAfterExerciseSeconds ?? 0) > 0) return { kind: 'COUNTDOWN', restSeconds: it.restAfterExerciseSeconds! };
+  }
+  return null;
+}
+
 export interface UnifiedPrepEntry {
   key: string;
   planId?: string;
@@ -462,7 +525,7 @@ export function buildUnifiedPrepDayEntries(
       mode,
       items,
       done: block.done,
-      isLogged: Boolean(matchedLog) && (mode === 'DURATION_FOCUS' || items.length === 0),
+      isLogged: block.done === false ? false : Boolean(matchedLog) && (mode === 'DURATION_FOCUS' || items.length === 0),
     });
 
     entries.push({

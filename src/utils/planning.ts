@@ -585,11 +585,8 @@ export function aggregateWeekPlan(
     return { apparatus: ap, routines, skills, repsTarget: apTarget, repsDone: apDone };
   });
 
-  const targetSessions = Math.max(scheduledSessions, weekMeta?.targetSessions ?? scheduledSessions);
-  const targetConditioningSessions = Math.max(
-    scheduledConditioningSessions,
-    weekMeta?.targetConditioningSessions ?? scheduledConditioningSessions,
-  );
+  const targetSessions = weekMeta?.targetSessions ?? scheduledSessions;
+  const targetConditioningSessions = weekMeta?.targetConditioningSessions ?? scheduledConditioningSessions;
   const doneConditioningSessions = options?.prepLogs
     ? options.prepLogs.filter((log) => dateSet.has(log.date)).length
     : activeDays.reduce(

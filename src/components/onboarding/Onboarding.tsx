@@ -32,7 +32,6 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
       discipline,
       category,
       language,
-      defaultNailedRule: 'NO_FALL',
       onboardingCompleted: true,
     };
     const settings = {

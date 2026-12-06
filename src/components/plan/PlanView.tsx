@@ -631,19 +631,16 @@ export function PlanView() {
           <section className="kh-card flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="min-w-0 flex-1">
               <div className="text-base font-extrabold">{t.plan.plannedSessions}</div>
-              <div className="mt-0.5 text-xs font-semibold text-muted tabular-nums">
-                {fmt(t.plan.scheduledSessionsCount, { n: weekAggregate.scheduledSessions })}
-              </div>
             </div>
             <Stepper
               value={weekAggregate.targetSessions}
-              min={weekAggregate.scheduledSessions}
+              min={0}
               max={28}
               label={t.plan.plannedSessions}
               onChange={(targetSessions) => mutate((s) => upsertWeekPlanMeta(s, {
                 ...weekMeta,
                 weekStart,
-                targetSessions: targetSessions > weekAggregate.scheduledSessions ? targetSessions : undefined,
+                targetSessions,
               }))}
             />
           </section>
@@ -680,24 +677,16 @@ export function PlanView() {
             <div className="kh-inner flex flex-wrap items-center justify-between gap-3 p-3">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-extrabold">{t.plan.conditioningSessions}</div>
-                <div className="mt-0.5 text-xs font-semibold text-muted tabular-nums">
-                  {fmt(t.plan.scheduledCondCount, {
-                    scheduled: weekAggregate.scheduledConditioningSessions,
-                    done: weekAggregate.doneConditioningSessions,
-                  })}
-                </div>
               </div>
               <Stepper
                 value={weekAggregate.targetConditioningSessions}
-                min={weekAggregate.scheduledConditioningSessions}
+                min={0}
                 max={28}
                 label={t.plan.conditioningSessions}
                 onChange={(targetConditioningSessions) => mutate((s) => upsertWeekPlanMeta(s, {
                   ...weekMeta,
                   weekStart,
-                  targetConditioningSessions: targetConditioningSessions > weekAggregate.scheduledConditioningSessions
-                    ? targetConditioningSessions
-                    : undefined,
+                  targetConditioningSessions,
                 }))}
               />
             </div>

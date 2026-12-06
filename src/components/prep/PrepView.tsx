@@ -409,18 +409,30 @@ function PrepHistorySubview() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [typeFilter, setTypeFilter] = useState<HistoryTypeFilter>('ALL');
-  const [categoryId, setCategoryId] = useState<string>('ALL');
+  const [selectedCategories, setSelectedCategories] = useState<Set<string>>(
+    () => new Set(state.prepCategories.map((c) => c.id)),
+  );
   const [mode, setMode] = useState<PrepPlanMode | 'ALL'>('ALL');
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const hasFilters = Boolean(query.trim() || fromDate || toDate || typeFilter !== 'ALL' || categoryId !== 'ALL' || mode !== 'ALL');
-  const reset = () => { setQuery(''); setFromDate(''); setToDate(''); setTypeFilter('ALL'); setCategoryId('ALL'); setMode('ALL'); };
+  const sortedCategories = useMemo(() => sortPrepCategories(state.prepCategories), [state.prepCategories]);
+  const allCategoriesSelected = state.prepCategories.every((c) => selectedCategories.has(c.id));
+  const popoverFilterCount = Number(typeFilter !== 'ALL') + Number(Boolean(fromDate)) + Number(Boolean(toDate)) + Number(mode !== 'ALL');
+  const hasFilters = Boolean(query.trim() || popoverFilterCount > 0 || !allCategoriesSelected);
+  const reset = () => {
+    setQuery(''); setFromDate(''); setToDate(''); setTypeFilter('ALL');
+    setSelectedCategories(new Set(state.prepCategories.map((c) => c.id))); setMode('ALL');
+  };
+  const toggleCategory = (id: string) => {
+    setSelectedCategories((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  };
 
   const days = useMemo(() => {
     const entries: HistoryEntry[] = [];
 
-    if (typeFilter === 'ALL' || typeFilter === 'PREP') {
+    if ((typeFilter === 'ALL' || typeFilter === 'PREP') && selectedCategories.size > 0) {
       for (const log of state.prepLogs) {
-        if (categoryId !== 'ALL' && log.categoryId !== categoryId) continue;
+        if (!selectedCategories.has(log.categoryId)) continue;
         if (mode !== 'ALL' && log.mode !== mode) continue;
         if (fromDate && log.date < fromDate) continue;
         if (toDate && log.date > toDate) continue;
@@ -432,7 +444,7 @@ function PrepHistorySubview() {
       }
     }
 
-    if ((typeFilter === 'ALL' && categoryId === 'ALL' && mode === 'ALL') || typeFilter === 'COUNTERS') {
+    if ((typeFilter === 'ALL' && allCategoriesSelected && mode === 'ALL') || typeFilter === 'COUNTERS') {
       for (const log of state.focusCounterLogs) {
         if (fromDate && log.date < fromDate) continue;
         if (toDate && log.date > toDate) continue;
@@ -444,7 +456,7 @@ function PrepHistorySubview() {
       }
     }
 
-    if ((typeFilter === 'ALL' && categoryId === 'ALL' && mode === 'ALL') || typeFilter === 'CHALLENGES') {
+    if ((typeFilter === 'ALL' && allCategoriesSelected && mode === 'ALL') || typeFilter === 'CHALLENGES') {
       for (const log of state.focusChallengeLogs) {
         if (fromDate && log.date < fromDate) continue;
         if (toDate && log.date > toDate) continue;
@@ -463,11 +475,12 @@ function PrepHistorySubview() {
     return [...map.entries()]
       .sort(([a], [b]) => (a < b ? 1 : -1))
       .map(([day, list]) => [day, [...list].sort((a, b) => (a.loggedAt < b.loggedAt ? 1 : -1))] as const);
-  }, [state.prepLogs, state.focusCounterLogs, state.focusChallengeLogs, typeFilter, categoryId, mode, fromDate, toDate, query, t]);
+  }, [state.prepLogs, state.focusCounterLogs, state.focusChallengeLogs, typeFilter, selectedCategories, allCategoriesSelected, mode, fromDate, toDate, query, t]);
 
   const totalAnyLogs = state.prepLogs.length + state.focusCounterLogs.length + state.focusChallengeLogs.length;
 
-  const filterKey = `${query}\u0000${fromDate}\u0000${toDate}\u0000${typeFilter}\u0000${categoryId}\u0000${mode}`;
+  const categoryKey = [...selectedCategories].sort().join(',');
+  const filterKey = `${query}\u0000${fromDate}\u0000${toDate}\u0000${typeFilter}\u0000${categoryKey}\u0000${mode}`;
   const [seenFilterKey, setSeenFilterKey] = useState(filterKey);
   const [visibleCount, setVisibleCount] = useState(25);
   if (seenFilterKey !== filterKey) {
@@ -499,93 +512,53 @@ function PrepHistorySubview() {
     <div className="space-y-4">
       <div className="kh-card space-y-3 p-3.5">
         <div className="flex items-center gap-2">
-          <SearchInput
-            type="text"
-            className="flex-1"
-            value={query}
-            onChange={setQuery}
-            onClear={() => setQuery('')}
-            clearLabel={t.common.clear}
-            placeholder={t.prep.historySearch}
-          />
+          <SearchInput type="text" className="flex-1" value={query} onChange={setQuery} onClear={() => setQuery('')} clearLabel={t.common.clear} placeholder={t.prep.historySearch} />
+          <FilterToggleButton open={filtersOpen} onToggle={() => setFiltersOpen((v) => !v)} activeCount={popoverFilterCount} label={t.common.filters} />
           {hasFilters && (
-            <button type="button" className="kh-chip pressable flex-none" onClick={reset}>
-              <RotateCcw size={13} /> {t.prep.resetFilters}
+            <button type="button" className="kh-icon-btn pressable flex-none border border-line bg-card" onClick={reset} aria-label={t.prep.resetFilters} title={t.prep.resetFilters}>
+              <RotateCcw size={16} />
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.focus.historyTypesLabel}>
-          {(
-            [
-              { id: 'ALL', label: t.common.all, tone: undefined },
-              { id: 'PREP', label: t.nav.prep, tone: 'COND' },
-              { id: 'COUNTERS', label: t.focus.historyCounters, tone: 'DAILY' },
-              { id: 'CHALLENGES', label: t.focus.historyChallenges, tone: 'PB' },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="kh-chip pressable"
-              data-tone={item.tone}
-              aria-pressed={typeFilter === item.id}
-              onClick={() => setTypeFilter(item.id)}
-            >
-              {item.label}
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.common.filters}>
+          {sortedCategories.map((cat) => (
+            <button key={cat.id} type="button" className="kh-chip pressable !px-2.5" data-tone={cat.tone} aria-pressed={selectedCategories.has(cat.id)} aria-label={prepCategoryName(cat, lang)} title={prepCategoryName(cat, lang)} onClick={() => toggleCategory(cat.id)}>
+              <PrepIcon id={cat.icon} size={16} />
             </button>
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <label className="block">
-            <span className="kh-label">{t.common.from}</span>
-            <input type="date" className="kh-input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
-          </label>
-          <label className="block">
-            <span className="kh-label">{t.common.to}</span>
-            <input type="date" className="kh-input" value={toDate} onChange={(e) => setToDate(e.target.value)} />
-          </label>
-        </div>
-
-        {(typeFilter === 'ALL' || typeFilter === 'PREP') && (
-          <>
-            <div className="flex flex-wrap gap-1.5">
-              <button type="button" className="kh-chip pressable" aria-pressed={categoryId === 'ALL'} onClick={() => setCategoryId('ALL')}>
-                {t.common.all}
-              </button>
-              {sortPrepCategories(state.prepCategories).map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className="kh-chip pressable"
-                  data-tone={cat.tone}
-                  aria-pressed={categoryId === cat.id}
-                  onClick={() => setCategoryId(categoryId === cat.id ? 'ALL' : cat.id)}
-                >
-                  <PrepIcon id={cat.icon} size={13} /> {prepCategoryName(cat, lang)}
+        <Collapse open={filtersOpen}>
+          <div className="space-y-3 pt-1">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.focus.historyTypesLabel}>
+              {([
+                { id: 'ALL', label: t.common.all, tone: undefined },
+                { id: 'PREP', label: t.nav.prep, tone: 'COND' },
+                { id: 'COUNTERS', label: t.focus.historyCounters, tone: 'DAILY' },
+                { id: 'CHALLENGES', label: t.focus.historyChallenges, tone: 'PB' },
+              ] as const).map((item) => (
+                <button key={item.id} type="button" className="kh-chip pressable" data-tone={item.tone} aria-pressed={typeFilter === item.id} onClick={() => setTypeFilter(item.id)}>
+                  {item.label}
                 </button>
               ))}
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              <button type="button" className="kh-chip pressable" aria-pressed={mode === 'ALL'} onClick={() => setMode('ALL')}>
-                {t.common.all}
-              </button>
-              {PREP_PLAN_MODES.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className="kh-chip pressable"
-                  aria-pressed={mode === m}
-                  onClick={() => setMode(mode === m ? 'ALL' : m)}
-                >
-                  {t.prep.modes[m]}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block"><span className="kh-label">{t.common.from}</span><input type="date" className="kh-input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
+              <label className="block"><span className="kh-label">{t.common.to}</span><input type="date" className="kh-input" value={toDate} onChange={(e) => setToDate(e.target.value)} /></label>
             </div>
-          </>
-        )}
+
+            {(typeFilter === 'ALL' || typeFilter === 'PREP') && (
+              <div className="flex flex-wrap gap-1.5">
+                <button type="button" className="kh-chip pressable" aria-pressed={mode === 'ALL'} onClick={() => setMode('ALL')}>{t.common.all}</button>
+                {PREP_PLAN_MODES.map((m) => (
+                  <button key={m} type="button" className="kh-chip pressable" aria-pressed={mode === m} onClick={() => setMode(mode === m ? 'ALL' : m)}>{t.prep.modes[m]}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        </Collapse>
       </div>
 
       {days.length ? (
@@ -604,6 +577,19 @@ function PrepHistorySubview() {
           ))}
           {hasMore && <div ref={sentinelRef} aria-hidden="true" />}
         </div>
+      ) : selectedCategories.size === 0 && typeFilter !== 'COUNTERS' && typeFilter !== 'CHALLENGES' ? (
+        <EmptyHint>
+          <div className="flex flex-col items-center gap-2">
+            <span>{t.prep.historyEmpty}</span>
+            <button
+              type="button"
+              className="kh-chip pressable"
+              onClick={() => setSelectedCategories(new Set(state.prepCategories.map((c) => c.id)))}
+            >
+              <RotateCcw size={13} /> {t.prep.resetFilters}
+            </button>
+          </div>
+        </EmptyHint>
       ) : (
         <EmptyHint>{totalAnyLogs === 0 ? t.prep.noLogsYet : t.prep.historyEmpty}</EmptyHint>
       )}

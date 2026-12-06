@@ -194,10 +194,6 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): App
       discipline: profile.discipline,
       category: profile.category,
       language: profile.language === 'it' ? 'it' : 'en',
-      defaultNailedRule:
-        profile.defaultNailedRule === 'SCORE_4' || profile.defaultNailedRule === 'STUCK'
-          ? profile.defaultNailedRule
-          : 'NO_FALL',
       onboardingCompleted: Boolean(profile.onboardingCompleted),
     },
     settings: (isPlainObject(rawState.settings) ? rawState.settings : {}) as unknown as Settings,

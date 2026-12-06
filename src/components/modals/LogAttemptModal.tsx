@@ -141,14 +141,18 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
           options={[{ value: 'ROUTINE', label: isVT ? t.terms.vault : t.terms.routine }, { value: 'SKILL', label: t.terms.skill }]} />
 
         {target ? (
-          <div className="kh-soft flex items-center gap-3 p-2.5 pl-3">
+          <button
+            type="button"
+            className="kh-soft pressable flex w-full items-center gap-3 p-2.5 pl-3 text-left"
+            onClick={() => { setTargetId(undefined); setSelectedId(null); }}
+          >
             {target.leading}
             <div className="min-w-0 flex-1">
               <div className="truncate text-base font-extrabold">{target.label}</div>
               {target.sub && <div className="truncate text-xs font-semibold opacity-80">{target.sub}</div>}
             </div>
-            <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => { setTargetId(undefined); setSelectedId(null); }}>{t.common.change}</button>
-          </div>
+            <span className="kh-btn flex-none" data-size="sm">{t.common.change}</span>
+          </button>
         ) : (
           <SearchPicker key={mode} items={list} typicalDV={mode === 'SKILL' ? items.typicalDV : undefined} onPick={(id) => pickTarget(id)} onCreate={create} placeholder={placeholder} alwaysOpen />
         )}

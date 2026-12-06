@@ -12,7 +12,6 @@ import type {
   NailedRule,
   Rating,
   RoutineType,
-  SorenessArea,
 } from './core';
 
 export interface GymnastProfile {
@@ -22,7 +21,7 @@ export interface GymnastProfile {
   discipline: Discipline;
   category: Category;
   language: Language;
-  defaultNailedRule: NailedRule;
+  defaultNailedRule?: NailedRule;
   onboardingCompleted: boolean;
 }
 
@@ -178,7 +177,7 @@ export interface TrainingDayMeta {
   energyBefore?: Rating;
   satisfaction?: Rating;
   soreness?: Rating;
-  sorenessAreas?: SorenessArea[];
+  sorenessAreas?: string[];
   dayNotes?: string;
 }
 

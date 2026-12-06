@@ -77,4 +77,8 @@ export interface Settings {
   hiddenPages?: TabId[];
   /** Last-used playback order of athleteIds per groupId (or 'UNASSIGNED'). */
   coachGymnastMusicOrder?: Record<string, string[]>;
+  /** Active list of available soreness body-part keys/labels (undefined means default SORENESS_AREAS). */
+  sorenessAreas?: string[];
+  /** MRU list of recently used soreness body parts (most recent first). */
+  recentSorenessAreas?: string[];
 }

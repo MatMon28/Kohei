@@ -141,6 +141,12 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
   const recentPrepModes = Array.isArray(stored.recentPrepModes)
     ? [...new Set(stored.recentPrepModes.filter((m): m is PrepPlanMode => allowedModes.has(m)))]
     : [];
+  const sorenessAreas = Array.isArray(stored.sorenessAreas)
+    ? [...new Set(stored.sorenessAreas.filter((a): a is string => typeof a === 'string').map((a) => a.trim()).filter(Boolean))]
+    : undefined;
+  const recentSorenessAreas = Array.isArray(stored.recentSorenessAreas)
+    ? [...new Set(stored.recentSorenessAreas.filter((a): a is string => typeof a === 'string').map((a) => a.trim()).filter(Boolean))]
+    : [];
   return {
     ...base,
     ...stored,
@@ -156,6 +162,8 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     hiddenApparatus,
     showDailyLog,
     trainingTileLayout,
+    sorenessAreas,
+    recentSorenessAreas,
     defaultApparatusDurationMinutes: stored.defaultApparatusDurationMinutes ?? {},
     weekdayScheduleDefaults: stored.weekdayScheduleDefaults ?? {},
     sessionNameDefaults: stored.sessionNameDefaults,

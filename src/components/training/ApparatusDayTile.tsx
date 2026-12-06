@@ -140,6 +140,8 @@ function PlannedTargetRow({
     ? countMatchingRoutineAttempts(attempts, routineTarget!, apparatus, dateSet, resolveRoutineName)
     : countMatchingSkillAttempts(attempts, skillTarget!, apparatus, dateSet, resolveSkillName));
 
+  const [open, setOpen] = useState(false);
+
   // Resolve target id: explicit id, or case-insensitive match to an existing routine/skill.
   const resolvedId = useMemo(() => {
     if (kind === 'ROUTINE') {
@@ -155,6 +157,25 @@ function PlannedTargetRow({
       sk.discipline === discipline &&
       (skillName(sk).trim().toLowerCase() === needle || sk.nameEn.trim().toLowerCase() === needle || (sk.nameIt?.trim().toLowerCase() === needle)))?.id;
   }, [kind, routineTarget, skillTarget, target.label, state.routines, state.profile?.discipline, apparatus, allSkills, skillName]);
+
+  const matchedAttempts = useMemo(() => {
+    const needle = target.label.trim().toLowerCase();
+    return attempts.filter((a) => {
+      if (a.date !== date || a.apparatus !== apparatus) return false;
+      if (kind === 'ROUTINE') {
+        if (a.kind === 'skill') return false;
+        if (!isVT && routineTarget?.length && a.routineType !== routineTarget.length) return false;
+        if (routineTarget?.routineId) return a.targetId === routineTarget.routineId;
+        if (resolvedId && a.targetId === resolvedId) return true;
+        return resolveRoutineName(a.targetId)?.trim().toLowerCase() === needle;
+      }
+      if (a.kind !== 'skill') return false;
+      if (skillTarget?.environmentTag && a.environmentTag !== skillTarget.environmentTag) return false;
+      if (skillTarget?.skillId) return a.targetId === skillTarget.skillId;
+      if (resolvedId && a.targetId === resolvedId) return true;
+      return (resolveSkillName(a.targetId) ?? []).some((n) => n.trim().toLowerCase() === needle);
+    });
+  }, [attempts, date, apparatus, kind, isVT, routineTarget, skillTarget, resolvedId, target.label, resolveRoutineName, resolveSkillName]);
 
   const quick = (nailed: boolean) => {
     if (!resolvedId) {
@@ -187,33 +208,48 @@ function PlannedTargetRow({
   const met = done >= target.target;
 
   return (
-    <div className="kh-inner flex min-h-[3.5rem] items-center gap-2 pl-3 pr-2">
-      <div className="min-w-0 flex-1 py-1.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{target.label}</span>
-          {kind === 'ROUTINE' && !isVT && routineTarget?.length && (
-            <span className="kh-tag flex-none" data-tone={apparatus}>{t.routineType[routineTarget.length]}</span>
-          )}
-          {kind === 'SKILL' && skillTarget?.environmentTag && (
-            <span className="kh-tag flex-none">{t.env[skillTarget.environmentTag]}</span>
-          )}
-        </div>
-        <div className="mt-0.5 flex items-center gap-1.5">
-          <span className="kh-tag tabular-nums font-extrabold" data-tone={met ? 'OK' : undefined}>
-            {done}/{target.target}
+    <ExpandRow
+      open={open}
+      onToggle={() => setOpen(!open)}
+      header={(
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{target.label}</span>
+            {kind === 'ROUTINE' && !isVT && routineTarget?.length && (
+              <span className="kh-tag flex-none" data-tone={apparatus}>{t.routineType[routineTarget.length]}</span>
+            )}
+            {kind === 'SKILL' && skillTarget?.environmentTag && (
+              <span className="kh-tag flex-none">{t.env[skillTarget.environmentTag]}</span>
+            )}
           </span>
-          <span className="text-[11px] font-semibold text-muted">
-            {target.countMode === 'NAILED' ? t.plan.nailedMode : t.plan.attemptsMode}
+          <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+            <span className="kh-tag tabular-nums font-extrabold" data-tone={met ? 'OK' : undefined}>
+              {done}/{target.target}
+            </span>
+            <span className="text-[11px] font-semibold text-muted">
+              {target.countMode === 'NAILED' ? t.plan.nailedMode : t.plan.attemptsMode}
+            </span>
+            {matchedAttempts.length > 0 && <MarkStrip attempts={matchedAttempts} max={8} />}
           </span>
+        </span>
+      )}
+      trailing={(
+        <>
+          <button type="button" className="kh-verdict pressable" data-tone="OK" onClick={() => quick(true)} aria-label={`${t.training.quickNailed}: ${target.label}`} title={t.training.quickNailed}>
+            <Check size={20} strokeWidth={3} />
+          </button>
+          <button type="button" className="kh-verdict pressable" data-tone="FAIL" onClick={() => quick(false)} aria-label={`${t.training.quickMissed}: ${target.label}`} title={t.training.quickMissed}>
+            <X size={20} strokeWidth={3} />
+          </button>
+        </>
+      )}
+    >
+      {matchedAttempts.length > 0 && (
+        <div className="kh-divide border-t border-line">
+          {matchedAttempts.map((a, index) => <AttemptLine key={a.id} attempt={a} index={index + 1} />)}
         </div>
-      </div>
-      <button type="button" className="kh-verdict pressable" data-tone="OK" onClick={() => quick(true)} aria-label={`${t.training.quickNailed}: ${target.label}`} title={t.training.quickNailed}>
-        <Check size={20} strokeWidth={3} />
-      </button>
-      <button type="button" className="kh-verdict pressable" data-tone="FAIL" onClick={() => quick(false)} aria-label={`${t.training.quickMissed}: ${target.label}`} title={t.training.quickMissed}>
-        <X size={20} strokeWidth={3} />
-      </button>
-    </div>
+      )}
+    </ExpandRow>
   );
 }
 
@@ -250,8 +286,8 @@ export function ApparatusDayTile({
   const hasPlannedSkills = entries.some((e) => e.block.skills.length > 0);
   const hasPlannedTargets = hasPlannedRoutines || hasPlannedSkills;
 
-  const routineAttempts = attempts.filter((a) => a.kind !== 'skill');
-  const skillAttempts = attempts.filter((a) => a.kind === 'skill');
+  const routineAttempts = useMemo(() => attempts.filter((a) => a.kind !== 'skill'), [attempts]);
+  const skillAttempts = useMemo(() => attempts.filter((a) => a.kind === 'skill'), [attempts]);
   const suggestions = useMemo(() => yesterdaySuggestions(state, apparatus, date), [state, apparatus, date]);
   const suggestedTotal = suggestions.routines.length + suggestions.skills.length;
   const preferredView = (): 'ROUTINE' | 'SKILL' => {
@@ -274,7 +310,10 @@ export function ApparatusDayTile({
     setSeenYesterdayKey(yesterdayResetKey);
     setShowYesterday(!hasActivePlan);
   }
-  const groups = groupAttempts(view === 'SKILL' ? skillAttempts : routineAttempts);
+  const groups = useMemo(
+    () => groupAttempts(view === 'SKILL' ? skillAttempts : routineAttempts),
+    [view, skillAttempts, routineAttempts],
+  );
   const suggestedGroups = view === 'SKILL' ? suggestions.skills : suggestions.routines;
   const count = (list: UAttempt[]) => `${list.filter((a) => a.nailed).length}/${list.length}`;
   const key = `training:${apparatus}`;
@@ -292,7 +331,32 @@ export function ApparatusDayTile({
     [entries, attempts, apparatus, date, resolveRoutineName, resolveSkillName],
   );
 
-  const visibleEntries = entries.filter((e) => (view === 'SKILL' ? e.block.skills.length > 0 : e.block.routines.length > 0));
+  const visibleEntries = useMemo(
+    () => entries.filter((e) => (view === 'SKILL' ? e.block.skills.length > 0 : e.block.routines.length > 0)),
+    [entries, view],
+  );
+  const extraGroups = useMemo(() => {
+    if (!visibleEntries.length) return groups;
+    return groups.filter((g) => {
+      if (view === 'ROUTINE') {
+        return !visibleEntries.some((entry) =>
+          entry.block.routines.some((rt) => {
+            if (!isVT && rt.length && rt.length !== g.routineType) return false;
+            if (rt.routineId) return rt.routineId === g.targetId;
+            return resolveRoutineName(g.targetId)?.trim().toLowerCase() === rt.label.trim().toLowerCase();
+          }),
+        );
+      }
+      return !visibleEntries.some((entry) =>
+        entry.block.skills.some((st) => {
+          if (st.environmentTag && !g.attempts.every((a) => a.environmentTag === st.environmentTag)) return false;
+          if (st.skillId) return st.skillId === g.targetId;
+          const needle = st.label.trim().toLowerCase();
+          return (resolveSkillName(g.targetId) ?? []).some((n) => n.trim().toLowerCase() === needle);
+        }),
+      );
+    });
+  }, [groups, visibleEntries, view, isVT, resolveRoutineName, resolveSkillName]);
   const sessionNamesSummary = entries.map((e) => e.sessionName).join(' · ');
 
   return (
@@ -377,13 +441,16 @@ export function ApparatusDayTile({
           </div>
         </div>
       )}
-      {groups.length > 0 && (
-        <div className="space-y-1.5">
-          {groups.map((group) => <GroupRow key={group.key} group={group} apparatus={apparatus} date={date} />)}
+      {extraGroups.length > 0 && (
+        <div>
+          {visibleEntries.length > 0 && <div className="kh-label">{t.training.extraToday}</div>}
+          <div className="space-y-1.5">
+            {extraGroups.map((group) => <GroupRow key={group.key} group={group} apparatus={apparatus} date={date} />)}
+          </div>
         </div>
       )}
       {suggestedGroups.length > 0 && (
-        <div className={groups.length || visibleEntries.length ? 'mt-3' : undefined}>
+        <div className={extraGroups.length || visibleEntries.length ? 'mt-3' : undefined}>
           <button
             type="button"
             className="flex w-full items-center justify-between gap-2 py-1 text-left"
@@ -406,7 +473,7 @@ export function ApparatusDayTile({
           </Collapse>
         </div>
       )}
-      {!groups.length && !suggestedGroups.length && !visibleEntries.length && (
+      {!extraGroups.length && !suggestedGroups.length && !visibleEntries.length && (
         <EmptyHint
           action={(
             <button

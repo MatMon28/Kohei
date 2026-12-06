@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Pencil, Plus, SkipForward, Timer, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, SkipForward, Timer, Trash2, X } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus, useFocusClock } from '../../context/FocusContext';
@@ -40,6 +40,7 @@ import {
 import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
+import { Collapse } from '../common/Collapse';
 import { Field, NumField, Stepper } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
@@ -190,6 +191,7 @@ export function PrepLogModal({
     return firstPending ? firstPending.exerciseIndex : 0;
   });
   const [selectedSetIdx, setSelectedSetIdx] = useState<number | null>(null);
+  const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
   const [seenStopSeq, setSeenStopSeq] = useState<number | null>(null);
 
   // Clamp activeExIdx if items change
@@ -813,7 +815,7 @@ export function PrepLogModal({
                     );
                   })()}
 
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       className="kh-chip pressable !h-8 !px-3 !text-xs"
@@ -825,31 +827,44 @@ export function PrepLogModal({
                     >
                       <SkipForward size={13} /> {t.prep.skipSet}
                     </button>
-                    <div className="flex items-center gap-1.5">
-                      <span className="whitespace-nowrap text-[0.75rem] font-bold text-muted">{t.prep.weightOverride}</span>
-                      <KeypadNumField
-                        label={t.prep.weightOverride}
-                        value={selectedSet.actualWeightKg ?? selectedSet.weightKg}
-                        onChange={(v) => patchQuickSet(selectedSetIdx, (s) => ({ ...s, actualWeightKg: v }))}
-                        signed
-                        allowDecimal
-                        placeholder="0"
-                        suffix="kg"
-                        max={500}
-                        size="sm"
-                        tone={tone}
-                        className="!w-24"
-                      />
-                    </div>
+                    <button
+                      type="button"
+                      className="kh-chip pressable !h-8 !px-2.5 !text-xs"
+                      aria-expanded={moreOptionsOpen}
+                      onClick={() => setMoreOptionsOpen((v) => !v)}
+                    >
+                      <ChevronDown size={13} className={cn('transition-transform duration-150', !moreOptionsOpen && '-rotate-90')} />
+                      {t.prep.moreOptions}
+                    </button>
                   </div>
 
-                  <input
-                    type="text"
-                    className="kh-input !min-h-8 !py-1 !text-xs"
-                    value={selectedSet.note ?? ''}
-                    onChange={(e) => patchQuickSet(selectedSetIdx, (s) => ({ ...s, note: e.target.value || undefined }))}
-                    placeholder={t.prep.setNotePlaceholder}
-                  />
+                  <Collapse open={moreOptionsOpen}>
+                    <div className="space-y-2 pt-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="whitespace-nowrap text-[0.75rem] font-bold text-muted">{t.prep.weightOverride}</span>
+                        <KeypadNumField
+                          label={t.prep.weightOverride}
+                          value={selectedSet.actualWeightKg ?? selectedSet.weightKg}
+                          onChange={(v) => patchQuickSet(selectedSetIdx, (s) => ({ ...s, actualWeightKg: v }))}
+                          signed
+                          allowDecimal
+                          placeholder="0"
+                          suffix="kg"
+                          max={500}
+                          size="sm"
+                          tone={tone}
+                          className="!w-24"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        className="kh-input !min-h-8 w-full !py-1 !text-xs"
+                        value={selectedSet.note ?? ''}
+                        onChange={(e) => patchQuickSet(selectedSetIdx, (s) => ({ ...s, note: e.target.value || undefined }))}
+                        placeholder={t.prep.setNotePlaceholder}
+                      />
+                    </div>
+                  </Collapse>
                 </div>
               ) : activeSets.some(isPrepSetMarked) ? (
                 <p className="text-center text-[0.8125rem] font-medium text-muted">{t.log.detailsHint}</p>

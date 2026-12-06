@@ -1,6 +1,6 @@
 import { getCachedCopSkill, getCopCatalogRevision } from '../data/copCatalog';
 import type {
-  AppState, Apparatus, EnvironmentTag, Landing, Language, LearningStatus, NailedRule, Rating, RoutineAttempt, RoutineType,
+  AppState, Apparatus, EnvironmentTag, Landing, Language, LearningStatus, Rating, RoutineAttempt, RoutineType,
   SkillAttempt, VaultAttempt,
 } from '../types';
 import { shiftDay } from './dates';
@@ -183,22 +183,6 @@ export function groupAttempts(list: UAttempt[]): AttemptGroup[] {
     if (a.nailed) group.nailed += 1;
   }
   return [...groups.values()];
-}
-
-export interface NailedFilter { scoreMin4: boolean; stuckOnly: boolean }
-
-export const filterFromRule = (rule: NailedRule): NailedFilter => ({ scoreMin4: rule === 'SCORE_4', stuckOnly: rule === 'STUCK' });
-
-/**
- * Did the attempt count as nailed? The base rule is "no fall" (`nailed === true`). The stricter filters only
- * apply to attempts that can carry a score / landing; a skill without a landing is judged on ✓ / ✗ alone.
- */
-export function countsAsNailed(a: UAttempt, filter: NailedFilter): boolean {
-  if (!a.nailed) return false;
-  if (!a.scorable) return true;
-  if (filter.scoreMin4 && (a.execution ?? 0) < 4) return false;
-  if (filter.stuckOnly && a.landing !== 'STUCK') return false;
-  return true;
 }
 
 export function skillLabel(state: AppState, skillId: string, lang: Language): string | undefined {

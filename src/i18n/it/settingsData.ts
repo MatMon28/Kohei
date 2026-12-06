@@ -145,7 +145,7 @@ export const itSettingsData: typeof enSettingsData = {
     exportBtn: 'Esporta .xlsx ({n})',
     sheets: {
       summary: { label: 'Riepilogo', desc: 'KPI del periodo, % riuscita, medie benessere e formule live' },
-      routinesAndVaults: { label: 'Esercizi e Volteggi', desc: 'Riepilogo giornaliero esercizi e volteggi con % riuscita' },
+      routinesAndVaults: { label: 'Esercizi', desc: 'Riepilogo giornaliero esercizi con % riuscita' },
       skills: { label: 'Elementi', desc: 'Riepilogo giornaliero elementi, codici CoP e ambienti' },
       dailyLogs: { label: 'Diario giornaliero', desc: 'Durate, valutazioni benessere, indolenzimento e note' },
       prep: { label: 'Preparazione', desc: 'Sessioni Prep completate, esercizi e durata' },

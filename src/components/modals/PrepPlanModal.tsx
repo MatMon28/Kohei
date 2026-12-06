@@ -1,9 +1,12 @@
 import { Copy, GripVertical, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { recordPrepMru, removeById, restorePrepPlan, upsert } from '../../context/actions';
+import { recordPrepMru, removeById, restorePrepPlan, upsert, upsertLivePrepLog } from '../../context/actions';
+import type { ModalSpec } from '../../context/AppContext';
 import type { PrepExerciseItem, PrepPlan, PrepPlanMode, PrepSet } from '../../types';
 import { uid } from '../../utils/ids';
+import { buildPrepPlanRecord, buildTodayPrepLog } from '../prep/prepPlanModalHelpers';
+import { PrepPlanTimingFields } from '../prep/PrepPlanTimingFields';
 import {
   arePrepSetsUniform, buildUniformPrepSets, computePrepDurationMinutes, stripPrepSetExecution,
 } from '../../utils/prep';
@@ -23,38 +26,48 @@ const blankItem = (mode: PrepPlanMode): PrepExerciseItem => ({
   ...(mode === 'TIMED' ? { durationSeconds: 30 } : {}),
 });
 
+type TrainingContext = Extract<ModalSpec, { type: 'prepPlan' }>['trainingContext'];
+
 export function PrepPlanModal({
-  planId, categoryId: initialCategoryId, duplicateFromId, dockId, onClose,
+  planId, categoryId: initialCategoryId, duplicateFromId, dockId, trainingContext, onClose,
 }: {
-  planId?: string; categoryId?: string; duplicateFromId?: string; dockId?: string; onClose: () => void;
+  planId?: string; categoryId?: string; duplicateFromId?: string; dockId?: string; trainingContext?: TrainingContext; onClose: () => void;
 }) {
   const { state, isCoach, t, mutate, confirm } = useApp();
   const existing = planId ? state.prepPlans.find((p) => p.id === planId) : undefined;
   const source = existing ?? (duplicateFromId ? state.prepPlans.find((p) => p.id === duplicateFromId) : undefined);
+  const entryInit = trainingContext?.initialEntry;
 
-  const [name, setName] = useState(existing ? existing.name : source ? `${source.name} (${t.common.copySuffix})` : '');
+  const [name, setName] = useState(
+    entryInit ? entryInit.title : existing ? existing.name : source ? `${source.name} (${t.common.copySuffix})` : '',
+  );
   const [categoryId, setCategoryId] = useState(source?.categoryId ?? initialCategoryId ?? state.prepCategories[0]?.id ?? 'conditioning');
-  const [mode, setMode] = useState<PrepPlanMode>(source?.mode ?? 'SIMPLE');
+  const [mode, setMode] = useState<PrepPlanMode>(entryInit?.mode ?? source?.mode ?? 'SIMPLE');
   const [groupIds, setGroupIds] = useState<string[]>(source?.groupIds ?? []);
-  const [items, setItems] = useState<PrepExerciseItem[]>(() => (
-    source?.items.length
+  const [items, setItems] = useState<Array<PrepExerciseItem & { done?: boolean }>>(() => {
+    if (entryInit) {
+      return entryInit.items.length
+        ? entryInit.items.map((item) => ({ ...item, sets: item.sets?.map((s) => ({ ...s })) }))
+        : [blankItem(entryInit.mode)];
+    }
+    return source?.items.length
       ? source.items.map((item) => ({ ...item, id: uid(), sets: item.sets?.map((s) => ({ ...s })) }))
-      : [blankItem(source?.mode ?? 'SIMPLE')]
-  ));
-  const [tabataWork, setTabataWork] = useState<number>(source?.tabata?.workSeconds ?? 40);
-  const [tabataRest, setTabataRest] = useState<number>(source?.tabata?.restSeconds ?? 20);
+      : [blankItem(source?.mode ?? 'SIMPLE')];
+  });
+  const [tabataWork, setTabataWork] = useState<number>(entryInit?.tabata?.workSeconds ?? source?.tabata?.workSeconds ?? 40);
+  const [tabataRest, setTabataRest] = useState<number>(entryInit?.tabata?.restSeconds ?? source?.tabata?.restSeconds ?? 20);
   const [multiKeypad, setMultiKeypad] = useState<{
     title: string;
     steps: NumericKeypadStep[];
     initialStepKey: string;
     onSave: (values: Record<string, number | undefined>) => void;
   } | null>(null);
-  const [tabataRounds, setTabataRounds] = useState<number>(source?.tabata?.rounds ?? 4);
-  const [tabataBetween, setTabataBetween] = useState<number | undefined>(source?.tabata?.restBetweenRoundsSeconds);
-  const [circuitRounds, setCircuitRounds] = useState<number>(source?.circuit?.rounds ?? 3);
-  const [circuitBetween, setCircuitBetween] = useState<number | undefined>(source?.circuit?.restBetweenRoundsSeconds);
-  const [durationMinutes, setDurationMinutes] = useState<number | undefined>(source?.durationMinutes);
-  const [notes, setNotes] = useState(source?.notes ?? '');
+  const [tabataRounds, setTabataRounds] = useState<number>(entryInit?.tabata?.rounds ?? source?.tabata?.rounds ?? 4);
+  const [tabataBetween, setTabataBetween] = useState<number | undefined>(entryInit?.tabata?.restBetweenRoundsSeconds ?? source?.tabata?.restBetweenRoundsSeconds);
+  const [circuitRounds, setCircuitRounds] = useState<number>(entryInit?.circuit?.rounds ?? source?.circuit?.rounds ?? 3);
+  const [circuitBetween, setCircuitBetween] = useState<number | undefined>(entryInit?.circuit?.restBetweenRoundsSeconds ?? source?.circuit?.restBetweenRoundsSeconds);
+  const [durationMinutes, setDurationMinutes] = useState<number | undefined>(entryInit?.durationMinutes ?? source?.durationMinutes);
+  const [notes, setNotes] = useState(entryInit?.notes ?? source?.notes ?? '');
 
   // Track which simple/circuit rows have optional reps/time inputs expanded
   const [showRepsMap, setShowRepsMap] = useState<Record<string, boolean>>(() => {
@@ -169,34 +182,75 @@ export function PrepPlanModal({
     [mode, cleanItems, tabataWork, tabataRest, tabataRounds, tabataBetween, circuitRounds, circuitBetween, durationMinutes],
   );
 
-  const save = () => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    const plan: PrepPlan = {
-      id: existing?.id ?? uid(),
+  const buildPlanRecord = (trimmed: string, id: string): PrepPlan => buildPrepPlanRecord({
+    id, categoryId, name: trimmed, mode, cleanItems, tabataWork, tabataRest, tabataRounds, tabataBetween,
+    circuitRounds, circuitBetween, durationMinutes, autoMinutes, notes, groupIds,
+    isArchived: existing?.isArchived ?? false,
+  });
+
+  const buildTodayLog = (trimmed: string, overridePlanId?: string) => {
+    const existingLog = trainingContext?.logId
+      ? state.prepLogs.find((l) => l.id === trainingContext.logId)
+      : undefined;
+    return buildTodayPrepLog({
+      logId: trainingContext?.logId,
+      date: trainingContext!.date,
+      existingLoggedAt: existingLog?.loggedAt,
       categoryId,
+      planId: overridePlanId ?? planId,
       name: trimmed,
       mode,
-      items: mode === 'DURATION_FOCUS' ? [] : cleanItems,
-      tabata: mode === 'TABATA'
-        ? { workSeconds: tabataWork, restSeconds: tabataRest, rounds: tabataRounds, ...(tabataBetween ? { restBetweenRoundsSeconds: tabataBetween } : {}) }
-        : undefined,
-      circuit: mode === 'CIRCUIT'
-        ? { rounds: circuitRounds, ...(circuitBetween ? { restBetweenRoundsSeconds: circuitBetween } : {}) }
-        : undefined,
-      durationMinutes: mode === 'DURATION_FOCUS' ? (durationMinutes ?? 0) : (durationMinutes ?? (autoMinutes || undefined)),
-      notes: notes.trim() || undefined,
-      ...(groupIds.length > 0 ? { groupIds } : {}),
-      isArchived: existing?.isArchived ?? false,
-      updatedAt: new Date().toISOString(),
-    };
+      items,
+      tabataWork,
+      tabataRest,
+      tabataRounds,
+      tabataBetween,
+      circuitRounds,
+      circuitBetween,
+      durationMinutes,
+      autoMinutes,
+      notes,
+    });
+  };
+
+  const saveForToday = () => {
+    const trimmed = name.trim();
+    if (!trimmed || !trainingContext) return;
+    const record = buildTodayLog(trimmed);
     mutate((s) => ({
-      ...s,
-      prepPlans: upsert(s.prepPlans, plan),
+      ...upsertLivePrepLog(s, record, { blockTarget: trainingContext.blockTarget }),
       settings: recordPrepMru(s.settings, categoryId, mode),
     }));
     onClose();
   };
+
+  const saveTodayAndUpdatePlan = () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const nextPlanId = existing?.id ?? planId ?? uid();
+    const plan = buildPlanRecord(trimmed, nextPlanId);
+    if (!trainingContext) {
+      mutate((s) => ({
+        ...s,
+        prepPlans: upsert(s.prepPlans, plan),
+        settings: recordPrepMru(s.settings, categoryId, mode),
+      }));
+      onClose();
+      return;
+    }
+    const record = buildTodayLog(trimmed, plan.id);
+    mutate((s) => {
+      const withPlan = {
+        ...s,
+        prepPlans: upsert(s.prepPlans, plan),
+        settings: recordPrepMru(s.settings, categoryId, mode),
+      };
+      return upsertLivePrepLog(withPlan, record, { blockTarget: trainingContext.blockTarget });
+    });
+    onClose();
+  };
+
+  const save = trainingContext ? saveForToday : saveTodayAndUpdatePlan;
 
   const remove = async () => {
     if (!existing) return;
@@ -213,13 +267,36 @@ export function PrepPlanModal({
 
   return (
     <Modal
-      title={existing ? t.prep.editPlan : t.prep.newPlan}
+      title={trainingContext ? t.prep.editPlan : existing ? t.prep.editPlan : t.prep.newPlan}
       onClose={onClose}
       tone={tone}
       wide
       dockId={dockId}
       unsaved={{ dirty, onSave: save, canSave: Boolean(name.trim()) }}
-      footer={(
+      footer={trainingContext ? (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="kh-btn pressable flex-1"
+            disabled={!name.trim()}
+            onClick={saveForToday}
+            title={name.trim() ? undefined : t.prep.needName}
+          >
+            {t.prep.saveTodayOnly}
+          </button>
+          <button
+            type="button"
+            className="kh-btn pressable flex-1"
+            data-variant="tone"
+            data-tone={tone}
+            disabled={!name.trim()}
+            onClick={saveTodayAndUpdatePlan}
+            title={name.trim() ? undefined : t.prep.needName}
+          >
+            {t.prep.updateSavedPlan}
+          </button>
+        </div>
+      ) : (
         <div className="flex gap-2">
           {existing && (
             <button type="button" className="kh-btn pressable" data-variant="danger" onClick={remove} aria-label={t.common.delete}>
@@ -272,130 +349,28 @@ export function PrepPlanModal({
           </Field>
         )}
 
-        {mode === 'TABATA' && (
-          <div className="kh-card space-y-2.5 p-3">
-            {(() => {
-              const openTabataKeypad = (initialStepKey: string) => setMultiKeypad({
-                title: t.prep.modes.TABATA,
-                initialStepKey,
-                steps: [
-                  { key: 'work', label: t.prep.workSeconds, value: tabataWork, suffix: t.prep.secShort, min: 1, max: 600, allowEmpty: false },
-                  { key: 'rest', label: t.prep.restSeconds, value: tabataRest, suffix: t.prep.secShort, min: 0, max: 600, allowEmpty: false },
-                  { key: 'rounds', label: t.prep.rounds, value: tabataRounds, min: 1, max: 50, allowEmpty: false },
-                  { key: 'between', label: t.prep.restBetweenRounds, value: tabataBetween, suffix: t.prep.secShort, placeholder: '0', min: 0, max: 600 },
-                ],
-                onSave: (vals) => {
-                  setTabataWork(vals.work ?? 20);
-                  setTabataRest(vals.rest ?? 10);
-                  setTabataRounds(vals.rounds ?? 1);
-                  setTabataBetween(vals.between);
-                },
-              });
-              return (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <Field label={t.prep.workSeconds}>
-                    <KeypadNumField
-                      label={t.prep.workSeconds}
-                      value={tabataWork}
-                      onChange={(v) => setTabataWork(v ?? 20)}
-                      onOpen={() => openTabataKeypad('work')}
-                      min={1}
-                      max={600}
-                      allowEmpty={false}
-                      suffix={t.prep.secShort}
-                      tone={tone}
-                    />
-                  </Field>
-                  <Field label={t.prep.restSeconds}>
-                    <KeypadNumField
-                      label={t.prep.restSeconds}
-                      value={tabataRest}
-                      onChange={(v) => setTabataRest(v ?? 10)}
-                      onOpen={() => openTabataKeypad('rest')}
-                      min={0}
-                      max={600}
-                      allowEmpty={false}
-                      suffix={t.prep.secShort}
-                      tone={tone}
-                    />
-                  </Field>
-                  <Field label={t.prep.rounds}>
-                    <KeypadNumField
-                      label={t.prep.rounds}
-                      value={tabataRounds}
-                      onChange={(v) => setTabataRounds(v ?? 1)}
-                      onOpen={() => openTabataKeypad('rounds')}
-                      min={1}
-                      max={50}
-                      allowEmpty={false}
-                      tone={tone}
-                    />
-                  </Field>
-                  <Field label={t.prep.restBetweenRounds}>
-                    <KeypadNumField
-                      label={t.prep.restBetweenRounds}
-                      value={tabataBetween}
-                      onChange={setTabataBetween}
-                      onOpen={() => openTabataKeypad('between')}
-                      placeholder="0"
-                      min={0}
-                      max={600}
-                      suffix={t.prep.secShort}
-                      tone={tone}
-                    />
-                  </Field>
-                </div>
-              );
-            })()}
-            {autoMinutes > 0 && (
-              <div className="text-xs font-extrabold text-muted tabular-nums">{fmt(t.prep.autoDuration, { n: autoMinutes })}</div>
-            )}
-          </div>
-        )}
-
-        {mode === 'CIRCUIT' && (() => {
-          const openCircuitKeypad = (initialStepKey: string) => setMultiKeypad({
-            title: t.prep.modes.CIRCUIT,
-            initialStepKey,
-            steps: [
-              { key: 'rounds', label: t.prep.rounds, value: circuitRounds, min: 1, max: 50, allowEmpty: false },
-              { key: 'between', label: t.prep.restBetweenRounds, value: circuitBetween, suffix: t.prep.secShort, placeholder: '0', min: 0, max: 600 },
-            ],
-            onSave: (vals) => {
-              setCircuitRounds(vals.rounds ?? 1);
-              setCircuitBetween(vals.between);
-            },
-          });
-          return (
-            <div className="kh-card grid grid-cols-2 gap-2 p-3">
-              <Field label={t.prep.rounds}>
-                <KeypadNumField
-                  label={t.prep.rounds}
-                  value={circuitRounds}
-                  onChange={(v) => setCircuitRounds(v ?? 1)}
-                  onOpen={() => openCircuitKeypad('rounds')}
-                  min={1}
-                  max={50}
-                  allowEmpty={false}
-                  tone={tone}
-                />
-              </Field>
-              <Field label={t.prep.restBetweenRounds}>
-                <KeypadNumField
-                  label={t.prep.restBetweenRounds}
-                  value={circuitBetween}
-                  onChange={setCircuitBetween}
-                  onOpen={() => openCircuitKeypad('between')}
-                  placeholder="0"
-                  min={0}
-                  max={600}
-                  suffix={t.prep.secShort}
-                  tone={tone}
-                />
-              </Field>
-            </div>
-          );
-        })()}
+        <PrepPlanTimingFields
+          mode={mode}
+          tone={tone}
+          tabataWork={tabataWork}
+          tabataRest={tabataRest}
+          tabataRounds={tabataRounds}
+          tabataBetween={tabataBetween}
+          circuitRounds={circuitRounds}
+          circuitBetween={circuitBetween}
+          autoMinutes={autoMinutes}
+          onTabataChange={(patch) => {
+            if (patch.work !== undefined) setTabataWork(patch.work);
+            if (patch.rest !== undefined) setTabataRest(patch.rest);
+            if (patch.rounds !== undefined) setTabataRounds(patch.rounds);
+            if ('between' in patch) setTabataBetween(patch.between);
+          }}
+          onCircuitChange={(patch) => {
+            if (patch.rounds !== undefined) setCircuitRounds(patch.rounds);
+            if ('between' in patch) setCircuitBetween(patch.between);
+          }}
+          onOpenMultiKeypad={setMultiKeypad}
+        />
 
         {mode === 'DURATION_FOCUS' ? (
           <Field label={t.prep.durationMinutes}>

@@ -10,9 +10,12 @@ import { nowOn } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import {
   buildUnifiedPrepDayEntries,
+  getPrepTimerLaunchInfo,
   markAllPrepItemsDone,
   type PrepRunnerItem,
+  type PrepTimerLaunchInfo,
   type UnifiedPrepEntry,
+  unmarkAllPrepItemsDone,
 } from '../../utils/prep';
 import { fmt } from '../../utils/search';
 import { Collapse } from '../common/Collapse';
@@ -40,9 +43,9 @@ export function PrepCategoryDayTile({
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
-  const { state, isCoach, t, lang, isExpanded, toggleExpanded, mutate, openModal } = useApp();
-  const { focusActive, launchTabataInFocus } = useFocus();
-  const timerWidgetEnabled = focusActive && !isCoach && (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer');
+  const { state, isCoach, t, lang, isExpanded, toggleExpanded, mutate, openModal, confirm } = useApp();
+  const { focusActive, launchTabataInFocus, launchCountdownInFocus, startFlexibleTabata } = useFocus();
+  const timerWidgetAllowed = !isCoach && (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer');
   const [fullscreenKey, setFullscreenKey] = useState<string | null>(null);
   const [collapsedEntries, setCollapsedEntries] = useState<Record<string, boolean>>({});
   const key = `training:prep:${category.id}`;
@@ -86,14 +89,211 @@ export function PrepCategoryDayTile({
     ensureEntryLog(entry, nextItems, allDone);
   };
 
-  const quickCompleteEntry = (entry: UnifiedPrepEntry) => {
-    const nextItems = markAllPrepItemsDone(entry.items);
-    ensureEntryLog(entry, nextItems, true);
+  const toggleCompleteEntry = (entry: UnifiedPrepEntry) => {
+    if (entry.done) {
+      const nextItems = unmarkAllPrepItemsDone(entry.items);
+      ensureEntryLog(entry, nextItems, false);
+    } else {
+      const nextItems = markAllPrepItemsDone(entry.items);
+      ensureEntryLog(entry, nextItems, true);
+    }
   };
 
+  const handleLaunchTimer = async (
+    entry: UnifiedPrepEntry,
+    launchInfo: PrepTimerLaunchInfo,
+    sourceKey: string,
+    blockTarget?: { date: string; sessionId: string; blockId: string },
+  ) => {
+    if (!focusActive) {
+      const ok = await confirm({
+        title: t.prep.enterTrainingModeTitle,
+        message: t.prep.enterTrainingModeMsg,
+        confirmLabel: t.focus.enterFocus,
+        danger: false,
+      });
+      if (!ok) return;
+    }
+    if (launchInfo.kind === 'TABATA') {
+      launchTabataInFocus({
+        workSeconds: launchInfo.tabata.workSeconds,
+        restSeconds: launchInfo.tabata.restSeconds,
+        rounds: launchInfo.tabata.rounds,
+        prepSeconds: 10,
+      });
+    } else if (launchInfo.kind === 'FLEX_TABATA') {
+      startFlexibleTabata({
+        sourceKey,
+        items: launchInfo.items,
+        blockTarget,
+        logId: entry.loggedId,
+        prepSeconds: 10,
+        enterFocus: true,
+      });
+    } else {
+      launchCountdownInFocus(launchInfo.restSeconds);
+    }
+    openModal({
+      type: 'prepLog',
+      logId: entry.loggedId,
+      categoryId: category.id,
+      planId: entry.planId,
+      date,
+      blockContext: entry.blockRef
+        ? { sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id }
+        : undefined,
+    });
+  };
+
+  const plannedEntries = entries.filter((e) => Boolean(e.blockRef));
+  const extraEntries = entries.filter((e) => !e.blockRef);
   const totalPlans = entries.length;
   const completedPlans = entries.filter((e) => e.done).length;
   const compactCount = totalPlans > 0 ? `${completedPlans}/${totalPlans}` : '0';
+
+  const renderEntry = (entry: UnifiedPrepEntry) => {
+    const isListCollapsed = Boolean(collapsedEntries[entry.key]);
+    const hasSetRunner = !isCoach && entry.mode === 'SETS_REPS' && entry.items.some((it) => (it.sets?.length ?? 0) > 0);
+    const sourceKey = entry.blockRef
+      ? `block:${date}:${entry.blockRef.sessionId}:${entry.blockRef.block.id}`
+      : `log:${entry.loggedId ?? entry.key}`;
+    const blockTarget = entry.blockRef
+      ? { date, sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id }
+      : undefined;
+    const launchInfo = timerWidgetAllowed ? getPrepTimerLaunchInfo(entry) : null;
+    const launchLabel = launchInfo?.kind === 'COUNTDOWN' ? t.prep.startTimerAction : t.focus.launchTabata;
+
+    return (
+      <div key={entry.key} className="kh-inner space-y-2 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="break-words whitespace-normal text-sm font-extrabold leading-snug">
+              {entry.title}
+            </div>
+            <div className="text-xs font-semibold text-muted tabular-nums">
+              {t.prep.modes[entry.mode]}
+              {entry.durationMinutes ? ` · ${entry.durationMinutes} ${t.common.min}` : ''}
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {launchInfo && (
+              <button
+                type="button"
+                className="kh-btn pressable"
+                data-size="sm"
+                data-variant="tone"
+                data-tone={category.tone}
+                onClick={() => void handleLaunchTimer(entry, launchInfo, sourceKey, blockTarget)}
+                aria-label={launchLabel}
+                title={launchLabel}
+              >
+                <Timer size={14} /> {launchLabel}
+              </button>
+            )}
+            {!hasSetRunner && (
+              <button
+                type="button"
+                className="kh-btn pressable"
+                data-size="sm"
+                data-variant={entry.done ? 'tone' : undefined}
+                data-tone={entry.done ? category.tone : undefined}
+                aria-pressed={entry.done}
+                onClick={() => toggleCompleteEntry(entry)}
+              >
+                <Check size={14} /> {entry.done ? t.prep.loggedBadge : t.prep.logAction}
+              </button>
+            )}
+            <button
+              type="button"
+              className="kh-mini-btn pressable"
+              onClick={() => setFullscreenKey(entry.key)}
+              aria-label={t.prep.expandList}
+              title={t.prep.expandList}
+            >
+              <Maximize2 size={14} />
+            </button>
+            <button
+              type="button"
+              className="kh-mini-btn pressable"
+              onClick={() => openModal({
+                type: 'prepPlan',
+                planId: entry.planId,
+                categoryId: category.id,
+                trainingContext: {
+                  date,
+                  logId: entry.loggedId,
+                  blockTarget: entry.blockRef
+                    ? { sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id }
+                    : undefined,
+                  initialEntry: {
+                    title: entry.title,
+                    mode: entry.mode,
+                    items: entry.items,
+                    tabata: entry.tabata,
+                    circuit: entry.circuit,
+                    durationMinutes: entry.durationMinutes,
+                    notes: entry.notes,
+                  },
+                },
+              })}
+              aria-label={t.common.edit}
+            >
+              <Pencil size={14} />
+            </button>
+            {entry.items.length > 0 && (
+              <button
+                type="button"
+                className="kh-mini-btn pressable"
+                onClick={() => setCollapsedEntries((prev) => ({ ...prev, [entry.key]: !prev[entry.key] }))}
+                aria-expanded={!isListCollapsed}
+                aria-label={isListCollapsed ? t.common.expand : t.common.collapse}
+                title={isListCollapsed ? t.common.expand : t.common.collapse}
+              >
+                <ChevronDown size={14} className={cn('transition-transform duration-150', isListCollapsed && '-rotate-90')} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {entry.items.length > 0 && (
+          <Collapse open={!isListCollapsed}>
+            {hasSetRunner ? (
+              <PrepSetRunner
+                items={entry.items}
+                onChange={(nextItems) => updateEntryItems(entry, nextItems)}
+                tone={category.tone}
+                sourceKey={sourceKey}
+                blockTarget={blockTarget}
+                logId={entry.loggedId}
+                onEnsureLogId={() => ensureEntryLog(entry)}
+                compact
+              />
+            ) : (
+              <div className="space-y-1">
+                {entry.items.map((item) => {
+                  const checked = Boolean(item.done);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleEntryItemDone(entry, item.id)}
+                      aria-pressed={checked}
+                      className="flex w-full items-center gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
+                    >
+                      <TaskCheckBox checked={checked} />
+                      <span className={cn('min-w-0 flex-1 break-words whitespace-normal text-xs font-bold leading-snug', checked && 'line-through opacity-65')}>
+                        {item.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </Collapse>
+        )}
+      </div>
+    );
+  };
 
   return (
     <Tile
@@ -114,146 +314,23 @@ export function PrepCategoryDayTile({
         </span>
       )}
     >
-      <div className="space-y-2.5">
-        {entries.map((entry) => {
-          const isListCollapsed = Boolean(collapsedEntries[entry.key]);
-          const hasSetRunner = !isCoach && entry.mode === 'SETS_REPS' && entry.items.some((it) => (it.sets?.length ?? 0) > 0);
-          const sourceKey = entry.blockRef
-            ? `block:${date}:${entry.blockRef.sessionId}:${entry.blockRef.block.id}`
-            : `log:${entry.loggedId ?? entry.key}`;
-          const blockTarget = entry.blockRef
-            ? { date, sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id }
-            : undefined;
-
-          return (
-            <div key={entry.key} className="kh-inner space-y-2 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <div className="break-words whitespace-normal text-sm font-extrabold leading-snug">
-                    {entry.title}
-                  </div>
-                  <div className="text-xs font-semibold text-muted tabular-nums">
-                    {t.prep.modes[entry.mode]}
-                    {entry.durationMinutes ? ` · ${entry.durationMinutes} ${t.common.min}` : ''}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {timerWidgetEnabled && entry.mode === 'TABATA' && entry.tabata && (
-                    <button
-                      type="button"
-                      className="kh-btn pressable"
-                      data-size="sm"
-                      data-variant="tone"
-                      data-tone="COND"
-                      onClick={() =>
-                        launchTabataInFocus({
-                          workSeconds: entry.tabata!.workSeconds,
-                          restSeconds: entry.tabata!.restSeconds,
-                          rounds: entry.tabata!.rounds,
-                          prepSeconds: 10,
-                        })
-                      }
-                      aria-label={t.focus.launchTabata}
-                      title={t.focus.launchTabata}
-                    >
-                      <Timer size={14} /> {t.focus.launchTabata}
-                    </button>
-                  )}
-                  {!hasSetRunner && (
-                    <button
-                      type="button"
-                      className="kh-btn pressable"
-                      data-size="sm"
-                      data-variant={entry.done ? undefined : 'tone'}
-                      data-tone={entry.done ? 'OK' : category.tone}
-                      onClick={() => quickCompleteEntry(entry)}
-                    >
-                      <Check size={14} /> {entry.done ? t.prep.loggedBadge : t.prep.logAction}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="kh-mini-btn pressable"
-                    onClick={() => setFullscreenKey(entry.key)}
-                    aria-label={t.prep.expandList}
-                    title={t.prep.expandList}
-                  >
-                    <Maximize2 size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="kh-mini-btn pressable"
-                    onClick={() => (
-                      entry.loggedId
-                        ? openModal({ type: 'prepLog', logId: entry.loggedId })
-                        : openModal({
-                            type: 'prepLog',
-                            categoryId: category.id,
-                            planId: entry.planId,
-                            date,
-                            blockContext: entry.blockRef
-                              ? { sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id }
-                              : undefined,
-                          })
-                    )}
-                    aria-label={t.common.edit}
-                  >
-                    <Pencil size={14} />
-                  </button>
-                  {entry.items.length > 0 && (
-                    <button
-                      type="button"
-                      className="kh-mini-btn pressable"
-                      onClick={() => setCollapsedEntries((prev) => ({ ...prev, [entry.key]: !prev[entry.key] }))}
-                      aria-expanded={!isListCollapsed}
-                      aria-label={isListCollapsed ? t.common.expand : t.common.collapse}
-                      title={isListCollapsed ? t.common.expand : t.common.collapse}
-                    >
-                      <ChevronDown size={14} className={cn('transition-transform duration-150', isListCollapsed && '-rotate-90')} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {entry.items.length > 0 && (
-                <Collapse open={!isListCollapsed}>
-                  {hasSetRunner ? (
-                    <PrepSetRunner
-                      items={entry.items}
-                      onChange={(nextItems) => updateEntryItems(entry, nextItems)}
-                      tone={category.tone}
-                      sourceKey={sourceKey}
-                      blockTarget={blockTarget}
-                      logId={entry.loggedId}
-                      onEnsureLogId={() => ensureEntryLog(entry)}
-                      compact
-                    />
-                  ) : (
-                    <div className="space-y-1">
-                      {entry.items.map((item) => {
-                        const checked = Boolean(item.done || entry.done);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => toggleEntryItemDone(entry, item.id)}
-                            aria-pressed={checked}
-                            className="flex w-full items-center gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
-                          >
-                            <TaskCheckBox checked={checked} />
-                            <span className={cn('min-w-0 flex-1 break-words whitespace-normal text-xs font-bold leading-snug', checked && 'line-through opacity-65')}>
-                              {item.name}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </Collapse>
-              )}
+      <div className="space-y-3">
+        {plannedEntries.length > 0 && (
+          <div>
+            <div className="kh-label">{t.training.plannedToday}</div>
+            <div className="space-y-2.5">
+              {plannedEntries.map(renderEntry)}
             </div>
-          );
-        })}
+          </div>
+        )}
+        {extraEntries.length > 0 && (
+          <div>
+            {plannedEntries.length > 0 && <div className="kh-label">{t.training.extraToday}</div>}
+            <div className="space-y-2.5">
+              {extraEntries.map(renderEntry)}
+            </div>
+          </div>
+        )}
 
         {entries.length === 0 && (
           <EmptyHint

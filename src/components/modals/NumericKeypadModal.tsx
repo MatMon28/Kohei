@@ -118,6 +118,7 @@ export function MultiStepKeypadModal({
     <Modal
       title={title}
       tone={tone}
+      fitContent
       onClose={onClose}
       headerAction={(
         <button
@@ -256,7 +257,7 @@ export function NumericKeypadModal({
   })();
 
   return (
-    <Modal title={title} tone={tone} onClose={onClose}>
+    <Modal title={title} tone={tone} fitContent onClose={onClose}>
       <div className="space-y-3">
         <div
           className="kh-inner flex items-baseline justify-center gap-1.5 px-4 py-3"

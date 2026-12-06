@@ -143,7 +143,7 @@ export const enSettingsData = {
     exportBtn: 'Export .xlsx ({n})',
     sheets: {
       summary: { label: 'Summary', desc: 'Period KPIs, hit rates, wellness averages & live formulas' },
-      routinesAndVaults: { label: 'Routines & Vaults', desc: 'Day-grouped routine & vault summaries with hit %' },
+      routinesAndVaults: { label: 'Routines', desc: 'Day-grouped routine summaries with hit %' },
       skills: { label: 'Skills', desc: 'Day-grouped skill summaries, CoP codes & environments' },
       dailyLogs: { label: 'Daily logs', desc: 'Durations, wellness ratings, soreness & notes' },
       prep: { label: 'Prep', desc: 'Completed prep sessions, exercises & duration' },

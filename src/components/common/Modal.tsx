@@ -20,6 +20,7 @@ interface ModalProps {
   /** `data-tone` for the dialog subtree (apparatus colours on the logging sheet). */
   tone?: string;
   wide?: boolean;
+  fitContent?: boolean;
   fullscreen?: boolean;
   headerAction?: ReactNode;
   /** Id of the ActionDock button that opened this dialog: on close the dialog sucks into it. */
@@ -65,7 +66,7 @@ export { finishExitAnimations };
 const FOCUS_SELECTOR = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
 
 /** Bottom sheet on phones, centred card on wider screens. Supports swipe-down and dock-suck exit. */
-export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack, children, footer, tone, wide, fullscreen, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
+export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack, children, footer, tone, wide, fitContent, fullscreen, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
   const { t } = useApp();
   const top = useSyncExternalStore(subscribeToModals, getTopModal, getTopModal);
   const titleId = useId();
@@ -309,6 +310,7 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
         {!fullscreen && <div ref={backdropRef} data-sheet-scrim className="kh-dialog-scrim anim-backdrop" onClick={closeHandler} aria-hidden="true" />}
         <div ref={panelRef} data-sheet-panel role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-tone={tone}
           data-wide={wide ? 'true' : undefined}
+          data-fit={fitContent ? 'true' : undefined}
           className={fullscreen ? 'kh-dialog anim-dialog !max-w-none !w-full !h-[100dvh] !max-h-[100dvh] !rounded-none bg-canvas text-ink' : 'kh-dialog anim-dialog'}>
           {!fullscreen && (
             <div className="shrink-0 touch-none flex justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true" data-sheet-handle {...dragHandlers}>

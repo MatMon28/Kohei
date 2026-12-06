@@ -53,6 +53,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       title={t.settings.title}
       onClose={onClose}
       wide
+      fitContent
       footer={<button type="button" className="kh-btn pressable w-full" data-variant="solid" onClick={onClose}>{t.common.done}</button>}
     >
       <div className="space-y-3">

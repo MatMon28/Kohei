@@ -560,6 +560,7 @@ export function exportContext({
   rootDir = DEFAULT_ROOT,
   outDir = DEFAULT_OUT_DIR,
   only = null,
+  files = null,
   catalogOnly = false,
   checkOnly = false,
 } = {}) {
@@ -592,17 +593,45 @@ export function exportContext({
 
   const selectedSet = new Set(selectedIds);
   const selectedModules = modules.filter((m) => selectedSet.has(m.id));
+  const fileQueries =
+    files && files.length > 0
+      ? [...new Set(files.map((f) => f.replace(/\\/g, '/').trim()).filter(Boolean))]
+      : null;
+  const matchedQueries = new Set();
   const outputs = [];
 
   for (const mod of selectedModules) {
     const chunks = buildModuleChunks(rootDir, mod);
     for (const chunk of chunks) {
+      if (fileQueries) {
+        let chunkMatched = false;
+        for (const q of fileQueries) {
+          const hit = chunk.files.some(
+            (filePath) =>
+              filePath === q ||
+              filePath.endsWith(`/${q}`) ||
+              path.posix.basename(filePath) === q,
+          );
+          if (hit) {
+            matchedQueries.add(q);
+            chunkMatched = true;
+          }
+        }
+        if (!chunkMatched) continue;
+      }
       fs.writeFileSync(path.join(outDir, chunk.fileName), chunk.content, 'utf8');
       outputs.push({
         ...chunk,
         moduleId: mod.id,
         moduleTitle: mod.title,
       });
+    }
+  }
+
+  if (fileQueries) {
+    const unmatched = fileQueries.filter((q) => !matchedQueries.has(q));
+    if (unmatched.length > 0) {
+      throw new Error(`No exported block contains file(s): ${unmatched.join(', ')}`);
     }
   }
 
@@ -625,6 +654,7 @@ function parseCliArgs(argv) {
   let catalogOnly = false;
   let all = false;
   const only = [];
+  const files = [];
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -648,6 +678,20 @@ function parseCliArgs(argv) {
         only.push(id);
       }
       i += 1;
+    } else if (arg.startsWith('--files=') || arg.startsWith('--file=')) {
+      const value = arg.slice(arg.indexOf('=') + 1);
+      for (const f of value.split(',').map((s) => s.trim()).filter(Boolean)) {
+        files.push(f);
+      }
+    } else if (arg === '--files' || arg === '--file') {
+      const next = argv[i + 1];
+      if (!next || next.startsWith('-')) {
+        throw new Error(`Missing value after ${arg}`);
+      }
+      for (const f of next.split(',').map((s) => s.trim()).filter(Boolean)) {
+        files.push(f);
+      }
+      i += 1;
     } else if (arg.startsWith('-')) {
       throw new Error(`Unknown option: ${arg}`);
     } else {
@@ -655,7 +699,12 @@ function parseCliArgs(argv) {
     }
   }
 
-  return { checkOnly, catalogOnly, only: all || only.length === 0 ? null : only };
+  return {
+    checkOnly,
+    catalogOnly,
+    only: all || only.length === 0 ? null : only,
+    files: all || files.length === 0 ? null : files,
+  };
 }
 
 function main() {
@@ -694,7 +743,7 @@ function main() {
 
   let result;
   try {
-    result = exportContext({ only: parsed.only });
+    result = exportContext({ only: parsed.only, files: parsed.files });
   } catch (err) {
     console.error(err.message);
     process.exit(1);

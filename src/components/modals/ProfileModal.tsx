@@ -5,7 +5,6 @@ import { defaultDock, defaultSettings, emptyState } from '../../context/appStora
 import { defaultCoachPlaces } from '../../data/coachDefaults';
 import { buildCoachDemoState } from '../../data/coachDemoData';
 import { buildDemoState } from '../../data/demoData';
-import { NAILED_RULES } from '../../data/apparatus';
 import type { Category, CoachPerson, Discipline, GymnastProfile } from '../../types';
 import { uid } from '../../utils/ids';
 import { initialsOf } from '../../utils/search';
@@ -15,7 +14,7 @@ import { Modal } from '../common/Modal';
 
 /** Profile: Gymnast or Coach details + creating/switching to the second profile type. */
 export function ProfileModal({ onClose }: { onClose: () => void }) {
-  const { state, isCoach, profiles, switchProfile, createSecondProfile, mutate, t, lang, apparatusList, code } = useApp();
+  const { state, isCoach, profiles, switchProfile, createSecondProfile, mutate, t, lang, apparatusList } = useApp();
   const profile = state.profile;
   const [addingOther, setAddingOther] = useState(false);
   const [newName, setNewName] = useState('');
@@ -49,7 +48,6 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
       discipline: newDisc,
       category: newCat,
       language: lang,
-      defaultNailedRule: 'NO_FALL',
       onboardingCompleted: true,
     };
     const nextSettings = {
@@ -81,13 +79,13 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal title={t.profile.title} onClose={onClose}
+    <Modal title={t.profile.title} fitContent onClose={onClose}
       footer={<button type="button" className="kh-btn pressable w-full" data-variant="solid" onClick={onClose}>{t.common.done}</button>}>
       <div className="space-y-4">
         {!isCoach && (
           <div className="flex flex-wrap justify-center gap-1.5" aria-hidden="true">
             {apparatusList.map((apparatus) => (
-              <span key={apparatus} data-tone={apparatus} className="kh-dock-btn"><ApparatusIcon apparatus={apparatus} size={18} /><span>{code(apparatus)}</span></span>
+              <span key={apparatus} data-tone={apparatus} className="kh-dock-btn"><ApparatusIcon apparatus={apparatus} size={18} /></span>
             ))}
           </div>
         )}
@@ -116,13 +114,6 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
             <Field label={t.category.title}>
               <Segmented value={profile.category} onChange={(category) => patch({ category })} label={t.category.title}
                 options={[{ value: 'SENIOR', label: t.category.SENIOR }, { value: 'JUNIOR', label: t.category.JUNIOR }]} />
-            </Field>
-            <Field label={t.nailedRule.title} hint={t.nailedRule.hint}>
-              <div role="group" aria-label={t.nailedRule.title} className="flex flex-wrap gap-1.5">
-                {NAILED_RULES.map((rule) => (
-                  <button key={rule} type="button" className="kh-chip pressable" aria-pressed={profile.defaultNailedRule === rule} onClick={() => patch({ defaultNailedRule: rule })}>{t.nailedRule[rule]}</button>
-                ))}
-              </div>
             </Field>
           </>
         )}

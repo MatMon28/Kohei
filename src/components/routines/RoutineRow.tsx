@@ -1,0 +1,121 @@
+import { Archive, ArchiveRestore, Copy, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import { deleteRoutine, restoreRoutineBundle, snapshotRoutineDelete, upsert } from '../../context/actions';
+import { calculateDScore, effectiveDScore } from '../../engine/dscore';
+import type { Routine } from '../../types';
+import type { UAttempt } from '../../utils/attempts';
+import { uid } from '../../utils/ids';
+import { fmt, formatScore } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { CollapsibleHistory } from '../common/AttemptParts';
+import { ShorthandSymbol } from '../common/ShorthandSymbol';
+import { VaultGroupLabel } from '../common/targetItems';
+import { ExpandRow } from '../common/Tile';
+
+/** A saved routine: compressed name + D-score, expanded elements / notes / actions / history. */
+export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttempt[] }) {
+  const { state, t, lang, mutate, openModal, confirm, skillName, resolveSkill, allSkills } = useApp();
+  const [open, setOpen] = useState(false);
+  const context = { discipline: routine.discipline, category: routine.category };
+  const d = effectiveDScore(routine, allSkills, context);
+  const engine = calculateDScore(routine, allSkills, context);
+  const slots = [...routine.slots].sort((a, b) => a.order - b.order);
+
+  const edit = () => openModal(routine.isVault ? { type: 'vault', routineId: routine.id } : { type: 'routine', routineId: routine.id });
+  const duplicate = () => {
+    const copy: Routine = {
+      ...routine, id: uid(), name: `${routine.name} (${t.common.copySuffix})`, isArchived: false, updatedAt: new Date().toISOString(),
+      slots: routine.slots.map((slot) => ({ ...slot, slotId: uid() })),
+    };
+    mutate((s) => ({ ...s, routines: [...s.routines, copy] }));
+  };
+  const toggleArchive = () => {
+    const now = new Date().toISOString();
+    mutate((s) => ({ ...s, routines: upsert(s.routines, { ...routine, isArchived: !routine.isArchived, updatedAt: now }) }));
+  };
+  const remove = async () => {
+    if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.routinesTab.deleteRoutineMsg, { name: routine.name, n: attempts.length }) })) {
+      const snap = snapshotRoutineDelete(state, routine.id);
+      mutate((s) => deleteRoutine(s, routine.id));
+      if (snap) {
+        offerRemovalUndo(() => mutate((s) => restoreRoutineBundle(s, snap)), { label: t.common.deleted });
+      }
+    }
+  };
+
+  return (
+    <ExpandRow open={open} onToggle={() => setOpen(!open)} className={routine.isArchived ? 'opacity-75' : undefined}
+      header={(
+        <>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{routine.name}</span>
+            <span className="block break-words whitespace-normal text-[0.8125rem] font-semibold leading-snug text-muted">
+              {routine.isVault
+                ? (routine.vaultGroup ? <>{t.routinesTab.group} <VaultGroupLabel group={routine.vaultGroup} /></> : t.terms.vault)
+                : fmt(t.routinesTab.elementCount, { n: slots.length })}
+              {routine.isArchived ? ` · ${t.status.ARCHIVED}` : ''}
+            </span>
+          </span>
+          {d !== undefined && (
+            <span className="kh-tag !h-7 flex-none !px-2.5 !text-[0.8125rem] font-extrabold tabular-nums" data-tone={routine.apparatus}>D {formatScore(d, lang)}</span>
+          )}
+        </>
+      )}>
+      <div className="space-y-3 border-t border-line pt-3">
+        {!routine.isVault && (
+          <div>
+            <div className="kh-label">{t.routinesTab.elements}</div>
+            {slots.length ? (
+              <ol className="space-y-1">
+                {slots.map((slot, index) => {
+                  const skill = resolveSkill(slot.skillId);
+                  return (
+                    <li key={slot.slotId} className="flex items-center gap-2.5 rounded-xl bg-inset p-1.5 pr-3" data-tone={routine.apparatus}>
+                      <span className="w-5 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
+                      <ShorthandSymbol skill={skill} size={32} />
+                      <span className="min-w-0 flex-1 break-words text-[0.875rem] font-bold leading-snug">{skill ? skillName(skill) : t.common.deletedItem}</span>
+                      {skill?.difficultyLetter && <span className="kh-tag" data-tone={routine.apparatus}>{skill.difficultyLetter}</span>}
+                      {slot.connectedToNext && <span className="kh-tag" data-tone="PB">{t.dscore.cv}</span>}
+                      {slot.manualConnectionOverride?.enabled && <span className="kh-tag" data-tone="PB">{t.routinesTab.cv} +{formatScore(slot.manualConnectionOverride.value, lang)}</span>}
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : <p className="rounded-2xl bg-inset px-3 py-3 text-center text-[0.8125rem] font-medium text-muted">{t.routinesTab.noElements}</p>}
+          </div>
+        )}
+
+        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">
+          {routine.isVault ? (
+            <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.dValue}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
+          ) : engine.components ? (
+            <>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.dv}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.components.difficultyValueTotal, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{routine.discipline === 'MAG' ? t.dscore.eg : t.dscore.cr}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.components.elementGroupTotal, lang, 2)}</dd></div>
+              {engine.components.dismountBonus > 0 && <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.dmt}</dt><dd className="font-extrabold tabular-nums">+{formatScore(engine.components.dismountBonus, lang, 2)}</dd></div>}
+              {(engine.components.connectionTotal > 0 || engine.components.seriesBonusTotal > 0) && (
+                <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.cv}</dt><dd className="font-extrabold tabular-nums">+{formatScore(engine.components.connectionTotal + engine.components.seriesBonusTotal, lang, 2)}</dd></div>
+              )}
+            </>
+          ) : null}
+          {routine.isVault && routine.vaultGroup && (
+            <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.vaultGroup}</dt><dd className="font-extrabold"><VaultGroupLabel group={routine.vaultGroup} full /></dd></div>
+          )}
+        </dl>
+        {routine.notes && <p className="whitespace-pre-wrap break-words rounded-2xl bg-inset px-3 py-2.5 text-[0.875rem] leading-snug">{routine.notes}</p>}
+
+        <CollapsibleHistory attempts={attempts} showLength={!routine.isVault} />
+
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="kh-btn pressable" data-size="sm" onClick={edit}><Pencil size={14} /> {t.common.edit}</button>
+          <button type="button" className="kh-btn pressable" data-size="sm" onClick={duplicate}><Copy size={14} /> {t.common.duplicate}</button>
+          <button type="button" className="kh-btn pressable" data-size="sm" onClick={toggleArchive}>
+            {routine.isArchived ? <><ArchiveRestore size={14} /> {t.common.unarchive}</> : <><Archive size={14} /> {t.common.archive}</>}
+          </button>
+          <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => void remove()}><Trash2 size={14} /> {t.common.delete}</button>
+        </div>
+      </div>
+    </ExpandRow>
+  );
+}

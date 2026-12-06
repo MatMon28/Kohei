@@ -1,4 +1,4 @@
-import { Check, SkipForward, Timer, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, SkipForward, Timer, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus, useFocusClock } from '../../context/FocusContext';
@@ -114,6 +114,7 @@ export function PrepSetRunner({
   const completionPct = useMemo(() => computePrepCompletionPct(items), [items]);
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [moreOptionsMap, setMoreOptionsMap] = useState<Record<string, boolean>>({});
   const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({});
   const [seenStopSeq, setSeenStopSeq] = useState<number | null>(null);
 
@@ -436,7 +437,7 @@ export function PrepSetRunner({
                             />
                           </div>
 
-                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr]">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <button
                               type="button"
                               className="kh-chip pressable !h-8 !px-3 !text-xs"
@@ -450,46 +451,59 @@ export function PrepSetRunner({
                             </button>
 
                             <div className="flex items-center gap-1.5">
-                              <span className="whitespace-nowrap text-[0.75rem] font-bold text-muted">{t.prep.weightOverride}</span>
-                              <KeypadNumField
-                                label={t.prep.weightOverride}
-                                value={set.actualWeightKg ?? set.weightKg}
-                                onChange={(v) => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, (s) => ({
-                                  ...s,
-                                  actualWeightKg: v,
-                                }))}
-                                signed
-                                allowDecimal
-                                placeholder="0"
-                                suffix="kg"
-                                max={500}
-                                size="sm"
-                                tone={tone}
-                                className="!w-24"
-                              />
+                              <button
+                                type="button"
+                                className="kh-chip pressable !h-8 !px-2.5 !text-xs"
+                                aria-expanded={Boolean(moreOptionsMap[setKey])}
+                                onClick={() => setMoreOptionsMap((m) => ({ ...m, [setKey]: !m[setKey] }))}
+                              >
+                                <ChevronDown size={13} className={cn('transition-transform duration-150', !moreOptionsMap[setKey] && '-rotate-90')} />
+                                {t.prep.moreOptions}
+                              </button>
+                              <button
+                                type="button"
+                                className="kh-btn pressable"
+                                data-size="sm"
+                                onClick={() => setEditingKey(null)}
+                              >
+                                {t.common.done}
+                              </button>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="text"
-                              className="kh-input !min-h-8 flex-1 !py-1 !text-xs"
-                              value={set.note ?? ''}
-                              onChange={(e) => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, (s) => ({
-                                ...s,
-                                note: e.target.value || undefined,
-                              }))}
-                              placeholder={t.prep.setNotePlaceholder}
-                            />
-                            <button
-                              type="button"
-                              className="kh-btn pressable"
-                              data-size="sm"
-                              onClick={() => setEditingKey(null)}
-                            >
-                              {t.common.done}
-                            </button>
-                          </div>
+                          <Collapse open={Boolean(moreOptionsMap[setKey])}>
+                            <div className="space-y-2 pt-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="whitespace-nowrap text-[0.75rem] font-bold text-muted">{t.prep.weightOverride}</span>
+                                <KeypadNumField
+                                  label={t.prep.weightOverride}
+                                  value={set.actualWeightKg ?? set.weightKg}
+                                  onChange={(v) => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, (s) => ({
+                                    ...s,
+                                    actualWeightKg: v,
+                                  }))}
+                                  signed
+                                  allowDecimal
+                                  placeholder="0"
+                                  suffix="kg"
+                                  max={500}
+                                  size="sm"
+                                  tone={tone}
+                                  className="!w-24"
+                                />
+                              </div>
+                              <input
+                                type="text"
+                                className="kh-input !min-h-8 w-full !py-1 !text-xs"
+                                value={set.note ?? ''}
+                                onChange={(e) => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, (s) => ({
+                                  ...s,
+                                  note: e.target.value || undefined,
+                                }))}
+                                placeholder={t.prep.setNotePlaceholder}
+                              />
+                            </div>
+                          </Collapse>
                         </div>
                       </Collapse>
                     </div>

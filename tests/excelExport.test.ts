@@ -187,7 +187,7 @@ describe('zero-dependency Excel (.xlsx) export', () => {
 
     const workbookXml = files.get('xl/workbook.xml')!;
     expect(workbookXml).toContain('name="Summary"');
-    expect(workbookXml).toContain('name="Routines &amp; Vaults"');
+    expect(workbookXml).toContain('name="Routines"');
     expect(workbookXml).toContain('name="Skills"');
     expect(workbookXml).toContain('name="Daily logs"');
     expect(workbookXml).toContain('name="Prep"');
@@ -225,7 +225,7 @@ describe('zero-dependency Excel (.xlsx) export', () => {
 
     const workbookXml = files.get('xl/workbook.xml')!;
     expect(workbookXml).toContain('name="Riepilogo"');
-    expect(workbookXml).toContain('name="Esercizi e Volteggi"');
+    expect(workbookXml).toContain('name="Esercizi"');
     expect(workbookXml).toContain('name="Elementi"');
     expect(workbookXml).toContain('name="Diario giornaliero"');
     expect(workbookXml).toContain('name="Preparazione"');
@@ -236,6 +236,6 @@ describe('zero-dependency Excel (.xlsx) export', () => {
     const rvXml = files.get('xl/worksheets/sheet2.xml')!;
     expect(rvXml).toContain('>CL<');
     expect(rvXml).toContain('>Intero<');
-    expect(rvXml).toContain('>Volteggio<');
+    expect(rvXml).toContain('>Esercizio<');
   });
 });

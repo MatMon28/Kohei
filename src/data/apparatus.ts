@@ -1,6 +1,6 @@
 import type {
   Apparatus, CoachDiscipline, CoachTabId, Discipline, DifficultyLetter, ElementIconId, EnvironmentTag, GymnastTabId,
-  Landing, Language, LearningStatus, NailedRule, RoutineType, Settings, SorenessArea, TabId,
+  Landing, Language, LearningStatus, RoutineType, Settings, SorenessArea, TabId,
 } from '../types';
 
 /**
@@ -8,7 +8,7 @@ import type {
  * Colours are not here: `data-tone="<id>"` selects the `--apparatus-<id>-*` tokens (src/styles/theme-tokens.css).
  */
 export const APPARATUS: Record<Apparatus, { code: Record<Language, string>; name: Record<Language, string> }> = {
-  FX: { code: { en: 'FX', it: 'CL' }, name: { en: 'Floor Exercise', it: 'Corpo Libero' } },
+  FX: { code: { en: 'FX', it: 'CL' }, name: { en: 'Floor', it: 'Corpo Libero' } },
   PH: { code: { en: 'PH', it: 'CM' }, name: { en: 'Pommel Horse', it: 'Cavallo con Maniglie' } },
   SR: { code: { en: 'SR', it: 'AN' }, name: { en: 'Still Rings', it: 'Anelli' } },
   VT: { code: { en: 'VT', it: 'VT' }, name: { en: 'Vault', it: 'Volteggio' } },
@@ -53,7 +53,6 @@ export const LEARNING_STATUSES: LearningStatus[] = ['WISHLIST', 'LEARNING', 'COM
 export const ELEMENT_ICONS: ElementIconId[] = ['SALTO', 'TWIST', 'STRENGTH', 'SWING', 'CIRCLE', 'FLIGHT', 'DANCE', 'DISMOUNT'];
 export const SORENESS_AREAS: SorenessArea[] = ['WRISTS', 'SHOULDERS', 'ELBOWS', 'LOWER_BACK', 'UPPER_BACK', 'HIPS', 'KNEES', 'ANKLES'];
 export const DIFFICULTY_LETTERS: DifficultyLetter[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
-export const NAILED_RULES: NailedRule[] = ['NO_FALL', 'SCORE_4', 'STUCK'];
 
 /** Learning status -> tone used by its tag. */
 export const STATUS_TONE: Record<LearningStatus, string> = {

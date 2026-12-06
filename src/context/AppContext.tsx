@@ -5,7 +5,7 @@ import { translations, type Translations } from '../i18n/translations';
 import { writeBootCache } from '../storage/bootCache';
 import { flushPersistence, listProfiles, persistState, saveProfileState, switchActiveProfile, wipeStorage } from '../storage/repository';
 import { patchUiState, readUiState } from '../storage/uiState';
-import type { Apparatus, AppState, CoachMusicTargetType, CopCatalogSkill, DayPlan, GymnastProfile, Language, LearningSkill, Skill, TabId, TrainingDayMeta } from '../types';
+import type { Apparatus, AppState, CoachMusicTargetType, CopCatalogSkill, DayPlan, GymnastProfile, Language, LearningSkill, PrepCircuitConfig, PrepExerciseItem, PrepPlanMode, PrepTabataConfig, Skill, TabId, TrainingDayMeta } from '../types';
 import type { AttemptKind } from '../utils/attempts';
 import type { DraftImportFile } from '../utils/musicImportLogic';
 import { todayKey } from '../utils/dates';
@@ -32,7 +32,28 @@ export type ModalSpec =
   | { type: 'copBrowser'; apparatus: Apparatus }
   | { type: 'routine'; routineId?: string; apparatus?: Apparatus; name?: string; stacked?: boolean; onSaved?: (id: string) => void; dockId?: string }
   | { type: 'vault'; routineId?: string; name?: string; stacked?: boolean; onSaved?: (id: string) => void; dockId?: string }
-  | { type: 'prepPlan'; planId?: string; categoryId?: string; duplicateFromId?: string; dockId?: string }
+  | {
+      type: 'prepPlan';
+      planId?: string;
+      categoryId?: string;
+      duplicateFromId?: string;
+      dockId?: string;
+      /** When opened from Training, edits today's entry and offers "Save for today" + "Update saved plan". */
+      trainingContext?: {
+        date: string;
+        logId?: string;
+        blockTarget?: { sessionId: string; blockId: string };
+        initialEntry: {
+          title: string;
+          mode: PrepPlanMode;
+          items: Array<PrepExerciseItem & { done?: boolean }>;
+          tabata?: PrepTabataConfig;
+          circuit?: PrepCircuitConfig;
+          durationMinutes?: number;
+          notes?: string;
+        };
+      };
+    }
   | { type: 'prepLog'; logId?: string; categoryId?: string; planId?: string; date?: string; blockContext?: { sessionId: string; blockId: string }; dockId?: string }
   | { type: 'prepCategories'; dockId?: string }
   | { type: 'meet'; meetId?: string; dockId?: string }

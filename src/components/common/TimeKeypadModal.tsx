@@ -81,7 +81,7 @@ function TwoStepHourMinuteModal({
   const displayMins = minsText === '' ? (padHours ? '0' : '00') : minsText;
 
   return (
-    <Modal title={title} tone={tone} onClose={onClose}>
+    <Modal title={title} tone={tone} fitContent onClose={onClose}>
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-2">
           <button
