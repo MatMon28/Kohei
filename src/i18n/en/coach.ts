@@ -16,7 +16,7 @@ export const enCoach = {
     },
     schedule: {
       addSlot: 'Add slot', editBlock: 'Edit block',
-      thisDayOnly: 'This day only', everyWeekday: 'Every', startTime: 'Start time', endTime: 'End time',
+      thisDayOnly: 'This day only', everyWeekday: 'Every {day}', startTime: 'Start time', endTime: 'End time',
       activityType: 'Activity type', apparatus: 'Apparatus', apparatusShort: 'App.',
       scopeFilter: 'Scope', myGroups: 'My groups', allGym: 'All gym',
       viewMode: 'View', dayMatrix: 'Day matrix', fullWeek: 'Full week',

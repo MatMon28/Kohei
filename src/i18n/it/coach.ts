@@ -18,7 +18,7 @@ export const itCoach: typeof enCoach = {
     },
     schedule: {
       addSlot: 'Aggiungi blocco', editBlock: 'Modifica blocco',
-      thisDayOnly: 'Solo questo giorno', everyWeekday: 'Ogni', startTime: 'Ora inizio', endTime: 'Ora fine',
+      thisDayOnly: 'Solo questo giorno', everyWeekday: 'Ogni {day}', startTime: 'Ora inizio', endTime: 'Ora fine',
       activityType: 'Tipo attività', apparatus: 'Attrezzo', apparatusShort: 'Attr.',
       scopeFilter: 'Visualizza', myGroups: 'I miei gruppi', allGym: 'Tutta la palestra',
       viewMode: 'Vista', dayMatrix: 'Matrice giorno', fullWeek: 'Settimana',

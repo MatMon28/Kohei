@@ -8,6 +8,7 @@ import type { Apparatus, TrainingDayMeta } from '../../types';
 import { cn } from '../../utils/cn';
 import { formatMinutes } from '../../utils/dates';
 import { fmt } from '../../utils/search';
+import { sorenessAreaLabel } from '../../utils/stats';
 import { Collapse } from '../common/Collapse';
 import { Field, RatingPicker, Stepper } from '../common/Controls';
 import { DurationKeypadModal } from '../common/TimeKeypadModal';
@@ -39,8 +40,7 @@ export function DailyLogEditor({ date }: { date: string }) {
   );
   const selectedAreas = meta.sorenessAreas ?? [];
 
-  const areaLabel = (area: string) =>
-    (area in t.areas ? t.areas[area as keyof typeof t.areas] : area);
+  const areaLabel = (area: string) => sorenessAreaLabel(area, t.areas);
 
   const collapsedAreas = (() => {
     const top3 = [...recentAreas, ...availableAreas.filter((a) => !recentAreas.includes(a))].slice(0, 3);

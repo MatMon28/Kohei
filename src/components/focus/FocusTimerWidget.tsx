@@ -33,7 +33,8 @@ import {
   type FocusTimerState,
 } from '../../utils/focusTimers';
 import { fmt } from '../../utils/search';
-import { NumField, Segmented, SwitchVisual } from '../common/Controls';
+import { Segmented, SwitchVisual } from '../common/Controls';
+import { KeypadNumField } from '../modals/NumericKeypadModal';
 import { FocusNumericKeypad } from './FocusNumericKeypad';
 import { FocusWidgetHeader } from './FocusWidgetHeader';
 
@@ -471,7 +472,7 @@ export function FocusTimerWidget({
         ? t.focus.countdown
         : t.focus.tabata;
 
-  const modeSwitcher = isFull && !isTimerRunning ? (
+  const modeSwitcher = !isTimerRunning && !tabataSetupOpen ? (
     <Segmented
       value={timer.mode}
       onChange={(next) => {
@@ -479,6 +480,7 @@ export function FocusTimerWidget({
         setTimerMode(next);
       }}
       onTile
+      className={(!isFull || coexistCompact) ? '!py-0.5' : undefined}
       label={t.focus.timerMode}
       options={[
         { value: 'STOPWATCH', label: t.focus.stopwatch },
@@ -662,14 +664,32 @@ export function FocusTimerWidget({
 
                 {addingPreset && !coexistCompact && (
                   <div className="kh-inner flex flex-wrap items-end gap-2 p-2.5">
-                    <label className="w-20">
+                    <div className="w-20">
                       <span className="kh-label !mb-1">{t.common.min}</span>
-                      <NumField value={customMin} onChange={setCustomMin} size="sm" placeholder="0" />
-                    </label>
-                    <label className="w-20">
+                      <KeypadNumField
+                        label={t.common.min}
+                        value={customMin}
+                        onChange={setCustomMin}
+                        min={0}
+                        max={180}
+                        placeholder="0"
+                        size="sm"
+                        tone={cardTone}
+                      />
+                    </div>
+                    <div className="w-20">
                       <span className="kh-label !mb-1">{t.prep.secShort}</span>
-                      <NumField value={customSec} onChange={setCustomSec} size="sm" placeholder="45" />
-                    </label>
+                      <KeypadNumField
+                        label={t.prep.secShort}
+                        value={customSec}
+                        onChange={setCustomSec}
+                        min={0}
+                        max={59}
+                        placeholder="45"
+                        size="sm"
+                        tone={cardTone}
+                      />
+                    </div>
                     <button
                       type="button"
                       className="kh-btn pressable"

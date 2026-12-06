@@ -33,7 +33,8 @@ import {
   type FocusChallengeSessionState,
 } from '../../utils/focusChallenge';
 import { uid } from '../../utils/ids';
-import { Field, NumField, Segmented } from '../common/Controls';
+import { Field, Segmented } from '../common/Controls';
+import { KeypadNumField } from '../modals/NumericKeypadModal';
 import { FocusNumericKeypad } from './FocusNumericKeypad';
 import { FocusWidgetHeader } from './FocusWidgetHeader';
 
@@ -275,7 +276,8 @@ export function FocusChallengeWidget({
 
             {setup.mode === 'FIXED_ATTEMPTS' && (
               <Field label={t.focus.attemptsPerAthlete}>
-                <NumField
+                <KeypadNumField
+                  label={t.focus.attemptsPerAthlete}
                   value={setup.fixedAttemptsCount ?? 5}
                   onChange={(v) =>
                     updateChallengeSetup((prev) => ({
@@ -283,6 +285,10 @@ export function FocusChallengeWidget({
                       fixedAttemptsCount: Math.max(1, Math.round(v ?? 1)),
                     }))
                   }
+                  min={1}
+                  max={999}
+                  allowEmpty={false}
+                  tone="PB"
                   size="sm"
                 />
               </Field>
@@ -290,7 +296,8 @@ export function FocusChallengeWidget({
 
             {setup.mode === 'TARGET_NUMBER' && (
               <Field label={t.focus.targetValue}>
-                <NumField
+                <KeypadNumField
+                  label={t.focus.targetValue}
                   value={setup.targetNumber ?? 50}
                   onChange={(v) =>
                     updateChallengeSetup((prev) => ({
@@ -298,6 +305,10 @@ export function FocusChallengeWidget({
                       targetNumber: Math.max(1, v ?? 1),
                     }))
                   }
+                  min={1}
+                  max={9999}
+                  allowEmpty={false}
+                  tone="PB"
                   size="sm"
                 />
               </Field>

@@ -484,4 +484,54 @@ describe('planning helpers & actions', () => {
       { kind: 'PREP', categoryId: 'warmup' },
     ]);
   });
+
+  it('summarizeDayPlan allocates attempts sequentially across 2 sessions with the same apparatus (no double-counting)', () => {
+    const dayPlan: DayPlan = {
+      date: '2026-12-03',
+      isRest: false,
+      sessions: [
+        {
+          id: 's1',
+          name: 'Morning',
+          durationMinutes: 60,
+          blocks: [
+            {
+              id: 'b1',
+              kind: 'APPARATUS',
+              apparatus: 'FX',
+              minutes: 30,
+              routines: [{ id: 'rt1', routineId: 'r1', label: 'Full', length: 'FULL', target: 1, countMode: 'ATTEMPTS', isGeneric: false }],
+              skills: [],
+            },
+          ],
+        },
+        {
+          id: 's2',
+          name: 'Afternoon',
+          durationMinutes: 60,
+          blocks: [
+            {
+              id: 'b2',
+              kind: 'APPARATUS',
+              apparatus: 'FX',
+              minutes: 30,
+              routines: [{ id: 'rt2', routineId: 'r1', label: 'Full', length: 'FULL', target: 1, countMode: 'ATTEMPTS', isGeneric: false }],
+              skills: [],
+            },
+          ],
+        },
+      ],
+    };
+
+    const state = makeBaseState();
+    state.routineAttempts = [
+      { id: 'a1', date: '2026-12-03', loggedAt: '2026-12-03T10:00:00Z', apparatus: 'FX', routineId: 'r1', routineType: 'FULL', nailed: true },
+    ];
+
+    const summary = summarizeDayPlan(dayPlan, unifiedAttempts(state), ['FX']);
+    // 1 attempt satisfies Session 1 (done: 1/1), leaving 0 for Session 2 (done: 0/1) -> repsDone = 1, repsTarget = 2, not 2/2.
+    expect(summary.sessionCount).toBe(2);
+    expect(summary.repsTarget).toBe(2);
+    expect(summary.repsDone).toBe(1);
+  });
 });

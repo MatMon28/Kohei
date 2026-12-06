@@ -10,7 +10,7 @@ import { getAttemptIndex, groupAttempts, targetLabel, type UAttempt } from '../.
 import { formatDay, formatMinutes, shiftDay, todayKey } from '../../utils/dates';
 import { fmt, formatScore } from '../../utils/search';
 import {
-  dailyRates, prepStats, previousRange, rate, resolveRange, splitAttempts, trainingTime, wellness, type Rate, type StatsFilters, type Timeframe,
+  dailyRates, prepStats, previousRange, rate, resolveRange, sorenessAreaLabel, splitAttempts, trainingTime, wellness, type Rate, type StatsFilters, type Timeframe,
 } from '../../utils/stats';
 import { ActionDock } from '../common/ActionDock';
 import { ChipMulti, Field, Segmented } from '../common/Controls';
@@ -315,7 +315,7 @@ export function StatsView() {
             <div className="kh-label">{t.stats.soreAreas}</div>
             {well.areas.length ? (
               <div className="flex flex-wrap gap-1.5">
-                {well.areas.slice(0, 6).map((entry) => <span key={entry.area} className="kh-tag !h-7 !px-2.5 !text-[0.8125rem]" data-tone="PH">{(t.areas as Record<string, string>)[entry.area] ?? entry.area} <span className="font-extrabold tabular-nums">×{entry.count}</span></span>)}
+                {well.areas.slice(0, 6).map((entry) => <span key={entry.area} className="kh-tag !h-7 !px-2.5 !text-[0.8125rem]" data-tone="PH">{sorenessAreaLabel(entry.area, t.areas)} <span className="font-extrabold tabular-nums">×{entry.count}</span></span>)}
               </div>
             ) : <p className="text-[0.8125rem] font-medium text-muted">{t.stats.noData}</p>}
           </div>

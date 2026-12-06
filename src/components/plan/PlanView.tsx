@@ -1,7 +1,7 @@
 import {
   BookmarkCheck, BookmarkPlus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Copy, Moon, Plus, X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { toggleRestDay, upsertDayPlan, upsertWeekPlanMeta } from '../../context/actions';
 import { isWeekdayDefaultRest, weekdayDefaultMinutes } from '../../context/appStorage';
@@ -204,18 +204,10 @@ function WeeklyApparatusTile({
                     min={item.scheduled > 0 ? item.scheduled : 1}
                     max={99}
                     label={item.target.label}
-                    onChange={(next) => {
-                      if (item.weeklyOnlyId && item.scheduled === 0) {
-                        updateWeeklyOnlyTarget('ROUTINE', item.weeklyOnlyId, next);
-                      } else {
-                        setDailyExtra('ROUTINE', item.key, item.scheduled, next);
-                      }
-                    }}
+                    onChange={(next) => (item.weeklyOnlyId && item.scheduled === 0 ? updateWeeklyOnlyTarget('ROUTINE', item.weeklyOnlyId, next) : setDailyExtra('ROUTINE', item.key, item.scheduled, next))}
                   />
                   {item.weeklyOnlyId && item.scheduled === 0 && (
-                    <button type="button" className="kh-mini-btn pressable" onClick={() => removeWeeklyOnly('ROUTINE', item.weeklyOnlyId!)} aria-label={t.common.remove}>
-                      <X size={15} />
-                    </button>
+                    <button type="button" className="kh-mini-btn pressable" onClick={() => removeWeeklyOnly('ROUTINE', item.weeklyOnlyId!)} aria-label={t.common.remove}><X size={15} /></button>
                   )}
                 </div>
               </div>
@@ -248,18 +240,10 @@ function WeeklyApparatusTile({
                     min={item.scheduled > 0 ? item.scheduled : 1}
                     max={99}
                     label={item.target.label}
-                    onChange={(next) => {
-                      if (item.weeklyOnlyId && item.scheduled === 0) {
-                        updateWeeklyOnlyTarget('SKILL', item.weeklyOnlyId, next);
-                      } else {
-                        setDailyExtra('SKILL', item.key, item.scheduled, next);
-                      }
-                    }}
+                    onChange={(next) => (item.weeklyOnlyId && item.scheduled === 0 ? updateWeeklyOnlyTarget('SKILL', item.weeklyOnlyId, next) : setDailyExtra('SKILL', item.key, item.scheduled, next))}
                   />
                   {item.weeklyOnlyId && item.scheduled === 0 && (
-                    <button type="button" className="kh-mini-btn pressable" onClick={() => removeWeeklyOnly('SKILL', item.weeklyOnlyId!)} aria-label={t.common.remove}>
-                      <X size={15} />
-                    </button>
+                    <button type="button" className="kh-mini-btn pressable" onClick={() => removeWeeklyOnly('SKILL', item.weeklyOnlyId!)} aria-label={t.common.remove}><X size={15} /></button>
                   )}
                 </div>
               </div>
@@ -330,6 +314,13 @@ export function PlanView() {
   const currentWeekStart = weekStartOf(today, mondayFirst);
 
   const [weekStart, setWeekStart] = useState<string>(() => currentWeekStart);
+  const [weekDir, setWeekDir] = useState<'next' | 'prev' | null>(null);
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const gesture = useRef<{ pointerId: number | null; startX: number; startY: number; startTime: number; locked: 'h' | 'v' | null }>({
+    pointerId: null, startX: 0, startY: 0, startTime: 0, locked: null,
+  });
+  const suppressClick = useRef(false);
   const [weekCalendar, setWeekCalendar] = useState(false);
   const [subview, setSubview] = useState<'DAY' | 'WEEKLY'>('DAY');
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
@@ -435,38 +426,93 @@ export function PlanView() {
     setExpandedDay(null);
   };
 
+  const changeWeek = (nextWeekStart: string, dir: 'next' | 'prev' | null = null) => {
+    setWeekDir(dir);
+    if (nextWeekStart !== weekStart) setExpandedDay(null);
+    setWeekStart(nextWeekStart);
+  };
+  const stepWeek = (deltaWeeks: 1 | -1) => changeWeek(shiftDay(weekStart, deltaWeeks * 7), deltaWeeks > 0 ? 'next' : 'prev');
+
+  const onWeekPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    suppressClick.current = false;
+    gesture.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startTime: performance.now(), locked: null };
+  };
+  const onWeekPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
+    const g = gesture.current;
+    if (g.pointerId !== e.pointerId || g.locked === 'v') return;
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+    if (g.locked === null) {
+      if (Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)) { g.locked = 'v'; return; }
+      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+        g.locked = 'h';
+        setDragging(true);
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      } else { return; }
+    }
+    setDragX(Math.max(-44, Math.min(44, dx * 0.55)));
+  };
+  const finishWeekGesture = (e: PointerEvent<HTMLButtonElement>, commit: boolean) => {
+    const g = gesture.current;
+    if (g.pointerId !== e.pointerId) return;
+    if (g.locked === 'h') {
+      const dx = e.clientX - g.startX;
+      const velocity = Math.abs(dx) / Math.max(1, performance.now() - g.startTime);
+      if (commit && (Math.abs(dx) > 40 || (velocity > 0.35 && Math.abs(dx) > 16))) stepWeek(dx < 0 ? 1 : -1);
+      suppressClick.current = true;
+    }
+    gesture.current.pointerId = null;
+    gesture.current.locked = null;
+    setDragging(false);
+    setDragX(0);
+  };
+
   return (
     <div className="anim-stagger space-y-2.5">
       {/* Header Card (no top stats strip) */}
       <section className="kh-card space-y-3 p-3.5">
-        <div ref={weekNavRef} className="space-y-1.5">
+        <div ref={weekNavRef} className="space-y-1.5" data-no-swipe>
           <div className="flex items-center justify-center gap-2">
-            <button type="button" className="kh-icon-btn pressable" onClick={() => setWeekStart(shiftDay(weekStart, -7))} aria-label={t.plan.prevWeek}>
+            <button type="button" className="kh-icon-btn pressable" onClick={() => stepWeek(-1)} aria-label={t.plan.prevWeek}>
               <ChevronLeft size={20} />
             </button>
             <button
               type="button"
-              onClick={() => setWeekCalendar(true)}
+              onPointerDown={onWeekPointerDown}
+              onPointerMove={onWeekPointerMove}
+              onPointerUp={(e) => finishWeekGesture(e, true)}
+              onPointerCancel={(e) => finishWeekGesture(e, false)}
+              onClick={(e) => {
+                if (suppressClick.current) { suppressClick.current = false; e.preventDefault(); return; }
+                setWeekDir(null);
+                setWeekCalendar(true);
+              }}
               aria-label={t.plan.pickWeek}
               title={t.plan.pickWeek}
-              className="pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-inset px-3.5 py-1.5 text-center hover:bg-hover"
+              style={{
+                touchAction: 'pan-y',
+                transform: dragX ? `translate3d(${dragX}px, 0, 0)` : undefined,
+                transition: dragging ? 'none' : 'transform 180ms var(--ease-soft)',
+              }}
+              className="pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full border border-line bg-inset px-3.5 py-1.5 text-center hover:bg-hover"
             >
               <CalendarDays size={16} className="shrink-0 text-muted" aria-hidden="true" />
-              <div className="min-w-0">
+              <div key={weekStart} className={cn('min-w-0', weekDir === 'next' && 'anim-day-next', weekDir === 'prev' && 'anim-day-prev')}>
                 <div className="truncate text-[0.9375rem] font-extrabold leading-tight">{weekRangeLabel}</div>
                 {weekOffsetLabel && <div className="text-[11px] font-bold leading-tight text-muted">{weekOffsetLabel}</div>}
               </div>
             </button>
-            <button type="button" className="kh-icon-btn pressable" onClick={() => setWeekStart(shiftDay(weekStart, 7))} aria-label={t.plan.nextWeek}>
+            <button type="button" className="kh-icon-btn pressable" onClick={() => stepWeek(1)} aria-label={t.plan.nextWeek}>
               <ChevronRight size={20} />
             </button>
             {weekStart !== currentWeekStart && fitsSide && (
-              <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
+              <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => changeWeek(currentWeekStart, weekStart < currentWeekStart ? 'next' : 'prev')} />
             )}
           </div>
           {weekStart !== currentWeekStart && !fitsSide && (
             <div className="flex justify-center">
-              <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
+              <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => changeWeek(currentWeekStart, weekStart < currentWeekStart ? 'next' : 'prev')} />
             </div>
           )}
         </div>
@@ -507,83 +553,38 @@ export function PlanView() {
             const sessions = dp?.sessions ?? [];
 
             return (
-              <section
-                key={date}
-                ref={(el) => { dayEls.current[date] = el; }}
-                data-tone={isRest ? 'SR' : undefined}
-                className={cn('kh-card overflow-hidden', isRest && 'border-tone-border bg-tone-soft text-tone-ink')}
-                aria-label={formatDay(date, lang)}
-              >
+              <section key={date} ref={(el) => { dayEls.current[date] = el; }} data-tone={isRest ? 'SR' : undefined} className={cn('kh-card overflow-hidden', isRest && 'border-tone-border bg-tone-soft text-tone-ink')} aria-label={formatDay(date, lang)}>
                 <div className="flex min-h-[4rem] items-center gap-2 px-3 py-2">
                   {isRest ? (
                     <div className="min-w-0 flex-1 py-1">
-                      <div className="truncate text-[0.9375rem] font-extrabold capitalize" data-tone-ink>
-                        {isToday ? `${t.common.today} · ` : ''}{formatDay(date, lang)}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span className="kh-tag" data-tone="SR">{t.plan.restDay}</span>
-                      </div>
+                      <div className="truncate text-[0.9375rem] font-extrabold capitalize" data-tone-ink>{isToday ? `${t.common.today} · ` : ''}{formatDay(date, lang)}</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5"><span className="kh-tag" data-tone="SR">{t.plan.restDay}</span></div>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => openDay(date, dp, false)}
-                      aria-expanded={open}
-                      className="min-w-0 flex-1 py-1 text-left"
-                    >
-                      <div className="truncate text-[0.9375rem] font-extrabold capitalize">
-                        {isToday ? `${t.common.today} · ` : ''}{formatDay(date, lang)}
-                      </div>
+                    <button type="button" onClick={() => openDay(date, dp, false)} aria-expanded={open} className="min-w-0 flex-1 py-1 text-left">
+                      <div className="truncate text-[0.9375rem] font-extrabold capitalize">{isToday ? `${t.common.today} · ` : ''}{formatDay(date, lang)}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {summary.sessionCount > 0 ? (
-                          <span className="kh-tag">
-                            {summary.sessionCount === 1 ? t.training.session : fmt(t.training.sessions, { n: summary.sessionCount })}
-                          </span>
+                          <span className="kh-tag">{summary.sessionCount === 1 ? t.training.session : fmt(t.training.sessions, { n: summary.sessionCount })}</span>
                         ) : (
                           <span className="inline-flex flex-wrap items-center gap-1.5">
                             <span className="text-xs font-medium text-muted">{t.plan.unplannedDay}</span>
-                            {!open && (
-                              <span className="kh-tag font-extrabold" data-tone="HB">
-                                <Plus size={11} strokeWidth={3} aria-hidden="true" /> {t.plan.addSession}
-                              </span>
-                            )}
+                            {!open && <span className="kh-tag font-extrabold" data-tone="HB"><Plus size={11} strokeWidth={3} aria-hidden="true" /> {t.plan.addSession}</span>}
                           </span>
                         )}
                         {summary.activeApparatus.map((ap) => (
-                          <span
-                            key={ap}
-                            className="kh-tag inline-flex items-center justify-center"
-                            data-tone={ap}
-                            aria-label={apparatusName(ap)}
-                            title={apparatusName(ap)}
-                          >
-                            <ApparatusIcon apparatus={ap} size={13} />
-                          </span>
+                          <span key={ap} className="kh-tag inline-flex items-center justify-center" data-tone={ap} aria-label={apparatusName(ap)} title={apparatusName(ap)}><ApparatusIcon apparatus={ap} size={13} /></span>
                         ))}
                       </div>
                     </button>
                   )}
 
-                  <button
-                    type="button"
-                    className="kh-chip pressable !min-h-9 !px-2.5"
-                    data-tone={isRest ? 'SR' : undefined}
-                    aria-pressed={isRest}
-                    aria-label={t.plan.toggleRestDay}
-                    title={t.plan.toggleRestDay}
-                    onClick={() => handleToggleRest(date)}
-                  >
+                  <button type="button" className="kh-chip pressable !min-h-9 !px-2.5" data-tone={isRest ? 'SR' : undefined} aria-pressed={isRest} aria-label={t.plan.toggleRestDay} title={t.plan.toggleRestDay} onClick={() => handleToggleRest(date)}>
                     <Moon size={15} />
                   </button>
 
                   {!isRest && (
-                    <button
-                      type="button"
-                      className="kh-mini-btn pressable"
-                      onClick={() => openDay(date, dp, false)}
-                      aria-label={open ? t.common.collapse : t.common.expand}
-                      aria-expanded={open}
-                    >
+                    <button type="button" className="kh-mini-btn pressable" onClick={() => openDay(date, dp, false)} aria-label={open ? t.common.collapse : t.common.expand} aria-expanded={open}>
                       <ChevronDown size={20} className={cn('transition-transform duration-200', open && 'rotate-180')} />
                     </button>
                   )}
@@ -697,7 +698,7 @@ export function PlanView() {
         <WeekCalendarModal
           weekStart={weekStart}
           currentWeekStart={currentWeekStart}
-          onSelectWeek={setWeekStart}
+          onSelectWeek={(ws) => changeWeek(ws, ws > weekStart ? 'next' : ws < weekStart ? 'prev' : null)}
           onClose={() => setWeekCalendar(false)}
         />
       )}

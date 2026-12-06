@@ -3,6 +3,7 @@ import { APPARATUS, DISCIPLINE_APPARATUS, getVisibleCoachTabs, getVisibleGymnast
 import { getCachedCopCatalog, getCachedCopSkill, loadCopCatalog, toSkill } from '../data/copCatalog';
 import { translations, type Translations } from '../i18n/translations';
 import { writeBootCache } from '../storage/bootCache';
+import { clearFocusSession } from '../storage/focusSession';
 import { flushPersistence, listProfiles, persistState, saveProfileState, switchActiveProfile, wipeStorage } from '../storage/repository';
 import { patchUiState, readUiState } from '../storage/uiState';
 import type { Apparatus, AppState, CoachMusicTargetType, CopCatalogSkill, DayPlan, GymnastProfile, Language, LearningSkill, PrepCircuitConfig, PrepExerciseItem, PrepPlanMode, PrepTabataConfig, Skill, TabId, TrainingDayMeta } from '../types';
@@ -129,6 +130,8 @@ export interface AppUiContextValue {
   toggleExpanded: (key: string) => void;
   seenPageTips: string[];
   dismissPageTip: (key: string) => void;
+  trainingPlanSummaryOpen: boolean;
+  setTrainingPlanSummaryOpen: (open: boolean) => void;
 
   modals: OpenModal[];
   openModal: (spec: ModalSpec) => void;
@@ -248,11 +251,15 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     () => new Set((readUiState().expandedTiles ?? []).filter((k) => !k.startsWith('training:'))),
   );
   const [seenPageTips, setSeenPageTips] = useState<string[]>(() => readUiState().seenPageTips ?? []);
+  const [trainingPlanSummaryOpen, setTrainingPlanSummaryOpen] = useState(true);
   const [modals, setModals] = useState<OpenModal[]>([]);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
 
   const switchProfile = useCallback(async (profileId: string) => {
     if (state.profile?.id === profileId) return;
+    clearFocusSession();
+    void stopFocusPinning();
+    void disableFocusDnd();
     await persistState(persisted.current, state);
     await flushPersistence();
     const loaded = await switchActiveProfile(profileId);
@@ -268,6 +275,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     writeBootCache(loaded);
     applyTheme(loaded.settings.theme, loaded.settings.colorMode, loaded.settings.monoHue);
     setModals([]);
+    setTrainingPlanSummaryOpen(true);
     const targetTabs = loaded.profile?.role === 'COACH'
       ? getVisibleCoachTabs(loaded.settings)
       : getVisibleGymnastTabs(loaded.settings);
@@ -278,6 +286,9 @@ export function AppProvider({ initial, children }: { initial: AppState; children
 
   const createSecondProfile = useCallback(async (nextState: AppState) => {
     if (!nextState.profile) return;
+    clearFocusSession();
+    void stopFocusPinning();
+    void disableFocusDnd();
     await persistState(persisted.current, state);
     await flushPersistence();
     await saveProfileState(nextState, { setActive: true, replaceAll: true });
@@ -292,6 +303,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     writeBootCache(nextState);
     applyTheme(nextState.settings.theme, nextState.settings.colorMode, nextState.settings.monoHue);
     setModals([]);
+    setTrainingPlanSummaryOpen(true);
     const targetTabs = nextState.profile.role === 'COACH'
       ? getVisibleCoachTabs(nextState.settings)
       : getVisibleGymnastTabs(nextState.settings);
@@ -320,6 +332,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     setModals([]);
     setExpandedSet(new Set());
     setSeenPageTips([]);
+    setTrainingPlanSummaryOpen(true);
     setActiveTabState(getVisibleGymnastTabs(fresh.settings)[0]);
     setSelectedDate(todayKey());
     setPlanFocusDate(null);
@@ -454,12 +467,12 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     activeTab, setActiveTab, selectedDate, setSelectedDate,
     planFocusDate, clearPlanFocusDate, openPlanForDate,
     isExpanded, setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
-    seenPageTips, dismissPageTip,
+    seenPageTips, dismissPageTip, trainingPlanSummaryOpen, setTrainingPlanSummaryOpen,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
   }), [
     activeTab, setActiveTab, selectedDate, planFocusDate, clearPlanFocusDate, openPlanForDate,
     isExpanded, setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
-    seenPageTips, dismissPageTip,
+    seenPageTips, dismissPageTip, trainingPlanSummaryOpen,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
   ]);
 

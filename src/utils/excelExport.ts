@@ -20,7 +20,7 @@ import {
   formatPrepSetOutcome,
   isPrepSetMarked,
 } from './prep';
-import { trainingTime } from './stats';
+import { sorenessAreaLabel, trainingTime } from './stats';
 import { buildZip } from './zipStore';
 
 /**
@@ -813,7 +813,7 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
       ? perEntries.map(([ap, mins]) => `${codeOf(ap)} ${mins}`).join(', ')
       : null;
     const areas = m.sorenessAreas?.length
-      ? m.sorenessAreas.map((area) => (t.areas as Record<string, string>)[area] ?? area).join(', ')
+      ? m.sorenessAreas.map((area) => sorenessAreaLabel(area, t.areas)).join(', ')
       : null;
     return [
       { date: m.date },

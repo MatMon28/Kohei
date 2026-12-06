@@ -84,6 +84,10 @@ export function trainingTime(metas: TrainingDayMeta[], apparatusList: Apparatus[
   return { total, perApparatus, unassigned: Math.max(0, total - assigned), daysLogged };
 }
 
+export function sorenessAreaLabel(area: string, builtInLabels: Record<string, string>): string {
+  return builtInLabels[area] ?? area;
+}
+
 export interface WellnessStats {
   energy: Array<number | null>; satisfaction: Array<number | null>; soreness: Array<number | null>;
   averages: { energy: number | null; satisfaction: number | null; soreness: number | null };

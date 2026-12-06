@@ -333,10 +333,28 @@ export function summarizeDayPlan(
 
   const seenAp = new Set<Apparatus>();
   const extraAp: Apparatus[] = [];
-  const dates = new Set([dayPlan.date]);
   const dayAttempts: UAttempt[] = Array.isArray(attempts)
     ? attempts.filter((a) => a.date === dayPlan.date)
     : [...((attempts as ReadonlyMap<string, readonly UAttempt[]>).get(dayPlan.date) ?? [])];
+
+  const apparatusEntriesByAp = new Map<Apparatus, Array<{ sessionId: string; block: Extract<PlannedBlock, { kind: 'APPARATUS' }> }>>();
+  for (const session of dayPlan.sessions) {
+    for (const block of session.blocks) {
+      if (block.kind !== 'APPARATUS') continue;
+      if (!seenAp.has(block.apparatus)) {
+        seenAp.add(block.apparatus);
+        if (!apparatusList.includes(block.apparatus)) extraAp.push(block.apparatus);
+      }
+      const list = apparatusEntriesByAp.get(block.apparatus);
+      if (list) list.push({ sessionId: session.id, block });
+      else apparatusEntriesByAp.set(block.apparatus, [{ sessionId: session.id, block }]);
+    }
+  }
+  const progressByAp = new Map<Apparatus, { routines: Map<string, number>; skills: Map<string, number> }>();
+  for (const [ap, entries] of apparatusEntriesByAp) {
+    progressByAp.set(ap, allocateApparatusSessionProgress(entries, dayAttempts, ap, dayPlan.date, resolveRoutineName, resolveSkillName));
+  }
+
   let repsTarget = 0;
   let repsDone = 0;
   let tasksTotal = 0;
@@ -345,18 +363,15 @@ export function summarizeDayPlan(
   for (const session of dayPlan.sessions) {
     for (const block of session.blocks) {
       if (block.kind === 'APPARATUS') {
-        if (!seenAp.has(block.apparatus)) {
-          seenAp.add(block.apparatus);
-          if (!apparatusList.includes(block.apparatus)) extraAp.push(block.apparatus);
-        }
+        const apProg = progressByAp.get(block.apparatus);
         for (const rt of block.routines) {
           repsTarget += rt.target;
-          const done = countMatchingRoutineAttempts(dayAttempts, rt, block.apparatus, dates, resolveRoutineName);
+          const done = apProg?.routines.get(`${session.id}:${block.id}:${rt.id}`) ?? 0;
           repsDone += Math.min(rt.target, done);
         }
         for (const st of block.skills) {
           repsTarget += st.target;
-          const done = countMatchingSkillAttempts(dayAttempts, st, block.apparatus, dates, resolveSkillName);
+          const done = apProg?.skills.get(`${session.id}:${block.id}:${st.id}`) ?? 0;
           repsDone += Math.min(st.target, done);
         }
       } else if (block.kind === 'PREP') {

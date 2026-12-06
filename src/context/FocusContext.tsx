@@ -240,12 +240,25 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     }
   }, [session.active, session.lockedDate, setActiveTab, setSelectedDate]);
 
-  // Clear Focus session state if onboarding was reset (wipeStorage already removed localStorage).
+  // Clear Focus session state if onboarding was reset (wipeStorage already removed localStorage) or profile/role changed.
   const onboardingDone = Boolean(state.profile?.onboardingCompleted);
   const [seenOnboarding, setSeenOnboarding] = useState(onboardingDone);
   if (seenOnboarding !== onboardingDone) {
     setSeenOnboarding(onboardingDone);
     if (!onboardingDone && session.active) {
+      setSession(createDefaultFocusSession(todayKey()));
+    }
+  }
+  const [tabataSetupOpen, setTabataSetupOpen] = useState(false);
+  const profileKey = `${state.profile?.id ?? ''}:${isCoach ? 'C' : 'G'}`;
+  const [seenProfileKey, setSeenProfileKey] = useState(profileKey);
+  if (seenProfileKey !== profileKey) {
+    setSeenProfileKey(profileKey);
+    if (session.active) {
+      void stopFocusPinning();
+      void disableFocusDnd();
+      clearFocusSession();
+      setTabataSetupOpen(false);
       setSession(createDefaultFocusSession(todayKey()));
     }
   }
@@ -298,8 +311,6 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     wakeRef.current?.setActive(anyRunning);
   }, [anyRunning]);
-
-  const [tabataSetupOpen, setTabataSetupOpen] = useState(false);
 
   // Audio cue tracking refs (never fire twice for the same second/phase).
   const cuesRef = useRef<TimerCueTracker>(createTimerCueTracker());
@@ -508,23 +519,34 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       setSelectedDate(day);
       activateNativeDistractionBlocking();
       const timerEnabled = enabledWidgets.includes('timer');
-      setSession((prev) => ({
-        ...createDefaultFocusSession(day, state.settings.focusLastChallengeSetup, state.profile?.name),
-        active: true,
-        lockedDate: day,
-        toolOpen: { timer: timerEnabled, counter: false, challenge: false },
-        toolSize: { ...prev.toolSize, timer: 'HALF' },
-        timer: {
-          ...prev.timer,
-          mode: 'TABATA',
-          tabataConfig: nextCfg,
-          tabataPhase: 'IDLE',
-          tabataRound: 1,
-          tabataRemainingMs: (nextCfg.prepSeconds > 0 ? nextCfg.prepSeconds : nextCfg.workSeconds) * 1000,
-          tabataEndAt: null,
-          flexTabata: null,
-        },
-      }));
+      setSession((prev) => {
+        const base = prev.active
+          ? prev
+          : createDefaultFocusSession(day, state.settings.focusLastChallengeSetup, state.profile?.name);
+        return {
+          ...base,
+          active: true,
+          lockedDate: prev.active ? prev.lockedDate : day,
+          toolOpen: prev.active
+            ? { ...prev.toolOpen, timer: timerEnabled }
+            : { timer: timerEnabled, counter: false, challenge: false },
+          toolSize: {
+            counter: base.toolSize.counter === 'FULL' ? 'HALF' : base.toolSize.counter,
+            challenge: base.toolSize.challenge === 'FULL' ? 'HALF' : base.toolSize.challenge,
+            timer: 'HALF',
+          },
+          timer: {
+            ...base.timer,
+            mode: 'TABATA',
+            tabataConfig: nextCfg,
+            tabataPhase: 'IDLE',
+            tabataRound: 1,
+            tabataRemainingMs: (nextCfg.prepSeconds > 0 ? nextCfg.prepSeconds : nextCfg.workSeconds) * 1000,
+            tabataEndAt: null,
+            flexTabata: null,
+          },
+        };
+      });
     },
     [selectedDate, setActiveTab, setSelectedDate, activateNativeDistractionBlocking, enabledWidgets, state.settings.focusLastChallengeSetup, state.profile?.name],
   );
@@ -538,22 +560,33 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       setSelectedDate(day);
       activateNativeDistractionBlocking();
       const timerEnabled = enabledWidgets.includes('timer');
-      setSession((prev) => ({
-        ...(prev.active ? prev : createDefaultFocusSession(day, state.settings.focusLastChallengeSetup, state.profile?.name)),
-        active: true,
-        lockedDate: day,
-        toolOpen: { ...(prev.active ? prev.toolOpen : { counter: false, challenge: false }), timer: timerEnabled },
-        toolSize: { ...prev.toolSize, timer: 'HALF' },
-        timer: {
-          ...prev.timer,
-          mode: 'COUNTDOWN',
-          autoRest: true,
-          cdDurationMs: durationMs,
-          cdRemainingMs: durationMs,
-          cdEndAt: null,
-          flexTabata: null,
-        },
-      }));
+      setSession((prev) => {
+        const base = prev.active
+          ? prev
+          : createDefaultFocusSession(day, state.settings.focusLastChallengeSetup, state.profile?.name);
+        return {
+          ...base,
+          active: true,
+          lockedDate: prev.active ? prev.lockedDate : day,
+          toolOpen: prev.active
+            ? { ...prev.toolOpen, timer: timerEnabled }
+            : { timer: timerEnabled, counter: false, challenge: false },
+          toolSize: {
+            counter: base.toolSize.counter === 'FULL' ? 'HALF' : base.toolSize.counter,
+            challenge: base.toolSize.challenge === 'FULL' ? 'HALF' : base.toolSize.challenge,
+            timer: 'HALF',
+          },
+          timer: {
+            ...base.timer,
+            mode: 'COUNTDOWN',
+            autoRest: true,
+            cdDurationMs: durationMs,
+            cdRemainingMs: durationMs,
+            cdEndAt: null,
+            flexTabata: null,
+          },
+        };
+      });
     },
     [selectedDate, setActiveTab, setSelectedDate, activateNativeDistractionBlocking, enabledWidgets, state.settings.focusLastChallengeSetup, state.profile?.name],
   );

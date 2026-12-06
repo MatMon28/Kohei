@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown, NotebookPen } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { upsertDayPlan } from '../../context/actions';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
@@ -9,7 +9,7 @@ import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { formatMinutes } from '../../utils/dates';
 import {
-  aggregateWeekPlan, countMatchingRoutineAttempts, countMatchingSkillAttempts, summarizeDayPlan, weekDaysOf, weekStartOf,
+  aggregateWeekPlan, allocateApparatusSessionProgress, summarizeDayPlan, weekDaysOf, weekStartOf,
 } from '../../utils/planning';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
@@ -34,8 +34,10 @@ export function TrainingPlanSummaryCard({
   onRevealHidden?: () => void;
   onRequestScroll?: (elementId: string) => void;
 }) {
-  const { state, mutate, t, lang, apparatusList, openPlanForDate, resolveSkill, skillName, apparatusName, code, setExpanded, dayPlanByDate } = useApp();
-  const [open, setOpen] = useState(true);
+  const {
+    state, mutate, t, lang, apparatusList, openPlanForDate, resolveSkill, skillName,
+    apparatusName, code, setExpanded, dayPlanByDate, trainingPlanSummaryOpen: open, setTrainingPlanSummaryOpen: setOpen,
+  } = useApp();
 
   const mondayFirst = state.settings.weekStartsOnMonday;
   const weekStart = weekStartOf(date, mondayFirst);
@@ -71,11 +73,27 @@ export function TrainingPlanSummaryCard({
     [weekStart, dayPlanByDate, weekMeta, weekAttempts, apparatusList, state.prepLogs, resolveRoutineName, resolveSkillName],
   );
 
-  const activeSessions = !effectiveRest && dayPlan
-    ? dayPlan.sessions.filter((s) => s.blocks.length > 0)
-    : [];
+  const activeSessions = useMemo(
+    () => (!effectiveRest && dayPlan ? dayPlan.sessions.filter((s) => s.blocks.length > 0) : []),
+    [effectiveRest, dayPlan],
+  );
 
-  const dateSet = useMemo(() => new Set([date]), [date]);
+  const sessionProgressByApparatus = useMemo(() => {
+    const byAp = new Map<Apparatus, Array<{ sessionId: string; block: Extract<PlannedBlock, { kind: 'APPARATUS' }> }>>();
+    for (const sess of activeSessions) {
+      for (const b of sess.blocks) {
+        if (b.kind !== 'APPARATUS') continue;
+        const list = byAp.get(b.apparatus);
+        if (list) list.push({ sessionId: sess.id, block: b });
+        else byAp.set(b.apparatus, [{ sessionId: sess.id, block: b }]);
+      }
+    }
+    const progress = new Map<Apparatus, { routines: Map<string, number>; skills: Map<string, number> }>();
+    for (const [ap, entries] of byAp) {
+      progress.set(ap, allocateApparatusSessionProgress(entries, dayAttempts, ap, date, resolveRoutineName, resolveSkillName));
+    }
+    return progress;
+  }, [activeSessions, dayAttempts, date, resolveRoutineName, resolveSkillName]);
 
   const weeklyAnytimeItems = useMemo(() => {
     const items: Array<{ key: string; apparatus: Apparatus; label: string; left: number; done: boolean }> = [];
@@ -142,7 +160,7 @@ export function TrainingPlanSummaryCard({
     >
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(!open)}
         aria-expanded={open}
         className={cn('flex w-full items-center text-left', isHalf ? 'min-h-[3.75rem] gap-2 px-2.5 py-2.5' : 'min-h-[3.5rem] gap-2.5 px-3.5 py-2.5')}
       >
@@ -197,10 +215,11 @@ export function TrainingPlanSummaryCard({
                   )}
                   {session.blocks.map((block) => {
                     if (block.kind === 'APPARATUS') {
+                      const apProg = sessionProgressByApparatus.get(block.apparatus);
                       const rTarget = block.routines.reduce((s, r) => s + r.target, 0);
                       const sTarget = block.skills.reduce((s, sk) => s + sk.target, 0);
-                      const rDone = block.routines.reduce((s, r) => s + Math.min(r.target, countMatchingRoutineAttempts(dayAttempts, r, block.apparatus, dateSet, resolveRoutineName)), 0);
-                      const sDone = block.skills.reduce((s, sk) => s + Math.min(sk.target, countMatchingSkillAttempts(dayAttempts, sk, block.apparatus, dateSet, resolveSkillName)), 0);
+                      const rDone = block.routines.reduce((s, r) => s + Math.min(r.target, apProg?.routines.get(`${session.id}:${block.id}:${r.id}`) ?? 0), 0);
+                      const sDone = block.skills.reduce((s, sk) => s + Math.min(sk.target, apProg?.skills.get(`${session.id}:${block.id}:${sk.id}`) ?? 0), 0);
                       const hasTargets = rTarget + sTarget > 0;
                       const allMet = hasTargets && rDone >= rTarget && sDone >= sTarget;
                       const checked = Boolean(block.done) || allMet;
