@@ -1,6 +1,7 @@
 import { BookOpen, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useTileExpanded } from '../../utils/expandedStore';
 import { changeSkillPhase, deleteSkill, restoreSkillBundle, snapshotSkillDelete } from '../../context/actions';
 import { LEARNING_STATUSES, STATUS_TONE } from '../../data/apparatus';
 import { effectiveDScore } from '../../engine/dscore';
@@ -95,9 +96,10 @@ function ApparatusWorkTile({
   apparatusAttempts: UAttempt[];
   byTargetId: Map<string, UAttempt[]>;
 }) {
-  const { t, lang, apparatusName, isExpanded, toggleExpanded, openModal, allSkills, skillName, learningSkillById } = useApp();
+  const { t, lang, apparatusName, toggleExpanded, openModal, allSkills, skillName, learningSkillById } = useApp();
   const isVT = apparatus === 'VT';
   const key = `routines:${apparatus}`;
+  const expanded = useTileExpanded(key);
   const [showArchived, setShowArchived] = useState(false);
   const [showArchivedSkills, setShowArchivedSkills] = useState(false);
 
@@ -134,7 +136,7 @@ function ApparatusWorkTile({
 
   return (
     <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
-      expanded={isExpanded(key)} onToggle={() => toggleExpanded(key)}
+      expanded={expanded} onToggle={() => toggleExpanded(key)}
       onAdd={() => openModal(view === 'SKILL' ? { type: 'addSkill', apparatus } : { type: 'routine', apparatus })}
       addLabel={view === 'SKILL'
         ? `${t.skillsTab.addSkillTitle} · ${apparatusName(apparatus)}`

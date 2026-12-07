@@ -26,10 +26,6 @@ function notifyGlobal(): void {
   for (const listener of globalListeners) listener();
 }
 
-export function isTileExpanded(key: string): boolean {
-  return getExpandedSet().has(key);
-}
-
 export function setTileExpanded(key: string, open: boolean): void {
   const set = getExpandedSet();
   if (set.has(key) === open) return;

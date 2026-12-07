@@ -25,7 +25,7 @@ const EMPTY_ATTEMPTS: UAttempt[] = [];
 export function TrainingView() {
   const {
     state, mutate, t, lang, apparatusList, selectedDate, openModal,
-    isExpanded, setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
+    setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
     code, apparatusName, openPlanForDate, resolveSkill, skillName, dayPlanByDate,
   } = useApp();
   const { byDate } = getAttemptIndex(state);
@@ -187,7 +187,6 @@ export function TrainingView() {
     apparatusList, disabledApparatusSet, remainingPrepCategories, showDailyLog, showAll, hiddenApparatus,
   ]);
 
-  const tileExpanded = (key: string) => isAllExpanded || isExpanded(key);
   const handleToggleTile = (key: string) => {
     if (isAllExpanded) {
       mutate((s) => ({ ...s, settings: { ...s.settings, trainingTileLayout: 'LIST' } }));
@@ -247,7 +246,7 @@ export function TrainingView() {
         plannedEntries={entries}
         compact={isGrid}
         hasActivePlan={hasActivePlan}
-        expandedOverride={tileExpanded(key)}
+        expandedOverride={isAllExpanded ? true : undefined}
         onToggleOverride={() => handleToggleTile(key)}
       />
     );
@@ -264,7 +263,7 @@ export function TrainingView() {
         logs={prepLogsByCategory.get(cat.id) ?? []}
         dayPlan={dayPlan}
         compact={isGrid}
-        expandedOverride={tileExpanded(key)}
+        expandedOverride={isAllExpanded ? true : undefined}
         onToggleOverride={() => handleToggleTile(key)}
       />
     );
@@ -334,7 +333,7 @@ export function TrainingView() {
           <DailyLogTile
             date={selectedDate}
             compact={isGrid}
-            expandedOverride={tileExpanded('training:daily')}
+            expandedOverride={isAllExpanded ? true : undefined}
             onToggleOverride={() => handleToggleTile('training:daily')}
           />
         )}

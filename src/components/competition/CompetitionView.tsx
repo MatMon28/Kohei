@@ -1,6 +1,7 @@
 import { ChevronDown, MapPin, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useTileExpanded } from '../../utils/expandedStore';
 import { removeById, restoreCompetition } from '../../context/actions';
 import type { Competition, CompetitionEvent } from '../../types';
 import { cn } from '../../utils/cn';
@@ -97,9 +98,9 @@ function EventRow({ event }: { event: CompetitionEvent }) {
 
 /** Full-width meet card: date, name, Team / Individual badge, All-Around total, placement and event finals. */
 function MeetCard({ meet }: { meet: Competition }) {
-  const { t, lang, code, mutate, openModal, confirm, isExpanded, toggleExpanded } = useApp();
+  const { t, lang, code, mutate, openModal, confirm, toggleExpanded } = useApp();
   const key = `competition:${meet.id}`;
-  const open = isExpanded(key);
+  const open = useTileExpanded(key);
   const remove = async () => {
     if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.comp.deleteMsg, { name: meet.name }) })) {
       mutate((s) => ({ ...s, competitions: removeById(s.competitions, meet.id) }));

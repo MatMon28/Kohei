@@ -13,6 +13,7 @@ import {
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type { FocusChallengeLog, FocusCounterLog, PrepCategory, PrepLog, PrepPlan, PrepPlanMode } from '../../types';
 import { formatDay, timeOf } from '../../utils/dates';
+import { useTileExpanded } from '../../utils/expandedStore';
 import { formatTimedSeconds } from '../../utils/focusChallenge';
 import { uid } from '../../utils/ids';
 import { computePrepCompletionPct, computePrepDurationMinutes, formatPrepDurationSeconds, formatPrepSet, PREP_PLAN_MODES } from '../../utils/prep';
@@ -226,8 +227,10 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
 }
 
 function PrepCategoryTile({ category, groupFilterId, logsByPlanId }: { category: PrepCategory; groupFilterId?: string; logsByPlanId: Map<string, PrepLog[]> }) {
-  const { state, isCoach, t, lang, isExpanded, toggleExpanded, openModal } = useApp();
+  const { state, isCoach, t, lang, toggleExpanded, openModal } = useApp();
   const [showArchived, setShowArchived] = useState(false);
+  const key = `prep:${category.id}`;
+  const expanded = useTileExpanded(key);
 
   const plans = useMemo(
     () => state.prepPlans
@@ -249,8 +252,8 @@ function PrepCategoryTile({ category, groupFilterId, logsByPlanId }: { category:
       code={prepCategoryName(category, lang)}
       label={prepCategoryName(category, lang)}
       summary={<span className="font-semibold text-muted">{countLabel}</span>}
-      expanded={isExpanded(`prep:${category.id}`)}
-      onToggle={() => toggleExpanded(`prep:${category.id}`)}
+      expanded={expanded}
+      onToggle={() => toggleExpanded(key)}
       onAdd={() => openModal({ type: 'prepPlan', categoryId: category.id })}
       addLabel={`${t.common.add} · ${prepCategoryName(category, lang)}`}
     >
@@ -277,16 +280,18 @@ function PrepCategoryTile({ category, groupFilterId, logsByPlanId }: { category:
         </EmptyHint>
       )}
       {archived.length > 0 && (
-        <div className="pt-1">
+        <div className="mt-2">
           <button
             type="button"
-            className="text-xs font-bold text-muted underline-offset-2 hover:underline"
+            className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold"
+            data-on-tile="true"
             onClick={() => setShowArchived(!showArchived)}
+            aria-expanded={showArchived}
           >
             {fmt(t.routinesTab.showArchived, { n: archived.length })}
           </button>
           {showArchived && (
-            <div className="mt-2 space-y-1.5">
+            <div className="mt-1.5 space-y-1.5">
               {archived.map((plan) => (
                 <PrepPlanRow key={plan.id} plan={plan} category={category} planLogs={logsByPlanId.get(plan.id) ?? EMPTY_PREP_LOGS} />
               ))}

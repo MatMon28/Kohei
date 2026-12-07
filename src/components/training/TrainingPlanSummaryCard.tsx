@@ -1,6 +1,7 @@
 import { ArrowRight, ChevronDown, NotebookPen } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useTileExpanded } from '../../utils/expandedStore';
 import { upsertDayPlan } from '../../context/actions';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
 import { prepCategoryName } from '../../data/prepCategories';
@@ -349,9 +350,10 @@ export function DailyLogTile({
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
-  const { t, isExpanded, toggleExpanded, setExpanded, dayMetaByDate } = useApp();
+  const { t, toggleExpanded, setExpanded, dayMetaByDate } = useApp();
   const meta = dayMetaByDate.get(date);
   const key = 'training:daily';
+  const tileExpanded = useTileExpanded(key);
   const perApparatus = Object.values(meta?.apparatusDurations ?? {}).reduce((sum, minutes) => sum + (minutes ?? 0), 0);
   const minutes = meta?.totalDurationMinutes ?? (perApparatus || undefined);
   const parts = meta ? [
@@ -369,7 +371,7 @@ export function DailyLogTile({
       code={t.daily.title}
       label={t.daily.title}
       compact={compact}
-      expanded={expandedOverride ?? isExpanded(key)}
+      expanded={expandedOverride ?? tileExpanded}
       onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
       onAdd={() => setExpanded(key, true)}
       addLabel={t.daily.open}

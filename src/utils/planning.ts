@@ -785,3 +785,13 @@ export function applyPlanTemplateToDays(
 
   return [...nextMap.values()];
 }
+
+export function isPlanBlockModified(
+  block: PlannedBlock,
+  defaults: { apparatusMinutes: number; prepCategoryName?: string; prepDefaultMinutes?: number },
+): boolean {
+  if (block.kind === 'APPARATUS') {
+    return block.routines.length > 0 || block.skills.length > 0 || block.minutes !== defaults.apparatusMinutes;
+  }
+  return Boolean(block.planId) || block.mode !== 'SIMPLE' || block.durationMinutes !== (defaults.prepDefaultMinutes ?? 20) || block.items.length > 0 || block.title.trim() !== (defaults.prepCategoryName ?? '').trim();
+}

@@ -2,6 +2,7 @@ import { ChevronDown, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
+import { toggleTileExpanded, useTileExpanded } from '../../utils/expandedStore';
 import { Collapse } from './Collapse';
 
 interface TileProps {
@@ -82,6 +83,14 @@ export function Tile({
       </Collapse>
     </section>
   );
+}
+
+export function StoredTile({
+  tileKey,
+  ...props
+}: Omit<TileProps, 'expanded' | 'onToggle'> & { tileKey: string }) {
+  const expanded = useTileExpanded(tileKey);
+  return <Tile {...props} expanded={expanded} onToggle={() => toggleTileExpanded(tileKey)} />;
 }
 
 /** A row inside an expanded tile or card that itself expands (routine, skill, attempt group, day). */

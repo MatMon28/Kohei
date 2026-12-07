@@ -9,6 +9,7 @@ import type { DayPlan, PlannedRoutineTarget, PlannedSkillTarget, WeekPlanMeta } 
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { formatDay, parseDay, shiftDay, todayKey } from '../../utils/dates';
+import { toggleTileExpanded, useTileExpanded } from '../../utils/expandedStore';
 import { uid } from '../../utils/ids';
 import { aggregateWeekPlan, summarizeDayPlan, weekDaysOf, weekStartOf, type WeeklyApparatusRollup } from '../../utils/planning';
 import { scrollToTileTop } from '../../utils/scrollToTile';
@@ -21,7 +22,7 @@ import { MonthCalendarModal } from '../common/MonthCalendarModal';
 import { ReturnToTodayButton, useFitsSideButton } from '../common/ReturnToTodayButton';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
-import { Tile } from '../common/Tile';
+import { StoredTile, Tile } from '../common/Tile';
 import { PlanDayEditor } from './PlanDayEditor';
 
 function WeekCalendarModal({
@@ -69,17 +70,14 @@ function WeeklyApparatusTile({
   rollup,
   weekStart,
   weekMeta,
-  expanded,
-  onToggle,
 }: {
   rollup: WeeklyApparatusRollup;
   weekStart: string;
   weekMeta: WeekPlanMeta;
-  expanded: boolean;
-  onToggle: () => void;
 }) {
   const { state, mutate, t, apparatusName, resolveSkill, skillName } = useApp();
   const ap = rollup.apparatus;
+  const expanded = useTileExpanded(`plan-week:${ap}`);
   const isVT = ap === 'VT';
   const items = useTargetItems(ap);
   const [addingKind, setAddingKind] = useState<'ROUTINE' | 'SKILL' | null>(null);
@@ -167,7 +165,7 @@ function WeeklyApparatusTile({
       code={apparatusName(ap)}
       label={apparatusName(ap)}
       expanded={expanded}
-      onToggle={onToggle}
+      onToggle={() => toggleTileExpanded(`plan-week:${ap}`)}
       summary={
         itemCount > 0 ? (
           <span>{fmt(t.plan.weeklySummary, { done: rollup.repsDone, target: rollup.repsTarget })}</span>
@@ -307,7 +305,7 @@ const EMPTY_ATTEMPTS: UAttempt[] = [];
 export function PlanView() {
   const {
     state, mutate, lang, t, apparatusList, apparatusName, openModal, resolveSkill, skillName,
-    planFocusDate, clearPlanFocusDate, isExpanded, toggleExpanded, dayPlanByDate,
+    planFocusDate, clearPlanFocusDate, dayPlanByDate,
   } = useApp();
   const mondayFirst = state.settings.weekStartsOnMonday;
   const today = todayKey();
@@ -580,10 +578,7 @@ export function PlanView() {
                         {summary.sessionCount > 0 ? (
                           <span className="kh-tag">{summary.sessionCount === 1 ? t.training.session : fmt(t.training.sessions, { n: summary.sessionCount })}</span>
                         ) : (
-                          <span className="inline-flex flex-wrap items-center gap-1.5">
-                            <span className="text-xs font-medium text-muted">{t.plan.unplannedDay}</span>
-                            {!open && <span className="kh-tag font-extrabold" data-tone="HB"><Plus size={11} strokeWidth={3} aria-hidden="true" /> {t.plan.addSession}</span>}
-                          </span>
+                          <span className="text-xs font-medium text-muted">{t.plan.unplannedDay}</span>
                         )}
                         {summary.activeApparatus.map((ap) => (
                           <span key={ap} className="kh-tag inline-flex items-center justify-center" data-tone={ap} aria-label={apparatusName(ap)} title={apparatusName(ap)}><ApparatusIcon apparatus={ap} size={13} /></span>
@@ -666,19 +661,16 @@ export function PlanView() {
               rollup={rollup}
               weekStart={weekStart}
               weekMeta={weekMeta}
-              expanded={isExpanded(`plan-week:${rollup.apparatus}`)}
-              onToggle={() => toggleExpanded(`plan-week:${rollup.apparatus}`)}
             />
           ))}
 
           {/* Weekly Conditioning tile */}
-          <Tile
+          <StoredTile
+            tileKey="plan-week:COND"
             tone="COND"
             icon={<PrepTabIcon size={21} />}
             code={t.nav.prep}
             label={t.nav.prep}
-            expanded={isExpanded('plan-week:COND')}
-            onToggle={() => toggleExpanded('plan-week:COND')}
             summary={(
               <span>
                 {fmt(t.plan.weeklyCondSummary, {
@@ -704,7 +696,7 @@ export function PlanView() {
                 }))}
               />
             </div>
-          </Tile>
+          </StoredTile>
         </div>
       )}
       {weekCalendar && (

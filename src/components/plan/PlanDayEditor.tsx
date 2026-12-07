@@ -12,7 +12,7 @@ import type {
 } from '../../types';
 import { cn } from '../../utils/cn';
 import { uid } from '../../utils/ids';
-import { computeSessionCalculatedMinutes } from '../../utils/planning';
+import { computeSessionCalculatedMinutes, isPlanBlockModified } from '../../utils/planning';
 import { fmt } from '../../utils/search';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
@@ -383,7 +383,10 @@ function SessionBlocks({
                       block={block}
                       onChange={(next) => onUpdateBlocks(session.blocks.map((b) => (b.id === block.id ? next : b)))}
                       onDelete={async () => {
-                        if (!(await confirm({ title: t.confirm.deleteTitle, message: blockTitle(block), danger: true }))) return;
+                        if (
+                          isPlanBlockModified(block, { apparatusMinutes: apparatusMinutes(state.settings, block.apparatus) }) &&
+                          !(await confirm({ title: t.confirm.deleteTitle, message: blockTitle(block), danger: true }))
+                        ) return;
                         onUpdateBlocks(session.blocks.filter((b) => b.id !== block.id));
                       }}
                       onCopyPastApparatus={onCopyPastApparatus ? () => onCopyPastApparatus(block.apparatus, block.id) : undefined}
@@ -394,7 +397,16 @@ function SessionBlocks({
                       block={block}
                       onChange={(next) => onUpdateBlocks(session.blocks.map((b) => (b.id === block.id ? next : b)))}
                       onDelete={async () => {
-                        if (!(await confirm({ title: t.confirm.deleteTitle, message: blockTitle(block), danger: true }))) return;
+                        const cat = state.prepCategories.find((c) => c.id === block.categoryId);
+                        const defaultName = cat ? prepCategoryName(cat, lang) : t.nav.prep;
+                        if (
+                          isPlanBlockModified(block, {
+                            apparatusMinutes: 0,
+                            prepCategoryName: defaultName,
+                            prepDefaultMinutes: 20,
+                          }) &&
+                          !(await confirm({ title: t.confirm.deleteTitle, message: blockTitle(block), danger: true }))
+                        ) return;
                         onUpdateBlocks(session.blocks.filter((b) => b.id !== block.id));
                       }}
                     />
@@ -456,18 +468,27 @@ export function PlanDayEditor({
   registerBlockEl?: (blockId: string) => (el: HTMLElement | null) => void;
 }) {
   const { state, mutate, t, lang, apparatusList, apparatusName, confirm } = useApp();
-  const [draftSessionId] = useState(() => uid());
   const [firstRenamedManually, setFirstRenamedManually] = useState(false);
 
   const defaultSingleName = state.settings.sessionNameDefaults?.single || t.plan.trainingSession;
-  const effectiveSessions: PlannedSession[] = sessions.length > 0
-    ? sessions
-    : [{
-      id: draftSessionId,
-      name: defaultSingleName,
-      durationMinutes: defaultSessionMinutes,
-      blocks: [],
-    }];
+  const [draftSessions, setDraftSessions] = useState<PlannedSession[]>(() => [{
+    id: uid(),
+    name: defaultSingleName,
+    durationMinutes: defaultSessionMinutes,
+    blocks: [],
+  }]);
+
+  const isDraft = sessions.length === 0;
+  const effectiveSessions: PlannedSession[] = isDraft ? draftSessions : sessions;
+
+  const commitSessions = (nextSessions: PlannedSession[]) => {
+    const hasAnyBlocks = nextSessions.some((s) => s.blocks.length > 0);
+    if (isDraft && !hasAnyBlocks) {
+      setDraftSessions(nextSessions);
+      return;
+    }
+    onChange(nextSessions);
+  };
 
   const allBlockIdsInDay = effectiveSessions.flatMap((s) => s.blocks.map((b) => b.id));
 
@@ -494,7 +515,7 @@ export function PlanDayEditor({
       const shouldAutoRenameFirst = !firstRenamedManually && first.name === defaultSingleName && Boolean(multi?.[0]);
       const updatedFirst = shouldAutoRenameFirst ? { ...first, name: multi![0]! } : first;
       const secondName = multi?.[1] || fmt(t.plan.trainingSessionN, { n: 2 });
-      onChange([
+      commitSessions([
         updatedFirst,
         {
           id: uid(),
@@ -507,7 +528,7 @@ export function PlanDayEditor({
     }
     const nextIdx = effectiveSessions.length;
     const nextName = multi?.[nextIdx] || fmt(t.plan.trainingSessionN, { n: nextIdx + 1 });
-    onChange([
+    commitSessions([
       ...effectiveSessions,
       {
         id: uid(),
@@ -526,16 +547,16 @@ export function PlanDayEditor({
       });
       if (!ok) return;
     }
-    onChange(effectiveSessions.filter((s) => s.id !== session.id));
+    commitSessions(effectiveSessions.filter((s) => s.id !== session.id));
   };
 
   const patchSession = (id: string, patch: Partial<PlannedSession>) =>
-    onChange(effectiveSessions.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+    commitSessions(effectiveSessions.map((s) => (s.id === id ? { ...s, ...patch } : s)));
 
   const toggleApparatusBlock = async (session: PlannedSession, ap: Apparatus) => {
     const existing = session.blocks.find((b) => b.kind === 'APPARATUS' && b.apparatus === ap);
     if (existing && existing.kind === 'APPARATUS') {
-      if (existing.routines.length > 0 || existing.skills.length > 0) {
+      if (isPlanBlockModified(existing, { apparatusMinutes: apparatusMinutes(state.settings, ap) })) {
         const ok = await confirm({
           title: t.confirm.deleteTitle,
           message: fmt(t.plan.removeBlockMsg, { name: apparatusName(ap) }),
@@ -585,7 +606,6 @@ export function PlanDayEditor({
           className="kh-btn pressable ml-auto"
           data-size="sm"
           data-variant="solid"
-          disabled={sessions.length === 0 || sessions[sessions.length - 1].blocks.length === 0}
           onClick={addSession}
         >
           <Plus size={15} strokeWidth={2.8} /> {t.plan.addSession}

@@ -48,7 +48,7 @@ import { scrollToTileTop } from '../../utils/scrollToTile';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
-import { EmptyHint, Tile } from '../common/Tile';
+import { EmptyHint, StoredTile, Tile } from '../common/Tile';
 import { BackupReminderBanner } from '../modals/BackupReminderBanner';
 import { DayNavigator } from '../training/DayNavigator';
 import { CoachWidgetsPane } from './widgets/CoachWidgetsPane';
@@ -82,9 +82,7 @@ export function CoachTrainingView() {
     lang,
     code,
     selectedDate,
-    isExpanded,
     setExpanded,
-    toggleExpanded,
     openModal,
     activeTab,
     setActiveTab,
@@ -606,8 +604,9 @@ export function CoachTrainingView() {
             <>
               {/* Rotations Tile */}
               <div data-tour-id="coach-training-rotations">
-              <Tile
+              <StoredTile
                 id="coach-tile-rotations"
+                tileKey="coach-tr:rotations"
                 tone={activeGroup.tone}
                 icon={<Clock size={20} />}
                 code={t.coach.training.rotationsTitle}
@@ -617,8 +616,6 @@ export function CoachTrainingView() {
                     ? t.plan.rest
                     : `${activeResolved?.sessions.reduce((sum, s) => sum + s.blocks.length, 0) ?? 0} ${t.coach.training.blocksCount}`
                 }
-                expanded={isExpanded('coach-tr:rotations')}
-                onToggle={() => toggleExpanded('coach-tr:rotations')}
                 onAdd={() => openModal({ type: 'coachBlock', groupId: activeGroup.id, date: selectedDate })}
                 addLabel={t.coach.schedule.addSlot}
               >
@@ -662,20 +659,19 @@ export function CoachTrainingView() {
                 ) : (
                   <EmptyHint>{t.coach.training.noBlocksToday}</EmptyHint>
                 )}
-              </Tile>
+              </StoredTile>
               </div>
 
               {/* Attendance & Limitations Tile */}
               <div data-tour-id="coach-training-attendance">
-              <Tile
+              <StoredTile
                 id="coach-tile-attendance"
+                tileKey="coach-tr:attendance"
                 tone="FX"
                 icon={<ClipboardCheck size={20} />}
                 code={t.coach.training.attendanceTitle}
                 label={t.coach.training.attendanceTitle}
                 summary={`${attendanceCounts.present}/${attendanceCounts.total} ${t.coach.training.presentShort}${attendanceCounts.late ? ` · ${attendanceCounts.late} ${t.coach.training.lateShort}` : ''}${attendanceCounts.absent ? ` · ${attendanceCounts.absent} ${t.coach.training.absentShort}` : ''}`}
-                expanded={isExpanded('coach-tr:attendance')}
-                onToggle={() => toggleExpanded('coach-tr:attendance')}
               >
                 {groupAthletes.length > 0 ? (
                   <div className="space-y-3">
@@ -738,19 +734,18 @@ export function CoachTrainingView() {
                 ) : (
                   <EmptyHint>{t.coach.training.noAthletesInGroup}</EmptyHint>
                 )}
-              </Tile>
+              </StoredTile>
               </div>
 
               {/* Coach Notes Tile */}
-              <Tile
+              <StoredTile
                 id="coach-tile-notes"
+                tileKey="coach-tr:notes"
                 tone="DAILY"
                 icon={<MessageSquarePlus size={20} />}
                 code={t.coach.training.notesTitle}
                 label={t.coach.training.notesTitle}
                 summary={`${dayNotes.length}`}
-                expanded={isExpanded('coach-tr:notes')}
-                onToggle={() => toggleExpanded('coach-tr:notes')}
               >
                 <div className="space-y-3">
                   <form onSubmit={submitNote} className="space-y-2">
@@ -825,7 +820,7 @@ export function CoachTrainingView() {
                     <EmptyHint>{t.coach.training.noNotesYet}</EmptyHint>
                   )}
                 </div>
-              </Tile>
+              </StoredTile>
             </>
           )}
         </div>

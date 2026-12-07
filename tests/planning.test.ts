@@ -3,11 +3,11 @@ import {
   copyApparatusFromPastDay, copyFromPastDay, copyFromPastWeek, toggleRestDay, upsertDayPlan, upsertWeekPlanMeta,
 } from '../src/context/actions';
 import { emptyState, weekdayDefaultMinutes } from '../src/context/appStorage';
-import type { DayPlan, PlanTemplate, Routine, Skill, WeekPlanMeta } from '../src/types';
+import type { DayPlan, PlannedBlock, PlanTemplate, Routine, Skill, WeekPlanMeta } from '../src/types';
 import { unifiedAttempts } from '../src/utils/attempts';
 import {
   aggregateWeekPlan, allocateApparatusSessionProgress, applyPlanTemplateToDays, collectGenericSlots, countMatchingRoutineAttempts,
-  countMatchingSkillAttempts, orderPlannedTrainingTiles, routineTargetKey, skillTargetKey, summarizeDayPlan, weekDaysOf, weekStartOf,
+  countMatchingSkillAttempts, isPlanBlockModified, orderPlannedTrainingTiles, routineTargetKey, skillTargetKey, summarizeDayPlan, weekDaysOf, weekStartOf,
 } from '../src/utils/planning';
 
 function makeBaseState() {
@@ -533,5 +533,91 @@ describe('planning helpers & actions', () => {
     expect(summary.sessionCount).toBe(2);
     expect(summary.repsTarget).toBe(2);
     expect(summary.repsDone).toBe(1);
+  });
+
+  it('detects unmodified vs modified apparatus and prep plan blocks', () => {
+    const baseApparatus: PlannedBlock = {
+      id: 'b1',
+      kind: 'APPARATUS',
+      apparatus: 'FX',
+      minutes: 30,
+      routines: [],
+      skills: [],
+    };
+    expect(isPlanBlockModified(baseApparatus, { apparatusMinutes: 30 })).toBe(false);
+    expect(isPlanBlockModified({ ...baseApparatus, minutes: 35 }, { apparatusMinutes: 30 })).toBe(true);
+    expect(
+      isPlanBlockModified(
+        {
+          ...baseApparatus,
+          routines: [{ id: 'rt1', label: 'Full', target: 1, countMode: 'ATTEMPTS', isGeneric: true }],
+        },
+        { apparatusMinutes: 30 },
+      ),
+    ).toBe(true);
+    expect(
+      isPlanBlockModified(
+        {
+          ...baseApparatus,
+          skills: [{ id: 'sk1', label: 'Thomas', target: 3, countMode: 'ATTEMPTS', isGeneric: true }],
+        },
+        { apparatusMinutes: 30 },
+      ),
+    ).toBe(true);
+
+    const basePrep: PlannedBlock = {
+      id: 'b2',
+      kind: 'PREP',
+      categoryId: 'warmup',
+      title: 'Warm-up',
+      mode: 'SIMPLE',
+      durationMinutes: 20,
+      items: [],
+    };
+    expect(
+      isPlanBlockModified(basePrep, {
+        apparatusMinutes: 0,
+        prepCategoryName: 'Warm-up',
+        prepDefaultMinutes: 20,
+      }),
+    ).toBe(false);
+    expect(
+      isPlanBlockModified({ ...basePrep, title: 'Custom Warm-up' }, {
+        apparatusMinutes: 0,
+        prepCategoryName: 'Warm-up',
+        prepDefaultMinutes: 20,
+      }),
+    ).toBe(true);
+    expect(
+      isPlanBlockModified({ ...basePrep, durationMinutes: 25 }, {
+        apparatusMinutes: 0,
+        prepCategoryName: 'Warm-up',
+        prepDefaultMinutes: 20,
+      }),
+    ).toBe(true);
+    expect(
+      isPlanBlockModified({ ...basePrep, mode: 'TABATA' }, {
+        apparatusMinutes: 0,
+        prepCategoryName: 'Warm-up',
+        prepDefaultMinutes: 20,
+      }),
+    ).toBe(true);
+    expect(
+      isPlanBlockModified({ ...basePrep, planId: 'plan-1' }, {
+        apparatusMinutes: 0,
+        prepCategoryName: 'Warm-up',
+        prepDefaultMinutes: 20,
+      }),
+    ).toBe(true);
+    expect(
+      isPlanBlockModified({
+        ...basePrep,
+        items: [{ id: 'ex1', name: 'Jumping jacks', sets: [{ id: 's1', reps: 20 }] }],
+      }, {
+        apparatusMinutes: 0,
+        prepCategoryName: 'Warm-up',
+        prepDefaultMinutes: 20,
+      }),
+    ).toBe(true);
   });
 });

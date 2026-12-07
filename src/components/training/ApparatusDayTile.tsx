@@ -7,6 +7,7 @@ import type { Apparatus, PlannedBlock, PlannedRoutineTarget, PlannedSkillTarget 
 import { groupAttempts, targetLabel, yesterdaySuggestions, type AttemptGroup, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { nowOn } from '../../utils/dates';
+import { useTileExpanded } from '../../utils/expandedStore';
 import { uid } from '../../utils/ids';
 import { allocateApparatusSessionProgress, countMatchingRoutineAttempts, countMatchingSkillAttempts } from '../../utils/planning';
 import { fmt } from '../../utils/search';
@@ -279,7 +280,7 @@ export function ApparatusDayTile({
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
-  const { state, t, code, apparatusName, isExpanded, toggleExpanded, openModal, resolveSkill, skillName } = useApp();
+  const { state, t, code, apparatusName, toggleExpanded, openModal, resolveSkill, skillName } = useApp();
   const isVT = apparatus === 'VT';
   const entries = useMemo(() => plannedEntries ?? [], [plannedEntries]);
   const hasPlannedRoutines = entries.some((e) => e.block.routines.length > 0);
@@ -317,6 +318,7 @@ export function ApparatusDayTile({
   const suggestedGroups = view === 'SKILL' ? suggestions.skills : suggestions.routines;
   const count = (list: UAttempt[]) => `${list.filter((a) => a.nailed).length}/${list.length}`;
   const key = `training:${apparatus}`;
+  const tileExpanded = useTileExpanded(key);
 
   const routineNames = useMemo(() => new Map(state.routines.map((r) => [r.id, r.name])), [state.routines]);
   const resolveRoutineName = useCallback((id: string) => routineNames.get(id), [routineNames]);
@@ -367,7 +369,7 @@ export function ApparatusDayTile({
       code={apparatusName(apparatus)}
       label={apparatusName(apparatus)}
       compact={compact}
-      expanded={expandedOverride ?? isExpanded(key)}
+      expanded={expandedOverride ?? tileExpanded}
       onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
       onAdd={() => openModal({ type: 'log', apparatus, date })}
       addLabel={fmt(t.training.logFor, { name: `${code(apparatus)} · ${apparatusName(apparatus)}` })}

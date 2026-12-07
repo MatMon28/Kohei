@@ -8,7 +8,6 @@ import { flushPersistence, listProfiles, persistState, saveProfileState, switchA
 import { patchUiState, readUiState } from '../storage/uiState';
 import {
   clearTrainingTilesExpanded,
-  isTileExpanded,
   resetExpandedTiles,
   setTileExpanded,
   setTilesExpandedMany,
@@ -131,7 +130,6 @@ export interface AppUiContextValue {
   planFocusDate: string | null;
   clearPlanFocusDate: () => void;
   openPlanForDate: (date: string) => void;
-  isExpanded: (key: string) => boolean;
   setExpanded: (key: string, open: boolean) => void;
   setExpandedMany: (entries: Array<[string, boolean]>) => void;
   clearTrainingExpanded: () => void;
@@ -435,7 +433,6 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const uiValue = useMemo<AppUiContextValue>(() => ({
     activeTab, setActiveTab, selectedDate, setSelectedDate,
     planFocusDate, clearPlanFocusDate, openPlanForDate,
-    isExpanded: isTileExpanded,
     setExpanded: setTileExpanded,
     setExpandedMany: setTilesExpandedMany,
     clearTrainingExpanded: clearTrainingTilesExpanded,

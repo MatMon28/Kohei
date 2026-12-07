@@ -25,7 +25,7 @@ import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput } from '../common/Controls';
-import { ExpandRow, Tile } from '../common/Tile';
+import { ExpandRow, StoredTile } from '../common/Tile';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
@@ -214,7 +214,7 @@ function ReorderableAssignmentList({
 }
 
 export function CoachMusicView() {
-  const { state, mutate, openModal, confirm, isExpanded, toggleExpanded, lang, t } = useApp();
+  const { state, mutate, openModal, confirm, lang, t } = useApp();
   const { open: tourOpen, startTour, closeTour } = useCoachPageTour('music');
   const { currentItem, stop, playGymnast, playPrepPlan, playFolder, openImportWithFiles } = useCoachMusic();
 
@@ -571,15 +571,14 @@ export function CoachMusicView() {
 
       {/* 1. Gymnasts (subdivided by Group + Unassigned) */}
       {(section === 'ALL' || section === 'GYMNASTS') && gymnastGroups.length > 0 && (
-        <Tile
+        <StoredTile
           id="coach-music-gymnasts"
+          tileKey="coach-music:gymnasts"
           tone="FX"
           icon={<Users size={18} />}
           code="GYM"
           label={t.music.sectionGymnasts}
           summary={`${gymnastGroups.reduce((sum, g) => sum + g.athletes.length, 0)}`}
-          expanded={isExpanded('coach-music:gymnasts')}
-          onToggle={() => toggleExpanded('coach-music:gymnasts')}
         >
           <div className="space-y-2.5">
             {gymnastGroups.map((grp) => {
@@ -694,20 +693,19 @@ export function CoachMusicView() {
               );
             })}
           </div>
-        </Tile>
+        </StoredTile>
       )}
 
       {/* 2. Prep Plans */}
       {(section === 'ALL' || section === 'PREP_PLANS') && prepPlanEntries.length > 0 && (
-        <Tile
+        <StoredTile
           id="coach-music-prep"
+          tileKey="coach-music:prep"
           tone="COND"
           icon={<ListMusic size={18} />}
           code="PREP"
           label={t.music.sectionPrepPlans}
           summary={`${prepPlanEntries.length}`}
-          expanded={isExpanded('coach-music:prep')}
-          onToggle={() => toggleExpanded('coach-music:prep')}
         >
           <div className="space-y-2.5">
             {prepPlanEntries.map(({ plan, active, archived, totalDur }) => {
@@ -806,20 +804,19 @@ export function CoachMusicView() {
               );
             })}
           </div>
-        </Tile>
+        </StoredTile>
       )}
 
       {/* 3. Folders (Manual & Imported) */}
       {(section === 'ALL' || section === 'FOLDERS') && (
-        <Tile
+        <StoredTile
           id="coach-music-folders"
+          tileKey="coach-music:folders"
           tone="PH"
           icon={<Folder size={18} />}
           code="DIR"
           label={t.music.sectionFolders}
           summary={`${folderEntries.length}`}
-          expanded={isExpanded('coach-music:folders')}
-          onToggle={() => toggleExpanded('coach-music:folders')}
           onAdd={() => openModal({ type: 'musicNewFolder' })}
           addLabel={t.music.newFolderAction}
         >
@@ -907,7 +904,7 @@ export function CoachMusicView() {
               })}
             </div>
           )}
-        </Tile>
+        </StoredTile>
       )}
 
       {musicTourPreview && (

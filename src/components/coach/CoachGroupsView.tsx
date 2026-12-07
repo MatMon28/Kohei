@@ -20,7 +20,7 @@ import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { matches } from '../../utils/search';
 import { ActionDock } from '../common/ActionDock';
 import { FilterToggleButton, SearchInput, Segmented } from '../common/Controls';
-import { EmptyHint, Tile } from '../common/Tile';
+import { EmptyHint, StoredTile } from '../common/Tile';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { CoachPlacesManager } from './CoachPlacesManager';
@@ -29,7 +29,7 @@ import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSp
 type GroupsSubtab = 'groups' | 'athletes' | 'coaches' | 'categories';
 
 export function CoachGroupsView() {
-  const { state, mutate, openModal, isExpanded, toggleExpanded, confirm, lang, t } = useApp();
+  const { state, mutate, openModal, confirm, lang, t } = useApp();
   const { open: tourOpen, startTour, closeTour } = useCoachPageTour('groups');
   const [subtab, setSubtab] = useState<GroupsSubtab>('groups');
   const [athleteQuery, setAthleteQuery] = useState(() => readUiState().coachFilters?.athletes?.query ?? '');
@@ -201,15 +201,14 @@ export function CoachGroupsView() {
               const cats = group.categoryIds.map((id) => categoryMap.get(id)?.name).filter(Boolean);
 
               return (
-                <Tile
+                <StoredTile
                   key={group.id}
+                  tileKey={`coach-grp:${group.id}`}
                   tone={group.tone}
                   icon={<Users size={20} />}
                   code={group.name}
                   label={group.name}
                   summary={`${members.length} ${t.coach.groups.athletes.toLowerCase()} · ${group.discipline === 'BOTH' ? t.coach.groups.bothDisciplines : t.discipline[group.discipline]}${cats.length ? ` · ${cats.join(', ')}` : ''}`}
-                  expanded={isExpanded(`coach-grp:${group.id}`)}
-                  onToggle={() => toggleExpanded(`coach-grp:${group.id}`)}
                 >
                   <div className="space-y-3">
                     <div className="flex flex-wrap gap-1.5 text-xs">
@@ -254,7 +253,7 @@ export function CoachGroupsView() {
                       <Pencil size={14} /> {t.coach.groups.editGroup}
                     </button>
                   </div>
-                </Tile>
+                </StoredTile>
               );
             })
           ) : (
@@ -272,18 +271,17 @@ export function CoachGroupsView() {
           )}
 
           {/* Gym Places Tile */}
-          <Tile
+          <StoredTile
+            tileKey="coach-grp:places"
             tone="NEUTRAL"
             icon={<MapPin size={20} />}
             code={t.coach.settings.placesTitle}
             label={t.coach.settings.placesTitle}
             summary={`${state.coachPlaces.length}`}
-            expanded={isExpanded('coach-grp:places')}
-            onToggle={() => toggleExpanded('coach-grp:places')}
             onAdd={() => setPlaceFormOpen((v) => !v)}
           >
             <CoachPlacesManager variant="tile" formOpen={placeFormOpen} onFormOpenChange={setPlaceFormOpen} />
-          </Tile>
+          </StoredTile>
         </div>
       )}
 
@@ -393,15 +391,14 @@ export function CoachGroupsView() {
               if (!weekly) return null;
               const assignedGroups = groupsByCoachId.get(person.id) ?? [];
               return (
-                <Tile
+                <StoredTile
                   key={person.id}
+                  tileKey={`coach-per:${person.id}`}
                   tone={person.tone}
                   icon={<UserCheck size={20} />}
                   code={person.name}
                   label={person.name}
                   summary={`${person.role} · ${weekly.totalHours}h/${t.coach.coaches.weekShort}`}
-                  expanded={isExpanded(`coach-per:${person.id}`)}
-                  onToggle={() => toggleExpanded(`coach-per:${person.id}`)}
                 >
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -431,7 +428,7 @@ export function CoachGroupsView() {
                       </button>
                     </div>
                   </div>
-                </Tile>
+                </StoredTile>
               );
             })
           ) : (

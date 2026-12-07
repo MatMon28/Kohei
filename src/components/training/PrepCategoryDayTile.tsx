@@ -7,6 +7,7 @@ import { prepCategoryName } from '../../data/prepCategories';
 import type { DayPlan, PlannedBlock, PrepCategory, PrepLog } from '../../types';
 import { cn } from '../../utils/cn';
 import { nowOn } from '../../utils/dates';
+import { useTileExpanded } from '../../utils/expandedStore';
 import { uid } from '../../utils/ids';
 import {
   buildUnifiedPrepDayEntries,
@@ -43,12 +44,13 @@ export function PrepCategoryDayTile({
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
-  const { state, isCoach, t, lang, isExpanded, toggleExpanded, mutate, openModal, confirm } = useApp();
+  const { state, isCoach, t, lang, toggleExpanded, mutate, openModal, confirm } = useApp();
   const { focusActive, launchTabataInFocus, launchCountdownInFocus, startFlexibleTabata } = useFocus();
   const timerWidgetAllowed = !isCoach && (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer');
   const [fullscreenKey, setFullscreenKey] = useState<string | null>(null);
   const [collapsedEntries, setCollapsedEntries] = useState<Record<string, boolean>>({});
   const key = `training:prep:${category.id}`;
+  const tileExpanded = useTileExpanded(key);
   const catName = prepCategoryName(category, lang);
 
   const entries = useMemo(
@@ -303,7 +305,7 @@ export function PrepCategoryDayTile({
       code={catName}
       label={catName}
       compact={compact}
-      expanded={expandedOverride ?? isExpanded(key)}
+      expanded={expandedOverride ?? tileExpanded}
       onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
       onAdd={() => openModal({ type: 'prepLog', categoryId: category.id, date })}
       addLabel={`${t.prep.logTitle} · ${catName}`}

@@ -34,11 +34,11 @@ import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Segmented } from '../common/Controls';
 import { ReturnToTodayButton, useFitsSideButton } from '../common/ReturnToTodayButton';
-import { EmptyHint, Tile } from '../common/Tile';
+import { EmptyHint, StoredTile } from '../common/Tile';
 import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 export function CoachPlanView() {
-  const { state, mutate, confirm, openModal, t, lang, code, isExpanded, toggleExpanded } = useApp();
+  const { state, mutate, confirm, openModal, t, lang, code } = useApp();
   const { open: tourOpen, startTour, closeTour } = useCoachPageTour('plan');
   const monday = state.settings.weekStartsOnMonday;
   const weekNavRef = useRef<HTMLDivElement>(null);
@@ -261,8 +261,9 @@ export function CoachPlanView() {
             );
 
             return (
-              <Tile
+              <StoredTile
                 key={date}
+                tileKey={`coach-plan:${activeGroup.id}:${date}`}
                 tone={resolved.isRest ? 'NEUTRAL' : activeGroup.tone}
                 icon={resolved.isRest ? <Moon size={19} /> : <span className="text-xs font-extrabold uppercase">{t.plan.weekdays[wd].slice(0, 3)}</span>}
                 code={formatDay(date, lang, 'long')}
@@ -272,8 +273,6 @@ export function CoachPlanView() {
                     ? t.plan.rest
                     : `${blocksCount} ${t.coach.training.blocksCount}${totalMins > 0 ? ` · ${formatMinutes(totalMins)}` : ''} · ${isOverride ? t.coach.plan.customDayTag : t.coach.plan.recurringTag}`
                 }
-                expanded={isExpanded(`coach-plan:${activeGroup.id}:${date}`)}
-                onToggle={() => toggleExpanded(`coach-plan:${activeGroup.id}:${date}`)}
                 onAdd={() =>
                   openModal({
                     type: 'coachBlock',
@@ -400,7 +399,7 @@ export function CoachPlanView() {
                     <Plus size={14} /> {t.coach.schedule.addSlot}
                   </button>
                 </div>
-              </Tile>
+              </StoredTile>
             );
           })}
         </div>
