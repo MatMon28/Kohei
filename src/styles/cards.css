@@ -369,7 +369,8 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
 
 /* Stats: lightweight bars, lines and soreness severity cells */
 .kh-bar-track { height: 0.625rem; border-radius: var(--bar-radius); background: var(--bg-inset); overflow: hidden; }
-.kh-bar-fill { height: 100%; border-radius: var(--bar-radius); background: var(--tone-accent); min-width: 2px; transition: width 420ms var(--ease-soft); }
+.kh-bar-fill { height: 100%; border-radius: var(--bar-radius); background: var(--tone-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 16%, transparent); min-width: 2px; transition: width 420ms var(--ease-soft); }
+.kh-time-bar { background: var(--tone-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 14%, transparent); }
 .kh-chart line.grid { stroke: var(--border-default); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .kh-chart polyline, .kh-chart path { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .kh-sore-cell[data-level="0"] { background: var(--bg-inset); color: var(--text-muted); }

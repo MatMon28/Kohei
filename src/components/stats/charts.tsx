@@ -398,7 +398,7 @@ export function VerticalTimeBarChart({
                 {hasValue ? (
                   <span
                     className={cn(
-                      'w-full max-w-[2.5rem] rounded-[10px] bg-tone-accent transition-all duration-300',
+                      'kh-time-bar w-full max-w-[2.5rem] rounded-[10px] transition-all duration-300',
                       isSelected && 'ring-2 ring-tone-ink ring-offset-2 ring-offset-card',
                     )}
                     style={{ height: `${heightPct}%` }}
