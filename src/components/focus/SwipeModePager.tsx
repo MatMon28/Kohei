@@ -27,7 +27,8 @@ interface DragState {
   lock: 'none' | 'x' | 'y';
 }
 
-const DEADZONE_PX = 8;
+const DEADZONE_PX = 10;
+const LOCK_RATIO = 1.15;
 const SWIPE_RATIO = 0.22;
 const FLICK_VELOCITY = 0.35;
 const FLICK_MIN_PX = 20;
@@ -49,6 +50,8 @@ export function SwipeModePager<T extends string>({
   const pillRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
+  const blockClickRef = useRef(false);
+  const blockClickTimerRef = useRef<number | null>(null);
 
   const setDraggingAttrs = useCallback((dragging: boolean) => {
     const val = dragging ? 'true' : null;
@@ -79,8 +82,26 @@ export function SwipeModePager<T extends string>({
     }
   }, [activeIndex, applyProgress, setDraggingAttrs]);
 
+  useEffect(() => () => {
+    if (blockClickTimerRef.current !== null) window.clearTimeout(blockClickTimerRef.current);
+  }, []);
+
+  const armClickBlock = useCallback(() => {
+    blockClickRef.current = true;
+    if (blockClickTimerRef.current !== null) window.clearTimeout(blockClickTimerRef.current);
+    blockClickTimerRef.current = window.setTimeout(() => {
+      blockClickRef.current = false;
+      blockClickTimerRef.current = null;
+    }, 150);
+  }, []);
+
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (disabled || options.length <= 1) return;
+    blockClickRef.current = false;
+    if (blockClickTimerRef.current !== null) {
+      window.clearTimeout(blockClickTimerRef.current);
+      blockClickTimerRef.current = null;
+    }
+    if (disabled || options.length <= 1 || e.isPrimary === false) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const target = e.target;
     if (target instanceof Element && target.closest('input, textarea, select, [data-no-swipe], [data-preset-strip]')) {
@@ -106,13 +127,14 @@ export function SwipeModePager<T extends string>({
     const dy = e.clientY - drag.startY;
 
     if (drag.lock === 'none') {
-      if (Math.abs(dx) < DEADZONE_PX && Math.abs(dy) < DEADZONE_PX) return;
-      if (Math.abs(dy) >= Math.abs(dx)) {
+      if (Math.abs(dy) >= DEADZONE_PX && Math.abs(dy) >= Math.abs(dx)) {
         drag.lock = 'y';
         dragRef.current = null;
         return;
       }
+      if (Math.abs(dx) < DEADZONE_PX || Math.abs(dx) < Math.abs(dy) * LOCK_RATIO) return;
       drag.lock = 'x';
+      blockClickRef.current = true;
       setDraggingAttrs(true);
       try {
         viewportRef.current?.setPointerCapture(e.pointerId);
@@ -131,7 +153,8 @@ export function SwipeModePager<T extends string>({
 
     const width = viewportRef.current?.clientWidth || 1;
     const maxIndex = options.length - 1;
-    let progress = activeIndex - dx / width;
+    const pull = dx - Math.sign(dx) * DEADZONE_PX;
+    let progress = activeIndex - pull / width;
     if (progress < 0) {
       progress *= 0.25;
     } else if (progress > maxIndex) {
@@ -147,6 +170,7 @@ export function SwipeModePager<T extends string>({
 
     if (drag.lock !== 'x') return;
 
+    armClickBlock();
     setDraggingAttrs(false);
     try {
       if (viewportRef.current?.hasPointerCapture(e.pointerId)) {
@@ -215,11 +239,19 @@ export function SwipeModePager<T extends string>({
 
       <div
         ref={viewportRef}
-        className="min-h-0 flex-1 overflow-x-hidden touch-pan-y"
+        className="min-h-0 flex-1 overflow-x-hidden touch-pan-y select-none"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={(e) => finishDrag(e, false)}
         onPointerCancel={(e) => finishDrag(e, true)}
+        onLostPointerCapture={(e) => finishDrag(e, true)}
+        onClickCapture={(e) => {
+          if (blockClickRef.current && e.detail !== 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            blockClickRef.current = false;
+          }
+        }}
       >
         <div
           ref={railRef}

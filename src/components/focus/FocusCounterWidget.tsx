@@ -390,7 +390,7 @@ export function FocusCounterWidget({
                         {entries.length}
                       </span>
                     </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5" data-no-swipe>
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
                       {reversedEntries.length === 0 ? (
                         <div className="grid h-full place-items-center px-2 text-center text-xs font-semibold text-muted">
                           {t.focus.counterNoRecords}

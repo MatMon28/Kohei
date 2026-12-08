@@ -647,16 +647,10 @@ export function buildDemoState(base: AppState): AppState {
           label: it ? 'Venerdì' : 'Friday',
           weekday: 'fri',
           sessions: [{
-            id: uid(),
-            name: it ? 'Allenamento' : 'Training',
-            durationMinutes: 120,
+            id: uid(), name: it ? 'Allenamento' : 'Training', durationMinutes: 120,
             blocks: [{
-              id: uid(),
-              kind: 'PREP',
-              categoryId: 'conditioning',
-              title: it ? 'Forza specifica' : 'Specific strength',
-              mode: 'SIMPLE',
-              durationMinutes: 30,
+              id: uid(), kind: 'PREP', categoryId: 'conditioning',
+              title: it ? 'Forza specifica' : 'Specific strength', mode: 'SIMPLE', durationMinutes: 30,
               items: [{ id: uid(), name: it ? 'Forza specifica' : 'Specific strength' }],
             }],
           }],
@@ -699,23 +693,8 @@ export function buildDemoState(base: AppState): AppState {
   }
 
   const focusCounterLogs: FocusCounterLog[] = [
-    {
-      id: uid(),
-      date: today,
-      loggedAt: at(today, 2),
-      count: 18,
-      mode: 'TAP',
-      note: it ? 'Verticali al muro' : 'Wall handstand holds',
-    },
-    {
-      id: uid(),
-      date: shiftDay(today, -1),
-      loggedAt: at(shiftDay(today, -1), 1),
-      count: 42.5,
-      mode: 'SUM',
-      entries: [15, 12.5, 15],
-      note: it ? 'Serie di slanci' : 'Swing series',
-    },
+    { id: uid(), date: today, loggedAt: at(today, 2), count: 18, mode: 'TAP', note: it ? 'Verticali al muro' : 'Wall handstand holds' },
+    { id: uid(), date: shiftDay(today, -1), loggedAt: at(shiftDay(today, -1), 1), count: 42.5, mode: 'SUM', entries: [15, 12.5, 15], note: it ? 'Serie di slanci' : 'Swing series' },
   ];
 
   return {

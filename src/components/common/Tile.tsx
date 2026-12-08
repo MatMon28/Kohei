@@ -101,14 +101,23 @@ export function StoredTile({
 export function ExpandRow({ header, trailing, open, onToggle, children, className }: {
   header: ReactNode; trailing?: ReactNode; open: boolean; onToggle: () => void; children: ReactNode; className?: string;
 }) {
+  const { t } = useApp();
   return (
     <div className={cn('kh-inner', className)}>
       <div className="flex items-center gap-1.5 pl-3 pr-2 min-h-[3.5rem]">
         <button type="button" onClick={onToggle} aria-expanded={open} className="flex flex-1 min-w-0 items-center gap-2.5 py-2 text-left">
           {header}
-          <ChevronDown size={14} className={cn('flex-none text-muted/60 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
         </button>
         {trailing}
+        <button
+          type="button"
+          onClick={onToggle}
+          className="kh-mini-btn pressable"
+          aria-label={open ? t.common.collapse : t.common.expand}
+          aria-expanded={open}
+        >
+          <ChevronDown size={14} className={cn('text-muted/60 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
+        </button>
       </div>
       <Collapse open={open}>
         <div className="px-3 pb-3">{children}</div>

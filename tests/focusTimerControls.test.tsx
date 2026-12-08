@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoachTimerCard } from '../src/components/coach/widgets/CoachTimerCard';
+import { FocusCounterWidget } from '../src/components/focus/FocusCounterWidget';
 import { FocusTimerWidget } from '../src/components/focus/FocusTimerWidget';
 import { AppProvider, useApp } from '../src/context/AppContext';
 import { emptyState } from '../src/context/appStorage';
@@ -251,5 +252,51 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
     });
     expect(screen.getByRole('button', { name: 'More presets' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Collapse presets' })).toBeNull();
+  });
+
+  it('distinguishes horizontal swipe from tap in FocusCounterWidget without incrementing on swipe', async () => {
+    const dispatchPointer = (el: Element, type: string, pointerId: number, clientX: number, clientY: number) => {
+      const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0 });
+      Object.defineProperty(ev, 'pointerId', { value: pointerId });
+      el.dispatchEvent(ev);
+    };
+
+    render(<FocusCounterWidget size="HALF" />, { wrapper: AthleteWrapper });
+
+    const tapZone = screen.getByRole('button', { name: 'Add 1 (0)' });
+    const viewport = tapZone.closest('.overflow-x-hidden') as HTMLElement;
+    Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 300 });
+
+    // Horizontal swipe starting directly on the +1 button switches to Sum without incrementing
+    act(() => {
+      dispatchPointer(tapZone, 'pointerdown', 1, 240, 100);
+      dispatchPointer(tapZone, 'pointermove', 1, 190, 102);
+      dispatchPointer(tapZone, 'pointermove', 1, 110, 104);
+      dispatchPointer(tapZone, 'pointerup', 1, 110, 104);
+      fireEvent.click(tapZone, { detail: 1 });
+    });
+
+    expect(screen.getByRole('button', { name: 'Sum' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Add 1 (0)', hidden: true })).toBeTruthy();
+
+    // Tapping Total opens keypad; swiping back to Tap (+1) does not open keypad
+    const totalZone = screen.getByRole('button', { name: 'Add value (0)' });
+    act(() => {
+      dispatchPointer(totalZone, 'pointerdown', 2, 80, 100);
+      dispatchPointer(totalZone, 'pointermove', 2, 190, 100);
+      dispatchPointer(totalZone, 'pointerup', 2, 190, 100);
+      fireEvent.click(totalZone, { detail: 1 });
+    });
+
+    expect(screen.getByRole('button', { name: 'Tap (+1)' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Real tap on +1 still increments normally
+    act(() => {
+      dispatchPointer(tapZone, 'pointerdown', 3, 150, 100);
+      dispatchPointer(tapZone, 'pointerup', 3, 150, 100);
+      fireEvent.click(tapZone, { detail: 1 });
+    });
+    expect(screen.getByRole('button', { name: 'Add 1 (1)' })).toBeTruthy();
   });
 });
