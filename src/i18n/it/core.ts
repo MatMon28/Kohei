@@ -9,7 +9,7 @@ export const itCore: typeof enCore = {
     total: 'Totale', remove: 'Rimuovi',
     createNamed: 'Crea “{name}”', recent: 'Recenti', noMatches: 'Nessun risultato.', typeToCreate: 'Scrivi un nome per cercare o creare.',
     nailed: 'Riuscito', missed: 'Sbagliato', copySuffix: 'copia', deletedItem: 'Elemento eliminato', deleted: 'Eliminato', undo: 'Annulla', apparatus: 'Attrezzo',
-    attempts: 'tentativi', location: 'Luogo', placement: 'Piazzamento', from: 'Dal', to: 'Al', show: 'Mostra', hide: 'Nascondi',
+    attempts: 'tentativi', location: 'Luogo', placement: 'Piazzamento', from: 'Dal', to: 'Al',
     dragToReorder: 'Trascina per riordinare', next: 'Avanti', showMoreLeft: 'Mostra altri ({n} rimasti)',
     filters: 'Filtri', resetFilters: 'Ripristina', advancedOptions: 'Opzioni avanzate',
   },
@@ -31,7 +31,7 @@ export const itCore: typeof enCore = {
   status: { title: 'Stato di apprendimento', WISHLIST: 'Da imparare', LEARNING: 'In apprendimento', COMPETITION_READY: 'Pronto gara', ARCHIVED: 'Archiviato' },
   areas: {
     WRISTS: 'Polsi', SHOULDERS: 'Spalle', ELBOWS: 'Gomiti', LOWER_BACK: 'Zona lombare', UPPER_BACK: 'Zona dorsale',
-    HIPS: 'Anche', KNEES: 'Ginocchia', ANKLES: 'Caviglie',
+    HIPS: 'Anche', KNEES: 'Ginocchia', ANKLES: 'Caviglie', NECK: 'Collo', ARMS: 'Braccia', FEET: 'Piedi',
   },
   elementIcon: {
     title: 'Icona', SALTO: 'Salto', TWIST: 'Avvitamento', STRENGTH: 'Forza / Tenuta', SWING: 'Slancio', CIRCLE: 'Mulinello',

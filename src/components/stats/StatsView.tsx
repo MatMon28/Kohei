@@ -1,491 +1,606 @@
-import { Activity, Clock, HeartPulse, ListOrdered, SlidersHorizontal, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Clock, HeartPulse, ListOrdered, RotateCcw } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ROUTINE_TYPES } from '../../data/apparatus';
 import { prepCategoryName } from '../../data/prepCategories';
-import { computePrepCompletionPct } from '../../utils/prep';
-import { patchUiState, readUiState } from '../../storage/uiState';
-import type { Apparatus, TrainingDayMeta } from '../../types';
+import { patchUiState, readUiState, type StatsSectionId } from '../../storage/uiState';
+import type { Apparatus, Language, PrepCategory, PrepLog, TrainingDayMeta } from '../../types';
 import { getAttemptIndex, groupAttempts, targetLabel, type UAttempt } from '../../utils/attempts';
-import { formatDay, formatMinutes, shiftDay, todayKey } from '../../utils/dates';
+import { cn } from '../../utils/cn';
+import { formatDay, formatMinutes, formatMonth, parseDay, shiftDay, todayKey } from '../../utils/dates';
+import { computePrepCompletionPct } from '../../utils/prep';
 import { fmt, formatScore } from '../../utils/search';
 import {
-  dailyRates, prepStats, previousRange, rate, resolveRange, sorenessAreaLabel, splitAttempts, trainingTime, wellness, type Rate, type StatsFilters, type Timeframe,
+  bucketRates, buildTimeBuckets, prepBucketSeries, prepStats, previousRange, rate, resolveRange,
+  shiftedRange, sorenessAreaLabel, splitAttempts, trainingTimeBars, wellnessBucketed,
+  type BucketGranularity, type Rate, type StatsFilters, type TimeBucket, type TimeDisplayMode, type Timeframe,
 } from '../../utils/stats';
-import { ActionDock } from '../common/ActionDock';
-import { SkillStarIcon } from '../common/SkillStarIcon';
-import { ChipMulti, Field, Segmented } from '../common/Controls';
+import { ApparatusIcon } from '../common/ApparatusIcon';
+import { DateRangePills, FilterToggleButton, Segmented } from '../common/Controls';
 import { PrepTabIcon } from '../common/Header';
-import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
-import { SearchPicker } from '../common/SearchPicker';
-import { ShorthandSymbol } from '../common/ShorthandSymbol';
-import { BarRow, LineChart } from './charts';
+import { SkillStarIcon } from '../common/SkillStarIcon';
+import {
+  EvolutionChartBlock, ExpandableBreakdownRow, InteractiveLineChart, VerticalTimeBarChart,
+  type EvolutionSpecificItem, type InteractiveChartBucket, type InteractiveChartSeries, type VerticalTimeBarItem,
+} from './charts';
+import { SorenessHeatmap } from './SorenessHeatmap';
 import { StatCard } from './StatCard';
 
-function Kpi({ value, caption, delta }: { value: string; caption: string; delta?: number | null }) {
-  const { t } = useApp();
-  return (
-    <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-1">
-      <span className="text-[2.5rem] font-extrabold leading-none tracking-tight tabular-nums text-tone-accent">{value}</span>
-      <span className="pb-1 text-[0.8125rem] font-semibold text-muted">{caption}</span>
-      {delta !== undefined && delta !== null && delta !== 0 && (
-        <span className="kh-tag mb-1" data-tone={delta > 0 ? 'OK' : 'FAIL'} title={t.stats.vsPrev}>{delta > 0 ? '+' : '−'}{Math.abs(delta)} pt · {t.stats.vsPrev}</span>
-      )}
-    </div>
-  );
-}
-
-function NamedBar({ tone, name, tag, r }: { tone: string; name: string; tag?: string; r: Rate }) {
-  return (
-    <div data-tone={tone}>
-      <div className="flex items-baseline justify-between gap-2 text-[0.8125rem]">
-        <span className="flex min-w-0 items-center gap-1.5"><span className="truncate font-bold">{name}</span>{tag && <span className="kh-tag flex-none">{tag}</span>}</span>
-        <span className="flex-none font-extrabold tabular-nums">{r.pct ?? 0}% <span className="font-bold text-muted">{r.nailed}/{r.total}</span></span>
-      </div>
-      <div className="kh-bar-track mt-1"><div className="kh-bar-fill" style={{ width: `${r.pct ?? 0}%` }} /></div>
-    </div>
-  );
-}
-
-const delta = (now: Rate, before: Rate): number | null => (now.pct !== null && before.pct !== null ? now.pct - before.pct : null);
+const MAX_COMPARE_SERIES = 6;
+const DEFAULT_SECTIONS: Record<StatsSectionId, boolean> = {
+  routines: true, skills: true, prep: true, wellness: true, time: true,
+};
 const pctText = (r: Rate) => (r.pct === null ? '–' : `${r.pct}%`);
+const emptyBox = (text: string) => (
+  <p className="rounded-2xl bg-inset px-3 py-4 text-center text-[0.8125rem] font-medium text-muted">{text}</p>
+);
 
-/** Combinable filters: routine lengths, specific skills, competition context. */
-function FilterModal({ filters, onChange, onReset, apparatus, onClose }: {
-  filters: StatsFilters; onChange: (filters: StatsFilters) => void; onReset: () => void; apparatus: Apparatus | 'ALL'; onClose: () => void;
+function formatBucketLabels(bucket: TimeBucket, granularity: BucketGranularity, lang: Language): InteractiveChartBucket {
+  if (granularity === 'daily') {
+    return { key: bucket.key, label: formatDay(bucket.from, lang, 'long'), shortLabel: formatDay(bucket.from, lang, 'tiny') };
+  }
+  if (granularity === 'weekly') {
+    const shortFrom = formatDay(bucket.from, lang, 'tiny');
+    return { key: bucket.key, label: `${shortFrom} – ${formatDay(bucket.to, lang, 'tiny')}`, shortLabel: shortFrom };
+  }
+  const [y, m] = bucket.key.split('-').map(Number);
+  const shortMonth = new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { month: 'short' }).format(parseDay(bucket.from));
+  return { key: bucket.key, label: formatMonth(y || 2026, (m || 1) - 1, lang), shortLabel: shortMonth };
+}
+
+function AttemptStatCard({
+  id, tone, icon, title, kind, attempts, hasSelectedApparatus, granularityPctLabel, chartBuckets,
+  shownApsWithData, effectiveAps, grouped, resolvedTargetKey, series, compEndLabel, openAps, onToggleAp,
+  onToggleChartAp, onSelectAllChart, onSelectTarget, compareOn, onToggleCompare, compareStart, onChangeCompareStart, prevFrom, today,
+}: {
+  id: string; tone: string; icon: ReactNode; title: string; kind: 'routine' | 'skill';
+  attempts: UAttempt[]; hasSelectedApparatus: boolean; granularityPctLabel: string;
+  chartBuckets: InteractiveChartBucket[]; shownApsWithData: Apparatus[]; effectiveAps: Apparatus[];
+  grouped: ReturnType<typeof groupAttempts>; resolvedTargetKey: string | null;
+  series: InteractiveChartSeries[]; compEndLabel: string; openAps: Record<string, boolean>;
+  onToggleAp: (ap: Apparatus) => void; onToggleChartAp: (ap: Apparatus) => void;
+  onSelectAllChart: () => void; onSelectTarget: (key: string | null) => void;
+  compareOn: boolean; onToggleCompare: (on: boolean) => void;
+  compareStart: string; onChangeCompareStart: (date: string) => void; prevFrom: string; today: string;
 }) {
-  const { state, t, apparatusList, code, skillName, allSkills, resolveSkill } = useApp();
-  const discipline = state.profile?.discipline ?? 'MAG';
-  const skills = allSkills.filter((skill) => skill.discipline === discipline && apparatusList.includes(skill.apparatus) && (apparatus === 'ALL' || skill.apparatus === apparatus));
+  const { state, t, lang, apparatusName } = useApp();
+  const totalRate = rate(attempts);
   return (
-    <Modal title={t.stats.filters} onClose={onClose} dockId="filter"
-      footer={(
-        <div className="flex gap-2">
-          <button type="button" className="kh-btn pressable" onClick={onReset}>{t.stats.reset}</button>
-          <button type="button" className="kh-btn pressable flex-1" data-variant="solid" onClick={onClose}>{t.common.done}</button>
+    <StatCard
+      id={id} tone={tone} icon={icon} title={title} defaultOpen
+      headerMeta={totalRate.total > 0 ? `${pctText(totalRate)} · ${totalRate.nailed}/${totalRate.total}` : '–'}
+    >
+      {!hasSelectedApparatus ? emptyBox(t.stats.noApparatusSelected) : attempts.length === 0 ? emptyBox(t.stats.noData) : (
+        <div>
+          <div className="divide-y divide-line">
+            {shownApsWithData.map((ap) => {
+              const apAttempts = attempts.filter((a) => a.apparatus === ap);
+              const r = rate(apAttempts);
+              const groups = groupAttempts(apAttempts).sort((a, b) => b.attempts.length - a.attempts.length);
+              return (
+                <ExpandableBreakdownRow
+                  key={ap} tone={ap} icon={<ApparatusIcon apparatus={ap} size={16} />} title={apparatusName(ap)}
+                  pct={r.pct} valueLabel={pctText(r)} subLabel={`${r.nailed}/${r.total}`}
+                  open={Boolean(openAps[ap])} onToggle={() => onToggleAp(ap)}
+                >
+                  {groups.map((group) => {
+                    const gr = rate(group.attempts);
+                    return (
+                      <div key={group.key} data-tone={ap} className="space-y-1">
+                        <div className="flex items-baseline justify-between gap-2 text-xs">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span className="truncate font-bold text-ink">
+                              {targetLabel(state, kind === 'skill' ? 'skill' : group.kind, group.targetId, lang) ?? t.common.deletedItem}
+                            </span>
+                            {kind === 'routine' && group.routineType && <span className="kh-tag flex-none">{t.routineType[group.routineType]}</span>}
+                          </span>
+                          <span className="flex-none font-extrabold tabular-nums text-ink">
+                            {gr.pct ?? 0}% <span className="font-bold text-muted">{gr.nailed}/{gr.total}</span>
+                          </span>
+                        </div>
+                        <div className="kh-bar-track !h-1.5"><div className="kh-bar-fill" style={{ width: `${gr.pct ?? 0}%` }} /></div>
+                      </div>
+                    );
+                  })}
+                </ExpandableBreakdownRow>
+              );
+            })}
+          </div>
+          <EvolutionChartBlock
+            label={title} granularityLabel={granularityPctLabel} series={series} buckets={chartBuckets}
+            min={0} max={100} yLabels={['100%', '50%', '0%']} unit="%"
+            items={shownApsWithData.map((ap) => ({ id: ap, tone: ap, label: apparatusName(ap), icon: <ApparatusIcon apparatus={ap} size={16} /> }))}
+            selectedIds={effectiveAps} onToggleId={(itemId) => onToggleChartAp(itemId as Apparatus)} onSelectAll={onSelectAllChart}
+            specificItems={grouped.map((g) => ({
+              id: g.key,
+              label: `${targetLabel(state, kind === 'skill' ? 'skill' : g.kind, g.targetId, lang) ?? t.common.deletedItem}${kind === 'routine' && g.routineType ? ` (${t.routineType[g.routineType]})` : ''}`,
+            }))}
+            selectedSpecificId={resolvedTargetKey} onSelectSpecificId={onSelectTarget}
+            compareEnabled={compareOn} onToggleCompare={onToggleCompare} compareSingleNote={t.stats.compareSingleOnly}
+            compareStart={compareStart} compareEndLabel={compEndLabel} prevStart={prevFrom} maxDate={today} onChangeCompareStart={onChangeCompareStart}
+          />
         </div>
-      )}>
-      <div className="space-y-5">
-        <Field label={t.stats.lengths}>
-          <ChipMulti values={filters.lengths} onChange={(lengths) => onChange({ ...filters, lengths })} label={t.stats.lengths}
-            options={ROUTINE_TYPES.map((value) => ({ value, label: t.routineType[value] }))} />
-        </Field>
-        <Field label={t.stats.skillsFilter} hint={t.stats.skillsFilterHint}>
-          {filters.skillIds.length > 0 && (
-            <div className="mb-2 flex flex-wrap gap-1.5">
-              {filters.skillIds.map((id) => {
-                const skill = resolveSkill(id);
-                return (
-                  <button key={id} type="button" className="kh-chip pressable" data-tone={skill?.apparatus} aria-pressed="true"
-                    onClick={() => onChange({ ...filters, skillIds: filters.skillIds.filter((entry) => entry !== id) })}>
-                    {skill ? skillName(skill) : t.common.deletedItem} <X size={13} strokeWidth={3} aria-label={t.common.remove} />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <SearchPicker placeholder={t.stats.searchSkill} excludeIds={filters.skillIds} onPick={(id) => onChange({ ...filters, skillIds: [...filters.skillIds, id] })}
-            items={skills.map((skill) => ({
-              id: skill.id, label: skillName(skill), alt: [skill.nameEn, skill.nameIt].filter(Boolean).join(' '), sub: code(skill.apparatus), recency: skill.createdAt,
-              leading: <span data-tone={skill.apparatus}><ShorthandSymbol skill={skill} size={32} /></span>,
-            }))} />
-        </Field>
-        <Field label={t.stats.context}>
-          <Segmented value={filters.context} onChange={(context) => onChange({ ...filters, context })} label={t.stats.context}
-            options={[{ value: 'ALL', label: t.common.all }, { value: 'INDIVIDUAL', label: t.comp.INDIVIDUAL }, { value: 'TEAM', label: t.comp.TEAM }]} />
-        </Field>
-      </div>
-    </Modal>
+      )}
+    </StatCard>
   );
 }
 
-/** Stats tab: timeframe + apparatus selectors on top, then the five cards in their fixed order. */
+/** Stats tab: pill timeframe, multi-select apparatus circles, inline filter drawer, and 5 Option-1 StatCards. */
 export function StatsView() {
   const { state, t, lang, apparatusList, code, apparatusName, dayMetaByDate } = useApp();
   const today = todayKey();
   const savedStats = useMemo(() => readUiState().stats, []);
-  const defaults = (): StatsFilters => ({ lengths: [], skillIds: [], context: 'ALL' });
+  const hiddenSet = useMemo(() => new Set(state.settings.hiddenApparatus ?? []), [state.settings.hiddenApparatus]);
+  const hiddenApparatusList = useMemo(() => apparatusList.filter((ap) => hiddenSet.has(ap)), [apparatusList, hiddenSet]);
+  const defaultVisibleApparatus = useMemo(() => apparatusList.filter((ap) => !hiddenSet.has(ap)), [apparatusList, hiddenSet]);
 
   const [timeframe, setTimeframe] = useState<Timeframe>(() => savedStats?.timeframe ?? 'week');
   const [custom, setCustom] = useState(() => savedStats?.custom ?? { from: shiftDay(today, -13), to: today });
-  const [apparatus, setApparatus] = useState<Apparatus | 'ALL'>(() => {
-    const ap = savedStats?.apparatus;
-    return ap && (ap === 'ALL' || apparatusList.includes(ap)) ? ap : 'ALL';
+  const [includedHiddenApparatus, setIncludedHiddenApparatus] = useState<Apparatus[]>(() =>
+    (savedStats?.includedHiddenApparatus ?? []).filter((ap) => hiddenSet.has(ap)),
+  );
+  const [selectedApparatus, setSelectedApparatus] = useState<Apparatus[]>(() => {
+    const allowed = new Set(apparatusList.filter((ap) => !hiddenSet.has(ap) || (savedStats?.includedHiddenApparatus ?? []).includes(ap)));
+    if (savedStats?.selectedApparatus !== undefined) return savedStats.selectedApparatus.filter((ap) => allowed.has(ap));
+    if (savedStats?.apparatus && savedStats.apparatus !== 'ALL' && allowed.has(savedStats.apparatus)) return [savedStats.apparatus];
+    return apparatusList.filter((ap) => !hiddenSet.has(ap));
   });
-  const [filters, setFilters] = useState<StatsFilters>(() => savedStats?.filters ?? defaults());
+  const [visibleSections, setVisibleSections] = useState<Record<StatsSectionId, boolean>>(() => ({
+    ...DEFAULT_SECTIONS, ...(savedStats?.visibleSections ?? {}),
+  }));
+  const [filters, setFilters] = useState<StatsFilters>(() => savedStats?.filters ?? { lengths: [], skillIds: [], context: 'ALL' });
   const [filterOpen, setFilterOpen] = useState(false);
 
-  const didMountRef = useRef(false);
   useEffect(() => {
-    if (!didMountRef.current) {
-      didMountRef.current = true;
-      return;
-    }
-    patchUiState({ stats: { timeframe, custom, apparatus, filters } });
-  }, [timeframe, custom, apparatus, filters]);
+    patchUiState({ stats: { timeframe, custom, selectedApparatus, includedHiddenApparatus, visibleSections, filters } });
+  }, [timeframe, custom, selectedApparatus, includedHiddenApparatus, visibleSections, filters]);
+
+  const availableApparatus = useMemo(
+    () => apparatusList.filter((ap) => !hiddenSet.has(ap) || includedHiddenApparatus.includes(ap)),
+    [apparatusList, hiddenSet, includedHiddenApparatus],
+  );
+  const selectedSet = useMemo(() => new Set(selectedApparatus), [selectedApparatus]);
+  const shown = useMemo(() => availableApparatus.filter((ap) => selectedSet.has(ap)), [availableApparatus, selectedSet]);
+  const shownSet = useMemo(() => new Set(shown), [shown]);
 
   const range = useMemo(() => resolveRange(timeframe, custom, today), [timeframe, custom, today]);
   const prev = useMemo(() => previousRange(range), [range]);
-  const shown = useMemo(
-    () => (apparatus === 'ALL' ? apparatusList : apparatusList.filter((entry) => entry === apparatus)),
-    [apparatus, apparatusList],
-  );
-
-  const prep = useMemo(
-    () => prepStats(state.prepLogs, state.prepCategories, range, prev),
-    [state.prepLogs, state.prepCategories, range, prev],
-  );
+  const { granularity, buckets } = useMemo(() => buildTimeBuckets(range.days), [range.days]);
+  const chartBuckets = useMemo(() => buckets.map((b) => formatBucketLabels(b, granularity, lang)), [buckets, granularity, lang]);
+  const granularityPctLabel = granularity === 'daily' ? t.stats.dailyPct : granularity === 'weekly' ? t.stats.weeklyPct : t.stats.monthlyPct;
+  const granularityPlainLabel = granularity === 'daily' ? t.stats.daily : granularity === 'weekly' ? t.stats.weekly : t.stats.monthly;
 
   const { byDate } = getAttemptIndex(state);
-  const data = useMemo(() => {
-    const shownSet = new Set(shown);
+  const attemptsData = useMemo(() => {
     const nowAttempts: UAttempt[] = [];
     for (const day of range.days) {
-      for (const a of byDate.get(day) ?? []) {
-        if (shownSet.has(a.apparatus)) nowAttempts.push(a);
-      }
+      for (const a of byDate.get(day) ?? []) if (shownSet.has(a.apparatus)) nowAttempts.push(a);
     }
-    const prevAttempts: UAttempt[] = [];
-    for (const day of prev.days) {
-      for (const a of byDate.get(day) ?? []) {
-        if (shownSet.has(a.apparatus)) prevAttempts.push(a);
-      }
-    }
-    const now = splitAttempts(nowAttempts, filters);
-    const before = splitAttempts(prevAttempts, filters);
-    const both = (part: { routines: UAttempt[]; skills: UAttempt[] }) => [...part.routines, ...part.skills];
-    const daySet = new Set(both(now).map((a) => a.date));
-    if (apparatus === 'ALL') {
-      for (const d of prep.dates) daySet.add(d);
-    }
-    return {
-      now, before,
-      progression: dailyRates(both(now), range.days),
-      progressionBefore: dailyRates(both(before), prev.days),
-      trainingDays: daySet.size,
-    };
-  }, [byDate, shown, range, prev, filters, apparatus, prep.dates]);
+    return splitAttempts(nowAttempts, filters);
+  }, [byDate, shownSet, range.days, filters]);
 
+  const prep = useMemo(() => prepStats(state.prepLogs, state.prepCategories, range, prev), [state.prepLogs, state.prepCategories, range, prev]);
+
+  const [openRoutineAps, setOpenRoutineAps] = useState<Record<string, boolean>>({});
+  const [openSkillAps, setOpenSkillAps] = useState<Record<string, boolean>>({});
+  const [openPrepCats, setOpenPrepCats] = useState<Record<string, boolean>>({});
+
+  const [rChartAps, setRChartAps] = useState<Apparatus[]>([]);
+  const [rChartTarget, setRChartTarget] = useState<string | null>(null);
+  const [rCompareOn, setRCompareOn] = useState(false);
+  const [rCompareStart, setRCompareStart] = useState(() => prev.from);
+
+  const [sChartAps, setSChartAps] = useState<Apparatus[]>([]);
+  const [sChartTarget, setSChartTarget] = useState<string | null>(null);
+  const [sCompareOn, setSCompareOn] = useState(false);
+  const [sCompareStart, setSCompareStart] = useState(() => prev.from);
+
+  const [pChartCats, setPChartCats] = useState<string[]>([]);
+  const [pChartPlanKey, setPChartPlanKey] = useState<string | null>(null);
+  const [pCompareOn, setPCompareOn] = useState(false);
+  const [pCompareStart, setPCompareStart] = useState(() => prev.from);
+
+  const [lastPrevFrom, setLastPrevFrom] = useState(prev.from);
+  if (lastPrevFrom !== prev.from) {
+    setLastPrevFrom(prev.from);
+    setRCompareStart(prev.from);
+    setSCompareStart(prev.from);
+    setPCompareStart(prev.from);
+  }
+
+  const [wellnessOn, setWellnessOn] = useState({ energy: true, satisfaction: true, soreness: true });
+  const wellBucketed = useMemo(() => wellnessBucketed(state, range, buckets, dayMetaByDate), [state, range, buckets, dayMetaByDate]);
+
+  const [timeMode, setTimeMode] = useState<TimeDisplayMode>('total');
+  const effectiveTimeMode: TimeDisplayMode = range.days.length <= 14 && timeMode === 'avgWeek' ? 'total' : timeMode;
   const metas = useMemo(
     () => range.days.map((day) => dayMetaByDate.get(day)).filter((meta): meta is TrainingDayMeta => Boolean(meta)),
     [range.days, dayMetaByDate],
   );
-  const time = useMemo(() => trainingTime(metas, apparatusList, apparatus), [metas, apparatusList, apparatus]);
-  const well = useMemo(() => wellness(state, range, dayMetaByDate), [state, range, dayMetaByDate]);
-  const maxMinutes = Math.max(1, ...time.perApparatus.map((entry) => entry.minutes), time.unassigned);
+  const timeBarsData = useMemo(() => trainingTimeBars(metas, shown, range.days.length, effectiveTimeMode), [metas, shown, range.days.length, effectiveTimeMode]);
 
-  const discipline = state.profile?.discipline ?? 'MAG';
-  const meets = useMemo(
-    () =>
-      state.competitions
-        .filter((meet) => meet.discipline === discipline && meet.date <= range.to && (filters.context === 'ALL' || meet.competitionContext === filters.context))
-        .sort((a, b) => (a.date < b.date ? -1 : 1))
-        .map((meet) => ({ meet, score: apparatus === 'ALL' ? meet.allAroundTotal : meet.events.find((event) => event.apparatus === apparatus)?.finalScore }))
-        .filter((entry): entry is { meet: typeof entry.meet; score: number } => entry.score !== undefined && entry.score > 0)
-        .slice(-8),
-    [state.competitions, discipline, range.to, filters.context, apparatus],
-  );
-  const scores = useMemo(() => meets.map((entry) => entry.score), [meets]);
+  const toggleApparatus = (ap: Apparatus) => setSelectedApparatus((curr) => (curr.includes(ap) ? curr.filter((x) => x !== ap) : [...curr, ap]));
+  const toggleHiddenIncluded = (ap: Apparatus) => {
+    if (includedHiddenApparatus.includes(ap)) {
+      setIncludedHiddenApparatus((curr) => curr.filter((x) => x !== ap));
+      setSelectedApparatus((curr) => curr.filter((x) => x !== ap));
+    } else {
+      setIncludedHiddenApparatus((curr) => [...curr, ap]);
+      setSelectedApparatus((curr) => (curr.includes(ap) ? curr : [...curr, ap]));
+    }
+  };
+  const toggleIdInList = <T extends string>(setter: React.Dispatch<React.SetStateAction<T[]>>, id: T) => {
+    setter((curr) => (curr.includes(id) ? curr.filter((x) => x !== id) : curr.length < MAX_COMPARE_SERIES ? [...curr, id] : curr));
+  };
 
-  const routineRate = rate(data.now.routines);
-  const skillRate = rate(data.now.skills);
-  const activeFilters = Number(filters.lengths.length > 0) + Number(filters.skillIds.length > 0) + Number(filters.context !== 'ALL');
-  const tag = (entry: Apparatus) => <span className="kh-tag !h-7 w-11 flex-none justify-center !text-[0.8125rem] font-extrabold" data-tone={entry} title={apparatusName(entry)}>{code(entry)}</span>;
-  const empty = <p className="rounded-2xl bg-inset px-3 py-4 text-center text-[0.8125rem] font-medium text-muted">{t.stats.noData}</p>;
-  const rangeLabels: [string, string] = [formatDay(range.from, lang, 'tiny'), formatDay(range.to, lang, 'tiny')];
+  const isDirty =
+    timeframe !== 'week' || filters.lengths.length > 0 || includedHiddenApparatus.length > 0 ||
+    Object.values(visibleSections).some((v) => !v) ||
+    selectedApparatus.length !== defaultVisibleApparatus.length ||
+    defaultVisibleApparatus.some((ap) => !selectedApparatus.includes(ap));
+  const activeDrawerCount = Object.values(visibleSections).filter((v) => !v).length + includedHiddenApparatus.length + filters.lengths.length;
+
+  const handleReset = () => {
+    setTimeframe('week');
+    setIncludedHiddenApparatus([]);
+    setSelectedApparatus(defaultVisibleApparatus);
+    setVisibleSections({ ...DEFAULT_SECTIONS });
+    setFilters({ lengths: [], skillIds: [], context: 'ALL' });
+  };
+
+  const buildAttemptChartData = (
+    kind: 'routine' | 'skill', list: UAttempt[], rawSelectedAps: Apparatus[], rawTargetKey: string | null, compareOn: boolean, compareStart: string,
+  ) => {
+    const shownApsWithData = shown.filter((ap) => list.some((a) => a.apparatus === ap));
+    const effectiveAps = rawSelectedAps.filter((ap) => shownSet.has(ap));
+    const grouped = effectiveAps.length === 1
+      ? groupAttempts(list.filter((a) => a.apparatus === effectiveAps[0])).sort((a, b) => b.attempts.length - a.attempts.length)
+      : [];
+    const resolvedTargetKey = effectiveAps.length === 1 && rawTargetKey && grouped.some((g) => g.key === rawTargetKey) ? rawTargetKey : null;
+    const matchTarget = (a: UAttempt) => !resolvedTargetKey || `${a.kind}:${a.targetId}${a.kind === 'routine' ? `:${a.routineType ?? 'FULL'}` : ''}` === resolvedTargetKey;
+
+    const series: InteractiveChartSeries[] = effectiveAps.length === 0
+      ? [{ id: 'combined', name: t.stats.combined, tone: kind === 'routine' ? 'SR' : 'HB', values: bucketRates(list, buckets) }]
+      : effectiveAps.slice(0, MAX_COMPARE_SERIES).map((ap) => {
+          const targetGroup = resolvedTargetKey ? grouped.find((g) => g.key === resolvedTargetKey) : null;
+          return {
+            id: ap,
+            name: targetGroup ? (targetLabel(state, targetGroup.kind, targetGroup.targetId, lang) ?? code(ap)) : code(ap),
+            tone: ap,
+            values: bucketRates(list.filter((a) => a.apparatus === ap && matchTarget(a)), buckets),
+          };
+        });
+
+    const compRange = shiftedRange(compareStart, range.days.length);
+    if (compareOn && effectiveAps.length <= 1) {
+      const compRaw: UAttempt[] = [];
+      for (const day of compRange.days) {
+        for (const a of byDate.get(day) ?? []) {
+          if (shownSet.has(a.apparatus) && (effectiveAps.length !== 1 || a.apparatus === effectiveAps[0])) compRaw.push(a);
+        }
+      }
+      const splitComp = splitAttempts(compRaw, filters);
+      const compList = (kind === 'routine' ? splitComp.routines : splitComp.skills).filter(matchTarget);
+      const compVals = bucketRates(compList, buildTimeBuckets(compRange.days).buckets);
+      series.push({
+        id: 'compare', name: `${formatDay(compRange.from, lang, 'tiny')}–${formatDay(compRange.to, lang, 'tiny')}`,
+        tone: effectiveAps.length === 1 ? effectiveAps[0] : 'NEUTRAL', values: buckets.map((_, i) => compVals[i] ?? null), dashed: true,
+      });
+    }
+    return { shownApsWithData, effectiveAps, grouped, resolvedTargetKey, series, compEndLabel: formatDay(compRange.to, lang, 'short') };
+  };
+
+  const routineChart = buildAttemptChartData('routine', attemptsData.routines, rChartAps, rChartTarget, rCompareOn, rCompareStart);
+  const skillChart = buildAttemptChartData('skill', attemptsData.skills, sChartAps, sChartTarget, sCompareOn, sCompareStart);
+
+  const prepChartData = useMemo(() => {
+    const activeCats = prep.byCategory.filter((c) => c.count > 0);
+    const activeCatSet = new Set(activeCats.map((c) => c.category.id));
+    const effectiveCats = pChartCats.filter((id) => activeCatSet.has(id));
+    const singleCatStat = effectiveCats.length === 1 ? activeCats.find((c) => c.category.id === effectiveCats[0]) ?? null : null;
+
+    const specificPlans: EvolutionSpecificItem[] = [];
+    if (singleCatStat) {
+      const seen = new Set<string>();
+      for (const log of singleCatStat.logs) {
+        const key = log.planId ?? `title:${log.title}`;
+        if (!seen.has(key)) { seen.add(key); specificPlans.push({ id: key, label: log.title }); }
+      }
+    }
+    const resolvedPlanKey = pChartPlanKey && specificPlans.some((p) => p.id === pChartPlanKey) ? pChartPlanKey : null;
+    const matchPlan = (log: PrepLog) => !resolvedPlanKey || (log.planId ?? `title:${log.title}`) === resolvedPlanKey;
+
+    const seriesDescriptors = effectiveCats.length === 0
+      ? [{ id: 'combined', name: t.stats.combined, tone: 'COND', logs: activeCats.flatMap((c) => c.logs) }]
+      : effectiveCats.slice(0, MAX_COMPARE_SERIES).flatMap((catId) => {
+          const stat = activeCats.find((c) => c.category.id === catId);
+          if (!stat) return [];
+          const planTitle = resolvedPlanKey ? specificPlans.find((p) => p.id === resolvedPlanKey)?.label : null;
+          return [{ id: catId, name: planTitle ?? prepCategoryName(stat.category, lang), tone: stat.category.tone, logs: stat.logs.filter(matchPlan) }];
+        });
+
+    const baseResults = seriesDescriptors.map((desc) => ({ ...desc, trend: prepBucketSeries(desc.logs, buckets) }));
+    const useCompletion = baseResults.some((r) => r.trend.mode === 'completion');
+    const compRange = shiftedRange(pCompareStart, range.days.length);
+    const series: InteractiveChartSeries[] = baseResults.map((r) => ({ id: r.id, name: r.name, tone: r.tone, values: r.trend.values }));
+
+    if (pCompareOn && effectiveCats.length <= 1) {
+      const compLogs = state.prepLogs.filter((l) => l.date >= compRange.from && l.date <= compRange.to && (effectiveCats.length !== 1 || l.categoryId === effectiveCats[0]) && matchPlan(l));
+      const compTrend = prepBucketSeries(compLogs, buildTimeBuckets(compRange.days).buckets);
+      series.push({
+        id: 'compare', name: `${formatDay(compRange.from, lang, 'tiny')}–${formatDay(compRange.to, lang, 'tiny')}`,
+        tone: singleCatStat ? singleCatStat.category.tone : 'NEUTRAL', values: buckets.map((_, i) => compTrend.values[i] ?? null), dashed: true,
+      });
+    }
+
+    const maxSessions = useCompletion ? 100 : Math.max(2, ...series.flatMap((s) => s.values.filter((v): v is number => v !== null)));
+    return {
+      activeCats, effectiveCats, specificPlans, resolvedPlanKey, series, useCompletion,
+      maxY: useCompletion ? 100 : maxSessions,
+      yLabels: useCompletion ? ['100%', '50%', '0%'] : [String(maxSessions), String(Math.round(maxSessions / 2)), '0'],
+      unit: useCompletion ? '%' : '', compEndLabel: formatDay(compRange.to, lang, 'short'),
+    };
+  }, [prep.byCategory, pChartCats, pChartPlanKey, pCompareOn, pCompareStart, range.days.length, state.prepLogs, buckets, lang, t.stats.combined]);
+
+  const wellnessSeries = useMemo<InteractiveChartSeries[]>(() => [
+    ...(wellnessOn.energy ? [{ id: 'energy', name: t.stats.energy, tone: 'PB', values: wellBucketed.energy }] : []),
+    ...(wellnessOn.satisfaction ? [{ id: 'satisfaction', name: t.stats.satisfaction, tone: 'FX', values: wellBucketed.satisfaction }] : []),
+    ...(wellnessOn.soreness ? [{ id: 'soreness', name: t.stats.soreness, tone: 'PH', values: wellBucketed.soreness }] : []),
+  ], [wellnessOn, wellBucketed, t.stats.energy, t.stats.satisfaction, t.stats.soreness]);
+
+  const heatmapRows = useMemo(() => wellBucketed.sorenessRows.map((row) => ({
+    area: row.area, label: sorenessAreaLabel(row.area, t.areas), count: row.count, values: row.cells.map((c) => (c > 0 ? c : null)),
+  })), [wellBucketed.sorenessRows, t.areas]);
+
+  const timeChartItems: VerticalTimeBarItem[] = useMemo(() => timeBarsData.bars.map((bar) => ({
+    apparatus: bar.apparatus, name: apparatusName(bar.apparatus),
+    valueLabel: bar.displayMinutes > 0 ? formatMinutes(bar.displayMinutes) : '0′', minutes: bar.displayMinutes,
+    detailText: effectiveTimeMode === 'total'
+      ? fmt(t.stats.trainingDaysCount, { n: bar.daysLoggedOnApparatus })
+      : `${t.stats.timeTotalMode}: ${bar.totalMinutes > 0 ? formatMinutes(bar.totalMinutes) : '0′'} · ${fmt(t.stats.trainingDaysCount, { n: bar.daysLoggedOnApparatus })}`,
+  })), [timeBarsData.bars, apparatusName, effectiveTimeMode, t.stats.trainingDaysCount, t.stats.timeTotalMode]);
+
+  const prepMeta = prep.totalSessions === 0 ? '–' : prep.avgCompletionPct !== null
+    ? `${prep.avgCompletionPct}% · ${fmt(t.stats.prepCategorySummary, { n: prep.totalSessions })}`
+    : fmt(t.stats.prepSessionsLogged, { n: prep.totalSessions, time: formatMinutes(prep.totalMinutes) });
 
   return (
-    <div className="anim-stagger space-y-2.5">
-      {/* Top controls */}
-      <div className="kh-card space-y-3 p-3">
-        <Segmented value={timeframe} onChange={setTimeframe} label={t.stats.timeframe}
-          options={[{ value: 'week', label: t.stats.week }, { value: 'month', label: t.stats.month }, { value: 'custom', label: t.stats.custom }]} />
-        {timeframe === 'custom' && (
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block"><span className="kh-label">{t.common.from}</span>
-              <input type="date" className="kh-input" data-size="sm" value={custom.from} max={today} onChange={(event) => { if (event.target.value) setCustom({ ...custom, from: event.target.value }); }} />
-            </label>
-            <label className="block"><span className="kh-label">{t.common.to}</span>
-              <input type="date" className="kh-input" data-size="sm" value={custom.to} max={today} onChange={(event) => { if (event.target.value) setCustom({ ...custom, to: event.target.value }); }} />
-            </label>
-          </div>
-        )}
-        <div role="group" aria-label={t.common.apparatus} className="grid auto-cols-fr grid-flow-col gap-1">
-          <button type="button" className="kh-chip pressable justify-center !px-0" aria-pressed={apparatus === 'ALL'} onClick={() => setApparatus('ALL')}>{t.common.all}</button>
-          {apparatusList.map((entry) => (
-            <button key={entry} type="button" className="kh-chip pressable justify-center !px-0" data-tone={entry} aria-pressed={apparatus === entry} aria-label={`${code(entry)} · ${apparatusName(entry)}`} title={apparatusName(entry)}
-              onClick={() => setApparatus(apparatus === entry ? 'ALL' : entry)}>{code(entry)}</button>
-          ))}
+    <div className="anim-stagger space-y-3">
+      <div className="space-y-2.5">
+        <div className="flex justify-center">
+          <Segmented
+            variant="pill" value={timeframe} onChange={setTimeframe} label={t.stats.timeframe}
+            options={[{ value: 'week', label: t.stats.week }, { value: 'month', label: t.stats.month }, { value: 'custom', label: t.stats.custom }]}
+          />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-muted">
-          <span className="tabular-nums">{formatDay(range.from, lang, 'short')} – {formatDay(range.to, lang, 'short')}</span>
-          {filters.lengths.map((value) => <span key={value} className="kh-tag" data-tone="SR">{t.routineType[value]}</span>)}
-          {filters.skillIds.length > 0 && <span className="kh-tag" data-tone="HB">{filters.skillIds.length} {t.terms.skills.toLowerCase()}</span>}
-          {filters.context !== 'ALL' && <span className="kh-tag" data-tone="VT">{t.comp[filters.context]}</span>}
-          {(activeFilters > 0 || apparatus !== 'ALL' || timeframe !== 'week') && (
-            <button
-              type="button"
-              onClick={() => { setTimeframe('week'); setApparatus('ALL'); setFilters(defaults()); }}
-              className="kh-chip pressable ml-auto !min-h-7 !px-2.5 !text-[11px]"
-            >
-              <X size={12} strokeWidth={3} aria-hidden="true" /> {t.stats.reset}
-            </button>
-          )}
+        {timeframe === 'custom' && (
+          <DateRangePills
+            from={custom.from} to={custom.to} max={today} fromLabel={t.common.from} toLabel={t.common.to}
+            onFromChange={(from) => { if (from) setCustom((c) => ({ ...c, from })); }}
+            onToChange={(to) => { if (to) setCustom((c) => ({ ...c, to })); }}
+          />
+        )}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+          <div />
+          <div role="group" aria-label={t.common.apparatus} className="flex flex-wrap items-center justify-center gap-1.5">
+            {availableApparatus.map((ap) => (
+              <button
+                key={ap} type="button" className="kh-ap-circle pressable" data-tone={ap}
+                aria-pressed={selectedSet.has(ap)} aria-label={`${code(ap)} · ${apparatusName(ap)}`} title={apparatusName(ap)}
+                onClick={() => toggleApparatus(ap)}
+              ><ApparatusIcon apparatus={ap} size={18} /></button>
+            ))}
+          </div>
+          <div className="flex items-center justify-end gap-1.5">
+            {isDirty && (
+              <button type="button" className="kh-icon-btn pressable border border-line bg-card" aria-label={t.stats.reset} title={t.stats.reset} onClick={handleReset}>
+                <RotateCcw size={15} />
+              </button>
+            )}
+            <FilterToggleButton open={filterOpen} onToggle={() => setFilterOpen((v) => !v)} activeCount={activeDrawerCount} label={t.stats.filters} />
+          </div>
         </div>
       </div>
 
-      {/* 1. Per-apparatus routines % */}
-      <StatCard id="routines" tone="SR" icon={<ListOrdered size={18} />} title={t.stats.routinesTitle}
-        summary={(
-          <>
-            <Kpi value={pctText(routineRate)} caption={fmt(t.stats.nailedOf, { a: routineRate.nailed, b: routineRate.total })} delta={delta(routineRate, rate(data.before.routines))} />
-            <div className="space-y-2">
-              {shown.map((entry) => {
-                const r = rate(data.now.routines.filter((a) => a.apparatus === entry));
-                return <BarRow key={entry} tone={entry} lead={tag(entry)} pct={r.pct} value={pctText(r)} sub={`${r.nailed}/${r.total}`} />;
-              })}
-            </div>
-          </>
-        )}>
-        <div className="kh-label">{t.stats.perRoutine}</div>
-        {data.now.routines.length ? (
-          <div className="space-y-3">
-            {groupAttempts(data.now.routines).sort((a, b) => b.attempts.length - a.attempts.length).map((group) => (
-              <NamedBar key={group.key} tone={group.attempts[0].apparatus} r={rate(group.attempts)}
-                name={`${code(group.attempts[0].apparatus)} · ${targetLabel(state, group.kind, group.targetId, lang) ?? t.common.deletedItem}`}
-                tag={group.routineType ? t.routineType[group.routineType] : undefined} />
-            ))}
-          </div>
-        ) : empty}
-      </StatCard>
-
-      {/* 2. Skills % */}
-      <StatCard id="skills" tone="HB" icon={<SkillStarIcon size={18} strokeWidth={2} />} title={t.stats.skillsTitle}
-        summary={(
-          <>
-            <Kpi value={pctText(skillRate)} caption={fmt(t.stats.nailedOf, { a: skillRate.nailed, b: skillRate.total })} delta={delta(skillRate, rate(data.before.skills))} />
-            <div className="space-y-2">
-              {shown.map((entry) => {
-                const r = rate(data.now.skills.filter((a) => a.apparatus === entry));
-                return <BarRow key={entry} tone={entry} lead={tag(entry)} pct={r.pct} value={pctText(r)} sub={`${r.nailed}/${r.total}`} />;
-              })}
-            </div>
-          </>
-        )}>
-        <div className="kh-label">{t.stats.perSkill}</div>
-        {data.now.skills.length ? (
-          <div className="space-y-3">
-            {groupAttempts(data.now.skills).sort((a, b) => b.attempts.length - a.attempts.length).map((group) => (
-              <NamedBar key={group.key} tone={group.attempts[0].apparatus} r={rate(group.attempts)}
-                name={`${code(group.attempts[0].apparatus)} · ${targetLabel(state, 'skill', group.targetId, lang) ?? t.common.deletedItem}`} />
-            ))}
-          </div>
-        ) : empty}
-      </StatCard>
-
-      {/* 3. Training time per event */}
-      <StatCard id="time" tone="DAILY" icon={<Clock size={18} />} title={t.stats.timeTitle}
-        summary={<Kpi value={time.total ? formatMinutes(time.total) : '–'} caption={`${fmt(t.stats.sessionsLogged, { n: time.daysLogged })}${time.daysLogged ? ` · ${formatMinutes(Math.round(time.total / time.daysLogged))} ${t.stats.avgPerDay}` : ''}`} />}>
-        {time.total ? (
-          <div className="space-y-2">
-            {time.perApparatus.map((entry) => (
-              <BarRow key={entry.apparatus} tone={entry.apparatus} lead={tag(entry.apparatus)} pct={entry.minutes ? (entry.minutes / maxMinutes) * 100 : null}
-                value={entry.minutes ? formatMinutes(entry.minutes) : '–'} sub={entry.minutes && time.total ? `${Math.round((entry.minutes / time.total) * 100)}%` : undefined} />
-            ))}
-            {apparatus === 'ALL' && time.unassigned > 0 && (
-              <BarRow tone="NEUTRAL" lead={<span className="kh-tag !h-7 w-11 flex-none justify-center !text-[0.8125rem] font-extrabold" title={t.stats.unassigned}>···</span>}
-                pct={(time.unassigned / maxMinutes) * 100} value={formatMinutes(time.unassigned)} sub={t.stats.unassigned} />
-            )}
-          </div>
-        ) : empty}
-      </StatCard>
-
-      {/* 4. Wellness trends */}
-      <StatCard id="wellness" tone="PH" icon={<HeartPulse size={18} />} title={t.stats.wellnessTitle}
-        summary={(
-          <div className="grid grid-cols-3 gap-2">
-            {([['energy', t.stats.energy, 'PB'], ['satisfaction', t.stats.satisfaction, 'FX'], ['soreness', t.stats.soreness, 'PH']] as const).map(([key, label, tone]) => (
-              <div key={key} data-tone={tone} className="rounded-2xl bg-tone-soft px-3 py-2.5 text-tone-ink">
-                <div className="truncate text-[0.6875rem] font-extrabold uppercase tracking-[0.04em] opacity-80">{label}</div>
-                <div className="text-2xl font-extrabold leading-tight tabular-nums">{well.averages[key] === null ? '–' : formatScore(well.averages[key]!, lang)}<span className="ml-1 text-xs font-bold opacity-70">/ 5</span></div>
-              </div>
-            ))}
-          </div>
-        )}>
-        <div className="space-y-4">
-          {([['energy', t.stats.energy, 'PB'], ['satisfaction', t.stats.satisfaction, 'FX'], ['soreness', t.stats.soreness, 'PH']] as const).map(([key, label, tone]) => (
-            <div key={key}>
-              <div className="mb-1 flex items-baseline justify-between text-[0.8125rem]"><span className="font-bold">{label}</span><span className="font-bold tabular-nums text-muted">{t.stats.avg} {well.averages[key] === null ? '–' : formatScore(well.averages[key]!, lang)}</span></div>
-              <LineChart label={label} height={64} min={1} max={5} yLabels={['5', '1']} series={[{ values: well[key], tone, dots: true }]} />
-            </div>
-          ))}
-          <div className="flex justify-between pl-5 text-[0.625rem] font-bold tabular-nums text-muted"><span>{rangeLabels[0]}</span><span>{rangeLabels[1]}</span></div>
+      {filterOpen && (
+        <div className="kh-card space-y-3.5 p-3.5">
           <div>
-            <div className="kh-label">{t.stats.soreAreas}</div>
-            {well.areas.length ? (
+            <span className="kh-label">{t.stats.visibleSections}</span>
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                ['routines', t.terms.routines], ['skills', t.terms.skills], ['prep', t.stats.prepTitle],
+                ['wellness', t.stats.wellnessTitle], ['time', t.stats.timeTitle],
+              ] as Array<[StatsSectionId, string]>).map(([secId, secLabel]) => (
+                <button
+                  key={secId} type="button" className="kh-chip pressable !min-h-8 !px-3 !text-xs" aria-pressed={visibleSections[secId]}
+                  onClick={() => setVisibleSections((p) => ({ ...p, [secId]: !p[secId] }))}
+                >{secLabel}</button>
+              ))}
+            </div>
+          </div>
+          {hiddenApparatusList.length > 0 && (
+            <div>
+              <span className="kh-label">{t.stats.hiddenOnTraining}</span>
               <div className="flex flex-wrap gap-1.5">
-                {well.areas.slice(0, 6).map((entry) => <span key={entry.area} className="kh-tag !h-7 !px-2.5 !text-[0.8125rem]" data-tone="PH">{sorenessAreaLabel(entry.area, t.areas)} <span className="font-extrabold tabular-nums">×{entry.count}</span></span>)}
+                {hiddenApparatusList.map((ap) => (
+                  <button
+                    key={ap} type="button" data-tone={ap} className="kh-chip pressable !min-h-8 !px-3 !text-xs"
+                    aria-pressed={includedHiddenApparatus.includes(ap)} onClick={() => toggleHiddenIncluded(ap)}
+                  ><ApparatusIcon apparatus={ap} size={14} /><span>{code(ap)}</span></button>
+                ))}
               </div>
-            ) : <p className="text-[0.8125rem] font-medium text-muted">{t.stats.noData}</p>}
-          </div>
-        </div>
-      </StatCard>
-
-      {/* 5. Additional analytics */}
-      <StatCard id="more" tone="FX" icon={<Activity size={18} />} title={t.stats.moreTitle}
-        summary={(
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-inset px-3 py-2.5">
-              <div className="text-[0.6875rem] font-extrabold uppercase leading-tight tracking-[0.04em] text-muted">{t.stats.daysTrained}</div>
-              <div className="text-2xl font-extrabold leading-tight tabular-nums">{data.trainingDays}<span className="ml-1 text-xs font-bold text-muted">/ {range.days.length}</span></div>
             </div>
-            <div className="rounded-2xl bg-inset px-3 py-2.5">
-              <div className="text-[0.6875rem] font-extrabold uppercase leading-tight tracking-[0.04em] text-muted">{t.stats.latestMeet}</div>
-              <div className="text-2xl font-extrabold leading-tight tabular-nums">{scores.length ? formatScore(scores[scores.length - 1], lang, 3) : '–'}</div>
-            </div>
-          </div>
-        )}>
-        <div className="space-y-5">
+          )}
           <div>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="kh-label !mb-0">{t.stats.progression}</span>
-              <span className="flex items-center gap-3 text-[0.6875rem] font-bold text-muted">
-                <span className="flex items-center gap-1.5" data-tone="FX"><span className="h-0.5 w-4 rounded bg-tone-accent" />{t.stats.current}</span>
-                <span className="flex items-center gap-1.5" data-tone="NEUTRAL"><span className="w-4 border-t-2 border-dashed border-muted" />{t.stats.previous}</span>
-              </span>
+            <span className="kh-label">{t.stats.lengths}</span>
+            <div className="flex flex-wrap gap-1.5">
+              {ROUTINE_TYPES.map((len) => {
+                const active = filters.lengths.includes(len);
+                return (
+                  <button
+                    key={len} type="button" className="kh-chip pressable !min-h-8 !px-3 !text-xs" aria-pressed={active}
+                    onClick={() => setFilters((f) => ({ ...f, lengths: active ? f.lengths.filter((x) => x !== len) : [...f.lengths, len] }))}
+                  >{t.routineType[len]}</button>
+                );
+              })}
             </div>
-            {data.progression.some((value) => value !== null) ? (
-              <LineChart label={t.stats.progression} min={0} max={100} yLabels={['100%', '50%', '0%']} xLabels={rangeLabels}
-                series={[{ values: data.progressionBefore, tone: 'NEUTRAL', dashed: true, faded: true }, { values: data.progression, tone: 'FX', dots: true }]} />
-            ) : empty}
           </div>
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <span className="kh-label !mb-0">{t.stats.compTrend} · {apparatus === 'ALL' ? t.comp.aa : code(apparatus)}</span>
-              <span className="text-[0.6875rem] font-bold text-muted">{fmt(t.stats.meets, { n: meets.length })}</span>
-            </div>
-            {meets.length ? (
-              <>
-                {meets.length > 1 && (
-                  <LineChart label={t.stats.compTrend} min={Math.min(...scores) - 0.3} max={Math.max(...scores) + 0.3} height={110}
-                    yLabels={[formatScore(Math.max(...scores), lang, 3), formatScore(Math.min(...scores), lang, 3)]}
-                    xLabels={[formatDay(meets[0].meet.date, lang, 'tiny'), formatDay(meets[meets.length - 1].meet.date, lang, 'tiny')]}
-                    series={[{ values: scores, tone: apparatus === 'ALL' ? 'PB' : apparatus, dots: true }]} />
-                )}
-                <ul className="kh-divide mt-2">
-                  {[...meets].reverse().slice(0, 4).map(({ meet, score }) => (
-                    <li key={meet.id} className="flex items-center gap-2 py-1.5 text-[0.8125rem]">
-                      <span className="w-16 flex-none font-bold tabular-nums text-muted">{formatDay(meet.date, lang, 'tiny')}</span>
-                      <span className="min-w-0 flex-1 truncate font-bold">{meet.name}</span>
-                      <span className="kh-tag flex-none" data-tone={meet.competitionContext === 'TEAM' ? 'SR' : 'HB'}>{t.comp[meet.competitionContext]}</span>
-                      <span className="w-14 flex-none text-right font-extrabold tabular-nums">{formatScore(score, lang, 3)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : <p className="rounded-2xl bg-inset px-3 py-4 text-center text-[0.8125rem] font-medium text-muted">{t.stats.noMeets}</p>}
-          </div>
+          <p className="text-[11px] font-medium text-muted">{t.stats.filtersRemembered}</p>
         </div>
-      </StatCard>
+      )}
 
-      {/* Physical Prep */}
-      {apparatus === 'ALL' && (
-        <StatCard
-          id="prep"
-          tone="COND"
-          icon={<PrepTabIcon size={18} />}
-          title={t.stats.prepTitle}
-          summary={(
-            <>
-              <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-1">
-                <span className="text-[2.5rem] font-extrabold leading-none tracking-tight tabular-nums text-tone-accent">
-                  {prep.totalSessions}
-                </span>
-                <span className="pb-1 text-[0.8125rem] font-semibold text-muted">
-                  {fmt(t.stats.prepSessionsLogged, { n: prep.totalSessions, time: formatMinutes(prep.totalMinutes) })}
-                </span>
-                {prep.avgCompletionPct !== null && (
-                  <span className="kh-tag mb-1 tabular-nums" data-tone={prep.avgCompletionPct >= 80 ? 'OK' : undefined}>
-                    {fmt(t.stats.prepAvgCompletion, { n: prep.avgCompletionPct })}
-                  </span>
-                )}
-                {prep.deltaSessions !== null && prep.deltaSessions !== 0 && (
-                  <span className="kh-tag mb-1" data-tone={prep.deltaSessions > 0 ? 'OK' : 'FAIL'} title={t.stats.vsPrev}>
-                    {prep.deltaSessions > 0 ? '+' : '−'}{Math.abs(prep.deltaSessions)} · {t.stats.vsPrev}
-                  </span>
-                )}
-              </div>
-              <div className="space-y-2">
-                {prep.byCategory.map(({ category, count, minutes }) => {
-                  const pct = prep.totalSessions > 0 && count > 0 ? Math.round((count / prep.totalSessions) * 100) : null;
+      {visibleSections.routines && (
+        <AttemptStatCard
+          id="routines" tone="SR" icon={<ListOrdered size={18} />} title={t.stats.routinesTitle} kind="routine"
+          attempts={attemptsData.routines} hasSelectedApparatus={selectedApparatus.length > 0}
+          granularityPctLabel={granularityPctLabel} chartBuckets={chartBuckets}
+          shownApsWithData={routineChart.shownApsWithData} effectiveAps={routineChart.effectiveAps}
+          grouped={routineChart.grouped} resolvedTargetKey={routineChart.resolvedTargetKey}
+          series={routineChart.series} compEndLabel={routineChart.compEndLabel}
+          openAps={openRoutineAps} onToggleAp={(ap) => setOpenRoutineAps((c) => ({ ...c, [ap]: !c[ap] }))}
+          onToggleChartAp={(ap) => toggleIdInList(setRChartAps, ap)}
+          onSelectAllChart={() => { setRChartAps([]); setRChartTarget(null); }}
+          onSelectTarget={setRChartTarget} compareOn={rCompareOn} onToggleCompare={setRCompareOn}
+          compareStart={rCompareStart} onChangeCompareStart={setRCompareStart} prevFrom={prev.from} today={today}
+        />
+      )}
+
+      {visibleSections.skills && (
+        <AttemptStatCard
+          id="skills" tone="HB" icon={<SkillStarIcon size={18} strokeWidth={2} />} title={t.stats.skillsTitle} kind="skill"
+          attempts={attemptsData.skills} hasSelectedApparatus={selectedApparatus.length > 0}
+          granularityPctLabel={granularityPctLabel} chartBuckets={chartBuckets}
+          shownApsWithData={skillChart.shownApsWithData} effectiveAps={skillChart.effectiveAps}
+          grouped={skillChart.grouped} resolvedTargetKey={skillChart.resolvedTargetKey}
+          series={skillChart.series} compEndLabel={skillChart.compEndLabel}
+          openAps={openSkillAps} onToggleAp={(ap) => setOpenSkillAps((c) => ({ ...c, [ap]: !c[ap] }))}
+          onToggleChartAp={(ap) => toggleIdInList(setSChartAps, ap)}
+          onSelectAllChart={() => { setSChartAps([]); setSChartTarget(null); }}
+          onSelectTarget={setSChartTarget} compareOn={sCompareOn} onToggleCompare={setSCompareOn}
+          compareStart={sCompareStart} onChangeCompareStart={setSCompareStart} prevFrom={prev.from} today={today}
+        />
+      )}
+
+      {visibleSections.prep && (
+        <StatCard id="prep" tone="COND" icon={<PrepTabIcon size={18} />} title={t.stats.prepTitle} headerMeta={prepMeta} defaultOpen>
+          {prep.totalSessions === 0 ? emptyBox(t.stats.noData) : (
+            <div>
+              <div className="divide-y divide-line">
+                {prepChartData.activeCats.map(({ category, count, minutes, logs }) => {
+                  const pctValues = logs.map((l) => computePrepCompletionPct(l.items)).filter((v): v is number => v !== undefined);
+                  const catAvg = pctValues.length > 0 ? Math.round(pctValues.reduce((s, v) => s + v, 0) / pctValues.length) : null;
+                  const barPct = catAvg ?? (prep.totalSessions > 0 ? Math.round((count / prep.totalSessions) * 100) : 0);
                   return (
-                    <BarRow
-                      key={category.id}
-                      tone={category.tone}
-                      lead={(
-                        <span
-                          className="kh-tag !h-7 w-11 flex-none justify-center"
-                          data-tone={category.tone}
-                          title={prepCategoryName(category, lang)}
-                        >
-                          <PrepIcon id={category.icon} size={15} />
-                        </span>
-                      )}
-                      pct={pct}
-                      value={String(count)}
-                      sub={minutes > 0 ? formatMinutes(minutes) : undefined}
-                    />
+                    <ExpandableBreakdownRow
+                      key={category.id} tone={category.tone} icon={<PrepIcon id={category.icon} size={16} />}
+                      title={prepCategoryName(category, lang)} pct={barPct} valueLabel={catAvg !== null ? `${catAvg}%` : String(count)}
+                      subLabel={catAvg !== null
+                        ? `${fmt(t.stats.prepCategorySummary, { n: count })}${minutes > 0 ? ` · ${formatMinutes(minutes)}` : ''}`
+                        : (minutes > 0 ? formatMinutes(minutes) : fmt(t.stats.prepCategorySummary, { n: count }))}
+                      open={Boolean(openPrepCats[category.id])} onToggle={() => setOpenPrepCats((curr) => ({ ...curr, [category.id]: !curr[category.id] }))}
+                    >
+                      <ul className="kh-divide">
+                        {logs.map((log) => {
+                          const pct = computePrepCompletionPct(log.items);
+                          return (
+                            <li key={log.id} className="flex items-center justify-between gap-2 py-1.5 text-xs">
+                              <span className="w-14 flex-none font-bold tabular-nums text-muted">{formatDay(log.date, lang, 'tiny')}</span>
+                              <span className="min-w-0 flex-1 truncate font-semibold text-ink">{log.title}</span>
+                              {pct !== undefined && <span className="kh-tag flex-none tabular-nums" data-tone={pct >= 80 ? 'OK' : undefined}>{pct}%</span>}
+                              {log.durationMinutes ? <span className="flex-none font-bold tabular-nums text-muted">{formatMinutes(log.durationMinutes)}</span> : null}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </ExpandableBreakdownRow>
                   );
                 })}
               </div>
-            </>
-          )}
-        >
-          {prep.totalSessions > 0 ? (
-            <div className="space-y-3">
-              {prep.byCategory.filter((c) => c.count > 0).map(({ category, count, minutes, logs }) => (
-                <div key={category.id} data-tone={category.tone} className="rounded-2xl bg-inset px-3 py-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2 font-extrabold text-[0.875rem]">
-                      <span data-tone-ink className="flex-none text-tone-accent"><PrepIcon id={category.icon} size={16} /></span>
-                      <span className="truncate">{prepCategoryName(category, lang)}</span>
-                    </span>
-                    <span className="flex-none text-xs font-bold tabular-nums text-muted">
-                      {fmt(t.stats.prepCategorySummary, { n: count })}
-                      {minutes > 0 ? ` · ${formatMinutes(minutes)}` : ''}
-                    </span>
-                  </div>
-                  <ul className="kh-divide mt-1.5">
-                    {logs.map((log) => {
-                      const pct = computePrepCompletionPct(log.items);
-                      return (
-                        <li key={log.id} className="flex items-center justify-between gap-2 py-1 text-[0.8125rem]">
-                          <span className="w-16 flex-none font-bold tabular-nums text-muted">{formatDay(log.date, lang, 'tiny')}</span>
-                          <span className="min-w-0 flex-1 truncate font-semibold">{log.title}</span>
-                          {pct !== undefined && (
-                            <span className="kh-tag flex-none tabular-nums" data-tone={pct >= 80 ? 'OK' : undefined}>{pct}%</span>
-                          )}
-                          {log.durationMinutes ? (
-                            <span className="flex-none font-bold tabular-nums text-muted">{formatMinutes(log.durationMinutes)}</span>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
+              <EvolutionChartBlock
+                label={t.stats.prepTitle} granularityLabel={prepChartData.useCompletion ? granularityPctLabel : granularityPlainLabel}
+                series={prepChartData.series} buckets={chartBuckets} min={0} max={prepChartData.maxY} yLabels={prepChartData.yLabels} unit={prepChartData.unit}
+                items={prepChartData.activeCats.map(({ category }: { category: PrepCategory }) => ({
+                  id: category.id, tone: category.tone, label: prepCategoryName(category, lang), icon: <PrepIcon id={category.icon} size={16} />,
+                }))}
+                selectedIds={prepChartData.effectiveCats} onToggleId={(id) => toggleIdInList(setPChartCats, id)}
+                onSelectAll={() => { setPChartCats([]); setPChartPlanKey(null); }}
+                specificItems={prepChartData.specificPlans} selectedSpecificId={prepChartData.resolvedPlanKey} onSelectSpecificId={setPChartPlanKey}
+                compareEnabled={pCompareOn} onToggleCompare={setPCompareOn} compareSingleNote={t.stats.compareSingleCatOnly}
+                compareStart={pCompareStart} compareEndLabel={prepChartData.compEndLabel} prevStart={prev.from} maxDate={today} onChangeCompareStart={setPCompareStart}
+              />
             </div>
-          ) : empty}
+          )}
         </StatCard>
       )}
 
-      <ActionDock tab="stats" label={t.nav.stats}
-        actions={[{
-          id: 'filter', tone: 'VT', label: activeFilters ? `${t.stats.filters} · ${activeFilters}` : t.stats.filters,
-          icon: <SlidersHorizontal size={21} strokeWidth={2.4} />, onClick: () => setFilterOpen(true),
-        }]} />
-      {filterOpen && <FilterModal filters={filters} onChange={setFilters} onReset={() => setFilters(defaults())} apparatus={apparatus} onClose={() => setFilterOpen(false)} />}
+      {visibleSections.wellness && (
+        <StatCard id="wellness" tone="PH" icon={<HeartPulse size={18} />} title={t.stats.wellnessTitle} headerMeta={t.stats.periodAverages} defaultOpen>
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-2">
+              {([['energy', t.stats.energy, 'PB'], ['satisfaction', t.stats.satisfaction, 'FX'], ['soreness', t.stats.soreness, 'PH']] as const).map(([key, label, tone]) => {
+                const on = wellnessOn[key];
+                const avg = wellBucketed.averages[key];
+                return (
+                  <button
+                    key={key} type="button" data-tone={tone} aria-pressed={on}
+                    onClick={() => setWellnessOn((curr) => ({ ...curr, [key]: !curr[key] }))}
+                    className={cn(
+                      'pressable rounded-2xl px-3 py-2.5 text-left transition-all',
+                      on ? 'bg-tone-soft text-tone-ink ring-1 ring-tone-border/35' : 'bg-inset text-muted opacity-60',
+                    )}
+                  >
+                    <div className="truncate text-[0.6875rem] font-extrabold uppercase tracking-[0.04em] opacity-85" data-tone-ink={on || undefined}>{label}</div>
+                    <div className="text-2xl font-extrabold leading-tight tabular-nums" data-tone-ink={on || undefined}>
+                      {avg === null ? '–' : formatScore(avg, lang)}<span className="ml-1 text-xs font-bold opacity-70">/ 5</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            {wellnessSeries.length > 0 ? (
+              <div className="space-y-2">
+                <span className="kh-tag">{granularityPlainLabel}</span>
+                <InteractiveLineChart label={t.stats.wellnessTitle} series={wellnessSeries} buckets={chartBuckets} min={1} max={5} yLabels={['5', '3', '1']} unit="" height={170} />
+              </div>
+            ) : emptyBox(t.stats.toggleWellnessHint)}
+            <div className="border-t border-line pt-3.5">
+              <SorenessHeatmap
+                title={t.stats.sorenessMap} buckets={chartBuckets} rows={heatmapRows}
+                showAllLabel={fmt(t.stats.showAllAreas, { n: heatmapRows.length })} showLessLabel={t.stats.showLessAreas}
+                alsoLoggedLabel={`${t.stats.alsoLogged}:`} emptyLabel={t.stats.noData}
+              />
+            </div>
+          </div>
+        </StatCard>
+      )}
+
+      {visibleSections.time && (
+        <StatCard
+          id="time" tone="DAILY" icon={<Clock size={18} />} title={t.stats.timeTitle}
+          headerMeta={fmt(t.stats.trainingDaysCount, { n: timeBarsData.trainingDaysCount })} defaultOpen
+        >
+          {selectedApparatus.length === 0 ? emptyBox(t.stats.noApparatusSelected) : (
+            <div className="space-y-3.5">
+              <div className="flex flex-col items-center gap-1.5">
+                <Segmented
+                  value={effectiveTimeMode} onChange={setTimeMode} label={t.stats.timeTitle} className="w-full max-w-xs"
+                  options={[
+                    { value: 'total', label: t.stats.timeTotalMode },
+                    { value: 'avgDay', label: t.stats.timeAvgDayMode },
+                    ...(range.days.length > 14 ? [{ value: 'avgWeek' as const, label: t.stats.timeAvgWeekMode }] : []),
+                  ]}
+                />
+                {effectiveTimeMode === 'avgDay' && <p className="text-[11px] font-semibold text-muted">{fmt(t.stats.avgOverTrainingDays, { n: timeBarsData.trainingDaysCount })}</p>}
+                {effectiveTimeMode === 'avgWeek' && <p className="text-[11px] font-semibold text-muted">{fmt(t.stats.avgPerWeekCaption, { n: timeBarsData.weeksCount })}</p>}
+              </div>
+              {timeBarsData.bars.some((b) => b.totalMinutes > 0)
+                ? <VerticalTimeBarChart items={timeChartItems} label={t.stats.timeTitle} />
+                : emptyBox(t.stats.noData)}
+            </div>
+          )}
+        </StatCard>
+      )}
     </div>
   );
 }

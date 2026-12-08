@@ -176,6 +176,7 @@ export function CoachScheduleView() {
             value={desktopMode}
             onChange={setDesktopMode}
             label={t.coach.schedule.viewMode}
+            variant="pill"
             className="!w-auto"
             options={[
               { value: 'DAY', label: t.coach.schedule.dayMatrix },

@@ -7,7 +7,7 @@ export const enCore = {
     total: 'Total', remove: 'Remove',
     createNamed: 'Create “{name}”', recent: 'Recent', noMatches: 'No matches.', typeToCreate: 'Type a name to search or create.',
     nailed: 'Nailed', missed: 'Missed', copySuffix: 'copy', deletedItem: 'Deleted item', deleted: 'Deleted', undo: 'Undo', apparatus: 'Apparatus',
-    attempts: 'attempts', location: 'Location', placement: 'Placement', from: 'From', to: 'To', show: 'Show', hide: 'Hide',
+    attempts: 'attempts', location: 'Location', placement: 'Placement', from: 'From', to: 'To',
     dragToReorder: 'Drag to reorder', next: 'Next', showMoreLeft: 'Show more ({n} left)',
     filters: 'Filters', resetFilters: 'Reset', advancedOptions: 'Advanced options',
   },
@@ -29,7 +29,7 @@ export const enCore = {
   status: { title: 'Learning status', WISHLIST: 'Wishlist', LEARNING: 'Learning', COMPETITION_READY: 'Competition Ready', ARCHIVED: 'Archived' },
   areas: {
     WRISTS: 'Wrists', SHOULDERS: 'Shoulders', ELBOWS: 'Elbows', LOWER_BACK: 'Lower Back', UPPER_BACK: 'Upper Back',
-    HIPS: 'Hips', KNEES: 'Knees', ANKLES: 'Ankles',
+    HIPS: 'Hips', KNEES: 'Knees', ANKLES: 'Ankles', NECK: 'Neck', ARMS: 'Arms', FEET: 'Feet',
   },
   elementIcon: {
     title: 'Icon', SALTO: 'Salto', TWIST: 'Twist', STRENGTH: 'Strength / Hold', SWING: 'Swing', CIRCLE: 'Circle / Flair',

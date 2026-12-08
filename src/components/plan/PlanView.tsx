@@ -528,15 +528,18 @@ export function PlanView() {
           )}
         </div>
 
-        <Segmented
-          value={subview}
-          onChange={setSubview}
-          label={t.nav.plan}
-          options={[
-            { value: 'DAY', label: t.plan.dayByDay },
-            { value: 'WEEKLY', label: t.plan.weekly },
-          ]}
-        />
+        <div className="flex justify-center">
+          <Segmented
+            value={subview}
+            onChange={setSubview}
+            label={t.nav.plan}
+            variant="pill"
+            options={[
+              { value: 'DAY', label: t.plan.dayByDay },
+              { value: 'WEEKLY', label: t.plan.weekly },
+            ]}
+          />
+        </div>
 
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className="kh-chip pressable" onClick={() => openModal({ type: 'planTemplates' })}>

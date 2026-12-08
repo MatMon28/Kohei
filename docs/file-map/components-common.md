@@ -31,6 +31,7 @@
 | `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / delete), `MarkStrip`, `AttemptFields` (score, optional collapsible details: landing, length, environment, note), `HistoryByDay`, `CollapsibleHistory`, `useAttemptActions`. |
 | `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`. |
 | `ApparatusIcon.tsx` | Line glyphs of the eight apparatus. |
+| `BodyPartIcon.tsx` | 24×24 anatomical outline SVG icons for soreness body areas (`WRISTS`, `SHOULDERS`, `LOWER_BACK`, `UPPER_BACK`, `KNEES`, `ANKLES`, `ELBOWS`, `HIPS`, `NECK`, `ARMS`, `FEET`) with custom-area fallback. |
 | `GymnasticsGripIcon.tsx` | Custom 2-hole gymnastics palm-guard grip outline icon for Focus Mode. |
 | `SkillStarIcon.tsx` | Custom 4-point star outline SVG icon for Skills (used in ActionDock & StatsView). |
 | `ReturnToTodayButton.tsx` | Shared coloured `Undo2` return-to-today/current-week button and `useFitsSideButton` responsive placement hook. |

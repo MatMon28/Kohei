@@ -4,10 +4,19 @@ import type { StatsFilters, Timeframe } from '../utils/stats';
 
 export const UI_STATE_KEY = 'kohei_ui_state';
 
+export type StatsSectionId = 'routines' | 'skills' | 'prep' | 'wellness' | 'time';
+
 export interface PersistedStatsUi {
   timeframe: Timeframe;
   custom: { from: string; to: string };
-  apparatus: Apparatus | 'ALL';
+  /** Legacy single-apparatus field (keep optional for migration fallback). */
+  apparatus?: Apparatus | 'ALL';
+  /** Multi-selected apparatus turned ON in the top bar. */
+  selectedApparatus?: Apparatus[];
+  /** Hidden-on-Training apparatus explicitly enabled via the Stats filter drawer. */
+  includedHiddenApparatus?: Apparatus[];
+  /** Which of the 5 stat sections are visible. */
+  visibleSections?: Record<StatsSectionId, boolean>;
   filters: StatsFilters;
 }
 
@@ -139,7 +148,7 @@ export function collectUiPreferences(): PersistedUiState {
   if (Array.isArray(raw.expandedTiles)) {
     out.expandedTiles = raw.expandedTiles.filter((item): item is string => typeof item === 'string').slice(0, 200);
   }
-  if (raw.stats && typeof raw.stats === 'object') {
+  if (raw.stats && typeof raw.stats === 'object' && !Array.isArray(raw.stats)) {
     out.stats = raw.stats;
   }
   const coachFilters = sanitizeCoachFilters(raw.coachFilters);

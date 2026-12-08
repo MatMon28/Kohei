@@ -9,6 +9,8 @@ html[data-theme="material"] .kh-nav-pill,
 html[data-theme="material"] .kh-dock,
 html[data-theme="material"] .kh-btn,
 html[data-theme="material"] .kh-chip,
+html[data-theme="material"] .kh-date-pill,
+html[data-theme="material"] .kh-ap-circle,
 html[data-theme="material"] .kh-verdict,
 html[data-theme="material"] .kh-rate { border-color: transparent; }
 html[data-theme="material"] .kh-icon-btn[data-tone][data-active="true"] { border-color: transparent; }
@@ -45,6 +47,7 @@ html[data-theme="material"] .kh-btn:active:not(:disabled) { background: color-mi
   html[data-theme="material"] .kh-dock-btn,
   html[data-theme="material"] .kh-btn,
   html[data-theme="material"] .kh-icon-btn,
+  html[data-theme="material"] .kh-ap-circle,
   html[data-theme="material"] .kh-dialog { corner-shape: squircle; }
 }
 

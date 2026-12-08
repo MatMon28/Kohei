@@ -591,6 +591,7 @@ export function RoutinesView() {
           onChange={setSubview}
           label={t.nav.routines}
           uniform
+          variant="pill"
           options={[
             { value: 'routines', label: t.routinesTab.subRoutines },
             { value: 'history', label: t.routinesTab.subHistory },

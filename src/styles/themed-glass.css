@@ -20,7 +20,13 @@ html[data-theme="aurora"] body::before {
 html[data-theme="glass"] .kh-tile,
 html[data-theme="glass"] .kh-card,
 html[data-theme="glass"] .kh-inner,
-html[data-theme="glass"] .kh-soft { background-image: var(--glass-sheen); }
+html[data-theme="glass"] .kh-soft,
+html[data-theme="glass"] .kh-seg[data-variant="pill"],
+html[data-theme="glass"] .kh-date-pill { background-image: var(--glass-sheen); }
+html[data-theme="glass"] .kh-seg[data-variant="pill"],
+html[data-theme="glass"] .kh-date-pill,
+html[data-theme="aurora"] .kh-seg[data-variant="pill"],
+html[data-theme="aurora"] .kh-date-pill { box-shadow: var(--card-shadow); }
 html[data-theme="glass"] .kh-tile { background-color: var(--tone-bg); }
 
 html[data-theme="glass"] .kh-header-surface::before,

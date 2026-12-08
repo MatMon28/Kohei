@@ -167,11 +167,12 @@ export function CoachGroupsView() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2" data-no-swipe>
-        <div className="flex-1 flex justify-center" data-tour-id="coach-groups-subtabs">
+        <div className="flex-1 min-w-0 flex justify-center" data-tour-id="coach-groups-subtabs">
           <Segmented
             value={subtab}
             onChange={setSubtab}
             label={t.coach.nav.groups}
+            variant="pill"
             options={[
               { value: 'groups', label: t.coach.nav.groups },
               { value: 'athletes', label: t.coach.groups.athletes },

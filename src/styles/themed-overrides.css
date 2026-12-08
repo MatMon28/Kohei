@@ -11,11 +11,13 @@ html[data-theme="angular"] .kh-btn,
 html[data-theme="angular"] .kh-chip,
 html[data-theme="angular"] .kh-seg,
 html[data-theme="angular"] .kh-tile-pill,
+html[data-theme="angular"] .kh-date-pill,
 html[data-theme="angular"] .kh-input,
 html[data-theme="angular"] .kh-verdict-lg { clip-path: var(--clip-md); }
 html[data-theme="angular"] .kh-dock:not([data-single="true"]),
 html[data-theme="angular"] .kh-nav-pill { clip-path: var(--clip-dock); }
 html[data-theme="angular"] .kh-icon-btn,
+html[data-theme="angular"] .kh-ap-circle,
 html[data-theme="angular"] .kh-dock-btn,
 html[data-theme="angular"] .kh-tab-indicator,
 html[data-theme="angular"] .kh-rate,

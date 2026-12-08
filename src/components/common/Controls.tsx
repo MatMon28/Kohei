@@ -14,19 +14,27 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 /** Segmented control. `onTile` tints it with the surrounding tile's tone instead of the neutral ink. */
-export function Segmented<T extends string>({ value, options, onChange, label, onTile, uniform, role = 'group', className }: {
+export function Segmented<T extends string>({ value, options, onChange, label, onTile, uniform, variant = 'default', role = 'group', className }: {
   value: T;
   options: Array<{ value: T; label: ReactNode; ariaLabel?: string; title?: string; className?: string }>;
   onChange: (value: T) => void;
   label: string;
   onTile?: boolean;
   uniform?: boolean;
+  variant?: 'default' | 'pill';
   role?: 'group' | 'radiogroup';
   className?: string;
 }) {
   const itemRole = role === 'radiogroup' ? 'radio' : undefined;
   return (
-    <div role={role} aria-label={label} className={cn('kh-seg', className)} data-on-tile={onTile ? 'true' : undefined} data-uniform={uniform ? 'true' : undefined}>
+    <div
+      role={role}
+      aria-label={label}
+      className={cn('kh-seg', className)}
+      data-on-tile={onTile ? 'true' : undefined}
+      data-uniform={uniform ? 'true' : undefined}
+      data-variant={variant === 'pill' ? 'pill' : undefined}
+    >
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -45,6 +53,27 @@ export function Segmented<T extends string>({ value, options, onChange, label, o
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** Inline From / To date-picker pills for custom date range selection. */
+export function DateRangePills({
+  from, to, max, fromLabel, toLabel, onFromChange, onToChange, className,
+}: {
+  from: string; to: string; max?: string; fromLabel: string; toLabel: string;
+  onFromChange: (value: string) => void; onToChange: (value: string) => void; className?: string;
+}) {
+  return (
+    <div className={cn('flex flex-wrap items-center justify-center gap-2', className)}>
+      <span className="text-xs font-bold text-muted">{fromLabel}</span>
+      <label className="kh-date-pill">
+        <input type="date" value={from} max={max} onChange={(e) => onFromChange(e.target.value)} aria-label={fromLabel} />
+      </label>
+      <span className="text-xs font-bold text-muted">{toLabel}</span>
+      <label className="kh-date-pill">
+        <input type="date" value={to} max={max} onChange={(e) => onToChange(e.target.value)} aria-label={toLabel} />
+      </label>
     </div>
   );
 }

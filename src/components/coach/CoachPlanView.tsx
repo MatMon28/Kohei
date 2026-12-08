@@ -222,6 +222,7 @@ export function CoachPlanView() {
           value={viewMode}
           onChange={setViewMode}
           label={t.plan.dayByDay}
+          variant="pill"
           className="!w-auto"
           options={[
             { value: 'DAY', label: t.plan.dayByDay },

@@ -11,7 +11,7 @@ import {
 import { formatDay, rangeDays, shiftDay, todayKey } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { ApparatusIcon } from '../common/ApparatusIcon';
-import { FilterToggleButton, Segmented } from '../common/Controls';
+import { DateRangePills, FilterToggleButton, Segmented } from '../common/Controls';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { EmptyHint } from '../common/Tile';
 import { BarRow, LineChart } from '../stats/charts';
@@ -89,6 +89,7 @@ export function CoachStatsView() {
             value={timeframe}
             onChange={(val) => { setTimeframe(val); persistStatsFilters({ timeframe: val }); }}
             label={t.stats.timeframe}
+            variant="pill"
             options={[
               { value: 'WEEK', label: t.stats.week },
               { value: 'MONTH', label: t.stats.month },
@@ -108,10 +109,14 @@ export function CoachStatsView() {
       </div>
 
       {timeframe === 'CUSTOM' && (
-        <div className="kh-card grid grid-cols-2 gap-2 p-3">
-          <input type="date" className="kh-input !min-h-9 !text-xs tabular-nums" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} />
-          <input type="date" className="kh-input !min-h-9 !text-xs tabular-nums" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
-        </div>
+        <DateRangePills
+          from={customFrom}
+          to={customTo}
+          fromLabel={t.common.from}
+          toLabel={t.common.to}
+          onFromChange={setCustomFrom}
+          onToChange={setCustomTo}
+        />
       )}
 
       {/* Group & Athlete Filter Panel */}

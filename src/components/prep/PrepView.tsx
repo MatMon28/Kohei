@@ -660,6 +660,7 @@ export function PrepView() {
             onChange={setSubview}
             label={t.nav.prep}
             uniform
+            variant="pill"
             options={[
               { value: 'plans', label: t.prep.subPlans },
               { value: 'history', label: t.prep.subHistory },

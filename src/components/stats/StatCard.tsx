@@ -5,13 +5,15 @@ import { cn } from '../../utils/cn';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { Collapse } from '../common/Collapse';
 
-/** Compressed-first stats card: headline and compact visual always visible, breakdown on expand. */
+/** Option 1 (Training Tile) stats card: pastel `--tone-bg` outer tile with crisp `.kh-inner` body. */
 export function StatCard({
   id,
   keyPrefix = 'stats:',
   title,
   icon,
   tone,
+  headerMeta,
+  defaultOpen = false,
   summary,
   children,
 }: {
@@ -20,23 +22,45 @@ export function StatCard({
   title: string;
   icon: ReactNode;
   tone: string;
-  summary: ReactNode;
+  headerMeta?: ReactNode;
+  defaultOpen?: boolean;
+  summary?: ReactNode;
   children: ReactNode;
 }) {
-  const { toggleExpanded, t } = useApp();
+  const { toggleExpanded } = useApp();
   const key = `${keyPrefix}${id}`;
-  const open = useTileExpanded(key);
+  const storeKey = defaultOpen ? `collapsed:${key}` : key;
+  const stored = useTileExpanded(storeKey);
+  const open = defaultOpen ? !stored : stored;
+
   return (
-    <section className="kh-card" data-tone={tone} aria-label={title}>
-      <button type="button" className="flex w-full items-center gap-3 px-4 pb-2 pt-3.5 text-left" onClick={() => toggleExpanded(key)} aria-expanded={open}>
-        <span data-tone-ink className="grid size-9 flex-none place-items-center rounded-full bg-tone text-tone-ink">{icon}</span>
-        <span className="min-w-0 flex-1 truncate text-base font-extrabold tracking-tight">{title}</span>
-        <span className="flex-none text-xs font-bold text-muted">{open ? t.common.hide : t.common.show}</span>
-        <ChevronDown size={15} className={cn('flex-none text-muted/60 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
+    <section className="kh-tile overflow-hidden" data-tone={tone} aria-label={title}>
+      <button
+        type="button"
+        className="flex w-full items-center gap-2.5 px-3.5 py-3 text-left"
+        onClick={() => toggleExpanded(storeKey)}
+        aria-expanded={open}
+      >
+        <span className="kh-tile-icon !size-7" data-tone-ink>{icon}</span>
+        <span className="min-w-0 flex-1 truncate text-base font-extrabold tracking-tight" data-tone-ink>{title}</span>
+        {headerMeta !== undefined && headerMeta !== null && (
+          <span className="flex-none text-xs font-bold tabular-nums opacity-85" data-tone-ink>{headerMeta}</span>
+        )}
+        <ChevronDown
+          size={17}
+          className={cn('kh-tile-chevron flex-none transition-transform duration-200', open && 'rotate-180')}
+          aria-hidden="true"
+        />
       </button>
-      <div className="px-4 pb-4 text-ink">{summary}</div>
+      {summary !== undefined && summary !== null && (
+        <div className="px-2.5 pb-2.5">
+          <div className="kh-inner px-3.5 py-3 text-ink">{summary}</div>
+        </div>
+      )}
       <Collapse open={open}>
-        <div className="border-t border-line px-4 py-4 text-ink">{children}</div>
+        <div className="px-2.5 pb-2.5">
+          <div className="kh-inner px-3.5 py-3.5 text-ink">{children}</div>
+        </div>
       </Collapse>
     </section>
   );
