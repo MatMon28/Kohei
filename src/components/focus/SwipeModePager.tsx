@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 export interface SwipeModeOption<T extends string> {
   value: T;
@@ -18,20 +18,31 @@ export interface SwipeModePagerProps<T extends string> {
 }
 
 interface DragState {
-  pointerId: number;
+  id: number;
   startX: number;
   startY: number;
+  startTime: number;
+  width: number;
   lastX: number;
   lastTime: number;
-  velocityX: number;
-  lock: 'none' | 'x' | 'y';
+  velocity: number;
+  locked: boolean;
 }
 
-const DEADZONE_PX = 10;
-const LOCK_RATIO = 1.15;
-const SWIPE_RATIO = 0.22;
-const FLICK_VELOCITY = 0.35;
-const FLICK_MIN_PX = 20;
+/**
+ * Swipe tuning matching PageSwiper: starts following the finger after 6 px, follows 0.9x,
+ * and a short drag (~14 % of width, 44–72 px) or light flick switches the mode.
+ */
+const LOCK_DISTANCE = 6;
+const LOCK_RATIO = 1.1;
+const FOLLOW = 0.9;
+const COMMIT_MIN = 44;
+const COMMIT_MAX = 72;
+const COMMIT_RATIO = 0.14;
+const FLICK_SPEED = 0.22; // px / ms
+const FLICK_MIN = 24;
+
+const commitDistance = (width: number) => Math.min(COMMIT_MAX, Math.max(COMMIT_MIN, width * COMMIT_RATIO));
 
 export function SwipeModePager<T extends string>({
   options,
@@ -52,6 +63,11 @@ export function SwipeModePager<T extends string>({
   const dragRef = useRef<DragState | null>(null);
   const blockClickRef = useRef(false);
   const blockClickTimerRef = useRef<number | null>(null);
+
+  const latestRef = useRef({ options, activeIndex, disabled, onChange });
+  useLayoutEffect(() => {
+    latestRef.current = { options, activeIndex, disabled, onChange };
+  });
 
   const setDraggingAttrs = useCallback((dragging: boolean) => {
     const val = dragging ? 'true' : null;
@@ -74,129 +90,172 @@ export function SwipeModePager<T extends string>({
     }
   }, []);
 
-  // Keep transforms synced when activeIndex changes from outside (e.g. pill tap or external mode switch).
-  useEffect(() => {
+  // Keep transforms synced synchronously when activeIndex or pill visibility changes outside a drag.
+  useLayoutEffect(() => {
     if (!dragRef.current) {
       setDraggingAttrs(false);
       applyProgress(activeIndex);
     }
-  }, [activeIndex, applyProgress, setDraggingAttrs]);
+  }, [activeIndex, hidePill, applyProgress, setDraggingAttrs]);
 
   useEffect(() => () => {
     if (blockClickTimerRef.current !== null) window.clearTimeout(blockClickTimerRef.current);
   }, []);
 
-  const armClickBlock = useCallback(() => {
-    blockClickRef.current = true;
-    if (blockClickTimerRef.current !== null) window.clearTimeout(blockClickTimerRef.current);
-    blockClickTimerRef.current = window.setTimeout(() => {
-      blockClickRef.current = false;
-      blockClickTimerRef.current = null;
-    }, 150);
-  }, []);
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
 
-  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    blockClickRef.current = false;
-    if (blockClickTimerRef.current !== null) {
-      window.clearTimeout(blockClickTimerRef.current);
-      blockClickTimerRef.current = null;
-    }
-    if (disabled || options.length <= 1 || e.isPrimary === false) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    const target = e.target;
-    if (target instanceof Element && target.closest('input, textarea, select, [data-no-swipe], [data-preset-strip]')) {
-      return;
-    }
-    const now = performance.now();
-    dragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      lastX: e.clientX,
-      lastTime: now,
-      velocityX: 0,
-      lock: 'none',
-    };
-  };
-
-  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-
-    const dx = e.clientX - drag.startX;
-    const dy = e.clientY - drag.startY;
-
-    if (drag.lock === 'none') {
-      if (Math.abs(dy) >= DEADZONE_PX && Math.abs(dy) >= Math.abs(dx)) {
-        drag.lock = 'y';
-        dragRef.current = null;
-        return;
-      }
-      if (Math.abs(dx) < DEADZONE_PX || Math.abs(dx) < Math.abs(dy) * LOCK_RATIO) return;
-      drag.lock = 'x';
+    const armClickBlock = () => {
       blockClickRef.current = true;
-      setDraggingAttrs(true);
+      if (blockClickTimerRef.current !== null) window.clearTimeout(blockClickTimerRef.current);
+      blockClickTimerRef.current = window.setTimeout(() => {
+        blockClickRef.current = false;
+        blockClickTimerRef.current = null;
+      }, 150);
+    };
+
+    const cancelDrag = () => {
+      const g = dragRef.current;
+      dragRef.current = null;
+      setDraggingAttrs(false);
+      if (g?.locked) applyProgress(latestRef.current.activeIndex);
+    };
+
+    const down = (event: PointerEvent) => {
+      blockClickRef.current = false;
+      if (blockClickTimerRef.current !== null) {
+        window.clearTimeout(blockClickTimerRef.current);
+        blockClickTimerRef.current = null;
+      }
+      const { disabled: isDisabled, options: opts } = latestRef.current;
+      if (isDisabled || opts.length <= 1 || event.isPrimary === false) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      const target = event.target;
+      if (target instanceof Element) {
+        const blocker = target.closest('input, textarea, select, [data-no-swipe], [data-preset-strip]');
+        if (blocker && viewport.contains(blocker)) return;
+      }
+      dragRef.current = {
+        id: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        startTime: event.timeStamp,
+        width: viewport.clientWidth || 1,
+        lastX: event.clientX,
+        lastTime: event.timeStamp,
+        velocity: 0,
+        locked: false,
+      };
+    };
+
+    const move = (event: PointerEvent) => {
+      const g = dragRef.current;
+      if (!g || g.id !== event.pointerId) return;
+      const dx = event.clientX - g.startX;
+      const dy = event.clientY - g.startY;
+      if (!g.locked) {
+        if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+          dragRef.current = null;
+          return;
+        }
+        if (Math.abs(dx) < LOCK_DISTANCE || Math.abs(dx) < Math.abs(dy) * LOCK_RATIO) return;
+        g.locked = true;
+        blockClickRef.current = true;
+        setDraggingAttrs(true);
+        try {
+          viewport.setPointerCapture(event.pointerId);
+        } catch { /* pointer capture not supported or already released */ }
+      }
+      if (event.cancelable) event.preventDefault();
+
+      const dt = event.timeStamp - g.lastTime;
+      if (dt > 0) g.velocity = (event.clientX - g.lastX) / dt;
+      g.lastX = event.clientX;
+      g.lastTime = event.timeStamp;
+
+      const { activeIndex: curIdx, options: opts } = latestRef.current;
+      const maxIndex = opts.length - 1;
+      const pull = dx - Math.sign(dx) * LOCK_DISTANCE;
+      let progress = curIdx - (pull * FOLLOW) / g.width;
+      if (progress < 0) progress *= 0.25;
+      else if (progress > maxIndex) progress = maxIndex + (progress - maxIndex) * 0.25;
+      applyProgress(progress);
+    };
+
+    const up = (event: PointerEvent) => {
+      const g = dragRef.current;
+      if (!g || g.id !== event.pointerId) return;
+      dragRef.current = null;
+      if (!g.locked) return;
+
+      armClickBlock();
+      setDraggingAttrs(false);
       try {
-        viewportRef.current?.setPointerCapture(e.pointerId);
-      } catch { /* pointer capture not supported or already released */ }
-    }
+        if (viewport.hasPointerCapture(event.pointerId)) {
+          viewport.releasePointerCapture(event.pointerId);
+        }
+      } catch { /* ignore */ }
 
-    if (drag.lock !== 'x') return;
+      const { activeIndex: curIdx, options: opts, onChange: notifyChange } = latestRef.current;
+      const dx = event.clientX - g.startX;
+      const distance = Math.abs(dx);
+      const averageSpeed = distance / Math.max(1, event.timeStamp - g.startTime);
+      const velocity = event.timeStamp - g.lastTime < 120 ? Math.abs(g.velocity) : 0;
+      const cross =
+        distance > commitDistance(g.width) ||
+        (distance > Math.max(FLICK_MIN, g.width * 0.06) && (velocity > FLICK_SPEED || averageSpeed > FLICK_SPEED));
 
-    const now = performance.now();
-    const dt = now - drag.lastTime;
-    if (dt > 0) {
-      drag.velocityX = (e.clientX - drag.lastX) / dt;
-      drag.lastX = e.clientX;
-      drag.lastTime = now;
-    }
+      let nextIndex = curIdx;
+      if (cross && dx < 0 && curIdx < opts.length - 1) nextIndex = curIdx + 1;
+      else if (cross && dx > 0 && curIdx > 0) nextIndex = curIdx - 1;
 
-    const width = viewportRef.current?.clientWidth || 1;
-    const maxIndex = options.length - 1;
-    const pull = dx - Math.sign(dx) * DEADZONE_PX;
-    let progress = activeIndex - pull / width;
-    if (progress < 0) {
-      progress *= 0.25;
-    } else if (progress > maxIndex) {
-      progress = maxIndex + (progress - maxIndex) * 0.25;
-    }
-    applyProgress(progress);
-  };
-
-  const finishDrag = (e: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-
-    if (drag.lock !== 'x') return;
-
-    armClickBlock();
-    setDraggingAttrs(false);
-    try {
-      if (viewportRef.current?.hasPointerCapture(e.pointerId)) {
-        viewportRef.current.releasePointerCapture(e.pointerId);
+      applyProgress(nextIndex);
+      if (nextIndex !== curIdx) {
+        notifyChange(opts[nextIndex].value);
       }
-    } catch { /* ignore */ }
+    };
 
-    let nextIndex = activeIndex;
-    if (!cancelled) {
-      const dx = e.clientX - drag.startX;
-      const width = viewportRef.current?.clientWidth || 1;
-      const isFlick = Math.abs(drag.velocityX) >= FLICK_VELOCITY && Math.abs(dx) >= FLICK_MIN_PX;
-      const crossedThreshold = Math.abs(dx) >= width * SWIPE_RATIO;
+    const lost = (event: PointerEvent) => {
+      if (event.type === 'lostpointercapture' && event.target !== viewport) return;
+      if (dragRef.current?.id === event.pointerId) cancelDrag();
+    };
 
-      if ((crossedThreshold || isFlick) && dx < 0 && activeIndex < options.length - 1) {
-        nextIndex = activeIndex + 1;
-      } else if ((crossedThreshold || isFlick) && dx > 0 && activeIndex > 0) {
-        nextIndex = activeIndex - 1;
+    const click = (event: MouseEvent) => {
+      if (blockClickRef.current && event.detail !== 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        blockClickRef.current = false;
       }
-    }
+    };
 
-    applyProgress(nextIndex);
-    if (nextIndex !== activeIndex) {
-      onChange(options[nextIndex].value);
-    }
-  };
+    const consumePan = (event: TouchEvent) => {
+      if (dragRef.current?.locked && event.touches.length === 1 && event.cancelable) {
+        event.preventDefault();
+      }
+    };
+
+    viewport.addEventListener('pointerdown', down);
+    viewport.addEventListener('touchmove', consumePan, { passive: false });
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', lost);
+    viewport.addEventListener('lostpointercapture', lost);
+    window.addEventListener('blur', cancelDrag);
+    viewport.addEventListener('click', click, true);
+
+    return () => {
+      viewport.removeEventListener('pointerdown', down);
+      viewport.removeEventListener('touchmove', consumePan);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', lost);
+      viewport.removeEventListener('lostpointercapture', lost);
+      window.removeEventListener('blur', cancelDrag);
+      viewport.removeEventListener('click', click, true);
+      dragRef.current = null;
+    };
+  }, [applyProgress, setDraggingAttrs]);
 
   const count = Math.max(1, options.length);
 
@@ -215,7 +274,6 @@ export function SwipeModePager<T extends string>({
             aria-hidden="true"
             style={{
               width: `calc((100% - 0.5rem) / ${count})`,
-              transform: `translate3d(${activeIndex * 100}%, 0, 0)`,
             }}
           />
           {options.map((opt) => {
@@ -240,23 +298,10 @@ export function SwipeModePager<T extends string>({
       <div
         ref={viewportRef}
         className="min-h-0 flex-1 overflow-x-hidden touch-pan-y select-none"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={(e) => finishDrag(e, false)}
-        onPointerCancel={(e) => finishDrag(e, true)}
-        onLostPointerCapture={(e) => finishDrag(e, true)}
-        onClickCapture={(e) => {
-          if (blockClickRef.current && e.detail !== 0) {
-            e.preventDefault();
-            e.stopPropagation();
-            blockClickRef.current = false;
-          }
-        }}
       >
         <div
           ref={railRef}
           className="kh-swipe-rail"
-          style={{ transform: `translate3d(${-activeIndex * 100}%, 0, 0)` }}
         >
           {options.map((opt) => {
             const isActive = opt.value === value;

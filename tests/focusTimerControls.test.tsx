@@ -261,30 +261,51 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
       el.dispatchEvent(ev);
     };
 
-    render(<FocusCounterWidget size="HALF" />, { wrapper: AthleteWrapper });
+    const { container } = render(
+      <div data-no-swipe>
+        <FocusCounterWidget size="HALF" />
+      </div>,
+      { wrapper: AthleteWrapper },
+    );
 
     const tapZone = screen.getByRole('button', { name: 'Add 1 (0)' });
     const viewport = tapZone.closest('.overflow-x-hidden') as HTMLElement;
-    Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 300 });
+    const rail = container.querySelector('.kh-swipe-rail') as HTMLElement;
+    const indicator = container.querySelector('.kh-mode-pill-indicator') as HTMLElement;
+    Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 360 });
 
-    // Horizontal swipe starting directly on the +1 button switches to Sum without incrementing
+    // Horizontal swipe starting directly on the +1 button drags rail & indicator live and ignores bubbling child lostpointercapture
     act(() => {
       dispatchPointer(tapZone, 'pointerdown', 1, 240, 100);
-      dispatchPointer(tapZone, 'pointermove', 1, 190, 102);
-      dispatchPointer(tapZone, 'pointermove', 1, 110, 104);
-      dispatchPointer(tapZone, 'pointerup', 1, 110, 104);
+      dispatchPointer(tapZone, 'pointermove', 1, 220, 101);
+      const childLost = new Event('lostpointercapture', { bubbles: true });
+      Object.defineProperty(childLost, 'pointerId', { value: 1 });
+      tapZone.dispatchEvent(childLost);
+    });
+
+    expect(rail.getAttribute('data-dragging')).toBe('true');
+    expect(rail.style.transform).not.toBe('translate3d(0%, 0, 0)');
+    expect(rail.style.transform).not.toBe('translate3d(-100%, 0, 0)');
+    expect(indicator.style.transform).not.toBe('translate3d(0%, 0, 0)');
+    expect(indicator.style.transform).not.toBe('translate3d(100%, 0, 0)');
+
+    // A short ~55px swipe (matching PageSwiper threshold on 360px width) commits the switch without incrementing
+    act(() => {
+      dispatchPointer(tapZone, 'pointermove', 1, 185, 102);
+      dispatchPointer(tapZone, 'pointerup', 1, 185, 102);
       fireEvent.click(tapZone, { detail: 1 });
     });
 
+    expect(rail.getAttribute('data-dragging')).toBeNull();
     expect(screen.getByRole('button', { name: 'Sum' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: 'Add 1 (0)', hidden: true })).toBeTruthy();
 
-    // Tapping Total opens keypad; swiping back to Tap (+1) does not open keypad
+    // Tapping Total opens keypad; short swipe back to Tap (+1) does not open keypad
     const totalZone = screen.getByRole('button', { name: 'Add value (0)' });
     act(() => {
-      dispatchPointer(totalZone, 'pointerdown', 2, 80, 100);
-      dispatchPointer(totalZone, 'pointermove', 2, 190, 100);
-      dispatchPointer(totalZone, 'pointerup', 2, 190, 100);
+      dispatchPointer(totalZone, 'pointerdown', 2, 120, 100);
+      dispatchPointer(totalZone, 'pointermove', 2, 176, 100);
+      dispatchPointer(totalZone, 'pointerup', 2, 176, 100);
       fireEvent.click(totalZone, { detail: 1 });
     });
 
@@ -298,5 +319,33 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
       fireEvent.click(tapZone, { detail: 1 });
     });
     expect(screen.getByRole('button', { name: 'Add 1 (1)' })).toBeTruthy();
+  });
+
+  it('swipes FocusTimerWidget across Stopwatch to Countdown inside [data-no-swipe] without starting Stopwatch', async () => {
+    const dispatchPointer = (el: Element, type: string, pointerId: number, clientX: number, clientY: number) => {
+      const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0 });
+      Object.defineProperty(ev, 'pointerId', { value: pointerId });
+      el.dispatchEvent(ev);
+    };
+
+    const { container } = render(
+      <div data-no-swipe>
+        <FocusTimerWidget size="HALF" />
+      </div>,
+      { wrapper: AthleteWrapper },
+    );
+
+    const stopwatchStage = container.querySelector('.kh-timer-stage-wrap') as HTMLElement;
+    const viewport = stopwatchStage.closest('.overflow-x-hidden') as HTMLElement;
+    Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 360 });
+
+    act(() => {
+      dispatchPointer(stopwatchStage, 'pointerdown', 4, 240, 100);
+      dispatchPointer(stopwatchStage, 'pointermove', 4, 185, 100);
+      dispatchPointer(stopwatchStage, 'pointerup', 4, 185, 100);
+      fireEvent.click(stopwatchStage, { detail: 1 });
+    });
+
+    expect(screen.getByRole('button', { name: 'Timer' }).getAttribute('aria-pressed')).toBe('true');
   });
 });
