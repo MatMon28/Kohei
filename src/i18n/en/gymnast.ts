@@ -22,9 +22,9 @@ export const enGymnast = {
     detailsHint: 'Select an attempt above to add details.', score: 'Score {n}', moreDetails: 'More details',
   },
   daily: {
-    title: 'Daily log', energy: 'Energy before training', satisfaction: 'Satisfaction for the training', soreness: 'Soreness',
+    title: 'Daily log', scores: 'Scores', energy: 'Energy before training', satisfaction: 'Satisfaction for the training', soreness: 'Soreness',
     sorenessAreas: 'Where?', addAreaPlaceholder: 'Add body part…', moreAreas: 'More areas', totalDuration: 'Session duration', perApparatus: 'Time per apparatus', addDefault: 'Add {n} min',
-    notes: 'Daily notes', notesPlaceholder: 'How did training go?', clearLog: 'Delete daily log', empty: 'Nothing logged — all optional',
+    notes: 'Daily notes', notesPlaceholder: 'How did training go?', clearLog: 'Delete daily log', empty: 'Nothing logged',
     energyShort: 'Energy', satisfactionShort: 'Satisf.', sorenessShort: 'Sore', open: 'Open daily log', hasNote: 'note',
     deleteMsg: 'Delete the wellness ratings, durations and notes of this day?',
   },

@@ -24,9 +24,9 @@ export const itGymnast: typeof enGymnast = {
     detailsHint: 'Seleziona un tentativo qui sopra per aggiungere dettagli.', score: 'Voto {n}', moreDetails: 'Altri dettagli',
   },
   daily: {
-    title: 'Diario del giorno', energy: 'Energia prima dell’allenamento', satisfaction: 'Soddisfazione per l’allenamento', soreness: 'Indolenzimento',
+    title: 'Diario del giorno', scores: 'Valutazioni', energy: 'Energia prima dell’allenamento', satisfaction: 'Soddisfazione per l’allenamento', soreness: 'Indolenzimento',
     sorenessAreas: 'Dove?', addAreaPlaceholder: 'Aggiungi zona…', moreAreas: 'Altre zone', totalDuration: 'Durata della sessione', perApparatus: 'Tempo per attrezzo', addDefault: 'Aggiungi {n} min',
-    notes: 'Note del giorno', notesPlaceholder: 'Com’è andato l’allenamento?', clearLog: 'Elimina diario del giorno', empty: 'Niente registrato — tutto facoltativo',
+    notes: 'Note del giorno', notesPlaceholder: 'Com’è andato l’allenamento?', clearLog: 'Elimina diario del giorno', empty: 'Niente registrato',
     energyShort: 'Energia', satisfactionShort: 'Soddisf.', sorenessShort: 'Dolori', open: 'Apri il diario del giorno', hasNote: 'nota',
     deleteMsg: 'Eliminare valutazioni, durate e note di questo giorno?',
   },

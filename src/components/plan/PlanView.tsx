@@ -593,7 +593,7 @@ export function PlanView() {
 
                   {!isRest && (
                     <button type="button" className="kh-mini-btn pressable" onClick={() => openDay(date, dp, false)} aria-label={open ? t.common.collapse : t.common.expand} aria-expanded={open}>
-                      <ChevronDown size={20} className={cn('transition-transform duration-200', open && 'rotate-180')} />
+                      <ChevronDown size={16} className={cn('text-muted/60 transition-transform duration-200', open && 'rotate-180')} />
                     </button>
                   )}
                 </div>

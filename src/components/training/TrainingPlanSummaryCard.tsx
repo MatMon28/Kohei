@@ -148,7 +148,7 @@ export function TrainingPlanSummaryCard({
     onRequestScroll?.(`apparatus-tile-${apparatus}`);
   };
 
-  if (!effectiveRest && activeSessions.length === 0 && weeklyAnytimeItems.length === 0) {
+  if (effectiveRest || (activeSessions.length === 0 && weeklyAnytimeItems.length === 0)) {
     return null;
   }
 
@@ -200,7 +200,7 @@ export function TrainingPlanSummaryCard({
             </span>
           </span>
         )}
-        {!isHalf && <ChevronDown size={18} className={cn('flex-none text-muted transition-transform duration-200', open && 'rotate-180')} />}
+        {!isHalf && <ChevronDown size={15} className={cn('flex-none text-muted/60 transition-transform duration-200', open && 'rotate-180')} />}
       </button>
 
       <Collapse open={open}>

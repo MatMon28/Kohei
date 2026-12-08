@@ -229,10 +229,14 @@ export function FocusChallengeWidget({
     <section
       data-tone="PB"
       {...widgetAttrs}
-      style={{ containerType: 'size' }}
+      style={widgetScope === 'coach' ? undefined : { containerType: 'size' }}
       className={cn(
         'kh-tile flex min-h-0 flex-col overflow-hidden',
-        widgetScope === 'coach' && isFull ? 'min-h-[55dvh]' : 'h-full',
+        widgetScope === 'coach'
+          ? isFull
+            ? 'min-h-[55dvh]'
+            : 'min-h-[22rem] h-auto'
+          : 'h-full',
       )}
     >
       <FocusWidgetHeader

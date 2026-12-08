@@ -371,7 +371,7 @@ function SessionBlocks({
                 aria-label={open ? t.common.collapse : t.common.expand}
                 aria-expanded={open}
               >
-                <ChevronDown size={18} className={cn('transition-transform duration-200', open && 'rotate-180')} />
+                <ChevronDown size={15} className={cn('opacity-55 transition-transform duration-200', open && 'rotate-180')} />
               </button>
             </div>
 

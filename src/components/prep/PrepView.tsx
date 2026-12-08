@@ -186,7 +186,7 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
               aria-expanded={historyOpen}
             >
               <span>{t.common.history} ({historyItems.length})</span>
-              <ChevronDown size={14} className={historyOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
+              <ChevronDown size={14} className={`text-muted/60 transition-transform ${historyOpen ? 'rotate-180' : ''}`} />
             </button>
             <Collapse open={historyOpen}>
               <div className="mt-1 space-y-1">

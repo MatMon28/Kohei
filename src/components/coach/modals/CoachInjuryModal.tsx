@@ -165,7 +165,7 @@ function InjuryAdvancedOptions({
         className="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs font-extrabold uppercase tracking-[0.06em] text-muted"
       >
         <span>{t.common.advancedOptions}</span>
-        <ChevronDown size={15} className={cn('transition-transform', open && 'rotate-180')} />
+        <ChevronDown size={15} className={cn('opacity-55 transition-transform', open && 'rotate-180')} />
       </button>
       <Collapse open={open}>
         <div className="space-y-3 border-t border-line p-3">

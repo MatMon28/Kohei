@@ -18,7 +18,7 @@ export interface FocusTabataPreset {
   restSeconds: number;
   rounds: number;
   prepSeconds: number;
-  earlyStartSeconds?: 0 | 1 | 2 | 3;
+  earlyStartSeconds?: 0 | 1 | 3 | 5;
 }
 
 export interface FocusCounterLog {

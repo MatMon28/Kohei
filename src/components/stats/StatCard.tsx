@@ -32,7 +32,7 @@ export function StatCard({
         <span data-tone-ink className="grid size-9 flex-none place-items-center rounded-full bg-tone text-tone-ink">{icon}</span>
         <span className="min-w-0 flex-1 truncate text-base font-extrabold tracking-tight">{title}</span>
         <span className="flex-none text-xs font-bold text-muted">{open ? t.common.hide : t.common.show}</span>
-        <ChevronDown size={18} className={cn('flex-none text-muted transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
+        <ChevronDown size={15} className={cn('flex-none text-muted/60 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
       </button>
       <div className="px-4 pb-4 text-ink">{summary}</div>
       <Collapse open={open}>

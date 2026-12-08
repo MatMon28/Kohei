@@ -136,7 +136,7 @@ export function AttemptFields({
             onClick={onToggleDetails}
           >
             <span>{t.log.moreDetails}</span>
-            <ChevronDown size={15} className={`transition-transform duration-200 ${detailsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            <ChevronDown size={14} className={`text-muted/60 transition-transform duration-200 ${detailsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           <Collapse open={detailsOpen}>
             <div className="pt-3">{extraFields}</div>
@@ -215,7 +215,7 @@ export function CollapsibleHistory({ attempts, showLength = false }: { attempts:
           <span className="kh-label !mb-0">{t.common.history}</span>
           <span className="kh-tag tabular-nums">{attempts.length}</span>
         </span>
-        <ChevronDown size={15} className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <ChevronDown size={14} className={`text-muted/60 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       <Collapse open={open}>
         <div className="pt-1.5">

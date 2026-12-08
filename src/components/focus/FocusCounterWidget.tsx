@@ -146,10 +146,14 @@ export function FocusCounterWidget({
     <section
       data-tone="DAILY"
       {...widgetAttrs}
-      style={{ containerType: 'size' }}
+      style={widgetScope === 'coach' ? undefined : { containerType: 'size' }}
       className={cn(
         'kh-tile flex min-h-0 flex-col overflow-hidden',
-        widgetScope === 'coach' && isFull ? 'min-h-[55dvh]' : 'h-full',
+        widgetScope === 'coach'
+          ? isFull
+            ? 'min-h-[55dvh]'
+            : 'min-h-[18rem] h-auto'
+          : 'h-full',
       )}
     >
       <FocusWidgetHeader
@@ -186,9 +190,11 @@ export function FocusCounterWidget({
           >
             {count}
           </span>
-          <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
-            <Plus size={13} strokeWidth={3} /> {t.focus.counterTapHint}
-          </span>
+          {count === 0 && (
+            <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
+              <Plus size={13} strokeWidth={3} /> {t.focus.counterTapHint}
+            </span>
+          )}
         </button>
 
         {/* Save & New Note Prompt OR Action Row */}
@@ -235,7 +241,6 @@ export function FocusCounterWidget({
               title={t.focus.reset}
             >
               <RotateCcw size={15} />
-              {!coexistCompact && t.focus.reset}
             </button>
             <button
               type="button"

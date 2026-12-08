@@ -465,7 +465,7 @@ export function ApparatusDayTile({
             </span>
             <ChevronDown
               size={14}
-              className={cn('text-muted transition-transform duration-150', !showYesterday && '-rotate-90')}
+              className={cn('text-muted/60 transition-transform duration-150', !showYesterday && '-rotate-90')}
             />
           </button>
           <Collapse open={showYesterday}>

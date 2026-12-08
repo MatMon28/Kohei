@@ -51,6 +51,7 @@ export function MultiStepKeypadModal({
   tone = 'COND',
   steps,
   initialStepKey,
+  doneLabel,
   onSave,
   onClose,
 }: {
@@ -58,6 +59,7 @@ export function MultiStepKeypadModal({
   tone?: string;
   steps: NumericKeypadStep[];
   initialStepKey?: string;
+  doneLabel?: string;
   onSave: (values: Record<string, number | undefined>) => void;
   onClose: () => void;
 }) {
@@ -129,7 +131,7 @@ export function MultiStepKeypadModal({
           data-tone={tone}
           onClick={commitAllAndClose}
         >
-          <Check size={14} strokeWidth={2.8} /> {t.common.done}
+          <Check size={14} strokeWidth={2.8} /> {doneLabel ?? t.common.done}
         </button>
       )}
     >
@@ -174,7 +176,7 @@ export function MultiStepKeypadModal({
             setTexts((prev) => ({ ...prev, [activeStep.key]: next }));
           }}
           onSubmit={handleSubmit}
-          submitLabel={isLastStep ? t.common.done : t.common.next}
+          submitLabel={isLastStep ? (doneLabel ?? t.common.done) : t.common.next}
           allowDecimal={Boolean(activeStep.allowDecimal)}
           allowSign={Boolean(activeStep.allowSign)}
           tone={tone}

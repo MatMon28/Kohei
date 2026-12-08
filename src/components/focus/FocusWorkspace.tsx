@@ -181,9 +181,9 @@ export function FocusWorkspace() {
       onPointerUp={endResize}
       onPointerCancel={endResize}
       style={{ touchAction: 'none' }}
-      className="flex h-6 w-full flex-none cursor-row-resize items-center justify-center select-none"
+      className="flex h-3 w-full flex-none cursor-row-resize items-center justify-center select-none"
     >
-      <span className="h-1.5 w-12 rounded-full bg-muted/40" />
+      <span className="h-[3px] w-9 rounded-full bg-muted/35" />
     </div>
   );
 
@@ -200,7 +200,7 @@ export function FocusWorkspace() {
         data-focus-pane
         data-no-swipe
         style={{ top: 'calc(var(--focus-header-h, 56px) - 1px)' }}
-        className="fixed left-0 right-0 z-[58] flex flex-col bg-canvas border-b border-line px-3 pt-1.5 pb-1 sm:px-4"
+        className="fixed left-0 right-0 z-[58] flex flex-col bg-canvas border-b border-line px-3 pt-1.5 pb-0.5 sm:px-4"
       >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
           {coexistStrips.length > 0 && (
@@ -209,7 +209,7 @@ export function FocusWorkspace() {
             </div>
           )}
           {coexistPrimary && (
-            <>
+            <div className="flex flex-col gap-0.5">
               <div
                 ref={halfBoxRef}
                 style={{
@@ -222,7 +222,7 @@ export function FocusWorkspace() {
                 {renderTool(coexistPrimary, 'HALF', true)}
               </div>
               {resizeHandle}
-            </>
+            </div>
           )}
         </div>
       </div>,
@@ -251,7 +251,7 @@ export function FocusWorkspace() {
       }}
       className={cn(
         'fixed left-0 right-0 z-[25] flex flex-col bg-canvas px-3 sm:px-4',
-        fillWorkspace ? '' : 'border-b border-line pb-1.5',
+        fillWorkspace ? '' : 'border-b border-line pb-0.5',
       )}
     >
       <div
@@ -279,7 +279,7 @@ export function FocusWorkspace() {
               </div>
             )}
             {oneHalfMode && (
-              <>
+              <div className="flex flex-col gap-0.5">
                 <div
                   ref={halfBoxRef}
                   style={{
@@ -291,7 +291,7 @@ export function FocusWorkspace() {
                   {renderTool(halfTools[0], 'HALF')}
                 </div>
                 {resizeHandle}
-              </>
+              </div>
             )}
           </>
         )}

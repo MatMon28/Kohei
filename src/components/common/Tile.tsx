@@ -28,7 +28,7 @@ interface TileProps {
 
 /**
  * The app-wide expandable row: compressed by default, expands inline on tap.
- * `+` sits directly next to the expand chevron on the right (chevron hidden in compact 2-col mode).
+ * `+` sits directly next to the expand chevron on the right.
  */
 export function Tile({
   tone, icon, code, label, summary, compactSummary, compact = false, expanded, onToggle, onAdd, addLabel, children, id,
@@ -42,12 +42,12 @@ export function Tile({
       className={cn('kh-tile w-full', compact && (expanded ? 'col-span-2' : 'col-span-1'))}
       aria-label={label}
     >
-      <div className={cn('flex items-center gap-1', isHalf ? 'min-h-[3.75rem] pl-2.5 pr-1.5' : 'min-h-[4.25rem] pl-3 pr-2')}>
+      <div className={cn('flex items-center', isHalf ? 'min-h-[3.75rem] gap-0.5 pl-2 pr-1' : 'min-h-[4.25rem] gap-1 pl-3 pr-2')}>
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={expanded}
-          className={cn('flex flex-1 min-w-0 items-center text-left rounded-2xl', isHalf ? 'gap-2 py-2.5' : 'gap-3 py-3')}
+          className={cn('flex flex-1 min-w-0 items-center text-left rounded-2xl', isHalf ? 'gap-1.5 py-2.5' : 'gap-3 py-3')}
         >
           <span className="kh-tile-icon" data-tone-ink>{icon}</span>
           {isHalf ? (
@@ -65,18 +65,22 @@ export function Tile({
           <button
             type="button"
             onClick={onAdd}
-            className={cn('kh-tile-btn pressable', isHalf && '!size-9')}
+            className={cn('kh-tile-btn pressable', isHalf && '!size-7')}
             aria-label={addLabel ?? t.common.add}
             title={addLabel ?? t.common.add}
           >
-            <Plus size={isHalf ? 19 : 22} strokeWidth={2.5} />
+            <Plus size={isHalf ? 15 : 18} strokeWidth={2.4} />
           </button>
         )}
-        {!isHalf && (
-          <button type="button" onClick={onToggle} className="kh-tile-btn pressable" aria-label={expanded ? t.common.collapse : t.common.expand} aria-expanded={expanded}>
-            <ChevronDown size={22} strokeWidth={2.5} className={cn('transition-transform duration-200', expanded && 'rotate-180')} />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onToggle}
+          className={cn('kh-tile-btn kh-tile-chevron pressable', isHalf && '!size-7')}
+          aria-label={expanded ? t.common.collapse : t.common.expand}
+          aria-expanded={expanded}
+        >
+          <ChevronDown size={isHalf ? 15 : 18} strokeWidth={2.2} className={cn('transition-transform duration-200', expanded && 'rotate-180')} />
+        </button>
       </div>
       <Collapse open={expanded}>
         <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3">{children}</div>
@@ -102,7 +106,7 @@ export function ExpandRow({ header, trailing, open, onToggle, children, classNam
       <div className="flex items-center gap-1.5 pl-3 pr-2 min-h-[3.5rem]">
         <button type="button" onClick={onToggle} aria-expanded={open} className="flex flex-1 min-w-0 items-center gap-2.5 py-2 text-left">
           {header}
-          <ChevronDown size={16} className={cn('flex-none text-muted transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
+          <ChevronDown size={14} className={cn('flex-none text-muted/60 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
         </button>
         {trailing}
       </div>

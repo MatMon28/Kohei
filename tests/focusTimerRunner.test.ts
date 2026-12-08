@@ -77,22 +77,22 @@ describe('focusTimerRunner', () => {
       restSeconds: 10,
       rounds: 2,
       prepSeconds: 6,
-      earlyStartSeconds: 2,
+      earlyStartSeconds: 3,
     });
     const started = applyToggleTabata(tmr, 1000, audio.workStartBell);
     expect(started.tabataPhase).toBe('PREP');
     expect(started.tabataEndAt).toBe(7000);
     expect(audio.bells).toHaveLength(0);
 
-    // L=2: beeps at sec = 5, 4, 3 (rem = 4.9s, 3.5s, 2.5s)
+    // L=3: beeps at sec = 5, 4 (rem = 4.9s, 3.5s)
     stepTimerCuesAndReconcile(started, cues, 2100, audio); // sec=5
     stepTimerCuesAndReconcile(started, cues, 2300, audio); // still sec=5 -> deduped
     stepTimerCuesAndReconcile(started, cues, 3500, audio); // sec=4
-    stepTimerCuesAndReconcile(started, cues, 4500, audio); // sec=3
-    expect(audio.beeps).toHaveLength(3);
+    expect(audio.beeps).toHaveLength(2);
     expect(audio.bells).toHaveLength(0);
 
-    // At sec=2 (rem=1.8s), early-start bell fires once
+    // At sec=3 (rem=2.5s), early-start bell fires once
+    stepTimerCuesAndReconcile(started, cues, 4500, audio);
     stepTimerCuesAndReconcile(started, cues, 5200, audio);
     stepTimerCuesAndReconcile(started, cues, 6100, audio);
     expect(audio.bells).toHaveLength(1);
@@ -131,14 +131,14 @@ describe('focusTimerRunner', () => {
         restSeconds: 5,
         rounds: 2,
         prepSeconds: 4,
-        earlyStartSeconds: 2,
+        earlyStartSeconds: 3,
       }),
       1000,
       audio.workStartBell,
     );
 
-    // Early-start bell already fired at sec=2
-    stepTimerCuesAndReconcile(tmr, cues, 3500, audio);
+    // Early-start bell already fired at sec=3
+    stepTimerCuesAndReconcile(tmr, cues, 2500, audio);
     expect(audio.bells).toHaveLength(1);
 
     // Visibility returns just as PREP finishes -> bell should not fire again

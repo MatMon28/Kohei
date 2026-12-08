@@ -125,7 +125,7 @@ function MeetCard({ meet }: { meet: Competition }) {
             <span className="kh-tag mt-1.5" data-tone="PB"><Trophy size={11} aria-hidden="true" /> {fmt(t.comp.place, { n: meet.allAroundPlacement })}</span>
           )}
         </span>
-        <ChevronDown size={18} className={cn('mt-1 flex-none text-muted transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
+        <ChevronDown size={15} className={cn('mt-1 flex-none text-muted/60 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
       </button>
       <div className="flex flex-wrap gap-1.5 px-4 pb-4">
         {meet.events.map((event) => (

@@ -28,14 +28,14 @@ export interface FlexibleTabataState {
   hasFollowingReps: boolean;
 }
 
-export type EarlyStartSeconds = 0 | 1 | 2 | 3;
+export type EarlyStartSeconds = 0 | 1 | 3 | 5;
 
 export function clampEarlyStartSeconds(val?: number): EarlyStartSeconds {
   const n = Math.round(val ?? 0);
   if (n <= 0) return 0;
-  if (n === 1) return 1;
-  if (n === 2) return 2;
-  return 3;
+  if (n <= 2) return 1;
+  if (n <= 4) return 3;
+  return 5;
 }
 
 export interface FocusTabataConfig {

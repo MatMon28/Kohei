@@ -287,10 +287,11 @@ export function TrainingView() {
           value={layout}
           label={t.settings.tileLayout}
           onChange={handleLayoutChange}
+          className="!p-0.5 [&>button]:!min-h-8 [&>button]:!px-2 [&>button]:!py-1"
           options={[
-            { value: 'GRID', label: <Columns2 size={16} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutTwoCol, title: t.settings.tileLayoutTwoCol, className: '!px-2.5 !py-1.5' },
-            { value: 'LIST', label: <LayoutList size={16} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutOneCol, title: t.settings.tileLayoutOneCol, className: '!px-2.5 !py-1.5' },
-            { value: 'EXPANDED', label: <ListTree size={16} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutExpanded, title: t.settings.tileLayoutExpanded, className: '!px-2.5 !py-1.5' },
+            { value: 'GRID', label: <Columns2 size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutTwoCol, title: t.settings.tileLayoutTwoCol },
+            { value: 'LIST', label: <LayoutList size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutOneCol, title: t.settings.tileLayoutOneCol },
+            { value: 'EXPANDED', label: <ListTree size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutExpanded, title: t.settings.tileLayoutExpanded },
           ]}
         />
       </div>
@@ -302,7 +303,6 @@ export function TrainingView() {
               <span className="kh-tile-icon" data-tone-ink><Moon size={20} /></span>
               <div className="min-w-0 flex-1">
                 <div className="text-base font-extrabold" data-tone-ink>{t.plan.restDay}</div>
-                <div className="text-xs font-semibold opacity-80">{t.training.restDayHint}</div>
               </div>
               <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openPlanForDate(selectedDate)}>
                 {t.training.openPlan}

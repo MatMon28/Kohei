@@ -251,7 +251,7 @@ export function PrepCategoryDayTile({
                 aria-label={isListCollapsed ? t.common.expand : t.common.collapse}
                 title={isListCollapsed ? t.common.expand : t.common.collapse}
               >
-                <ChevronDown size={14} className={cn('transition-transform duration-150', isListCollapsed && '-rotate-90')} />
+                <ChevronDown size={14} className={cn('opacity-55 transition-transform duration-150', isListCollapsed && '-rotate-90')} />
               </button>
             )}
           </div>

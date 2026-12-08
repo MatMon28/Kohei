@@ -27,6 +27,7 @@ export function DailyLogEditor({ date }: { date: string }) {
 
   const [areasExpanded, setAreasExpanded] = useState(false);
   const [newAreaText, setNewAreaText] = useState('');
+  const [scoresOpen, setScoresOpen] = useState(true);
   const [perApparatusOpen, setPerApparatusOpen] = useState(false);
   const [durationKeypadOpen, setDurationKeypadOpen] = useState(false);
 
@@ -116,89 +117,119 @@ export function DailyLogEditor({ date }: { date: string }) {
   };
   const loggedApparatusCount = apparatusList.filter((ap) => durations[ap] !== undefined).length;
   const loggedApparatusMinutes = apparatusList.reduce((sum, ap) => sum + (durations[ap] ?? 0), 0);
+  const scoreParts = [
+    meta.energyBefore !== undefined && `${t.daily.energyShort} ${meta.energyBefore}`,
+    meta.satisfaction !== undefined && `${t.daily.satisfactionShort} ${meta.satisfaction}`,
+    meta.soreness !== undefined && `${t.daily.sorenessShort} ${meta.soreness}`,
+  ].filter(Boolean) as string[];
   const hasAny = dayMetaByDate.has(date);
 
   return (
     <div className="kh-inner space-y-5 p-4">
-      <Field label={t.daily.energy} hint="1–5">
-        <RatingPicker value={meta.energyBefore} onChange={(energyBefore) => patch({ energyBefore })} label={t.daily.energy} tone="PB" />
-      </Field>
-      <Field label={t.daily.satisfaction} hint="1–5">
-        <RatingPicker value={meta.satisfaction} onChange={(satisfaction) => patch({ satisfaction })} label={t.daily.satisfaction} tone="FX" />
-      </Field>
-      <Field label={t.daily.soreness} hint="1–5">
-        <RatingPicker value={meta.soreness} onChange={(soreness) => patch({ soreness })} label={t.daily.soreness} tone="PH" />
-        {meta.soreness !== undefined && (
-          <div className="mt-2.5 space-y-2">
-            <div className="text-xs font-bold text-muted">{t.daily.sorenessAreas}</div>
-            <div role="group" aria-label={t.daily.sorenessAreas} className="flex flex-wrap items-center gap-1.5">
-              {(areasExpanded ? availableAreas : collapsedAreas).map((area) => {
-                const active = selectedAreas.includes(area);
-                return (
-                  <span key={area} className="inline-flex items-center gap-0.5">
+      <div>
+        <button
+          type="button"
+          className="flex w-full items-center justify-between gap-2 py-1 text-left"
+          onClick={() => setScoresOpen((v) => !v)}
+          aria-expanded={scoresOpen}
+        >
+          <span className="flex items-center gap-2">
+            <span className="kh-label !mb-0">{t.daily.scores}</span>
+            {!scoresOpen && scoreParts.length > 0 && (
+              <span className="kh-tag text-[11px] font-bold tabular-nums">
+                {scoreParts.join(' · ')}
+              </span>
+            )}
+          </span>
+          <ChevronDown
+            size={15}
+            className={cn('text-muted/60 transition-transform duration-150', !scoresOpen && '-rotate-90')}
+          />
+        </button>
+        <Collapse open={scoresOpen}>
+          <div className="space-y-5 pt-3">
+            <Field label={t.daily.energy} hint="1–5">
+              <RatingPicker value={meta.energyBefore} onChange={(energyBefore) => patch({ energyBefore })} label={t.daily.energy} tone="PB" />
+            </Field>
+            <Field label={t.daily.satisfaction} hint="1–5">
+              <RatingPicker value={meta.satisfaction} onChange={(satisfaction) => patch({ satisfaction })} label={t.daily.satisfaction} tone="FX" />
+            </Field>
+            <Field label={t.daily.soreness} hint="1–5">
+              <RatingPicker value={meta.soreness} onChange={(soreness) => patch({ soreness })} label={t.daily.soreness} tone="PH" />
+              {meta.soreness !== undefined && (
+                <div className="mt-2.5 space-y-2">
+                  <div className="text-xs font-bold text-muted">{t.daily.sorenessAreas}</div>
+                  <div role="group" aria-label={t.daily.sorenessAreas} className="flex flex-wrap items-center gap-1.5">
+                    {(areasExpanded ? availableAreas : collapsedAreas).map((area) => {
+                      const active = selectedAreas.includes(area);
+                      return (
+                        <span key={area} className="inline-flex items-center gap-0.5">
+                          <button
+                            type="button"
+                            className="kh-chip pressable"
+                            data-tone="PH"
+                            aria-pressed={active}
+                            onClick={() => toggleArea(area)}
+                          >
+                            {areaLabel(area)}
+                          </button>
+                          {areasExpanded && (
+                            <button
+                              type="button"
+                              className="kh-mini-btn pressable !size-6 text-muted hover:text-ink"
+                              aria-label={`${t.common.remove} ${areaLabel(area)}`}
+                              onClick={() => deleteArea(area)}
+                            >
+                              <X size={12} strokeWidth={2.6} />
+                            </button>
+                          )}
+                        </span>
+                      );
+                    })}
                     <button
                       type="button"
                       className="kh-chip pressable"
-                      data-tone="PH"
-                      aria-pressed={active}
-                      onClick={() => toggleArea(area)}
+                      aria-expanded={areasExpanded}
+                      aria-label={t.daily.moreAreas}
+                      title={t.daily.moreAreas}
+                      onClick={() => setAreasExpanded((v) => !v)}
                     >
-                      {areaLabel(area)}
+                      <MoreHorizontal size={15} />
                     </button>
-                    {areasExpanded && (
+                  </div>
+                  {areasExpanded && (
+                    <div className="flex items-center gap-1.5 pt-1">
+                      <input
+                        type="text"
+                        className="kh-input !min-h-9 flex-1 !py-1.5 text-sm"
+                        value={newAreaText}
+                        placeholder={t.daily.addAreaPlaceholder}
+                        onChange={(e) => setNewAreaText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addCustomArea();
+                          }
+                        }}
+                      />
                       <button
                         type="button"
-                        className="kh-mini-btn pressable !size-6 text-muted hover:text-ink"
-                        aria-label={`${t.common.remove} ${areaLabel(area)}`}
-                        onClick={() => deleteArea(area)}
+                        className="kh-btn pressable"
+                        data-size="sm"
+                        disabled={!newAreaText.trim()}
+                        onClick={addCustomArea}
+                        aria-label={t.common.add}
                       >
-                        <X size={12} strokeWidth={2.6} />
+                        <Plus size={15} strokeWidth={2.6} /> {t.common.add}
                       </button>
-                    )}
-                  </span>
-                );
-              })}
-              <button
-                type="button"
-                className="kh-chip pressable"
-                aria-expanded={areasExpanded}
-                aria-label={t.daily.moreAreas}
-                title={t.daily.moreAreas}
-                onClick={() => setAreasExpanded((v) => !v)}
-              >
-                <MoreHorizontal size={15} />
-              </button>
-            </div>
-            {areasExpanded && (
-              <div className="flex items-center gap-1.5 pt-1">
-                <input
-                  type="text"
-                  className="kh-input !min-h-9 flex-1 !py-1.5 text-sm"
-                  value={newAreaText}
-                  placeholder={t.daily.addAreaPlaceholder}
-                  onChange={(e) => setNewAreaText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      addCustomArea();
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  className="kh-btn pressable"
-                  data-size="sm"
-                  disabled={!newAreaText.trim()}
-                  onClick={addCustomArea}
-                  aria-label={t.common.add}
-                >
-                  <Plus size={15} strokeWidth={2.6} /> {t.common.add}
-                </button>
-              </div>
-            )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </Field>
           </div>
-        )}
-      </Field>
+        </Collapse>
+      </div>
 
       <Field label={t.daily.totalDuration}>
         {meta.totalDurationMinutes === undefined ? (
@@ -246,7 +277,7 @@ export function DailyLogEditor({ date }: { date: string }) {
           </span>
           <ChevronDown
             size={15}
-            className={cn('text-muted transition-transform duration-150', !perApparatusOpen && '-rotate-90')}
+            className={cn('text-muted/60 transition-transform duration-150', !perApparatusOpen && '-rotate-90')}
           />
         </button>
         <Collapse open={perApparatusOpen}>

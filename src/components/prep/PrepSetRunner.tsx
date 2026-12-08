@@ -457,7 +457,7 @@ export function PrepSetRunner({
                                 aria-expanded={Boolean(moreOptionsMap[setKey])}
                                 onClick={() => setMoreOptionsMap((m) => ({ ...m, [setKey]: !m[setKey] }))}
                               >
-                                <ChevronDown size={13} className={cn('transition-transform duration-150', !moreOptionsMap[setKey] && '-rotate-90')} />
+                                <ChevronDown size={14} className={cn('opacity-55 transition-transform duration-150', !moreOptionsMap[setKey] && '-rotate-90')} />
                                 {t.prep.moreOptions}
                               </button>
                               <button
