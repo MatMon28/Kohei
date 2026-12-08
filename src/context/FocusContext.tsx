@@ -20,15 +20,17 @@ import {
   type FocusToolId,
   type FocusToolSize,
 } from '../storage/focusSession';
-import type { FocusChallengeSetup, FocusTabataPreset, FocusWidgetId, PrepExerciseItem } from '../types';
+import type { FocusChallengeSetup, FocusCounterMode, FocusTabataPreset, FocusWidgetId, PrepExerciseItem } from '../types';
 import { isAndroidApp } from '../utils/android';
 import { playWorkEndChime, playWorkStartBell, unlockFocusAudio } from '../utils/focusAudio';
 import {
+  applyAddCounterEntry,
   applyEndChallenge,
   applyEditChallengeTimedSlot,
   applyIncrementCounter,
   applyLogChallengeValue,
   applyRematchChallenge,
+  applyRemoveCounterEntry,
   applyResetChallengeTimedClock,
   applySelectChallengeParticipant,
   applySetChallengeResultsMeta,
@@ -53,7 +55,7 @@ import {
   startFocusPinning,
   stopFocusPinning,
 } from '../utils/focusNative';
-import { DEFAULT_FOCUS_WIDGETS } from './appStorage';
+import { DEFAULT_FOCUS_TIMER_PRESETS, DEFAULT_FOCUS_WIDGETS } from './appStorage';
 import { upsertLivePrepLog } from './actions';
 import { createInitialChallengeSession } from '../utils/focusChallenge';
 import {
@@ -185,6 +187,9 @@ interface FocusContextValue {
 
   // Counter actions
   incrementCounter: (delta?: number) => void;
+  setCounterMode: (mode: FocusCounterMode) => void;
+  addCounterEntry: (value: number) => void;
+  removeCounterEntry: (entryId: string) => void;
   resetCounter: () => void;
   setCounterNote: (note: string) => void;
   saveAndNewCounter: (noteOverride?: string) => void;
@@ -778,7 +783,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     (seconds: number) => {
       const clean = Math.max(1, Math.round(seconds));
       mutate((s) => {
-        const current = s.settings.focusTimerPresets ?? [30, 60, 120];
+        const current = s.settings.focusTimerPresets ?? DEFAULT_FOCUS_TIMER_PRESETS;
         if (current.includes(clean)) return s;
         return {
           ...s,
@@ -795,7 +800,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   const removeCountdownPreset = useCallback(
     (seconds: number) => {
       mutate((s) => {
-        const current = s.settings.focusTimerPresets ?? [30, 60, 120];
+        const current = s.settings.focusTimerPresets ?? DEFAULT_FOCUS_TIMER_PRESETS;
         return {
           ...s,
           settings: {
@@ -1114,29 +1119,40 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   const incrementCounter = useCallback((delta = 1) => {
     setSession((prev) => ({ ...prev, counter: applyIncrementCounter(prev.counter, delta) }));
   }, []);
-
-  const resetCounter = useCallback(() => {
-    setSession((prev) => ({ ...prev, counter: { ...prev.counter, count: 0 } }));
+  const setCounterMode = useCallback((mode: FocusCounterMode) => {
+    setSession((prev) => ({ ...prev, counter: { ...prev.counter, mode } }));
   }, []);
-
+  const addCounterEntry = useCallback((value: number) => {
+    const id = uid();
+    setSession((prev) => ({ ...prev, counter: applyAddCounterEntry(prev.counter, value, id) }));
+  }, []);
+  const removeCounterEntry = useCallback((entryId: string) => {
+    setSession((prev) => ({ ...prev, counter: applyRemoveCounterEntry(prev.counter, entryId) }));
+  }, []);
+  const resetCounter = useCallback(() => {
+    setSession((prev) => ({
+      ...prev,
+      counter: prev.counter.mode === 'SUM' ? { ...prev.counter, entries: [] } : { ...prev.counter, count: 0 },
+    }));
+  }, []);
   const setCounterNote = useCallback((note: string) => {
     setSession((prev) => ({ ...prev, counter: { ...prev.counter, note } }));
   }, []);
-
-  const saveAndNewCounter = useCallback(
-    (noteOverride?: string) => {
-      const cur = sessionRef.current;
-      const log = buildCounterLogRecord(cur.counter, {
-        id: uid(),
-        date: cur.lockedDate || todayKey(),
-        loggedAt: new Date().toISOString(),
-        noteOverride,
-      });
-      mutate((s) => addFocusCounterLog(s, log));
-      setSession((prev) => ({ ...prev, counter: { count: 0, note: '' } }));
-    },
-    [mutate],
-  );
+  const saveAndNewCounter = useCallback((noteOverride?: string) => {
+    const cur = sessionRef.current;
+    if (cur.counter.mode === 'SUM' && cur.counter.entries.length === 0) return;
+    const log = buildCounterLogRecord(cur.counter, {
+      id: uid(),
+      date: cur.lockedDate || todayKey(),
+      loggedAt: new Date().toISOString(),
+      noteOverride,
+    });
+    mutate((s) => addFocusCounterLog(s, log));
+    setSession((prev) => ({
+      ...prev,
+      counter: prev.counter.mode === 'SUM' ? { ...prev.counter, entries: [], note: '' } : { ...prev.counter, count: 0, note: '' },
+    }));
+  }, [mutate]);
 
   // ---- Challenge actions ----
   const updateChallengeSetup = useCallback(
@@ -1243,33 +1259,31 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     });
   }, [state.settings.focusLastChallengeSetup, state.profile?.name]);
 
-  const value = useMemo<FocusContextValue>(
-    () => ({
-      session, focusActive: session.active, wakeLockActive, enterFocusMode, launchTabataInFocus, launchCountdownInFocus,
-      requestExitFocusMode, toggleTool, closeTool, setToolSize, setHalfHeightPx, setTimerMode, toggleMute, toggleAutoRest,
-      toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown, addCountdownPreset,
-      removeCountdownPreset, triggerAutoRest, lastStopEarly, registerFlexRunner, startFlexibleTabata,
-      syncFlexibleTabataAfterItemsChange, toggleFlexibleTabata, skipFlexibleTabataPhase, stopEarlyFlexibleTabata,
-      clearFlexibleTabata, setTabataConfig, tabataSetupOpen, setTabataSetupOpen, toggleTabata, resetTabata,
-      skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, incrementCounter, resetCounter,
-      setCounterNote, saveAndNewCounter, updateChallengeSetup, startChallenge, selectChallengeParticipant,
-      logChallengeValue, undoLastChallengeAttempt, toggleChallengeTimed, resetChallengeTimedClock,
-      stepChallengeTimedCursor, editChallengeTimedSlot, endChallenge, setChallengeResultsMeta, saveChallengeResult,
-      rematchChallenge, newChallengeSetup,
-    }),
-    [
-      session, wakeLockActive, enterFocusMode, launchTabataInFocus, launchCountdownInFocus, requestExitFocusMode,
-      toggleTool, closeTool, setToolSize, setHalfHeightPx, setTimerMode, toggleMute, toggleAutoRest, toggleStopwatch,
-      resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown, addCountdownPreset, removeCountdownPreset,
-      triggerAutoRest, lastStopEarly, registerFlexRunner, startFlexibleTabata, syncFlexibleTabataAfterItemsChange,
-      toggleFlexibleTabata, skipFlexibleTabataPhase, stopEarlyFlexibleTabata, clearFlexibleTabata, setTabataConfig,
-      tabataSetupOpen, setTabataSetupOpen, toggleTabata, resetTabata, skipTabataPhase, saveTabataPreset,
-      deleteTabataPreset, applyTabataPreset, incrementCounter, resetCounter, setCounterNote, saveAndNewCounter,
-      updateChallengeSetup, startChallenge, selectChallengeParticipant, logChallengeValue, undoLastChallengeAttempt,
-      toggleChallengeTimed, resetChallengeTimedClock, stepChallengeTimedCursor, editChallengeTimedSlot, endChallenge,
-      setChallengeResultsMeta, saveChallengeResult, rematchChallenge, newChallengeSetup,
-    ],
-  );
+  const value = useMemo<FocusContextValue>(() => ({
+    session, focusActive: session.active, wakeLockActive, enterFocusMode, launchTabataInFocus, launchCountdownInFocus,
+    requestExitFocusMode, toggleTool, closeTool, setToolSize, setHalfHeightPx, setTimerMode, toggleMute, toggleAutoRest,
+    toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown, addCountdownPreset,
+    removeCountdownPreset, triggerAutoRest, lastStopEarly, registerFlexRunner, startFlexibleTabata,
+    syncFlexibleTabataAfterItemsChange, toggleFlexibleTabata, skipFlexibleTabataPhase, stopEarlyFlexibleTabata,
+    clearFlexibleTabata, setTabataConfig, tabataSetupOpen, setTabataSetupOpen, toggleTabata, resetTabata,
+    skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, incrementCounter, setCounterMode,
+    addCounterEntry, removeCounterEntry, resetCounter, setCounterNote, saveAndNewCounter, updateChallengeSetup,
+    startChallenge, selectChallengeParticipant, logChallengeValue, undoLastChallengeAttempt, toggleChallengeTimed,
+    resetChallengeTimedClock, stepChallengeTimedCursor, editChallengeTimedSlot, endChallenge, setChallengeResultsMeta,
+    saveChallengeResult, rematchChallenge, newChallengeSetup,
+  }), [
+    session, wakeLockActive, enterFocusMode, launchTabataInFocus, launchCountdownInFocus, requestExitFocusMode,
+    toggleTool, closeTool, setToolSize, setHalfHeightPx, setTimerMode, toggleMute, toggleAutoRest, toggleStopwatch,
+    resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown, addCountdownPreset, removeCountdownPreset,
+    triggerAutoRest, lastStopEarly, registerFlexRunner, startFlexibleTabata, syncFlexibleTabataAfterItemsChange,
+    toggleFlexibleTabata, skipFlexibleTabataPhase, stopEarlyFlexibleTabata, clearFlexibleTabata, setTabataConfig,
+    tabataSetupOpen, setTabataSetupOpen, toggleTabata, resetTabata, skipTabataPhase, saveTabataPreset,
+    deleteTabataPreset, applyTabataPreset, incrementCounter, setCounterMode, addCounterEntry, removeCounterEntry,
+    resetCounter, setCounterNote, saveAndNewCounter, updateChallengeSetup, startChallenge, selectChallengeParticipant,
+    logChallengeValue, undoLastChallengeAttempt, toggleChallengeTimed, resetChallengeTimedClock,
+    stepChallengeTimedCursor, editChallengeTimedSlot, endChallenge, setChallengeResultsMeta, saveChallengeResult,
+    rematchChallenge, newChallengeSetup,
+  ]);
 
   return <FocusContext.Provider value={value}>{children}</FocusContext.Provider>;
 }

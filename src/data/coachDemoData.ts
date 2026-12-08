@@ -11,6 +11,7 @@ import type {
   CoachPlace,
   CoachPlanTemplate,
   CoachRecurringPlan,
+  FocusCounterLog,
   PrepPlan,
   WeekdayKey,
 } from '../types';
@@ -252,6 +253,21 @@ export function buildCoachDemoState(base: AppState): AppState {
       isArchived: false,
       updatedAt: now,
     },
+    {
+      id: 'cprep_3',
+      categoryId: 'conditioning',
+      name: it ? 'Circuito Forza & Mobilità' : 'Strength & Mobility Circuit',
+      mode: 'CIRCUIT',
+      circuit: { rounds: 3, restBetweenRoundsSeconds: 45 },
+      items: [
+        { id: uid(), name: it ? 'Trazioni' : 'Pull-ups', reps: 10, restSeconds: 15 },
+        { id: uid(), name: it ? 'Tenuta squadra' : 'L-sit hold', durationSeconds: 30, restSeconds: 15 },
+        { id: uid(), name: it ? 'Salti sul cubo' : 'Box jumps', reps: 12, restSeconds: 15 },
+      ],
+      groupIds: [gMag.id, gWag.id],
+      isArchived: false,
+      updatedAt: now,
+    },
   ];
 
   const recurringPlans: CoachRecurringPlan[] = [];
@@ -488,9 +504,30 @@ export function buildCoachDemoState(base: AppState): AppState {
     },
   ];
 
+  const focusCounterLogs: FocusCounterLog[] = [
+    {
+      id: uid(),
+      date: today,
+      loggedAt: now,
+      count: 24,
+      mode: 'TAP',
+      note: it ? 'Saltelli di prova' : 'Test vault approaches',
+    },
+    {
+      id: uid(),
+      date: yesterday,
+      loggedAt: now,
+      count: 42.5,
+      mode: 'SUM',
+      entries: [14.2, 13.8, 14.5],
+      note: it ? 'Punteggi simulazione gara' : 'Mock meet scores',
+    },
+  ];
+
   return {
     ...base,
     prepPlans: [...base.prepPlans.filter((p) => !prepPlans.some((cp) => cp.id === p.id)), ...prepPlans],
+    focusCounterLogs: [...base.focusCounterLogs, ...focusCounterLogs],
     coachPeople: [me, assistant],
     coachCategories: categories,
     coachPlaces: places,

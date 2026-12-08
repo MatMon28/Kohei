@@ -262,10 +262,10 @@ export function NumericKeypadModal({
     <Modal title={title} tone={tone} fitContent onClose={onClose}>
       <div className="space-y-3">
         <div
-          className="kh-inner flex items-baseline justify-center gap-1.5 px-4 py-3"
+          className="flex min-h-[4.5rem] items-baseline justify-center gap-1.5 rounded-2xl border border-line bg-inset px-4 py-3"
           data-tone={tone}
         >
-          <span className="text-3xl font-extrabold tabular-nums tracking-tight" data-tone-ink>
+          <span className="text-4xl font-extrabold tabular-nums tracking-tight" data-tone-ink>
             {displayValue}
           </span>
           {suffix && text !== '' && text !== '-' && (

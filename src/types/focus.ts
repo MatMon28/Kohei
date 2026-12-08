@@ -26,12 +26,16 @@ export interface FocusTabataPreset extends FocusTabataConfig {
   name: string;
 }
 
+export type FocusCounterMode = 'TAP' | 'SUM';
+
 export interface FocusCounterLog {
   id: string;
   date: string;
   loggedAt: string;
   count: number;
   note?: string;
+  mode?: FocusCounterMode;
+  entries?: number[];
 }
 
 export type FocusChallengeMode = 'FIXED_ATTEMPTS' | 'TARGET_NUMBER' | 'TIMED';

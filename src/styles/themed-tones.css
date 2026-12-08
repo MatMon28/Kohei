@@ -31,9 +31,15 @@ html[data-theme="minimal"] .kh-tile-pill { background: var(--bg-inset); color: v
 html[data-theme="minimal"] .kh-tile-pill:hover:not(:disabled) { background: var(--bg-hover); }
 html[data-theme="minimal"] .kh-tile-pill[data-active="true"] { background: var(--tone-accent); color: var(--bg-card); }
 html[data-theme="minimal"] .kh-tag[data-tone] { background: var(--bg-inset); color: var(--tone-accent); }
+html[data-theme="minimal"] .kh-mode-pill { background: var(--bg-inset); }
+html[data-theme="minimal"] .kh-mode-pill > button { color: var(--text-muted); }
+html[data-theme="minimal"] .kh-mode-pill > button[aria-pressed="true"] { color: var(--bg-card); }
+html[data-theme="minimal"] .kh-mode-pill-indicator { background: var(--tone-accent); }
 
 /* ---- Full-field styles on translucent surfaces: keep ink legible over blur ---- */
 html[data-theme="aurora"] .kh-tile,
 html[data-theme="glass"] .kh-tile { text-shadow: none; }
+html[data-theme="glass"] .kh-mode-pill > button[aria-pressed="true"],
+html[data-theme="aurora"] .kh-mode-pill > button[aria-pressed="true"] { color: var(--bg-card-solid); }
 
 }

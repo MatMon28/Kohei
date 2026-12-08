@@ -84,53 +84,55 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
   return (
     <ExpandRow open={open} onToggle={() => setOpen(!open)} className={plan.isArchived ? 'opacity-75' : undefined}
       header={(
-        <>
-          <span className="min-w-0 flex-1">
-            <span className="block break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{plan.name}</span>
-            <span className="block break-words whitespace-normal text-[0.8125rem] font-semibold leading-snug text-muted tabular-nums">
-              {[
-                duration > 0 ? `${duration} ${t.common.min}` : null,
-                plan.items.length > 0 && plan.mode !== 'DURATION_FOCUS'
-                  ? (plan.items.length === 1 ? t.prep.oneItem : fmt(t.prep.itemsCount, { n: plan.items.length }))
-                  : null,
-                plan.isArchived ? t.status.ARCHIVED : null,
-              ].filter(Boolean).join(' · ')}
-            </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{plan.name}</span>
+            <span className="kh-tag flex-none" data-tone={category.tone}>{t.prep.modes[plan.mode]}</span>
           </span>
-          <span className="kh-tag flex-none" data-tone={category.tone}>{t.prep.modes[plan.mode]}</span>
-        </>
+          <span className="mt-0.5 block break-words whitespace-normal text-[0.8125rem] font-semibold leading-snug text-muted tabular-nums">
+            {[
+              duration > 0 ? `${duration} ${t.common.min}` : null,
+              plan.items.length > 0 && plan.mode !== 'DURATION_FOCUS'
+                ? (plan.items.length === 1 ? t.prep.oneItem : fmt(t.prep.itemsCount, { n: plan.items.length }))
+                : null,
+              plan.isArchived ? t.status.ARCHIVED : null,
+            ].filter(Boolean).join(' · ')}
+          </span>
+        </span>
+      )}
+      trailing={(
+        <div className="flex flex-none items-center gap-0.5">
+          <button type="button" className="kh-mini-btn pressable" onClick={() => openModal({ type: 'prepPlan', planId: plan.id })} aria-label={t.common.edit} title={t.common.edit}><Pencil size={14} /></button>
+          <button type="button" className="kh-mini-btn pressable" onClick={duplicate} aria-label={t.common.duplicate} title={t.common.duplicate}><Copy size={14} /></button>
+          <button type="button" className="kh-mini-btn pressable" onClick={toggleArchive} aria-label={plan.isArchived ? t.common.unarchive : t.common.archive} title={plan.isArchived ? t.common.unarchive : t.common.archive}>
+            {plan.isArchived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
+          </button>
+          <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={14} /></button>
+        </div>
       )}>
       <div className="space-y-3 border-t border-line pt-3">
-        {isCoach && (plan.groupIds?.length ?? 0) > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {plan.groupIds!.map((gid) => {
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5 text-xs font-bold tabular-nums">
+            {isCoach && (plan.groupIds?.length ?? 0) > 0 && plan.groupIds!.map((gid) => {
               const grp = state.coachGroups.find((g) => g.id === gid);
-              if (!grp) return null;
-              return (
-                <span key={gid} className="kh-tag" data-tone={grp.tone}>
-                  {grp.name}
-                </span>
-              );
+              return grp ? <span key={gid} className="kh-tag" data-tone={grp.tone}>{grp.name}</span> : null;
             })}
+            {plan.mode === 'TABATA' && plan.tabata && (
+              <>
+                <span className="kh-tag" data-tone={category.tone}>{plan.tabata.workSeconds}s / {plan.tabata.restSeconds}s</span>
+                <span className="kh-tag" data-tone={category.tone}>{plan.tabata.rounds} {t.prep.rounds}</span>
+                {plan.tabata.restBetweenRoundsSeconds ? <span className="kh-tag" data-tone="NEUTRAL">{plan.tabata.restBetweenRoundsSeconds}s</span> : null}
+              </>
+            )}
+            {plan.mode === 'CIRCUIT' && plan.circuit && (
+              <>
+                <span className="kh-tag" data-tone={category.tone}>{plan.circuit.rounds} {t.prep.rounds}</span>
+                {plan.circuit.restBetweenRoundsSeconds ? <span className="kh-tag" data-tone="NEUTRAL">{plan.circuit.restBetweenRoundsSeconds}s</span> : null}
+              </>
+            )}
           </div>
-        )}
-        {plan.mode === 'TABATA' && plan.tabata && (
-          <div className="flex flex-wrap gap-1.5 text-xs font-bold tabular-nums">
-            <span className="kh-tag" data-tone={category.tone}>{plan.tabata.workSeconds}s / {plan.tabata.restSeconds}s</span>
-            <span className="kh-tag" data-tone={category.tone}>{plan.tabata.rounds} {t.prep.rounds}</span>
-            {plan.tabata.restBetweenRoundsSeconds ? (
-              <span className="kh-tag" data-tone="NEUTRAL">{plan.tabata.restBetweenRoundsSeconds}s</span>
-            ) : null}
-          </div>
-        )}
-        {plan.mode === 'CIRCUIT' && plan.circuit && (
-          <div className="flex flex-wrap gap-1.5 text-xs font-bold tabular-nums">
-            <span className="kh-tag" data-tone={category.tone}>{plan.circuit.rounds} {t.prep.rounds}</span>
-            {plan.circuit.restBetweenRoundsSeconds ? (
-              <span className="kh-tag" data-tone="NEUTRAL">{plan.circuit.restBetweenRoundsSeconds}s</span>
-            ) : null}
-          </div>
-        )}
+          <button type="button" className="kh-mini-btn pressable flex-none" onClick={() => setFullscreenOpen(true)} aria-label={t.prep.expandList} title={t.prep.expandList}><Maximize2 size={14} /></button>
+        </div>
         {plan.items.length > 0 && (
           <ul className="space-y-1.5">
             {plan.items.map((item, idx) => (
@@ -160,23 +162,6 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
           </ul>
         )}
         {plan.notes && <p className="break-words whitespace-pre-wrap text-[0.8125rem] font-medium text-muted">{plan.notes}</p>}
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="kh-mini-btn pressable" onClick={() => setFullscreenOpen(true)} aria-label={t.prep.expandList} title={t.prep.expandList}>
-            <Maximize2 size={14} />
-          </button>
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openModal({ type: 'prepPlan', planId: plan.id })}>
-            <Pencil size={14} /> {t.common.edit}
-          </button>
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={duplicate}>
-            <Copy size={14} /> {t.common.duplicate}
-          </button>
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={toggleArchive}>
-            {plan.isArchived ? <><ArchiveRestore size={14} /> {t.common.unarchive}</> : <><Archive size={14} /> {t.common.archive}</>}
-          </button>
-          <button type="button" className="kh-btn pressable ml-auto" data-size="sm" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete}>
-            <Trash2 size={14} />
-          </button>
-        </div>
         {historyItems.length > 0 && (
           <div>
             <button
@@ -312,25 +297,39 @@ type HistoryEntry =
 
 function FocusCounterLogCard({ log }: { log: FocusCounterLog }) {
   const { t, mutate } = useApp();
+  const [open, setOpen] = useState(false);
   const remove = () => {
     mutate((s) => deleteFocusCounterLog(s, log.id));
     offerRemovalUndo(() => mutate((s) => restoreFocusCounterLog(s, log)), { label: t.common.deleted });
   };
+
+  if (log.mode === 'SUM' && log.entries?.length) {
+    return (
+      <ExpandRow open={open} onToggle={() => setOpen(!open)}
+        header={(
+          <>
+            <span className="kh-tag flex-none font-extrabold tabular-nums" data-tone="DAILY"><Hash size={12} /> {log.count}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[0.9375rem] font-bold leading-snug">{log.note || t.focus.counterTitle}</span>
+              <span className="block text-[0.8125rem] font-semibold leading-snug text-muted tabular-nums">{fmt(t.focus.counterEntriesCount, { n: log.entries.length })}</span>
+            </span>
+            <span className="text-[0.75rem] font-bold text-muted tabular-nums">{timeOf(log.loggedAt)}</span>
+          </>
+        )}
+        trailing={<button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={remove} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>}>
+        <div className="flex flex-wrap gap-1.5 border-t border-line pt-2.5">
+          {log.entries.map((entry, idx) => <span key={idx} className="kh-tag tabular-nums" data-tone="DAILY">#{idx + 1} {entry}</span>)}
+        </div>
+      </ExpandRow>
+    );
+  }
+
   return (
     <div className="kh-inner flex items-center gap-3 px-3 py-2.5">
-      <span className="kh-tag flex-none font-extrabold tabular-nums" data-tone="DAILY">
-        <Hash size={12} /> {log.count}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[0.9375rem] font-bold leading-snug">{t.focus.counterTitle}</div>
-        {log.note && (
-          <div className="break-words whitespace-normal text-[0.8125rem] font-medium text-muted">{log.note}</div>
-        )}
-      </div>
+      <span className="kh-tag flex-none font-extrabold tabular-nums" data-tone="DAILY"><Hash size={12} /> {log.count}</span>
+      <div className="min-w-0 flex-1"><div className="truncate text-[0.9375rem] font-bold leading-snug">{log.note || t.focus.counterTitle}</div></div>
       <span className="text-[0.75rem] font-bold text-muted tabular-nums">{timeOf(log.loggedAt)}</span>
-      <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={remove} aria-label={t.common.delete} title={t.common.delete}>
-        <Trash2 size={15} />
-      </button>
+      <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={remove} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>
     </div>
   );
 }
@@ -400,8 +399,8 @@ function FocusChallengeLogCard({ log }: { log: FocusChallengeLog }) {
         </div>
         {log.note && <p className="break-words whitespace-pre-wrap text-[0.8125rem] font-medium text-muted">{log.note}</p>}
         <div className="flex justify-end">
-          <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={remove} aria-label={t.common.delete}>
-            <Trash2 size={14} /> {t.common.delete}
+          <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={remove} aria-label={t.common.delete} title={t.common.delete}>
+            <Trash2 size={14} />
           </button>
         </div>
       </div>

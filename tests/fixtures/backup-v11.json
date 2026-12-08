@@ -1,0 +1,51 @@
+{
+  "format": "kohei-backup",
+  "version": "1.0",
+  "schemaVersion": 11,
+  "exportedAt": "2024-09-01T09:00:00.000Z",
+  "state": {
+    "schemaVersion": 11,
+    "profile": {
+      "id": "ath-v11",
+      "name": "Luca",
+      "discipline": "MAG",
+      "category": "SENIOR",
+      "language": "en",
+      "defaultNailedRule": "NO_FALL",
+      "onboardingCompleted": true
+    },
+    "settings": {
+      "theme": "classic",
+      "colorMode": "light",
+      "focusTimerPresets": [30, 60, 120]
+    },
+    "skills": [],
+    "learningSkills": [],
+    "routines": [],
+    "skillAttempts": [],
+    "competitions": [],
+    "dailyLogs": [],
+    "prepCategories": [],
+    "prepPlans": [],
+    "prepLogs": [],
+    "dayPlans": [],
+    "weekPlans": [],
+    "planTemplates": [],
+    "focusCounterLogs": [],
+    "focusChallengeLogs": [],
+    "coachPeople": [],
+    "coachCategories": [],
+    "coachPlaces": [],
+    "coachGroups": [],
+    "coachAthletes": [],
+    "coachInjuries": [],
+    "coachAttendance": [],
+    "coachNotes": [],
+    "coachRecurringPlans": [],
+    "coachDayPlans": [],
+    "coachPlanTemplates": [],
+    "coachMusicTracks": [],
+    "coachMusicFolders": [],
+    "coachMusicAssignments": []
+  }
+}

@@ -37,6 +37,7 @@
 | `focus/FocusCounterWidget.tsx` | Focus Counter widget: big `+1` tap zone, `-1`, `Reset`, and `Save & New` with note to Prep > History. |
 | `focus/FocusChallengeWidget.tsx` | Focus Challenge widget: 2-step setup + Live Scoreboard (fixed order, crown, keypad or zero-drift Timed mode with prev/next & pencil edit) + Results view. |
 | `focus/FocusWidgetHeader.tsx`, `FocusNumericKeypad.tsx` | Shared Focus widget layout bar (`Strip`/`Half`/`Full`/`Close`) and tactile on-screen numeric keypad. |
+| `focus/SwipeModePager.tsx` | Reusable horizontal swipe pager with synced sliding top mode pill for Focus/Coach Timer and Counter widgets. |
 | `competition/CompetitionView.tsx` | `MeetCard` (compressed header + event finals, expandable scorecards), `EventRow`, the circular icon-only dock button. |
 | `stats/StatsView.tsx` | Timeframe and apparatus controls, the five `StatCard`s in order, `FilterModal`, dock (`Filter`). |
 | `stats/StatCard.tsx` | Shared collapsible `StatCard` primitive used by both Gymnast and Coach Stats views. |

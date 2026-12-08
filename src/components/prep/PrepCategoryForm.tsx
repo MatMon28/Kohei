@@ -118,12 +118,12 @@ export function PrepCategoryForm({
         aria-label={t.prep.categoryName}
         autoFocus
       />
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1.5">
         {PREP_ICONS.map((ic) => (
           <button
             key={ic}
             type="button"
-            className="kh-mini-btn pressable"
+            className="kh-chip pressable !h-8 !w-8 justify-center !p-0"
             data-tone={tone}
             aria-pressed={icon === ic}
             onClick={() => setIcon(ic)}

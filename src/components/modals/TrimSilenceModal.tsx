@@ -390,9 +390,10 @@ export function TrimSilenceModal({
               data-tone={archived ? 'OK' : 'NEUTRAL'}
               aria-pressed={archived}
               onClick={() => setArchived((v) => !v)}
+              aria-label={archived ? t.music.unarchive : t.music.archive}
+              title={archived ? t.music.unarchive : t.music.archive}
             >
               <Archive size={14} />
-              <span>{archived ? t.music.unarchive : t.music.archive}</span>
             </button>
           </div>
         </div>

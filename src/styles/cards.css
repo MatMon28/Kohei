@@ -335,19 +335,42 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   width: 100%;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 0.75rem;
 }
-.kh-timer-stage .kh-timer-readout-wrap { text-align: center; }
-.kh-timer-stage .kh-timer-actions { width: 100%; max-width: 24rem; }
+.kh-timer-stage .kh-timer-readout-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+.kh-timer-stage .kh-timer-actions {
+  margin-top: auto;
+  width: 100%;
+  max-width: 24rem;
+}
 @container (max-height: 145px) {
   .kh-timer-stage {
     flex-direction: row;
-    justify-content: space-between;
-    gap: 0.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
   }
-  .kh-timer-stage .kh-timer-readout-wrap { text-align: left; min-width: 0; }
-  .kh-timer-stage .kh-timer-actions { width: auto; flex: none; }
+  .kh-timer-stage .kh-timer-readout-wrap {
+    flex: 0 1 auto;
+    width: auto;
+    text-align: left;
+    min-width: 0;
+  }
+  .kh-timer-stage .kh-timer-actions {
+    margin-top: 0;
+    width: auto;
+    flex: none;
+  }
 }
 
 /* Coach Music timeline: striped lead-in silence & progress track */
@@ -369,5 +392,74 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   border-radius: 999px;
   background: var(--tone-accent);
   transition: width 80ms linear;
+}
+
+/* Sliding mode pill + horizontal swipe rail for Focus / Coach widgets */
+.kh-mode-pill {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: center;
+  padding: 0.25rem;
+  border-radius: var(--pill-radius);
+  background: color-mix(in srgb, var(--tone-ink) 10%, transparent);
+  user-select: none;
+  touch-action: pan-y;
+}
+.kh-mode-pill-indicator {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  border-radius: var(--pill-radius);
+  background: var(--tone-ink);
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 240ms var(--ease-soft);
+}
+.kh-mode-pill[data-dragging="true"] .kh-mode-pill-indicator {
+  transition: none;
+}
+.kh-mode-pill > button {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: var(--pill-radius);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  color: var(--tone-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 180ms var(--ease-soft);
+}
+.kh-mode-pill > button[aria-pressed="true"] {
+  color: var(--tone-bg);
+}
+.kh-swipe-rail {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  will-change: transform;
+  transition: transform 240ms var(--ease-soft);
+}
+.kh-swipe-rail[data-dragging="true"] {
+  transition: none;
+}
+.kh-swipe-pane {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kh-mode-pill-indicator,
+  .kh-mode-pill > button,
+  .kh-swipe-rail {
+    transition: none;
+  }
 }
 }

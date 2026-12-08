@@ -83,19 +83,19 @@ export function FocusNumericKeypad({
   const clear = () => onChange('');
 
   const keyCls = cn(
-    'kh-btn pressable !px-0 font-extrabold tabular-nums',
-    compact ? '!min-h-9 text-sm' : '!min-h-11 text-base',
+    'kh-btn pressable !px-0 font-extrabold tabular-nums border border-line bg-inset',
+    compact ? '!rounded-xl !min-h-10 text-base' : '!rounded-2xl !min-h-12 sm:!min-h-[3.25rem] text-lg',
     fillHeight && 'h-full',
   );
 
   const submitBtnCls = cn(
     'kh-btn pressable font-extrabold',
-    compact ? '!min-h-9 text-xs' : '!min-h-11 text-sm',
+    compact ? '!rounded-xl !min-h-10 text-sm' : '!rounded-2xl !min-h-12 text-base',
     fillHeight && 'h-full',
   );
 
   return (
-    <div className={cn('grid grid-cols-3 gap-1.5', fillHeight && 'min-h-0 flex-1 auto-rows-fr')} data-no-swipe>
+    <div className={cn('grid grid-cols-3', compact ? 'gap-1.5' : 'gap-2', fillHeight && 'min-h-0 flex-1 auto-rows-fr')} data-no-swipe>
       {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
         <button key={d} type="button" className={keyCls} onClick={() => appendDigit(d)}>
           {d}

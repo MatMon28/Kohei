@@ -26,6 +26,13 @@ export interface WeekdayScheduleDefault {
   isRest?: boolean;
 }
 
+export interface LastPrepExerciseDefaults {
+  TIMED?: { durationSeconds?: number; restSeconds?: number };
+  CIRCUIT?: { reps?: number; durationSeconds?: number; restSeconds?: number };
+  SETS_REPS?: { setsCount?: number; reps?: number; holdSeconds?: number; weightKg?: number; restSeconds?: number; restAfterExerciseSeconds?: number };
+  SIMPLE?: { reps?: number; durationSeconds?: number };
+}
+
 export interface Settings {
   theme: ThemeId;
   /** Base hue (`#rrggbb`) of the Mono style; ignored by every other style. */
@@ -55,8 +62,10 @@ export interface Settings {
   weekdayScheduleDefaults?: Partial<Record<WeekdayKey, WeekdayScheduleDefault>>;
   sessionNameDefaults?: { single?: string; multi?: string[] };
   lastLogPreferences: LastLogPreferences;
-  /** Focus Mode countdown presets in seconds (default [30, 60, 120]; preserves [] if all deleted). */
+  /** Focus Mode countdown presets in seconds (default [30, 60, 120, 300]; preserves [] if all deleted). */
   focusTimerPresets?: number[];
+  /** Last-used first-exercise defaults per Prep plan mode. */
+  lastPrepExerciseDefaults?: LastPrepExerciseDefaults;
   /** Focus Mode saved Tabata setups (shown only inside Focus Mode, never in Prep > Plans). */
   focusTabataPresets?: FocusTabataPreset[];
   /** Last-used Tabata configuration shared across Focus Mode & Coach timers. */

@@ -19,11 +19,13 @@ html[data-theme="mono"] .kh-inner { border: 1px solid var(--border-default); bac
 /* Controls take the outline token of the style (--pill-border: none in most, thick in Pop). */
 html[data-theme] .kh-btn,
 html[data-theme] .kh-chip,
-html[data-theme] .kh-seg { border: var(--pill-border); }
+html[data-theme] .kh-seg,
+html[data-theme] .kh-mode-pill { border: var(--pill-border); }
 html[data-theme="pop"] .kh-btn:not([data-variant="solid"]),
 html[data-theme="pop"] .kh-chip { box-shadow: 2px 2px 0 var(--border-default); }
 html[data-theme="pop"] .kh-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
-html[data-theme="pop"] .kh-seg > button[aria-pressed="true"] { box-shadow: 1.5px 1.5px 0 var(--border-default); }
+html[data-theme="pop"] .kh-seg > button[aria-pressed="true"],
+html[data-theme="pop"] .kh-mode-pill-indicator { box-shadow: 1.5px 1.5px 0 var(--border-default); }
 html[data-theme="pop"] .kh-tile-pill { background: color-mix(in srgb, var(--bg-card) 55%, transparent); color: var(--tone-ink); }
 html[data-theme="pop"] .kh-tile-pill[data-active="true"] { background: var(--tone-ink); color: var(--tone-bg); }
 

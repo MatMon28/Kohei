@@ -14,7 +14,7 @@ export const MAX_DOCK_BUTTONS = 6;
 const DEFAULT_SESSION_MINUTES = 120;
 const DEFAULT_APPARATUS_MINUTES = 30;
 const DEFAULT_VISIBLE_PREP_CATEGORIES = ['conditioning'];
-export const DEFAULT_FOCUS_TIMER_PRESETS = [30, 60, 120];
+export const DEFAULT_FOCUS_TIMER_PRESETS = [30, 60, 120, 300];
 export const DEFAULT_FOCUS_WIDGETS: FocusWidgetId[] = ['timer', 'counter', 'challenge'];
 
 const VALID_FOCUS_WIDGETS = new Set<FocusWidgetId>(DEFAULT_FOCUS_WIDGETS);
@@ -191,6 +191,10 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     focusTimerPresets,
     focusTabataPresets,
     focusLastTabataConfig: normalizeTabataConfig(stored.focusLastTabataConfig),
+    lastPrepExerciseDefaults:
+      stored.lastPrepExerciseDefaults && typeof stored.lastPrepExerciseDefaults === 'object'
+        ? stored.lastPrepExerciseDefaults
+        : undefined,
     focusMode: normalizeFocusModeSettings(stored.focusMode),
     coach: normalizeCoachSettings(stored.coach),
     coachMusicPageEnabled: stored.coachMusicPageEnabled ?? true,

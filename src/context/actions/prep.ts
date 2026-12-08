@@ -1,4 +1,5 @@
-import type { AppState, PlannedBlock, PrepCategory, PrepLog, PrepPlan, PrepPlanMode, Settings } from '../../types';
+import type { AppState, LastPrepExerciseDefaults, PlannedBlock, PrepCategory, PrepExerciseItem, PrepLog, PrepPlan, PrepPlanMode, PrepSet, Settings } from '../../types';
+import { buildUniformPrepSets, stripPrepSetExecution } from '../../utils/prep';
 import { appendIfMissing, removeById, upsert } from './shared';
 
 /** Remembers the last-used Prep plan for a Prep category. */
@@ -135,6 +136,157 @@ export function recordPrepMru(settings: Settings, categoryId?: string, mode?: Pr
     recentPrepCategories,
     recentPrepModes,
   };
+}
+
+/** Saves the last non-empty exercise's parameters for `mode` into `settings.lastPrepExerciseDefaults`. */
+export function recordPrepExerciseDefaults(settings: Settings, mode: PrepPlanMode, items: PrepExerciseItem[]): Settings {
+  const nonEmpty = items.filter((item) => item.name.trim().length > 0);
+  const last = nonEmpty[nonEmpty.length - 1];
+  if (!last) return settings;
+
+  const prev = settings.lastPrepExerciseDefaults ?? {};
+  let patch: Partial<LastPrepExerciseDefaults> | null = null;
+
+  if (mode === 'TIMED') {
+    patch = {
+      TIMED: {
+        ...(last.durationSeconds !== undefined ? { durationSeconds: last.durationSeconds } : {}),
+        ...(last.restSeconds !== undefined ? { restSeconds: last.restSeconds } : {}),
+      },
+    };
+  } else if (mode === 'CIRCUIT') {
+    patch = {
+      CIRCUIT: {
+        ...(last.reps !== undefined ? { reps: last.reps } : {}),
+        ...(last.durationSeconds !== undefined ? { durationSeconds: last.durationSeconds } : {}),
+        ...(last.restSeconds !== undefined ? { restSeconds: last.restSeconds } : {}),
+      },
+    };
+  } else if (mode === 'SIMPLE') {
+    patch = {
+      SIMPLE: {
+        ...(last.reps !== undefined ? { reps: last.reps } : {}),
+        ...(last.durationSeconds !== undefined ? { durationSeconds: last.durationSeconds } : {}),
+      },
+    };
+  } else if (mode === 'SETS_REPS') {
+    const firstSet = last.sets?.[0];
+    patch = {
+      SETS_REPS: {
+        ...(last.sets?.length ? { setsCount: last.sets.length } : {}),
+        ...(firstSet?.reps !== undefined ? { reps: firstSet.reps } : {}),
+        ...(firstSet?.holdSeconds !== undefined ? { holdSeconds: firstSet.holdSeconds } : {}),
+        ...(firstSet?.weightKg !== undefined ? { weightKg: firstSet.weightKg } : {}),
+        ...(firstSet?.restSeconds !== undefined ? { restSeconds: firstSet.restSeconds } : {}),
+        ...(last.restAfterExerciseSeconds !== undefined ? { restAfterExerciseSeconds: last.restAfterExerciseSeconds } : {}),
+      },
+    };
+  }
+
+  if (!patch) return settings;
+  return {
+    ...settings,
+    lastPrepExerciseDefaults: { ...prev, ...patch },
+  };
+}
+
+/** Creates the first blank exercise for `mode`, pre-filled from `lastDefaults` if available. */
+export function createDefaultPrepItem(
+  mode: PrepPlanMode,
+  lastDefaults: LastPrepExerciseDefaults | undefined,
+  id: string,
+  name = '',
+): PrepExerciseItem {
+  if (mode === 'TIMED') {
+    const d = lastDefaults?.TIMED;
+    return {
+      id,
+      name,
+      ...(d?.durationSeconds !== undefined ? { durationSeconds: d.durationSeconds } : {}),
+      ...(d?.restSeconds !== undefined ? { restSeconds: d.restSeconds } : {}),
+    };
+  }
+  if (mode === 'CIRCUIT') {
+    const d = lastDefaults?.CIRCUIT;
+    return {
+      id,
+      name,
+      ...(d?.reps !== undefined ? { reps: d.reps } : {}),
+      ...(d?.durationSeconds !== undefined ? { durationSeconds: d.durationSeconds } : {}),
+      ...(d?.restSeconds !== undefined ? { restSeconds: d.restSeconds } : {}),
+    };
+  }
+  if (mode === 'SIMPLE') {
+    const d = lastDefaults?.SIMPLE;
+    return {
+      id,
+      name,
+      ...(d?.reps !== undefined ? { reps: d.reps } : {}),
+      ...(d?.durationSeconds !== undefined ? { durationSeconds: d.durationSeconds } : {}),
+    };
+  }
+  if (mode === 'SETS_REPS') {
+    const d = lastDefaults?.SETS_REPS;
+    if (d) {
+      const template: PrepSet = {
+        ...(d.reps !== undefined ? { reps: d.reps } : {}),
+        ...(d.holdSeconds !== undefined ? { holdSeconds: d.holdSeconds } : {}),
+        ...(d.weightKg !== undefined ? { weightKg: d.weightKg } : {}),
+        ...(d.restSeconds !== undefined ? { restSeconds: d.restSeconds } : {}),
+      };
+      return {
+        id,
+        name,
+        sets: buildUniformPrepSets(d.setsCount ?? 1, template),
+        ...(d.restAfterExerciseSeconds !== undefined ? { restAfterExerciseSeconds: d.restAfterExerciseSeconds } : {}),
+      };
+    }
+    return { id, name, sets: [{}] };
+  }
+  return { id, name };
+}
+
+/** Clones `prev`'s mode-specific parameters onto a new exercise item with `id` and `name`. */
+export function clonePrepItemParameters(
+  mode: PrepPlanMode,
+  prev: PrepExerciseItem,
+  id: string,
+  name = '',
+): PrepExerciseItem {
+  if (mode === 'TIMED') {
+    return {
+      id,
+      name,
+      ...(prev.durationSeconds !== undefined ? { durationSeconds: prev.durationSeconds } : {}),
+      ...(prev.restSeconds !== undefined ? { restSeconds: prev.restSeconds } : {}),
+    };
+  }
+  if (mode === 'CIRCUIT') {
+    return {
+      id,
+      name,
+      ...(prev.reps !== undefined ? { reps: prev.reps } : {}),
+      ...(prev.durationSeconds !== undefined ? { durationSeconds: prev.durationSeconds } : {}),
+      ...(prev.restSeconds !== undefined ? { restSeconds: prev.restSeconds } : {}),
+    };
+  }
+  if (mode === 'SIMPLE') {
+    return {
+      id,
+      name,
+      ...(prev.reps !== undefined ? { reps: prev.reps } : {}),
+      ...(prev.durationSeconds !== undefined ? { durationSeconds: prev.durationSeconds } : {}),
+    };
+  }
+  if (mode === 'SETS_REPS') {
+    return {
+      id,
+      name,
+      sets: prev.sets?.length ? prev.sets.map(stripPrepSetExecution) : [{}],
+      ...(prev.restAfterExerciseSeconds !== undefined ? { restAfterExerciseSeconds: prev.restAfterExerciseSeconds } : {}),
+    };
+  }
+  return { id, name };
 }
 
 export function deletePrepCategory(state: AppState, categoryId: string): AppState {

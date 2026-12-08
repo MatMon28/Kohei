@@ -34,7 +34,7 @@ export function AttemptEditModal({ kind, attemptId, onClose }: { kind: AttemptKi
     <Modal title={targetLabel(state, kind, attempt.targetId, lang) ?? t.common.deletedItem} eyebrow={t.log.editAttempt} onClose={onClose} tone={attempt.apparatus}
       footer={(
         <div className="flex gap-2">
-          <button type="button" className="kh-btn pressable" data-variant="danger" onClick={remove}><Trash2 size={17} /> {t.common.delete}</button>
+          <button type="button" className="kh-btn pressable" data-variant="danger" onClick={remove} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={17} /></button>
           <button type="button" className="kh-btn pressable flex-1" data-variant="solid" onClick={onClose}>{t.common.done}</button>
         </div>
       )}>

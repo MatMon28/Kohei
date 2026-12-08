@@ -1,7 +1,16 @@
 import { Copy, GripVertical, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { recordPrepMru, removeById, restorePrepPlan, upsert, upsertLivePrepLog } from '../../context/actions';
+import {
+  clonePrepItemParameters,
+  createDefaultPrepItem,
+  recordPrepExerciseDefaults,
+  recordPrepMru,
+  removeById,
+  restorePrepPlan,
+  upsert,
+  upsertLivePrepLog,
+} from '../../context/actions';
 import type { ModalSpec } from '../../context/AppContext';
 import type { PrepExerciseItem, PrepPlan, PrepPlanMode, PrepSet } from '../../types';
 import { uid } from '../../utils/ids';
@@ -18,13 +27,6 @@ import { ChipMulti, Field } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { PrepCategoryPicker, PrepModePicker } from '../prep/PrepCompactPickers';
 import { KeypadNumField, MultiStepKeypadModal, type NumericKeypadStep } from './NumericKeypadModal';
-
-const blankItem = (mode: PrepPlanMode): PrepExerciseItem => ({
-  id: uid(),
-  name: '',
-  ...(mode === 'SETS_REPS' ? { sets: buildUniformPrepSets(3, {}) } : {}),
-  ...(mode === 'TIMED' ? { durationSeconds: 30 } : {}),
-});
 
 type TrainingContext = Extract<ModalSpec, { type: 'prepPlan' }>['trainingContext'];
 
@@ -45,14 +47,15 @@ export function PrepPlanModal({
   const [mode, setMode] = useState<PrepPlanMode>(entryInit?.mode ?? source?.mode ?? 'SIMPLE');
   const [groupIds, setGroupIds] = useState<string[]>(source?.groupIds ?? []);
   const [items, setItems] = useState<Array<PrepExerciseItem & { done?: boolean }>>(() => {
+    const initialMode = entryInit?.mode ?? source?.mode ?? 'SIMPLE';
     if (entryInit) {
       return entryInit.items.length
         ? entryInit.items.map((item) => ({ ...item, sets: item.sets?.map((s) => ({ ...s })) }))
-        : [blankItem(entryInit.mode)];
+        : [createDefaultPrepItem(initialMode, state.settings.lastPrepExerciseDefaults, uid())];
     }
     return source?.items.length
       ? source.items.map((item) => ({ ...item, id: uid(), sets: item.sets?.map((s) => ({ ...s })) }))
-      : [blankItem(source?.mode ?? 'SIMPLE')];
+      : [createDefaultPrepItem(initialMode, state.settings.lastPrepExerciseDefaults, uid())];
   });
   const [tabataWork, setTabataWork] = useState<number>(entryInit?.tabata?.workSeconds ?? source?.tabata?.workSeconds ?? 40);
   const [tabataRest, setTabataRest] = useState<number>(entryInit?.tabata?.restSeconds ?? source?.tabata?.restSeconds ?? 20);
@@ -107,9 +110,29 @@ export function PrepPlanModal({
     setItems((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)));
 
   const removeItem = (id: string) =>
-    setItems((list) => (list.length > 1 ? list.filter((item) => item.id !== id) : [blankItem(mode)]));
+    setItems((list) => (list.length > 1 ? list.filter((item) => item.id !== id) : [createDefaultPrepItem(mode, state.settings.lastPrepExerciseDefaults, uid())]));
 
-  const addItem = () => setItems((list) => [...list, blankItem(mode)]);
+  const addItem = () => {
+    const prev = items[items.length - 1];
+    if (!prev) {
+      setItems([createDefaultPrepItem(mode, state.settings.lastPrepExerciseDefaults, uid())]);
+      return;
+    }
+    const nextId = uid();
+    const cloned = clonePrepItemParameters(mode, prev, nextId);
+    setItems((list) => [...list, cloned]);
+    if (mode === 'SIMPLE') {
+      if (showRepsMap[prev.id] || prev.reps !== undefined) {
+        setShowRepsMap((m) => ({ ...m, [nextId]: true }));
+      }
+      if (showTimeMap[prev.id] || prev.durationSeconds !== undefined) {
+        setShowTimeMap((m) => ({ ...m, [nextId]: true }));
+      }
+    }
+    if (mode === 'SETS_REPS' && (customSetsMap[prev.id] || (prev.sets && !arePrepSetsUniform(prev.sets)))) {
+      setCustomSetsMap((m) => ({ ...m, [nextId]: true }));
+    }
+  };
 
   const patchSet = (itemId: string, setIdx: number, patch: Partial<PrepSet>) => {
     setItems((list) => list.map((item) => {
@@ -147,7 +170,8 @@ export function PrepPlanModal({
   const switchMode = (nextMode: PrepPlanMode) => {
     setMode(nextMode);
     if (nextMode === 'SETS_REPS') {
-      setItems((list) => list.map((item) => (item.sets?.length ? item : { ...item, sets: buildUniformPrepSets(3, {}) })));
+      const defaultSets = createDefaultPrepItem('SETS_REPS', state.settings.lastPrepExerciseDefaults, uid()).sets ?? [{}];
+      setItems((list) => list.map((item) => (item.sets?.length ? item : { ...item, sets: defaultSets.map((s) => ({ ...s })) })));
     }
   };
 
@@ -219,7 +243,7 @@ export function PrepPlanModal({
     const record = buildTodayLog(trimmed);
     mutate((s) => ({
       ...upsertLivePrepLog(s, record, { blockTarget: trainingContext.blockTarget }),
-      settings: recordPrepMru(s.settings, categoryId, mode),
+      settings: recordPrepExerciseDefaults(recordPrepMru(s.settings, categoryId, mode), mode, cleanItems),
     }));
     onClose();
   };
@@ -233,7 +257,7 @@ export function PrepPlanModal({
       mutate((s) => ({
         ...s,
         prepPlans: upsert(s.prepPlans, plan),
-        settings: recordPrepMru(s.settings, categoryId, mode),
+        settings: recordPrepExerciseDefaults(recordPrepMru(s.settings, categoryId, mode), mode, cleanItems),
       }));
       onClose();
       return;
@@ -243,7 +267,7 @@ export function PrepPlanModal({
       const withPlan = {
         ...s,
         prepPlans: upsert(s.prepPlans, plan),
-        settings: recordPrepMru(s.settings, categoryId, mode),
+        settings: recordPrepExerciseDefaults(recordPrepMru(s.settings, categoryId, mode), mode, cleanItems),
       };
       return upsertLivePrepLog(withPlan, record, { blockTarget: trainingContext.blockTarget });
     });
@@ -508,7 +532,7 @@ export function PrepPlanModal({
                             ? [{ key: 'reps', label: t.prep.reps, value: item.reps, placeholder: '—', min: 0, max: 9999 }]
                             : []),
                           ...(showTime
-                            ? [{ key: 'durationSeconds', label: t.prep.hold, value: item.durationSeconds, suffix: t.prep.secShort, placeholder: '30', min: 0, max: 9999 }]
+                            ? [{ key: 'durationSeconds', label: t.prep.hold, value: item.durationSeconds, suffix: t.prep.secShort, placeholder: mode === 'CIRCUIT' ? '—' : '30', min: 0, max: 9999 }]
                             : []),
                           { key: 'restSeconds', label: t.prep.rest, value: item.restSeconds, suffix: t.prep.secShort, placeholder: '0', min: 0, max: 9999 },
                         ],
@@ -541,7 +565,7 @@ export function PrepPlanModal({
                                 value={item.durationSeconds}
                                 onChange={(v) => patchItem(item.id, { durationSeconds: v })}
                                 onOpen={() => openTimedCircuitKeypad('durationSeconds')}
-                                placeholder="30"
+                                placeholder={mode === 'CIRCUIT' ? '—' : '30'}
                                 suffix={t.prep.secShort}
                                 tone={tone}
                               />
@@ -606,8 +630,8 @@ export function PrepPlanModal({
                         <div className="space-y-2 pl-8">
                           {!isCustomSets ? (
                             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-                              <div>
-                                <span className="kh-label">{t.prep.setsCount}</span>
+                              <div className="min-w-0">
+                                <span className="kh-label truncate whitespace-nowrap">{t.prep.setsCount}</span>
                                 <KeypadNumField
                                   label={`${item.name || t.prep.exercises} · ${t.prep.setsCount}`}
                                   value={sets.length}
@@ -620,8 +644,8 @@ export function PrepPlanModal({
                                   tone={tone}
                                 />
                               </div>
-                              <div>
-                                <span className="kh-label">{t.prep.reps}</span>
+                              <div className="min-w-0">
+                                <span className="kh-label truncate whitespace-nowrap">{t.prep.reps}</span>
                                 <KeypadNumField
                                   label={`${item.name || t.prep.exercises} · ${t.prep.reps}`}
                                   value={firstSet.reps}
@@ -632,8 +656,8 @@ export function PrepPlanModal({
                                   tone={tone}
                                 />
                               </div>
-                              <div>
-                                <span className="kh-label">{t.prep.hold}</span>
+                              <div className="min-w-0">
+                                <span className="kh-label truncate whitespace-nowrap">{t.prep.hold}</span>
                                 <KeypadNumField
                                   label={`${item.name || t.prep.exercises} · ${t.prep.hold}`}
                                   value={firstSet.holdSeconds}
@@ -645,8 +669,8 @@ export function PrepPlanModal({
                                   tone={tone}
                                 />
                               </div>
-                              <div>
-                                <span className="kh-label">{t.prep.weight}</span>
+                              <div className="min-w-0">
+                                <span className="kh-label truncate whitespace-nowrap">{t.prep.weight}</span>
                                 <KeypadNumField
                                   label={`${item.name || t.prep.exercises} · ${t.prep.weight}`}
                                   value={firstSet.weightKg}
@@ -660,8 +684,8 @@ export function PrepPlanModal({
                                   tone={tone}
                                 />
                               </div>
-                              <div>
-                                <span className="kh-label">{t.prep.rest}</span>
+                              <div className="min-w-0">
+                                <span className="kh-label truncate whitespace-nowrap">{t.prep.rest}</span>
                                 <KeypadNumField
                                   label={`${item.name || t.prep.exercises} · ${t.prep.rest}`}
                                   value={firstSet.restSeconds}
@@ -673,8 +697,8 @@ export function PrepPlanModal({
                                   tone={tone}
                                 />
                               </div>
-                              <div>
-                                <span className="kh-label">{t.prep.restAfterExercise}</span>
+                              <div className="min-w-0">
+                                <span className="kh-label truncate whitespace-nowrap">{t.prep.restAfterExercise}</span>
                                 <KeypadNumField
                                   label={`${item.name || t.prep.exercises} · ${t.prep.restAfterExercise}`}
                                   value={item.restAfterExerciseSeconds}
@@ -816,7 +840,7 @@ export function PrepPlanModal({
               label={t.prep.durationMinutes}
               value={durationMinutes}
               onChange={setDurationMinutes}
-              placeholder={autoMinutes > 0 ? String(autoMinutes) : '15'}
+              placeholder={autoMinutes > 0 ? String(autoMinutes) : '—'}
               min={1}
               max={600}
               suffix={t.common.min}

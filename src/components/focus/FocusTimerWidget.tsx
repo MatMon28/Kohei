@@ -10,7 +10,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus, useFocusClock } from '../../context/FocusContext';
 import { DEFAULT_FOCUS_TIMER_PRESETS } from '../../context/appStorage';
@@ -29,10 +29,10 @@ import {
   type FocusTimerState,
 } from '../../utils/focusTimers';
 import { fmt } from '../../utils/search';
-import { Segmented } from '../common/Controls';
 import { CountdownPresetStrip, TabataPresetStrip } from './FocusTimerPresetStrips';
 import { FocusTimerModals, TABATA_STEPS, TabataSetupPanel } from './FocusTimerSubparts';
 import { FocusWidgetHeader } from './FocusWidgetHeader';
+import { SwipeModePager } from './SwipeModePager';
 
 export interface TimerWidgetController {
   timer: FocusTimerState;
@@ -135,11 +135,6 @@ export function FocusTimerWidget({
   const [keypadDirty, setKeypadDirty] = useState(false);
   const [presetName, setPresetName] = useState('');
 
-  // Horizontal swipe-to-switch-mode state (disabled while running; prevents Stopwatch click toggle on swipe)
-  const swipeTrackRef = useRef<HTMLDivElement>(null);
-  const swipeStartRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
-  const swipedRef = useRef(false);
-
   const flex = timer.flexTabata ?? null;
   const isFlexMode = Boolean(!controller && flex && flex.phase !== 'IDLE' && flex.phase !== 'PAUSED_FOR_REPS');
   const flexStep = flex && isFlexMode ? flex.steps[flex.stepIndex] : undefined;
@@ -238,80 +233,8 @@ export function FocusTimerWidget({
     setPresetName('');
   };
 
-  const handleBodyPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    swipedRef.current = false;
-    if (isTimerRunning || tabataSetupOpen) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('button, input, textarea, select, [role="switch"], [data-preset-strip]')) return;
-    swipeStartRef.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
-  };
-
-  const handleBodyPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const start = swipeStartRef.current;
-    if (!start || start.pointerId !== e.pointerId) return;
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
-    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
-      swipedRef.current = true;
-      const order: FocusTimerMode[] = ['STOPWATCH', 'COUNTDOWN', 'TABATA'];
-      const curIdx = order.indexOf(timer.mode);
-      const atEdge = (curIdx === 0 && dx > 0) || (curIdx === order.length - 1 && dx < 0);
-      const offset = atEdge ? dx * 0.22 : Math.max(-120, Math.min(120, dx * 0.85));
-      const track = swipeTrackRef.current;
-      if (track) {
-        track.style.transition = 'none';
-        track.style.transform = `translate3d(${offset}px, 0, 0)`;
-      }
-    }
-  };
-
-  const resetSwipeTrack = (fromX = 0) => {
-    const track = swipeTrackRef.current;
-    if (!track) return;
-    if (fromX !== 0) {
-      track.style.transition = 'none';
-      track.style.transform = `translate3d(${fromX}px, 0, 0)`;
-      window.requestAnimationFrame(() => {
-        if (!swipeTrackRef.current) return;
-        swipeTrackRef.current.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
-        swipeTrackRef.current.style.transform = 'translate3d(0, 0, 0)';
-      });
-    } else {
-      track.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
-      track.style.transform = 'translate3d(0, 0, 0)';
-    }
-  };
-
-  const handleBodyPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const start = swipeStartRef.current;
-    swipeStartRef.current = null;
-    if (!start || start.pointerId !== e.pointerId || isTimerRunning || tabataSetupOpen) {
-      resetSwipeTrack(0);
-      return;
-    }
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
-    const order: FocusTimerMode[] = ['STOPWATCH', 'COUNTDOWN', 'TABATA'];
-    const curIdx = order.indexOf(timer.mode);
-    const nextIdx = dx < 0 ? Math.min(order.length - 1, curIdx + 1) : Math.max(0, curIdx - 1);
-    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.25 && nextIdx !== curIdx) {
-      swipedRef.current = true;
-      setTabataSetupOpen(false);
-      setCdPresetsExpanded(false);
-      setTabataPresetsExpanded(false);
-      setTimerMode(order[nextIdx]);
-      resetSwipeTrack(dx < 0 ? 28 : -28);
-    } else {
-      resetSwipeTrack(0);
-    }
-  };
-
-  // Stopwatch tap-anywhere handler (applies ONLY in Stopwatch body, never on another button or after a swipe)
+  // Stopwatch tap-anywhere handler (applies ONLY in Stopwatch body, never on another button)
   const handleStopwatchCardClick = (e: MouseEvent<HTMLElement>) => {
-    if (swipedRef.current) {
-      swipedRef.current = false;
-      return;
-    }
     if (timer.mode !== 'STOPWATCH') return;
     const target = e.target as HTMLElement | null;
     if (target?.closest('button, input, textarea, select, [role="switch"]')) return;
@@ -473,31 +396,6 @@ export function FocusTimerWidget({
         ? t.focus.countdown
         : t.focus.tabata;
 
-  const modeSwitcher = !tabataSetupOpen ? (
-    <div
-      className={cn(isTimerRunning && 'invisible pointer-events-none')}
-      aria-hidden={isTimerRunning || undefined}
-    >
-      <Segmented
-        value={timer.mode}
-        onChange={(next) => {
-          setTabataSetupOpen(false);
-          setCdPresetsExpanded(false);
-          setTabataPresetsExpanded(false);
-          setTimerMode(next);
-        }}
-        onTile
-        className={(!isFull || coexistCompact) ? '!py-0.5' : undefined}
-        label={t.focus.timerMode}
-        options={[
-          { value: 'STOPWATCH', label: t.focus.stopwatch },
-          { value: 'COUNTDOWN', label: t.focus.countdown },
-          { value: 'TABATA', label: t.focus.tabata },
-        ]}
-      />
-    </div>
-  ) : null;
-
   const isCdReset = !cdRunning && timer.cdRemainingMs === timer.cdDurationMs;
   const totalCdSec = Math.max(0, Math.ceil(cdRemaining / 1000));
   const cdMins = Math.floor(totalCdSec / 60);
@@ -531,448 +429,448 @@ export function FocusTimerWidget({
         compact={coexistCompact}
       />
 
-      <div
-        onPointerDown={handleBodyPointerDown}
-        onPointerMove={handleBodyPointerMove}
-        onPointerUp={handleBodyPointerUp}
-        onPointerCancel={() => {
-          swipeStartRef.current = null;
-          resetSwipeTrack(0);
+      <SwipeModePager<FocusTimerMode>
+        options={[
+          { value: 'STOPWATCH', label: t.focus.stopwatch },
+          { value: 'COUNTDOWN', label: t.focus.countdown },
+          { value: 'TABATA', label: t.focus.tabata },
+        ]}
+        value={timer.mode}
+        onChange={(next) => {
+          setTabataSetupOpen(false);
+          setCdPresetsExpanded(false);
+          setTabataPresetsExpanded(false);
+          setTimerMode(next);
         }}
-        style={{ touchAction: 'pan-y' }}
+        label={t.focus.timerMode}
+        disabled={isTimerRunning || tabataSetupOpen}
+        hidePill={tabataSetupOpen && timer.mode === 'TABATA'}
+        pillHiddenVisual={isTimerRunning}
         className={cn(
-          'flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain',
-          coexistCompact ? 'px-2.5 pb-2.5' : isFull ? 'px-4 pb-5' : 'px-3 pb-3',
+          'min-h-0 flex-1',
+          coexistCompact ? 'gap-2 px-2.5 pb-2.5' : isFull ? 'gap-4 px-4 pb-5' : 'gap-2.5 px-3 pb-3',
         )}
-      >
-        <div
-          ref={swipeTrackRef}
-          className={cn(
-            'flex min-h-0 flex-1 flex-col will-change-transform',
-            coexistCompact ? 'gap-2' : isFull ? 'justify-between gap-4' : 'gap-2.5',
-          )}
-        >
-        {/* Mode Switcher (Full view only, hidden while running) */}
-        {modeSwitcher}
-
-        {/* MODE 1: STOPWATCH */}
-        {timer.mode === 'STOPWATCH' && (
-          <div
-            onClick={handleStopwatchCardClick}
-            className="kh-timer-stage-wrap flex-1 min-h-0 cursor-pointer"
-          >
-            <div className="kh-timer-stage">
-              <div className="kh-timer-readout-wrap">
-                <div
-                  data-tone-ink
-                  className={cn(
-                    'font-extrabold tabular-nums tracking-tight select-none leading-none',
-                    coexistCompact ? 'text-[clamp(1.875rem,26cqh,3.25rem)]' : 'text-[clamp(2.5rem,23cqh,7rem)]',
-                  )}
-                >
-                  {formatStopwatchMs(swElapsed)}
-                </div>
-              </div>
-
-              <div className={cn('kh-timer-actions flex items-center gap-2', isFull && 'gap-3')}>
-                <button
-                  type="button"
-                  data-on-tile="true"
-                  onClick={toggleStopwatch}
-                  aria-label={swRunning ? t.focus.pause : t.focus.start}
-                  title={swRunning ? t.focus.pause : t.focus.start}
-                  className={cn(
-                    'kh-btn pressable flex-1 font-extrabold',
-                    coexistCompact ? '!min-h-9' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)]',
-                  )}
-                >
-                  {swRunning ? <Pause size={isFull ? 24 : coexistCompact ? 16 : 20} /> : <Play size={isFull ? 24 : coexistCompact ? 16 : 20} />}
-                </button>
-                <button
-                  type="button"
-                  onClick={resetStopwatch}
-                  className={cn(
-                    'kh-btn pressable',
-                    coexistCompact ? '!min-h-9 !px-3' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)] !px-4',
-                    isFull && '!px-5',
-                  )}
-                  aria-label={t.focus.reset}
-                  title={t.focus.reset}
-                >
-                  <RotateCcw size={isFull ? 22 : coexistCompact ? 15 : 18} />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* MODE 2: COUNTDOWN */}
-        {timer.mode === 'COUNTDOWN' && (
-          <div className={cn('flex flex-1 flex-col justify-between', coexistCompact ? 'gap-2' : isFull ? 'gap-4' : 'gap-2.5')}>
-            {flex?.phase === 'PAUSED_FOR_REPS' && (
-              <div className="kh-inner flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-extrabold">
-                <span className="truncate">{t.focus.flexTabataWaitingReps}</span>
-                <button
-                  type="button"
-                  className="kh-mini-btn pressable !size-6 flex-none"
-                  onClick={clearFlexibleTabata}
-                  aria-label={t.common.cancel}
-                  title={t.common.cancel}
-                >
-                  <X size={12} />
-                </button>
-              </div>
-            )}
-            {/* Auto-Rest (50%) + Single-line Preset Strip (50% in Athlete, 100% in Coach/compact) */}
-            {!isCdActive && !addingPreset && (
-              <div className="flex w-full items-center gap-2">
-                {showAutoRest && !coexistCompact && (
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={timer.autoRest}
-                    data-active={timer.autoRest ? 'true' : undefined}
-                    onClick={toggleAutoRest}
-                    className="kh-tile-pill pressable w-1/2 min-w-0 justify-between !px-3"
-                    aria-label={t.focus.autoRestTitle}
-                    title={t.focus.autoRestTitle}
-                  >
-                    <span className="truncate">{t.focus.autoRestShort}</span>
-                    <span className="flex-none text-[0.625rem] font-black uppercase tracking-[0.06em] opacity-85">
-                      {timer.autoRest ? t.focus.autoRestOn : t.focus.autoRestOff}
-                    </span>
-                  </button>
-                )}
-                <div className={cn('min-w-0', showAutoRest && !coexistCompact ? 'w-1/2' : 'w-full')}>
-                  <CountdownPresetStrip
-                    presets={presets}
-                    activeDurationMs={timer.cdDurationMs}
-                    coexistCompact={coexistCompact}
-                    expanded={cdPresetsExpanded}
-                    alignRight={showAutoRest && !coexistCompact}
-                    moreLabel={t.focus.morePresets}
-                    collapseLabel={t.focus.collapsePresets}
-                    removeLabel={t.common.remove}
-                    customPresetLabel={t.focus.customPreset}
-                    onExpand={() => setCdPresetsExpanded(true)}
-                    onCollapse={() => setCdPresetsExpanded(false)}
-                    onSelect={selectCountdownPreset}
-                    onRemove={removeCountdownPreset}
-                    onAddCustom={() => setAddingPreset(true)}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Readout & Primary Controls (responsive: buttons move beside readout only when vertical space is tight) */}
-            <div className={cn('kh-timer-stage-wrap flex-1 min-h-0', coexistCompact && 'order-first')}>
-              <div className="kh-timer-stage">
-                <div className="kh-timer-readout-wrap">
-                  {isCdReset ? (
+        renderPane={(mode) => {
+          if (mode === 'STOPWATCH') {
+            return (
+              <div
+                onClick={handleStopwatchCardClick}
+                className="kh-timer-stage-wrap h-full min-h-0 cursor-pointer overflow-y-auto overscroll-contain"
+              >
+                <div className="kh-timer-stage">
+                  <div className="kh-timer-readout-wrap">
                     <div
                       data-tone-ink
                       className={cn(
-                        'inline-flex items-center justify-center gap-[0.08em] font-extrabold tabular-nums tracking-tight leading-none',
-                        coexistCompact ? 'text-[clamp(1.875rem,26cqh,3.25rem)]' : 'text-[clamp(2.5rem,23cqh,7rem)]',
+                        'font-extrabold tabular-nums tracking-tight select-none leading-none',
+                        coexistCompact ? 'text-[clamp(1.875rem,26cqh,3.25rem)]' : 'text-[clamp(2.25rem,min(22cqh,18cqw),6.5rem)]',
                       )}
                     >
-                      <button
-                        type="button"
-                        onClick={() => setCdEditStep('min')}
-                        aria-label={`${t.common.min}: ${cdMmText}`}
-                        className="pressable rounded-2xl border border-[color-mix(in_srgb,var(--tone-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--tone-ink)_7%,transparent)] px-[0.26em] py-[0.1em] leading-none"
-                      >
-                        {cdMmText}
-                      </button>
-                      <span aria-hidden="true">:</span>
-                      <button
-                        type="button"
-                        onClick={() => setCdEditStep('sec')}
-                        aria-label={`${t.prep.secShort}: ${cdSsText}`}
-                        className="pressable rounded-2xl border border-[color-mix(in_srgb,var(--tone-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--tone-ink)_7%,transparent)] px-[0.26em] py-[0.1em] leading-none"
-                      >
-                        {cdSsText}
-                      </button>
+                      {formatStopwatchMs(swElapsed)}
                     </div>
-                  ) : (
-                    <div
-                      data-tone-ink
-                      className={cn(
-                        'font-extrabold tabular-nums tracking-tight leading-none',
-                        coexistCompact ? 'text-[clamp(1.875rem,26cqh,3.25rem)]' : 'text-[clamp(2.5rem,23cqh,7rem)]',
-                      )}
-                    >
-                      {formatCountdownMs(cdRemaining)}
-                    </div>
-                  )}
-                </div>
+                  </div>
 
-                <div className={cn('kh-timer-actions flex items-center gap-2', isFull && 'gap-3')}>
-                  <button
-                    type="button"
-                    data-on-tile="true"
-                    onClick={() => {
-                      if (!cdRunning) setCdPresetsExpanded(false);
-                      toggleCountdown();
-                    }}
-                    aria-label={cdRunning ? t.focus.pause : t.focus.start}
-                    title={cdRunning ? t.focus.pause : t.focus.start}
-                    className={cn(
-                      'kh-btn pressable flex-1 font-extrabold',
-                      coexistCompact ? '!min-h-9' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)]',
-                    )}
-                  >
-                    {cdRunning ? <Pause size={isFull ? 24 : coexistCompact ? 16 : 20} /> : <Play size={isFull ? 24 : coexistCompact ? 16 : 20} />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCdPresetsExpanded(false);
-                      resetCountdown();
-                    }}
-                    className={cn(
-                      'kh-btn pressable',
-                      coexistCompact ? '!min-h-9 !px-3' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)] !px-4',
-                      isFull && '!px-5',
-                    )}
-                    aria-label={t.focus.reset}
-                    title={t.focus.reset}
-                  >
-                    <RotateCcw size={isFull ? 22 : coexistCompact ? 15 : 18} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* MODE 3: TABATA */}
-        {timer.mode === 'TABATA' && (
-          <div className="flex flex-1 flex-col justify-between gap-2.5">
-            {tabataSetupOpen && !isTabataRunningOrPaused ? (
-              <TabataSetupPanel
-                isFull={isFull}
-                cardTone={cardTone}
-                tabataDraft={tabataDraft}
-                setTabataDraft={setTabataDraft}
-                tabataStepIdx={tabataStepIdx}
-                keypadText={keypadText}
-                setKeypadText={setKeypadText}
-                keypadDirty={keypadDirty}
-                setKeypadDirty={setKeypadDirty}
-                selectTabataStep={selectTabataStep}
-                handleKeypadSubmit={handleKeypadSubmit}
-                showTabataPresets={showTabataPresets}
-                presetName={presetName}
-                setPresetName={setPresetName}
-                handleSaveTabataPreset={handleSaveTabataPreset}
-                onClose={() => setTabataSetupOpen(false)}
-              />
-            ) : (
-              <>
-                {/* Stopped controls: Icon-only Setup button + single-line saved Tabata presets (hidden while running/active) */}
-                {!isTabataRunningOrPaused && !coexistCompact && (
-                  <div className="flex w-full items-center gap-1.5">
+                  <div className={cn('kh-timer-actions flex items-center gap-2', isFull && 'gap-3')}>
                     <button
                       type="button"
-                      className="kh-tile-pill pressable flex-none !px-2.5"
-                      onClick={openTabataSetup}
-                      aria-label={t.focus.tabataSetup}
-                      title={t.focus.tabataSetup}
+                      data-on-tile="true"
+                      onClick={toggleStopwatch}
+                      aria-label={swRunning ? t.focus.pause : t.focus.start}
+                      title={swRunning ? t.focus.pause : t.focus.start}
+                      className={cn(
+                        'kh-btn pressable flex-1 font-extrabold',
+                        coexistCompact ? '!min-h-9' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)]',
+                      )}
                     >
-                      <SlidersHorizontal size={15} />
+                      {swRunning ? <Pause size={isFull ? 24 : coexistCompact ? 16 : 20} /> : <Play size={isFull ? 24 : coexistCompact ? 16 : 20} />}
                     </button>
-                    {showTabataPresets && savedTabatas.length > 0 && (
-                      <div className="min-w-0 flex-1">
-                        <TabataPresetStrip
-                          presets={savedTabatas}
-                          activeConfig={timer.tabataConfig}
-                          expanded={tabataPresetsExpanded}
-                          moreLabel={t.focus.morePresets}
-                          collapseLabel={t.focus.collapsePresets}
-                          deleteLabel={t.common.delete}
-                          onExpand={() => setTabataPresetsExpanded(true)}
-                          onCollapse={() => setTabataPresetsExpanded(false)}
-                          onApply={applyTabataPreset}
-                          onDelete={deleteTabataPreset}
-                        />
-                      </div>
+                    <button
+                      type="button"
+                      onClick={resetStopwatch}
+                      className={cn(
+                        'kh-btn pressable',
+                        coexistCompact ? '!min-h-9 !px-3' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)] !px-4',
+                        isFull && '!px-5',
+                      )}
+                      aria-label={t.focus.reset}
+                      title={t.focus.reset}
+                    >
+                      <RotateCcw size={isFull ? 22 : coexistCompact ? 15 : 18} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          if (mode === 'COUNTDOWN') {
+            return (
+              <div className={cn('flex h-full min-h-0 flex-col justify-between overflow-y-auto overscroll-contain', coexistCompact ? 'gap-2' : isFull ? 'gap-4' : 'gap-2.5')}>
+                {flex?.phase === 'PAUSED_FOR_REPS' && (
+                  <div className="kh-inner flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-extrabold">
+                    <span className="truncate">{t.focus.flexTabataWaitingReps}</span>
+                    <button
+                      type="button"
+                      className="kh-mini-btn pressable !size-6 flex-none"
+                      onClick={clearFlexibleTabata}
+                      aria-label={t.common.cancel}
+                      title={t.common.cancel}
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                )}
+                {/* Auto-Rest + Single-line Preset Strip */}
+                {!isCdActive && !addingPreset && (
+                  <div className="flex w-full items-center gap-2">
+                    {showAutoRest && !coexistCompact && (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={timer.autoRest}
+                        data-active={timer.autoRest ? 'true' : undefined}
+                        onClick={toggleAutoRest}
+                        className="kh-tile-pill pressable w-auto flex-none shrink-0 !px-2.5 gap-1.5"
+                        aria-label={t.focus.autoRestTitle}
+                        title={t.focus.autoRestTitle}
+                      >
+                        <span className="truncate">{t.focus.autoRestShort}</span>
+                        <span className="flex-none text-[0.625rem] font-black uppercase tracking-[0.06em] opacity-85">
+                          {timer.autoRest ? t.focus.autoRestOn : t.focus.autoRestOff}
+                        </span>
+                      </button>
                     )}
+                    <div className={cn('min-w-0', showAutoRest && !coexistCompact ? 'flex-1' : 'w-full')}>
+                      <CountdownPresetStrip
+                        presets={presets}
+                        activeDurationMs={timer.cdDurationMs}
+                        coexistCompact={coexistCompact}
+                        expanded={cdPresetsExpanded}
+                        alignRight={showAutoRest && !coexistCompact}
+                        moreLabel={t.focus.morePresets}
+                        collapseLabel={t.focus.collapsePresets}
+                        removeLabel={t.common.remove}
+                        customPresetLabel={t.focus.customPreset}
+                        onExpand={() => setCdPresetsExpanded(true)}
+                        onCollapse={() => setCdPresetsExpanded(false)}
+                        onSelect={selectCountdownPreset}
+                        onRemove={removeCountdownPreset}
+                        onAddCustom={() => setAddingPreset(true)}
+                      />
+                    </div>
                   </div>
                 )}
 
-                {/* Readout + Controls (responsive: buttons move beside readout only when vertical space is tight) */}
-                <div className="kh-timer-stage-wrap flex-1 min-h-0">
+                {/* Readout & Primary Controls (responsive: buttons move beside readout only when vertical space is tight) */}
+                <div className={cn('kh-timer-stage-wrap flex-1 min-h-0', coexistCompact && 'order-first')}>
                   <div className="kh-timer-stage">
                     <div className="kh-timer-readout-wrap">
-                      {isTabataStopped ? (
-                        <div className="flex flex-col items-center justify-center gap-2" data-tone-ink>
-                          <div className="flex items-center justify-center gap-2 sm:gap-3">
-                            <button
-                              type="button"
-                              onClick={() => setTabataDirectStep('workSeconds')}
-                              aria-label={`${t.focus.tabataWork}: ${timer.tabataConfig.workSeconds}s`}
-                              className="pressable flex flex-col items-center rounded-2xl border border-[color-mix(in_srgb,var(--tone-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--tone-ink)_7%,transparent)] px-4 py-2 leading-none"
-                            >
-                              <span className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] opacity-75">
-                                {t.focus.tabataWork}
-                              </span>
-                              <span
-                                className={cn(
-                                  'mt-0.5 font-extrabold tabular-nums tracking-tight',
-                                  coexistCompact ? 'text-2xl' : 'text-[clamp(1.875rem,14cqh,3.75rem)]',
-                                )}
-                              >
-                                {timer.tabataConfig.workSeconds}s
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setTabataDirectStep('restSeconds')}
-                              aria-label={`${t.focus.tabataRest}: ${timer.tabataConfig.restSeconds}s`}
-                              className="pressable flex flex-col items-center rounded-2xl border border-[color-mix(in_srgb,var(--tone-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--tone-ink)_7%,transparent)] px-4 py-2 leading-none"
-                            >
-                              <span className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] opacity-75">
-                                {t.focus.tabataRest}
-                              </span>
-                              <span
-                                className={cn(
-                                  'mt-0.5 font-extrabold tabular-nums tracking-tight',
-                                  coexistCompact ? 'text-2xl' : 'text-[clamp(1.875rem,14cqh,3.75rem)]',
-                                )}
-                              >
-                                {timer.tabataConfig.restSeconds}s
-                              </span>
-                            </button>
-                          </div>
+                      {isCdReset ? (
+                        <div
+                          data-tone-ink
+                          className={cn(
+                            'inline-flex items-center justify-center gap-[0.08em] font-extrabold tabular-nums tracking-tight leading-none',
+                            coexistCompact ? 'text-[clamp(1.875rem,26cqh,3.25rem)]' : 'text-[clamp(2.5rem,min(23cqh,21cqw),7rem)]',
+                          )}
+                        >
                           <button
                             type="button"
-                            onClick={() => setTabataRoundsModalOpen(true)}
-                            aria-label={`${t.prep.rounds}: ${timer.tabataConfig.rounds}×`}
-                            className={cn(
-                              'pressable inline-flex items-center gap-1.5 rounded-2xl border border-[color-mix(in_srgb,var(--tone-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--tone-ink)_7%,transparent)] font-extrabold tabular-nums',
-                              coexistCompact ? 'px-3 py-1 text-xs' : 'px-3.5 py-1.5 text-sm',
-                            )}
+                            onClick={() => setCdEditStep('min')}
+                            aria-label={`${t.common.min}: ${cdMmText}`}
+                            className="pressable rounded-2xl border border-[color-mix(in_srgb,var(--tone-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--tone-ink)_7%,transparent)] px-[0.26em] py-[0.1em] leading-none"
                           >
-                            <span className="uppercase tracking-[0.05em] opacity-75">{t.prep.rounds}</span>
-                            <span>{timer.tabataConfig.rounds}×</span>
+                            {cdMmText}
+                          </button>
+                          <span aria-hidden="true">:</span>
+                          <button
+                            type="button"
+                            onClick={() => setCdEditStep('sec')}
+                            aria-label={`${t.prep.secShort}: ${cdSsText}`}
+                            className="pressable rounded-2xl border border-[color-mix(in_srgb,var(--tone-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--tone-ink)_7%,transparent)] px-[0.26em] py-[0.1em] leading-none"
+                          >
+                            {cdSsText}
                           </button>
                         </div>
                       ) : (
-                        <>
-                          <div
-                            data-tone-ink
-                            className={cn(
-                              'font-extrabold tabular-nums tracking-tight leading-none',
-                              coexistCompact ? 'text-[clamp(1.875rem,26cqh,3.25rem)]' : 'text-[clamp(2.5rem,23cqh,7rem)]',
-                            )}
-                          >
-                            {formatCountdownMs(tabRemaining)}
-                          </div>
-                          <div
-                            className={cn(
-                              'flex flex-wrap items-center gap-1.5 font-extrabold tabular-nums',
-                              coexistCompact ? 'mt-1 text-xs' : 'mt-2 justify-center gap-2 text-sm',
-                            )}
-                            data-tone-ink
-                          >
-                            <span className="uppercase tracking-[0.06em]">{tabataPhaseLabel}</span>
-                            <span className="opacity-60">·</span>
-                            {isFlexMode ? (
-                              <span className="truncate">
-                                {flexStep?.exerciseName ? `${flexStep.exerciseName} · ` : ''}
-                                {fmt(t.focus.flexTabataStep, { a: flex!.stepIndex + 1, b: flex!.steps.length })}
-                              </span>
-                            ) : (
-                              <span>
-                                {t.focus.roundLabel} {timer.tabataRound}/{timer.tabataConfig.rounds}
-                              </span>
-                            )}
-                          </div>
-                        </>
+                        <div
+                          data-tone-ink
+                          className={cn(
+                            'font-extrabold tabular-nums tracking-tight leading-none',
+                            coexistCompact ? 'text-[clamp(1.875rem,26cqh,3.25rem)]' : 'text-[clamp(2.5rem,min(23cqh,21cqw),7rem)]',
+                          )}
+                        >
+                          {formatCountdownMs(cdRemaining)}
+                        </div>
                       )}
                     </div>
 
-                    {/* Primary Tabata controls (Reset/End visible whenever stopped or paused) */}
-                    <div className={cn('kh-timer-actions flex flex-wrap items-center gap-2', isFull && 'gap-3')}>
+                    <div className={cn('kh-timer-actions flex items-center gap-2', isFull && 'gap-3')}>
                       <button
                         type="button"
                         data-on-tile="true"
                         onClick={() => {
-                          if (!tabRunning) setTabataPresetsExpanded(false);
-                          if (isFlexMode) toggleFlexibleTabata();
-                          else toggleTabata();
+                          if (!cdRunning) setCdPresetsExpanded(false);
+                          toggleCountdown();
                         }}
-                        aria-label={tabRunning ? t.focus.pause : t.focus.start}
-                        title={tabRunning ? t.focus.pause : t.focus.start}
+                        aria-label={cdRunning ? t.focus.pause : t.focus.start}
+                        title={cdRunning ? t.focus.pause : t.focus.start}
                         className={cn(
                           'kh-btn pressable flex-1 font-extrabold',
-                          coexistCompact ? '!min-h-9 !px-3' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)]',
+                          coexistCompact ? '!min-h-9' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)]',
                         )}
                       >
-                        {tabRunning ? <Pause size={isFull ? 24 : coexistCompact ? 16 : 20} /> : <Play size={isFull ? 24 : coexistCompact ? 16 : 20} />}
+                        {cdRunning ? <Pause size={isFull ? 24 : coexistCompact ? 16 : 20} /> : <Play size={isFull ? 24 : coexistCompact ? 16 : 20} />}
                       </button>
-                      {isTabataRunningOrPaused && isFlexMode && flex?.phase === 'WORK' && (
-                        <button
-                          type="button"
-                          data-variant="tone"
-                          data-tone="FAIL"
-                          onClick={stopEarlyFlexibleTabata}
-                          className={cn(
-                            'kh-btn pressable font-extrabold',
-                            coexistCompact ? '!min-h-9 !px-2.5 text-xs' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)] !px-3',
-                            isFull && '!px-4 text-base',
-                          )}
-                          aria-label={t.focus.stopEarlyFail}
-                          title={t.focus.stopEarlyFail}
-                        >
-                          <X size={isFull ? 20 : 16} strokeWidth={3} />
-                          <span>{t.focus.stopEarlyFail}</span>
-                        </button>
-                      )}
-                      {isTabataRunningOrPaused && (
-                        <button
-                          type="button"
-                          onClick={isFlexMode ? skipFlexibleTabataPhase : skipTabataPhase}
-                          className={cn(
-                            'kh-btn pressable',
-                            coexistCompact ? '!min-h-9 !px-2.5' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)] !px-3.5',
-                            isFull && '!px-4',
-                          )}
-                          aria-label={t.focus.skip}
-                          title={t.focus.skip}
-                        >
-                          <SkipForward size={isFull ? 22 : coexistCompact ? 15 : 18} />
-                        </button>
-                      )}
-                      {!tabRunning && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTabataPresetsExpanded(false);
-                            if (isFlexMode) clearFlexibleTabata();
-                            else resetTabata();
-                          }}
-                          className={cn(
-                            'kh-btn pressable',
-                            coexistCompact ? '!min-h-9 !px-2.5' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)] !px-3.5',
-                            isFull && '!px-4',
-                          )}
-                          aria-label={t.focus.reset}
-                          title={t.focus.reset}
-                        >
-                          <RotateCcw size={isFull ? 22 : coexistCompact ? 15 : 18} />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCdPresetsExpanded(false);
+                          resetCountdown();
+                        }}
+                        className={cn(
+                          'kh-btn pressable',
+                          coexistCompact ? '!min-h-9 !px-3' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)] !px-4',
+                          isFull && '!px-5',
+                        )}
+                        aria-label={t.focus.reset}
+                        title={t.focus.reset}
+                      >
+                        <RotateCcw size={isFull ? 22 : coexistCompact ? 15 : 18} />
+                      </button>
                     </div>
                   </div>
                 </div>
-              </>
-            )}
-          </div>
-        )}
-        </div>
-      </div>
+              </div>
+            );
+          }
+
+          // MODE 3: TABATA
+          return (
+            <div className="flex h-full min-h-0 flex-col justify-between gap-2.5 overflow-y-auto overscroll-contain">
+              {tabataSetupOpen && !isTabataRunningOrPaused ? (
+                <TabataSetupPanel
+                  isFull={isFull}
+                  cardTone={cardTone}
+                  tabataDraft={tabataDraft}
+                  setTabataDraft={setTabataDraft}
+                  tabataStepIdx={tabataStepIdx}
+                  keypadText={keypadText}
+                  setKeypadText={setKeypadText}
+                  keypadDirty={keypadDirty}
+                  setKeypadDirty={setKeypadDirty}
+                  selectTabataStep={selectTabataStep}
+                  handleKeypadSubmit={handleKeypadSubmit}
+                  showTabataPresets={showTabataPresets}
+                  presetName={presetName}
+                  setPresetName={setPresetName}
+                  handleSaveTabataPreset={handleSaveTabataPreset}
+                  onClose={() => setTabataSetupOpen(false)}
+                />
+              ) : (
+                <>
+                  {/* Stopped controls: Icon-only Setup button + single-line saved Tabata presets (hidden while running/active) */}
+                  {!isTabataRunningOrPaused && !coexistCompact && (
+                    <div className="flex w-full items-center gap-1.5">
+                      <button
+                        type="button"
+                        className="kh-tile-pill pressable flex-none !px-2.5"
+                        onClick={openTabataSetup}
+                        aria-label={t.focus.tabataSetup}
+                        title={t.focus.tabataSetup}
+                      >
+                        <SlidersHorizontal size={15} />
+                      </button>
+                      {showTabataPresets && savedTabatas.length > 0 && (
+                        <div className="min-w-0 flex-1">
+                          <TabataPresetStrip
+                            presets={savedTabatas}
+                            activeConfig={timer.tabataConfig}
+                            expanded={tabataPresetsExpanded}
+                            moreLabel={t.focus.morePresets}
+                            collapseLabel={t.focus.collapsePresets}
+                            deleteLabel={t.common.delete}
+                            onExpand={() => setTabataPresetsExpanded(true)}
+                            onCollapse={() => setTabataPresetsExpanded(false)}
+                            onApply={applyTabataPreset}
+                            onDelete={deleteTabataPreset}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Readout + Controls (responsive: buttons move beside readout only when vertical space is tight) */}
+                  <div className="kh-timer-stage-wrap flex-1 min-h-0">
+                    <div className="kh-timer-stage">
+                      <div className="kh-timer-readout-wrap">
+                        {isTabataStopped ? (
+                          <div className="flex flex-col items-center justify-center gap-2" data-tone-ink>
+                            <div className="flex items-center justify-center gap-2 sm:gap-3">
+                              <button
+                                type="button"
+                                onClick={() => setTabataDirectStep('workSeconds')}
+                                aria-label={`${t.focus.tabataWork}: ${timer.tabataConfig.workSeconds}s`}
+                                className="pressable flex flex-col items-center rounded-2xl border border-[color-mix(in_srgb,var(--tone-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--tone-ink)_7%,transparent)] px-4 py-2 leading-none"
+                              >
+                                <span className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] opacity-75">
+                                  {t.focus.tabataWork}
+                                </span>
+                                <span
+                                  className={cn(
+                                    'mt-0.5 font-extrabold tabular-nums tracking-tight',
+                                    coexistCompact ? 'text-2xl' : 'text-[clamp(1.875rem,14cqh,3.75rem)]',
+                                  )}
+                                >
+                                  {timer.tabataConfig.workSeconds}s
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setTabataDirectStep('restSeconds')}
+                                aria-label={`${t.focus.tabataRest}: ${timer.tabataConfig.restSeconds}s`}
+                                className="pressable flex flex-col items-center rounded-2xl border border-[color-mix(in_srgb,var(--tone-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--tone-ink)_7%,transparent)] px-4 py-2 leading-none"
+                              >
+                                <span className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] opacity-75">
+                                  {t.focus.tabataRest}
+                                </span>
+                                <span
+                                  className={cn(
+                                    'mt-0.5 font-extrabold tabular-nums tracking-tight',
+                                    coexistCompact ? 'text-2xl' : 'text-[clamp(1.875rem,14cqh,3.75rem)]',
+                                  )}
+                                >
+                                  {timer.tabataConfig.restSeconds}s
+                                </span>
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setTabataRoundsModalOpen(true)}
+                              aria-label={`${t.prep.rounds}: ${timer.tabataConfig.rounds}×`}
+                              className={cn(
+                                'pressable inline-flex items-center gap-1.5 rounded-2xl border border-[color-mix(in_srgb,var(--tone-ink)_14%,transparent)] bg-[color-mix(in_srgb,var(--tone-ink)_7%,transparent)] font-extrabold tabular-nums',
+                                coexistCompact ? 'px-3 py-1 text-xs' : 'px-3.5 py-1.5 text-sm',
+                              )}
+                            >
+                              <span className="uppercase tracking-[0.05em] opacity-75">{t.prep.rounds}</span>
+                              <span>{timer.tabataConfig.rounds}×</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <div
+                              data-tone-ink
+                              className={cn(
+                                'font-extrabold tabular-nums tracking-tight leading-none',
+                                coexistCompact ? 'text-[clamp(1.875rem,26cqh,3.25rem)]' : 'text-[clamp(2.5rem,min(23cqh,21cqw),7rem)]',
+                              )}
+                            >
+                              {formatCountdownMs(tabRemaining)}
+                            </div>
+                            <div
+                              className={cn(
+                                'flex flex-wrap items-center gap-1.5 font-extrabold tabular-nums',
+                                coexistCompact ? 'mt-1 text-xs' : 'mt-2 justify-center gap-2 text-sm',
+                              )}
+                              data-tone-ink
+                            >
+                              <span className="uppercase tracking-[0.06em]">{tabataPhaseLabel}</span>
+                              <span className="opacity-60">·</span>
+                              {isFlexMode ? (
+                                <span className="truncate">
+                                  {flexStep?.exerciseName ? `${flexStep.exerciseName} · ` : ''}
+                                  {fmt(t.focus.flexTabataStep, { a: flex!.stepIndex + 1, b: flex!.steps.length })}
+                                </span>
+                              ) : (
+                                <span>
+                                  {t.focus.roundLabel} {timer.tabataRound}/{timer.tabataConfig.rounds}
+                                </span>
+                              )}
+                            </div>
+                          </>
+                        )}
+                      </div>
+
+                      {/* Primary Tabata controls (Reset/End visible whenever stopped or paused) */}
+                      <div className={cn('kh-timer-actions flex flex-wrap items-center gap-2', isFull && 'gap-3')}>
+                        <button
+                          type="button"
+                          data-on-tile="true"
+                          onClick={() => {
+                            if (!tabRunning) setTabataPresetsExpanded(false);
+                            if (isFlexMode) toggleFlexibleTabata();
+                            else toggleTabata();
+                          }}
+                          aria-label={tabRunning ? t.focus.pause : t.focus.start}
+                          title={tabRunning ? t.focus.pause : t.focus.start}
+                          className={cn(
+                            'kh-btn pressable flex-1 font-extrabold',
+                            coexistCompact ? '!min-h-9 !px-3' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)]',
+                          )}
+                        >
+                          {tabRunning ? <Pause size={isFull ? 24 : coexistCompact ? 16 : 20} /> : <Play size={isFull ? 24 : coexistCompact ? 16 : 20} />}
+                        </button>
+                        {isTabataRunningOrPaused && isFlexMode && flex?.phase === 'WORK' && (
+                          <button
+                            type="button"
+                            data-variant="tone"
+                            data-tone="FAIL"
+                            onClick={stopEarlyFlexibleTabata}
+                            className={cn(
+                              'kh-btn pressable font-extrabold',
+                              coexistCompact ? '!min-h-9 !px-2.5 text-xs' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)] !px-3',
+                              isFull && '!px-4 text-base',
+                            )}
+                            aria-label={t.focus.stopEarlyFail}
+                            title={t.focus.stopEarlyFail}
+                          >
+                            <X size={isFull ? 20 : 16} strokeWidth={3} />
+                            <span>{t.focus.stopEarlyFail}</span>
+                          </button>
+                        )}
+                        {isTabataRunningOrPaused && (
+                          <button
+                            type="button"
+                            onClick={isFlexMode ? skipFlexibleTabataPhase : skipTabataPhase}
+                            className={cn(
+                              'kh-btn pressable',
+                              coexistCompact ? '!min-h-9 !px-2.5' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)] !px-3.5',
+                              isFull && '!px-4',
+                            )}
+                            aria-label={t.focus.skip}
+                            title={t.focus.skip}
+                          >
+                            <SkipForward size={isFull ? 22 : coexistCompact ? 15 : 18} />
+                          </button>
+                        )}
+                        {!tabRunning && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTabataPresetsExpanded(false);
+                              if (isFlexMode) clearFlexibleTabata();
+                              else resetTabata();
+                            }}
+                            className={cn(
+                              'kh-btn pressable',
+                              coexistCompact ? '!min-h-9 !px-2.5' : 'min-h-[clamp(2.75rem,14cqh,4.25rem)] !px-3.5',
+                              isFull && '!px-4',
+                            )}
+                            aria-label={t.focus.reset}
+                            title={t.focus.reset}
+                          >
+                            <RotateCcw size={isFull ? 22 : coexistCompact ? 15 : 18} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        }}
+      />
 
       <FocusTimerModals
         cardTone={cardTone}

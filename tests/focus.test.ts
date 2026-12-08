@@ -185,9 +185,9 @@ describe('Focus migrations & settings normalization', () => {
     expect(upgraded.focusChallengeLogs).toEqual([]);
   });
 
-  it('normalizes countdown presets: defaults [30, 60, 120] when missing, preserves [] when deleted', () => {
+  it('normalizes countdown presets: defaults [30, 60, 120, 300] when missing, preserves [] when deleted', () => {
     const withMissing = normalizeSettings({}, 'MAG');
-    expect(withMissing.focusTimerPresets).toEqual([30, 60, 120]);
+    expect(withMissing.focusTimerPresets).toEqual([30, 60, 120, 300]);
 
     const withEmpty = normalizeSettings({ focusTimerPresets: [] }, 'MAG');
     expect(withEmpty.focusTimerPresets).toEqual([]);

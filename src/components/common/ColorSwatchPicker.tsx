@@ -37,11 +37,7 @@ export function ColorSwatchPicker({
                 : 'border-tone-border/70 bg-tone text-tone-ink opacity-90 hover:opacity-100'
             }`}
           >
-            {selected ? (
-              <Check size={16} strokeWidth={3} />
-            ) : (
-              <span className="size-3.5 rounded-full bg-tone-accent" aria-hidden="true" />
-            )}
+            {selected && <Check size={16} strokeWidth={3} />}
           </button>
         );
       })}

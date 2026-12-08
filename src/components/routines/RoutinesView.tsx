@@ -47,29 +47,54 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
     }
   };
 
+  const nailedCount = attempts.filter((a) => a.nailed).length;
+  const statsLabel = attempts.length > 0 ? `${rate}% (${nailedCount}/${attempts.length})` : undefined;
+
   return (
     <ExpandRow open={open} onToggle={() => setOpen(!open)} className={cn(learning?.status === 'ARCHIVED' && 'opacity-70')}
       header={(
-        <>
-          <SkillRowCompact
-            skill={skill}
-            symbolSize={36}
-            extraSub={learning ? <span className="font-bold" data-tone={STATUS_TONE[learning.status]}>{t.status[learning.status]}</span> : undefined}
-          />
-          <span className="flex-none text-right leading-tight">
-            <span className="block text-[0.9375rem] font-extrabold tabular-nums">{rate === null ? '–' : `${rate}%`}</span>
-            <span className="block text-[0.6875rem] font-bold tabular-nums text-muted">{attempts.filter((a) => a.nailed).length}/{attempts.length}</span>
-          </span>
-        </>
+        <SkillRowCompact
+          skill={skill}
+          symbolSize={36}
+          extraSub={(learning || statsLabel) ? (
+            <>
+              {learning && <span className="font-bold" data-tone={STATUS_TONE[learning.status]}>{t.status[learning.status]}</span>}
+              {learning && statsLabel ? ' · ' : null}
+              {statsLabel && <span className="font-bold tabular-nums">{statsLabel}</span>}
+            </>
+          ) : undefined}
+        />
+      )}
+      trailing={(
+        <div className="flex flex-none items-center gap-0.5">
+          <button
+            type="button"
+            className="kh-mini-btn pressable"
+            onClick={() => openModal({ type: 'skill', skillId: skill.id })}
+            aria-label={t.common.edit}
+            title={t.common.edit}
+          >
+            <Pencil size={14} />
+          </button>
+          <button
+            type="button"
+            className="kh-mini-btn pressable !text-fail-accent"
+            onClick={() => void remove()}
+            aria-label={t.common.delete}
+            title={t.common.delete}
+          >
+            <Trash2 size={14} />
+          </button>
+        </div>
       )}>
       <div className="space-y-3 border-t border-line pt-3">
         <CollapsibleHistory attempts={attempts} />
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openModal({ type: 'skill', skillId: skill.id })}><Pencil size={14} /> {t.common.edit}</button>
-          <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => void remove()}><Trash2 size={14} /> {t.common.delete}</button>
-          {skill.hasLanding && <span className="kh-tag">{t.skillsTab.hasLanding}</span>}
-          {skill.isDismount && <span className="kh-tag">{t.skillsTab.isDismount}</span>}
-        </div>
+        {(skill.hasLanding || skill.isDismount) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {skill.hasLanding && <span className="kh-tag">{t.skillsTab.hasLanding}</span>}
+            {skill.isDismount && <span className="kh-tag">{t.skillsTab.isDismount}</span>}
+          </div>
+        )}
         <div>
           <div className="kh-label">{t.skillsTab.changePhase}</div>
           <div role="group" aria-label={t.skillsTab.changePhase} className="flex flex-wrap gap-1.5">

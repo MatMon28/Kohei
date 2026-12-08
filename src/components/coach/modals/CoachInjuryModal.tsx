@@ -91,11 +91,17 @@ export function CoachInjuryModal({
         <div className="flex flex-wrap gap-2">
           {existing && (
             <>
-              <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete}>
+              <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
                 <Trash2 size={16} />
               </button>
-              <button type="button" className="kh-btn pressable" onClick={handleArchiveToggle}>
-                {existing.archived ? <><ArchiveRestore size={15} /> {t.common.unarchive}</> : <><Archive size={15} /> {t.common.archive}</>}
+              <button
+                type="button"
+                className="kh-btn pressable"
+                onClick={handleArchiveToggle}
+                aria-label={existing.archived ? t.common.unarchive : t.common.archive}
+                title={existing.archived ? t.common.unarchive : t.common.archive}
+              >
+                {existing.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
               </button>
             </>
           )}

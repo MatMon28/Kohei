@@ -8,6 +8,9 @@ export function CoachCounterCard() {
     counter,
     closeWidget,
     incrementCounter,
+    setCounterMode,
+    addCounterEntry,
+    removeCounterEntry,
     resetCounter,
     setCounterNote,
     saveAndNewCounter,
@@ -17,11 +20,16 @@ export function CoachCounterCard() {
     <FocusCounterWidget
       size={sizes.counter ?? 'STRIP'}
       controller={{
+        mode: counter.mode,
         count: counter.count,
+        entries: counter.entries,
         note: counter.note,
         onSizeChange: (next) => setWidgetSize('counter', next),
         onClose: () => closeWidget('counter'),
         incrementCounter,
+        setCounterMode,
+        addCounterEntry,
+        removeCounterEntry,
         resetCounter,
         setCounterNote,
         saveAndNewCounter,

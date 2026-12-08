@@ -1,7 +1,7 @@
 import { DISCIPLINE_APPARATUS } from './apparatus';
 import { BUILTIN_PREP_CATEGORIES } from './prepCategories';
 import type {
-  Apparatus, AppState, Competition, DayPlan, ElementIconId, EnvironmentTag, Landing, LearningSkill,
+  Apparatus, AppState, Competition, DayPlan, ElementIconId, EnvironmentTag, FocusCounterLog, Landing, LearningSkill,
   LearningStatus, PlanTemplate, PrepCategory, PrepLog, PrepPlan, Rating, Routine, RoutineAttempt, Skill,
   SkillAttempt, SorenessArea, TrainingDayMeta, VaultAttempt, WeekPlanMeta,
 } from '../types';
@@ -223,6 +223,21 @@ export function buildDemoState(base: AppState): AppState {
       durationMinutes: 12,
       isArchived: false,
       updatedAt: at(shiftDay(today, -2), 0),
+    },
+    {
+      id: uid(),
+      categoryId: 'conditioning',
+      name: it ? 'Circuito metabolico' : 'Metabolic circuit',
+      mode: 'CIRCUIT',
+      circuit: { rounds: 3, restBetweenRoundsSeconds: 60 },
+      items: [
+        { id: uid(), name: it ? 'Piegamenti esplosivi' : 'Plyo push-ups', reps: 12, restSeconds: 20 },
+        { id: uid(), name: it ? 'Plank isometrico' : 'Plank hold', durationSeconds: 45, restSeconds: 20 },
+        { id: uid(), name: it ? 'Salto in alto' : 'Tuck jumps', reps: 15, restSeconds: 20 },
+      ],
+      durationMinutes: 15,
+      isArchived: false,
+      updatedAt: at(shiftDay(today, -1), 0),
     },
   ];
 
@@ -683,17 +698,38 @@ export function buildDemoState(base: AppState): AppState {
     todays.forEach((entry, index) => { entry.loggedAt = new Date(Math.max(dayStart + index * 1000, Date.parse(entry.loggedAt) - shift)).toISOString(); });
   }
 
+  const focusCounterLogs: FocusCounterLog[] = [
+    {
+      id: uid(),
+      date: today,
+      loggedAt: at(today, 2),
+      count: 18,
+      mode: 'TAP',
+      note: it ? 'Verticali al muro' : 'Wall handstand holds',
+    },
+    {
+      id: uid(),
+      date: shiftDay(today, -1),
+      loggedAt: at(shiftDay(today, -1), 1),
+      count: 42.5,
+      mode: 'SUM',
+      entries: [15, 12.5, 15],
+      note: it ? 'Serie di slanci' : 'Swing series',
+    },
+  ];
+
   return {
     ...base,
     // The logging sheet opens ready on each apparatus' routine / vault, as if it had been used before.
     settings: {
       ...base.settings,
+      focusTimerPresets: [30, 60, 120, 300],
       lastLogPreferences: {
         byApparatus: Object.fromEntries(apparatusList.map((apparatus) => [apparatus, { kind: 'ROUTINE' as const, targetId: routines.find((routine) => routine.apparatus === apparatus)?.id }])),
         byTarget: Object.fromEntries(routines.map((routine) => [routine.id, { environmentTag: 'COMP_SURFACE' as const, ...(routine.isVault ? {} : { routineType: 'FULL' as const }) }])),
       },
     },
     skills, learningSkills, routines, routineAttempts, vaultAttempts, skillAttempts, prepCategories, prepPlans, prepLogs, dayMeta, competitions,
-    dayPlans, weekPlans, planTemplates,
+    dayPlans, weekPlans, planTemplates, focusCounterLogs,
   };
 }

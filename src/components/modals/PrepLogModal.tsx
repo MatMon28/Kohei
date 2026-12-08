@@ -986,7 +986,7 @@ export function PrepLogModal({
             <input type="date" className="kh-input" value={day} onChange={(e) => setDay(e.target.value)} />
           </Field>
           <Field label={`${t.prep.durationMinutes} (${t.common.optional})`}>
-            <NumField value={durationMinutes} onChange={setDurationMinutes} placeholder="15" />
+            <NumField value={durationMinutes} onChange={setDurationMinutes} placeholder={String(computePrepDurationMinutes({ mode, items, tabata: existingExplicit?.tabata ?? quickTabata, circuit: existingExplicit?.circuit ?? quickCircuit }) || '—')} />
           </Field>
         </div>
 

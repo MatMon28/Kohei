@@ -1,4 +1,5 @@
-import type { FocusChallengeLog, FocusChallengeSetup, FocusCounterLog } from '../types';
+import type { FocusChallengeLog, FocusChallengeSetup, FocusCounterLog, FocusCounterMode } from '../types';
+import type { FocusCounterEntry, FocusCounterState } from '../storage/focusSession';
 import {
   advanceTurnIndex,
   createInitialChallengeSession,
@@ -347,16 +348,63 @@ export function applyIncrementCounter<T extends { count: number; note: string }>
   };
 }
 
+function roundCounterSum(n: number): number {
+  return Math.round(n * 10000) / 10000;
+}
+
+export function sumCounterEntries(entries: ReadonlyArray<{ value: number }>): number {
+  return roundCounterSum(entries.reduce((acc, e) => acc + e.value, 0));
+}
+
+export function applyAddCounterEntry(
+  counter: FocusCounterState,
+  value: number,
+  id: string,
+): FocusCounterState {
+  if (!Number.isFinite(value) || value <= 0) return counter;
+  const rounded = roundCounterSum(value);
+  if (rounded <= 0) return counter;
+  return {
+    ...counter,
+    entries: [...counter.entries, { id, value: rounded }],
+  };
+}
+
+export function applyRemoveCounterEntry(
+  counter: FocusCounterState,
+  entryId: string,
+): FocusCounterState {
+  return {
+    ...counter,
+    entries: counter.entries.filter((e) => e.id !== entryId),
+  };
+}
+
 export function buildCounterLogRecord(
-  counter: { count: number; note: string },
+  counter: { mode?: FocusCounterMode; count: number; entries?: FocusCounterEntry[]; note: string },
   opts: { id: string; date: string; loggedAt: string; noteOverride?: string },
 ): FocusCounterLog {
   const note = (opts.noteOverride ?? counter.note).trim();
+  const mode: FocusCounterMode = counter.mode === 'SUM' ? 'SUM' : 'TAP';
+  if (mode === 'SUM') {
+    const entries = (counter.entries ?? []).map((e) => e.value);
+    const total = roundCounterSum(entries.reduce((acc, v) => acc + v, 0));
+    return {
+      id: opts.id,
+      date: opts.date,
+      loggedAt: opts.loggedAt,
+      count: total,
+      mode: 'SUM',
+      entries,
+      ...(note ? { note } : {}),
+    };
+  }
   return {
     id: opts.id,
     date: opts.date,
     loggedAt: opts.loggedAt,
     count: counter.count,
+    ...(counter.mode ? { mode } : {}),
     ...(note ? { note } : {}),
   };
 }

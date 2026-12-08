@@ -87,8 +87,10 @@ export function SkillDetailModal({
               type="button"
               className="kh-btn pressable"
               onClick={() => openModal({ type: 'skill', skillId: skill.id, stacked: true })}
+              aria-label={t.common.edit}
+              title={t.common.edit}
             >
-              <Pencil size={16} /> {t.common.edit}
+              <Pencil size={16} />
             </button>
             <button
               type="button"

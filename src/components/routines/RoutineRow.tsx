@@ -54,20 +54,42 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
   return (
     <ExpandRow open={open} onToggle={() => setOpen(!open)} className={routine.isArchived ? 'opacity-75' : undefined}
       header={(
-        <>
-          <span className="min-w-0 flex-1">
-            <span className="block break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{routine.name}</span>
-            <span className="block break-words whitespace-normal text-[0.8125rem] font-semibold leading-snug text-muted">
-              {routine.isVault
-                ? (routine.vaultGroup ? <>{t.routinesTab.group} <VaultGroupLabel group={routine.vaultGroup} /></> : t.terms.vault)
-                : fmt(t.routinesTab.elementCount, { n: slots.length })}
-              {routine.isArchived ? ` · ${t.status.ARCHIVED}` : ''}
-            </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{routine.name}</span>
+            {d !== undefined && (
+              <span className="kh-tag !h-6 flex-none !px-2 !text-[0.75rem] font-extrabold tabular-nums" data-tone={routine.apparatus}>D {formatScore(d, lang)}</span>
+            )}
           </span>
-          {d !== undefined && (
-            <span className="kh-tag !h-7 flex-none !px-2.5 !text-[0.8125rem] font-extrabold tabular-nums" data-tone={routine.apparatus}>D {formatScore(d, lang)}</span>
-          )}
-        </>
+          <span className="mt-0.5 block break-words whitespace-normal text-[0.8125rem] font-semibold leading-snug text-muted">
+            {routine.isVault
+              ? (routine.vaultGroup ? <>{t.routinesTab.group} <VaultGroupLabel group={routine.vaultGroup} /></> : t.terms.vault)
+              : fmt(t.routinesTab.elementCount, { n: slots.length })}
+            {routine.isArchived ? ` · ${t.status.ARCHIVED}` : ''}
+          </span>
+        </span>
+      )}
+      trailing={(
+        <div className="flex flex-none items-center gap-0.5">
+          <button type="button" className="kh-mini-btn pressable" onClick={edit} aria-label={t.common.edit} title={t.common.edit}>
+            <Pencil size={14} />
+          </button>
+          <button type="button" className="kh-mini-btn pressable" onClick={duplicate} aria-label={t.common.duplicate} title={t.common.duplicate}>
+            <Copy size={14} />
+          </button>
+          <button
+            type="button"
+            className="kh-mini-btn pressable"
+            onClick={toggleArchive}
+            aria-label={routine.isArchived ? t.common.unarchive : t.common.archive}
+            title={routine.isArchived ? t.common.unarchive : t.common.archive}
+          >
+            {routine.isArchived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
+          </button>
+          <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
+            <Trash2 size={14} />
+          </button>
+        </div>
       )}>
       <div className="space-y-3 border-t border-line pt-3">
         {!routine.isVault && (
@@ -113,15 +135,6 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
         {routine.notes && <p className="whitespace-pre-wrap break-words rounded-2xl bg-inset px-3 py-2.5 text-[0.875rem] leading-snug">{routine.notes}</p>}
 
         <CollapsibleHistory attempts={attempts} showLength={!routine.isVault} />
-
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={edit}><Pencil size={14} /> {t.common.edit}</button>
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={duplicate}><Copy size={14} /> {t.common.duplicate}</button>
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={toggleArchive}>
-            {routine.isArchived ? <><ArchiveRestore size={14} /> {t.common.unarchive}</> : <><Archive size={14} /> {t.common.archive}</>}
-          </button>
-          <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => void remove()}><Trash2 size={14} /> {t.common.delete}</button>
-        </div>
       </div>
     </ExpandRow>
   );

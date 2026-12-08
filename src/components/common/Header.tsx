@@ -164,7 +164,12 @@ export function Header() {
     const lockedDate = session.lockedDate;
     const isToday = lockedDate === todayKey();
     const timerRunning = isAnyTimerRunning(session.timer);
-    const counterHasValue = session.counter.count > 0;
+    const counterBadgeNum =
+      session.counter.mode === 'SUM'
+        ? Math.round(session.counter.entries.reduce((acc, e) => acc + e.value, 0))
+        : session.counter.count;
+    const counterHasValue =
+      session.counter.mode === 'SUM' ? session.counter.entries.length > 0 : session.counter.count > 0;
     const challengeActive = session.challenge.step !== 'SETUP' || session.challenge.timedStartedAt !== null;
     const enabledWidgets = state.settings.focusMode?.enabledWidgets ?? DEFAULT_FOCUS_WIDGETS;
 
@@ -266,7 +271,7 @@ export function Header() {
                         'pointer-events-none absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-tone px-1 text-[10px] font-extrabold leading-4 text-tone-ink ring-2 ring-card tabular-nums',
                       )}
                     >
-                      {session.counter.count > 99 ? '99+' : session.counter.count}
+                      {counterBadgeNum > 99 ? '99+' : counterBadgeNum}
                     </span>
                   )}
                 </span>

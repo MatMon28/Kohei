@@ -503,18 +503,20 @@ export function CoachMusicStrip() {
                       className="kh-btn pressable"
                       data-size="sm"
                       onClick={() => openModal({ type: 'musicTrim', assignmentId: currentItem.assignmentId })}
+                      aria-label={t.common.edit}
+                      title={t.common.edit}
                     >
                       <Pencil size={14} />
-                      <span>{t.common.edit}</span>
                     </button>
                     <button
                       type="button"
                       className="kh-btn pressable"
                       data-size="sm"
                       onClick={() => openModal({ type: 'musicCopy', sourceAssignmentId: currentItem.assignmentId })}
+                      aria-label={t.music.copyLink}
+                      title={t.music.copyLink}
                     >
                       <Copy size={14} />
-                      <span>{t.music.copyLink}</span>
                     </button>
                   </div>
 

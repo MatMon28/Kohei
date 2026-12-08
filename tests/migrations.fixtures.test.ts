@@ -23,7 +23,7 @@ const counts = (state: AppState): Record<string, number> =>
 
 describe('frozen historical backup fixtures', () => {
   it('ships fixtures for every historical step', () => {
-    expect(fixtureNames).toEqual(['backup-v1.json', 'backup-v10-dual.json', 'backup-v5.json', 'backup-v8.json']);
+    expect(fixtureNames).toEqual(['backup-v1.json', 'backup-v10-dual.json', 'backup-v11.json', 'backup-v5.json', 'backup-v8.json']);
   });
 
   describe.each(fixtureNames)('%s', (name) => {
@@ -94,6 +94,23 @@ describe('frozen historical backup fixtures', () => {
     expect(accounts.coach?.coachMusicTracks).toHaveLength(1);
     expect(accounts.coach?.settings.hiddenPages).toContain('music');
     expect(accounts.gymnast?.settings.hiddenPages).not.toContain('music');
+  });
+
+  it('v11: upgrades old default focusTimerPresets [30, 60, 120] to [30, 60, 120, 300]', () => {
+    const { state } = parseOk('backup-v11.json');
+    expect(state.settings.focusTimerPresets).toEqual([30, 60, 120, 300]);
+  });
+
+  it('v11: preserves custom or empty focusTimerPresets', () => {
+    const rawCustom = JSON.parse(read('backup-v11.json')) as { state: AppState };
+    rawCustom.state.settings.focusTimerPresets = [45, 90];
+    const parsedCustom = parseBackupJson(JSON.stringify(rawCustom));
+    expect(parsedCustom.ok && parsedCustom.state.settings.focusTimerPresets).toEqual([45, 90]);
+
+    const rawEmpty = JSON.parse(read('backup-v11.json')) as { state: AppState };
+    rawEmpty.state.settings.focusTimerPresets = [];
+    const parsedEmpty = parseBackupJson(JSON.stringify(rawEmpty));
+    expect(parsedEmpty.ok && parsedEmpty.state.settings.focusTimerPresets).toEqual([]);
   });
 
   it('defaultSettings stays a valid baseline for the fixtures', () => {

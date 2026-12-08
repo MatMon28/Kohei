@@ -9,7 +9,7 @@ import { ENTITY_STORES, type EntityStore } from './storeRegistry';
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 type Migration = (state: AppState) => AppState;
 
@@ -112,6 +112,21 @@ const MIGRATIONS: Record<number, Migration> = {
       settings: {
         ...state.settings,
         hiddenPages,
+      },
+    };
+  },
+  // v11 -> v12: Upgrade default focusTimerPresets [30, 60, 120] -> [30, 60, 120, 300].
+  11: (state) => {
+    const prev = state.settings?.focusTimerPresets;
+    const isOldDefault =
+      prev === undefined ||
+      (Array.isArray(prev) && prev.length === 3 && prev[0] === 30 && prev[1] === 60 && prev[2] === 120);
+    if (!isOldDefault) return state;
+    return {
+      ...state,
+      settings: {
+        ...state.settings,
+        focusTimerPresets: [30, 60, 120, 300],
       },
     };
   },

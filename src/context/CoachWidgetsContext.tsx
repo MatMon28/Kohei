@@ -10,12 +10,13 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import type { CoachAthlete, CoachWidgetId, FocusChallengeSetup, FocusTabataPreset } from '../types';
+import type { CoachAthlete, CoachWidgetId, FocusChallengeSetup, FocusCounterMode, FocusTabataPreset } from '../types';
 import {
   COACH_WIDGETS_KEY,
   readPersistedCoachWidgets,
   sanitizeTabataConfig,
   type CoachWidgetsPersistedState,
+  type FocusCounterState,
   type FocusToolSize,
 } from '../storage/focusSession';
 import { todayKey } from '../utils/dates';
@@ -26,11 +27,13 @@ import {
   type FocusChallengeSessionState,
 } from '../utils/focusChallenge';
 import {
+  applyAddCounterEntry,
   applyEndChallenge,
   applyEditChallengeTimedSlot,
   applyIncrementCounter,
   applyLogChallengeValue,
   applyRematchChallenge,
+  applyRemoveCounterEntry,
   applyResetChallengeTimedClock,
   applySelectChallengeParticipant,
   applySetChallengeResultsMeta,
@@ -68,6 +71,7 @@ import { uid } from '../utils/ids';
 import { fmt } from '../utils/search';
 import { addFocusChallengeLog, addFocusCounterLog } from './actions';
 import { useApp } from './AppContext';
+import { DEFAULT_FOCUS_TIMER_PRESETS } from './appStorage';
 
 const clockListeners = new Set<() => void>();
 let coachNowMs = Date.now();
@@ -94,7 +98,7 @@ interface CoachWidgetsContextValue {
   sizes: Record<CoachWidgetId, FocusToolSize>;
   timer1: FocusTimerState;
   timer2: FocusTimerState;
-  counter: { count: number; note: string };
+  counter: FocusCounterState;
   challenge: FocusChallengeSessionState;
   isTimer1Running: boolean;
   isTimer2Running: boolean;
@@ -124,6 +128,9 @@ interface CoachWidgetsContextValue {
   applyTabataPreset: (slot: CoachTimerSlot, preset: FocusTabataPreset) => void;
 
   incrementCounter: (delta?: number) => void;
+  setCounterMode: (mode: FocusCounterMode) => void;
+  addCounterEntry: (value: number) => void;
+  removeCounterEntry: (entryId: string) => void;
   resetCounter: () => void;
   setCounterNote: (note: string) => void;
   saveAndNewCounter: (noteOverride?: string) => void;
@@ -314,7 +321,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   const addCountdownPreset = useCallback((seconds: number) => {
     const clean = Math.max(1, Math.round(seconds));
     mutate((s) => {
-      const current = s.settings.focusTimerPresets ?? [30, 60, 120];
+      const current = s.settings.focusTimerPresets ?? DEFAULT_FOCUS_TIMER_PRESETS;
       if (current.includes(clean)) return s;
       return { ...s, settings: { ...s.settings, focusTimerPresets: [...current, clean].sort((a, b) => a - b) } };
     });
@@ -322,7 +329,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
 
   const removeCountdownPreset = useCallback((seconds: number) => {
     mutate((s) => {
-      const current = s.settings.focusTimerPresets ?? [30, 60, 120];
+      const current = s.settings.focusTimerPresets ?? DEFAULT_FOCUS_TIMER_PRESETS;
       return { ...s, settings: { ...s.settings, focusTimerPresets: current.filter((v) => v !== seconds) } };
     });
   }, [mutate]);
@@ -398,15 +405,31 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   const incrementCounter = useCallback((delta = 1) => {
     setWidgets((prev) => ({ ...prev, counter: applyIncrementCounter(prev.counter, delta) }));
   }, []);
+  const setCounterMode = useCallback((mode: FocusCounterMode) => {
+    setWidgets((prev) => ({ ...prev, counter: { ...prev.counter, mode } }));
+  }, []);
+  const addCounterEntry = useCallback((value: number) => {
+    const id = uid();
+    setWidgets((prev) => ({ ...prev, counter: applyAddCounterEntry(prev.counter, value, id) }));
+  }, []);
+  const removeCounterEntry = useCallback((entryId: string) => {
+    setWidgets((prev) => ({ ...prev, counter: applyRemoveCounterEntry(prev.counter, entryId) }));
+  }, []);
   const resetCounter = useCallback(() => {
-    setWidgets((prev) => ({ ...prev, counter: { ...prev.counter, count: 0 } }));
+    setWidgets((prev) => ({
+      ...prev,
+      counter:
+        prev.counter.mode === 'SUM'
+          ? { ...prev.counter, entries: [] }
+          : { ...prev.counter, count: 0 },
+    }));
   }, []);
   const setCounterNote = useCallback((note: string) => {
     setWidgets((prev) => ({ ...prev, counter: { ...prev.counter, note } }));
   }, []);
   const saveAndNewCounter = useCallback((noteOverride?: string) => {
     const cur = widgetsRef.current.counter;
-    if (cur.count <= 0) return;
+    if (cur.mode === 'SUM' && cur.entries.length === 0) return;
     const log = buildCounterLogRecord(cur, {
       id: uid(),
       date: selectedDate || todayKey(),
@@ -414,7 +437,13 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
       noteOverride,
     });
     mutate((s) => addFocusCounterLog(s, log));
-    setWidgets((prev) => ({ ...prev, counter: { count: 0, note: '' } }));
+    setWidgets((prev) => ({
+      ...prev,
+      counter:
+        prev.counter.mode === 'SUM'
+          ? { ...prev.counter, entries: [], note: '' }
+          : { ...prev.counter, count: 0, note: '' },
+    }));
   }, [mutate, selectedDate]);
 
   // Challenge
@@ -518,104 +547,33 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
 
   const isTimer1Running = isAnyTimerRunning(widgets.timer1);
   const isTimer2Running = isAnyTimerRunning(widgets.timer2);
-  const isCounterActive = widgets.counter.count > 0;
+  const isCounterActive =
+    widgets.counter.mode === 'SUM' ? widgets.counter.entries.length > 0 : widgets.counter.count > 0;
   const isChallengeActive = widgets.challenge.step !== 'SETUP' || widgets.challenge.timedStartedAt !== null;
 
   const value = useMemo<CoachWidgetsContextValue>(() => ({
-    open: widgets.open,
-    sizes: widgets.sizes,
-    timer1: widgets.timer1,
-    timer2: widgets.timer2,
-    counter: widgets.counter,
-    challenge: widgets.challenge,
-    isTimer1Running,
-    isTimer2Running,
-    isCounterActive,
-    isChallengeActive,
-    toggleWidget,
-    openWidget,
-    closeWidget,
-    setWidgetSize,
-    setTimerMode,
-    toggleMute,
-    toggleStopwatch,
-    resetStopwatch,
-    selectCountdownPreset,
-    toggleCountdown,
-    resetCountdown,
-    addCountdownPreset,
-    removeCountdownPreset,
-    setTabataConfig,
-    toggleTabata,
-    resetTabata,
-    skipTabataPhase,
-    saveTabataPreset,
-    deleteTabataPreset,
-    applyTabataPreset,
-    incrementCounter,
-    resetCounter,
-    setCounterNote,
-    saveAndNewCounter,
-    updateChallengeSetup,
-    loadChallengeFromGroup,
-    startChallenge,
-    selectChallengeParticipant,
-    logChallengeValue,
-    undoLastChallengeAttempt,
-    toggleChallengeTimed,
-    resetChallengeTimedClock,
-    stepChallengeTimedCursor,
-    editChallengeTimedSlot,
-    endChallenge,
-    setChallengeResultsMeta,
-    saveChallengeResult,
-    rematchChallenge,
-    newChallengeSetup,
+    open: widgets.open, sizes: widgets.sizes, timer1: widgets.timer1, timer2: widgets.timer2,
+    counter: widgets.counter, challenge: widgets.challenge, isTimer1Running, isTimer2Running,
+    isCounterActive, isChallengeActive, toggleWidget, openWidget, closeWidget, setWidgetSize,
+    setTimerMode, toggleMute, toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown,
+    resetCountdown, addCountdownPreset, removeCountdownPreset, setTabataConfig, toggleTabata, resetTabata,
+    skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, incrementCounter,
+    setCounterMode, addCounterEntry, removeCounterEntry, resetCounter, setCounterNote, saveAndNewCounter,
+    updateChallengeSetup, loadChallengeFromGroup, startChallenge, selectChallengeParticipant,
+    logChallengeValue, undoLastChallengeAttempt, toggleChallengeTimed, resetChallengeTimedClock,
+    stepChallengeTimedCursor, editChallengeTimedSlot, endChallenge, setChallengeResultsMeta,
+    saveChallengeResult, rematchChallenge, newChallengeSetup,
   }), [
-    widgets,
-    isTimer1Running,
-    isTimer2Running,
-    isCounterActive,
-    isChallengeActive,
-    toggleWidget,
-    openWidget,
-    closeWidget,
-    setWidgetSize,
-    setTimerMode,
-    toggleMute,
-    toggleStopwatch,
-    resetStopwatch,
-    selectCountdownPreset,
-    toggleCountdown,
-    resetCountdown,
-    addCountdownPreset,
-    removeCountdownPreset,
-    setTabataConfig,
-    toggleTabata,
-    resetTabata,
-    skipTabataPhase,
-    saveTabataPreset,
-    deleteTabataPreset,
-    applyTabataPreset,
-    incrementCounter,
-    resetCounter,
-    setCounterNote,
-    saveAndNewCounter,
-    updateChallengeSetup,
-    loadChallengeFromGroup,
-    startChallenge,
-    selectChallengeParticipant,
-    logChallengeValue,
-    undoLastChallengeAttempt,
-    toggleChallengeTimed,
-    resetChallengeTimedClock,
-    stepChallengeTimedCursor,
-    editChallengeTimedSlot,
-    endChallenge,
-    setChallengeResultsMeta,
-    saveChallengeResult,
-    rematchChallenge,
-    newChallengeSetup,
+    widgets, isTimer1Running, isTimer2Running, isCounterActive, isChallengeActive,
+    toggleWidget, openWidget, closeWidget, setWidgetSize, setTimerMode, toggleMute,
+    toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown,
+    addCountdownPreset, removeCountdownPreset, setTabataConfig, toggleTabata, resetTabata,
+    skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, incrementCounter,
+    setCounterMode, addCounterEntry, removeCounterEntry, resetCounter, setCounterNote, saveAndNewCounter,
+    updateChallengeSetup, loadChallengeFromGroup, startChallenge, selectChallengeParticipant,
+    logChallengeValue, undoLastChallengeAttempt, toggleChallengeTimed, resetChallengeTimedClock,
+    stepChallengeTimedCursor, editChallengeTimedSlot, endChallenge, setChallengeResultsMeta,
+    saveChallengeResult, rematchChallenge, newChallengeSetup,
   ]);
 
   return <CoachWidgetsContext.Provider value={value}>{children}</CoachWidgetsContext.Provider>;

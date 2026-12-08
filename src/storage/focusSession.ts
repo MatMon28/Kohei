@@ -1,4 +1,4 @@
-import type { CoachWidgetId, FocusChallengeSetup, FocusTabataConfig } from '../types';
+import type { CoachWidgetId, FocusChallengeSetup, FocusCounterMode, FocusTabataConfig } from '../types';
 import { createInitialChallengeSession, type FocusChallengeSessionState } from '../utils/focusChallenge';
 import { applySetTabataConfig } from '../utils/focusTimerRunner';
 import {
@@ -24,6 +24,40 @@ export const FOCUS_SESSION_KEY = 'kohei_focus_session';
 export type FocusToolId = 'timer' | 'counter' | 'challenge';
 export type FocusToolSize = 'STRIP' | 'HALF' | 'FULL';
 
+export interface FocusCounterEntry {
+  id: string;
+  value: number;
+}
+export interface FocusCounterState {
+  mode: FocusCounterMode;
+  count: number;
+  entries: FocusCounterEntry[];
+  note: string;
+}
+
+function createDefaultCounterState(): FocusCounterState {
+  return { mode: 'TAP', count: 0, entries: [], note: '' };
+}
+
+function sanitizeCounterState(raw: unknown): FocusCounterState {
+  if (!raw || typeof raw !== 'object') return createDefaultCounterState();
+  const c = raw as Partial<FocusCounterState>;
+  const mode: FocusCounterMode = c.mode === 'SUM' ? 'SUM' : 'TAP';
+  const count = typeof c.count === 'number' && Number.isFinite(c.count) ? c.count : 0;
+  const entries: FocusCounterEntry[] = Array.isArray(c.entries)
+    ? c.entries.filter(
+        (e): e is FocusCounterEntry =>
+          Boolean(e) &&
+          typeof e === 'object' &&
+          typeof (e as FocusCounterEntry).id === 'string' &&
+          typeof (e as FocusCounterEntry).value === 'number' &&
+          Number.isFinite((e as FocusCounterEntry).value),
+      )
+    : [];
+  const note = typeof c.note === 'string' ? c.note : '';
+  return { mode, count, entries, note };
+}
+
 export interface FocusSessionState {
   active: boolean;
   lockedDate: string;
@@ -33,10 +67,7 @@ export interface FocusSessionState {
   halfHeightPx?: number;
   coexistHeightPx?: number;
   timer: FocusTimerState;
-  counter: {
-    count: number;
-    note: string;
-  };
+  counter: FocusCounterState;
   challenge: FocusChallengeSessionState;
 }
 
@@ -58,7 +89,7 @@ export function createDefaultFocusSession(
     toolOpen: { timer: false, counter: false, challenge: false },
     toolSize: { timer: 'HALF', counter: 'HALF', challenge: 'HALF' },
     timer,
-    counter: { count: 0, note: '' },
+    counter: createDefaultCounterState(),
     challenge: createInitialChallengeSession(lastChallengeSetup, athleteName),
   };
 }
@@ -115,10 +146,7 @@ export function readFocusSession(
       halfHeightPx: typeof parsed.halfHeightPx === 'number' && Number.isFinite(parsed.halfHeightPx) ? parsed.halfHeightPx : undefined,
       coexistHeightPx: typeof parsed.coexistHeightPx === 'number' && Number.isFinite(parsed.coexistHeightPx) ? parsed.coexistHeightPx : undefined,
       timer: reconciled,
-      counter: {
-        count: typeof parsed.counter?.count === 'number' ? parsed.counter.count : 0,
-        note: typeof parsed.counter?.note === 'string' ? parsed.counter.note : '',
-      },
+      counter: sanitizeCounterState(parsed.counter),
       challenge: parsed.challenge
         ? {
             ...defaults.challenge,
@@ -164,7 +192,7 @@ export interface CoachWidgetsPersistedState {
   sizes: Record<CoachWidgetId, FocusToolSize>;
   timer1: FocusTimerState;
   timer2: FocusTimerState;
-  counter: { count: number; note: string };
+  counter: FocusCounterState;
   challenge: FocusChallengeSessionState;
 }
 
@@ -186,7 +214,7 @@ function createDefaultCoachWidgetsState(
     sizes: { timer1: 'STRIP', timer2: 'STRIP', counter: 'STRIP', challenge: 'HALF' },
     timer1,
     timer2,
-    counter: { count: 0, note: '' },
+    counter: createDefaultCounterState(),
     challenge: createInitialChallengeSession(lastChallengeSetup),
   };
 }
@@ -232,10 +260,7 @@ export function readPersistedCoachWidgets(
       },
       timer1: mergeTimer(defaults.timer1, parsed.timer1),
       timer2: mergeTimer(defaults.timer2, parsed.timer2),
-      counter: {
-        count: typeof parsed.counter?.count === 'number' ? parsed.counter.count : 0,
-        note: typeof parsed.counter?.note === 'string' ? parsed.counter.note : '',
-      },
+      counter: sanitizeCounterState(parsed.counter),
       challenge: parsed.challenge
         ? {
             ...defaults.challenge,
