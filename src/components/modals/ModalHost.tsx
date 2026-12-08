@@ -71,6 +71,7 @@ export function ModalHost() {
           case 'settings': return <Suspense fallback={null} key={modal.id}><SettingsModal onClose={onClose} /></Suspense>;
           case 'planTemplates': return <Suspense fallback={null} key={modal.id}><PlanTemplatesModal initialTemplateId={modal.initialTemplateId} onClose={onClose} /></Suspense>;
           case 'saveWeekAsPlan': return <Suspense fallback={null} key={modal.id}><SaveWeekAsPlanModal weekStart={modal.weekStart} onClose={onClose} /></Suspense>;
+          case 'saveDayAsPlan': return <Suspense fallback={null} key={modal.id}><SaveWeekAsPlanModal singleDate={modal.date} onClose={onClose} /></Suspense>;
           case 'applyPlanTemplate': return <Suspense fallback={null} key={modal.id}><ApplyPlanModal templateId={modal.templateId} defaultStartDate={modal.defaultStartDate} onClose={onClose} /></Suspense>;
           case 'copyFromPast':
             if (modal.targetType === 'week') {

@@ -25,6 +25,9 @@ export function CoachTimerCard({ slot }: { slot: CoachTimerSlot }) {
     toggleTabata,
     resetTabata,
     skipTabataPhase,
+    saveTabataPreset,
+    deleteTabataPreset,
+    applyTabataPreset,
   } = useCoachWidgets();
 
   const now = useCoachWidgetsClock();
@@ -42,7 +45,7 @@ export function CoachTimerCard({ slot }: { slot: CoachTimerSlot }) {
         baseTone: slot === 'timer1' ? 'COND' : 'SR',
         externallyMuted,
         showAutoRest: false,
-        showTabataPresets: false,
+        showTabataPresets: true,
         widgetScope: 'coach',
         coachSlot: slot,
         onSizeChange: (next) => setWidgetSize(slot, next),
@@ -60,6 +63,9 @@ export function CoachTimerCard({ slot }: { slot: CoachTimerSlot }) {
         toggleTabata: () => toggleTabata(slot),
         skipTabataPhase: () => skipTabataPhase(slot),
         resetTabata: () => resetTabata(slot),
+        saveTabataPreset,
+        deleteTabataPreset,
+        applyTabataPreset: (preset) => applyTabataPreset(slot, preset),
       }}
     />
   );

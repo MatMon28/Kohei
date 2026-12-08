@@ -587,6 +587,18 @@ export function PlanView() {
                     </button>
                   )}
 
+                  {!isRest && summary.sessionCount > 0 && (
+                    <button
+                      type="button"
+                      className="kh-chip pressable !min-h-9 !px-2.5"
+                      aria-label={t.plan.saveDayAsPlan}
+                      title={t.plan.saveDayAsPlan}
+                      onClick={() => openModal({ type: 'saveDayAsPlan', date })}
+                    >
+                      <BookmarkPlus size={15} />
+                    </button>
+                  )}
+
                   <button type="button" className="kh-chip pressable !min-h-9 !px-2.5" data-tone={isRest ? 'SR' : undefined} aria-pressed={isRest} aria-label={t.plan.toggleRestDay} title={t.plan.toggleRestDay} onClick={() => handleToggleRest(date)}>
                     <Moon size={15} />
                   </button>

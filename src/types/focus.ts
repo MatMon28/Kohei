@@ -11,14 +11,19 @@ export interface FocusModeSettings {
   androidDnd: boolean;
 }
 
-export interface FocusTabataPreset {
-  id: string;
-  name: string;
+export type EarlyStartSeconds = 0 | 1 | 3 | 5;
+
+export interface FocusTabataConfig {
   workSeconds: number;
   restSeconds: number;
   rounds: number;
   prepSeconds: number;
-  earlyStartSeconds?: 0 | 1 | 3 | 5;
+  earlyStartSeconds?: EarlyStartSeconds;
+}
+
+export interface FocusTabataPreset extends FocusTabataConfig {
+  id: string;
+  name: string;
 }
 
 export interface FocusCounterLog {

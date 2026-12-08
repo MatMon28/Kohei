@@ -620,4 +620,109 @@ describe('planning helpers & actions', () => {
       }),
     ).toBe(true);
   });
+
+  it('applies a 1-day template to multiple weekdays with unique cloned IDs via dayAssignments', () => {
+    const singleTemplate: PlanTemplate = {
+      id: 'tpl-single',
+      name: 'Leg power day',
+      discipline: 'MAG',
+      shape: 'N_DAYS',
+      updatedAt: '2026-12-01T10:00:00Z',
+      days: [{
+        label: 'Leg power day',
+        sessions: [{
+          id: 'tpl-s1',
+          name: 'Morning',
+          durationMinutes: 90,
+          blocks: [{
+            id: 'tpl-b1',
+            kind: 'APPARATUS',
+            apparatus: 'FX',
+            minutes: 30,
+            routines: [{ id: 'tpl-r1', routineId: fxRoutineA.id, label: fxRoutineA.name, length: 'FULL', target: 2, countMode: 'ATTEMPTS' }],
+            skills: [{ id: 'tpl-sk1', skillId: fxSkillA.id, label: fxSkillA.nameEn, target: 3, countMode: 'NAILED' }],
+          }],
+        }],
+      }],
+    };
+
+    const result = applyPlanTemplateToDays(
+      [],
+      singleTemplate,
+      '2026-11-30',
+      'replace',
+      {},
+      [fxRoutineA],
+      [fxSkillA],
+      undefined,
+      [
+        { date: '2026-11-30', templateDayIndex: 0 },
+        { date: '2026-12-02', templateDayIndex: 0 },
+        { date: '2026-12-04', templateDayIndex: 0 },
+      ],
+    );
+
+    expect(result).toHaveLength(3);
+    const mon = result.find((d) => d.date === '2026-11-30')!;
+    const wed = result.find((d) => d.date === '2026-12-02')!;
+    const fri = result.find((d) => d.date === '2026-12-04')!;
+    expect(mon.sessions[0].id).not.toBe(wed.sessions[0].id);
+    expect(wed.sessions[0].id).not.toBe(fri.sessions[0].id);
+    expect(mon.sessions[0].blocks[0].id).not.toBe(fri.sessions[0].blocks[0].id);
+  });
+
+  it('applies reordered multi-day dayAssignments with skipped and repeated template days', () => {
+    const multiTemplate: PlanTemplate = {
+      id: 'tpl-multi',
+      name: '3-day split',
+      discipline: 'MAG',
+      shape: 'N_DAYS',
+      updatedAt: '2026-12-01T10:00:00Z',
+      days: [
+        {
+          label: 'Day 1',
+          sessions: [{ id: 's1', name: 'Session A', durationMinutes: 60, blocks: [] }],
+        },
+        {
+          label: 'Day 2',
+          sessions: [{ id: 's2', name: 'Session B', durationMinutes: 60, blocks: [] }],
+        },
+        {
+          label: 'Day 3',
+          sessions: [{ id: 's3', name: 'Session C', durationMinutes: 60, blocks: [] }],
+        },
+      ],
+    };
+
+    const existing: DayPlan[] = [{
+      date: '2026-12-01',
+      isRest: false,
+      sessions: [{ id: 'keep-tue', name: 'Existing Tue', durationMinutes: 45, blocks: [] }],
+    }];
+
+    // Day 2 skipped; Day 3 -> Mon, Day 1 -> Wed & Fri (repeated), Tue untouched
+    const result = applyPlanTemplateToDays(
+      existing,
+      multiTemplate,
+      '2026-11-30',
+      'replace',
+      {},
+      [],
+      [],
+      undefined,
+      [
+        { date: '2026-11-30', templateDayIndex: 2 },
+        { date: '2026-12-02', templateDayIndex: 0 },
+        { date: '2026-12-04', templateDayIndex: 0 },
+      ],
+    );
+
+    expect(result.find((d) => d.date === '2026-11-30')?.sessions[0].name).toBe('Session C');
+    expect(result.find((d) => d.date === '2026-12-01')?.sessions[0].name).toBe('Existing Tue');
+    expect(result.find((d) => d.date === '2026-12-02')?.sessions[0].name).toBe('Session A');
+    expect(result.find((d) => d.date === '2026-12-04')?.sessions[0].name).toBe('Session A');
+    expect(result.find((d) => d.date === '2026-12-02')?.sessions[0].id).not.toBe(
+      result.find((d) => d.date === '2026-12-04')?.sessions[0].id,
+    );
+  });
 });

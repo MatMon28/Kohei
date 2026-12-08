@@ -10,7 +10,7 @@ import type {
   TrainingTileLayout,
   WeekdayKey,
 } from './core';
-import type { FocusChallengeSetup, FocusModeSettings, FocusTabataPreset } from './focus';
+import type { FocusChallengeSetup, FocusModeSettings, FocusTabataConfig, FocusTabataPreset } from './focus';
 import type { PrepPlanMode } from './prep';
 
 export type LogKind = 'ROUTINE' | 'SKILL';
@@ -59,6 +59,8 @@ export interface Settings {
   focusTimerPresets?: number[];
   /** Focus Mode saved Tabata setups (shown only inside Focus Mode, never in Prep > Plans). */
   focusTabataPresets?: FocusTabataPreset[];
+  /** Last-used Tabata configuration shared across Focus Mode & Coach timers. */
+  focusLastTabataConfig?: FocusTabataConfig;
   /** Last Challenge setup used in Focus Mode (pre-filled when opening Challenge Setup). */
   focusLastChallengeSetup?: FocusChallengeSetup;
   /** Focus / Training Mode preferences (enabled widgets + Android distraction blocking). */

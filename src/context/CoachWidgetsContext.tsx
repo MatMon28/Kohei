@@ -10,8 +10,14 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import type { CoachAthlete, CoachWidgetId, FocusChallengeSetup } from '../types';
-import type { FocusToolSize } from '../storage/focusSession';
+import type { CoachAthlete, CoachWidgetId, FocusChallengeSetup, FocusTabataPreset } from '../types';
+import {
+  COACH_WIDGETS_KEY,
+  readPersistedCoachWidgets,
+  sanitizeTabataConfig,
+  type CoachWidgetsPersistedState,
+  type FocusToolSize,
+} from '../storage/focusSession';
 import { todayKey } from '../utils/dates';
 import { playWorkEndChime, playWorkStartBell, unlockFocusAudio } from '../utils/focusAudio';
 import {
@@ -50,7 +56,7 @@ import {
   type TimerCueTracker,
 } from '../utils/focusTimerRunner';
 import {
-  createInitialTimerState,
+  clampEarlyStartSeconds,
   isAnyTimerRunning,
   reconcileTimers,
   type FocusTabataConfig,
@@ -62,18 +68,6 @@ import { uid } from '../utils/ids';
 import { fmt } from '../utils/search';
 import { addFocusChallengeLog, addFocusCounterLog } from './actions';
 import { useApp } from './AppContext';
-
-const COACH_WIDGETS_KEY = 'kohei_coach_widgets';
-export type CoachTimerSlot = 'timer1' | 'timer2';
-
-interface CoachWidgetsPersistedState {
-  open: Record<CoachWidgetId, boolean>;
-  sizes: Record<CoachWidgetId, FocusToolSize>;
-  timer1: FocusTimerState;
-  timer2: FocusTimerState;
-  counter: { count: number; note: string };
-  challenge: FocusChallengeSessionState;
-}
 
 const clockListeners = new Set<() => void>();
 let coachNowMs = Date.now();
@@ -93,76 +87,7 @@ export function useCoachWidgetsClock(): number {
   return useSyncExternalStore(subscribeClock, getClockSnapshot, getClockSnapshot);
 }
 
-function createDefaultWidgetsState(lastChallengeSetup?: FocusChallengeSetup): CoachWidgetsPersistedState {
-  return {
-    open: { timer1: false, timer2: false, counter: false, challenge: false },
-    sizes: { timer1: 'STRIP', timer2: 'STRIP', counter: 'STRIP', challenge: 'HALF' },
-    timer1: createInitialTimerState(),
-    timer2: { ...createInitialTimerState(), mode: 'COUNTDOWN' },
-    counter: { count: 0, note: '' },
-    challenge: createInitialChallengeSession(lastChallengeSetup),
-  };
-}
-
-function readPersistedWidgets(lastChallengeSetup?: FocusChallengeSetup): CoachWidgetsPersistedState {
-  const defaults = createDefaultWidgetsState(lastChallengeSetup);
-  try {
-    const raw = localStorage.getItem(COACH_WIDGETS_KEY);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<CoachWidgetsPersistedState>;
-    if (!parsed || typeof parsed !== 'object') return defaults;
-    const now = Date.now();
-    const mergeTimer = (base: FocusTimerState, inc?: Partial<FocusTimerState>): FocusTimerState =>
-      reconcileTimers(
-        {
-          ...base,
-          ...(inc ?? {}),
-          tabataConfig: { ...base.tabataConfig, ...(inc?.tabataConfig ?? {}) },
-        },
-        now,
-      ).timer;
-
-    return {
-      open: {
-        timer1: Boolean(parsed.open?.timer1),
-        timer2: Boolean(parsed.open?.timer2),
-        counter: Boolean(parsed.open?.counter),
-        challenge: Boolean(parsed.open?.challenge),
-      },
-      sizes: {
-        timer1: parsed.sizes?.timer1 ?? defaults.sizes.timer1,
-        timer2: parsed.sizes?.timer2 ?? defaults.sizes.timer2,
-        counter: parsed.sizes?.counter ?? defaults.sizes.counter,
-        challenge: parsed.sizes?.challenge ?? defaults.sizes.challenge,
-      },
-      timer1: mergeTimer(defaults.timer1, parsed.timer1),
-      timer2: mergeTimer(defaults.timer2, parsed.timer2),
-      counter: {
-        count: typeof parsed.counter?.count === 'number' ? parsed.counter.count : 0,
-        note: typeof parsed.counter?.note === 'string' ? parsed.counter.note : '',
-      },
-      challenge: parsed.challenge
-        ? {
-            ...defaults.challenge,
-            ...parsed.challenge,
-            setup: {
-              ...defaults.challenge.setup,
-              ...(parsed.challenge.setup ?? {}),
-              participants:
-                Array.isArray(parsed.challenge.setup?.participants) && parsed.challenge.setup.participants.length
-                  ? parsed.challenge.setup.participants
-                  : defaults.challenge.setup.participants,
-            },
-            attemptsByParticipant: parsed.challenge.attemptsByParticipant ?? defaults.challenge.attemptsByParticipant,
-            timedEntries: Array.isArray(parsed.challenge.timedEntries) ? parsed.challenge.timedEntries : [],
-            timedCursor: typeof parsed.challenge.timedCursor === 'number' ? parsed.challenge.timedCursor : 0,
-          }
-        : defaults.challenge,
-    };
-  } catch {
-    return defaults;
-  }
-}
+export type CoachTimerSlot = 'timer1' | 'timer2';
 
 interface CoachWidgetsContextValue {
   open: Record<CoachWidgetId, boolean>;
@@ -194,6 +119,9 @@ interface CoachWidgetsContextValue {
   toggleTabata: (slot: CoachTimerSlot) => void;
   resetTabata: (slot: CoachTimerSlot) => void;
   skipTabataPhase: (slot: CoachTimerSlot) => void;
+  saveTabataPreset: (name: string, config: FocusTabataConfig) => void;
+  deleteTabataPreset: (id: string) => void;
+  applyTabataPreset: (slot: CoachTimerSlot, preset: FocusTabataPreset) => void;
 
   incrementCounter: (delta?: number) => void;
   resetCounter: () => void;
@@ -222,7 +150,7 @@ const CoachWidgetsContext = createContext<CoachWidgetsContextValue | null>(null)
 export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   const { state, isCoach, mutate, selectedDate, t } = useApp();
   const [widgets, setWidgets] = useState<CoachWidgetsPersistedState>(() =>
-    readPersistedWidgets(state.settings.focusLastChallengeSetup),
+    readPersistedCoachWidgets(state.settings.focusLastChallengeSetup, state.settings.focusLastTabataConfig),
   );
 
   const didMountRef = useRef(false);
@@ -400,9 +328,46 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   }, [mutate]);
 
   const setTabataConfig = useCallback((slot: CoachTimerSlot, config: FocusTabataConfig) => {
+    const safe = sanitizeTabataConfig(config);
+    const otherSlot: CoachTimerSlot = slot === 'timer1' ? 'timer2' : 'timer1';
     resetTabataCueTracker(audioRefs.current[slot]);
-    updateTimer(slot, (tmr) => applySetTabataConfig(tmr, config));
-  }, [updateTimer]);
+    setWidgets((prev) => {
+      const nextActive = applySetTabataConfig(prev[slot], safe);
+      const other = prev[otherSlot];
+      const nextOther = (other.tabataPhase === 'IDLE' || other.tabataPhase === 'DONE')
+        ? (resetTabataCueTracker(audioRefs.current[otherSlot]), applySetTabataConfig(other, safe))
+        : { ...other, tabataConfig: safe };
+      return { ...prev, [slot]: nextActive, [otherSlot]: nextOther };
+    });
+    mutate((s) => ({ ...s, settings: { ...s.settings, focusLastTabataConfig: safe } }));
+  }, [mutate]);
+
+  const saveTabataPreset = useCallback((name: string, config: FocusTabataConfig) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const preset: FocusTabataPreset = { id: uid(), name: trimmed, ...sanitizeTabataConfig(config) };
+    mutate((s) => ({
+      ...s,
+      settings: { ...s.settings, focusTabataPresets: [...(s.settings.focusTabataPresets ?? []), preset] },
+    }));
+  }, [mutate]);
+
+  const deleteTabataPreset = useCallback((id: string) => {
+    mutate((s) => ({
+      ...s,
+      settings: { ...s.settings, focusTabataPresets: (s.settings.focusTabataPresets ?? []).filter((p) => p.id !== id) },
+    }));
+  }, [mutate]);
+
+  const applyTabataPreset = useCallback((slot: CoachTimerSlot, preset: FocusTabataPreset) => {
+    setTabataConfig(slot, {
+      workSeconds: preset.workSeconds,
+      restSeconds: preset.restSeconds,
+      rounds: preset.rounds,
+      prepSeconds: preset.prepSeconds,
+      earlyStartSeconds: clampEarlyStartSeconds(preset.earlyStartSeconds),
+    });
+  }, [setTabataConfig]);
 
   const toggleTabata = useCallback((slot: CoachTimerSlot) => {
     unlockFocusAudio();
@@ -584,6 +549,9 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     toggleTabata,
     resetTabata,
     skipTabataPhase,
+    saveTabataPreset,
+    deleteTabataPreset,
+    applyTabataPreset,
     incrementCounter,
     resetCounter,
     setCounterNote,
@@ -626,6 +594,9 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     toggleTabata,
     resetTabata,
     skipTabataPhase,
+    saveTabataPreset,
+    deleteTabataPreset,
+    applyTabataPreset,
     incrementCounter,
     resetCounter,
     setCounterNote,

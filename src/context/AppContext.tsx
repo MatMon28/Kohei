@@ -69,6 +69,7 @@ export type ModalSpec =
   | { type: 'settings' }
   | { type: 'planTemplates'; initialTemplateId?: string }
   | { type: 'saveWeekAsPlan'; weekStart: string }
+  | { type: 'saveDayAsPlan'; date: string }
   | { type: 'applyPlanTemplate'; templateId: string; defaultStartDate?: string }
   | { type: 'copyFromPast'; targetType: 'week'; toWeekStart: string }
   | { type: 'copyFromPast'; targetType: 'day'; toDate: string }

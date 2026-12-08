@@ -1,4 +1,4 @@
-import { BookOpen, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import { BookOpen, ListOrdered, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useTileExpanded } from '../../utils/expandedStore';
@@ -13,6 +13,7 @@ import { uid } from '../../utils/ids';
 import { fmt, formatScore, matches } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
+import { SkillStarIcon } from '../common/SkillStarIcon';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { AttemptLine, CollapsibleHistory, MarkStrip } from '../common/AttemptParts';
 import { Collapse } from '../common/Collapse';
@@ -588,8 +589,8 @@ export function RoutinesView() {
 
       <ActionDock tab="routines" label={t.nav.routines}
         actions={[
-          { id: 'new-routine', tone: 'SR', label: t.routinesTab.newRoutineFor, icon: <Plus size={22} strokeWidth={2.8} />, onClick: () => openModal({ type: 'routine', dockId: 'new-routine' }) },
-          { id: 'new-skill', tone: 'HB', label: t.skillsTab.addSkillTitle, icon: <Sparkles size={21} strokeWidth={2.2} />, onClick: () => openModal({ type: 'addSkill', dockId: 'new-skill' }) },
+          { id: 'new-routine', tone: 'SR', label: t.routinesTab.newRoutineFor, icon: <ListOrdered size={21} strokeWidth={2.2} />, onClick: () => openModal({ type: 'routine', dockId: 'new-routine' }) },
+          { id: 'new-skill', tone: 'HB', label: t.skillsTab.addSkillTitle, icon: <SkillStarIcon size={21} strokeWidth={2.2} />, onClick: () => openModal({ type: 'addSkill', dockId: 'new-skill' }) },
         ]} />
     </div>
   );

@@ -1,11 +1,23 @@
-import type { FocusChallengeSetup } from '../types';
+import type { CoachWidgetId, FocusChallengeSetup, FocusTabataConfig } from '../types';
 import { createInitialChallengeSession, type FocusChallengeSessionState } from '../utils/focusChallenge';
+import { applySetTabataConfig } from '../utils/focusTimerRunner';
 import {
+  clampEarlyStartSeconds,
   createInitialTimerState,
   reconcileFlexibleTabata,
   reconcileTimers,
   type FocusTimerState,
 } from '../utils/focusTimers';
+
+export function sanitizeTabataConfig(config: FocusTabataConfig): FocusTabataConfig {
+  return {
+    workSeconds: Math.max(1, Math.round(config.workSeconds)),
+    restSeconds: Math.max(0, Math.round(config.restSeconds)),
+    rounds: Math.max(1, Math.round(config.rounds)),
+    prepSeconds: Math.max(0, Math.round(config.prepSeconds)),
+    earlyStartSeconds: clampEarlyStartSeconds(config.earlyStartSeconds),
+  };
+}
 
 export const FOCUS_SESSION_KEY = 'kohei_focus_session';
 
@@ -32,13 +44,20 @@ export function createDefaultFocusSession(
   lockedDate: string,
   lastChallengeSetup?: FocusChallengeSetup,
   athleteName?: string,
+  lastTabataConfig?: FocusTabataConfig,
 ): FocusSessionState {
+  const timer = createInitialTimerState();
+  if (lastTabataConfig) {
+    timer.tabataConfig = { ...lastTabataConfig };
+    timer.tabataRemainingMs =
+      (lastTabataConfig.prepSeconds > 0 ? lastTabataConfig.prepSeconds : lastTabataConfig.workSeconds) * 1000;
+  }
   return {
     active: false,
     lockedDate,
     toolOpen: { timer: false, counter: false, challenge: false },
     toolSize: { timer: 'HALF', counter: 'HALF', challenge: 'HALF' },
-    timer: createInitialTimerState(),
+    timer,
     counter: { count: 0, note: '' },
     challenge: createInitialChallengeSession(lastChallengeSetup, athleteName),
   };
@@ -48,13 +67,19 @@ export function readFocusSession(
   fallbackDate: string,
   lastChallengeSetup?: FocusChallengeSetup,
   athleteName?: string,
+  lastTabataConfig?: FocusTabataConfig,
 ): FocusSessionState | null {
   try {
     const raw = localStorage.getItem(FOCUS_SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<FocusSessionState>;
     if (!parsed || typeof parsed !== 'object' || !parsed.active) return null;
-    const defaults = createDefaultFocusSession(parsed.lockedDate || fallbackDate, lastChallengeSetup, athleteName);
+    const defaults = createDefaultFocusSession(
+      parsed.lockedDate || fallbackDate,
+      lastChallengeSetup,
+      athleteName,
+      lastTabataConfig,
+    );
     const mergedTimer: FocusTimerState = {
       ...defaults.timer,
       ...(parsed.timer ?? {}),
@@ -130,4 +155,106 @@ export function clearFocusSession(): void {
   try {
     localStorage.removeItem(FOCUS_SESSION_KEY);
   } catch { /* nothing to clear */ }
+}
+
+export const COACH_WIDGETS_KEY = 'kohei_coach_widgets';
+
+export interface CoachWidgetsPersistedState {
+  open: Record<CoachWidgetId, boolean>;
+  sizes: Record<CoachWidgetId, FocusToolSize>;
+  timer1: FocusTimerState;
+  timer2: FocusTimerState;
+  counter: { count: number; note: string };
+  challenge: FocusChallengeSessionState;
+}
+
+export function createDefaultCoachWidgetsState(
+  lastChallengeSetup?: FocusChallengeSetup,
+  lastTabataConfig?: FocusTabataConfig,
+): CoachWidgetsPersistedState {
+  const timer1 = createInitialTimerState();
+  const timer2 = { ...createInitialTimerState(), mode: 'COUNTDOWN' as const };
+  if (lastTabataConfig) {
+    const remMs = (lastTabataConfig.prepSeconds > 0 ? lastTabataConfig.prepSeconds : lastTabataConfig.workSeconds) * 1000;
+    timer1.tabataConfig = { ...lastTabataConfig };
+    timer1.tabataRemainingMs = remMs;
+    timer2.tabataConfig = { ...lastTabataConfig };
+    timer2.tabataRemainingMs = remMs;
+  }
+  return {
+    open: { timer1: false, timer2: false, counter: false, challenge: false },
+    sizes: { timer1: 'STRIP', timer2: 'STRIP', counter: 'STRIP', challenge: 'HALF' },
+    timer1,
+    timer2,
+    counter: { count: 0, note: '' },
+    challenge: createInitialChallengeSession(lastChallengeSetup),
+  };
+}
+
+export function readPersistedCoachWidgets(
+  lastChallengeSetup?: FocusChallengeSetup,
+  lastTabataConfig?: FocusTabataConfig,
+): CoachWidgetsPersistedState {
+  const defaults = createDefaultCoachWidgetsState(lastChallengeSetup, lastTabataConfig);
+  try {
+    const raw = localStorage.getItem(COACH_WIDGETS_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<CoachWidgetsPersistedState>;
+    if (!parsed || typeof parsed !== 'object') return defaults;
+    const now = Date.now();
+    const mergeTimer = (base: FocusTimerState, inc?: Partial<FocusTimerState>): FocusTimerState => {
+      const reconciled = reconcileTimers(
+        {
+          ...base,
+          ...(inc ?? {}),
+          tabataConfig: { ...base.tabataConfig, ...(inc?.tabataConfig ?? {}) },
+        },
+        now,
+      ).timer;
+      if (lastTabataConfig && (reconciled.tabataPhase === 'IDLE' || reconciled.tabataPhase === 'DONE')) {
+        return applySetTabataConfig(reconciled, lastTabataConfig);
+      }
+      return reconciled;
+    };
+
+    return {
+      open: {
+        timer1: Boolean(parsed.open?.timer1),
+        timer2: Boolean(parsed.open?.timer2),
+        counter: Boolean(parsed.open?.counter),
+        challenge: Boolean(parsed.open?.challenge),
+      },
+      sizes: {
+        timer1: parsed.sizes?.timer1 ?? defaults.sizes.timer1,
+        timer2: parsed.sizes?.timer2 ?? defaults.sizes.timer2,
+        counter: parsed.sizes?.counter ?? defaults.sizes.counter,
+        challenge: parsed.sizes?.challenge ?? defaults.sizes.challenge,
+      },
+      timer1: mergeTimer(defaults.timer1, parsed.timer1),
+      timer2: mergeTimer(defaults.timer2, parsed.timer2),
+      counter: {
+        count: typeof parsed.counter?.count === 'number' ? parsed.counter.count : 0,
+        note: typeof parsed.counter?.note === 'string' ? parsed.counter.note : '',
+      },
+      challenge: parsed.challenge
+        ? {
+            ...defaults.challenge,
+            ...parsed.challenge,
+            setup: {
+              ...defaults.challenge.setup,
+              ...(parsed.challenge.setup ?? {}),
+              participants:
+                Array.isArray(parsed.challenge.setup?.participants) && parsed.challenge.setup.participants.length
+                  ? parsed.challenge.setup.participants
+                  : defaults.challenge.setup.participants,
+            },
+            attemptsByParticipant: parsed.challenge.attemptsByParticipant ?? defaults.challenge.attemptsByParticipant,
+            timedEntries: Array.isArray(parsed.challenge.timedEntries) ? parsed.challenge.timedEntries : [],
+            timedCursor: typeof parsed.challenge.timedCursor === 'number' ? parsed.challenge.timedCursor : 0,
+          }
+        : defaults.challenge,
+    };
+  } catch {
+    return defaults;
+  }
 }

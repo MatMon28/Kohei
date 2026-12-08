@@ -1,4 +1,4 @@
-import { Activity, Clock, HeartPulse, ListOrdered, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { Activity, Clock, HeartPulse, ListOrdered, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ROUTINE_TYPES } from '../../data/apparatus';
@@ -13,6 +13,7 @@ import {
   dailyRates, prepStats, previousRange, rate, resolveRange, sorenessAreaLabel, splitAttempts, trainingTime, wellness, type Rate, type StatsFilters, type Timeframe,
 } from '../../utils/stats';
 import { ActionDock } from '../common/ActionDock';
+import { SkillStarIcon } from '../common/SkillStarIcon';
 import { ChipMulti, Field, Segmented } from '../common/Controls';
 import { PrepTabIcon } from '../common/Header';
 import { Modal } from '../common/Modal';
@@ -260,7 +261,7 @@ export function StatsView() {
       </StatCard>
 
       {/* 2. Skills % */}
-      <StatCard id="skills" tone="HB" icon={<Sparkles size={18} />} title={t.stats.skillsTitle}
+      <StatCard id="skills" tone="HB" icon={<SkillStarIcon size={18} strokeWidth={2} />} title={t.stats.skillsTitle}
         summary={(
           <>
             <Kpi value={pctText(skillRate)} caption={fmt(t.stats.nailedOf, { a: skillRate.nailed, b: skillRate.total })} delta={delta(skillRate, rate(data.before.skills))} />

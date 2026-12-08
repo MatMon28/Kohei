@@ -14,6 +14,7 @@ import {
   clearFocusSession,
   createDefaultFocusSession,
   readFocusSession,
+  sanitizeTabataConfig,
   writeFocusSession,
   type FocusSessionState,
   type FocusToolId,
@@ -214,18 +215,11 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   const flexRunnersRef = useRef<Map<string, FlexRunnerCallbacks>>(new Map());
 
   const [session, setSession] = useState<FocusSessionState>(() => {
-    const restored = readFocusSession(
-      selectedDate || todayKey(),
-      state.settings.focusLastChallengeSetup,
-      state.profile?.name,
-    );
+    const day = selectedDate || todayKey();
+    const { focusLastChallengeSetup, focusLastTabataConfig } = state.settings;
     return (
-      restored ??
-      createDefaultFocusSession(
-        selectedDate || todayKey(),
-        state.settings.focusLastChallengeSetup,
-        state.profile?.name,
-      )
+      readFocusSession(day, focusLastChallengeSetup, state.profile?.name, focusLastTabataConfig) ??
+      createDefaultFocusSession(day, focusLastChallengeSetup, state.profile?.name, focusLastTabataConfig)
     );
   });
 
@@ -479,30 +473,37 @@ export function FocusProvider({ children }: { children: ReactNode }) {
 
   const enterFocusMode = useCallback(() => {
     const day = selectedDate || todayKey();
+    const { focusLastChallengeSetup, focusLastTabataConfig } = state.settings;
     setActiveTab('training');
     setSelectedDate(day);
     setTabataSetupOpen(false);
     activateNativeDistractionBlocking();
-    setSession((prev) => ({
-      ...createDefaultFocusSession(day, state.settings.focusLastChallengeSetup, state.profile?.name),
-      // Preserve mute/autoRest/presets preferences if already customized in session, while ensuring tools start hidden.
-      timer: {
-        ...prev.timer,
-        swStartedAt: null,
-        swAccumMs: 0,
-        cdEndAt: null,
-        cdRemainingMs: prev.timer.cdDurationMs,
-        tabataEndAt: null,
-        tabataPhase: 'IDLE',
-        tabataRound: 1,
-        tabataRemainingMs: prev.timer.tabataConfig.prepSeconds * 1000,
-        flexTabata: null,
-      },
-      active: true,
-      lockedDate: day,
-      toolOpen: { timer: false, counter: false, challenge: false },
-    }));
-  }, [selectedDate, setActiveTab, setSelectedDate, activateNativeDistractionBlocking, state.settings.focusLastChallengeSetup, state.profile?.name]);
+    setSession((prev) => {
+      const defaults = createDefaultFocusSession(day, focusLastChallengeSetup, state.profile?.name, focusLastTabataConfig);
+      const tabataConfig = focusLastTabataConfig ? { ...focusLastTabataConfig } : prev.timer.tabataConfig;
+      const tabataRemainingMs = (tabataConfig.prepSeconds > 0 ? tabataConfig.prepSeconds : tabataConfig.workSeconds) * 1000;
+      return {
+        ...defaults,
+        // Preserve mute/autoRest/presets preferences if already customized in session, while ensuring tools start hidden.
+        timer: {
+          ...prev.timer,
+          swStartedAt: null,
+          swAccumMs: 0,
+          cdEndAt: null,
+          cdRemainingMs: prev.timer.cdDurationMs,
+          tabataConfig,
+          tabataEndAt: null,
+          tabataPhase: 'IDLE',
+          tabataRound: 1,
+          tabataRemainingMs,
+          flexTabata: null,
+        },
+        active: true,
+        lockedDate: day,
+        toolOpen: { timer: false, counter: false, challenge: false },
+      };
+    });
+  }, [selectedDate, setActiveTab, setSelectedDate, activateNativeDistractionBlocking, state.settings, state.profile?.name]);
 
   const launchTabataInFocus = useCallback(
     (config: { workSeconds: number; restSeconds: number; rounds: number; prepSeconds?: number }) => {
@@ -522,7 +523,12 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       setSession((prev) => {
         const base = prev.active
           ? prev
-          : createDefaultFocusSession(day, state.settings.focusLastChallengeSetup, state.profile?.name);
+          : createDefaultFocusSession(
+              day,
+              state.settings.focusLastChallengeSetup,
+              state.profile?.name,
+              state.settings.focusLastTabataConfig,
+            );
         return {
           ...base,
           active: true,
@@ -548,7 +554,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [selectedDate, setActiveTab, setSelectedDate, activateNativeDistractionBlocking, enabledWidgets, state.settings.focusLastChallengeSetup, state.profile?.name],
+    [selectedDate, setActiveTab, setSelectedDate, activateNativeDistractionBlocking, enabledWidgets, state.settings.focusLastChallengeSetup, state.settings.focusLastTabataConfig, state.profile?.name],
   );
 
   const launchCountdownInFocus = useCallback(
@@ -563,7 +569,12 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       setSession((prev) => {
         const base = prev.active
           ? prev
-          : createDefaultFocusSession(day, state.settings.focusLastChallengeSetup, state.profile?.name);
+          : createDefaultFocusSession(
+              day,
+              state.settings.focusLastChallengeSetup,
+              state.profile?.name,
+              state.settings.focusLastTabataConfig,
+            );
         return {
           ...base,
           active: true,
@@ -588,7 +599,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [selectedDate, setActiveTab, setSelectedDate, activateNativeDistractionBlocking, enabledWidgets, state.settings.focusLastChallengeSetup, state.profile?.name],
+    [selectedDate, setActiveTab, setSelectedDate, activateNativeDistractionBlocking, enabledWidgets, state.settings.focusLastChallengeSetup, state.settings.focusLastTabataConfig, state.profile?.name],
   );
 
   const requestExitFocusMode = useCallback(async () => {
@@ -1038,9 +1049,11 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setTabataConfig = useCallback((config: FocusTabataConfig) => {
+    const safe = sanitizeTabataConfig(config);
     resetTabataCueTracker(cuesRef.current);
-    setSession((prev) => ({ ...prev, timer: applySetTabataConfig(prev.timer, config) }));
-  }, []);
+    setSession((prev) => ({ ...prev, timer: applySetTabataConfig(prev.timer, safe) }));
+    mutate((s) => ({ ...s, settings: { ...s.settings, focusLastTabataConfig: safe } }));
+  }, [mutate]);
 
   const toggleTabata = useCallback(() => {
     setTabataSetupOpen(false);
@@ -1070,42 +1083,22 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     setSession((prev) => ({ ...prev, timer: applySkipTabataPhase(prev.timer, now, playWorkEndChime) }));
   }, []);
 
-  const saveTabataPreset = useCallback(
-    (name: string, config: FocusTabataConfig) => {
-      const trimmed = name.trim();
-      if (!trimmed) return;
-      const preset: FocusTabataPreset = {
-        id: uid(),
-        name: trimmed,
-        workSeconds: Math.max(1, Math.round(config.workSeconds)),
-        restSeconds: Math.max(0, Math.round(config.restSeconds)),
-        rounds: Math.max(1, Math.round(config.rounds)),
-        prepSeconds: Math.max(0, Math.round(config.prepSeconds)),
-        earlyStartSeconds: clampEarlyStartSeconds(config.earlyStartSeconds),
-      };
-      mutate((s) => ({
-        ...s,
-        settings: {
-          ...s.settings,
-          focusTabataPresets: [...(s.settings.focusTabataPresets ?? []), preset],
-        },
-      }));
-    },
-    [mutate],
-  );
+  const saveTabataPreset = useCallback((name: string, config: FocusTabataConfig) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const preset: FocusTabataPreset = { id: uid(), name: trimmed, ...sanitizeTabataConfig(config) };
+    mutate((s) => ({
+      ...s,
+      settings: { ...s.settings, focusTabataPresets: [...(s.settings.focusTabataPresets ?? []), preset] },
+    }));
+  }, [mutate]);
 
-  const deleteTabataPreset = useCallback(
-    (id: string) => {
-      mutate((s) => ({
-        ...s,
-        settings: {
-          ...s.settings,
-          focusTabataPresets: (s.settings.focusTabataPresets ?? []).filter((p) => p.id !== id),
-        },
-      }));
-    },
-    [mutate],
-  );
+  const deleteTabataPreset = useCallback((id: string) => {
+    mutate((s) => ({
+      ...s,
+      settings: { ...s.settings, focusTabataPresets: (s.settings.focusTabataPresets ?? []).filter((p) => p.id !== id) },
+    }));
+  }, [mutate]);
 
   const applyTabataPreset = useCallback((preset: FocusTabataPreset) => {
     setTabataConfig({

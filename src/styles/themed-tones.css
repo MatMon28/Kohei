@@ -27,6 +27,9 @@ html[data-theme="minimal"] .kh-btn[data-variant="danger"] { background: var(--bg
 html[data-theme="minimal"] .kh-btn[data-variant="tone"] { color: var(--tone-accent); }
 html[data-theme="minimal"] .kh-btn[data-variant="danger"] { color: var(--fail-accent); }
 html[data-theme="minimal"] .kh-btn[data-on-tile="true"] { background: var(--tone-accent); color: var(--bg-card); }
+html[data-theme="minimal"] .kh-tile-pill { background: var(--bg-inset); color: var(--text-primary); }
+html[data-theme="minimal"] .kh-tile-pill:hover:not(:disabled) { background: var(--bg-hover); }
+html[data-theme="minimal"] .kh-tile-pill[data-active="true"] { background: var(--tone-accent); color: var(--bg-card); }
 html[data-theme="minimal"] .kh-tag[data-tone] { background: var(--bg-inset); color: var(--tone-accent); }
 
 /* ---- Full-field styles on translucent surfaces: keep ink legible over blur ---- */
