@@ -284,7 +284,6 @@ describe('repository invariants', () => {
       'src/components/modals/PrepLogModal.tsx': 1094,
       'src/components/focus/FocusTimerWidget.tsx': 1037,
       'src/components/coach/CoachTrainingView.tsx': 1021,
-      'src/context/CoachWidgetsContext.tsx': 660,
       'src/components/coach/CoachMusicView.tsx': 951,
       'src/components/modals/PrepPlanModal.tsx': 894,
       'src/components/plan/PlanDayEditor.tsx': 871,

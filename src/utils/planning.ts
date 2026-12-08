@@ -708,21 +708,11 @@ export function collectGenericSlots(template: PlanTemplate, dayIndices?: number[
   return [...seen.values()];
 }
 
-export interface ApplyPlanDayAssignment {
-  /** Local YYYY-MM-DD target date */
-  date: string;
-  /** Index into `template.days` */
-  templateDayIndex: number;
-}
+export interface ApplyPlanDayAssignment { date: string; templateDayIndex: number }
 
 function applyTemplateDayToDate(
-  nextMap: Map<string, DayPlan>,
-  targetDate: string,
-  tplDay: PlanTemplateDay,
-  mode: 'replace' | 'merge',
-  bindings: Record<string, string | undefined>,
-  routineById: Map<string, Routine>,
-  skillById: Map<string, Skill>,
+  nextMap: Map<string, DayPlan>, targetDate: string, tplDay: PlanTemplateDay, mode: 'replace' | 'merge',
+  bindings: Record<string, string | undefined>, routineById: Map<string, Routine>, skillById: Map<string, Skill>,
   resolveSkillLabel?: (skill: Skill) => string,
 ): void {
   const clonedSessions = tplDay.sessions.map((session) => {
@@ -735,22 +725,16 @@ function applyTemplateDayToDate(
           ...block,
           routines: block.routines.map((rt) => {
             if (!rt.isGeneric && rt.routineId) return rt;
-            const slotKey = routineTargetKey(block.apparatus, rt);
-            const boundId = bindings[slotKey];
-            if (!boundId) return rt;
-            const bound = routineById.get(boundId);
-            if (!bound) return rt;
-            return { ...rt, routineId: bound.id, label: bound.name, isGeneric: false };
+            const boundId = bindings[routineTargetKey(block.apparatus, rt)];
+            const bound = boundId ? routineById.get(boundId) : undefined;
+            return bound ? { ...rt, routineId: bound.id, label: bound.name, isGeneric: false } : rt;
           }),
           skills: block.skills.map((st) => {
             if (!st.isGeneric && st.skillId) return st;
-            const slotKey = skillTargetKey(block.apparatus, st);
-            const boundId = bindings[slotKey];
-            if (!boundId) return st;
-            const bound = skillById.get(boundId);
+            const boundId = bindings[skillTargetKey(block.apparatus, st)];
+            const bound = boundId ? skillById.get(boundId) : undefined;
             if (!bound) return st;
-            const label = resolveSkillLabel ? resolveSkillLabel(bound) : bound.nameEn;
-            return { ...st, skillId: bound.id, label, isGeneric: false };
+            return { ...st, skillId: bound.id, label: resolveSkillLabel ? resolveSkillLabel(bound) : bound.nameEn, isGeneric: false };
           }),
         };
       }),
@@ -760,48 +744,29 @@ function applyTemplateDayToDate(
   const existing = nextMap.get(targetDate);
   if (mode === 'merge' && existing) {
     const mergedSessions = [...existing.sessions, ...clonedSessions];
-    if (!existing.isRest && mergedSessions.length === 0) {
-      nextMap.delete(targetDate);
-    } else {
-      nextMap.set(targetDate, {
-        date: targetDate,
-        isRest: clonedSessions.length > 0 ? false : existing.isRest,
-        sessions: mergedSessions,
-      });
-    }
+    if (!existing.isRest && mergedSessions.length === 0) nextMap.delete(targetDate);
+    else nextMap.set(targetDate, { date: targetDate, isRest: clonedSessions.length > 0 ? false : existing.isRest, sessions: mergedSessions });
   } else if (clonedSessions.length > 0) {
-    nextMap.set(targetDate, {
-      date: targetDate,
-      isRest: false,
-      sessions: clonedSessions,
-    });
+    nextMap.set(targetDate, { date: targetDate, isRest: false, sessions: clonedSessions });
   } else if (mode === 'replace') {
     nextMap.delete(targetDate);
   }
 }
 
 export function applyPlanTemplateToDays(
-  dayPlans: DayPlan[],
-  template: PlanTemplate,
-  startDate: string,
-  mode: 'replace' | 'merge',
-  bindings: Record<string, string | undefined>,
-  routines: Routine[],
-  skills: Skill[],
-  resolveSkillLabel?: (skill: Skill) => string,
-  dayAssignments?: ApplyPlanDayAssignment[],
+  dayPlans: DayPlan[], template: PlanTemplate, startDate: string, mode: 'replace' | 'merge',
+  bindings: Record<string, string | undefined>, routines: Routine[], skills: Skill[],
+  resolveSkillLabel?: (skill: Skill) => string, dayAssignments?: ApplyPlanDayAssignment[],
 ): DayPlan[] {
   const routineById = new Map(routines.map((r) => [r.id, r]));
   const skillById = new Map(skills.map((s) => [s.id, s]));
   const weekDates = weekDaysOf(startDate);
-
   const nextMap = new Map(dayPlans.map((dp) => [dp.date, dp]));
 
   if (dayAssignments) {
     for (const { date, templateDayIndex } of dayAssignments) {
       const tplDay = template.days[templateDayIndex];
-      if (!tplDay) continue;
-      applyTemplateDayToDate(nextMap, date, tplDay, mode, bindings, routineById, skillById, resolveSkillLabel);
+      if (tplDay) applyTemplateDayToDate(nextMap, date, tplDay, mode, bindings, routineById, skillById, resolveSkillLabel);
     }
     return [...nextMap.values()];
   }

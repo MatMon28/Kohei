@@ -168,7 +168,7 @@ export interface CoachWidgetsPersistedState {
   challenge: FocusChallengeSessionState;
 }
 
-export function createDefaultCoachWidgetsState(
+function createDefaultCoachWidgetsState(
   lastChallengeSetup?: FocusChallengeSetup,
   lastTabataConfig?: FocusTabataConfig,
 ): CoachWidgetsPersistedState {
