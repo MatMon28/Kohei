@@ -83,17 +83,37 @@ export function CoachWidgetsPane() {
       const navWrap = document.querySelector<HTMLElement>('.kh-nav-wrap');
       const header = document.querySelector<HTMLElement>('header');
       const strip = document.querySelector<HTMLElement>('[data-coach-music-strip]');
-      const dock = document.querySelector<HTMLElement>('.kh-dock-wrap');
+      const headerRect = header?.getBoundingClientRect();
+      const headerBottom = headerRect && headerRect.height > 0 ? Math.max(0, Math.ceil(headerRect.bottom)) : 0;
+
+      // Compute .kh-nav-wrap's untransformed resting bottom so its 280ms slide-in transform never yields a negative/stale rect.
       const navVisible = Boolean(navWrap && navWrap.dataset.hidden !== 'true');
-      const navBottom = navVisible ? Math.ceil(navWrap!.getBoundingClientRect().bottom) : 0;
-      const headerBottom = header ? Math.max(0, Math.ceil(header.getBoundingClientRect().bottom)) : 0;
+      let navBottom = 0;
+      if (navVisible && navWrap && navWrap.offsetHeight > 0) {
+        const stickyTop = parseFloat(getComputedStyle(navWrap).top) || 10;
+        navBottom = Math.ceil(Math.max(stickyTop, headerBottom) + navWrap.offsetHeight);
+      }
       const headerBaseH = Math.max(0, navBottom, headerBottom);
+
       const stripRect = strip?.getBoundingClientRect();
       const stripExpandedFull = Boolean(stripRect && stripRect.height > window.innerHeight * 0.45);
       const rawTopOffset = stripRect && stripRect.height > 0 ? Math.max(headerBaseH, Math.ceil(stripRect.bottom)) : headerBaseH;
       const maxTopOffset = Math.max(headerBaseH, Math.floor(window.innerHeight * 0.45));
       const topOffset = stripExpandedFull ? Math.min(rawTopOffset, maxTopOffset) : rawTopOffset;
-      const dockH = dock ? Math.max(76, window.innerHeight - dock.getBoundingClientRect().top + 8) : 84;
+
+      // Measure the active dock from layout dimensions (immune to hidden <Activity> zero-rects and slide transforms).
+      const docks = Array.from(document.querySelectorAll<HTMLElement>('.kh-dock-wrap'));
+      const activeDock = docks.find((el) => el.offsetHeight > 0) ?? null;
+      let dockH = 88;
+      if (activeDock) {
+        if (activeDock.dataset.hidden === 'true') {
+          dockH = 12;
+        } else {
+          const bottomCss = parseFloat(getComputedStyle(activeDock).bottom) || 14;
+          dockH = Math.min(140, Math.max(76, Math.ceil(activeDock.offsetHeight + bottomCss + 8)));
+        }
+      }
+
       root.style.setProperty('--coach-header-h', `${topOffset}px`);
       root.style.setProperty('--coach-dock-h', `${Math.round(dockH)}px`);
 
@@ -108,6 +128,10 @@ export function CoachWidgetsPane() {
 
     cancelWidgetHeightTransition(paneRef.current);
     syncHeights();
+    let mountRaf = window.requestAnimationFrame(() => {
+      mountRaf = 0;
+      if (!isDraggingRef.current && !isWidgetHeightAnimating(paneRef.current)) syncHeights();
+    });
     const onResize = () => {
       if (isDraggingRef.current || isWidgetHeightAnimating(paneRef.current)) return;
       syncHeights();
@@ -120,8 +144,19 @@ export function CoachWidgetsPane() {
     if (ro && header && header !== navWrap) ro.observe(header);
     let observedStrip = document.querySelector<HTMLElement>('[data-coach-music-strip]');
     if (ro && observedStrip) ro.observe(observedStrip);
-    const dock = document.querySelector<HTMLElement>('.kh-dock-wrap');
-    if (ro && dock) ro.observe(dock);
+    const findActiveDock = () =>
+      Array.from(document.querySelectorAll<HTMLElement>('.kh-dock-wrap')).find((el) => el.offsetHeight > 0) ?? null;
+    let observedDock = findActiveDock();
+    if (ro && observedDock) ro.observe(observedDock);
+    const dockAttrMo = typeof MutationObserver !== 'undefined' ? new MutationObserver(onResize) : null;
+    const observeDockAttrs = (dockEl: HTMLElement | null) => {
+      dockAttrMo?.disconnect();
+      if (dockAttrMo && dockEl) {
+        dockAttrMo.observe(dockEl, { attributes: true, attributeFilter: ['data-hidden'] });
+      }
+    };
+    observeDockAttrs(observedDock);
+
     const stripParent = navWrap?.parentElement ?? header?.parentElement;
     const mo = typeof MutationObserver !== 'undefined' && stripParent
       ? new MutationObserver(() => {
@@ -137,6 +172,19 @@ export function CoachWidgetsPane() {
     if (mo && stripParent) {
       mo.observe(stripParent, { childList: true });
     }
+    const bodyDockMo = typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(() => {
+          const nextDock = findActiveDock();
+          if (nextDock !== observedDock) {
+            if (ro && observedDock) ro.unobserve(observedDock);
+            observedDock = nextDock;
+            if (ro && observedDock) ro.observe(observedDock);
+            observeDockAttrs(observedDock);
+            onResize();
+          }
+        })
+      : null;
+    bodyDockMo?.observe(document.body, { childList: true });
     const navAttrMo = typeof MutationObserver !== 'undefined' && navWrap
       ? new MutationObserver(onResize)
       : null;
@@ -154,13 +202,18 @@ export function CoachWidgetsPane() {
     };
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('kh:scroll-restored', onResize);
     return () => {
+      if (mountRaf) window.cancelAnimationFrame(mountRaf);
       if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
       ro?.disconnect();
       mo?.disconnect();
       navAttrMo?.disconnect();
+      dockAttrMo?.disconnect();
+      bodyDockMo?.disconnect();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('kh:scroll-restored', onResize);
     };
   }, [hasOpenTools, fillWorkspace, fullTool, halfTools.length, openTools.length, halfHeightPx]);
 
@@ -182,6 +235,7 @@ export function CoachWidgetsPane() {
   useLayoutEffect(() => {
     const paneEl = paneRef.current;
     if (!hasOpenTools || !paneEl) {
+      cancelMainOffsetShift(document.querySelector<HTMLElement>('main[data-surface]'));
       prevLayoutKeyRef.current = null;
       prevPaneHeightRef.current = null;
       prevFillWorkspaceRef.current = fillWorkspace;
@@ -357,7 +411,7 @@ export function CoachWidgetsPane() {
 
   if (!hasOpenTools) return null;
 
-  const defaultHalfH = 'calc((100dvh - var(--coach-header-h, 56px) - var(--coach-dock-h, 84px)) * 0.5)';
+  const defaultHalfH = 'calc((100dvh - var(--coach-header-h, 56px) - 88px) * 0.5)';
 
   return createPortal(
     <div
@@ -365,10 +419,10 @@ export function CoachWidgetsPane() {
       data-coach-pane
       data-no-swipe
       style={{
-        top: 'var(--coach-header-h, 56px)',
+        top: 'max(var(--coach-header-h, 56px), env(safe-area-inset-top, 0px))',
         paddingTop: '0.375rem',
         ...(fillWorkspace
-          ? { bottom: 0, paddingBottom: 'calc(var(--coach-dock-h, 84px) + 0.375rem)' }
+          ? { bottom: 0, paddingBottom: 'calc(max(var(--coach-dock-h, 88px), env(safe-area-inset-bottom, 0px)) + 0.375rem)' }
           : {}),
       }}
       className={cn(
