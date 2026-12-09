@@ -20,6 +20,11 @@ html[data-theme="minimal"] .kh-dock-btn { background: var(--bg-inset); color: va
 html[data-theme="minimal"] .kh-verdict,
 html[data-theme="minimal"] .kh-mark { background: var(--bg-inset); color: var(--tone-accent); box-shadow: inset 0 0 0 1px var(--border-default); }
 html[data-theme="minimal"] .kh-chip[aria-pressed="true"] { background: var(--bg-hover); color: var(--tone-accent); box-shadow: inset 0 0 0 1px var(--tone-accent); }
+html[data-theme="minimal"] .kh-seg[data-tone]:not([data-on-tile="true"]) > button[aria-pressed="true"] {
+  background: var(--bg-hover);
+  color: var(--tone-accent);
+  box-shadow: inset 0 0 0 1px var(--tone-accent);
+}
 html[data-theme="minimal"] .kh-ap-circle[aria-pressed="true"] { background: var(--bg-hover); color: var(--tone-accent); border-color: var(--tone-accent); }
 html[data-theme="minimal"] .kh-rate[aria-pressed="true"] { background: var(--bg-hover); color: var(--tone-accent); box-shadow: inset 0 0 0 1px var(--tone-accent); }
 html[data-theme="minimal"] .kh-btn[data-variant="tone"],

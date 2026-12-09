@@ -11,6 +11,7 @@ import { fmt, formatScore } from '../../utils/search';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { Field, NumField, Segmented, SwitchRow } from '../common/Controls';
+import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Modal } from '../common/Modal';
 import { SkillRowCompact } from '../common/SkillRowCompact';
 import { ElementSelectorModal } from './ElementSelectorModal';
@@ -19,6 +20,7 @@ import { SilverDScoreBar, SilverVaultEditor } from './SilverRoutineParts';
 interface SlotDraft {
   slotId: string;
   skillId: string;
+  selectedAlternativeIndex?: number;
   connectedToNext?: boolean;
   cv?: number;
   auto?: number;
@@ -74,6 +76,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   const [slots, setSlots] = useState<SlotDraft[]>(() => [...(existing?.slots ?? [])].sort((a, b) => a.order - b.order).map((slot) => ({
     slotId: slot.slotId,
     skillId: slot.skillId,
+    selectedAlternativeIndex: slot.selectedAlternativeIndex,
     connectedToNext: slot.connectedToNext,
     auto: slot.autoConnectionBonus,
     cv: slot.manualConnectionOverride?.enabled ? slot.manualConnectionOverride.value : undefined,
@@ -116,6 +119,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
         .map((slot) => ({
           slotId: uid(),
           skillId: slot.skillId,
+          selectedAlternativeIndex: slot.selectedAlternativeIndex,
           connectedToNext: slot.connectedToNext,
           auto: slot.autoConnectionBonus,
           cv: slot.manualConnectionOverride?.enabled ? slot.manualConnectionOverride.value : undefined,
@@ -136,8 +140,8 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     return counts;
   }, [isVT, vaultSkillId, slots]);
 
-  const addSkill = (skillId: string) => {
-    setSlots((list) => [...list, { slotId: uid(), skillId }]);
+  const addSkill = (skillId: string, selectedAlternativeIndex?: number) => {
+    setSlots((list) => [...list, { slotId: uid(), skillId, selectedAlternativeIndex }]);
   };
 
   const pickCopVault = (skillId: string) => {
@@ -184,6 +188,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
           slotId: slot.slotId,
           skillId: slot.skillId,
           order,
+          selectedAlternativeIndex: slot.selectedAlternativeIndex,
           connectedToNext: isSilver ? undefined : slot.connectedToNext,
           autoConnectionBonus: isSilver ? undefined : slot.auto,
           manualConnectionOverride: !isSilver && slot.cv !== undefined ? { enabled: true, value: slot.cv } : undefined,
@@ -211,6 +216,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
             slotId: slot.slotId,
             skillId: slot.skillId,
             order,
+            selectedAlternativeIndex: slot.selectedAlternativeIndex,
             connectedToNext: !isSilver && order < slots.length - 1 ? slot.connectedToNext : undefined,
             autoConnectionBonus: !isSilver ? (line?.autoConnectionBonus || undefined) : undefined,
             manualConnectionOverride: !isSilver && slot.cv !== undefined ? { enabled: true, value: slot.cv } : undefined,
@@ -262,6 +268,42 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   const comp = dResult.components;
   const egLabel = discipline === 'MAG' ? t.dscore.eg : t.dscore.cr;
 
+  const chooseElementsField = !isVT ? (
+    <Field label={t.routinesTab.addSkill}>
+      <button
+        type="button"
+        className="kh-btn pressable w-full"
+        data-variant="tone"
+        data-tone={ap}
+        onClick={() => setSelectorOpen(true)}
+      >
+        <Plus size={18} /> {t.selector.chooseElements}
+      </button>
+      {selectorOpen && (
+        <ElementSelectorModal
+          mode="routine"
+          apparatus={ap}
+          silverLevel={isSilver ? activeSilverLevel : undefined}
+          selectedCounts={selectedCounts}
+          onAdd={addSkill}
+          onRemove={(skillId) => {
+            setSlots((list) => {
+              const idx = list.map((entry) => entry.skillId).lastIndexOf(skillId);
+              if (idx === -1) return list;
+              return [...list.slice(0, idx), ...list.slice(idx + 1)];
+            });
+          }}
+          dScoreResult={dResult}
+          totalSelectedCount={slots.length}
+          shownDScore={shownD}
+          onCreateCustom={(typed) => openModal({ type: 'skill', apparatus: ap, name: typed, stacked: true, addToLearning: false, onSaved: addSkill })}
+          stacked
+          onClose={() => setSelectorOpen(false)}
+        />
+      )}
+    </Field>
+  ) : null;
+
   return (
     <Modal title={modalTitle} eyebrow={`${code(ap)} · ${apparatusName(ap)}`} onClose={onClose}
       onBack={stacked ? onClose : undefined} tone={ap} wide dockId={dockId}
@@ -309,12 +351,24 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
           <Field label={t.common.apparatus}>
             <div role="group" aria-label={t.common.apparatus} className="flex flex-wrap gap-1.5">
               {choices.map((entry) => (
-                <button key={entry} type="button" className="kh-chip pressable" data-tone={entry} aria-pressed={entry === ap} aria-label={`${code(entry)} · ${apparatusName(entry)}`} title={apparatusName(entry)}
-                  onClick={() => { if (entry !== ap) { setAp(entry); setSlots([]); setVaultGroup(undefined); setVaultSkillId(undefined); setSilverVault1Id(undefined); setSilverVault2Id(undefined); setCopyPickerOpen(false); } }}>{code(entry)}</button>
+                <button
+                  key={entry}
+                  type="button"
+                  className="kh-chip pressable"
+                  data-tone={entry}
+                  aria-pressed={entry === ap}
+                  aria-label={`${code(entry)} · ${apparatusName(entry)}`}
+                  title={`${code(entry)} · ${apparatusName(entry)}`}
+                  onClick={() => { if (entry !== ap) { setAp(entry); setSlots([]); setVaultGroup(undefined); setVaultSkillId(undefined); setSilverVault1Id(undefined); setSilverVault2Id(undefined); setCopyPickerOpen(false); } }}
+                >
+                  <ApparatusIcon apparatus={entry} size={18} />
+                </button>
               ))}
             </div>
           </Field>
         )}
+
+        {!existing && chooseElementsField}
 
         {!existing && copyableRoutines.length > 0 && (
           <div>
@@ -526,7 +580,16 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                             </button>
                             <span className="w-5 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
                             {skill ? (
-                              <SkillRowCompact skill={skill} symbolSize={32} />
+                              <SkillRowCompact
+                                skill={skill}
+                                symbolSize={32}
+                                showSilverRow
+                                displayNameOverride={
+                                  slot.selectedAlternativeIndex !== undefined
+                                    ? skill.silverMeta?.alternatives?.[slot.selectedAlternativeIndex]
+                                    : undefined
+                                }
+                              />
                             ) : (
                               <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{t.common.deletedItem}</span>
                             )}
@@ -593,39 +656,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
               )}
             </Field>
 
-            <Field label={t.routinesTab.addSkill}>
-              <button
-                type="button"
-                className="kh-btn pressable w-full"
-                data-variant="tone"
-                data-tone={ap}
-                onClick={() => setSelectorOpen(true)}
-              >
-                <Plus size={18} /> {t.selector.chooseElements}
-              </button>
-              {selectorOpen && (
-                <ElementSelectorModal
-                  mode="routine"
-                  apparatus={ap}
-                  silverLevel={isSilver ? activeSilverLevel : undefined}
-                  selectedCounts={selectedCounts}
-                  onAdd={addSkill}
-                  onRemove={(skillId) => {
-                    setSlots((list) => {
-                      const idx = list.map((entry) => entry.skillId).lastIndexOf(skillId);
-                      if (idx === -1) return list;
-                      return [...list.slice(0, idx), ...list.slice(idx + 1)];
-                    });
-                  }}
-                  dScoreResult={dResult}
-                  totalSelectedCount={slots.length}
-                  shownDScore={shownD}
-                  onCreateCustom={(typed) => openModal({ type: 'skill', apparatus: ap, name: typed, stacked: true, addToLearning: false, onSaved: addSkill })}
-                  stacked
-                  onClose={() => setSelectorOpen(false)}
-                />
-              )}
-            </Field>
+            {existing && chooseElementsField}
 
             <div className="space-y-3 rounded-2xl bg-inset p-3.5">
               <SwitchRow

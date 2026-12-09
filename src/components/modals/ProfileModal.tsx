@@ -28,6 +28,8 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   if (!profile) return null;
 
   const otherProfile = profiles.find((p) => p.id !== profile.id);
+  const profileTone = isCoach ? 'FX' : profile.discipline === 'MAG' ? 'SR' : 'BB';
+  const newProfileTone = newDisc === 'MAG' ? 'SR' : 'BB';
   const patch = (change: Partial<GymnastProfile>) =>
     mutate((s) => {
       if (!s.profile) return s;
@@ -114,7 +116,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
         {!isCoach && (
           <>
             <Field label={t.discipline.title} hint={t.profile.changeDisciplineHint}>
-              <Segmented value={profile.discipline} label={t.discipline.title}
+              <Segmented value={profile.discipline} label={t.discipline.title} tone={profileTone}
                 options={[{ value: 'MAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.MAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.MAGLong}</span></span> }, { value: 'WAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.WAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.WAGLong}</span></span> }]}
                 onChange={(discipline) => {
                   if (discipline === profile.discipline) return;
@@ -139,6 +141,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
               silverLevel={profile.silverLevel ?? 'LA_BASE'}
               silverAgeGroup={profile.silverAgeGroup ?? categoryToDefaultAgeGroup(profile.category)}
               showChangeHint
+              tone={profileTone}
               onChange={(change) => patch(change)}
             />
           </>
@@ -200,6 +203,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                         }
                       }}
                       label={t.discipline.title}
+                      tone={newProfileTone}
                       options={[{ value: 'MAG', label: t.discipline.MAG }, { value: 'WAG', label: t.discipline.WAG }]}
                     />
                   </Field>
@@ -210,6 +214,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                     track={newTrack}
                     silverLevel={newSilverLevel}
                     silverAgeGroup={newSilverAge}
+                    tone={newProfileTone}
                     onChange={(change) => {
                       if (change.category !== undefined) setNewCat(change.category);
                       if (change.track !== undefined) setNewTrack(change.track);

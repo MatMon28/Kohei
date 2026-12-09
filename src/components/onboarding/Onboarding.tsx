@@ -28,6 +28,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
   const t = translations[language];
 
   const isSilverProfile = role === 'GYMNAST' && discipline === 'WAG' && track === 'SILVER';
+  const profileTone = role === 'COACH' ? 'FX' : discipline === 'MAG' ? 'SR' : 'BB';
 
   const start = async (withSample: boolean) => {
     if (busy) return;
@@ -119,6 +120,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
               value={role}
               onChange={setRole}
               label={t.onboarding.role}
+              tone={profileTone}
               options={[
                 { value: 'GYMNAST', label: t.onboarding.roleGymnast },
                 { value: 'COACH', label: t.onboarding.roleCoach },
@@ -131,6 +133,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
               value={language}
               onChange={setLanguage}
               label={t.onboarding.language}
+              tone={profileTone}
               options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]}
             />
           </Field>
@@ -160,6 +163,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
                     }
                   }}
                   label={t.discipline.title}
+                  tone={profileTone}
                   options={[{ value: 'MAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.MAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.MAGLong}</span></span> }, { value: 'WAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.WAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.WAGLong}</span></span> }]}
                 />
               </Field>
@@ -170,6 +174,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
                 track={track}
                 silverLevel={silverLevel}
                 silverAgeGroup={silverAgeGroup}
+                tone={profileTone}
                 onChange={(patch) => {
                   if (patch.category !== undefined) setCategory(patch.category);
                   if (patch.track !== undefined) setTrack(patch.track);
@@ -180,7 +185,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
             </>
           )}
 
-          <button type="submit" className="kh-btn pressable w-full" data-variant="tone" data-tone="FX" data-size="lg" disabled={busy}>
+          <button type="submit" className="kh-btn pressable w-full" data-variant="tone" data-tone={profileTone} data-size="lg" disabled={busy}>
             {role === 'COACH' ? t.onboarding.startCoach : t.onboarding.start} <ArrowRight size={20} strokeWidth={2.6} />
           </button>
           <button type="button" className="kh-btn pressable w-full" data-size="sm" disabled={busy} onClick={() => void start(true)}>

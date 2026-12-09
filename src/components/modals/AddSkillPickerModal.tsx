@@ -29,9 +29,9 @@ export function AddSkillPickerModal({
     return counts;
   }, [state.skills, state.learningSkills, state.skillAttempts]);
 
-  const onAdd = (skillId: string) => {
+  const onAdd = (skillId: string, selectedAlternativeIndex?: number) => {
     const learningId = uid();
-    mutate((s) => ensureLearningSkill(s, skillId, learningId));
+    mutate((s) => ensureLearningSkill(s, skillId, learningId, selectedAlternativeIndex));
   };
 
   const onRemove = (skillId: string) => {

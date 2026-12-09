@@ -1,78 +1,53 @@
 import { ArrowUpRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { formatSilverLevelLabel, SILVER_BASE_LEVELS } from '../../data/silverCatalog';
-import type { Apparatus, SilverBaseLevel, SilverLevelId, SilverSkillMeta, Skill } from '../../types';
+import { SILVER_BASE_LEVELS } from '../../data/silverCatalog';
+import type { Apparatus, SilverBaseLevel, SilverSkillMeta, Skill } from '../../types';
 import { fmt, formatScore } from '../../utils/search';
 import { Segmented } from '../common/Controls';
+import { Modal } from '../common/Modal';
 import { SelectorActionBar, type SelectorMode } from '../common/SelectorActionBar';
 
-export type SilverRoutineSource = 'PINNED' | 'OTHER_SILVER' | 'COP' | 'CUSTOM';
-export type SkillsCatalogSource = 'COP' | 'SILVER' | 'ALL';
+export type SilverTier = 'BASE' | 'AVANZATO';
+export type SilverSelectorSource = 'PINNED' | 'OTHER_SILVER' | 'COP' | 'CUSTOM';
 
-/** Source switcher bar for Silver routine mode (Level / Other Silver / CoP / Custom) or WAG+IT Skills mode (CoP / Silver / All). */
+/** Source switcher bar for Silver routine mode and WAG Skills mode (Profile Level / Other Silver / CoP / Custom). */
 export function SilverSourceControls({
   apparatus,
-  isSilverRoutine,
-  silverLevel,
-  silverRoutineSource,
-  onChangeRoutineSource,
-  canBrowseSilverInSkills,
-  skillsCatalogSource,
-  onChangeSkillsSource,
+  pinnedSilverLabel,
+  source,
+  onChangeSource,
 }: {
   apparatus: Apparatus;
-  isSilverRoutine: boolean;
-  silverLevel?: SilverLevelId;
-  silverRoutineSource: SilverRoutineSource;
-  onChangeRoutineSource: (src: SilverRoutineSource) => void;
-  canBrowseSilverInSkills: boolean;
-  skillsCatalogSource: SkillsCatalogSource;
-  onChangeSkillsSource: (src: SkillsCatalogSource) => void;
+  pinnedSilverLabel?: string;
+  source: SilverSelectorSource;
+  onChangeSource: (src: SilverSelectorSource) => void;
 }) {
   const { t } = useApp();
+  const options: Array<[SilverSelectorSource, string]> = [
+    ...(pinnedSilverLabel
+      ? [['PINNED', fmt(t.selector.silverSourceProfile, { level: pinnedSilverLabel })] as [SilverSelectorSource, string]]
+      : []),
+    ['OTHER_SILVER', t.selector.silverSourceOtherLevel],
+    ['COP', t.selector.silverSourceCop],
+    ['CUSTOM', t.selector.silverSourceCustom],
+  ];
 
-  if (isSilverRoutine && silverLevel) {
-    return (
-      <div role="group" aria-label={t.silverDscore.trackField} className="flex flex-wrap gap-1.5">
-        {(
-          [
-            ['PINNED', fmt(t.selector.silverSourcePinned, { level: formatSilverLevelLabel(silverLevel) })],
-            ['OTHER_SILVER', t.selector.silverSourceOther],
-            ['COP', t.selector.silverSourceCop],
-            ['CUSTOM', t.selector.silverSourceCustom],
-          ] as Array<[SilverRoutineSource, string]>
-        ).map(([src, label]) => (
-          <button
-            key={src}
-            type="button"
-            className="kh-chip pressable !min-h-8 !px-2.5 !text-xs font-extrabold"
-            data-tone={apparatus}
-            aria-pressed={silverRoutineSource === src}
-            onClick={() => onChangeRoutineSource(src)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    );
-  }
-
-  if (canBrowseSilverInSkills) {
-    return (
-      <Segmented
-        value={skillsCatalogSource}
-        label={t.silver.program}
-        onChange={onChangeSkillsSource}
-        options={[
-          { value: 'COP', label: t.selector.catalogCop },
-          { value: 'SILVER', label: t.selector.catalogSilver },
-          { value: 'ALL', label: t.selector.catalogAll },
-        ]}
-      />
-    );
-  }
-
-  return null;
+  return (
+    <div role="group" aria-label={t.silverDscore.trackField} className="flex flex-wrap gap-1.5">
+      {options.map(([src, label]) => (
+        <button
+          key={src}
+          type="button"
+          className="kh-chip pressable !min-h-8 !px-2.5 !text-xs font-extrabold"
+          data-tone={apparatus}
+          aria-pressed={source === src}
+          onClick={() => onChangeSource(src)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function silverRoleLabel(
@@ -111,72 +86,86 @@ export function SilverSkillCard({
   const alternatives = meta?.alternatives ?? [skill.nameIt ?? skill.nameEn];
   const hasMultipleAlts = alternatives.length > 1;
   const valueLabel = skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : '';
+  const isColB = meta?.column === 'B';
+  const colText = meta ? fmt(t.selector.silverCol, { col: meta.column }) : '';
+  const rightBadgeText = [colText, valueLabel].filter(Boolean).join(' · ');
 
   return (
     <div
       data-tone={apparatus}
       className={`flex flex-col overflow-hidden rounded-[var(--inner-radius)] border-2 bg-card transition-colors ${
         count > 0 ? 'border-tone-border' : 'border-line'
-      }`}
+      } ${isColB ? 'border-l-4 border-l-tone-accent' : ''}`}
     >
       <div
-        className="flex flex-1 cursor-pointer flex-col gap-2 p-3"
+        className="flex flex-1 cursor-pointer flex-col"
         onClick={() => onOpenDetail(skill.id, count)}
       >
-        <div className="flex items-center justify-between gap-2 text-xs">
+        <div
+          className={`flex items-center justify-between gap-2 text-xs ${
+            isColB ? 'border-b border-line/60 bg-tone-soft px-3 py-2' : 'px-3 pt-3'
+          }`}
+        >
           <span className="font-extrabold tabular-nums text-muted">
-            {meta
-              ? `${meta.baseLevel} · R${meta.row} · ${fmt(t.selector.silverCol, { col: meta.column })}`
-              : skill.codeNumber}
+            {meta ? meta.baseLevel : skill.codeNumber}
           </span>
-          {valueLabel && (
-            <span className="kh-tag flex-none !h-6 !px-2 !text-xs !font-black tabular-nums" data-tone={apparatus}>
-              {valueLabel}
+          {rightBadgeText && (
+            <span
+              className={
+                isColB
+                  ? 'kh-tag flex-none !h-6 !px-2 !text-xs !font-black tabular-nums'
+                  : 'kh-tag flex-none !h-6 !px-2 !text-xs !font-bold tabular-nums bg-inset text-muted'
+              }
+              data-tone={isColB ? apparatus : undefined}
+            >
+              {rightBadgeText}
             </span>
           )}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1.5">
-          {hasMultipleAlts ? (
-            alternatives.map((alt, idx) => (
-              <div key={`${skill.id}-alt-${idx}`}>
-                {idx > 0 && (
-                  <div className="my-1 flex items-center gap-2">
-                    <span className="h-px flex-1 bg-line" aria-hidden="true" />
-                    <span className="text-[10px] font-extrabold uppercase tracking-[0.06em] text-muted">
-                      {t.selector.silverOrDivider}
-                    </span>
-                    <span className="h-px flex-1 bg-line" aria-hidden="true" />
+        <div className="flex flex-1 flex-col gap-2 px-3 pb-3 pt-2">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            {hasMultipleAlts ? (
+              alternatives.map((alt, idx) => (
+                <div key={`${skill.id}-alt-${idx}`}>
+                  {idx > 0 && (
+                    <div className="my-1 flex items-center gap-2">
+                      <span className="h-px flex-1 bg-line" aria-hidden="true" />
+                      <span className="text-[10px] font-extrabold uppercase tracking-[0.06em] text-muted">
+                        {t.selector.silverOrDivider}
+                      </span>
+                      <span className="h-px flex-1 bg-line" aria-hidden="true" />
+                    </div>
+                  )}
+                  <div className="text-[0.8125rem] font-semibold leading-snug break-words whitespace-normal text-ink">
+                    {alt}
                   </div>
-                )}
-                <div className="text-[0.8125rem] font-semibold leading-snug break-words whitespace-normal text-ink">
-                  {alt}
                 </div>
+              ))
+            ) : (
+              <div className="text-[0.8125rem] font-semibold leading-snug break-words whitespace-normal text-ink">
+                {skill.nameIt ?? skill.nameEn}
               </div>
-            ))
-          ) : (
-            <div className="text-[0.8125rem] font-semibold leading-snug break-words whitespace-normal text-ink">
-              {skill.nameIt ?? skill.nameEn}
-            </div>
-          )}
-        </div>
+            )}
+          </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-          <span className="text-[0.75rem] font-bold text-muted">
-            {meta ? silverRoleLabel(meta.role, t) : ''}
-          </span>
-          <button
-            type="button"
-            className="kh-mini-btn pressable !size-7"
-            aria-label={t.selector.viewDetails}
-            title={t.selector.viewDetails}
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenDetail(skill.id, count);
-            }}
-          >
-            <ArrowUpRight size={16} />
-          </button>
+          <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+            <span className="text-[0.75rem] font-bold text-muted">
+              {meta ? silverRoleLabel(meta.role, t) : ''}
+            </span>
+            <button
+              type="button"
+              className="kh-mini-btn pressable !size-7"
+              aria-label={t.selector.viewDetails}
+              title={t.selector.viewDetails}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenDetail(skill.id, count);
+              }}
+            >
+              <ArrowUpRight size={16} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -190,47 +179,126 @@ export function SilverSkillCard({
   );
 }
 
-/** Optional LA–LD sheet filter strip used when browsing Silver skills across levels. */
+/** Single-level LA–LD + Base/Avanzato selector used when browsing another Silver level. */
 export function SilverBaseLevelChips({
   apparatus,
-  selected,
-  onSelect,
-  excludeBase,
+  baseLevel,
+  tier,
+  onSelectBase,
+  onSelectTier,
 }: {
   apparatus: Apparatus;
-  selected: SilverBaseLevel | 'ALL';
-  onSelect: (lvl: SilverBaseLevel | 'ALL') => void;
-  excludeBase?: SilverBaseLevel;
+  baseLevel: SilverBaseLevel;
+  tier: SilverTier;
+  onSelectBase: (lvl: SilverBaseLevel) => void;
+  onSelectTier: (tier: SilverTier) => void;
 }) {
   const { t } = useApp();
-  const levels = excludeBase
-    ? SILVER_BASE_LEVELS.filter((lvl) => lvl !== excludeBase)
-    : SILVER_BASE_LEVELS;
 
   return (
-    <div role="group" aria-label={t.silver.sheet} className="flex flex-wrap gap-1.5">
-      <button
-        type="button"
-        className="kh-chip pressable !min-h-8 !px-2.5 !text-xs font-extrabold"
-        data-tone={apparatus}
-        aria-pressed={selected === 'ALL'}
-        onClick={() => onSelect('ALL')}
-      >
-        {t.common.all}
-      </button>
-      {levels.map((lvl) => (
-        <button
-          key={lvl}
-          type="button"
-          className="kh-chip pressable !min-h-8 !px-2.5 !text-xs font-extrabold"
-          data-tone={apparatus}
-          aria-pressed={selected === lvl}
-          onClick={() => onSelect(lvl)}
-        >
-          {lvl}
-        </button>
-      ))}
+    <div className="space-y-2">
+      <div role="group" aria-label={t.silver.sheet} className="grid grid-cols-4 gap-1.5">
+        {SILVER_BASE_LEVELS.map((lvl) => (
+          <button
+            key={lvl}
+            type="button"
+            className="kh-chip pressable !min-h-8 !justify-center !px-2 !text-xs font-extrabold"
+            data-tone={apparatus}
+            aria-pressed={baseLevel === lvl}
+            onClick={() => onSelectBase(lvl)}
+          >
+            {lvl}
+          </button>
+        ))}
+      </div>
+      <Segmented
+        value={tier}
+        label={t.silver.tier}
+        onChange={onSelectTier}
+        options={[
+          { value: 'BASE', label: t.silver.tierBase },
+          { value: 'AVANZATO', label: t.silver.tierAvanzato },
+        ]}
+      />
     </div>
+  );
+}
+
+/** Toggle to filter Avanzato Silver skills down to Column B only. */
+export function SilverColBFilter({
+  colBOnly,
+  onChange,
+}: {
+  colBOnly: boolean;
+  onChange: (colBOnly: boolean) => void;
+}) {
+  const { t } = useApp();
+  return (
+    <Segmented
+      value={colBOnly ? 'B' : 'ALL'}
+      label={t.selector.silverColBOnly}
+      onChange={(v) => onChange(v === 'B')}
+      options={[
+        { value: 'ALL', label: t.selector.silverColAll },
+        { value: 'B', label: t.selector.silverColBOnly },
+      ]}
+    />
+  );
+}
+
+/** Compact skippable picker for Silver cells that offer 2–3 "oppure" alternatives. */
+export function SilverOptionPickerModal({
+  skill,
+  onSelect,
+  onClose,
+}: {
+  skill: Skill;
+  onSelect: (alternativeIndex?: number) => void;
+  onClose: () => void;
+}) {
+  const { t, lang } = useApp();
+  const meta = skill.silverMeta;
+  const alternatives = meta?.alternatives ?? [];
+  const valueLabel = skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : '';
+  const eyebrow = meta
+    ? `${meta.baseLevel} · ${fmt(t.selector.silverCol, { col: meta.column })}${valueLabel ? ` · ${valueLabel}` : ''}`
+    : undefined;
+
+  return (
+    <Modal
+      fitContent
+      tone={skill.apparatus}
+      title={t.selector.pickAlternativeTitle}
+      eyebrow={eyebrow}
+      onBack={onClose}
+      onClose={onClose}
+      footer={(
+        <button
+          type="button"
+          className="kh-btn pressable w-full"
+          onClick={() => onSelect(undefined)}
+        >
+          {t.selector.skipAlternative}
+        </button>
+      )}
+    >
+      <div className="space-y-2">
+        {alternatives.map((alt, idx) => (
+          <button
+            key={`${skill.id}-opt-${idx}`}
+            type="button"
+            data-tone={skill.apparatus}
+            onClick={() => onSelect(idx)}
+            className="pressable flex w-full items-center gap-3 rounded-[var(--inner-radius)] border-2 border-line bg-inset px-3.5 py-3 text-left text-[0.875rem] font-semibold leading-snug text-ink transition-colors hover:border-tone-border hover:bg-hover"
+          >
+            <span className="flex size-6 flex-none items-center justify-center rounded-full bg-card text-xs font-extrabold tabular-nums text-muted">
+              {idx + 1}
+            </span>
+            <span className="min-w-0 flex-1 break-words whitespace-normal">{alt}</span>
+          </button>
+        ))}
+      </div>
+    </Modal>
   );
 }
 

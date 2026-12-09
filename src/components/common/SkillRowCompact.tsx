@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { Skill } from '../../types';
-import { formatScore } from '../../utils/search';
+import { fmt, formatScore } from '../../utils/search';
 import { ShorthandSymbol } from './ShorthandSymbol';
 
 /**
@@ -13,18 +13,22 @@ export function SkillRowCompact({
   extraSub,
   trailing,
   symbolSize = 34,
+  showSilverRow = false,
+  displayNameOverride,
 }: {
   skill: Skill;
   extraSub?: ReactNode;
   trailing?: ReactNode;
   symbolSize?: number;
+  showSilverRow?: boolean;
+  displayNameOverride?: string;
 }) {
-  const { lang, skillName } = useApp();
-  const name = skillName(skill);
+  const { t, lang, skillName } = useApp();
+  const name = displayNameOverride ?? skillName(skill);
   const subParts = [skill.codeNumber, skill.eponym].filter(Boolean).join(' · ');
 
   const badge = skill.silverMeta
-    ? `R${skill.silverMeta.row} ${skill.silverMeta.column}${skill.difficultyValue !== undefined ? ` · ${formatScore(skill.difficultyValue, lang, 2)}` : ''}`
+    ? `${showSilverRow ? `R${skill.silverMeta.row} · ` : ''}${fmt(t.selector.silverCol, { col: skill.silverMeta.column })}${skill.difficultyValue !== undefined ? ` · ${formatScore(skill.difficultyValue, lang, 2)}` : ''}`
     : skill.apparatus === 'VT'
       ? (skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : undefined)
       : skill.difficultyLetter;

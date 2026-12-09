@@ -2,12 +2,12 @@ import { ArrowUpRight, Check, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { DIFFICULTY_LETTERS, ROMAN, VAULT_GROUPS } from '../../data/apparatus';
-import { parseSilverLevel } from '../../data/silverCatalog';
+import { formatSilverLevelLabel, parseSilverLevel } from '../../data/silverCatalog';
 import type { DScoreResult } from '../../engine/dscore';
 import type { Apparatus, DifficultyLetter, SilverBaseLevel, SilverLevelId, Skill } from '../../types';
 import { cn } from '../../utils/cn';
 import { fmt, formatScore, rankSkillCandidates } from '../../utils/search';
-import { SearchInput } from '../common/Controls';
+import { FilterToggleButton, SearchInput } from '../common/Controls';
 import { ImageLightbox } from '../common/ImageLightbox';
 import { Modal } from '../common/Modal';
 import { SelectorActionBar } from '../common/SelectorActionBar';
@@ -16,11 +16,13 @@ import { SkillIllustration } from '../common/SkillIllustration';
 import { SilverCompositionChips } from './SilverRoutineParts';
 import {
   SilverBaseLevelChips,
+  SilverColBFilter,
+  SilverOptionPickerModal,
   SilverRowGroupedList,
   SilverSkillCard,
   SilverSourceControls,
-  type SilverRoutineSource,
-  type SkillsCatalogSource,
+  type SilverSelectorSource,
+  type SilverTier,
 } from './SilverSelectorParts';
 
 export interface ElementSelectorModalProps {
@@ -32,7 +34,7 @@ export interface ElementSelectorModalProps {
   /** Map of skillId -> currently selected count (routine: slot count; vault: 1 if selected; skills: 1 if in working collection). */
   selectedCounts: Map<string, number>;
   /** Called when adding an element (or adding another copy via the small `+` button in routine mode). */
-  onAdd: (skillId: string) => void;
+  onAdd: (skillId: string, selectedAlternativeIndex?: number) => void;
   /** Called when toggling an element off (removes 1 occurrence in routine mode; deselects in vault/skills mode). */
   onRemove: (skillId: string) => void;
   /** Routine mode only: live D-Score result from `calculateDScore()` for the sticky footer. */
@@ -74,67 +76,60 @@ export function ElementSelectorModal({
   const { state, t, lang, code, apparatusName, apparatusList, allSkills, skillName, openModal } = useApp();
   const [query, setQuery] = useState('');
   const [lightboxSkill, setLightboxSkill] = useState<Skill | null>(null);
+  const [pendingAltSkill, setPendingAltSkill] = useState<Skill | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const isSilverRoutine = mode === 'routine' && Boolean(silverLevel);
-  const parsedPinnedSilver = useMemo(
-    () => (silverLevel ? parseSilverLevel(silverLevel) : null),
-    [silverLevel],
-  );
   const canBrowseSilverInSkills = mode === 'skills' && state.profile?.discipline === 'WAG';
+  const hasSilverContext = isSilverRoutine || canBrowseSilverInSkills;
 
-  const [silverRoutineSource, setSilverRoutineSource] = useState<SilverRoutineSource>('PINNED');
-  const [skillsCatalogSource, setSkillsCatalogSource] = useState<SkillsCatalogSource>(() =>
-    canBrowseSilverInSkills && state.profile?.track === 'SILVER' ? 'SILVER' : 'COP',
+  const pinnedSilverLevelId: SilverLevelId | undefined = isSilverRoutine
+    ? silverLevel
+    : (canBrowseSilverInSkills && state.profile?.track === 'SILVER' ? state.profile?.silverLevel : undefined);
+  const parsedPinnedSilver = useMemo(
+    () => (pinnedSilverLevelId ? parseSilverLevel(pinnedSilverLevelId) : null),
+    [pinnedSilverLevelId],
   );
-  const [silverBaseFilter, setSilverBaseFilter] = useState<SilverBaseLevel | 'ALL'>(() =>
-    canBrowseSilverInSkills && state.profile?.track === 'SILVER' && state.profile?.silverLevel
-      ? parseSilverLevel(state.profile.silverLevel).baseLevel
-      : 'ALL',
-  );
+  const pinnedSilverLabel = pinnedSilverLevelId ? formatSilverLevelLabel(pinnedSilverLevelId) : undefined;
+  const defaultSource: SilverSelectorSource = parsedPinnedSilver ? 'PINNED' : 'COP';
 
-  const showingPureSilverList =
-    (isSilverRoutine && (silverRoutineSource === 'PINNED' || silverRoutineSource === 'OTHER_SILVER')) ||
-    (canBrowseSilverInSkills && skillsCatalogSource === 'SILVER');
+  const [silverSource, setSilverSource] = useState<SilverSelectorSource>(defaultSource);
+  const [otherBaseLevel, setOtherBaseLevel] = useState<SilverBaseLevel>(() => parsedPinnedSilver?.baseLevel ?? 'LA');
+  const [otherTier, setOtherTier] = useState<SilverTier>(() => parsedPinnedSilver?.tier ?? 'BASE');
+  const [colBOnly, setColBOnly] = useState(false);
+
+  const showingPureSilverList = hasSilverContext && (silverSource === 'PINNED' || silverSource === 'OTHER_SILVER');
+  const activeSilverLevel = silverSource === 'PINNED' && parsedPinnedSilver
+    ? parsedPinnedSilver
+    : { baseLevel: otherBaseLevel, tier: otherTier };
+  const isAvanzatoView = showingPureSilverList && activeSilverLevel.tier === 'AVANZATO';
 
   const apparatusSkills = useMemo(() => {
     const byApparatus = allSkills.filter((skill) => skill.apparatus === apparatus);
 
-    if (isSilverRoutine && parsedPinnedSilver) {
-      if (silverRoutineSource === 'PINNED') {
+    if (hasSilverContext) {
+      if (silverSource === 'PINNED' && parsedPinnedSilver) {
         return byApparatus.filter((s) =>
           s.source === 'FGI_SILVER_2026' &&
           s.silverMeta?.baseLevel === parsedPinnedSilver.baseLevel &&
-          (parsedPinnedSilver.tier === 'AVANZATO' || s.silverMeta.column === 'A'),
+          (parsedPinnedSilver.tier === 'AVANZATO' ? (!colBOnly || s.silverMeta.column === 'B') : s.silverMeta.column === 'A'),
         );
       }
-      if (silverRoutineSource === 'OTHER_SILVER') {
+      if (silverSource === 'OTHER_SILVER') {
         return byApparatus.filter((s) =>
           s.source === 'FGI_SILVER_2026' &&
-          s.silverMeta?.baseLevel !== parsedPinnedSilver.baseLevel &&
-          (silverBaseFilter === 'ALL' || s.silverMeta?.baseLevel === silverBaseFilter),
+          s.silverMeta?.baseLevel === otherBaseLevel &&
+          (otherTier === 'AVANZATO' ? (!colBOnly || s.silverMeta.column === 'B') : s.silverMeta.column === 'A'),
         );
       }
-      if (silverRoutineSource === 'CUSTOM') {
+      if (silverSource === 'CUSTOM') {
         return byApparatus.filter((s) => s.source === 'CUSTOM');
       }
       return byApparatus.filter((s) => s.source === 'COP_2025_2028');
     }
 
-    if (canBrowseSilverInSkills) {
-      if (skillsCatalogSource === 'SILVER') {
-        return byApparatus.filter((s) =>
-          s.source === 'FGI_SILVER_2026' &&
-          (silverBaseFilter === 'ALL' || s.silverMeta?.baseLevel === silverBaseFilter),
-        );
-      }
-      if (skillsCatalogSource === 'COP') {
-        return byApparatus.filter((s) => s.source !== 'FGI_SILVER_2026');
-      }
-      return byApparatus;
-    }
-
     return byApparatus.filter((s) => s.source !== 'FGI_SILVER_2026');
-  }, [allSkills, apparatus, isSilverRoutine, parsedPinnedSilver, silverRoutineSource, silverBaseFilter, canBrowseSilverInSkills, skillsCatalogSource]);
+  }, [allSkills, apparatus, hasSilverContext, silverSource, parsedPinnedSilver, otherBaseLevel, otherTier, colBOnly]);
 
   const isVT = apparatus === 'VT';
 
@@ -275,6 +270,20 @@ export function ElementSelectorModal({
   };
 
   const hasActiveFilters = selectedGroups.size > 0 || selectedLetters.size > 0;
+  const isNonDefaultFilter =
+    (hasSilverContext && silverSource !== defaultSource) ||
+    (isAvanzatoView && colBOnly) ||
+    hasActiveFilters;
+
+  const activeFilterTag = showingPureSilverList
+    ? `${activeSilverLevel.baseLevel} ${activeSilverLevel.tier === 'AVANZATO' ? t.silver.tierAvanzato : t.silver.tierBase}${
+        isAvanzatoView && colBOnly ? ` · ${t.selector.silverColBOnly}` : ''
+      }`
+    : hasSilverContext && silverSource === 'COP'
+      ? t.selector.silverSourceCop
+      : hasSilverContext && silverSource === 'CUSTOM'
+        ? t.selector.silverSourceCustom
+        : undefined;
 
   const toggleGroup = (g: number) => {
     confirmSearch();
@@ -298,12 +307,19 @@ export function ElementSelectorModal({
 
   const resetFilters = () => {
     confirmSearch();
+    setSilverSource(defaultSource);
+    setColBOnly(false);
     setSelectedGroups(new Set());
     setSelectedLetters(new Set());
   };
 
   const handleAdd = (skillId: string) => {
     confirmSearch();
+    const skill = apparatusSkills.find((s) => s.id === skillId) ?? allSkills.find((s) => s.id === skillId);
+    if ((mode === 'routine' || mode === 'skills') && skill?.silverMeta && skill.silverMeta.alternatives.length > 1) {
+      setPendingAltSkill(skill);
+      return;
+    }
     onAdd(skillId);
   };
 
@@ -545,130 +561,150 @@ export function ElementSelectorModal({
             </div>
           )}
 
-          <SilverSourceControls
-            apparatus={apparatus}
-            isSilverRoutine={isSilverRoutine}
-            silverLevel={silverLevel}
-            silverRoutineSource={silverRoutineSource}
-            onChangeRoutineSource={(src) => {
-              confirmSearch();
-              setSilverRoutineSource(src);
-              setSelectedGroups(new Set());
-              setSelectedLetters(new Set());
-              if (src === 'OTHER_SILVER') setSilverBaseFilter('ALL');
-            }}
-            canBrowseSilverInSkills={canBrowseSilverInSkills}
-            skillsCatalogSource={skillsCatalogSource}
-            onChangeSkillsSource={(next) => {
-              confirmSearch();
-              setSkillsCatalogSource(next);
-              setSelectedGroups(new Set());
-              setSelectedLetters(new Set());
-            }}
-          />
-
-          <SearchInput
-            inputRef={mainSearchInputRef}
-            value={query}
-            onChange={(v) => handleQueryChange(v, false)}
-            onClear={handleClearQuery}
-            clearLabel={t.common.close}
-            onKeyDown={(e) => { if (e.key === 'Enter') confirmSearch(); }}
-            placeholder={t.selector.searchElements}
-            ariaLabel={t.selector.searchElements}
-          />
-
-          <div className="space-y-2.5">
-            {showingPureSilverList && (
-              (isSilverRoutine && silverRoutineSource === 'OTHER_SILVER') ||
-              (canBrowseSilverInSkills && skillsCatalogSource === 'SILVER')
-            ) && (
-              <SilverBaseLevelChips
-                apparatus={apparatus}
-                selected={silverBaseFilter}
-                excludeBase={isSilverRoutine && silverRoutineSource === 'OTHER_SILVER' ? parsedPinnedSilver?.baseLevel : undefined}
-                onSelect={(lvl) => { confirmSearch(); setSilverBaseFilter(lvl); }}
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <SearchInput
+                inputRef={mainSearchInputRef}
+                value={query}
+                onChange={(v) => handleQueryChange(v, false)}
+                onClear={handleClearQuery}
+                clearLabel={t.common.close}
+                onKeyDown={(e) => { if (e.key === 'Enter') confirmSearch(); }}
+                placeholder={t.selector.searchElements}
+                ariaLabel={t.selector.searchElements}
+              />
+            </div>
+            {hasSilverContext && (
+              <FilterToggleButton
+                open={filtersOpen}
+                onToggle={() => setFiltersOpen((v) => !v)}
+                label={t.common.filters}
               />
             )}
-
-            {!showingPureSilverList && (
-              <>
-            <div>
-              <div className="kh-label">{isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}</div>
-              <div
-                role="group"
-                aria-label={isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}
-                className="flex flex-wrap gap-1.5"
-              >
-                {groupOptions.map((g) => {
-                  const pressed = selectedGroups.has(g);
-                  const titleText = isVT
-                    ? VAULT_GROUPS.find((vg) => vg.group === g)?.name[lang]
-                    : fmt(t.selector.groupLabel, { g: ROMAN[g] });
-                  return (
-                    <button
-                      key={g}
-                      type="button"
-                      className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                      data-tone={apparatus}
-                      aria-pressed={pressed}
-                      title={titleText}
-                      onClick={() => toggleGroup(g)}
-                    >
-                      {ROMAN[g]}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {!isVT && letterOptions.length > 0 && (
-              <div>
-                <div className="kh-label">{t.selector.difficultyFilter}</div>
-                <div role="group" aria-label={t.selector.difficultyFilter} className="flex flex-wrap gap-1.5">
-                  {letterOptions.map((letter) => (
-                    <button
-                      key={letter}
-                      type="button"
-                      className="kh-chip pressable !min-h-8 !px-2.5 !text-xs tabular-nums"
-                      data-tone={apparatus}
-                      aria-pressed={selectedLetters.has(letter)}
-                      onClick={() => toggleLetter(letter)}
-                    >
-                      {letter}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-              </>
-            )}
-
-            {(hasActiveFilters || onCreateCustom) && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                    onClick={resetFilters}
-                  >
-                    <RotateCcw size={13} /> {t.selector.resetFilters}
-                  </button>
-                )}
-                {onCreateCustom && (
-                  <button
-                    type="button"
-                    className="kh-btn pressable"
-                    data-size="sm"
-                    onClick={() => { confirmSearch(); onCreateCustom(query.trim()); }}
-                  >
-                    <Plus size={14} strokeWidth={2.8} />
-                    {query.trim() ? `${t.common.add} "${query.trim()}"` : t.selector.createCustom}
-                  </button>
-                )}
-              </div>
-            )}
           </div>
+
+          {(activeFilterTag || isNonDefaultFilter || onCreateCustom) && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeFilterTag && (
+                <span className="kh-tag !h-7 !px-2.5 !text-xs font-extrabold" data-tone={apparatus}>
+                  {activeFilterTag}
+                </span>
+              )}
+              {isNonDefaultFilter && (
+                <button
+                  type="button"
+                  className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                  onClick={resetFilters}
+                >
+                  <RotateCcw size={12} /> {t.selector.resetFilters}
+                </button>
+              )}
+              {onCreateCustom && (
+                <button
+                  type="button"
+                  className="kh-btn pressable ml-auto"
+                  data-size="sm"
+                  onClick={() => { confirmSearch(); onCreateCustom(query.trim()); }}
+                >
+                  <Plus size={14} strokeWidth={2.8} />
+                  {query.trim() ? `${t.common.add} "${query.trim()}"` : t.selector.createCustom}
+                </button>
+              )}
+            </div>
+          )}
+
+          {(!hasSilverContext || filtersOpen) && (
+            <div className={hasSilverContext ? 'space-y-3 rounded-[var(--inner-radius)] border border-line bg-inset p-3' : 'space-y-2.5'}>
+              {hasSilverContext && (
+                <SilverSourceControls
+                  apparatus={apparatus}
+                  pinnedSilverLabel={pinnedSilverLabel}
+                  source={silverSource}
+                  onChangeSource={(src) => {
+                    confirmSearch();
+                    setSilverSource(src);
+                    setColBOnly(false);
+                    setSelectedGroups(new Set());
+                    setSelectedLetters(new Set());
+                  }}
+                />
+              )}
+
+              {hasSilverContext && silverSource === 'OTHER_SILVER' && (
+                <SilverBaseLevelChips
+                  apparatus={apparatus}
+                  baseLevel={otherBaseLevel}
+                  tier={otherTier}
+                  onSelectBase={(lvl) => { confirmSearch(); setOtherBaseLevel(lvl); }}
+                  onSelectTier={(tier) => {
+                    confirmSearch();
+                    setOtherTier(tier);
+                    if (tier !== 'AVANZATO') setColBOnly(false);
+                  }}
+                />
+              )}
+
+              {isAvanzatoView && (
+                <SilverColBFilter
+                  colBOnly={colBOnly}
+                  onChange={(next) => { confirmSearch(); setColBOnly(next); }}
+                />
+              )}
+
+              {!showingPureSilverList && (!hasSilverContext || silverSource === 'COP') && (
+                <>
+                  <div>
+                    <div className="kh-label">{isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}</div>
+                    <div
+                      role="group"
+                      aria-label={isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}
+                      className="flex flex-wrap gap-1.5"
+                    >
+                      {groupOptions.map((g) => {
+                        const pressed = selectedGroups.has(g);
+                        const titleText = isVT
+                          ? VAULT_GROUPS.find((vg) => vg.group === g)?.name[lang]
+                          : fmt(t.selector.groupLabel, { g: ROMAN[g] });
+                        return (
+                          <button
+                            key={g}
+                            type="button"
+                            className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
+                            data-tone={apparatus}
+                            aria-pressed={pressed}
+                            title={titleText}
+                            onClick={() => toggleGroup(g)}
+                          >
+                            {ROMAN[g]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {!isVT && letterOptions.length > 0 && (
+                    <div>
+                      <div className="kh-label">{t.selector.difficultyFilter}</div>
+                      <div role="group" aria-label={t.selector.difficultyFilter} className="flex flex-wrap gap-1.5">
+                        {letterOptions.map((letter) => (
+                          <button
+                            key={letter}
+                            type="button"
+                            className="kh-chip pressable !min-h-8 !px-2.5 !text-xs tabular-nums"
+                            data-tone={apparatus}
+                            aria-pressed={selectedLetters.has(letter)}
+                            onClick={() => toggleLetter(letter)}
+                          >
+                            {letter}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {filteredSkills.length === 0 ? (
@@ -805,6 +841,17 @@ export function ElementSelectorModal({
         onRemove={handleRemove}
         onClose={() => setLightboxSkill(null)}
       />
+      {pendingAltSkill && (
+        <SilverOptionPickerModal
+          skill={pendingAltSkill}
+          onSelect={(idx) => {
+            const id = pendingAltSkill.id;
+            setPendingAltSkill(null);
+            onAdd(id, idx);
+          }}
+          onClose={() => setPendingAltSkill(null)}
+        />
+      )}
     </Modal>
   );
 }

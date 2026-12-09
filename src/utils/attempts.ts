@@ -192,8 +192,13 @@ export function groupAttempts(list: UAttempt[]): AttemptGroup[] {
 export function skillLabel(state: AppState, skillId: string, lang: Language): string | undefined {
   const skill = state.skills.find((item) => item.id === skillId) ?? getCachedCopSkill(skillId) ?? getSilverSkillById(skillId);
   if (!skill) return undefined;
-  const custom = state.learningSkills.find((entry) => entry.skillId === skillId)?.customName?.trim();
+  const learning = state.learningSkills.find((entry) => entry.skillId === skillId);
+  const custom = learning?.customName?.trim();
   if (custom) return custom;
+  if (learning?.selectedAlternativeIndex !== undefined) {
+    const alt = skill.silverMeta?.alternatives?.[learning.selectedAlternativeIndex];
+    if (alt) return alt;
+  }
   return lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn;
 }
 

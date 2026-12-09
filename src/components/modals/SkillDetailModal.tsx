@@ -55,7 +55,7 @@ export function SkillDetailModal({
     : undefined;
 
   const difficultyLabel = silverMeta
-    ? `${silverMeta.baseLevel} · R${silverMeta.row} · ${fmt(t.selector.silverCol, { col: silverMeta.column })}${skill.difficultyValue !== undefined ? ` · ${formatScore(skill.difficultyValue, lang, 2)}` : ''}`
+    ? `${silverMeta.baseLevel} · ${fmt(t.selector.silverCol, { col: silverMeta.column })}${skill.difficultyValue !== undefined ? ` · ${formatScore(skill.difficultyValue, lang, 2)}` : ''}`
     : isVT
       ? (skill.difficultyValue !== undefined ? `D ${formatScore(skill.difficultyValue, lang, 2)}` : undefined)
       : [skill.difficultyLetter, skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 1) : undefined]

@@ -1,13 +1,34 @@
 import type { AppState, EnvironmentTag, LearningStatus, Routine, Skill } from '../../types';
 import { appendIfMissing, removeById, upsert } from './shared';
 
-export function ensureLearningSkill(state: AppState, skillId: string, learningId: string): AppState {
-  if (state.learningSkills.some((entry) => entry.skillId === skillId)) return state;
+export function ensureLearningSkill(
+  state: AppState,
+  skillId: string,
+  learningId: string,
+  selectedAlternativeIndex?: number,
+): AppState {
+  const existing = state.learningSkills.find((entry) => entry.skillId === skillId);
+  if (existing) {
+    if (selectedAlternativeIndex !== undefined && existing.selectedAlternativeIndex !== selectedAlternativeIndex) {
+      return {
+        ...state,
+        learningSkills: upsert(state.learningSkills, { ...existing, selectedAlternativeIndex }),
+      };
+    }
+    return state;
+  }
   return {
     ...state,
     learningSkills: [
       ...state.learningSkills,
-      { id: learningId, skillId, status: 'LEARNING', environmentTags: [], notes: '' },
+      {
+        id: learningId,
+        skillId,
+        status: 'LEARNING',
+        environmentTags: [],
+        notes: '',
+        ...(selectedAlternativeIndex !== undefined ? { selectedAlternativeIndex } : {}),
+      },
     ],
   };
 }

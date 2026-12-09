@@ -112,6 +112,7 @@ export interface LearningSkill {
   id: string;
   skillId: string;
   customName?: string;
+  selectedAlternativeIndex?: number;
   status: LearningStatus;
   environmentTags: EnvironmentTag[];
   notes: string;
@@ -121,6 +122,7 @@ export interface RoutineSlot {
   slotId: string;
   skillId: string;
   order: number;
+  selectedAlternativeIndex?: number;
   connectedToNext?: boolean;
   autoConnectionBonus?: number;
   manualConnectionOverride?: { enabled: boolean; value: number };

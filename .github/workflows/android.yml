@@ -1,0 +1,59 @@
+name: Android Check
+
+# Compiles the Android Java layer and runs its JVM unit tests (no emulator, no signing, no secrets)
+# when Android, Capacitor, dependency, or workflow files change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - android/**
+      - capacitor.config.*
+      - package.json
+      - package-lock.json
+      - scripts/prepare-android.mjs
+      - .github/workflows/android.yml
+  pull_request:
+    paths:
+      - android/**
+      - capacitor.config.*
+      - package.json
+      - package-lock.json
+      - scripts/prepare-android.mjs
+      - .github/workflows/android.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Install build-time Capacitor CLI
+        run: npm install --no-save @capacitor/cli@^8
+      - name: Build and sync the Android web bundle
+        run: npm run android:prepare
+      - name: Ensure Android SDK platform matching compileSdk
+        run: |
+          COMPILE_SDK=$(grep -oP 'compileSdkVersion\s*=\s*\K[0-9]+' android/variables.gradle)
+          echo "compileSdk=$COMPILE_SDK"
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ ! -d "$SDK_ROOT/platforms/android-$COMPILE_SDK" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-$COMPILE_SDK" "build-tools;$COMPILE_SDK.0.0"
+          fi
+      - name: Compile Java and run unit tests
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew compileDebugJavaWithJavac testDebugUnitTest --no-daemon

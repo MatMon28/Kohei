@@ -57,6 +57,7 @@ export function SilverProfileFields({
   silverLevel,
   silverAgeGroup,
   showChangeHint = false,
+  tone,
   onChange,
 }: {
   language: Language;
@@ -66,6 +67,7 @@ export function SilverProfileFields({
   silverLevel: SilverLevelId;
   silverAgeGroup: SilverAgeGroup;
   showChangeHint?: boolean;
+  tone?: string;
   onChange: (patch: SilverProfilePatch) => void;
 }) {
   const t = translations[language];
@@ -80,6 +82,7 @@ export function SilverProfileFields({
           value={goldCategory}
           onChange={(next) => onChange({ category: next, track: 'GOLD' })}
           label={t.category.title}
+          tone={tone}
           options={[
             { value: 'SENIOR', label: t.category.SENIOR },
             { value: 'JUNIOR', label: t.category.JUNIOR },
@@ -146,6 +149,7 @@ export function SilverProfileFields({
           value={activeTrack}
           onChange={handleTrackChange}
           label={t.silver.program}
+          tone={tone}
           options={[
             { value: 'GOLD', label: t.silver.trackGold },
             { value: 'SILVER', label: t.silver.trackSilver },
@@ -159,6 +163,7 @@ export function SilverProfileFields({
             value={category === 'JUNIOR' ? 'JUNIOR' : 'SENIOR'}
             onChange={(next) => onChange({ category: next })}
             label={t.category.title}
+            tone={tone}
             options={[
               { value: 'SENIOR', label: t.category.SENIOR },
               { value: 'JUNIOR', label: t.category.JUNIOR },
@@ -174,7 +179,7 @@ export function SilverProfileFields({
                   key={age}
                   type="button"
                   className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                  data-tone="BB"
+                  data-tone={tone}
                   aria-pressed={silverAgeGroup === age}
                   onClick={() => handleAgeChange(age)}
                 >
@@ -189,17 +194,12 @@ export function SilverProfileFields({
               value={String(parsed.apparatusMode) as '4' | '3'}
               onChange={handleFormulaChange}
               label={t.silver.formula}
+              tone={tone}
               options={[
                 { value: '4', label: t.silver.formula4 },
                 { value: '3', label: t.silver.formula3 },
               ]}
             />
-            {parsed.apparatusMode === 3 && (
-              <p className="mt-1.5 flex items-start gap-1.5 text-xs font-medium leading-snug text-muted">
-                <Info size={13} className="mt-0.5 flex-none" aria-hidden="true" />
-                <span>{t.silver.formula3Hint}</span>
-              </p>
-            )}
           </Field>
 
           <Field label={t.silver.sheet}>
@@ -213,7 +213,7 @@ export function SilverProfileFields({
                     type="button"
                     disabled={!allowed}
                     className={`kh-chip pressable !min-h-9 justify-center !text-xs font-extrabold ${!allowed ? 'cursor-not-allowed opacity-40' : ''}`}
-                    data-tone="FX"
+                    data-tone={tone}
                     aria-pressed={parsed.baseLevel === lvl}
                     onClick={() => handleBaseChange(lvl)}
                   >
@@ -222,24 +222,23 @@ export function SilverProfileFields({
                 );
               })}
             </div>
+            <Segmented
+              value={parsed.tier}
+              onChange={handleTierChange}
+              label={t.silver.tier}
+              tone={tone}
+              className="mt-2"
+              options={[
+                { value: 'BASE', label: t.silver.tierBase },
+                { value: 'AVANZATO', label: t.silver.tierAvanzato },
+              ]}
+            />
             {(silverAgeGroup === 'A1' || silverAgeGroup === 'A2') && (
               <p className="mt-1.5 flex items-start gap-1.5 rounded-xl bg-tone-soft px-2.5 py-1.5 text-xs font-semibold leading-snug text-tone-ink" data-tone="PB">
                 <Info size={13} className="mt-0.5 flex-none" aria-hidden="true" />
                 <span>{silverAgeGroup === 'A1' ? t.silver.a1RuleNotice : t.silver.a2RuleNotice}</span>
               </p>
             )}
-          </Field>
-
-          <Field label={t.silver.tier}>
-            <Segmented
-              value={parsed.tier}
-              onChange={handleTierChange}
-              label={t.silver.tier}
-              options={[
-                { value: 'BASE', label: t.silver.tierBase },
-                { value: 'AVANZATO', label: t.silver.tierAvanzato },
-              ]}
-            />
           </Field>
         </div>
       )}

@@ -442,8 +442,13 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const code = useCallback((apparatus: Apparatus) => APPARATUS[apparatus].code[lang], [lang]);
   const apparatusName = useCallback((apparatus: Apparatus) => APPARATUS[apparatus].name[lang], [lang]);
   const skillName = useCallback((skill: Skill) => {
-    const custom = learningSkillById.get(skill.id)?.customName?.trim();
+    const learning = learningSkillById.get(skill.id);
+    const custom = learning?.customName?.trim();
     if (custom) return custom;
+    if (learning?.selectedAlternativeIndex !== undefined) {
+      const alt = skill.silverMeta?.alternatives?.[learning.selectedAlternativeIndex];
+      if (alt) return alt;
+    }
     return lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn;
   }, [learningSkillById, lang]);
 

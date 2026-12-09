@@ -27,13 +27,14 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 /** Segmented control. `onTile` tints it with the surrounding tile's tone instead of the neutral ink. */
-export function Segmented<T extends string>({ value, options, onChange, label, onTile, uniform, variant = 'default', role = 'group', className }: {
+export function Segmented<T extends string>({ value, options, onChange, label, onTile, uniform, tone, variant = 'default', role = 'group', className }: {
   value: T;
   options: Array<{ value: T; label: ReactNode; ariaLabel?: string; title?: string; holdLabel?: string; className?: string }>;
   onChange: (value: T) => void;
   label: string;
   onTile?: boolean;
   uniform?: boolean;
+  tone?: string;
   variant?: 'default' | 'pill';
   role?: 'group' | 'radiogroup';
   className?: string;
@@ -46,6 +47,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, o
       className={cn('kh-seg', className)}
       data-on-tile={onTile ? 'true' : undefined}
       data-uniform={uniform ? 'true' : undefined}
+      data-tone={tone}
       data-variant={variant === 'pill' ? 'pill' : undefined}
     >
       {options.map((option) => {

@@ -37,7 +37,7 @@ export function SilverCompositionChips({
     const nonExitMax = composition.nonExitMax ?? 5;
     return (
       <div className="flex flex-wrap items-center gap-1.5">
-        <span data-tone={nonExitCount >= 4 ? 'OK' : 'NEUTRAL'} className={pillCls}>
+        <span data-tone={nonExitCount >= nonExitMax ? 'OK' : 'NEUTRAL'} className={pillCls}>
           {fmt(t.silverDscore.elements, { n: nonExitCount, max: nonExitMax })}
         </span>
         <span data-tone={composition.hasDismount ? 'OK' : 'NEUTRAL'} className={pillCls}>
@@ -55,10 +55,10 @@ export function SilverCompositionChips({
     const acroMax = composition.acroMax ?? 2;
     return (
       <div className="flex flex-wrap items-center gap-1.5">
-        <span data-tone={artCount > 0 ? 'OK' : 'NEUTRAL'} className={pillCls}>
+        <span data-tone={artCount >= artMax ? 'OK' : 'NEUTRAL'} className={pillCls}>
           {fmt(t.silverDscore.artistic, { n: artCount, max: artMax })}
         </span>
-        <span data-tone={acroCount > 0 ? 'OK' : 'NEUTRAL'} className={pillCls}>
+        <span data-tone={acroCount >= acroMax ? 'OK' : 'NEUTRAL'} className={pillCls}>
           {fmt(t.silverDscore.acro, { n: acroCount, max: acroMax })}
         </span>
         <span data-tone={composition.hasDismount ? 'OK' : 'NEUTRAL'} className={pillCls}>
@@ -76,10 +76,10 @@ export function SilverCompositionChips({
   const acroMax = composition.acroMax ?? 3;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span data-tone={artCount > 0 ? 'OK' : 'NEUTRAL'} className={pillCls}>
+      <span data-tone={artCount >= artMax ? 'OK' : 'NEUTRAL'} className={pillCls}>
         {fmt(t.silverDscore.artistic, { n: artCount, max: artMax })}
       </span>
-      <span data-tone={acroCount > 0 ? 'OK' : 'NEUTRAL'} className={pillCls}>
+      <span data-tone={acroCount >= acroMax ? 'OK' : 'NEUTRAL'} className={pillCls}>
         {fmt(t.silverDscore.acro, { n: acroCount, max: acroMax })}
       </span>
     </div>

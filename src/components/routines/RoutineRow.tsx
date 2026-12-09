@@ -98,14 +98,23 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
               <ol className="space-y-1">
                 {slots.map((slot, index) => {
                   const skill = resolveSkill(slot.skillId);
+                  const displayName = skill
+                    ? (slot.selectedAlternativeIndex !== undefined
+                        ? (skill.silverMeta?.alternatives?.[slot.selectedAlternativeIndex] ?? skillName(skill))
+                        : skillName(skill))
+                    : t.common.deletedItem;
+                  const isColB = skill?.silverMeta?.column === 'B';
                   return (
                     <li key={slot.slotId} className="flex items-center gap-2.5 rounded-xl bg-inset p-1.5 pr-3" data-tone={routine.apparatus}>
                       <span className="w-5 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
                       <ShorthandSymbol skill={skill} size={32} />
-                      <span className="min-w-0 flex-1 break-words text-[0.875rem] font-bold leading-snug">{skill ? skillName(skill) : t.common.deletedItem}</span>
+                      <span className="min-w-0 flex-1 break-words text-[0.875rem] font-bold leading-snug">{displayName}</span>
                       {skill?.silverMeta ? (
-                        <span className="kh-tag tabular-nums" data-tone={routine.apparatus}>
-                          R{skill.silverMeta.row}{skill.silverMeta.column} · {formatScore(skill.difficultyValue, lang, 2)}
+                        <span
+                          className={isColB ? 'kh-tag tabular-nums' : 'kh-tag tabular-nums bg-inset text-muted'}
+                          data-tone={isColB ? routine.apparatus : undefined}
+                        >
+                          {fmt(t.selector.silverCol, { col: skill.silverMeta.column })} · {formatScore(skill.difficultyValue, lang, 2)}
                         </span>
                       ) : skill?.difficultyLetter ? (
                         <span className="kh-tag" data-tone={routine.apparatus}>{skill.difficultyLetter}</span>

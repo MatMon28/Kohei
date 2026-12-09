@@ -32,7 +32,7 @@ html[data-theme="material"] .kh-btn[data-variant="danger"] { box-shadow: none; }
 
 /* State layers: hover and press tint the container with the ink instead of changing its brightness. */
 html[data-theme="material"] .kh-btn:hover:not(:disabled),
-html[data-theme="material"] .kh-chip:hover:not(:disabled) { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg-inset)); filter: none; }
+html[data-theme="material"] .kh-chip:not([aria-pressed="true"]):hover:not(:disabled) { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg-inset)); filter: none; }
 html[data-theme="material"] .kh-btn[data-variant="tone"]:hover:not(:disabled),
 html[data-theme="material"] .kh-dock-btn:hover,
 html[data-theme="material"] .kh-verdict:hover:not(:disabled) { filter: none; background: color-mix(in srgb, var(--tone-ink) 8%, var(--tone-bg)); }
