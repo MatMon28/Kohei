@@ -2,4 +2,8 @@
 set -e
 
 echo "Running pre-push verification (typecheck, lint, test, build)..."
-npm run check:quiet
+if command -v npm.cmd >/dev/null 2>&1; then
+  npm.cmd run check:quiet
+else
+  npm run check:quiet
+fi
