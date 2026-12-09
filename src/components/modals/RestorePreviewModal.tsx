@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, Info, Layers, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAppState } from '../../context/AppContext';
+import { formatSilverLevelLabel } from '../../data/silverCatalog';
 import {
   detectBackupConflicts,
   summarizeBackup,
@@ -129,7 +130,11 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
             <span className="font-bold text-muted">{summary.role === 'COACH' ? t.onboarding.roleCoach : t.backup.athlete}</span>
             <span className="font-extrabold text-ink truncate">
               {summary.athleteName}
-              {summary.role === 'GYMNAST' ? ` · ${t.discipline[summary.discipline]} · ${t.category[summary.category]}` : ''}
+              {summary.role === 'GYMNAST'
+                ? summary.track === 'SILVER' && summary.silverLevel
+                  ? ` · ${t.discipline[summary.discipline]} · ${fmt(t.profile.silverSummary, { level: formatSilverLevelLabel(summary.silverLevel) })}`
+                  : ` · ${t.discipline[summary.discipline]} · ${t.category[summary.category]}`
+                : ''}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 text-xs">

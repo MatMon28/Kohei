@@ -38,4 +38,33 @@ export type DScoreWarningCode =
   | 'WAG_DANCE_ACRO_IMBALANCE'
   | 'CUSTOM_MISSING_DV'
   | 'MISSING_SKILL_REF'
-  | 'VT_SAME_GROUP_WARNING';
+  | 'VT_SAME_GROUP_WARNING'
+  | 'SILVER_DUPLICATE_ROW'
+  | 'SILVER_VAULT_NEEDS_TWO'
+  | 'SILVER_COMPOSITION_CAP';
+
+export type SilverDeductionCode =
+  | 'SILVER_MISSING_DISMOUNT'
+  | 'SILVER_FOUR_CELLS'
+  | 'SILVER_THREE_OR_FEWER_CELLS';
+
+export interface SilverDeduction {
+  code: SilverDeductionCode;
+  penalty: number;
+}
+
+export interface SilverCompositionSummary {
+  countedCells: number;
+  maxCells: number;
+  maxDScore: number;
+  artisticCount?: number;
+  artisticMax?: number;
+  acroCount?: number;
+  acroMax?: number;
+  nonExitCount?: number;
+  nonExitMax?: number;
+  hasDismount?: boolean;
+  dismountRequired?: boolean;
+  vault1D?: number | null;
+  vault2D?: number | null;
+}

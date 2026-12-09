@@ -5,6 +5,7 @@ export const itSettingsData: typeof enSettingsData = {
     title: 'Profilo', name: 'Nome atleta', changeDisciplineHint: 'Cambiando disciplina cambia l’elenco degli attrezzi. Le registrazioni restano.',
     dualModeTitle: 'Cambia o aggiungi account', switchToCoach: 'Passa a Coach', switchToGymnast: 'Passa a Ginnasta',
     addCoachProfile: 'Aggiungi profilo Coach', addGymnastProfile: 'Aggiungi profilo Ginnasta', createWithSample: 'Con dati di esempio',
+    silverSummary: 'Silver · {level}',
   },
   settings: {
     title: 'Impostazioni', language: 'Lingua', appearance: 'Tema', mode: 'Tema', light: 'Chiaro', liteDark: 'Scuro soft', dark: 'Scuro',

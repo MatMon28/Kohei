@@ -23,7 +23,7 @@ const counts = (state: AppState): Record<string, number> =>
 
 describe('frozen historical backup fixtures', () => {
   it('ships fixtures for every historical step', () => {
-    expect(fixtureNames).toEqual(['backup-v1.json', 'backup-v10-dual.json', 'backup-v11.json', 'backup-v5.json', 'backup-v8.json']);
+    expect(fixtureNames).toEqual(['backup-v1.json', 'backup-v10-dual.json', 'backup-v11.json', 'backup-v12.json', 'backup-v5.json', 'backup-v8.json']);
   });
 
   describe.each(fixtureNames)('%s', (name) => {

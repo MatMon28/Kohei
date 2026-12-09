@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { removeById, restoreCompetition, upsert } from '../../context/actions';
 import { DIFFICULTY_LETTERS } from '../../data/apparatus';
-import { computeMeetRoutineDScore, effectiveDScore, validateTwoVaults } from '../../engine/dscore';
+import { formatSilverLevelLabel } from '../../data/silverCatalog';
+import { calculateDScore, computeMeetRoutineDScore, effectiveDScore, validateTwoVaults } from '../../engine/dscore';
 import type { Apparatus, Competition, CompetitionEvent, CompetitionVault, DifficultyLetter, SkillOverride, SkillOverrideStatus } from '../../types';
 import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
@@ -15,8 +16,10 @@ import { Field, NumField, Segmented, Stepper } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
+import { SilverDeductionTags } from './SilverRoutineParts';
 
 const OVERRIDE_STATUSES: SkillOverrideStatus[] = ['CREDITED', 'NOT_RECOGNIZED', 'NOT_EXECUTED', 'DOWNGRADED'];
+const SILVER_OVERRIDE_STATUSES: SkillOverrideStatus[] = ['CREDITED', 'NOT_RECOGNIZED', 'NOT_EXECUTED'];
 
 const blankEvent = (apparatus: Apparatus): CompetitionEvent => ({
   apparatus, fallCount: 0, routineMode: 'NONE', skillOverrides: [], vaults: apparatus === 'VT' ? [{}] : undefined,
@@ -73,6 +76,14 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
     computeMeetRoutineDScore(targetRoutine, allSkills, overrides, fallCount);
 
   const engineD = routine ? computeRoutineD(routine, event.skillOverrides, event.fallCount) : undefined;
+  const silverResult = routine?.track === 'SILVER'
+    ? calculateDScore(routine, allSkills, {
+      discipline: routine.discipline,
+      category: routine.category,
+      overrides: event.skillOverrides,
+      hasFall: event.fallCount > 0,
+    })
+    : undefined;
 
   const attach = (routineId: string | undefined) => {
     setManualDEdited(false);
@@ -180,8 +191,13 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
           <>
               <Field label={t.comp.routine}>
               {routine ? (
-                <div className="flex items-center gap-2 rounded-2xl bg-inset p-2 pl-3">
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-inset p-2 pl-3">
                   <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{routine.name}</span>
+                  {routine.track === 'SILVER' && routine.silverLevel && (
+                    <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
+                      {fmt(t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(routine.silverLevel) })}
+                    </span>
+                  )}
                   {engineD !== undefined && event.dScore !== engineD && (
                     <button
                       type="button"
@@ -217,7 +233,7 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
                       <li key={slot.slotId} className="flex items-center gap-2">
                         <span className="w-4 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
                         <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">{skill ? skillName(skill) : t.common.deletedItem}</span>
-                        {status === 'DOWNGRADED' && (
+                        {routine.track !== 'SILVER' && status === 'DOWNGRADED' && (
                           <select
                             className="kh-input w-16 flex-none !px-2 !text-[0.8125rem]"
                             data-size="sm"
@@ -232,12 +248,19 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
                         )}
                         <select className="kh-input w-[9.5rem] flex-none !px-2 !text-[0.8125rem]" data-size="sm" value={status} aria-label={`${t.comp.overrides} · ${index + 1}`}
                           onChange={(change) => setOverride(slot.slotId, slot.skillId, change.target.value as SkillOverrideStatus)}>
-                          {OVERRIDE_STATUSES.map((entry) => <option key={entry} value={entry}>{t.comp[entry]}</option>)}
+                          {(routine.track === 'SILVER' ? SILVER_OVERRIDE_STATUSES : OVERRIDE_STATUSES).map((entry) => (
+                            <option key={entry} value={entry}>{t.comp[entry]}</option>
+                          ))}
                         </select>
                       </li>
                     );
                   })}
                 </ul>
+                {silverResult?.silverDeductions && silverResult.silverDeductions.length > 0 && (
+                  <div className="mt-2">
+                    <SilverDeductionTags deductions={silverResult.silverDeductions} />
+                  </div>
+                )}
               </Field>
             )}
             <ScoreFields d={event.dScore} e={event.eScore} nd={event.neutralDeduction} score={event.finalScore} scoreLabel={t.comp.final}

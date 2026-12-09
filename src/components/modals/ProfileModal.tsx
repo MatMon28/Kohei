@@ -5,12 +5,13 @@ import { defaultDock, defaultSettings, emptyState } from '../../context/appStora
 import { defaultCoachPlaces } from '../../data/coachDefaults';
 import { buildCoachDemoState } from '../../data/coachDemoData';
 import { buildDemoState } from '../../data/demoData';
-import type { Category, CoachPerson, Discipline, GymnastProfile } from '../../types';
+import type { Category, CoachPerson, CompetitionTrack, Discipline, GymnastProfile, SilverAgeGroup, SilverLevelId } from '../../types';
 import { uid } from '../../utils/ids';
 import { initialsOf } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Field, Segmented } from '../common/Controls';
 import { Modal } from '../common/Modal';
+import { categoryToDefaultAgeGroup, SilverProfileFields } from '../common/SilverProfileFields';
 
 /** Profile: Gymnast or Coach details + creating/switching to the second profile type. */
 export function ProfileModal({ onClose }: { onClose: () => void }) {
@@ -20,6 +21,9 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   const [newName, setNewName] = useState('');
   const [newDisc, setNewDisc] = useState<Discipline>('MAG');
   const [newCat, setNewCat] = useState<Category>('SENIOR');
+  const [newTrack, setNewTrack] = useState<CompetitionTrack>('GOLD');
+  const [newSilverLevel, setNewSilverLevel] = useState<SilverLevelId>('LA_BASE');
+  const [newSilverAge, setNewSilverAge] = useState<SilverAgeGroup>('A3_A5');
 
   if (!profile) return null;
 
@@ -41,13 +45,19 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   const handleCreateOther = async (withSample: boolean) => {
     const targetRole = isCoach ? 'GYMNAST' : 'COACH';
     const base = emptyState();
+    const newIsSilver = targetRole === 'GYMNAST' && newDisc === 'WAG' && lang === 'it' && newTrack === 'SILVER';
     const nextProfile: GymnastProfile = {
       id: uid(),
       role: targetRole,
       name: newName.trim() || (targetRole === 'COACH' ? 'Coach' : 'Athlete'),
       discipline: newDisc,
-      category: newCat,
+      category: newIsSilver ? newCat : (newCat === 'ALLIEVE' ? 'JUNIOR' : newCat),
       language: lang,
+      ...(targetRole === 'GYMNAST'
+        ? newIsSilver
+          ? { track: 'SILVER' as const, silverLevel: newSilverLevel, silverAgeGroup: newSilverAge }
+          : { track: 'GOLD' as const }
+        : {}),
       onboardingCompleted: true,
     };
     const nextSettings = {
@@ -108,13 +118,29 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                 options={[{ value: 'MAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.MAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.MAGLong}</span></span> }, { value: 'WAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.WAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.WAGLong}</span></span> }]}
                 onChange={(discipline) => {
                   if (discipline === profile.discipline) return;
-                  mutate((s) => (s.profile ? { ...s, profile: { ...s.profile, discipline }, settings: { ...s.settings, trainingDockButtons: defaultDock(discipline) } } : s));
+                  mutate((s) => {
+                    if (!s.profile) return s;
+                    const nextProfile: GymnastProfile = {
+                      ...s.profile,
+                      discipline,
+                      ...(discipline !== 'WAG'
+                        ? { track: 'GOLD', category: s.profile.category === 'ALLIEVE' ? 'JUNIOR' : s.profile.category }
+                        : {}),
+                    };
+                    return { ...s, profile: nextProfile, settings: { ...s.settings, trainingDockButtons: defaultDock(discipline) } };
+                  });
                 }} />
             </Field>
-            <Field label={t.category.title}>
-              <Segmented value={profile.category} onChange={(category) => patch({ category })} label={t.category.title}
-                options={[{ value: 'SENIOR', label: t.category.SENIOR }, { value: 'JUNIOR', label: t.category.JUNIOR }]} />
-            </Field>
+            <SilverProfileFields
+              language={lang}
+              discipline={profile.discipline}
+              category={profile.category}
+              track={profile.track ?? 'GOLD'}
+              silverLevel={profile.silverLevel ?? 'LA_BASE'}
+              silverAgeGroup={profile.silverAgeGroup ?? categoryToDefaultAgeGroup(profile.category)}
+              showChangeHint
+              onChange={(change) => patch(change)}
+            />
           </>
         )}
 
@@ -166,19 +192,31 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                   <Field label={t.discipline.title}>
                     <Segmented
                       value={newDisc}
-                      onChange={setNewDisc}
+                      onChange={(d) => {
+                        setNewDisc(d);
+                        if (d !== 'WAG' && newTrack === 'SILVER') {
+                          setNewTrack('GOLD');
+                          if (newCat === 'ALLIEVE') setNewCat('JUNIOR');
+                        }
+                      }}
                       label={t.discipline.title}
                       options={[{ value: 'MAG', label: t.discipline.MAG }, { value: 'WAG', label: t.discipline.WAG }]}
                     />
                   </Field>
-                  <Field label={t.category.title}>
-                    <Segmented
-                      value={newCat}
-                      onChange={setNewCat}
-                      label={t.category.title}
-                      options={[{ value: 'SENIOR', label: t.category.SENIOR }, { value: 'JUNIOR', label: t.category.JUNIOR }]}
-                    />
-                  </Field>
+                  <SilverProfileFields
+                    language={lang}
+                    discipline={newDisc}
+                    category={newCat}
+                    track={newTrack}
+                    silverLevel={newSilverLevel}
+                    silverAgeGroup={newSilverAge}
+                    onChange={(change) => {
+                      if (change.category !== undefined) setNewCat(change.category);
+                      if (change.track !== undefined) setNewTrack(change.track);
+                      if (change.silverLevel !== undefined) setNewSilverLevel(change.silverLevel);
+                      if (change.silverAgeGroup !== undefined) setNewSilverAge(change.silverAgeGroup);
+                    }}
+                  />
                 </>
               )}
               <div className="flex flex-wrap gap-2">

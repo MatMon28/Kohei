@@ -1,4 +1,4 @@
-import { BookOpen, ListOrdered, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { BookOpen, ListOrdered, Pencil, Plus, RotateCcw, Trash2, TrendingUp } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useTileExpanded } from '../../utils/expandedStore';
@@ -32,7 +32,7 @@ const pct = (list: UAttempt[]) => (list.length ? Math.round((list.filter((a) => 
 
 /** One skill. Tapping its field expands quick phase switching and logged training history. */
 function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
-  const { state, t, mutate, openModal, confirm, skillName, learningSkillById } = useApp();
+  const { state, isCoach, t, mutate, openModal, confirm, skillName, learningSkillById } = useApp();
   const [open, setOpen] = useState(false);
   const learning = learningSkillById.get(skill.id);
   const rate = pct(attempts);
@@ -53,6 +53,17 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
 
   return (
     <ExpandRow open={open} onToggle={() => setOpen(!open)} className={cn(learning?.status === 'ARCHIVED' && 'opacity-70')}
+      trailing={!isCoach ? (
+        <button
+          type="button"
+          className="kh-mini-btn pressable"
+          onClick={() => openModal({ type: 'quickStats', kind: 'skill', targetId: skill.id })}
+          aria-label={t.quickStats.buttonLabel}
+          title={t.quickStats.buttonLabel}
+        >
+          <TrendingUp size={15} />
+        </button>
+      ) : undefined}
       header={(
         <SkillRowCompact
           skill={skill}

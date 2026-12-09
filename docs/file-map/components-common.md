@@ -28,7 +28,8 @@
 | `ColorSwatchPicker.tsx` | Visual 12-color + neutral swatch picker with localized color labels and active checkmark. |
 | `TimeKeypadModal.tsx` | Shared guided `h -> min -> Done` numeric keypad modals: `TimeKeypadModal` (24-hour clock) and `DurationKeypadModal` (schedule durations). |
 | `SearchPicker.tsx` | The search-first picker: personal/recent first, natural-language bilingual & difficulty-aware ranking, `+ Create "[name]"`. |
-| `SkillRowCompact.tsx` | Compact single-row CoP / custom skill row (`[ShorthandSymbol] + Name + Code · Eponym + DV pill`). |
+| `SkillRowCompact.tsx` | Compact single-row CoP / FGI Silver / custom skill row (`[ShorthandSymbol] + Name + Code · Eponym + DV / Silver pill`). |
+| `SilverProfileFields.tsx` | Shared Category + FGI Silver 2026 program/level controls (`Gold`/`Silver`, Allieve A1/A2/A3–A5, 4/3 apparatus formula, LA–LD Base/Avanzato with Note 7 restrictions) used in `Onboarding` and `ProfileModal`. |
 | `targetItems.tsx` | `useTargetItems(apparatus)` -> personal + CoP picker items (skills, routines, saved vaults, CoP vaults) + `typicalDV`; `VaultGroupLabel`. |
 | `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / delete), `MarkStrip`, `AttemptFields` (score, optional collapsible details: landing, length, environment, note), `HistoryByDay`, `CollapsibleHistory`, `useAttemptActions`. |
 | `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`. |

@@ -2,6 +2,7 @@ import type { ProfileRole } from './coach';
 import type {
   Apparatus,
   Category,
+  CompetitionTrack,
   DifficultyLetter,
   Discipline,
   ElementIconId,
@@ -12,6 +13,9 @@ import type {
   NailedRule,
   Rating,
   RoutineType,
+  SilverAgeGroup,
+  SilverBaseLevel,
+  SilverLevelId,
 } from './core';
 
 export interface GymnastProfile {
@@ -22,6 +26,9 @@ export interface GymnastProfile {
   category: Category;
   language: Language;
   defaultNailedRule?: NailedRule;
+  track?: CompetitionTrack;
+  silverLevel?: SilverLevelId;
+  silverAgeGroup?: SilverAgeGroup;
   onboardingCompleted: boolean;
 }
 
@@ -45,9 +52,22 @@ export interface CopMeta {
   vaultGroup?: 1 | 2 | 3 | 4 | 5;
 }
 
+export interface SilverSkillMeta {
+  baseLevel: SilverBaseLevel;
+  apparatus: 'VT' | 'UB' | 'BB' | 'FX';
+  row: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  column: 'A' | 'B';
+  /** Grouped "o" alternatives from the official FGI cell (1 item for single cells, 2-3 for "o" cells). */
+  alternatives: string[];
+  /** Expanded Italian description (abbreviations expanded; never translated to English). */
+  expandedIt: string;
+  /** Cell category for Silver composition rules. */
+  role: 'ARTISTIC' | 'ACRO' | 'DISMOUNT' | 'ELEMENT' | 'VAULT';
+}
+
 export interface Skill {
   id: string;
-  source: 'CUSTOM' | 'COP_2025_2028';
+  source: 'CUSTOM' | 'COP_2025_2028' | 'FGI_SILVER_2026';
   discipline: Discipline;
   apparatus: Apparatus;
   codeNumber?: string;
@@ -64,6 +84,7 @@ export interface Skill {
   skillImagePath?: string | null;
   customIconId?: ElementIconId;
   copMeta?: CopMeta;
+  silverMeta?: SilverSkillMeta;
   tags: string[];
   createdAt: string;
 }
@@ -113,6 +134,9 @@ export interface Routine {
   category: Category;
   apparatus: Apparatus;
   isVault: boolean;
+  track?: CompetitionTrack;
+  silverLevel?: SilverLevelId;
+  silverAgeGroup?: SilverAgeGroup;
   vaultGroup?: 1 | 2 | 3 | 4 | 5;
   vaultGroupName?: string;
   manualDScore?: number;

@@ -28,7 +28,7 @@ export function CopBrowserModal({ apparatus, onClose }: { apparatus: Apparatus; 
   const onRemove = (skillId: string) => {
     const skill = resolveSkill(skillId);
     const hasAttempts = state.skillAttempts.some((a) => a.skillId === skillId);
-    if (skill?.source === 'COP_2025_2028' && !hasAttempts) {
+    if ((skill?.source === 'COP_2025_2028' || skill?.source === 'FGI_SILVER_2026') && !hasAttempts) {
       mutate((s) => ({
         ...s,
         learningSkills: s.learningSkills.filter((ls) => ls.skillId !== skillId),

@@ -15,6 +15,7 @@ const PlanTemplatesModal = lazy(() => import('./PlanTemplatesModal').then((m) =>
 const PrepCategoryModal = lazy(() => import('./PrepCategoryModal').then((m) => ({ default: m.PrepCategoryModal })));
 const PrepLogModal = lazy(() => import('./PrepLogModal').then((m) => ({ default: m.PrepLogModal })));
 const PrepPlanModal = lazy(() => import('./PrepPlanModal').then((m) => ({ default: m.PrepPlanModal })));
+const QuickStatsModal = lazy(() => import('./QuickStatsModal').then((m) => ({ default: m.QuickStatsModal })));
 const RoutineBuilderModal = lazy(() => import('./RoutineBuilderModal').then((m) => ({ default: m.RoutineBuilderModal })));
 const SaveWeekAsPlanModal = lazy(() => import('./SaveWeekAsPlanModal').then((m) => ({ default: m.SaveWeekAsPlanModal })));
 const SettingsModal = lazy(() => import('./SettingsModal').then((m) => ({ default: m.SettingsModal })));
@@ -66,6 +67,7 @@ export function ModalHost() {
           case 'prepPlan': return <Suspense fallback={null} key={modal.id}><PrepPlanModal planId={modal.planId} categoryId={modal.categoryId} duplicateFromId={modal.duplicateFromId} dockId={modal.dockId} trainingContext={modal.trainingContext} onClose={onClose} /></Suspense>;
           case 'prepLog': return <Suspense fallback={null} key={modal.id}><PrepLogModal logId={modal.logId} categoryId={modal.categoryId} planId={modal.planId} date={modal.date} blockContext={modal.blockContext} dockId={modal.dockId} onClose={onClose} /></Suspense>;
           case 'prepCategories': return <Suspense fallback={null} key={modal.id}><PrepCategoryModal dockId={modal.dockId} onClose={onClose} /></Suspense>;
+          case 'quickStats': return <Suspense fallback={null} key={modal.id}><QuickStatsModal kind={modal.kind} targetId={modal.targetId} onClose={onClose} /></Suspense>;
           case 'meet': return <Suspense fallback={null} key={modal.id}><MeetModal meetId={modal.meetId} dockId={modal.dockId} onClose={onClose} /></Suspense>;
           case 'profile': return <ProfileModal key={modal.id} onClose={onClose} />;
           case 'settings': return <Suspense fallback={null} key={modal.id}><SettingsModal onClose={onClose} /></Suspense>;

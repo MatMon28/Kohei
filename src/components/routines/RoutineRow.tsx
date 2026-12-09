@@ -1,7 +1,8 @@
-import { Archive, ArchiveRestore, Copy, Pencil, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Copy, Pencil, Trash2, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteRoutine, restoreRoutineBundle, snapshotRoutineDelete, upsert } from '../../context/actions';
+import { formatSilverLevelLabel } from '../../data/silverCatalog';
 import { calculateDScore } from '../../engine/dscore';
 import type { Routine } from '../../types';
 import type { UAttempt } from '../../utils/attempts';
@@ -12,10 +13,11 @@ import { CollapsibleHistory } from '../common/AttemptParts';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { VaultGroupLabel } from '../common/targetItems';
 import { ExpandRow } from '../common/Tile';
+import { SilverCompositionChips, SilverDeductionTags } from '../modals/SilverRoutineParts';
 
 /** A saved routine: compressed name + D-score, expanded elements / notes / actions / history. */
 export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttempt[] }) {
-  const { state, t, lang, mutate, openModal, confirm, skillName, resolveSkill, allSkills } = useApp();
+  const { state, isCoach, t, lang, mutate, openModal, confirm, skillName, resolveSkill, allSkills } = useApp();
   const [open, setOpen] = useState(false);
   const engine = useMemo(
     () => calculateDScore(routine, allSkills, { discipline: routine.discipline, category: routine.category }),
@@ -28,6 +30,7 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
         ? engine.total
         : routine.manualDScore;
   const slots = useMemo(() => [...routine.slots].sort((a, b) => a.order - b.order), [routine.slots]);
+  const isSilver = routine.track === 'SILVER';
 
   const edit = () => openModal(routine.isVault ? { type: 'vault', routineId: routine.id } : { type: 'routine', routineId: routine.id });
   const duplicate = () => {
@@ -53,26 +56,44 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
 
   return (
     <ExpandRow open={open} onToggle={() => setOpen(!open)} className={routine.isArchived ? 'opacity-75' : undefined}
+      trailing={!isCoach ? (
+        <button
+          type="button"
+          className="kh-mini-btn pressable"
+          onClick={() => openModal({ type: 'quickStats', kind: 'routine', targetId: routine.id })}
+          aria-label={t.quickStats.buttonLabel}
+          title={t.quickStats.buttonLabel}
+        >
+          <TrendingUp size={15} />
+        </button>
+      ) : undefined}
       header={(
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{routine.name}</span>
+            {isSilver && routine.silverLevel && (
+              <span className="kh-tag !h-6 flex-none !px-2 !text-[0.6875rem] font-extrabold">
+                {fmt(t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(routine.silverLevel) })}
+              </span>
+            )}
             {d !== undefined && (
               <span className="kh-tag !h-6 flex-none !px-2 !text-[0.75rem] font-extrabold tabular-nums" data-tone={routine.apparatus}>D {formatScore(d, lang)}</span>
             )}
           </span>
           <span className="mt-0.5 block break-words whitespace-normal text-[0.8125rem] font-semibold leading-snug text-muted">
             {routine.isVault
-              ? (routine.vaultGroup ? <>{t.routinesTab.group} <VaultGroupLabel group={routine.vaultGroup} /></> : t.terms.vault)
+              ? isSilver
+                ? `${fmt(t.routinesTab.elementCount, { n: slots.length })} · ${t.silverDscore.vaultAvgD}`
+                : (routine.vaultGroup ? <>{t.routinesTab.group} <VaultGroupLabel group={routine.vaultGroup} /></> : t.terms.vault)
               : fmt(t.routinesTab.elementCount, { n: slots.length })}
             {routine.isArchived ? ` · ${t.status.ARCHIVED}` : ''}
           </span>
         </span>
       )}>
       <div className="space-y-3 border-t border-line pt-3">
-        {!routine.isVault && (
+        {(isSilver || !routine.isVault) && (
           <div>
-            <div className="kh-label">{t.routinesTab.elements}</div>
+            <div className="kh-label">{routine.isVault ? t.terms.vaults : t.routinesTab.elements}</div>
             {slots.length ? (
               <ol className="space-y-1">
                 {slots.map((slot, index) => {
@@ -82,9 +103,15 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
                       <span className="w-5 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
                       <ShorthandSymbol skill={skill} size={32} />
                       <span className="min-w-0 flex-1 break-words text-[0.875rem] font-bold leading-snug">{skill ? skillName(skill) : t.common.deletedItem}</span>
-                      {skill?.difficultyLetter && <span className="kh-tag" data-tone={routine.apparatus}>{skill.difficultyLetter}</span>}
-                      {slot.connectedToNext && <span className="kh-tag" data-tone="PB">{t.dscore.cv}</span>}
-                      {slot.manualConnectionOverride?.enabled && <span className="kh-tag" data-tone="PB">{t.routinesTab.cv} +{formatScore(slot.manualConnectionOverride.value, lang)}</span>}
+                      {skill?.silverMeta ? (
+                        <span className="kh-tag tabular-nums" data-tone={routine.apparatus}>
+                          R{skill.silverMeta.row}{skill.silverMeta.column} · {formatScore(skill.difficultyValue, lang, 2)}
+                        </span>
+                      ) : skill?.difficultyLetter ? (
+                        <span className="kh-tag" data-tone={routine.apparatus}>{skill.difficultyLetter}</span>
+                      ) : null}
+                      {!isSilver && slot.connectedToNext && <span className="kh-tag" data-tone="PB">{t.dscore.cv}</span>}
+                      {!isSilver && slot.manualConnectionOverride?.enabled && <span className="kh-tag" data-tone="PB">{t.routinesTab.cv} +{formatScore(slot.manualConnectionOverride.value, lang)}</span>}
                     </li>
                   );
                 })}
@@ -93,9 +120,26 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
           </div>
         )}
 
+        {isSilver && !routine.isVault && engine.silverComposition && (
+          <div className="space-y-2">
+            <SilverCompositionChips composition={engine.silverComposition} apparatus={routine.apparatus} />
+            {engine.silverDeductions && engine.silverDeductions.length > 0 && (
+              <SilverDeductionTags deductions={engine.silverDeductions} />
+            )}
+          </div>
+        )}
+
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">
-          {routine.isVault ? (
+          {routine.isVault && isSilver ? (
+            <>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault1D}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.silverComposition?.vault1D ?? undefined, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault2D}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.silverComposition?.vault2D ?? undefined, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vaultAvgD}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
+            </>
+          ) : routine.isVault ? (
             <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.dValue}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
+          ) : isSilver ? (
+            <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.dScore}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
           ) : engine.components ? (
             <>
               <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.dv}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.components.difficultyValueTotal, lang, 2)}</dd></div>

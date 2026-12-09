@@ -44,8 +44,11 @@ export function saveSkill(
   learningId: string,
 ): AppState {
   const existing = state.learningSkills.find((entry) => entry.skillId === skill.id);
-  // Official CoP skills stay in the read-only static catalog; only personal LearningSkill is stored in IDB.
-  const skills = skill.source === 'COP_2025_2028' ? state.skills : upsert(state.skills, skill);
+  // Official CoP & FGI Silver skills stay in the read-only static catalog; only personal LearningSkill is stored in IDB.
+  const skills =
+    skill.source === 'COP_2025_2028' || skill.source === 'FGI_SILVER_2026'
+      ? state.skills
+      : upsert(state.skills, skill);
   if (!learning) {
     return { ...state, skills };
   }

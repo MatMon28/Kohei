@@ -1,11 +1,25 @@
 import type { Category, Discipline, Routine, Skill, SkillOverride } from '../../types';
 import { evaluateConnections } from './connections';
-import { round3, type DScoreWarningCode } from './constants';
+import {
+  round3,
+  type DScoreWarningCode,
+  type SilverCompositionSummary,
+  type SilverDeduction,
+  type SilverDeductionCode,
+} from './constants';
 import { evaluateElementGroups, type ElementGroupEval } from './elementGroups';
 import { selectCountingSlots } from './selection';
+import { calculateSilverDScore } from './silver';
 import { calculateVaultDScore, validateTwoVaults } from './vault';
 
-export { validateTwoVaults, type DScoreWarningCode };
+export {
+  calculateSilverDScore,
+  validateTwoVaults,
+  type DScoreWarningCode,
+  type SilverCompositionSummary,
+  type SilverDeduction,
+  type SilverDeductionCode,
+};
 
 export interface DScoreContext {
   discipline: Discipline;
@@ -44,6 +58,8 @@ export interface DScoreResult {
   manualConnectionTotal: number;
   breakdown: DScoreBreakdownLine[];
   warnings: DScoreWarningCode[];
+  silverComposition?: SilverCompositionSummary;
+  silverDeductions?: SilverDeduction[];
 }
 
 const skillMapCache = new WeakMap<readonly Skill[], ReadonlyMap<string, Skill>>();
@@ -60,6 +76,10 @@ export function getSkillMap(skills: readonly Skill[]): ReadonlyMap<string, Skill
 export const DSCORE_ENGINE_VERSION = 'cop-2025-2028-v1';
 
 export function calculateDScore(routine: Routine, skills: readonly Skill[], context: DScoreContext): DScoreResult {
+  if (routine.track === 'SILVER' && routine.discipline === 'WAG') {
+    return calculateSilverDScore(routine, skills, context);
+  }
+
   if (routine.isVault || routine.apparatus === 'VT') {
     return calculateVaultDScore(routine, skills, context);
   }

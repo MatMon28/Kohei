@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { APPARATUS, DISCIPLINE_APPARATUS, getVisibleCoachTabs, getVisibleGymnastTabs } from '../data/apparatus';
 import { getCachedCopCatalog, getCachedCopSkill, loadCopCatalog, toSkill } from '../data/copCatalog';
+import { getSilverSkillById, SILVER_GAF_2026_SKILLS } from '../data/silverCatalog';
 import { translations, type Translations } from '../i18n/translations';
 import { writeBootCache } from '../storage/bootCache';
 import { clearFocusSession } from '../storage/focusSession';
@@ -67,6 +68,7 @@ export type ModalSpec =
     }
   | { type: 'prepLog'; logId?: string; categoryId?: string; planId?: string; date?: string; blockContext?: { sessionId: string; blockId: string }; dockId?: string }
   | { type: 'prepCategories'; dockId?: string }
+  | { type: 'quickStats'; kind: 'routine' | 'skill' | 'prep'; targetId: string }
   | { type: 'meet'; meetId?: string; dockId?: string }
   | { type: 'profile' }
   | { type: 'settings' }
@@ -410,12 +412,17 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const personalById = useMemo(() => new Map(state.skills.map((s) => [s.id, s])), [state.skills]);
   const copSkills = useMemo(() => copCatalog.map(toSkill), [copCatalog]);
   const copById = useMemo(() => new Map(copSkills.map((s) => [s.id, s])), [copSkills]);
+  const silverSkills = useMemo(() => (discipline === 'WAG' ? SILVER_GAF_2026_SKILLS : []), [discipline]);
   const allSkills = useMemo(
-    () => [...state.skills, ...copSkills.filter((s) => !personalById.has(s.id))],
-    [state.skills, copSkills, personalById],
+    () => [
+      ...state.skills,
+      ...copSkills.filter((s) => !personalById.has(s.id)),
+      ...silverSkills.filter((s) => !personalById.has(s.id)),
+    ],
+    [state.skills, copSkills, silverSkills, personalById],
   );
   const resolveSkill = useCallback(
-    (id: string) => personalById.get(id) ?? copById.get(id) ?? getCachedCopSkill(id),
+    (id: string) => personalById.get(id) ?? copById.get(id) ?? getCachedCopSkill(id) ?? getSilverSkillById(id),
     [personalById, copById],
   );
 

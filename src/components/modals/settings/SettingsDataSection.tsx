@@ -5,6 +5,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { buildCoachDemoState } from '../../../data/coachDemoData';
 import { buildDemoState } from '../../../data/demoData';
+import { formatSilverLevelLabel } from '../../../data/silverCatalog';
 import { deleteProfileData, getStorageInfo, loadStateForProfile, saveProfileState, type StorageInfo } from '../../../storage/repository';
 import {
   applyUiPreferences,
@@ -337,7 +338,9 @@ export function SettingsDataSection({
               state.profile
                 ? isCoach
                   ? `${state.profile.name} · ${t.onboarding.roleCoach}`
-                  : `${state.profile.name} · ${t.discipline[state.profile.discipline]} · ${t.category[state.profile.category]}`
+                  : state.profile.track === 'SILVER' && state.profile.silverLevel
+                    ? `${state.profile.name} · ${t.discipline[state.profile.discipline]} · ${fmt(t.profile.silverSummary, { level: formatSilverLevelLabel(state.profile.silverLevel) })}`
+                    : `${state.profile.name} · ${t.discipline[state.profile.discipline]} · ${t.category[state.profile.category]}`
                 : undefined
             }
             onClick={() => openModal({ type: 'profile' })}

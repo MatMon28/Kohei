@@ -100,7 +100,7 @@ function Shell() {
   }, [focusActive, isCoach, activeTab, setActiveTab, session.lockedDate, setSelectedDate]);
 
   const [installGateOpen, setInstallGateOpen] = useState(() => shouldShowInstallGate(Boolean(state.profile?.onboardingCompleted)));
-  const [bootLang, setBootLang] = useState<Language>(() => (navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en'));
+  const [bootLang, setBootLang] = useState<Language>('it');
 
   const visibleTabs: TabId[] = isCoach
     ? getVisibleCoachTabs(state.settings)

@@ -5,33 +5,45 @@ import { defaultSettings } from '../../context/appStorage';
 import { APPARATUS, DISCIPLINE_APPARATUS } from '../../data/apparatus';
 import { defaultCoachPlaces } from '../../data/coachDefaults';
 import { translations } from '../../i18n/translations';
-import type { Category, CoachPerson, Discipline, GymnastProfile, Language, ProfileRole } from '../../types';
+import type { Category, CoachPerson, CompetitionTrack, Discipline, GymnastProfile, Language, ProfileRole, SilverAgeGroup, SilverLevelId } from '../../types';
 import { uid } from '../../utils/ids';
 import { initialsOf } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Wordmark } from '../common/Brand';
 import { Field, Segmented } from '../common/Controls';
+import { SilverProfileFields } from '../common/SilverProfileFields';
 
 /** One-screen first-launch setup: role (Gymnast / Coach), language, name, and optional sample data. */
 export function Onboarding({ initialLanguage }: { initialLanguage?: Language } = {}) {
   const { state, replaceState } = useApp();
   const [role, setRole] = useState<ProfileRole>('GYMNAST');
-  const [language, setLanguage] = useState<Language>(() => initialLanguage ?? (navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en'));
+  const [language, setLanguage] = useState<Language>(() => initialLanguage ?? 'it');
   const [name, setName] = useState('');
   const [discipline, setDiscipline] = useState<Discipline>('MAG');
   const [category, setCategory] = useState<Category>('SENIOR');
+  const [track, setTrack] = useState<CompetitionTrack>('GOLD');
+  const [silverLevel, setSilverLevel] = useState<SilverLevelId>('LA_BASE');
+  const [silverAgeGroup, setSilverAgeGroup] = useState<SilverAgeGroup>('A3_A5');
   const [busy, setBusy] = useState(false);
   const t = translations[language];
 
+  const isSilverProfile = role === 'GYMNAST' && discipline === 'WAG' && language === 'it' && track === 'SILVER';
+
   const start = async (withSample: boolean) => {
     if (busy) return;
+    const finalCategory: Category = isSilverProfile ? category : (category === 'ALLIEVE' ? 'JUNIOR' : category);
     const profile: GymnastProfile = {
       id: uid(),
       role,
       name: name.trim() || (role === 'COACH' ? (language === 'it' ? 'Coach' : 'Coach') : ''),
       discipline,
-      category,
+      category: finalCategory,
       language,
+      ...(role === 'GYMNAST'
+        ? isSilverProfile
+          ? { track: 'SILVER' as const, silverLevel, silverAgeGroup }
+          : { track: 'GOLD' as const }
+        : {}),
       onboardingCompleted: true,
     };
     const settings = {
@@ -115,8 +127,18 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
           </Field>
 
           <Field label={t.onboarding.language}>
-            <Segmented value={language} onChange={setLanguage} label={t.onboarding.language}
-              options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]} />
+            <Segmented
+              value={language}
+              onChange={(nextLang) => {
+                setLanguage(nextLang);
+                if (nextLang !== 'it' && track === 'SILVER') {
+                  setTrack('GOLD');
+                  if (category === 'ALLIEVE') setCategory('JUNIOR');
+                }
+              }}
+              label={t.onboarding.language}
+              options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]}
+            />
           </Field>
 
           <Field label={role === 'COACH' ? t.onboarding.coachName : t.onboarding.athleteName}>
@@ -134,13 +156,33 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
           {role === 'GYMNAST' && (
             <>
               <Field label={t.discipline.title}>
-                <Segmented value={discipline} onChange={setDiscipline} label={t.discipline.title}
-                  options={[{ value: 'MAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.MAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.MAGLong}</span></span> }, { value: 'WAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.WAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.WAGLong}</span></span> }]} />
+                <Segmented
+                  value={discipline}
+                  onChange={(nextDisc) => {
+                    setDiscipline(nextDisc);
+                    if (nextDisc !== 'WAG' && track === 'SILVER') {
+                      setTrack('GOLD');
+                      if (category === 'ALLIEVE') setCategory('JUNIOR');
+                    }
+                  }}
+                  label={t.discipline.title}
+                  options={[{ value: 'MAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.MAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.MAGLong}</span></span> }, { value: 'WAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.WAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.WAGLong}</span></span> }]}
+                />
               </Field>
-              <Field label={t.category.title}>
-                <Segmented value={category} onChange={setCategory} label={t.category.title}
-                  options={[{ value: 'SENIOR', label: t.category.SENIOR }, { value: 'JUNIOR', label: t.category.JUNIOR }]} />
-              </Field>
+              <SilverProfileFields
+                language={language}
+                discipline={discipline}
+                category={category}
+                track={track}
+                silverLevel={silverLevel}
+                silverAgeGroup={silverAgeGroup}
+                onChange={(patch) => {
+                  if (patch.category !== undefined) setCategory(patch.category);
+                  if (patch.track !== undefined) setTrack(patch.track);
+                  if (patch.silverLevel !== undefined) setSilverLevel(patch.silverLevel);
+                  if (patch.silverAgeGroup !== undefined) setSilverAgeGroup(patch.silverAgeGroup);
+                }}
+              />
             </>
           )}
 

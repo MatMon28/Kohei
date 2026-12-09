@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ROMAN, STATUS_TONE, VAULT_GROUPS } from '../../data/apparatus';
 import type { Skill } from '../../types';
-import { formatScore } from '../../utils/search';
+import { fmt, formatScore } from '../../utils/search';
 import { ImageLightbox } from '../common/ImageLightbox';
 import { Modal } from '../common/Modal';
 import { SelectorActionBar, type SelectorMode } from '../common/SelectorActionBar';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillIllustration } from '../common/SkillIllustration';
+import { silverRoleLabel } from './SilverSelectorParts';
 
 /** Full skill inspection dialog opened from the `↗` button on any Element Selector card. */
 export function SkillDetailModal({
@@ -46,17 +47,27 @@ export function SkillDetailModal({
   if (!skill) return null;
 
   const primaryName = skillName(skill);
+  const silverMeta = skill.source === 'FGI_SILVER_2026' ? skill.silverMeta : undefined;
 
   const isVT = skill.apparatus === 'VT';
   const vaultGroupName = isVT && skill.elementGroup
     ? VAULT_GROUPS.find((g) => g.group === skill.elementGroup)?.name[lang]
     : undefined;
 
-  const difficultyLabel = isVT
-    ? (skill.difficultyValue !== undefined ? `D ${formatScore(skill.difficultyValue, lang, 2)}` : undefined)
-    : [skill.difficultyLetter, skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 1) : undefined]
-        .filter(Boolean)
-        .join(' / ');
+  const difficultyLabel = silverMeta
+    ? `${silverMeta.baseLevel} · R${silverMeta.row} · ${fmt(t.selector.silverCol, { col: silverMeta.column })}${skill.difficultyValue !== undefined ? ` · ${formatScore(skill.difficultyValue, lang, 2)}` : ''}`
+    : isVT
+      ? (skill.difficultyValue !== undefined ? `D ${formatScore(skill.difficultyValue, lang, 2)}` : undefined)
+      : [skill.difficultyLetter, skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 1) : undefined]
+          .filter(Boolean)
+          .join(' / ');
+
+  const sourceLabel =
+    skill.source === 'COP_2025_2028'
+      ? t.selector.officialCop
+      : skill.source === 'FGI_SILVER_2026'
+        ? t.selector.officialSilver
+        : t.selector.custom;
 
   return (
     <Modal
@@ -105,27 +116,56 @@ export function SkillDetailModal({
       )}
     >
       <div className="space-y-4">
-        <button
-          type="button"
-          className="block w-full rounded-xl transition-transform active:scale-[0.98]"
-          data-tone={skill.apparatus}
-          aria-label={t.selector.zoomIllustration}
-          onClick={() => setLightboxSkill(skill)}
-        >
-          <SkillIllustration skill={skill} className="h-44 w-full" fallbackSize={96} />
-        </button>
+        {!silverMeta && (
+          <button
+            type="button"
+            className="block w-full rounded-xl transition-transform active:scale-[0.98]"
+            data-tone={skill.apparatus}
+            aria-label={t.selector.zoomIllustration}
+            onClick={() => setLightboxSkill(skill)}
+          >
+            <SkillIllustration skill={skill} className="h-44 w-full" fallbackSize={96} />
+          </button>
+        )}
 
         <div className="flex items-start gap-3" data-tone={skill.apparatus}>
           <ShorthandSymbol skill={skill} size={44} />
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <div className="text-base font-extrabold leading-snug break-words whitespace-normal text-ink">
-              {primaryName}
+              {silverMeta ? silverMeta.expandedIt : primaryName}
             </div>
+            {silverMeta && (
+              <div className="rounded-xl bg-inset px-2.5 py-2 space-y-1">
+                <div className="text-[10px] font-extrabold uppercase tracking-[0.05em] text-muted">
+                  {t.selector.officialAbbrevRef}
+                </div>
+                {silverMeta.alternatives.length > 1 ? (
+                  <div className="space-y-1">
+                    {silverMeta.alternatives.map((alt, idx) => (
+                      <div key={`${skill.id}-det-alt-${idx}`}>
+                        {idx > 0 && (
+                          <div className="my-0.5 text-[10px] font-extrabold uppercase tracking-[0.05em] text-muted">
+                            {t.selector.silverOrDivider}
+                          </div>
+                        )}
+                        <div className="text-xs font-semibold leading-snug break-words whitespace-normal text-ink">
+                          {alt}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-xs font-semibold leading-snug break-words whitespace-normal text-ink">
+                    {skill.nameIt ?? skill.nameEn}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {skill.codeNumber && (
+          {!silverMeta && skill.codeNumber && (
             <span className="kh-tag tabular-nums">{skill.codeNumber}</span>
           )}
           {skill.elementGroup && (
@@ -140,15 +180,16 @@ export function SkillDetailModal({
               {difficultyLabel}
             </span>
           )}
+          {silverMeta && (
+            <span className="kh-tag">{silverRoleLabel(silverMeta.role, t)}</span>
+          )}
           {skill.isDismount && (
             <span className="kh-tag">{t.skillsTab.isDismount}</span>
           )}
           {skill.hasLanding && (
             <span className="kh-tag">{t.skillsTab.hasLanding}</span>
           )}
-          <span className="kh-tag">
-            {skill.source === 'COP_2025_2028' ? t.selector.officialCop : t.selector.custom}
-          </span>
+          <span className="kh-tag">{sourceLabel}</span>
         </div>
 
         {learning && (

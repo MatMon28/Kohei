@@ -1,5 +1,6 @@
 import { APPARATUS, DISCIPLINE_APPARATUS } from '../data/apparatus';
 import { getCachedCopSkill } from '../data/copCatalog';
+import { getSilverSkillById } from '../data/silverCatalog';
 import { prepCategoryName } from '../data/prepCategories';
 import { translations } from '../i18n/translations';
 import type {
@@ -548,7 +549,7 @@ function buildSkillGroups(state: AppState, lang: Language, range?: ExcelDateRang
     const key = `${a.date}|${a.apparatus}|${a.skillId}`;
     let g = groups.get(key);
     if (!g) {
-      const skill = personalById.get(a.skillId) ?? getCachedCopSkill(a.skillId);
+      const skill = personalById.get(a.skillId) ?? getCachedCopSkill(a.skillId) ?? getSilverSkillById(a.skillId);
       const name = skillLabel(state, a.skillId, lang) ?? t.common.deletedItem;
       const diffParts: string[] = [];
       if (skill?.difficultyLetter) diffParts.push(skill.difficultyLetter);

@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, ChevronDown, Copy, Crown, Hash, Maximize2, Pencil, Plus, RotateCcw, Trash2, Trophy } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronDown, Copy, Crown, Hash, Maximize2, Pencil, Plus, RotateCcw, Trash2, TrendingUp, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -83,6 +83,17 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
 
   return (
     <ExpandRow open={open} onToggle={() => setOpen(!open)} className={plan.isArchived ? 'opacity-75' : undefined}
+      trailing={!isCoach ? (
+        <button
+          type="button"
+          className="kh-mini-btn pressable"
+          onClick={() => openModal({ type: 'quickStats', kind: 'prep', targetId: plan.id })}
+          aria-label={t.quickStats.buttonLabel}
+          title={t.quickStats.buttonLabel}
+        >
+          <TrendingUp size={15} />
+        </button>
+      ) : undefined}
       header={(
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5">

@@ -9,7 +9,7 @@ import { ENTITY_STORES, type EntityStore } from './storeRegistry';
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 type Migration = (state: AppState) => AppState;
 
@@ -130,6 +130,8 @@ const MIGRATIONS: Record<number, Migration> = {
       },
     };
   },
+  // v12 -> v13: Additive FGI Silver GAF 2026 fields on profile/routines/skills; existing records stay Gold by default.
+  12: (state) => state,
 };
 
 export function migrate(state: AppState, storedVersion: number): AppState {

@@ -81,7 +81,7 @@ export const MODULES = [
     ],
     exclude: [
       'src/utils/themes.ts',
-      'src/utils/{attempts,search,stats}.ts',
+      'src/utils/{attempts,search,stats,itemStats}.ts',
       'src/utils/{planning,prep}.ts',
       'src/utils/focus*.ts',
       'src/utils/coach*.ts',
@@ -92,14 +92,14 @@ export const MODULES = [
   {
     id: 'gymnast-core',
     title: 'Gymnast Core (Training, Routines, Competition, Stats, D-Score)',
-    description: 'Training, Routines, Competition, Stats views, gymnast modals, D-score engine, CoP catalog, apparatus metadata, and demo data.',
-    keyPaths: 'src/components/{training,routines,competition,stats}/**, src/engine/dscore/**, src/data/{apparatus,copCatalog,demoData}.ts',
+    description: 'Training, Routines, Competition, Stats views, gymnast modals, D-score engine, CoP & FGI Silver catalogs, apparatus metadata, and demo data.',
+    keyPaths: 'src/components/{training,routines,competition,stats}/**, src/engine/dscore/**, src/data/{apparatus,copCatalog,silverCatalog,demoData}.ts',
     include: [
       'src/components/{training,routines,competition,stats}/**',
-      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,MeetModal,NumericKeypadModal}.tsx',
+      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,SilverSelectorParts,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,SilverRoutineParts,MeetModal,NumericKeypadModal,QuickStatsModal}.tsx',
       'src/context/actions/{training,routines}.ts',
-      'src/data/{apparatus,copCatalog,demoData}.ts',
-      'src/utils/{attempts,search,stats}.ts',
+      'src/data/{apparatus,copCatalog,silverCatalog,demoData}.ts',
+      'src/utils/{attempts,search,stats,itemStats}.ts',
       'src/engine/dscore/**',
     ],
   },

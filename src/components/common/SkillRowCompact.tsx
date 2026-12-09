@@ -23,9 +23,11 @@ export function SkillRowCompact({
   const name = skillName(skill);
   const subParts = [skill.codeNumber, skill.eponym].filter(Boolean).join(' · ');
 
-  const badge = skill.apparatus === 'VT'
-    ? (skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : undefined)
-    : skill.difficultyLetter;
+  const badge = skill.silverMeta
+    ? `R${skill.silverMeta.row} ${skill.silverMeta.column}${skill.difficultyValue !== undefined ? ` · ${formatScore(skill.difficultyValue, lang, 2)}` : ''}`
+    : skill.apparatus === 'VT'
+      ? (skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : undefined)
+      : skill.difficultyLetter;
 
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2.5">

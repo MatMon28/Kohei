@@ -1,10 +1,11 @@
 import { ensureBuiltinCoachCategories } from '../data/coachDefaults';
 import { ensureBuiltinPrepCategories } from '../data/prepCategories';
+import { SILVER_LEVEL_IDS } from '../data/silverCatalog';
 import { normalizeSettings } from '../context/appStorage';
 import { migrate, SCHEMA_VERSION } from '../storage/migrations';
 import { ENTITY_STORES, type EntityStore, recordKey, STORE_REGISTRY } from '../storage/storeRegistry';
 import { applyUiPreferences, collectUiPreferences, type PersistedUiState } from '../storage/uiState';
-import type { AppState, ProfileRole, Settings } from '../types';
+import type { AppState, Category, CompetitionTrack, ProfileRole, Settings, SilverAgeGroup, SilverLevelId } from '../types';
 import { parseDay, todayKey } from './dates';
 import { sanitizeLocalMediaPath } from './mediaPath';
 
@@ -44,7 +45,9 @@ export interface BackupSummary {
   role: ProfileRole;
   athleteName: string;
   discipline: 'MAG' | 'WAG';
-  category: 'SENIOR' | 'JUNIOR';
+  category: Category;
+  track?: CompetitionTrack;
+  silverLevel?: SilverLevelId;
   counts: {
     routines: number;
     skills: number;
@@ -129,6 +132,9 @@ function backupMajorVersion(version: unknown): number {
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
+const VALID_SILVER_LEVELS = new Set<string>(SILVER_LEVEL_IDS);
+const VALID_SILVER_AGES = new Set<string>(['A1', 'A2', 'A3_A5', 'JUNIOR', 'SENIOR']);
+
 function sanitizeStoreArray<K extends EntityStore>(key: K, raw: unknown): AppState[K] {
   if (!Array.isArray(raw)) return [] as unknown as AppState[K];
   const pk = STORE_REGISTRY[key].keyField;
@@ -165,7 +171,7 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): App
     !profile.id ||
     typeof profile.name !== 'string' ||
     (profile.discipline !== 'MAG' && profile.discipline !== 'WAG') ||
-    (profile.category !== 'SENIOR' && profile.category !== 'JUNIOR')
+    (profile.category !== 'SENIOR' && profile.category !== 'JUNIOR' && profile.category !== 'ALLIEVE')
   ) {
     return null;
   }
@@ -194,6 +200,13 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): App
       discipline: profile.discipline,
       category: profile.category,
       language: profile.language === 'it' ? 'it' : 'en',
+      ...(profile.track === 'GOLD' || profile.track === 'SILVER' ? { track: profile.track as CompetitionTrack } : {}),
+      ...(typeof profile.silverLevel === 'string' && VALID_SILVER_LEVELS.has(profile.silverLevel)
+        ? { silverLevel: profile.silverLevel as SilverLevelId }
+        : {}),
+      ...(typeof profile.silverAgeGroup === 'string' && VALID_SILVER_AGES.has(profile.silverAgeGroup)
+        ? { silverAgeGroup: profile.silverAgeGroup as SilverAgeGroup }
+        : {}),
       onboardingCompleted: Boolean(profile.onboardingCompleted),
     },
     settings: (isPlainObject(rawState.settings) ? rawState.settings : {}) as unknown as Settings,
@@ -307,6 +320,8 @@ export function summarizeBackup(envelope: KoheiBackupEnvelope): BackupSummary {
     athleteName: state.profile?.name ?? 'Kohei',
     discipline: state.profile?.discipline ?? 'MAG',
     category: state.profile?.category ?? 'SENIOR',
+    track: state.profile?.track,
+    silverLevel: state.profile?.silverLevel,
     counts: {
       routines: state.routines.length,
       skills: uniqueSkills.size,

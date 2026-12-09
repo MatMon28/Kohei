@@ -10,9 +10,11 @@
 | --- | --- |
 | `utils/attempts.ts` | `UAttempt`, `AttemptIndex`, `getAttemptIndex`, `unifiedAttempts`, `findAttempt`, `groupKey`, `groupAttempts`, `NailedFilter`, `filterFromRule`, `countsAsNailed`, `hitRate`, `targetLabel`, `skillLabel`, `lastLoggedByTarget`, `yesterdaySuggestions`. |
 | `utils/stats.ts` | `resolveRange`, `previousRange`, `inRange`, `rate`, `dailyRates`, `splitAttempts`, `trainingTime`, `wellness`, `StatsFilters`. |
+| `utils/itemStats.ts` | Item-level Quick Stats aggregations (`filterItemAttempts`, `computeAttemptQuickStats`, `computePrepPlanQuickStats`). |
 | `utils/dates.ts` | Day keys, `shiftDay`, `rangeDays`, `formatDay`, `formatMonth`, `weekdayKeyOf`, `weekdayLabels`, `timeOf`, `isoAt`, `nowOn`, `formatMinutes`. |
 | `utils/search.ts` | `normalize`, `matches`, `canonicalizeSkillTokens`, `computeAthleteDifficultyProfile`, `rankSkillCandidates`, `fmt`, `initialsOf`, `parseNum`, `round3`, `formatScore`. |
 | `data/copCatalog.ts` | Lazy in-memory cached loader for `cop-mag-2025.json` / `cop-wag-2025.json` (`loadCopCatalog`, `getCachedCopSkill`, `toSkill`). |
+| `data/silverCatalog.ts` | Complete FGI Silver GAF 2026 element catalog (LA–LD × VT/UB/BB/FX) and level/age/vault spec helpers (`SILVER_GAF_2026_SKILLS`, `parseSilverLevel`, `buildSilverLevelId`, `formatSilverLevelLabel`, `isSilverLevelAllowedForAge`, `getSilverVaultSpec`, `getSilverSkillsForApparatus`, `getSilverSkillById`). |
 | `utils/themes.ts` | Theme registry (`THEMES`, `THEME_LIST`), `resolveMode` (`light`/`lite-dark`/`dark`), `applyTheme`. |
 | `utils/spring.ts` | Damped spring CSS `linear()` curve generator (`SPRING`, `applyMotionTokens`, `prefersReducedMotion`). |
 | `utils/undoRemoval.ts` | 2-second `useSyncExternalStore` Undo queue (`offerRemovalUndo`, `undoRemoval`, `dismissRemoval`). |
@@ -55,4 +57,4 @@
 | `storage/focusSession.ts` | `kohei_focus_session` persistence for active Focus Mode session across sleep/reloads. |
 | `utils/focusTimers.ts`, `focusTimerRunner.ts`, `focusFlexRunner.ts`, `focusChallenge.ts`, `focusChallengeRunner.ts`, `focusAudio.ts`, `focusWakeLock.ts`, `focusNative.ts` | Pure Focus Timer/Tabata math, shared timer & Flexible Tabata cue/reconciliation runners (`stepTimerCuesAndReconcile`, `stepFlexTabataCuesAndReconcile`, `applyToggle*`), Challenge ranking/navigation + pure Challenge/Counter reducers (`applyStartChallenge`, `applyToggleChallengeTimed`, `applyLogChallengeValue`), Web Audio cues, Screen Wake Lock controller, and Capacitor Android `FocusMode` native bridge. |
 | `engine/dscore/index.ts` | Pure FIG 2025-2028 D-score engine (`calculateDScore`, `effectiveDScore`, `validateTwoVaults`, `DSCORE_ENGINE_VERSION`). |
-| `engine/dscore/constants.ts`, `selection.ts`, `elementGroups.ts`, `connections.ts`, `vault.ts` | Letter values, Top-8/strength/dance-acro selection, MAG/WAG EG/CR & dismount bonus, CV/SB chains, and VT rules. |
+| `engine/dscore/constants.ts`, `selection.ts`, `elementGroups.ts`, `connections.ts`, `vault.ts`, `silver.ts` | Letter values, Top-8/strength/dance-acro selection, MAG/WAG EG/CR & dismount bonus, CV/SB chains, VT rules, and pure FGI Silver GAF 2026 D-score & deduction engine (`calculateSilverDScore`). |

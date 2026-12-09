@@ -1,4 +1,5 @@
 import { getCachedCopSkill, getCopCatalogRevision } from '../data/copCatalog';
+import { getSilverSkillById } from '../data/silverCatalog';
 import type {
   AppState, Apparatus, EnvironmentTag, Landing, Language, LearningStatus, Rating, RoutineAttempt, RoutineType,
   SkillAttempt, VaultAttempt,
@@ -69,7 +70,10 @@ export function getAttemptIndex(state: AppState): AttemptIndex {
   }
 
   const landingSkills = new Set(state.skills.filter((skill) => skill.hasLanding).map((skill) => skill.id));
-  const hasLanding = (skillId: string) => landingSkills.has(skillId) || (getCachedCopSkill(skillId)?.hasLanding ?? false);
+  const hasLanding = (skillId: string) =>
+    landingSkills.has(skillId) ||
+    (getCachedCopSkill(skillId)?.hasLanding ?? false) ||
+    (getSilverSkillById(skillId)?.hasLanding ?? false);
   const all: UAttempt[] = [
     ...state.routineAttempts.map((a): UAttempt => ({
       kind: 'routine', id: a.id, date: a.date, loggedAt: a.loggedAt, apparatus: a.apparatus, targetId: a.routineId ?? '',
@@ -186,7 +190,7 @@ export function groupAttempts(list: UAttempt[]): AttemptGroup[] {
 }
 
 export function skillLabel(state: AppState, skillId: string, lang: Language): string | undefined {
-  const skill = state.skills.find((item) => item.id === skillId) ?? getCachedCopSkill(skillId);
+  const skill = state.skills.find((item) => item.id === skillId) ?? getCachedCopSkill(skillId) ?? getSilverSkillById(skillId);
   if (!skill) return undefined;
   const custom = state.learningSkills.find((entry) => entry.skillId === skillId)?.customName?.trim();
   if (custom) return custom;
@@ -222,7 +226,10 @@ export function yesterdaySuggestions(
   const groups = groupAttempts(prevAttempts).filter((group) => {
     if (!group.targetId || todayKeys.has(group.key)) return false;
     if (group.kind === 'skill') {
-      const exists = state.skills.some((s) => s.id === group.targetId) || Boolean(getCachedCopSkill(group.targetId));
+      const exists =
+        state.skills.some((s) => s.id === group.targetId) ||
+        Boolean(getCachedCopSkill(group.targetId)) ||
+        Boolean(getSilverSkillById(group.targetId));
       if (!exists) return false;
       return state.learningSkills.find((ls) => ls.skillId === group.targetId)?.status !== 'ARCHIVED';
     }
