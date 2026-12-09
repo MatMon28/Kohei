@@ -9,7 +9,7 @@ import { Modal } from '../common/Modal';
 import { SelectorActionBar, type SelectorMode } from '../common/SelectorActionBar';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillIllustration } from '../common/SkillIllustration';
-import { silverRoleLabel } from './SilverSelectorParts';
+import { SilverColBadge, silverRoleLabel } from './SilverSelectorParts';
 
 /** Full skill inspection dialog opened from the `↗` button on any Element Selector card. */
 export function SkillDetailModal({
@@ -54,13 +54,13 @@ export function SkillDetailModal({
     ? VAULT_GROUPS.find((g) => g.group === skill.elementGroup)?.name[lang]
     : undefined;
 
-  const difficultyLabel = silverMeta
-    ? `${silverMeta.baseLevel} · ${fmt(t.selector.silverCol, { col: silverMeta.column })}${skill.difficultyValue !== undefined ? ` · ${formatScore(skill.difficultyValue, lang, 2)}` : ''}`
-    : isVT
-      ? (skill.difficultyValue !== undefined ? `D ${formatScore(skill.difficultyValue, lang, 2)}` : undefined)
-      : [skill.difficultyLetter, skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 1) : undefined]
-          .filter(Boolean)
-          .join(' / ');
+  const difficultyLabel = !silverMeta
+    ? (isVT
+        ? (skill.difficultyValue !== undefined ? `D ${formatScore(skill.difficultyValue, lang, 2)}` : undefined)
+        : [skill.difficultyLetter, skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 1) : undefined]
+            .filter(Boolean)
+            .join(' / '))
+    : undefined;
 
   const sourceLabel =
     skill.source === 'COP_2025_2028'
@@ -175,11 +175,20 @@ export function SkillDetailModal({
                 : `${t.skillsTab.elementGroup} ${ROMAN[skill.elementGroup]}`}
             </span>
           )}
-          {difficultyLabel && (
+          {silverMeta ? (
+            <>
+              <span className="kh-tag tabular-nums">{silverMeta.baseLevel}</span>
+              <SilverColBadge
+                column={silverMeta.column}
+                value={skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : ''}
+                ariaLabel={fmt(t.selector.silverCol, { col: silverMeta.column })}
+              />
+            </>
+          ) : difficultyLabel ? (
             <span className="kh-tag tabular-nums" data-tone={skill.apparatus}>
               {difficultyLabel}
             </span>
-          )}
+          ) : null}
           {silverMeta && (
             <span className="kh-tag">{silverRoleLabel(silverMeta.role, t)}</span>
           )}

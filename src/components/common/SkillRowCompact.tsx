@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { Skill } from '../../types';
 import { fmt, formatScore } from '../../utils/search';
+import { SilverColBadge } from '../modals/SilverSelectorParts';
 import { ShorthandSymbol } from './ShorthandSymbol';
 
 /**
@@ -27,11 +28,11 @@ export function SkillRowCompact({
   const name = displayNameOverride ?? skillName(skill);
   const subParts = [skill.codeNumber, skill.eponym].filter(Boolean).join(' · ');
 
-  const badge = skill.silverMeta
-    ? `${showSilverRow ? `R${skill.silverMeta.row} · ` : ''}${fmt(t.selector.silverCol, { col: skill.silverMeta.column })}${skill.difficultyValue !== undefined ? ` · ${formatScore(skill.difficultyValue, lang, 2)}` : ''}`
-    : skill.apparatus === 'VT'
-      ? (skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : undefined)
-      : skill.difficultyLetter;
+  const badge = !skill.silverMeta
+    ? (skill.apparatus === 'VT'
+        ? (skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : undefined)
+        : skill.difficultyLetter)
+    : undefined;
 
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -46,11 +47,18 @@ export function SkillRowCompact({
           </span>
         )}
       </span>
-      {badge && (
+      {skill.silverMeta ? (
+        <SilverColBadge
+          column={skill.silverMeta.column}
+          value={skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : ''}
+          rowPrefix={showSilverRow ? `R${skill.silverMeta.row}` : undefined}
+          ariaLabel={fmt(t.selector.silverCol, { col: skill.silverMeta.column })}
+        />
+      ) : badge ? (
         <span className="kh-tag flex-none tabular-nums" data-tone={skill.apparatus}>
           {badge}
         </span>
-      )}
+      ) : null}
       {trailing}
     </span>
   );

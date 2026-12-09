@@ -646,6 +646,7 @@ export function ElementSelectorModal({
 
               {isAvanzatoView && (
                 <SilverColBFilter
+                  apparatus={apparatus}
                   colBOnly={colBOnly}
                   onChange={(next) => { confirmSearch(); setColBOnly(next); }}
                 />

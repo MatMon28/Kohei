@@ -63,6 +63,52 @@ export function silverRoleLabel(
   }
 }
 
+/** Neutral split "Blocco A|B" monogram + value badge for Silver Column A vs. Column B. */
+export function SilverColBadge({
+  column,
+  value,
+  rowPrefix,
+  ariaLabel,
+}: {
+  column: 'A' | 'B';
+  value: string;
+  rowPrefix?: string;
+  ariaLabel?: string;
+}) {
+  const isB = column === 'B';
+  const rightText = rowPrefix ? (value ? `${rowPrefix} · ${value}` : rowPrefix) : value;
+
+  return (
+    <span
+      aria-label={ariaLabel}
+      className={`inline-flex flex-none items-stretch overflow-hidden rounded-lg border-[1.5px] text-xs leading-none tabular-nums ${
+        isB ? 'border-ink' : 'border-line'
+      }`}
+    >
+      <span
+        className={
+          isB
+            ? 'grid min-h-6 min-w-6 place-items-center bg-ink px-1.5 font-black text-on-ink'
+            : 'grid min-h-6 min-w-6 place-items-center bg-inset px-1.5 font-black text-muted'
+        }
+      >
+        {column}
+      </span>
+      {rightText && (
+        <span
+          className={
+            isB
+              ? 'grid min-h-6 place-items-center bg-inset px-2 font-black text-ink'
+              : 'grid min-h-6 place-items-center bg-card px-2 font-bold text-muted'
+          }
+        >
+          {rightText}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** Grouped Silver cell card showing "o" alternatives separated by an "oppure" divider. */
 export function SilverSkillCard({
   skill,
@@ -86,73 +132,30 @@ export function SilverSkillCard({
   const alternatives = meta?.alternatives ?? [skill.nameIt ?? skill.nameEn];
   const hasMultipleAlts = alternatives.length > 1;
   const valueLabel = skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : '';
-  const isColB = meta?.column === 'B';
-  const colText = meta ? fmt(t.selector.silverCol, { col: meta.column }) : '';
-  const rightBadgeText = [colText, valueLabel].filter(Boolean).join(' · ');
 
   return (
     <div
       data-tone={apparatus}
       className={`flex flex-col overflow-hidden rounded-[var(--inner-radius)] border-2 bg-card transition-colors ${
         count > 0 ? 'border-tone-border' : 'border-line'
-      } ${isColB ? 'border-l-4 border-l-tone-accent' : ''}`}
+      }`}
     >
       <div
-        className="flex flex-1 cursor-pointer flex-col"
+        className="flex flex-1 cursor-pointer flex-col gap-2 p-3"
         onClick={() => onOpenDetail(skill.id, count)}
       >
-        <div
-          className={`flex items-center justify-between gap-2 text-xs ${
-            isColB ? 'border-b border-line/60 bg-tone-soft px-3 py-2' : 'px-3 pt-3'
-          }`}
-        >
-          <span className="font-extrabold tabular-nums text-muted">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-extrabold tabular-nums text-muted">
             {meta ? meta.baseLevel : skill.codeNumber}
           </span>
-          {rightBadgeText && (
-            <span
-              className={
-                isColB
-                  ? 'kh-tag flex-none !h-6 !px-2 !text-xs !font-black tabular-nums'
-                  : 'kh-tag flex-none !h-6 !px-2 !text-xs !font-bold tabular-nums bg-inset text-muted'
-              }
-              data-tone={isColB ? apparatus : undefined}
-            >
-              {rightBadgeText}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-1 flex-col gap-2 px-3 pb-3 pt-2">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            {hasMultipleAlts ? (
-              alternatives.map((alt, idx) => (
-                <div key={`${skill.id}-alt-${idx}`}>
-                  {idx > 0 && (
-                    <div className="my-1 flex items-center gap-2">
-                      <span className="h-px flex-1 bg-line" aria-hidden="true" />
-                      <span className="text-[10px] font-extrabold uppercase tracking-[0.06em] text-muted">
-                        {t.selector.silverOrDivider}
-                      </span>
-                      <span className="h-px flex-1 bg-line" aria-hidden="true" />
-                    </div>
-                  )}
-                  <div className="text-[0.8125rem] font-semibold leading-snug break-words whitespace-normal text-ink">
-                    {alt}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="text-[0.8125rem] font-semibold leading-snug break-words whitespace-normal text-ink">
-                {skill.nameIt ?? skill.nameEn}
-              </div>
+          <div className="flex items-center gap-1.5">
+            {meta && (
+              <SilverColBadge
+                column={meta.column}
+                value={valueLabel}
+                ariaLabel={fmt(t.selector.silverCol, { col: meta.column })}
+              />
             )}
-          </div>
-
-          <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-            <span className="text-[0.75rem] font-bold text-muted">
-              {meta ? silverRoleLabel(meta.role, t) : ''}
-            </span>
             <button
               type="button"
               className="kh-mini-btn pressable !size-7"
@@ -167,6 +170,37 @@ export function SilverSkillCard({
             </button>
           </div>
         </div>
+
+        <div className="min-w-0 flex-1 space-y-1.5">
+          {hasMultipleAlts ? (
+            alternatives.map((alt, idx) => (
+              <div key={`${skill.id}-alt-${idx}`}>
+                {idx > 0 && (
+                  <div className="my-1 flex items-center gap-2">
+                    <span className="h-px flex-1 bg-line" aria-hidden="true" />
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.06em] text-muted">
+                      {t.selector.silverOrDivider}
+                    </span>
+                    <span className="h-px flex-1 bg-line" aria-hidden="true" />
+                  </div>
+                )}
+                <div className="text-[0.8125rem] font-semibold leading-snug break-words whitespace-normal text-ink">
+                  {alt}
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="text-[0.8125rem] font-semibold leading-snug break-words whitespace-normal text-ink">
+              {skill.nameIt ?? skill.nameEn}
+            </div>
+          )}
+        </div>
+
+        {meta && (
+          <div className="pt-0.5 text-[0.75rem] font-bold text-muted">
+            {silverRoleLabel(meta.role, t)}
+          </div>
+        )}
       </div>
 
       <SelectorActionBar
@@ -214,6 +248,7 @@ export function SilverBaseLevelChips({
       <Segmented
         value={tier}
         label={t.silver.tier}
+        tone={apparatus}
         onChange={onSelectTier}
         options={[
           { value: 'BASE', label: t.silver.tierBase },
@@ -226,9 +261,11 @@ export function SilverBaseLevelChips({
 
 /** Toggle to filter Avanzato Silver skills down to Column B only. */
 export function SilverColBFilter({
+  apparatus,
   colBOnly,
   onChange,
 }: {
+  apparatus: Apparatus;
   colBOnly: boolean;
   onChange: (colBOnly: boolean) => void;
 }) {
@@ -237,6 +274,7 @@ export function SilverColBFilter({
     <Segmented
       value={colBOnly ? 'B' : 'ALL'}
       label={t.selector.silverColBOnly}
+      tone={apparatus}
       onChange={(v) => onChange(v === 'B')}
       options={[
         { value: 'ALL', label: t.selector.silverColAll },
