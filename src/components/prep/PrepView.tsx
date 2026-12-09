@@ -99,19 +99,9 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
             ].filter(Boolean).join(' · ')}
           </span>
         </span>
-      )}
-      trailing={(
-        <div className="flex flex-none items-center gap-0.5">
-          <button type="button" className="kh-mini-btn pressable" onClick={() => openModal({ type: 'prepPlan', planId: plan.id })} aria-label={t.common.edit} title={t.common.edit}><Pencil size={14} /></button>
-          <button type="button" className="kh-mini-btn pressable" onClick={duplicate} aria-label={t.common.duplicate} title={t.common.duplicate}><Copy size={14} /></button>
-          <button type="button" className="kh-mini-btn pressable" onClick={toggleArchive} aria-label={plan.isArchived ? t.common.unarchive : t.common.archive} title={plan.isArchived ? t.common.unarchive : t.common.archive}>
-            {plan.isArchived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
-          </button>
-          <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={14} /></button>
-        </div>
       )}>
       <div className="space-y-3 border-t border-line pt-3">
-        <div className="flex items-start justify-between gap-2">
+        {((isCoach && (plan.groupIds?.length ?? 0) > 0) || (plan.mode === 'TABATA' && plan.tabata) || (plan.mode === 'CIRCUIT' && plan.circuit)) && (
           <div className="flex flex-wrap gap-1.5 text-xs font-bold tabular-nums">
             {isCoach && (plan.groupIds?.length ?? 0) > 0 && plan.groupIds!.map((gid) => {
               const grp = state.coachGroups.find((g) => g.id === gid);
@@ -131,8 +121,7 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
               </>
             )}
           </div>
-          <button type="button" className="kh-mini-btn pressable flex-none" onClick={() => setFullscreenOpen(true)} aria-label={t.prep.expandList} title={t.prep.expandList}><Maximize2 size={14} /></button>
-        </div>
+        )}
         {plan.items.length > 0 && (
           <ul className="space-y-1.5">
             {plan.items.map((item, idx) => (
@@ -190,6 +179,17 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
             </Collapse>
           </div>
         )}
+        <div className="flex items-center justify-between border-t border-line pt-2">
+          <div className="flex items-center gap-0.5">
+            <button type="button" className="kh-mini-btn pressable" onClick={() => openModal({ type: 'prepPlan', planId: plan.id })} aria-label={t.common.edit} title={t.common.edit}><Pencil size={15} /></button>
+            <button type="button" className="kh-mini-btn pressable" onClick={duplicate} aria-label={t.common.duplicate} title={t.common.duplicate}><Copy size={15} /></button>
+            <button type="button" className="kh-mini-btn pressable" onClick={toggleArchive} aria-label={plan.isArchived ? t.common.unarchive : t.common.archive} title={plan.isArchived ? t.common.unarchive : t.common.archive}>
+              {plan.isArchived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
+            </button>
+            <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>
+          </div>
+          <button type="button" className="kh-mini-btn pressable flex-none" onClick={() => setFullscreenOpen(true)} aria-label={t.prep.expandList} title={t.prep.expandList}><Maximize2 size={15} /></button>
+        </div>
       </div>
       <PrepFullscreenSheet
         open={fullscreenOpen}

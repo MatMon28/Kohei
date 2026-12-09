@@ -842,62 +842,62 @@ export function CoachMusicView() {
                         </div>
                       </div>
                     }
-                    trailing={
-                      <div className="flex items-center gap-1">
+                    trailing={active.length > 0 ? (
+                      <button
+                        type="button"
+                        className="kh-btn pressable !px-2"
+                        data-size="sm"
+                        data-variant="tone"
+                        data-tone="PH"
+                        aria-label="Play"
+                        onClick={() => playFolder(folder.id)}
+                      >
+                        <Play size={13} />
+                      </button>
+                    ) : undefined}
+                  >
+                    <div className="space-y-2.5">
+                      <ReorderableAssignmentList
+                        targetType="FOLDER"
+                        targetId={folder.id}
+                        assignments={active}
+                        trackById={trackById}
+                        onPlay={(aid) => playFolder(folder.id, aid)}
+                        onTrim={(aid) => openModal({ type: 'musicTrim', assignmentId: aid })}
+                        onCopy={(aid) => openModal({ type: 'musicCopy', sourceAssignmentId: aid })}
+                        onToggleArchive={(aid, arch) => mutate((prev) => setMusicAssignmentArchived(prev, aid, arch))}
+                        onDelete={handleDeleteAssignment}
+                      />
+                      <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">
                         <button
                           type="button"
-                          className="kh-btn pressable !px-2"
-                          data-size="sm"
+                          className="kh-mini-btn pressable"
+                          aria-label={t.music.addSong}
                           title={t.music.addSong}
                           onClick={() => openModal({ type: 'musicAddSong', targetType: 'FOLDER', targetId: folder.id })}
                         >
-                          <Plus size={13} />
+                          <Plus size={15} />
                         </button>
                         <button
                           type="button"
-                          className="kh-btn pressable !px-2"
-                          data-size="sm"
+                          className="kh-mini-btn pressable"
+                          aria-label={t.music.editFolderTitle}
                           title={t.music.editFolderTitle}
                           onClick={() => openModal({ type: 'musicNewFolder', folderId: folder.id })}
                         >
-                          <Pencil size={13} />
+                          <Pencil size={15} />
                         </button>
                         <button
                           type="button"
-                          className="kh-btn pressable !px-2"
-                          data-size="sm"
+                          className="kh-mini-btn pressable"
+                          aria-label={t.common.delete}
                           title={t.common.delete}
                           onClick={() => handleDeleteFolder(folder.id)}
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={15} />
                         </button>
-                        {active.length > 0 && (
-                          <button
-                            type="button"
-                            className="kh-btn pressable !px-2"
-                            data-size="sm"
-                            data-variant="tone"
-                            data-tone="PH"
-                            aria-label="Play"
-                            onClick={() => playFolder(folder.id)}
-                          >
-                            <Play size={13} />
-                          </button>
-                        )}
                       </div>
-                    }
-                  >
-                    <ReorderableAssignmentList
-                      targetType="FOLDER"
-                      targetId={folder.id}
-                      assignments={active}
-                      trackById={trackById}
-                      onPlay={(aid) => playFolder(folder.id, aid)}
-                      onTrim={(aid) => openModal({ type: 'musicTrim', assignmentId: aid })}
-                      onCopy={(aid) => openModal({ type: 'musicCopy', sourceAssignmentId: aid })}
-                      onToggleArchive={(aid, arch) => mutate((prev) => setMusicAssignmentArchived(prev, aid, arch))}
-                      onDelete={handleDeleteAssignment}
-                    />
+                    </div>
                   </ExpandRow>
                 );
               })}

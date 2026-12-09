@@ -138,9 +138,9 @@ function MeetCard({ meet }: { meet: Competition }) {
         <div className="space-y-1.5 border-t border-line p-3">
           <div className="kh-label px-1">{t.comp.scorecard}</div>
           {meet.events.map((event) => <EventRow key={event.apparatus} event={event} />)}
-          <div className="flex gap-2 pt-1.5">
-            <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openModal({ type: 'meet', meetId: meet.id })} aria-label={t.common.edit} title={t.common.edit}><Pencil size={14} /></button>
-            <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={14} /></button>
+          <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">
+            <button type="button" className="kh-mini-btn pressable" onClick={() => openModal({ type: 'meet', meetId: meet.id })} aria-label={t.common.edit} title={t.common.edit}><Pencil size={15} /></button>
+            <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>
           </div>
         </div>
       </Collapse>

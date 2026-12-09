@@ -64,31 +64,8 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
             </>
           ) : undefined}
         />
-      )}
-      trailing={(
-        <div className="flex flex-none items-center gap-0.5">
-          <button
-            type="button"
-            className="kh-mini-btn pressable"
-            onClick={() => openModal({ type: 'skill', skillId: skill.id })}
-            aria-label={t.common.edit}
-            title={t.common.edit}
-          >
-            <Pencil size={14} />
-          </button>
-          <button
-            type="button"
-            className="kh-mini-btn pressable"
-            onClick={() => void remove()}
-            aria-label={t.common.delete}
-            title={t.common.delete}
-          >
-            <Trash2 size={14} />
-          </button>
-        </div>
       )}>
       <div className="space-y-3 border-t border-line pt-3">
-        <CollapsibleHistory attempts={attempts} />
         {(skill.hasLanding || skill.isDismount) && (
           <div className="flex flex-wrap items-center gap-2">
             {skill.hasLanding && <span className="kh-tag">{t.skillsTab.hasLanding}</span>}
@@ -108,6 +85,15 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
           </div>
         </div>
         {learning?.notes && <p className="whitespace-pre-wrap break-words text-[0.875rem] leading-snug text-muted">{learning.notes}</p>}
+        <CollapsibleHistory attempts={attempts} />
+        <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">
+          <button type="button" className="kh-mini-btn pressable" onClick={() => openModal({ type: 'skill', skillId: skill.id })} aria-label={t.common.edit} title={t.common.edit}>
+            <Pencil size={15} />
+          </button>
+          <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
+            <Trash2 size={15} />
+          </button>
+        </div>
       </div>
     </ExpandRow>
   );

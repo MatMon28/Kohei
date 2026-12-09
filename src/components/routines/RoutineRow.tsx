@@ -68,28 +68,6 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
             {routine.isArchived ? ` · ${t.status.ARCHIVED}` : ''}
           </span>
         </span>
-      )}
-      trailing={(
-        <div className="flex flex-none items-center gap-0.5">
-          <button type="button" className="kh-mini-btn pressable" onClick={edit} aria-label={t.common.edit} title={t.common.edit}>
-            <Pencil size={14} />
-          </button>
-          <button type="button" className="kh-mini-btn pressable" onClick={duplicate} aria-label={t.common.duplicate} title={t.common.duplicate}>
-            <Copy size={14} />
-          </button>
-          <button
-            type="button"
-            className="kh-mini-btn pressable"
-            onClick={toggleArchive}
-            aria-label={routine.isArchived ? t.common.unarchive : t.common.archive}
-            title={routine.isArchived ? t.common.unarchive : t.common.archive}
-          >
-            {routine.isArchived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
-          </button>
-          <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
-            <Trash2 size={14} />
-          </button>
-        </div>
       )}>
       <div className="space-y-3 border-t border-line pt-3">
         {!routine.isVault && (
@@ -135,6 +113,27 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
         {routine.notes && <p className="whitespace-pre-wrap break-words rounded-2xl bg-inset px-3 py-2.5 text-[0.875rem] leading-snug">{routine.notes}</p>}
 
         <CollapsibleHistory attempts={attempts} showLength={!routine.isVault} />
+
+        <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">
+          <button type="button" className="kh-mini-btn pressable" onClick={edit} aria-label={t.common.edit} title={t.common.edit}>
+            <Pencil size={15} />
+          </button>
+          <button type="button" className="kh-mini-btn pressable" onClick={duplicate} aria-label={t.common.duplicate} title={t.common.duplicate}>
+            <Copy size={15} />
+          </button>
+          <button
+            type="button"
+            className="kh-mini-btn pressable"
+            onClick={toggleArchive}
+            aria-label={routine.isArchived ? t.common.unarchive : t.common.archive}
+            title={routine.isArchived ? t.common.unarchive : t.common.archive}
+          >
+            {routine.isArchived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
+          </button>
+          <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
+            <Trash2 size={15} />
+          </button>
+        </div>
       </div>
     </ExpandRow>
   );

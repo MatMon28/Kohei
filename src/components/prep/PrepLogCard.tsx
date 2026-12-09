@@ -65,7 +65,7 @@ export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showC
           <span className="text-[0.75rem] font-bold text-muted tabular-nums">{timeOf(log.loggedAt)}</span>
         </>
       )}
-      trailing={(
+      trailing={hasExpandableContent ? undefined : (
         <div className="flex flex-none items-center gap-0.5">
           <button
             type="button"
@@ -88,7 +88,7 @@ export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showC
         </div>
       )}>
       <div className="space-y-2.5 border-t border-line pt-2.5">
-        <div className="flex items-start justify-between gap-2">
+        {((log.mode === 'TABATA' && log.tabata) || (log.mode === 'CIRCUIT' && log.circuit)) && (
           <div className="flex flex-wrap gap-1.5 text-xs font-bold text-muted tabular-nums">
             {log.mode === 'TABATA' && log.tabata && (
               <>
@@ -100,10 +100,7 @@ export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showC
               <span className="kh-tag" data-tone={tone}>{log.circuit.rounds} ×</span>
             )}
           </div>
-          <button type="button" className="kh-mini-btn pressable flex-none" onClick={() => setFullscreenOpen(true)} aria-label={t.prep.expandList} title={t.prep.expandList}>
-            <Maximize2 size={14} />
-          </button>
-        </div>
+        )}
         {log.items.length > 0 && (
           <ul className="space-y-1.5">
             {log.items.map((item) => (
@@ -161,6 +158,31 @@ export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showC
           </ul>
         )}
         {log.notes && <p className="break-words whitespace-pre-wrap text-[0.8125rem] font-medium text-muted">{log.notes}</p>}
+        <div className="flex items-center justify-between border-t border-line pt-2">
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              className="kh-mini-btn pressable"
+              onClick={() => openModal({ type: 'prepLog', logId: log.id })}
+              aria-label={t.common.edit}
+              title={t.common.edit}
+            >
+              <Pencil size={15} />
+            </button>
+            <button
+              type="button"
+              className="kh-mini-btn pressable"
+              onClick={remove}
+              aria-label={t.common.delete}
+              title={t.common.delete}
+            >
+              <Trash2 size={15} />
+            </button>
+          </div>
+          <button type="button" className="kh-mini-btn pressable flex-none" onClick={() => setFullscreenOpen(true)} aria-label={t.prep.expandList} title={t.prep.expandList}>
+            <Maximize2 size={15} />
+          </button>
+        </div>
       </div>
       <PrepFullscreenSheet
         open={fullscreenOpen}

@@ -137,9 +137,24 @@ function makeRichState(): AppState {
 }
 
 describe('selective data deletion (deleteDataSubsections)', () => {
+  it('returns zero for every category on an empty state (except settings when unranged)', () => {
+    const all = countDeletableRecords(emptyState());
+    const ranged = countDeletableRecords(emptyState(), { from: '2026-11-01', to: '2026-11-10' });
+
+    for (const [category, count] of Object.entries(all)) {
+      expect(count, `emptyState() all-dates count for ${category}`).toBe(category === 'settings' ? 1 : 0);
+    }
+    for (const [category, count] of Object.entries(ranged)) {
+      expect(count, `emptyState() ranged count for ${category}`).toBe(0);
+    }
+  });
+
   it('counts records accurately for all dates vs date range', () => {
     const state = makeRichState();
+    const zeroBase = countDeletableRecords(emptyState(), { from: '2026-11-01', to: '2026-11-10' });
+
     expect(countDeletableRecords(state)).toEqual({
+      ...zeroBase,
       attempts: 4,
       dayMeta: 2,
       routines: 2,
@@ -149,23 +164,134 @@ describe('selective data deletion (deleteDataSubsections)', () => {
       prepPlansAndCategories: 2,
       focusHistory: 2,
       competitions: 2,
-      music: 0,
       settings: 1,
     });
 
     expect(countDeletableRecords(state, { from: '2026-11-01', to: '2026-11-10' })).toEqual({
+      ...zeroBase,
       attempts: 2,
       dayMeta: 1,
-      routines: 0,
-      skills: 0,
       plans: 2,
       prepLogs: 1,
-      prepPlansAndCategories: 0,
       focusHistory: 1,
       competitions: 1,
-      music: 0,
-      settings: 0,
     });
+  });
+
+  it('counts and deletes coach & music categories with date-range filtering', () => {
+    const now = '2026-11-01T10:00:00.000Z';
+    const state: AppState = {
+      ...emptyState(),
+      coachGroups: [
+        {
+          id: 'g1',
+          name: 'Gold',
+          discipline: 'WAG',
+          categoryIds: [],
+          tone: 'FX',
+          coachIds: [],
+          trainingDays: ['mon'],
+          startTime: '16:00',
+          endTime: '18:00',
+          subgroups: [],
+          updatedAt: now,
+        },
+      ],
+      coachAthletes: [
+        {
+          id: 'a1',
+          name: 'Alice',
+          discipline: 'WAG',
+          groupIds: ['g1'],
+          subgroupByGroup: {},
+          skillsToLearn: [],
+          notes: '',
+          updatedAt: now,
+        },
+      ],
+      coachPeople: [
+        { id: 'cp1', name: 'Alex', initials: 'AL', role: 'Head', tone: 'VT', isMe: true, updatedAt: now },
+      ],
+      coachPlaces: [{ id: 'pl1', name: 'Main Gym', order: 0, updatedAt: now }],
+      coachCategories: [
+        { id: 'builtin_cat', name: 'Junior', isBuiltin: true, order: 0 },
+        { id: 'custom_cat', name: 'Elite', isBuiltin: false, order: 1 },
+      ],
+      coachAttendance: [
+        { id: '2026-11-05:g1:a1', date: '2026-11-05', groupId: 'g1', athleteId: 'a1', status: 'PRESENT', updatedAt: now },
+        { id: '2026-11-20:g1:a1', date: '2026-11-20', groupId: 'g1', athleteId: 'a1', status: 'LATE', updatedAt: now },
+      ],
+      coachInjuries: [
+        { id: 'inj1', athleteId: 'a1', title: 'Ankle', restrictedApparatus: ['FX'], fromDate: '2026-11-05', archived: false, updatedAt: now },
+        { id: 'inj2', athleteId: 'a1', title: 'Wrist', restrictedApparatus: ['UB'], fromDate: '2026-11-20', archived: false, updatedAt: now },
+      ],
+      coachNotes: [
+        { id: 'n1', date: '2026-11-05', loggedAt: now, groupId: 'g1', text: 'Good focus', updatedAt: now },
+        { id: 'n2', date: '2026-11-20', loggedAt: now, groupId: 'g1', text: 'Stick drills', updatedAt: now },
+      ],
+      coachMusicTracks: [
+        { id: 't1', title: 'Floor A', mimeType: 'audio/mpeg', durationSeconds: 90, sizeBytes: 1000, createdAt: now },
+      ],
+      coachMusicFolders: [
+        { id: 'f1', name: 'Floor', order: 0, createdAt: now },
+      ],
+      coachMusicAssignments: [
+        {
+          id: 'ma1',
+          trackId: 't1',
+          targetType: 'GYMNAST',
+          targetId: 'a1',
+          trimStartSec: 0,
+          trimEndSec: 90,
+          leadInSilenceSec: 0,
+          isPrimary: true,
+          archived: false,
+          order: 0,
+          addedAt: now,
+        },
+      ],
+    };
+
+    const zeroBase = countDeletableRecords(emptyState(), { from: '2026-11-01', to: '2026-11-10' });
+    expect(countDeletableRecords(state)).toEqual({
+      ...zeroBase,
+      coachRoster: 5,
+      coachAttendance: 2,
+      coachInjuries: 2,
+      coachNotes: 2,
+      music: 3,
+      settings: 1,
+    });
+
+    const ranged = countDeletableRecords(state, { from: '2026-11-01', to: '2026-11-10' });
+    expect(ranged).toEqual({
+      ...zeroBase,
+      coachAttendance: 1,
+      coachInjuries: 1,
+      coachNotes: 1,
+    });
+
+    const afterRange = deleteDataSubsections(
+      state,
+      { coachRoster: true, coachAttendance: true, coachInjuries: true, coachNotes: true, music: true },
+      { from: '2026-11-01', to: '2026-11-10' },
+    );
+    expect(afterRange.coachAttendance.map((r) => r.date)).toEqual(['2026-11-20']);
+    expect(afterRange.coachInjuries.map((i) => i.id)).toEqual(['inj2']);
+    expect(afterRange.coachNotes.map((n) => n.id)).toEqual(['n2']);
+    // Non-dated coach libraries stay intact under a date range
+    expect(afterRange.coachGroups).toHaveLength(1);
+    expect(afterRange.coachMusicTracks).toHaveLength(1);
+
+    const afterAll = deleteDataSubsections(state, { coachRoster: true, music: true });
+    expect(afterAll.coachGroups).toEqual([]);
+    expect(afterAll.coachAthletes).toEqual([]);
+    expect(afterAll.coachPeople).toEqual([]);
+    expect(afterAll.coachPlaces).toEqual([]);
+    expect(afterAll.coachCategories.map((c) => c.id)).toEqual(['builtin_cat']);
+    expect(afterAll.coachMusicTracks).toEqual([]);
+    expect(afterAll.coachMusicFolders).toEqual([]);
+    expect(afterAll.coachMusicAssignments).toEqual([]);
   });
 
   it('filters dated categories by date range and ignores non-dated libraries and planTemplates', () => {
