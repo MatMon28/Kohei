@@ -20,6 +20,7 @@ import { DateRangePills, FilterToggleButton, Segmented } from '../common/Control
 import { PrepTabIcon } from '../common/Header';
 import { PrepIcon } from '../common/PrepIcon';
 import { SkillStarIcon } from '../common/SkillStarIcon';
+import { SwipeTabs } from '../common/SwipeTabs';
 import {
   EvolutionChartBlock, ExpandableBreakdownRow, InteractiveLineChart, VerticalTimeBarChart,
   type EvolutionSpecificItem, type InteractiveChartBucket, type InteractiveChartSeries, type VerticalTimeBarItem,
@@ -218,7 +219,12 @@ export function StatsView() {
     () => range.days.map((day) => dayMetaByDate.get(day)).filter((meta): meta is TrainingDayMeta => Boolean(meta)),
     [range.days, dayMetaByDate],
   );
-  const timeBarsData = useMemo(() => trainingTimeBars(metas, shown, range.days.length, effectiveTimeMode), [metas, shown, range.days.length, effectiveTimeMode]);
+  const timeBarsByMode = useMemo(() => ({
+    total: trainingTimeBars(metas, shown, range.days.length, 'total'),
+    avgDay: trainingTimeBars(metas, shown, range.days.length, 'avgDay'),
+    avgWeek: trainingTimeBars(metas, shown, range.days.length, 'avgWeek'),
+  }), [metas, shown, range.days.length]);
+  const timeBarsData = timeBarsByMode[effectiveTimeMode];
 
   const toggleApparatus = (ap: Apparatus) => setSelectedApparatus((curr) => (curr.includes(ap) ? curr.filter((x) => x !== ap) : [...curr, ap]));
   const toggleHiddenIncluded = (ap: Apparatus) => {
@@ -352,13 +358,20 @@ export function StatsView() {
     area: row.area, label: sorenessAreaLabel(row.area, t.areas), count: row.count, values: row.cells.map((c) => (c > 0 ? c : null)),
   })), [wellBucketed.sorenessRows, t.areas]);
 
-  const timeChartItems: VerticalTimeBarItem[] = useMemo(() => timeBarsData.bars.map((bar) => ({
-    apparatus: bar.apparatus, name: apparatusName(bar.apparatus),
-    valueLabel: bar.displayMinutes > 0 ? formatMinutes(bar.displayMinutes) : '0′', minutes: bar.displayMinutes,
-    detailText: effectiveTimeMode === 'total'
-      ? fmt(t.stats.trainingDaysCount, { n: bar.daysLoggedOnApparatus })
-      : `${t.stats.timeTotalMode}: ${bar.totalMinutes > 0 ? formatMinutes(bar.totalMinutes) : '0′'} · ${fmt(t.stats.trainingDaysCount, { n: bar.daysLoggedOnApparatus })}`,
-  })), [timeBarsData.bars, apparatusName, effectiveTimeMode, t.stats.trainingDaysCount, t.stats.timeTotalMode]);
+  const timeChartItemsByMode = useMemo(() => {
+    const buildItems = (mode: TimeDisplayMode): VerticalTimeBarItem[] => timeBarsByMode[mode].bars.map((bar) => ({
+      apparatus: bar.apparatus, name: apparatusName(bar.apparatus),
+      valueLabel: bar.displayMinutes > 0 ? formatMinutes(bar.displayMinutes) : '0′', minutes: bar.displayMinutes,
+      detailText: mode === 'total'
+        ? fmt(t.stats.trainingDaysCount, { n: bar.daysLoggedOnApparatus })
+        : `${t.stats.timeTotalMode}: ${bar.totalMinutes > 0 ? formatMinutes(bar.totalMinutes) : '0′'} · ${fmt(t.stats.trainingDaysCount, { n: bar.daysLoggedOnApparatus })}`,
+    }));
+    return {
+      total: buildItems('total'),
+      avgDay: buildItems('avgDay'),
+      avgWeek: buildItems('avgWeek'),
+    };
+  }, [timeBarsByMode, apparatusName, t.stats.trainingDaysCount, t.stats.timeTotalMode]);
 
   const prepMeta = prep.totalSessions === 0 ? '–' : prep.avgCompletionPct !== null
     ? `${prep.avgCompletionPct}% · ${fmt(t.stats.prepCategorySummary, { n: prep.totalSessions })}`
@@ -386,6 +399,7 @@ export function StatsView() {
             {availableApparatus.map((ap) => (
               <button
                 key={ap} type="button" className="kh-ap-circle pressable" data-tone={ap}
+                data-toggle-hold-label={apparatusName(ap)}
                 aria-pressed={selectedSet.has(ap)} aria-label={`${code(ap)} · ${apparatusName(ap)}`} title={apparatusName(ap)}
                 onClick={() => toggleApparatus(ap)}
               ><ApparatusIcon apparatus={ap} size={18} /></button>
@@ -580,23 +594,33 @@ export function StatsView() {
           headerMeta={fmt(t.stats.trainingDaysCount, { n: timeBarsData.trainingDaysCount })} defaultOpen
         >
           {selectedApparatus.length === 0 ? emptyBox(t.stats.noApparatusSelected) : (
-            <div className="space-y-3.5">
-              <div className="flex flex-col items-center gap-1.5">
-                <Segmented
-                  value={effectiveTimeMode} onChange={setTimeMode} label={t.stats.timeTitle} className="w-full max-w-xs"
-                  options={[
-                    { value: 'total', label: t.stats.timeTotalMode },
-                    { value: 'avgDay', label: t.stats.timeAvgDayMode },
-                    ...(range.days.length > 14 ? [{ value: 'avgWeek' as const, label: t.stats.timeAvgWeekMode }] : []),
-                  ]}
-                />
-                {effectiveTimeMode === 'avgDay' && <p className="text-[11px] font-semibold text-muted">{fmt(t.stats.avgOverTrainingDays, { n: timeBarsData.trainingDaysCount })}</p>}
-                {effectiveTimeMode === 'avgWeek' && <p className="text-[11px] font-semibold text-muted">{fmt(t.stats.avgPerWeekCaption, { n: timeBarsData.weeksCount })}</p>}
-              </div>
-              {timeBarsData.bars.some((b) => b.totalMinutes > 0)
-                ? <VerticalTimeBarChart items={timeChartItems} label={t.stats.timeTitle} />
-                : emptyBox(t.stats.noData)}
-            </div>
+            <SwipeTabs
+              value={effectiveTimeMode}
+              onChange={setTimeMode}
+              label={t.stats.timeTitle}
+              pillClassName="mx-auto mb-3.5 w-full max-w-xs"
+              options={[
+                { value: 'total', label: t.stats.timeTotalMode },
+                { value: 'avgDay', label: t.stats.timeAvgDayMode },
+                ...(range.days.length > 14 ? [{ value: 'avgWeek' as const, label: t.stats.timeAvgWeekMode }] : []),
+              ]}
+              renderPane={(paneMode) => {
+                const paneData = timeBarsByMode[paneMode];
+                return (
+                  <div className="space-y-3.5">
+                    {paneMode === 'avgDay' && (
+                      <p className="text-center text-[11px] font-semibold text-muted">{fmt(t.stats.avgOverTrainingDays, { n: paneData.trainingDaysCount })}</p>
+                    )}
+                    {paneMode === 'avgWeek' && (
+                      <p className="text-center text-[11px] font-semibold text-muted">{fmt(t.stats.avgPerWeekCaption, { n: paneData.weeksCount })}</p>
+                    )}
+                    {paneData.bars.some((b) => b.totalMinutes > 0)
+                      ? <VerticalTimeBarChart items={timeChartItemsByMode[paneMode]} label={t.stats.timeTitle} />
+                      : emptyBox(t.stats.noData)}
+                  </div>
+                );
+              }}
+            />
           )}
         </StatCard>
       )}

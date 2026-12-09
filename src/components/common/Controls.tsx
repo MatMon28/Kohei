@@ -1,5 +1,18 @@
 import { Check, Minus, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
-import { useState, type FocusEventHandler, type HTMLAttributes, type KeyboardEventHandler, type ReactNode, type Ref } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEventHandler,
+  type HTMLAttributes,
+  type KeyboardEventHandler,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import type { Rating } from '../../types';
 import { cn } from '../../utils/cn';
 import { parseNum } from '../../utils/search';
@@ -16,7 +29,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
 /** Segmented control. `onTile` tints it with the surrounding tile's tone instead of the neutral ink. */
 export function Segmented<T extends string>({ value, options, onChange, label, onTile, uniform, variant = 'default', role = 'group', className }: {
   value: T;
-  options: Array<{ value: T; label: ReactNode; ariaLabel?: string; title?: string; className?: string }>;
+  options: Array<{ value: T; label: ReactNode; ariaLabel?: string; title?: string; holdLabel?: string; className?: string }>;
   onChange: (value: T) => void;
   label: string;
   onTile?: boolean;
@@ -46,6 +59,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, o
             aria-pressed={active}
             aria-label={option.ariaLabel}
             title={option.title}
+            data-toggle-hold-label={option.holdLabel}
             className={option.className}
             onClick={() => onChange(option.value)}
           >
@@ -176,18 +190,237 @@ export function NumField({ value, onChange, placeholder, suffix, size, ariaLabel
   );
 }
 
-/** − value + stepper for durations and counts. */
+const STEPPER_HOLD_DELAY_MS = 360;
+const STEPPER_SLOW_MS = 110;
+const STEPPER_FAST_MS = 55;
+const STEPPER_ACCEL_TICKS = 6;
+const STEPPER_SLIDE_TOLERANCE_PX = 4;
+const STEPPER_CLICK_SUPPRESS_MS = 400;
+
+interface StepperHoldState {
+  pointerId: number | undefined;
+  pointerType: string;
+  delayTimer: ReturnType<typeof setTimeout> | null;
+  tickTimer: ReturnType<typeof setTimeout> | null;
+  ticks: number;
+  el: HTMLButtonElement;
+  cleanupWindow: () => void;
+}
+
+function StepperButton({
+  dir,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+  disabled,
+  compact,
+  ariaLabel,
+  children,
+}: {
+  dir: -1 | 1;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
+  disabled: boolean;
+  compact?: boolean;
+  ariaLabel: string;
+  children: ReactNode;
+}) {
+  const latestRef = useRef({ value, min, max, step, onChange });
+  useLayoutEffect(() => {
+    latestRef.current = { value, min, max, step, onChange };
+  }, [value, min, max, step, onChange]);
+
+  const holdRef = useRef<StepperHoldState | null>(null);
+  const suppressNextClickRef = useRef(false);
+  const suppressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearSuppressClick = useCallback(() => {
+    if (suppressTimerRef.current !== null) {
+      clearTimeout(suppressTimerRef.current);
+      suppressTimerRef.current = null;
+    }
+    suppressNextClickRef.current = false;
+  }, []);
+
+  const armSuppressClick = useCallback(() => {
+    clearSuppressClick();
+    suppressNextClickRef.current = true;
+    suppressTimerRef.current = setTimeout(() => {
+      suppressNextClickRef.current = false;
+      suppressTimerRef.current = null;
+    }, STEPPER_CLICK_SUPPRESS_MS);
+  }, [clearSuppressClick]);
+
+  const stopHold = useCallback(() => {
+    const h = holdRef.current;
+    if (!h) return;
+    holdRef.current = null;
+    if (h.delayTimer !== null) clearTimeout(h.delayTimer);
+    if (h.tickTimer !== null) clearTimeout(h.tickTimer);
+    h.cleanupWindow();
+  }, []);
+
+  useEffect(() => () => {
+    stopHold();
+    clearSuppressClick();
+  }, [stopHold, clearSuppressClick]);
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.isPrimary === false) return;
+    if (typeof e.button === 'number' && e.button !== 0) return;
+    const el = e.currentTarget;
+    if (el.disabled) return;
+
+    clearSuppressClick();
+    stopHold();
+
+    const pointerId = typeof e.pointerId === 'number' ? e.pointerId : undefined;
+    const pointerType = e.pointerType || 'mouse';
+
+    const onWindowPointerMove = (ev: PointerEvent) => {
+      const active = holdRef.current;
+      if (!active) return;
+      if (typeof ev.pointerId === 'number' && active.pointerId !== undefined && ev.pointerId !== active.pointerId) return;
+      if (!active.el.isConnected) {
+        stopHold();
+        return;
+      }
+      const r = active.el.getBoundingClientRect();
+      const inside =
+        ev.clientX >= r.left - STEPPER_SLIDE_TOLERANCE_PX &&
+        ev.clientX <= r.right + STEPPER_SLIDE_TOLERANCE_PX &&
+        ev.clientY >= r.top - STEPPER_SLIDE_TOLERANCE_PX &&
+        ev.clientY <= r.bottom + STEPPER_SLIDE_TOLERANCE_PX;
+      if (!inside) stopHold();
+    };
+
+    const onWindowPointerEnd = (ev: PointerEvent) => {
+      const active = holdRef.current;
+      if (!active) return;
+      if (typeof ev.pointerId === 'number' && active.pointerId !== undefined && ev.pointerId !== active.pointerId) return;
+      stopHold();
+    };
+
+    const onWindowBlur = () => {
+      stopHold();
+    };
+
+    window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
+    window.addEventListener('pointerup', onWindowPointerEnd);
+    window.addEventListener('pointercancel', onWindowPointerEnd);
+    window.addEventListener('blur', onWindowBlur);
+
+    const hold: StepperHoldState = {
+      pointerId,
+      pointerType,
+      delayTimer: null,
+      tickTimer: null,
+      ticks: 0,
+      el,
+      cleanupWindow: () => {
+        window.removeEventListener('pointermove', onWindowPointerMove);
+        window.removeEventListener('pointerup', onWindowPointerEnd);
+        window.removeEventListener('pointercancel', onWindowPointerEnd);
+        window.removeEventListener('blur', onWindowBlur);
+      },
+    };
+    holdRef.current = hold;
+
+    const runStep = (): boolean => {
+      const { value: cur, min: curMin, max: curMax, step: curStep, onChange: emit } = latestRef.current;
+      const next = Math.max(curMin, Math.min(curMax, cur + dir * curStep));
+      if (next === cur) {
+        stopHold();
+        return false;
+      }
+      armSuppressClick();
+      latestRef.current.value = next;
+      emit(next);
+      const canContinue = dir === 1 ? next < curMax : next > curMin;
+      if (!canContinue) stopHold();
+      return canContinue;
+    };
+
+    const scheduleTick = () => {
+      if (holdRef.current !== hold) return;
+      const interval = hold.ticks < STEPPER_ACCEL_TICKS ? STEPPER_SLOW_MS : STEPPER_FAST_MS;
+      hold.tickTimer = setTimeout(() => {
+        hold.tickTimer = null;
+        if (holdRef.current !== hold) return;
+        hold.ticks += 1;
+        if (runStep()) scheduleTick();
+      }, interval);
+    };
+
+    hold.delayTimer = setTimeout(() => {
+      hold.delayTimer = null;
+      if (holdRef.current !== hold) return;
+      hold.ticks = 1;
+      if (runStep()) scheduleTick();
+    }, STEPPER_HOLD_DELAY_MS);
+  };
+
+  const handlePointerEnd = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const active = holdRef.current;
+    if (!active) return;
+    if (typeof e.pointerId === 'number' && active.pointerId !== undefined && e.pointerId !== active.pointerId) return;
+    stopHold();
+  };
+
+  const handleClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    if (e.detail !== 0 && suppressNextClickRef.current) {
+      clearSuppressClick();
+      return;
+    }
+    const { value: cur, min: curMin, max: curMax, step: curStep, onChange: emit } = latestRef.current;
+    emit(Math.max(curMin, Math.min(curMax, cur + dir * curStep)));
+  };
+
+  const handleContextMenu = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    const active = holdRef.current;
+    if (active && active.pointerType !== 'mouse') {
+      e.preventDefault();
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      className={cn('kh-mini-btn pressable', compact && '!size-7')}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
+      onLostPointerCapture={handlePointerEnd}
+      onContextMenu={handleContextMenu}
+      onClick={handleClick}
+      disabled={disabled}
+      aria-label={ariaLabel}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** − value + stepper for durations and counts. Supports press-and-hold auto-repeat. */
 export function Stepper({ value, onChange, step = 1, min = 0, max = 999, suffix, displayValue, label, compact }: {
   value: number; onChange: (value: number) => void; step?: number; min?: number; max?: number; suffix?: string; displayValue?: ReactNode; label: string; compact?: boolean;
 }) {
-  const clamp = (n: number) => Math.max(min, Math.min(max, n));
   return (
     <div role="group" aria-label={label} className="inline-flex items-center gap-1 rounded-full bg-inset p-1">
-      <button type="button" className={cn('kh-mini-btn pressable', compact && '!size-7')} onClick={() => onChange(clamp(value - step))} disabled={value <= min} aria-label={`−${step}`}><Minus size={compact ? 13 : 16} strokeWidth={2.5} /></button>
+      <StepperButton dir={-1} value={value} min={min} max={max} step={step} onChange={onChange} disabled={value <= min} compact={compact} ariaLabel={`−${step}`}>
+        <Minus size={compact ? 13 : 16} strokeWidth={2.5} />
+      </StepperButton>
       <span className={cn('text-center font-extrabold tabular-nums', compact ? 'min-w-[3.25rem] px-1 text-xs' : 'min-w-[3.75rem] text-[0.9375rem]')}>
         {displayValue ?? value}{suffix ? <span className={cn('ml-1 font-bold text-muted', compact ? 'text-[10px]' : 'text-xs')}>{suffix}</span> : null}
       </span>
-      <button type="button" className={cn('kh-mini-btn pressable', compact && '!size-7')} onClick={() => onChange(clamp(value + step))} disabled={value >= max} aria-label={`+${step}`}><Plus size={compact ? 13 : 16} strokeWidth={2.5} /></button>
+      <StepperButton dir={1} value={value} min={min} max={max} step={step} onChange={onChange} disabled={value >= max} compact={compact} ariaLabel={`+${step}`}>
+        <Plus size={compact ? 13 : 16} strokeWidth={2.5} />
+      </StepperButton>
     </div>
   );
 }
@@ -225,6 +458,7 @@ export function FilterToggleButton({
       aria-expanded={open}
       aria-label={label}
       title={label}
+      data-toggle-hold-label={label}
       className={cn(
         'kh-icon-btn pressable relative flex-none border border-line bg-card',
         className,

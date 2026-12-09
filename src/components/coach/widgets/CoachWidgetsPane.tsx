@@ -4,6 +4,12 @@ import { useAppUi } from '../../../context/AppContext';
 import { useCoachWidgets } from '../../../context/CoachWidgetsContext';
 import type { CoachAthlete, CoachWidgetId } from '../../../types';
 import { cn } from '../../../utils/cn';
+import {
+  createWidgetResizeDrag,
+  resolveWidgetResizeSnap,
+  stepWidgetResizeDrag,
+  type WidgetResizeDragState,
+} from '../../../utils/widgetResizeSnap';
 import { CoachChallengeCard } from './CoachChallengeCard';
 import { CoachCounterCard } from './CoachCounterCard';
 import { CoachTimerCard } from './CoachTimerCard';
@@ -30,10 +36,10 @@ function renderWidget(id: CoachWidgetId, groupAthletes: CoachAthlete[]) {
  */
 export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlete[] }) {
   const { activeTab } = useAppUi();
-  const { open, sizes, halfHeightPx, setHalfHeightPx } = useCoachWidgets();
+  const { open, sizes, halfHeightPx, setWidgetSize, setHalfHeightPx } = useCoachWidgets();
   const paneRef = useRef<HTMLDivElement>(null);
   const halfBoxRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ startY: number; startH: number; currentH: number; maxH: number } | null>(null);
+  const dragRef = useRef<WidgetResizeDragState | null>(null);
 
   const openTools = WIDGET_ORDER.filter((id) => open[id]);
   const hasOpenTools = activeTab === 'training' && openTools.length > 0;
@@ -118,6 +124,13 @@ export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlet
     };
   }, [hasOpenTools, fillWorkspace]);
 
+  const syncDragOffset = () => {
+    const paneEl = paneRef.current;
+    if (!paneEl) return;
+    const paneH = paneEl.getBoundingClientRect().height;
+    document.documentElement.style.setProperty('--coach-pane-offset', `${Math.max(0, Math.round(paneH))}px`);
+  };
+
   const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
     const box = halfBoxRef.current;
     if (!box) return;
@@ -125,22 +138,16 @@ export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlet
     e.currentTarget.setPointerCapture(e.pointerId);
     const maxH = Math.max(MIN_HALF_HEIGHT_PX, Math.round(window.innerHeight * 0.72));
     const startH = Math.round(box.getBoundingClientRect().height);
-    dragRef.current = { startY: e.clientY, startH, currentH: startH, maxH };
+    dragRef.current = createWidgetResizeDrag(e.clientY, startH, maxH, e.timeStamp);
   };
 
   const moveResize = (e: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     const box = halfBoxRef.current;
     if (!drag || !box) return;
-    const nextH = Math.max(MIN_HALF_HEIGHT_PX, Math.min(drag.maxH, Math.round(drag.startH + (e.clientY - drag.startY))));
-    drag.currentH = nextH;
+    const nextH = stepWidgetResizeDrag(drag, e.clientY, MIN_HALF_HEIGHT_PX, e.timeStamp);
     box.style.height = `${nextH}px`;
-    const paneEl = paneRef.current;
-    if (paneEl) {
-      const root = document.documentElement;
-      const paneH = paneEl.getBoundingClientRect().height;
-      root.style.setProperty('--coach-pane-offset', `${Math.max(0, Math.round(paneH))}px`);
-    }
+    syncDragOffset();
   };
 
   const endResize = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -150,7 +157,40 @@ export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlet
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    setHalfHeightPx(drag.currentH);
+    const res = resolveWidgetResizeSnap({
+      rawHeight: drag.rawH,
+      startHeight: drag.startH,
+      minHeight: MIN_HALF_HEIGHT_PX,
+      maxHeight: drag.maxH,
+      velocityY: drag.velocityY,
+      allowFull: true,
+    });
+    const activeToolId = halfTools[0];
+    if (res.action === 'STRIP') {
+      if (activeToolId) setWidgetSize(activeToolId, 'STRIP');
+      return;
+    }
+    if (res.action === 'FULL') {
+      if (activeToolId) setWidgetSize(activeToolId, 'FULL');
+      return;
+    }
+    if (halfBoxRef.current) {
+      halfBoxRef.current.style.height = `${res.heightPx}px`;
+    }
+    setHalfHeightPx(res.heightPx);
+  };
+
+  const cancelResize = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (halfBoxRef.current) {
+      halfBoxRef.current.style.height = `${drag.startH}px`;
+    }
+    syncDragOffset();
   };
 
   if (!hasOpenTools) return null;
@@ -225,7 +265,7 @@ export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlet
                   onPointerDown={startResize}
                   onPointerMove={moveResize}
                   onPointerUp={endResize}
-                  onPointerCancel={endResize}
+                  onPointerCancel={cancelResize}
                   style={{ touchAction: 'none' }}
                   className="flex h-3 w-full flex-none cursor-row-resize items-center justify-center select-none"
                 >

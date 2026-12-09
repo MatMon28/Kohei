@@ -38,10 +38,15 @@ const commitDistance = (width: number) => Math.min(COMMIT_MAX, Math.max(COMMIT_M
 const translate = (px: number) => `translate3d(${px}px,0,0)`;
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-/** A horizontally scrollable ancestor (the dock, a chip strip) keeps its own gesture. */
+/** A horizontally scrollable ancestor (the dock, a chip strip) or an inner SwipeTabs keeps its own gesture. */
 function listCanScroll(origin: Element, surface: HTMLElement, dx: number): boolean {
   for (let el: Element | null = origin; el && el !== surface; el = el.parentElement) {
-    if (!(el instanceof HTMLElement) || el.scrollWidth <= el.clientWidth + 1) continue;
+    if (!(el instanceof HTMLElement)) continue;
+    if (el.dataset.swipeTabs === 'true') {
+      if (dx < 0 ? el.dataset.swipeCanNext === 'true' : el.dataset.swipeCanPrev === 'true') return true;
+      continue;
+    }
+    if (el.scrollWidth <= el.clientWidth + 1) continue;
     if (!/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
     if (dx < 0 ? el.scrollLeft + el.clientWidth < el.scrollWidth - 1 : el.scrollLeft > 1) return true;
   }

@@ -13,7 +13,9 @@
 | `PageFirstVisitTip.tsx` | Non-blocking first-visit contextual tip card shown once per tab (supporting both Gymnast `tips` and `coachTips`) and persisted in `kohei_ui_state.seenPageTips`. |
 | `SelectorActionBar.tsx` | Shared Add / Added (`+` copy in routine mode) bar used by `ElementSelectorModal`, `SkillDetailModal`, and `ImageLightbox`. |
 | `Brand.tsx` | `Wordmark`: lowercase `kohei`, the "o" drawn as a ring on straps. |
-| `PageSwiper.tsx` | Generic horizontal swipe between tabs (`PageSwiper<T>`); mounts the neighbour page during a drag; publishes the fractional position. |
+| `PageSwiper.tsx` | Generic horizontal swipe between tabs (`PageSwiper<T>`); mounts the neighbour page during a drag; publishes the fractional position; yields inner gestures to `[data-swipe-tabs]` until edge handoff. |
+| `SwipeTabs.tsx` | Reusable swipeable sub-tabs (`SwipeTabs<T>`) with sliding indicator pill, body-only drag, dynamic active-pane auto-height, tap-vs-swipe isolation, and `PageSwiper` edge handoff. |
+| `ToggleIconTooltip.tsx` | Floating hold-to-peek pill tooltip portal for `[data-toggle-hold-label]` icon toggles. |
 | `PrepIcon.tsx` | Mapped Lucide icons for built-in and custom Prep categories (`DUMBBELL`, `FLAME`, `HEART_PULSE`, `SHIELD`, etc.). |
 | `ActionDock.tsx` | Floating bottom bar per page (`DockAction`, `getDockTarget`), icon-only buttons with optional `liveDot` / `badge` indicators, transparent wrapper when `data-single="true"`, hides on scroll down. |
 | `ImageLightbox.tsx` | Centered portal lightbox (`aria-modal="true"`) displaying a skill's illustration or shorthand at full size, with optional selector add/remove bar. |

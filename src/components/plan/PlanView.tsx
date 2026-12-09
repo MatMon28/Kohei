@@ -602,7 +602,7 @@ export function PlanView() {
                     </button>
                   )}
 
-                  <button type="button" className="kh-chip pressable !min-h-9 !px-2.5" data-tone={isRest ? 'SR' : undefined} aria-pressed={isRest} aria-label={t.plan.toggleRestDay} title={t.plan.toggleRestDay} onClick={() => handleToggleRest(date)}>
+                  <button type="button" className="kh-chip pressable !min-h-9 !px-2.5" data-tone={isRest ? 'SR' : undefined} aria-pressed={isRest} aria-label={t.plan.toggleRestDay} title={t.plan.toggleRestDay} data-toggle-hold-label={t.plan.toggleRestDay} onClick={() => handleToggleRest(date)}>
                     <Moon size={15} />
                   </button>
 

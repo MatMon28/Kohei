@@ -306,9 +306,9 @@ export function TrainingView() {
           onChange={handleLayoutChange}
           className="!p-0.5 [&>button]:!min-h-8 [&>button]:!px-2 [&>button]:!py-1"
           options={[
-            { value: 'GRID', label: <Columns2 size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutTwoCol, title: t.settings.tileLayoutTwoCol },
-            { value: 'LIST', label: <LayoutList size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutOneCol, title: t.settings.tileLayoutOneCol },
-            { value: 'EXPANDED', label: <ListTree size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutExpanded, title: t.settings.tileLayoutExpanded },
+            { value: 'GRID', label: <Columns2 size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutTwoCol, title: t.settings.tileLayoutTwoCol, holdLabel: t.settings.tileLayoutTwoCol },
+            { value: 'LIST', label: <LayoutList size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutOneCol, title: t.settings.tileLayoutOneCol, holdLabel: t.settings.tileLayoutOneCol },
+            { value: 'EXPANDED', label: <ListTree size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutExpanded, title: t.settings.tileLayoutExpanded, holdLabel: t.settings.tileLayoutExpanded },
           ]}
         />
       </div>

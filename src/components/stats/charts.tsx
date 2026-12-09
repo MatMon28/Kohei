@@ -104,6 +104,17 @@ function hitSliceBounds(index: number, count: number): { left: string; width: st
   return { left: `${(index - 0.5) * step}%`, width: `${step}%` };
 }
 
+/** Maps a horizontal pointer coordinate onto the nearest bucket index `[0, count - 1]`. */
+export function indexFromClientX(clientX: number, rect: Pick<DOMRect, 'left' | 'width'>, count: number): number {
+  if (count <= 1 || rect.width <= 0) return 0;
+  const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  return Math.round(ratio * (count - 1));
+}
+
+const SCRUB_HOLD_MS = 150;
+const SCRUB_MOVE_CANCEL_PX = 8;
+const SCRUB_CLICK_BLOCK_MS = 180;
+
 function pickTickIndices(count: number): number[] {
   if (count <= 0) return [];
   if (count <= 7) return Array.from({ length: count }, (_, i) => i);
@@ -152,6 +163,41 @@ export function InteractiveLineChart({
   }, [isControlled, onSelectIdx]);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
+  const plotInnerRef = useRef<HTMLDivElement>(null);
+  const scrubRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    active: boolean;
+    lastIndex: number | null;
+    timer: number | null;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+  const suppressClickTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (scrubRef.current?.timer !== null && scrubRef.current?.timer !== undefined) {
+      window.clearTimeout(scrubRef.current.timer);
+    }
+    if (suppressClickTimerRef.current !== null) {
+      window.clearTimeout(suppressClickTimerRef.current);
+    }
+  }, []);
+
+  useEffect(() => {
+    const plot = plotRef.current;
+    if (!plot) return;
+    const consumeTouchMove = (event: TouchEvent) => {
+      if (scrubRef.current?.active && event.touches.length === 1 && event.cancelable) {
+        event.preventDefault();
+      }
+    };
+    plot.addEventListener('touchmove', consumeTouchMove, { passive: false });
+    return () => plot.removeEventListener('touchmove', consumeTouchMove);
+  }, []);
+
   useEffect(() => {
     if (selectedIdx === null) return;
     const handlePointerDown = (event: PointerEvent) => {
@@ -169,6 +215,33 @@ export function InteractiveLineChart({
   const yOf = (value: number) => PAD + (1 - (value - min) / span) * (100 - 2 * PAD);
   const selectedBucket = selectedIdx !== null ? buckets[selectedIdx] : null;
   const tickIndices = pickTickIndices(count);
+
+  const getScrubRect = (fallback: HTMLDivElement) => {
+    const inner = plotInnerRef.current;
+    if (inner) {
+      const innerRect = inner.getBoundingClientRect();
+      if (innerRect.width > 0) return innerRect;
+    }
+    return fallback.getBoundingClientRect();
+  };
+
+  const endScrub = (pointerId: number, plot: HTMLDivElement) => {
+    const state = scrubRef.current;
+    if (!state || state.pointerId !== pointerId) return;
+    scrubRef.current = null;
+    if (state.timer !== null) window.clearTimeout(state.timer);
+    try {
+      if (plot.hasPointerCapture(pointerId)) plot.releasePointerCapture(pointerId);
+    } catch { /* ignore */ }
+    if (state.active) {
+      suppressClickRef.current = true;
+      if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current);
+      suppressClickTimerRef.current = window.setTimeout(() => {
+        suppressClickRef.current = false;
+        suppressClickTimerRef.current = null;
+      }, SCRUB_CLICK_BLOCK_MS);
+    }
+  };
 
   return (
     <div ref={containerRef} role="region" aria-label={label} className="space-y-2">
@@ -215,8 +288,87 @@ export function InteractiveLineChart({
             {yLabels.map((text, index) => <span key={index}>{text}</span>)}
           </div>
         )}
-        <div className="relative min-w-0 flex-1 px-1.5" style={{ height }}>
-          <div className="relative size-full">
+        <div
+          ref={plotRef}
+          data-chart-plot
+          className="relative min-w-0 flex-1 px-1.5"
+          style={{ height }}
+          onPointerDown={(e) => {
+            if (count <= 1 || e.isPrimary === false) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (scrubRef.current?.timer !== null && scrubRef.current?.timer !== undefined) {
+              window.clearTimeout(scrubRef.current.timer);
+            }
+            suppressClickRef.current = false;
+            if (suppressClickTimerRef.current !== null) {
+              window.clearTimeout(suppressClickTimerRef.current);
+              suppressClickTimerRef.current = null;
+            }
+            const pointerId = e.pointerId;
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const state = {
+              pointerId,
+              startX,
+              startY,
+              lastX: startX,
+              active: false,
+              lastIndex: null as number | null,
+              timer: null as number | null,
+            };
+            state.timer = window.setTimeout(() => {
+              if (scrubRef.current !== state) return;
+              state.timer = null;
+              if (document.documentElement.classList.contains('kh-page-dragging')) {
+                scrubRef.current = null;
+                return;
+              }
+              state.active = true;
+              const plot = plotRef.current;
+              if (!plot) return;
+              try {
+                plot.setPointerCapture(pointerId);
+              } catch { /* pointer capture unavailable */ }
+              const idx = indexFromClientX(state.lastX, getScrubRect(plot), count);
+              state.lastIndex = idx;
+              setSelected(idx);
+            }, SCRUB_HOLD_MS);
+            scrubRef.current = state;
+          }}
+          onPointerMove={(e) => {
+            const state = scrubRef.current;
+            if (!state || state.pointerId !== e.pointerId) return;
+            state.lastX = e.clientX;
+            if (!state.active) {
+              const dx = e.clientX - state.startX;
+              const dy = e.clientY - state.startY;
+              if (Math.hypot(dx, dy) > SCRUB_MOVE_CANCEL_PX) {
+                if (state.timer !== null) window.clearTimeout(state.timer);
+                scrubRef.current = null;
+              }
+              return;
+            }
+            e.stopPropagation();
+            if (e.cancelable) e.preventDefault();
+            const idx = indexFromClientX(e.clientX, getScrubRect(e.currentTarget), count);
+            if (idx !== state.lastIndex) {
+              state.lastIndex = idx;
+              setSelected(idx);
+            }
+          }}
+          onPointerUp={(e) => endScrub(e.pointerId, e.currentTarget)}
+          onPointerCancel={(e) => endScrub(e.pointerId, e.currentTarget)}
+          onLostPointerCapture={(e) => {
+            if (e.target === e.currentTarget) endScrub(e.pointerId, e.currentTarget);
+          }}
+          onClickCapture={(e) => {
+            if (suppressClickRef.current && e.detail !== 0) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
+        >
+          <div ref={plotInnerRef} className="relative size-full">
             <svg className="kh-chart absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               {[PAD, 50, 100 - PAD].map((y) => <line key={y} className="grid" x1="0" x2="100" y1={y} y2={y} />)}
               {selectedIdx !== null && (
@@ -510,6 +662,7 @@ export function EvolutionChartBlock({
         </div>
         <button
           type="button" onClick={() => setFilterOpen((v) => !v)} aria-expanded={filterOpen} aria-label={t.stats.filters}
+          title={t.stats.filters} data-toggle-hold-label={t.stats.filters}
           className={cn('kh-mini-btn pressable relative border border-line', filterOpen && 'bg-inset text-ink')}
         >
           <SlidersHorizontal size={15} />
@@ -529,7 +682,7 @@ export function EvolutionChartBlock({
               return (
                 <button
                   key={item.id} type="button" data-tone={item.tone} aria-pressed={active} disabled={atCap}
-                  aria-label={item.label} title={item.label} onClick={() => onToggleId(item.id)}
+                  aria-label={item.label} title={item.label} data-toggle-hold-label={item.label} onClick={() => onToggleId(item.id)}
                   className={cn('kh-ap-circle pressable !size-9', atCap && 'opacity-35')}
                 >{item.icon}</button>
               );

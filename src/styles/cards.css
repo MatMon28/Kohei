@@ -548,4 +548,108 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
     transition: none;
   }
 }
+
+/* Hold-to-peek floating label for icon toggles (ToggleIconTooltip.tsx) */
+.kh-hold-tooltip {
+  background: var(--bg-card-solid);
+  color: var(--text-primary);
+  border: var(--card-border);
+  border-radius: var(--pill-radius);
+  box-shadow: var(--dock-shadow);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.kh-hold-tooltip[data-tone] {
+  background: var(--tone-bg);
+  color: var(--tone-ink);
+  border-color: color-mix(in srgb, var(--tone-ink) 18%, transparent);
+}
+
+/* Swipeable sub-tabs pill + horizontal body rail (SwipeTabs.tsx) */
+.kh-swipe-tabs-pill {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: center;
+  padding: 0.25rem;
+  border-radius: var(--pill-radius);
+  background: var(--bg-inset);
+  user-select: none;
+  touch-action: pan-y;
+}
+.kh-swipe-tabs-indicator {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  border-radius: var(--pill-radius);
+  background: var(--text-primary);
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 240ms var(--ease-soft);
+}
+.kh-swipe-tabs-pill[data-dragging="true"] .kh-swipe-tabs-indicator {
+  transition: none;
+}
+.kh-swipe-tabs-pill > button {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 2.375rem;
+  padding: 0 0.75rem;
+  border-radius: var(--pill-radius);
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 180ms var(--ease-soft);
+}
+.kh-swipe-tabs-pill > button[aria-pressed="true"] {
+  color: var(--text-on-ink);
+}
+.kh-swipe-tabs-pill[data-on-tile="true"] {
+  background: color-mix(in srgb, var(--tone-ink) 10%, transparent);
+}
+.kh-swipe-tabs-pill[data-on-tile="true"] .kh-swipe-tabs-indicator {
+  background: var(--tone-ink);
+}
+.kh-swipe-tabs-pill[data-on-tile="true"] > button {
+  color: var(--tone-ink);
+}
+.kh-swipe-tabs-pill[data-on-tile="true"] > button[aria-pressed="true"] {
+  color: var(--tone-bg);
+}
+.kh-swipe-tabs-viewport {
+  overflow-x: hidden;
+  touch-action: pan-y;
+}
+.kh-swipe-tabs-rail {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  will-change: transform;
+  transition: transform 240ms var(--ease-soft);
+}
+.kh-swipe-tabs-rail[data-dragging="true"] {
+  transition: none;
+}
+.kh-swipe-tabs-pane {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+  touch-action: pan-y;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kh-swipe-tabs-indicator,
+  .kh-swipe-tabs-pill > button,
+  .kh-swipe-tabs-rail {
+    transition: none;
+  }
+}
 }

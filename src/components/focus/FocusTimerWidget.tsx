@@ -259,6 +259,7 @@ export function FocusTimerWidget({
       onClick={toggleMute}
       aria-label={showMuted ? t.focus.unmute : t.focus.mute}
       title={showMuted ? t.focus.unmute : t.focus.mute}
+      data-toggle-hold-label={showMuted ? t.focus.unmute : t.focus.mute}
       aria-pressed={showMuted}
     >
       {showMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}

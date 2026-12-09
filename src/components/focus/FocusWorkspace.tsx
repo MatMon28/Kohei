@@ -5,6 +5,12 @@ import { normalizeFocusModeSettings } from '../../context/appStorage';
 import { useFocus } from '../../context/FocusContext';
 import type { FocusToolId, FocusToolSize } from '../../storage/focusSession';
 import { cn } from '../../utils/cn';
+import {
+  createWidgetResizeDrag,
+  resolveWidgetResizeSnap,
+  stepWidgetResizeDrag,
+  type WidgetResizeDragState,
+} from '../../utils/widgetResizeSnap';
 import { FocusChallengeWidget } from './FocusChallengeWidget';
 import { FocusCounterWidget } from './FocusCounterWidget';
 import { FocusTimerWidget } from './FocusTimerWidget';
@@ -29,10 +35,10 @@ function renderTool(id: FocusToolId, size: FocusToolSize, coexistCompact = false
  */
 export function FocusWorkspace() {
   const { modals, state } = useApp();
-  const { focusActive, session, setHalfHeightPx } = useFocus();
+  const { focusActive, session, setToolSize, setHalfHeightPx } = useFocus();
   const paneRef = useRef<HTMLDivElement>(null);
   const halfBoxRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ startY: number; startH: number; currentH: number; maxH: number } | null>(null);
+  const dragRef = useRef<WidgetResizeDragState | null>(null);
 
   const openTools = TOOL_ORDER.filter((id) => session.toolOpen[id]);
   const hasOpenTools = focusActive && openTools.length > 0;
@@ -131,6 +137,20 @@ export function FocusWorkspace() {
     };
   }, [focusActive, hasOpenTools, coexist, fullTool, halfTools.length]);
 
+  const syncDragOffset = () => {
+    const paneEl = paneRef.current;
+    if (!paneEl) return;
+    const root = document.documentElement;
+    const paneH = paneEl.getBoundingClientRect().height;
+    const header = document.querySelector<HTMLElement>('[data-focus-header]');
+    const headerH = header ? Math.floor(header.getBoundingClientRect().height) : 56;
+    if (coexist) {
+      root.style.setProperty('--focus-coexist-top', `${Math.round(headerH + paneH)}px`);
+    } else {
+      root.style.setProperty('--focus-pane-offset', `${Math.max(0, Math.round(paneH - headerH))}px`);
+    }
+  };
+
   const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
     const box = halfBoxRef.current;
     if (!box) return;
@@ -138,28 +158,16 @@ export function FocusWorkspace() {
     e.currentTarget.setPointerCapture(e.pointerId);
     const maxH = Math.max(MIN_HALF_HEIGHT_PX, Math.round(window.innerHeight * (coexist ? 0.6 : 0.72)));
     const startH = Math.round(box.getBoundingClientRect().height);
-    dragRef.current = { startY: e.clientY, startH, currentH: startH, maxH };
+    dragRef.current = createWidgetResizeDrag(e.clientY, startH, maxH, e.timeStamp);
   };
 
   const moveResize = (e: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     const box = halfBoxRef.current;
     if (!drag || !box) return;
-    const nextH = Math.max(MIN_HALF_HEIGHT_PX, Math.min(drag.maxH, Math.round(drag.startH + (e.clientY - drag.startY))));
-    drag.currentH = nextH;
+    const nextH = stepWidgetResizeDrag(drag, e.clientY, MIN_HALF_HEIGHT_PX, e.timeStamp);
     box.style.height = `${nextH}px`;
-    const paneEl = paneRef.current;
-    if (paneEl) {
-      const root = document.documentElement;
-      const paneH = paneEl.getBoundingClientRect().height;
-      const header = document.querySelector<HTMLElement>('[data-focus-header]');
-      const headerH = header ? Math.floor(header.getBoundingClientRect().height) : 56;
-      if (coexist) {
-        root.style.setProperty('--focus-coexist-top', `${Math.round(headerH + paneH)}px`);
-      } else {
-        root.style.setProperty('--focus-pane-offset', `${Math.max(0, Math.round(paneH - headerH))}px`);
-      }
-    }
+    syncDragOffset();
   };
 
   const endResize = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -169,7 +177,40 @@ export function FocusWorkspace() {
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    setHalfHeightPx(drag.currentH, coexist);
+    const res = resolveWidgetResizeSnap({
+      rawHeight: drag.rawH,
+      startHeight: drag.startH,
+      minHeight: MIN_HALF_HEIGHT_PX,
+      maxHeight: drag.maxH,
+      velocityY: drag.velocityY,
+      allowFull: !coexist,
+    });
+    const activeToolId = coexist ? coexistPrimary : halfTools[0];
+    if (res.action === 'STRIP') {
+      if (activeToolId) setToolSize(activeToolId, 'STRIP');
+      return;
+    }
+    if (res.action === 'FULL') {
+      if (activeToolId) setToolSize(activeToolId, 'FULL');
+      return;
+    }
+    if (halfBoxRef.current) {
+      halfBoxRef.current.style.height = `${res.heightPx}px`;
+    }
+    setHalfHeightPx(res.heightPx, coexist);
+  };
+
+  const cancelResize = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (halfBoxRef.current) {
+      halfBoxRef.current.style.height = `${drag.startH}px`;
+    }
+    syncDragOffset();
   };
 
   const resizeHandle = (
@@ -179,7 +220,7 @@ export function FocusWorkspace() {
       onPointerDown={startResize}
       onPointerMove={moveResize}
       onPointerUp={endResize}
-      onPointerCancel={endResize}
+      onPointerCancel={cancelResize}
       style={{ touchAction: 'none' }}
       className="flex h-3 w-full flex-none cursor-row-resize items-center justify-center select-none"
     >

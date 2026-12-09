@@ -4,6 +4,7 @@ import { closeTopModal, ConfirmHost, PageUndoRemoval } from './components/common
 import { Header } from './components/common/Header';
 import { PageFirstVisitTip } from './components/common/PageFirstVisitTip';
 import { PageSwiper } from './components/common/PageSwiper';
+import { ToggleIconTooltip } from './components/common/ToggleIconTooltip';
 import { FocusWorkspace } from './components/focus/FocusWorkspace';
 import { ModalHost } from './components/modals/ModalHost';
 import { Onboarding } from './components/onboarding/Onboarding';
@@ -203,6 +204,7 @@ function Shell() {
       <ModalHost />
       <PageUndoRemoval />
       <ConfirmHost />
+      <ToggleIconTooltip />
     </>
   );
 

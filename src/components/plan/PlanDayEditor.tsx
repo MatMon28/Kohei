@@ -680,6 +680,7 @@ export function PlanDayEditor({
                         aria-pressed={active}
                         aria-label={apparatusName(ap)}
                         title={apparatusName(ap)}
+                        data-toggle-hold-label={apparatusName(ap)}
                         onClick={() => void toggleApparatusBlock(session, ap)}
                       >
                         <ApparatusIcon apparatus={ap} size={15} />

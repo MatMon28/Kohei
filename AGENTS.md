@@ -30,6 +30,7 @@
 - **Inverse-only Undo:** `offerRemovalUndo` must capture only the removed record/inverse transition — never snapshot whole `AppState` or call `replaceState(snap)`.
 - **Modularity & reuse:** Search `src/utils/` and `android/` before creating utilities; keep domain logic out of React components; never add/upgrade `package.json` deps without approval.
 - **Scope containment:** Do not refactor unrelated files, rename exports, or alter configs outside the requested task.
+- **Swipeable sub-tabs:** Any new tile, card, or modal with local sub-tabs must use `SwipeTabs` (`src/components/common/SwipeTabs.tsx`) so body swiping, sliding pill tracking, auto-height panes, and `PageSwiper` edge handoff stay consistent.
 - **Docs sync:** Update matching `docs/*.md`, `docs/file-map/*.md`, and `docs/README.md` in the same change (`scripts/export-agent-context.mjs` uses glob-based module rules, so only new top-level areas need a new rule; verify with `node scripts/export-agent-context.mjs --check`).
 
 ## Scoped rules (read when working in that area)

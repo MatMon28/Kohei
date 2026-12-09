@@ -14,13 +14,24 @@ import {
   Timer,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useCoachMusic, type DelayedStartSec } from '../../context/CoachMusicContext';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { effectiveDurationOf, formatAudioPlayhead } from '../../utils/musicQueue';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { FilterToggleButton, SearchInput, Switch } from '../common/Controls';
+
+/** Maps a horizontal pointer coordinate onto a timeline timestamp in seconds `[0, durationSec]`. */
+export function timelineSecFromClientX(
+  clientX: number,
+  rect: Pick<DOMRect, 'left' | 'width'>,
+  durationSec: number,
+): number {
+  if (rect.width <= 0 || durationSec <= 0) return 0;
+  const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  return ratio * durationSec;
+}
 
 /**
  * Unified Top Music Widget across all Coach Mode pages (`strip` | `half` | `full`).
@@ -62,6 +73,8 @@ export function CoachMusicStrip() {
   );
   const [groupFilter, setGroupFilter] = useState<string>(() => readUiState().coachFilters?.musicStrip?.groupFilter ?? 'ALL');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [scrubTimeSec, setScrubTimeSec] = useState<number | null>(null);
+  const scrubRef = useRef<{ pointerId: number; sec: number } | null>(null);
 
   const persistStripFilters = (nextVal: { query?: string; facet?: 'ALL' | 'GYMNAST' | 'PREP_PLAN' | 'FOLDER'; groupFilter?: string }) => {
     patchCoachFilters('musicStrip', {
@@ -186,7 +199,21 @@ export function CoachMusicStrip() {
   const canSwap = Boolean(currentItem?.alternateAssignmentIds && currentItem.alternateAssignmentIds.length > 1);
   const dur = Math.max(0.1, effectiveDurationSec);
   const leadPct = currentItem ? (currentItem.leadInSilenceSec / dur) * 100 : 0;
-  const playheadPct = Math.min(100, Math.max(0, (effectiveTimeSec / dur) * 100));
+  const displayTimeSec = scrubTimeSec ?? effectiveTimeSec;
+  const playheadPct = Math.min(100, Math.max(0, (displayTimeSec / dur) * 100));
+
+  const finishScrub = (event: ReactPointerEvent<HTMLDivElement>, commit: boolean) => {
+    const scrub = scrubRef.current;
+    if (!scrub || scrub.pointerId !== event.pointerId) return;
+    scrubRef.current = null;
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch { /* ignore */ }
+    if (commit) seek(scrub.sec);
+    setScrubTimeSec(null);
+  };
 
   const layoutControls = (
     <div className="flex items-center gap-0.5 rounded-full bg-inset p-0.5">
@@ -197,6 +224,7 @@ export function CoachMusicStrip() {
         className={`pressable grid size-7 place-items-center rounded-full ${widgetMode === 'strip' ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
         aria-label={t.focus.layoutStrip}
         title={t.focus.layoutStrip}
+        data-toggle-hold-label={t.focus.layoutStrip}
       >
         <RectangleHorizontal size={13} />
       </button>
@@ -208,6 +236,7 @@ export function CoachMusicStrip() {
           className={`pressable grid size-7 place-items-center rounded-full ${widgetMode === 'half' ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
           aria-label={t.focus.layoutHalf}
           title={t.focus.layoutHalf}
+          data-toggle-hold-label={t.focus.layoutHalf}
         >
           <SquareSplitVertical size={13} />
         </button>
@@ -219,6 +248,7 @@ export function CoachMusicStrip() {
         className={`pressable grid size-7 place-items-center rounded-full ${widgetMode === 'full' ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
         aria-label={t.focus.layoutFull}
         title={t.focus.layoutFull}
+        data-toggle-hold-label={t.focus.layoutFull}
       >
         <Maximize2 size={13} />
       </button>
@@ -422,15 +452,37 @@ export function CoachMusicStrip() {
                   </div>
                 )}
 
-                {/* Visual Silence + Active Timeline + Seek */}
+                {/* Visual Silence + Active Timeline + Scrub */}
                 <div className="kh-inner space-y-2 p-3">
                   <div
-                    className="relative flex h-8 w-full cursor-pointer overflow-hidden rounded-xl border border-line bg-card"
+                    data-music-timeline
+                    className="relative flex h-8 w-full cursor-pointer touch-none select-none overflow-hidden rounded-xl border border-line bg-card"
                     data-tone="PH"
-                    onClick={(e) => {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                      seek(ratio * effectiveDurationSec);
+                    onPointerDown={(e) => {
+                      if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                      const sec = timelineSecFromClientX(e.clientX, e.currentTarget.getBoundingClientRect(), effectiveDurationSec);
+                      scrubRef.current = { pointerId: e.pointerId, sec };
+                      setScrubTimeSec(sec);
+                      try {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                      } catch { /* pointer capture unavailable */ }
+                    }}
+                    onPointerMove={(e) => {
+                      const scrub = scrubRef.current;
+                      if (!scrub || scrub.pointerId !== e.pointerId) return;
+                      const sec = timelineSecFromClientX(e.clientX, e.currentTarget.getBoundingClientRect(), effectiveDurationSec);
+                      scrub.sec = sec;
+                      setScrubTimeSec(sec);
+                    }}
+                    onPointerUp={(e) => {
+                      const scrub = scrubRef.current;
+                      if (!scrub || scrub.pointerId !== e.pointerId) return;
+                      scrub.sec = timelineSecFromClientX(e.clientX, e.currentTarget.getBoundingClientRect(), effectiveDurationSec);
+                      finishScrub(e, true);
+                    }}
+                    onPointerCancel={(e) => finishScrub(e, false)}
+                    onLostPointerCapture={(e) => {
+                      if (e.target === e.currentTarget) finishScrub(e, false);
                     }}
                   >
                     {leadPct > 0 && (
@@ -451,7 +503,7 @@ export function CoachMusicStrip() {
                     />
                   </div>
                   <div className="flex items-center justify-between text-xs font-bold tabular-nums text-muted">
-                    <span>{formatAudioPlayhead(effectiveTimeSec)}</span>
+                    <span>{formatAudioPlayhead(displayTimeSec)}</span>
                     <span>{formatAudioPlayhead(effectiveDurationSec)}</span>
                   </div>
                 </div>

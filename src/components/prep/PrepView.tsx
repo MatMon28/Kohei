@@ -536,7 +536,7 @@ function PrepHistorySubview() {
 
         <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label={t.common.filters}>
           {sortedCategories.map((cat) => (
-            <button key={cat.id} type="button" className="kh-chip pressable !px-2.5" data-tone={cat.tone} aria-pressed={selectedCategories.has(cat.id)} aria-label={prepCategoryName(cat, lang)} title={prepCategoryName(cat, lang)} onClick={() => toggleCategory(cat.id)}>
+            <button key={cat.id} type="button" className="kh-chip pressable !px-2.5" data-tone={cat.tone} aria-pressed={selectedCategories.has(cat.id)} aria-label={prepCategoryName(cat, lang)} title={prepCategoryName(cat, lang)} data-toggle-hold-label={prepCategoryName(cat, lang)} onClick={() => toggleCategory(cat.id)}>
               <PrepIcon id={cat.icon} size={16} />
             </button>
           ))}

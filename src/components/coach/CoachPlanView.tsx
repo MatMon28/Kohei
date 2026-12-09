@@ -1,32 +1,12 @@
-import {
-  BookmarkCheck,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  GripVertical,
-  Moon,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Trash2,
-} from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { BookmarkCheck, ChevronLeft, ChevronRight, Copy, GripVertical, Moon, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { restoreCoachBlockDelete, snapshotCoachBlockDelete } from '../../context/coachUndoActions';
 import { apparatusForCoachDiscipline } from '../../data/apparatus';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type { Apparatus, CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
 import { cn } from '../../utils/cn';
-import {
-  deleteCoachBlockFromDay,
-  getBlockSubgroupLanes,
-  reorderCoachSessionBlocks,
-  resolveEffectiveGroupDay,
-  saveCoachDayOverride,
-  saveCoachRecurringDay,
-  clearCoachDayOverride,
-  upsertCoachBlockInDay,
-} from '../../utils/coachSchedule';
+import { deleteCoachBlockFromDay, getBlockSubgroupLanes, reorderCoachSessionBlocks, resolveEffectiveGroupDay, saveCoachDayOverride, saveCoachRecurringDay, clearCoachDayOverride, upsertCoachBlockInDay } from '../../utils/coachSchedule';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { formatDay, formatMinutes, shiftDay, todayKey } from '../../utils/dates';
 import { weekDaysOf, weekStartOf, weekdayKeyOf } from '../../utils/planning';
@@ -45,6 +25,12 @@ export function CoachPlanView() {
   const fitsSide = useFitsSideButton(weekNavRef);
   const currentWeekStart = weekStartOf(todayKey(), monday);
   const [weekStart, setWeekStart] = useState(currentWeekStart);
+  const [weekDir, setWeekDir] = useState<'next' | 'prev' | null>(null);
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const weekGesture = useRef<{ pointerId: number | null; startX: number; startY: number; startTime: number; locked: 'h' | 'v' | null }>({
+    pointerId: null, startX: 0, startY: 0, startTime: 0, locked: null,
+  });
   const [viewMode, setViewMode] = useState<'DAY' | 'WEEKLY'>('DAY');
   const [selectedGroupId, setSelectedGroupId] = useState<string>(() => state.coachGroups[0]?.id ?? '');
 
@@ -111,6 +97,36 @@ export function CoachPlanView() {
   }
 
   const apparatusList = apparatusForCoachDiscipline(activeGroup.discipline);
+
+  const changeWeek = (next: string, dir: 'next' | 'prev' | null = null) => { setWeekDir(dir); setWeekStart(next); };
+  const stepWeek = (delta: 1 | -1) => { setWeekDir(delta > 0 ? 'next' : 'prev'); setWeekStart((ws) => shiftDay(ws, delta * 7)); };
+  const onWeekPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    weekGesture.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startTime: performance.now(), locked: null };
+  };
+  const onWeekPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const g = weekGesture.current;
+    if (g.pointerId !== e.pointerId || g.locked === 'v') return;
+    const dx = e.clientX - g.startX, dy = e.clientY - g.startY;
+    if (g.locked === null) {
+      if (Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)) { g.locked = 'v'; return; }
+      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+        g.locked = 'h'; setDragging(true);
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      } else return;
+    }
+    setDragX(Math.max(-44, Math.min(44, dx * 0.55)));
+  };
+  const finishWeekGesture = (e: PointerEvent<HTMLDivElement>, commit: boolean) => {
+    const g = weekGesture.current;
+    if (g.pointerId !== e.pointerId) return;
+    if (g.locked === 'h') {
+      const dx = e.clientX - g.startX;
+      if (commit && (Math.abs(dx) > 40 || (Math.abs(dx) / Math.max(1, performance.now() - g.startTime) > 0.35 && Math.abs(dx) > 16))) stepWeek(dx < 0 ? 1 : -1);
+    }
+    weekGesture.current.pointerId = null; weekGesture.current.locked = null;
+    setDragging(false); setDragX(0);
+  };
 
   const toggleRest = (date: string, currentlyRest: boolean, sessions: CoachPlannedSession[], isOverride: boolean) => {
     if (isOverride) {
@@ -186,32 +202,35 @@ export function CoachPlanView() {
       {/* Week Navigator */}
       <div ref={weekNavRef} className="space-y-1.5" data-no-swipe data-tour-id="coach-plan-week">
         <div className="flex items-center justify-center gap-2">
-          <button
-            type="button"
-            className="kh-icon-btn pressable"
-            onClick={() => setWeekStart((ws) => shiftDay(ws, -7))}
-            aria-label={t.plan.prevWeek}
-          >
+          <button type="button" className="kh-icon-btn pressable" onClick={() => stepWeek(-1)} aria-label={t.plan.prevWeek}>
             <ChevronLeft size={20} />
           </button>
-          <div className="flex h-11 min-w-[12.5rem] items-center justify-center rounded-full border border-line bg-card px-4 text-sm font-extrabold capitalize">
-            {formatDay(weekStart, lang, 'short')} – {formatDay(shiftDay(weekStart, 6), lang, 'short')}
-          </div>
-          <button
-            type="button"
-            className="kh-icon-btn pressable"
-            onClick={() => setWeekStart((ws) => shiftDay(ws, 7))}
-            aria-label={t.plan.nextWeek}
+          <div
+            onPointerDown={onWeekPointerDown}
+            onPointerMove={onWeekPointerMove}
+            onPointerUp={(e) => finishWeekGesture(e, true)}
+            onPointerCancel={(e) => finishWeekGesture(e, false)}
+            style={{
+              touchAction: 'pan-y',
+              transform: dragX ? `translate3d(${dragX}px, 0, 0)` : undefined,
+              transition: dragging ? 'none' : 'transform 180ms var(--ease-soft)',
+            }}
+            className="flex h-11 min-w-[12.5rem] items-center justify-center overflow-hidden rounded-full border border-line bg-card px-4 text-sm font-extrabold capitalize"
           >
+            <span key={weekStart} className={cn(weekDir === 'next' && 'anim-day-next', weekDir === 'prev' && 'anim-day-prev')}>
+              {formatDay(weekStart, lang, 'short')} – {formatDay(shiftDay(weekStart, 6), lang, 'short')}
+            </span>
+          </div>
+          <button type="button" className="kh-icon-btn pressable" onClick={() => stepWeek(1)} aria-label={t.plan.nextWeek}>
             <ChevronRight size={20} />
           </button>
           {weekStart !== currentWeekStart && fitsSide && (
-            <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
+            <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => changeWeek(currentWeekStart, weekStart < currentWeekStart ? 'next' : 'prev')} />
           )}
         </div>
         {weekStart !== currentWeekStart && !fitsSide && (
           <div className="flex justify-center">
-            <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => setWeekStart(currentWeekStart)} />
+            <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => changeWeek(currentWeekStart, weekStart < currentWeekStart ? 'next' : 'prev')} />
           </div>
         )}
       </div>
@@ -358,16 +377,7 @@ export function CoachPlanView() {
                         }
                         const scope = isOverride ? 'DAY' : 'RECURRING';
                         const snap = snapshotCoachBlockDelete(state, activeGroup.id, date, scope);
-                        mutate((s) =>
-                          deleteCoachBlockFromDay(
-                            s,
-                            activeGroup,
-                            date,
-                            session.id,
-                            block.id,
-                            scope,
-                          ),
-                        );
+                        mutate((s) => deleteCoachBlockFromDay(s, activeGroup, date, session.id, block.id, scope));
                         offerRemovalUndo(() => mutate((s) => restoreCoachBlockDelete(s, snap)), { label: t.common.deleted });
                       }}
                       onReorder={(from, to) => {

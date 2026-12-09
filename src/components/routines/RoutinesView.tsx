@@ -19,6 +19,7 @@ import { AttemptLine, CollapsibleHistory } from '../common/AttemptParts';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput, Segmented } from '../common/Controls';
 import { SkillRowCompact } from '../common/SkillRowCompact';
+import { SwipeTabs } from '../common/SwipeTabs';
 import { VaultGroupLabel } from '../common/targetItems';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 import { RoutineRow } from './RoutineRow';
@@ -173,103 +174,108 @@ function ApparatusWorkTile({
           </span>
         </span>
       )}>
-      <Segmented value={view} onChange={setView} onTile label={`${t.terms.routines} / ${t.terms.skills}`} className="mb-2"
+      <SwipeTabs
+        value={view}
+        onChange={setView}
+        onTile
+        label={`${t.terms.routines} / ${t.terms.skills}`}
+        pillClassName="mb-2"
         options={[
           { value: 'ROUTINE', label: `${isVT ? t.terms.vaults : t.terms.routines} · ${active.length}` },
           { value: 'SKILL', label: `${t.terms.skills} · ${activeSkills.length}` },
-        ]} />
-
-      {view === 'ROUTINE' ? (
-        <>
-          {active.length ? (
-            <div className="space-y-1.5">
-              {active.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={byTargetId.get(routine.id) ?? EMPTY_ATTEMPTS} />)}
-            </div>
-          ) : (
-            <EmptyHint
-              action={(
-                <button
-                  type="button"
-                  className="kh-btn pressable"
-                  data-size="sm"
-                  onClick={() => openModal({ type: 'routine', apparatus })}
-                >
-                  <Plus size={14} strokeWidth={2.8} /> {isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor}
+        ]}
+        renderPane={(tab) => (tab === 'ROUTINE' ? (
+          <div>
+            {active.length ? (
+              <div className="space-y-1.5">
+                {active.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={byTargetId.get(routine.id) ?? EMPTY_ATTEMPTS} />)}
+              </div>
+            ) : (
+              <EmptyHint
+                action={(
+                  <button
+                    type="button"
+                    className="kh-btn pressable"
+                    data-size="sm"
+                    onClick={() => openModal({ type: 'routine', apparatus })}
+                  >
+                    <Plus size={14} strokeWidth={2.8} /> {isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor}
+                  </button>
+                )}
+              >
+                {isVT ? t.routinesTab.emptyVaults : t.routinesTab.emptyRoutines}
+              </EmptyHint>
+            )}
+            {archived.length > 0 && (
+              <div className="mt-2">
+                <button type="button" className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold" data-on-tile="true"
+                  onClick={() => setShowArchived(!showArchived)} aria-expanded={showArchived}>
+                  {fmt(t.routinesTab.showArchived, { n: archived.length })}
                 </button>
-              )}
-            >
-              {isVT ? t.routinesTab.emptyVaults : t.routinesTab.emptyRoutines}
-            </EmptyHint>
-          )}
-          {archived.length > 0 && (
-            <div className="mt-2">
-              <button type="button" className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold" data-on-tile="true"
-                onClick={() => setShowArchived(!showArchived)} aria-expanded={showArchived}>
-                {fmt(t.routinesTab.showArchived, { n: archived.length })}
-              </button>
-              {showArchived && (
-                <div className="mt-1.5 space-y-1.5">
-                  {archived.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={byTargetId.get(routine.id) ?? EMPTY_ATTEMPTS} />)}
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      ) : (
-        <>
-          {activeSkills.length > 0 && (
-            <div className="mb-2 flex justify-end">
-              <button type="button" className="kh-btn pressable" data-size="sm" data-variant="tone" data-tone={apparatus}
-                onClick={() => openModal({ type: 'copBrowser', apparatus })}>
-                <BookOpen size={14} /> {t.skillsTab.browseCop}
-              </button>
-            </div>
-          )}
-          {activeSkills.length ? (
-            <div className="space-y-1.5">
-              {activeSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={byTargetId.get(skill.id) ?? EMPTY_ATTEMPTS} />)}
-            </div>
-          ) : (
-            <EmptyHint
-              action={(
-                <div className="flex flex-wrap justify-center gap-2">
-                  <button
-                    type="button"
-                    className="kh-btn pressable"
-                    data-size="sm"
-                    onClick={() => openModal({ type: 'copBrowser', apparatus })}
-                  >
-                    <BookOpen size={14} /> {t.skillsTab.browseCop}
-                  </button>
-                  <button
-                    type="button"
-                    className="kh-btn pressable"
-                    data-size="sm"
-                    onClick={() => openModal({ type: 'addSkill', apparatus })}
-                  >
-                    <Plus size={14} strokeWidth={2.8} /> {t.skillsTab.addSkillTitle}
-                  </button>
-                </div>
-              )}
-            >
-              {t.skillsTab.empty}
-            </EmptyHint>
-          )}
-          {archivedSkills.length > 0 && (
-            <div className="mt-2">
-              <button type="button" className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold" data-on-tile="true"
-                onClick={() => setShowArchivedSkills(!showArchivedSkills)} aria-expanded={showArchivedSkills}>
-                {fmt(t.routinesTab.showArchived, { n: archivedSkills.length })}
-              </button>
-              {showArchivedSkills && (
-                <div className="mt-1.5 space-y-1.5">
-                  {archivedSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={byTargetId.get(skill.id) ?? EMPTY_ATTEMPTS} />)}
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      )}
+                {showArchived && (
+                  <div className="mt-1.5 space-y-1.5">
+                    {archived.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={byTargetId.get(routine.id) ?? EMPTY_ATTEMPTS} />)}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div>
+            {activeSkills.length > 0 && (
+              <div className="mb-2 flex justify-end">
+                <button type="button" className="kh-btn pressable" data-size="sm" data-variant="tone" data-tone={apparatus}
+                  onClick={() => openModal({ type: 'copBrowser', apparatus })}>
+                  <BookOpen size={14} /> {t.skillsTab.browseCop}
+                </button>
+              </div>
+            )}
+            {activeSkills.length ? (
+              <div className="space-y-1.5">
+                {activeSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={byTargetId.get(skill.id) ?? EMPTY_ATTEMPTS} />)}
+              </div>
+            ) : (
+              <EmptyHint
+                action={(
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      onClick={() => openModal({ type: 'copBrowser', apparatus })}
+                    >
+                      <BookOpen size={14} /> {t.skillsTab.browseCop}
+                    </button>
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      onClick={() => openModal({ type: 'addSkill', apparatus })}
+                    >
+                      <Plus size={14} strokeWidth={2.8} /> {t.skillsTab.addSkillTitle}
+                    </button>
+                  </div>
+                )}
+              >
+                {t.skillsTab.empty}
+              </EmptyHint>
+            )}
+            {archivedSkills.length > 0 && (
+              <div className="mt-2">
+                <button type="button" className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold" data-on-tile="true"
+                  onClick={() => setShowArchivedSkills(!showArchivedSkills)} aria-expanded={showArchivedSkills}>
+                  {fmt(t.routinesTab.showArchived, { n: archivedSkills.length })}
+                </button>
+                {showArchivedSkills && (
+                  <div className="mt-1.5 space-y-1.5">
+                    {archivedSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={byTargetId.get(skill.id) ?? EMPTY_ATTEMPTS} />)}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      />
     </Tile>
   );
 }
@@ -482,6 +488,7 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
               type="button"
               className="kh-chip pressable !px-2.5"
               data-tone={ap}
+              data-toggle-hold-label={apparatusName(ap)}
               aria-pressed={selectedApparatus.has(ap)}
               aria-label={apparatusName(ap)}
               title={apparatusName(ap)}

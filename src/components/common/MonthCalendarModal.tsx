@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
 import { dayKey, formatDay, formatMonth, parseDay, shiftDay, todayKey, weekdayLabels } from '../../utils/dates';
@@ -45,13 +45,85 @@ export function MonthCalendarModal({
     const d = parseDay(anchorDate);
     return { year: d.getFullYear(), month: d.getMonth() };
   });
+  const [dir, setDir] = useState<'next' | 'prev' | null>(null);
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const gesture = useRef<{ pointerId: number | null; startX: number; startY: number; startTime: number; locked: 'h' | 'v' | null }>({
+    pointerId: null, startX: 0, startY: 0, startTime: 0, locked: null,
+  });
+  const suppressClick = useRef(false);
+  const suppressTimer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (suppressTimer.current !== null) window.clearTimeout(suppressTimer.current);
+  }, []);
 
   const today = todayKey();
-  const step = (delta: number) =>
+  const step = (delta: number) => {
+    setDir(delta > 0 ? 'next' : 'prev');
     setCursor(({ year, month }) => {
       const d = new Date(year, month + delta, 1);
       return { year: d.getFullYear(), month: d.getMonth() };
     });
+  };
+
+  const clearSuppressClick = () => {
+    suppressClick.current = false;
+    if (suppressTimer.current !== null) {
+      window.clearTimeout(suppressTimer.current);
+      suppressTimer.current = null;
+    }
+  };
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    clearSuppressClick();
+    gesture.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startTime: performance.now(), locked: null };
+  };
+
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const g = gesture.current;
+    if (g.pointerId !== e.pointerId || g.locked === 'v') return;
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+    if (g.locked === null) {
+      if (Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)) {
+        g.locked = 'v';
+        return;
+      }
+      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+        g.locked = 'h';
+        setDragging(true);
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      } else {
+        return;
+      }
+    }
+    setDragX(Math.max(-48, Math.min(48, dx * 0.55)));
+  };
+
+  const finishGesture = (e: PointerEvent<HTMLDivElement>, commit: boolean) => {
+    const g = gesture.current;
+    if (g.pointerId !== e.pointerId) return;
+    if (g.locked === 'h') {
+      const dx = e.clientX - g.startX;
+      const dt = Math.max(1, performance.now() - g.startTime);
+      const velocity = Math.abs(dx) / dt;
+      if (commit && (Math.abs(dx) > 40 || (velocity > 0.35 && Math.abs(dx) > 16))) {
+        step(dx < 0 ? 1 : -1);
+      }
+      suppressClick.current = true;
+      if (suppressTimer.current !== null) window.clearTimeout(suppressTimer.current);
+      suppressTimer.current = window.setTimeout(() => {
+        suppressClick.current = false;
+        suppressTimer.current = null;
+      }, 180);
+    }
+    gesture.current.pointerId = null;
+    gesture.current.locked = null;
+    setDragging(false);
+    setDragX(0);
+  };
 
   const dayCells = useMemo(() => {
     if (mode !== 'day') return [];
@@ -112,92 +184,117 @@ export function MonthCalendarModal({
         </button>
       </div>
 
-      {mode === 'day' ? (
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {weekdayLabels(lang, monday).map((label, i) => (
-            <div key={i} className="pb-1 text-[0.6875rem] font-extrabold uppercase text-muted">{label}</div>
-          ))}
-          {dayCells.map((day, i) =>
-            day ? (
-              <button
-                key={day}
-                type="button"
-                onClick={() => pick(day)}
-                aria-pressed={day === selectedDate}
-                aria-label={`${formatDay(day, lang)}${markedDates.has(day) && markedAriaSuffix ? ` · ${markedAriaSuffix}` : ''}`}
-                className={cn(
-                  'pressable relative mx-auto grid aspect-square w-full max-w-12 place-items-center rounded-full text-[0.9375rem] font-bold tabular-nums',
-                  day === selectedDate ? 'bg-ink text-on-ink' : markedDates.has(day) ? 'bg-ok text-ok-ink' : 'hover:bg-inset',
-                  day === today && day !== selectedDate && 'ring-2 ring-ink ring-inset',
-                )}
-              >
-                {Number(day.slice(8))}
-                {markedDates.has(day) && (
-                  <span
-                    className={cn('absolute bottom-1.5 size-1 rounded-full', day === selectedDate ? 'bg-on-ink' : 'bg-ok-accent')}
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            ) : (
-              <span key={`blank-${i}`} />
-            ),
-          )}
-        </div>
-      ) : (
-        <div className="space-y-1 text-center">
-          <div className="grid grid-cols-7 gap-1 pb-1">
-            {weekdayLabels(lang, monday).map((label, i) => (
-              <div key={i} className="text-[0.6875rem] font-extrabold uppercase text-muted">{label}</div>
-            ))}
-          </div>
-          {weekRows.map((row) => {
-            const isSelectedWeek = row.weekStart === selectedWeekStart;
-            return (
-              <div
-                key={row.weekStart}
-                className={cn(
-                  'grid grid-cols-7 gap-1 rounded-full p-0.5 transition-colors',
-                  isSelectedWeek && 'bg-ink text-on-ink',
-                )}
-              >
-                {row.days.map((day) => {
-                  const inMonth = Number(day.slice(5, 7)) - 1 === cursor.month;
-                  const hasPlan = markedDates.has(day);
-                  const isToday = day === today;
-                  return (
+      <div className="overflow-x-clip">
+        <div
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={(e) => finishGesture(e, true)}
+          onPointerCancel={(e) => finishGesture(e, false)}
+          onClickCapture={(e) => {
+            if (!suppressClick.current) return;
+            clearSuppressClick();
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          style={{
+            touchAction: 'pan-y',
+            transform: dragX ? `translate3d(${dragX}px, 0, 0)` : undefined,
+            transition: dragging ? 'none' : 'transform 180ms var(--ease-soft)',
+          }}
+        >
+          <div
+            key={`${cursor.year}-${cursor.month}`}
+            className={cn(dir === 'next' && 'anim-day-next', dir === 'prev' && 'anim-day-prev')}
+          >
+            {mode === 'day' ? (
+              <div className="grid grid-cols-7 gap-1 text-center">
+                {weekdayLabels(lang, monday).map((label, i) => (
+                  <div key={i} className="pb-1 text-[0.6875rem] font-extrabold uppercase text-muted">{label}</div>
+                ))}
+                {dayCells.map((day, i) =>
+                  day ? (
                     <button
                       key={day}
                       type="button"
                       onClick={() => pick(day)}
-                      aria-pressed={isSelectedWeek}
-                      aria-label={formatDay(day, lang)}
+                      aria-pressed={day === selectedDate}
+                      aria-label={`${formatDay(day, lang)}${markedDates.has(day) && markedAriaSuffix ? ` · ${markedAriaSuffix}` : ''}`}
                       className={cn(
-                        'pressable relative mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full text-[0.9375rem] font-bold tabular-nums',
-                        !isSelectedWeek && 'hover:bg-inset',
-                        !inMonth && !isSelectedWeek && 'opacity-40',
-                        !inMonth && isSelectedWeek && 'opacity-75',
-                        isToday && (isSelectedWeek ? 'ring-2 ring-on-ink/70 ring-inset' : 'ring-2 ring-ink ring-inset'),
+                        'pressable relative mx-auto grid aspect-square w-full max-w-12 place-items-center rounded-full text-[0.9375rem] font-bold tabular-nums',
+                        day === selectedDate ? 'bg-ink text-on-ink' : markedDates.has(day) ? 'bg-ok text-ok-ink' : 'hover:bg-inset',
+                        day === today && day !== selectedDate && 'ring-2 ring-ink ring-inset',
                       )}
                     >
                       {Number(day.slice(8))}
-                      {hasPlan && (
+                      {markedDates.has(day) && (
                         <span
-                          className={cn(
-                            'absolute bottom-1 size-1 rounded-full',
-                            isSelectedWeek ? 'bg-on-ink' : 'bg-ok-accent',
-                          )}
+                          className={cn('absolute bottom-1.5 size-1 rounded-full', day === selectedDate ? 'bg-on-ink' : 'bg-ok-accent')}
                           aria-hidden="true"
                         />
                       )}
                     </button>
+                  ) : (
+                    <span key={`blank-${i}`} />
+                  ),
+                )}
+              </div>
+            ) : (
+              <div className="space-y-1 text-center">
+                <div className="grid grid-cols-7 gap-1 pb-1">
+                  {weekdayLabels(lang, monday).map((label, i) => (
+                    <div key={i} className="text-[0.6875rem] font-extrabold uppercase text-muted">{label}</div>
+                  ))}
+                </div>
+                {weekRows.map((row) => {
+                  const isSelectedWeek = row.weekStart === selectedWeekStart;
+                  return (
+                    <div
+                      key={row.weekStart}
+                      className={cn(
+                        'grid grid-cols-7 gap-1 rounded-full p-0.5 transition-colors',
+                        isSelectedWeek && 'bg-ink text-on-ink',
+                      )}
+                    >
+                      {row.days.map((day) => {
+                        const inMonth = Number(day.slice(5, 7)) - 1 === cursor.month;
+                        const hasPlan = markedDates.has(day);
+                        const isToday = day === today;
+                        return (
+                          <button
+                            key={day}
+                            type="button"
+                            onClick={() => pick(day)}
+                            aria-pressed={isSelectedWeek}
+                            aria-label={formatDay(day, lang)}
+                            className={cn(
+                              'pressable relative mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full text-[0.9375rem] font-bold tabular-nums',
+                              !isSelectedWeek && 'hover:bg-inset',
+                              !inMonth && !isSelectedWeek && 'opacity-40',
+                              !inMonth && isSelectedWeek && 'opacity-75',
+                              isToday && (isSelectedWeek ? 'ring-2 ring-on-ink/70 ring-inset' : 'ring-2 ring-ink ring-inset'),
+                            )}
+                          >
+                            {Number(day.slice(8))}
+                            {hasPlan && (
+                              <span
+                                className={cn(
+                                  'absolute bottom-1 size-1 rounded-full',
+                                  isSelectedWeek ? 'bg-on-ink' : 'bg-ok-accent',
+                                )}
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   );
                 })}
               </div>
-            );
-          })}
+            )}
+          </div>
         </div>
-      )}
+      </div>
     </Modal>
   );
 }

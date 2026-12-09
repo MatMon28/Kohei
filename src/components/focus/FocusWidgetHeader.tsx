@@ -47,6 +47,7 @@ export function FocusWidgetHeader({
           onClick={() => onSizeChange('STRIP')}
           aria-label={t.focus.layoutStrip}
           title={t.focus.layoutStrip}
+          data-toggle-hold-label={t.focus.layoutStrip}
         >
           <RectangleHorizontal size={13} />
         </button>
@@ -60,6 +61,7 @@ export function FocusWidgetHeader({
           onClick={() => onSizeChange('HALF')}
           aria-label={t.focus.layoutHalf}
           title={t.focus.layoutHalf}
+          data-toggle-hold-label={t.focus.layoutHalf}
         >
           <SquareSplitVertical size={13} />
         </button>
@@ -73,6 +75,7 @@ export function FocusWidgetHeader({
           onClick={() => onSizeChange('FULL')}
           aria-label={t.focus.layoutFull}
           title={t.focus.layoutFull}
+          data-toggle-hold-label={t.focus.layoutFull}
         >
           <Maximize2 size={13} />
         </button>

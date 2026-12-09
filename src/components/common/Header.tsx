@@ -231,6 +231,7 @@ export function Header() {
                     onClick={() => toggleTool('timer')}
                     aria-label={t.focus.timerTitle}
                     title={t.focus.timerTitle}
+                    data-toggle-hold-label={t.focus.timerTitle}
                   >
                     <span data-tone-ink={session.toolOpen.timer ? '' : undefined} className="grid place-items-center">
                       <Clock size={19} />
@@ -257,6 +258,7 @@ export function Header() {
                     onClick={() => toggleTool('counter')}
                     aria-label={t.focus.counterTitle}
                     title={t.focus.counterTitle}
+                    data-toggle-hold-label={t.focus.counterTitle}
                   >
                     <span data-tone-ink={session.toolOpen.counter ? '' : undefined} className="grid place-items-center">
                       <Hash size={19} />
@@ -288,6 +290,7 @@ export function Header() {
                     onClick={() => toggleTool('challenge')}
                     aria-label={t.focus.challengeTitle}
                     title={t.focus.challengeTitle}
+                    data-toggle-hold-label={t.focus.challengeTitle}
                   >
                     <span data-tone-ink={session.toolOpen.challenge ? '' : undefined} className="grid place-items-center">
                       <Trophy size={19} />

@@ -17,6 +17,7 @@ import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
 import { ChipMulti, Field, Segmented } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
+import { SwipeTabs } from '../../common/SwipeTabs';
 import { EmptyHint } from '../../common/Tile';
 
 type AthleteTab = 'attendance' | 'injuries' | 'skills' | 'notes';
@@ -252,251 +253,259 @@ export function AthleteProfileModal({
           </Field>
         )}
 
-        <Segmented
+        <SwipeTabs
           value={tab}
           onChange={setTab}
           label={t.coach.athletes.profileTabs}
+          pillClassName="mb-4"
           options={[
             { value: 'attendance', label: t.coach.training.attendanceTitle },
             { value: 'injuries', label: t.coach.groups.injuries },
             { value: 'skills', label: t.coach.athletes.skillsTab },
             { value: 'notes', label: t.coach.athletes.notesTab },
           ]}
-        />
-
-        {tab === 'attendance' && (
-          <div className="space-y-3">
-            {existing ? (
-              <>
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="kh-inner py-2"><div className="text-lg font-extrabold tabular-nums">{attCounts.present}</div><div className="text-[11px] font-bold text-muted">{t.coach.attendance.PRESENT}</div></div>
-                  <div className="kh-inner py-2"><div className="text-lg font-extrabold tabular-nums">{attCounts.late}</div><div className="text-[11px] font-bold text-muted">{t.coach.attendance.LATE}</div></div>
-                  <div className="kh-inner py-2"><div className="text-lg font-extrabold tabular-nums">{attCounts.absent}</div><div className="text-[11px] font-bold text-muted">{t.coach.attendance.ABSENT}</div></div>
-                </div>
-                {attendanceHistory.length > 0 ? (
-                  <div className="space-y-1.5 max-h-56 overflow-y-auto">
-                    {attendanceHistory.map((row) => (
-                      <div key={`${row.date}:${row.groupName}`} className="kh-inner flex items-center justify-between gap-2 px-3 py-2 text-xs">
-                        <span className="font-bold capitalize">{formatDay(row.date, lang, 'short')} · {row.groupName}</span>
-                        <span className="kh-tag" data-tone={row.status === 'PRESENT' ? 'OK' : row.status === 'LATE' ? 'PB' : 'FAIL'}>
-                          {t.coach.attendance[row.status]}
-                        </span>
+          renderPane={(paneTab) => {
+            if (paneTab === 'attendance') {
+              return (
+                <div className="space-y-3">
+                  {existing ? (
+                    <>
+                      <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className="kh-inner py-2"><div className="text-lg font-extrabold tabular-nums">{attCounts.present}</div><div className="text-[11px] font-bold text-muted">{t.coach.attendance.PRESENT}</div></div>
+                        <div className="kh-inner py-2"><div className="text-lg font-extrabold tabular-nums">{attCounts.late}</div><div className="text-[11px] font-bold text-muted">{t.coach.attendance.LATE}</div></div>
+                        <div className="kh-inner py-2"><div className="text-lg font-extrabold tabular-nums">{attCounts.absent}</div><div className="text-[11px] font-bold text-muted">{t.coach.attendance.ABSENT}</div></div>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyHint>{t.coach.athletes.noAttendanceHistory}</EmptyHint>
-                )}
-              </>
-            ) : (
-              <EmptyHint>{t.coach.athletes.saveFirstHint}</EmptyHint>
-            )}
-          </div>
-        )}
-
-        {tab === 'injuries' && (
-          <div className="space-y-3">
-            {existing ? (
-              <>
-                <button
-                  type="button"
-                  className="kh-btn pressable w-full"
-                  data-size="sm"
-                  data-variant="tone"
-                  data-tone="FAIL"
-                  onClick={() => openModal({ type: 'coachInjury', athleteId: existing.id })}
-                >
-                  <Plus size={14} /> {t.coach.injuries.addTitle}
-                </button>
-
-                {activeInjuries.length > 0 ? (
-                  <div className="space-y-1.5">
-                    <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{t.coach.injuries.activeList}</div>
-                    {activeInjuries.map((inj) => (
-                      <div key={inj.id} className="kh-inner flex items-start justify-between gap-2 p-2.5">
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm font-extrabold">{inj.title}</div>
-                          <div className="text-xs font-semibold text-muted tabular-nums">
-                            {inj.fromDate}{inj.toDate ? ` → ${inj.toDate}` : ''}
-                          </div>
-                          {inj.restrictedApparatus.length > 0 && (
-                            <div className="mt-1 flex flex-wrap gap-1">
-                              {inj.restrictedApparatus.map((ap) => (
-                                <span key={ap} className="kh-tag" data-tone={ap}>{code(ap)}</span>
-                              ))}
+                      {attendanceHistory.length > 0 ? (
+                        <div className="space-y-1.5 max-h-56 overflow-y-auto">
+                          {attendanceHistory.map((row) => (
+                            <div key={`${row.date}:${row.groupName}`} className="kh-inner flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                              <span className="font-bold capitalize">{formatDay(row.date, lang, 'short')} · {row.groupName}</span>
+                              <span className="kh-tag" data-tone={row.status === 'PRESENT' ? 'OK' : row.status === 'LATE' ? 'PB' : 'FAIL'}>
+                                {t.coach.attendance[row.status]}
+                              </span>
                             </div>
-                          )}
+                          ))}
                         </div>
-                        <div className="flex gap-1">
-                          <button
-                            type="button"
-                            className="kh-mini-btn pressable !size-8"
-                            aria-label={t.common.edit}
-                            onClick={() => openModal({ type: 'coachInjury', athleteId: existing.id, injuryId: inj.id })}
-                          >
-                            <Pencil size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            className="kh-mini-btn pressable !size-8"
-                            aria-label={t.common.archive}
-                            onClick={() => mutate((s) => archiveCoachInjury(s, inj.id, todayKey()))}
-                          >
-                            <Archive size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyHint>{t.coach.injuries.noActive}</EmptyHint>
-                )}
+                      ) : (
+                        <EmptyHint>{t.coach.athletes.noAttendanceHistory}</EmptyHint>
+                      )}
+                    </>
+                  ) : (
+                    <EmptyHint>{t.coach.athletes.saveFirstHint}</EmptyHint>
+                  )}
+                </div>
+              );
+            }
 
-                {archivedInjuries.length > 0 && (
+            if (paneTab === 'injuries') {
+              return (
+                <div className="space-y-3">
+                  {existing ? (
+                    <>
+                      <button
+                        type="button"
+                        className="kh-btn pressable w-full"
+                        data-size="sm"
+                        data-variant="tone"
+                        data-tone="FAIL"
+                        onClick={() => openModal({ type: 'coachInjury', athleteId: existing.id })}
+                      >
+                        <Plus size={14} /> {t.coach.injuries.addTitle}
+                      </button>
+
+                      {activeInjuries.length > 0 ? (
+                        <div className="space-y-1.5">
+                          <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{t.coach.injuries.activeList}</div>
+                          {activeInjuries.map((inj) => (
+                            <div key={inj.id} className="kh-inner flex items-start justify-between gap-2 p-2.5">
+                              <div className="min-w-0 flex-1">
+                                <div className="text-sm font-extrabold">{inj.title}</div>
+                                <div className="text-xs font-semibold text-muted tabular-nums">
+                                  {inj.fromDate}{inj.toDate ? ` → ${inj.toDate}` : ''}
+                                </div>
+                                {inj.restrictedApparatus.length > 0 && (
+                                  <div className="mt-1 flex flex-wrap gap-1">
+                                    {inj.restrictedApparatus.map((ap) => (
+                                      <span key={ap} className="kh-tag" data-tone={ap}>{code(ap)}</span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                              <div className="flex gap-1">
+                                <button
+                                  type="button"
+                                  className="kh-mini-btn pressable !size-8"
+                                  aria-label={t.common.edit}
+                                  onClick={() => openModal({ type: 'coachInjury', athleteId: existing.id, injuryId: inj.id })}
+                                >
+                                  <Pencil size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="kh-mini-btn pressable !size-8"
+                                  aria-label={t.common.archive}
+                                  onClick={() => mutate((s) => archiveCoachInjury(s, inj.id, todayKey()))}
+                                >
+                                  <Archive size={14} />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <EmptyHint>{t.coach.injuries.noActive}</EmptyHint>
+                      )}
+
+                      {archivedInjuries.length > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{t.coach.injuries.historyList}</div>
+                          {archivedInjuries.map((inj) => (
+                            <div key={inj.id} className="kh-inner flex items-start justify-between gap-2 p-2.5 opacity-80">
+                              <div className="min-w-0 flex-1">
+                                <div className="text-sm font-extrabold">{inj.title}</div>
+                                <div className="text-xs font-semibold text-muted tabular-nums">
+                                  {inj.fromDate} → {inj.toDate ?? '—'}
+                                </div>
+                              </div>
+                              <div className="flex gap-1">
+                                <button
+                                  type="button"
+                                  className="kh-mini-btn pressable !size-8"
+                                  aria-label={t.common.edit}
+                                  onClick={() => openModal({ type: 'coachInjury', athleteId: existing.id, injuryId: inj.id })}
+                                >
+                                  <Pencil size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="kh-mini-btn pressable !size-8"
+                                  aria-label={t.common.unarchive}
+                                  onClick={() => mutate((s) => unarchiveCoachInjury(s, inj.id))}
+                                >
+                                  <ArchiveRestore size={14} />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <EmptyHint>{t.coach.athletes.saveFirstHint}</EmptyHint>
+                  )}
+                </div>
+              );
+            }
+
+            if (paneTab === 'skills') {
+              return (
+                <div className="space-y-3">
+                  <div className="kh-inner space-y-2 p-3">
+                    <div className="flex flex-wrap gap-1">
+                      {DISCIPLINE_APPARATUS[discipline].map((ap) => (
+                        <button
+                          key={ap}
+                          type="button"
+                          data-tone={ap}
+                          aria-pressed={newSkillAp === ap}
+                          onClick={() => setNewSkillAp(ap)}
+                          className="kh-chip pressable !min-h-7 !px-2 !text-xs"
+                        >
+                          {code(ap)}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {(['WISHLIST', 'LEARNING', 'COMPETITION_READY'] as LearningStatus[]).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          data-tone={STATUS_TONE[st]}
+                          aria-pressed={newSkillStatus === st}
+                          onClick={() => setNewSkillStatus(st)}
+                          className="kh-chip pressable !min-h-7 !px-2 !text-xs"
+                        >
+                          {t.status[st]}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        className="kh-input !min-h-9 flex-1 !text-xs"
+                        value={newSkillName}
+                        onChange={(e) => setNewSkillName(e.target.value)}
+                        placeholder={t.coach.athletes.skillNamePlaceholder}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill(); } }}
+                      />
+                      <button type="button" className="kh-btn pressable" data-size="sm" data-variant="solid" disabled={!newSkillName.trim()} onClick={addSkill}>
+                        <Plus size={14} /> {t.common.add}
+                      </button>
+                    </div>
+                  </div>
+
+                  {skillsToLearn.length > 0 ? (
+                    <div className="space-y-1.5">
+                      {skillsToLearn.map((sk) => (
+                        <div key={sk.id} className="kh-inner flex items-center justify-between gap-2 p-2.5">
+                          <span className="kh-tag flex-none" data-tone={sk.apparatus}>{code(sk.apparatus)}</span>
+                          <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{sk.name}</span>
+                          <button
+                            type="button"
+                            data-tone={STATUS_TONE[sk.status]}
+                            className="kh-tag pressable flex-none"
+                            onClick={() => {
+                              const order: LearningStatus[] = LEARNING_STATUSES;
+                              const nextStatus = order[(order.indexOf(sk.status) + 1) % order.length];
+                              setSkillsToLearn((list) => list.map((item) => (item.id === sk.id ? { ...item, status: nextStatus } : item)));
+                            }}
+                          >
+                            {t.status[sk.status]}
+                          </button>
+                          <button
+                            type="button"
+                            className="kh-mini-btn pressable !size-7"
+                            onClick={() => setSkillsToLearn((list) => list.filter((item) => item.id !== sk.id))}
+                            aria-label={t.common.delete}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <EmptyHint>{t.coach.athletes.noSkillsYet}</EmptyHint>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <div className="space-y-3">
+                <Field label={t.coach.athletes.generalNotes}>
+                  <textarea
+                    className="kh-input min-h-24 py-2"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder={t.coach.athletes.generalNotesPlaceholder}
+                  />
+                </Field>
+
+                {athleteNotes.length > 0 && (
                   <div className="space-y-1.5">
-                    <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{t.coach.injuries.historyList}</div>
-                    {archivedInjuries.map((inj) => (
-                      <div key={inj.id} className="kh-inner flex items-start justify-between gap-2 p-2.5 opacity-80">
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm font-extrabold">{inj.title}</div>
-                          <div className="text-xs font-semibold text-muted tabular-nums">
-                            {inj.fromDate} → {inj.toDate ?? '—'}
-                          </div>
-                        </div>
-                        <div className="flex gap-1">
-                          <button
-                            type="button"
-                            className="kh-mini-btn pressable !size-8"
-                            aria-label={t.common.edit}
-                            onClick={() => openModal({ type: 'coachInjury', athleteId: existing.id, injuryId: inj.id })}
-                          >
-                            <Pencil size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            className="kh-mini-btn pressable !size-8"
-                            aria-label={t.common.unarchive}
-                            onClick={() => mutate((s) => unarchiveCoachInjury(s, inj.id))}
-                          >
-                            <ArchiveRestore size={14} />
-                          </button>
-                        </div>
+                    <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{t.coach.athletes.sessionNotes}</div>
+                    {athleteNotes.map((n) => (
+                      <div key={n.id} className="kh-inner p-2.5 text-xs">
+                        <div className="font-bold text-muted capitalize">{formatDay(n.date, lang, 'short')} · {timeOf(n.loggedAt)}</div>
+                        <p className="mt-0.5 text-sm font-semibold text-ink">{n.text}</p>
                       </div>
                     ))}
                   </div>
                 )}
-              </>
-            ) : (
-              <EmptyHint>{t.coach.athletes.saveFirstHint}</EmptyHint>
-            )}
-          </div>
-        )}
-
-        {tab === 'skills' && (
-          <div className="space-y-3">
-            <div className="kh-inner space-y-2 p-3">
-              <div className="flex flex-wrap gap-1">
-                {DISCIPLINE_APPARATUS[discipline].map((ap) => (
-                  <button
-                    key={ap}
-                    type="button"
-                    data-tone={ap}
-                    aria-pressed={newSkillAp === ap}
-                    onClick={() => setNewSkillAp(ap)}
-                    className="kh-chip pressable !min-h-7 !px-2 !text-xs"
-                  >
-                    {code(ap)}
-                  </button>
-                ))}
               </div>
-              <div className="flex flex-wrap gap-1">
-                {(['WISHLIST', 'LEARNING', 'COMPETITION_READY'] as LearningStatus[]).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    data-tone={STATUS_TONE[st]}
-                    aria-pressed={newSkillStatus === st}
-                    onClick={() => setNewSkillStatus(st)}
-                    className="kh-chip pressable !min-h-7 !px-2 !text-xs"
-                  >
-                    {t.status[st]}
-                  </button>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  className="kh-input !min-h-9 flex-1 !text-xs"
-                  value={newSkillName}
-                  onChange={(e) => setNewSkillName(e.target.value)}
-                  placeholder={t.coach.athletes.skillNamePlaceholder}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill(); } }}
-                />
-                <button type="button" className="kh-btn pressable" data-size="sm" data-variant="solid" disabled={!newSkillName.trim()} onClick={addSkill}>
-                  <Plus size={14} /> {t.common.add}
-                </button>
-              </div>
-            </div>
-
-            {skillsToLearn.length > 0 ? (
-              <div className="space-y-1.5">
-                {skillsToLearn.map((sk) => (
-                  <div key={sk.id} className="kh-inner flex items-center justify-between gap-2 p-2.5">
-                    <span className="kh-tag flex-none" data-tone={sk.apparatus}>{code(sk.apparatus)}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{sk.name}</span>
-                    <button
-                      type="button"
-                      data-tone={STATUS_TONE[sk.status]}
-                      className="kh-tag pressable flex-none"
-                      onClick={() => {
-                        const order: LearningStatus[] = LEARNING_STATUSES;
-                        const nextStatus = order[(order.indexOf(sk.status) + 1) % order.length];
-                        setSkillsToLearn((list) => list.map((item) => (item.id === sk.id ? { ...item, status: nextStatus } : item)));
-                      }}
-                    >
-                      {t.status[sk.status]}
-                    </button>
-                    <button
-                      type="button"
-                      className="kh-mini-btn pressable !size-7"
-                      onClick={() => setSkillsToLearn((list) => list.filter((item) => item.id !== sk.id))}
-                      aria-label={t.common.delete}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyHint>{t.coach.athletes.noSkillsYet}</EmptyHint>
-            )}
-          </div>
-        )}
-
-        {tab === 'notes' && (
-          <div className="space-y-3">
-            <Field label={t.coach.athletes.generalNotes}>
-              <textarea
-                className="kh-input min-h-24 py-2"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={t.coach.athletes.generalNotesPlaceholder}
-              />
-            </Field>
-
-            {athleteNotes.length > 0 && (
-              <div className="space-y-1.5">
-                <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{t.coach.athletes.sessionNotes}</div>
-                {athleteNotes.map((n) => (
-                  <div key={n.id} className="kh-inner p-2.5 text-xs">
-                    <div className="font-bold text-muted capitalize">{formatDay(n.date, lang, 'short')} · {timeOf(n.loggedAt)}</div>
-                    <p className="mt-0.5 text-sm font-semibold text-ink">{n.text}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+            );
+          }}
+        />
       </div>
     </Modal>
   );

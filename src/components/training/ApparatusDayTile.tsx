@@ -14,8 +14,8 @@ import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { AttemptLine, MarkStrip } from '../common/AttemptParts';
 import { Collapse } from '../common/Collapse';
-import { Segmented } from '../common/Controls';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
+import { SwipeTabs } from '../common/SwipeTabs';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 
 /**
@@ -311,11 +311,8 @@ export function ApparatusDayTile({
     setSeenYesterdayKey(yesterdayResetKey);
     setShowYesterday(!hasActivePlan);
   }
-  const groups = useMemo(
-    () => groupAttempts(view === 'SKILL' ? skillAttempts : routineAttempts),
-    [view, skillAttempts, routineAttempts],
-  );
-  const suggestedGroups = view === 'SKILL' ? suggestions.skills : suggestions.routines;
+  const routineGroups = useMemo(() => groupAttempts(routineAttempts), [routineAttempts]);
+  const skillGroups = useMemo(() => groupAttempts(skillAttempts), [skillAttempts]);
   const count = (list: UAttempt[]) => `${list.filter((a) => a.nailed).length}/${list.length}`;
   const key = `training:${apparatus}`;
   const tileExpanded = useTileExpanded(key);
@@ -333,32 +330,29 @@ export function ApparatusDayTile({
     [entries, attempts, apparatus, date, resolveRoutineName, resolveSkillName],
   );
 
-  const visibleEntries = useMemo(
-    () => entries.filter((e) => (view === 'SKILL' ? e.block.skills.length > 0 : e.block.routines.length > 0)),
-    [entries, view],
-  );
-  const extraGroups = useMemo(() => {
-    if (!visibleEntries.length) return groups;
-    return groups.filter((g) => {
-      if (view === 'ROUTINE') {
-        return !visibleEntries.some((entry) =>
-          entry.block.routines.some((rt) => {
-            if (!isVT && rt.length && rt.length !== g.routineType) return false;
-            if (rt.routineId) return rt.routineId === g.targetId;
-            return resolveRoutineName(g.targetId)?.trim().toLowerCase() === rt.label.trim().toLowerCase();
-          }),
-        );
-      }
-      return !visibleEntries.some((entry) =>
-        entry.block.skills.some((st) => {
-          if (st.environmentTag && !g.attempts.every((a) => a.environmentTag === st.environmentTag)) return false;
-          if (st.skillId) return st.skillId === g.targetId;
-          const needle = st.label.trim().toLowerCase();
-          return (resolveSkillName(g.targetId) ?? []).some((n) => n.trim().toLowerCase() === needle);
-        }),
-      );
-    });
-  }, [groups, visibleEntries, view, isVT, resolveRoutineName, resolveSkillName]);
+  const visibleRoutineEntries = useMemo(() => entries.filter((e) => e.block.routines.length > 0), [entries]);
+  const visibleSkillEntries = useMemo(() => entries.filter((e) => e.block.skills.length > 0), [entries]);
+  const extraRoutineGroups = useMemo(() => {
+    if (!visibleRoutineEntries.length) return routineGroups;
+    return routineGroups.filter((g) => !visibleRoutineEntries.some((entry) =>
+      entry.block.routines.some((rt) => {
+        if (!isVT && rt.length && rt.length !== g.routineType) return false;
+        if (rt.routineId) return rt.routineId === g.targetId;
+        return resolveRoutineName(g.targetId)?.trim().toLowerCase() === rt.label.trim().toLowerCase();
+      }),
+    ));
+  }, [routineGroups, visibleRoutineEntries, isVT, resolveRoutineName]);
+  const extraSkillGroups = useMemo(() => {
+    if (!visibleSkillEntries.length) return skillGroups;
+    return skillGroups.filter((g) => !visibleSkillEntries.some((entry) =>
+      entry.block.skills.some((st) => {
+        if (st.environmentTag && !g.attempts.every((a) => a.environmentTag === st.environmentTag)) return false;
+        if (st.skillId) return st.skillId === g.targetId;
+        const needle = st.label.trim().toLowerCase();
+        return (resolveSkillName(g.targetId) ?? []).some((n) => n.trim().toLowerCase() === needle);
+      }),
+    ));
+  }, [skillGroups, visibleSkillEntries, resolveSkillName]);
   const sessionNamesSummary = entries.map((e) => e.sessionName).join(' · ');
 
   return (
@@ -395,102 +389,117 @@ export function ApparatusDayTile({
           )}
         </span>
       )}>
-      <Segmented value={view} onChange={setView} onTile label={`${t.terms.routines} / ${t.terms.skills}`} className="mb-2"
+      <SwipeTabs
+        value={view}
+        onChange={setView}
+        onTile
+        label={`${t.terms.routines} / ${t.terms.skills}`}
+        pillClassName="mb-2"
         options={[
           { value: 'ROUTINE', label: `${isVT ? t.terms.vaults : t.terms.routines} · ${count(routineAttempts)}` },
           { value: 'SKILL', label: `${t.terms.skills} · ${count(skillAttempts)}` },
-        ]} />
-      {visibleEntries.length > 0 && (
-        <div className="mb-3">
-          <div className="kh-label">{t.training.plannedToday}</div>
-          <div className="space-y-2.5">
-            {visibleEntries.map((entry) => (
-              <div key={`${entry.sessionId}:${entry.block.id}`} className="space-y-1.5">
-                {entries.length > 1 && (
-                  <div className="px-0.5 text-[11px] font-extrabold uppercase tracking-[0.06em] opacity-75">
-                    {entry.sessionName}
+        ]}
+        renderPane={(tab) => {
+          const paneEntries = tab === 'SKILL' ? visibleSkillEntries : visibleRoutineEntries;
+          const paneExtraGroups = tab === 'SKILL' ? extraSkillGroups : extraRoutineGroups;
+          const paneSuggested = tab === 'SKILL' ? suggestions.skills : suggestions.routines;
+          return (
+            <div>
+              {paneEntries.length > 0 && (
+                <div className="mb-3">
+                  <div className="kh-label">{t.training.plannedToday}</div>
+                  <div className="space-y-2.5">
+                    {paneEntries.map((entry) => (
+                      <div key={`${entry.sessionId}:${entry.block.id}`} className="space-y-1.5">
+                        {entries.length > 1 && (
+                          <div className="px-0.5 text-[11px] font-extrabold uppercase tracking-[0.06em] opacity-75">
+                            {entry.sessionName}
+                          </div>
+                        )}
+                        {tab === 'ROUTINE'
+                          ? entry.block.routines.map((rt) => (
+                            <PlannedTargetRow
+                              key={rt.id}
+                              kind="ROUTINE"
+                              apparatus={apparatus}
+                              date={date}
+                              attempts={attempts}
+                              routineTarget={rt}
+                              doneOverride={sessionProgress.routines.get(`${entry.sessionId}:${entry.block.id}:${rt.id}`)}
+                              resolveRoutineName={resolveRoutineName}
+                              resolveSkillName={resolveSkillName}
+                            />
+                          ))
+                          : entry.block.skills.map((st) => (
+                            <PlannedTargetRow
+                              key={st.id}
+                              kind="SKILL"
+                              apparatus={apparatus}
+                              date={date}
+                              attempts={attempts}
+                              skillTarget={st}
+                              doneOverride={sessionProgress.skills.get(`${entry.sessionId}:${entry.block.id}:${st.id}`)}
+                              resolveRoutineName={resolveRoutineName}
+                              resolveSkillName={resolveSkillName}
+                            />
+                          ))}
+                      </div>
+                    ))}
                   </div>
-                )}
-                {view === 'ROUTINE'
-                  ? entry.block.routines.map((rt) => (
-                    <PlannedTargetRow
-                      key={rt.id}
-                      kind="ROUTINE"
-                      apparatus={apparatus}
-                      date={date}
-                      attempts={attempts}
-                      routineTarget={rt}
-                      doneOverride={sessionProgress.routines.get(`${entry.sessionId}:${entry.block.id}:${rt.id}`)}
-                      resolveRoutineName={resolveRoutineName}
-                      resolveSkillName={resolveSkillName}
+                </div>
+              )}
+              {paneExtraGroups.length > 0 && (
+                <div>
+                  {paneEntries.length > 0 && <div className="kh-label">{t.training.extraToday}</div>}
+                  <div className="space-y-1.5">
+                    {paneExtraGroups.map((group) => <GroupRow key={group.key} group={group} apparatus={apparatus} date={date} />)}
+                  </div>
+                </div>
+              )}
+              {paneSuggested.length > 0 && (
+                <div className={paneExtraGroups.length || paneEntries.length ? 'mt-3' : undefined}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between gap-2 py-1 text-left"
+                    onClick={() => setShowYesterday((v) => !v)}
+                    aria-expanded={showYesterday}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <span className="kh-label !mb-0">{t.training.fromYesterday}</span>
+                      <span className="kh-tag text-[0.6875rem]">{paneSuggested.length}</span>
+                    </span>
+                    <ChevronDown
+                      size={14}
+                      className={cn('text-muted/60 transition-transform duration-150', !showYesterday && '-rotate-90')}
                     />
-                  ))
-                  : entry.block.skills.map((st) => (
-                    <PlannedTargetRow
-                      key={st.id}
-                      kind="SKILL"
-                      apparatus={apparatus}
-                      date={date}
-                      attempts={attempts}
-                      skillTarget={st}
-                      doneOverride={sessionProgress.skills.get(`${entry.sessionId}:${entry.block.id}:${st.id}`)}
-                      resolveRoutineName={resolveRoutineName}
-                      resolveSkillName={resolveSkillName}
-                    />
-                  ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      {extraGroups.length > 0 && (
-        <div>
-          {visibleEntries.length > 0 && <div className="kh-label">{t.training.extraToday}</div>}
-          <div className="space-y-1.5">
-            {extraGroups.map((group) => <GroupRow key={group.key} group={group} apparatus={apparatus} date={date} />)}
-          </div>
-        </div>
-      )}
-      {suggestedGroups.length > 0 && (
-        <div className={extraGroups.length || visibleEntries.length ? 'mt-3' : undefined}>
-          <button
-            type="button"
-            className="flex w-full items-center justify-between gap-2 py-1 text-left"
-            onClick={() => setShowYesterday((v) => !v)}
-            aria-expanded={showYesterday}
-          >
-            <span className="flex items-center gap-1.5">
-              <span className="kh-label !mb-0">{t.training.fromYesterday}</span>
-              <span className="kh-tag text-[0.6875rem]">{suggestedGroups.length}</span>
-            </span>
-            <ChevronDown
-              size={14}
-              className={cn('text-muted/60 transition-transform duration-150', !showYesterday && '-rotate-90')}
-            />
-          </button>
-          <Collapse open={showYesterday}>
-            <div className="mt-1 space-y-1.5">
-              {suggestedGroups.map((group) => <SuggestedRow key={group.key} group={group} apparatus={apparatus} date={date} />)}
+                  </button>
+                  <Collapse open={showYesterday}>
+                    <div className="mt-1 space-y-1.5">
+                      {paneSuggested.map((group) => <SuggestedRow key={group.key} group={group} apparatus={apparatus} date={date} />)}
+                    </div>
+                  </Collapse>
+                </div>
+              )}
+              {!paneExtraGroups.length && !paneSuggested.length && !paneEntries.length && (
+                <EmptyHint
+                  action={(
+                    <button
+                      type="button"
+                      className="kh-btn pressable"
+                      data-size="sm"
+                      onClick={() => openModal({ type: 'log', apparatus, date })}
+                    >
+                      <Plus size={14} strokeWidth={2.8} /> {fmt(t.training.logFor, { name: code(apparatus) })}
+                    </button>
+                  )}
+                >
+                  {tab === 'SKILL' ? t.training.emptySkills : isVT ? t.training.emptyVaults : t.training.emptyRoutines}
+                </EmptyHint>
+              )}
             </div>
-          </Collapse>
-        </div>
-      )}
-      {!extraGroups.length && !suggestedGroups.length && !visibleEntries.length && (
-        <EmptyHint
-          action={(
-            <button
-              type="button"
-              className="kh-btn pressable"
-              data-size="sm"
-              onClick={() => openModal({ type: 'log', apparatus, date })}
-            >
-              <Plus size={14} strokeWidth={2.8} /> {fmt(t.training.logFor, { name: code(apparatus) })}
-            </button>
-          )}
-        >
-          {view === 'SKILL' ? t.training.emptySkills : isVT ? t.training.emptyVaults : t.training.emptyRoutines}
-        </EmptyHint>
-      )}
+          );
+        }}
+      />
     </Tile>
   );
 }
