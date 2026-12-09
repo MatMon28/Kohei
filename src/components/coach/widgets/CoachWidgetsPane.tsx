@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useAppUi } from '../../../context/AppContext';
+import { useAppState, useAppUi } from '../../../context/AppContext';
 import { useCoachWidgets } from '../../../context/CoachWidgetsContext';
 import type { CoachAthlete, CoachWidgetId } from '../../../types';
 import { cn } from '../../../utils/cn';
@@ -40,9 +40,14 @@ function renderWidget(id: CoachWidgetId, groupAthletes: CoachAthlete[]) {
  * Floating, pinned, resizable Coach widget workspace rendered in a document.body portal
  * below the sticky header/nav, mirroring FocusWorkspace.
  */
-export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlete[] }) {
+export function CoachWidgetsPane() {
+  const { state } = useAppState();
   const { activeTab } = useAppUi();
-  const { open, sizes, halfHeightPx, setWidgetSize, setHalfHeightPx } = useCoachWidgets();
+  const { open, sizes, halfHeightPx, activeGroupId, setWidgetSize, setHalfHeightPx } = useCoachWidgets();
+  const groupAthletes = useMemo(
+    () => (activeGroupId ? state.coachAthletes.filter((a) => a.groupIds.includes(activeGroupId)) : state.coachAthletes),
+    [state.coachAthletes, activeGroupId],
+  );
   const paneRef = useRef<HTMLDivElement>(null);
   const halfBoxRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<WidgetResizeDragState | null>(null);
@@ -60,8 +65,8 @@ export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlet
   const stripTools = openTools.filter((id) => sizes[id] === 'STRIP');
   const halfTools = openTools.filter((id) => sizes[id] === 'HALF');
 
-  const fillWorkspace = Boolean(fullTool) || halfTools.length >= 2;
-  const oneHalfMode = !fullTool && halfTools.length === 1;
+  const fillWorkspace = Boolean(fullTool);
+  const hasHalfMode = !fullTool && halfTools.length > 0;
   const layoutKey = hasOpenTools
     ? `${fullTool ?? ''}:${halfTools.join(',')}:${stripTools.join(',')}`
     : '';
@@ -75,12 +80,19 @@ export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlet
     }
 
     const syncHeights = () => {
-      const header = document.querySelector<HTMLElement>('.kh-nav-wrap, header');
+      const navWrap = document.querySelector<HTMLElement>('.kh-nav-wrap');
+      const header = document.querySelector<HTMLElement>('header');
       const strip = document.querySelector<HTMLElement>('[data-coach-music-strip]');
       const dock = document.querySelector<HTMLElement>('.kh-dock-wrap');
-      const headerBaseH = header ? Math.floor(header.getBoundingClientRect().height) : 56;
+      const navVisible = Boolean(navWrap && navWrap.dataset.hidden !== 'true');
+      const navBottom = navVisible ? Math.ceil(navWrap!.getBoundingClientRect().bottom) : 0;
+      const headerBottom = header ? Math.max(0, Math.ceil(header.getBoundingClientRect().bottom)) : 0;
+      const headerBaseH = Math.max(0, navBottom, headerBottom);
       const stripRect = strip?.getBoundingClientRect();
-      const topOffset = stripRect && stripRect.height > 0 ? Math.max(headerBaseH, Math.ceil(stripRect.bottom)) : headerBaseH;
+      const stripExpandedFull = Boolean(stripRect && stripRect.height > window.innerHeight * 0.45);
+      const rawTopOffset = stripRect && stripRect.height > 0 ? Math.max(headerBaseH, Math.ceil(stripRect.bottom)) : headerBaseH;
+      const maxTopOffset = Math.max(headerBaseH, Math.floor(window.innerHeight * 0.45));
+      const topOffset = stripExpandedFull ? Math.min(rawTopOffset, maxTopOffset) : rawTopOffset;
       const dockH = dock ? Math.max(76, window.innerHeight - dock.getBoundingClientRect().top + 8) : 84;
       root.style.setProperty('--coach-header-h', `${topOffset}px`);
       root.style.setProperty('--coach-dock-h', `${Math.round(dockH)}px`);
@@ -102,13 +114,16 @@ export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlet
     };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
     if (ro && paneRef.current) ro.observe(paneRef.current);
-    const header = document.querySelector<HTMLElement>('.kh-nav-wrap, header');
-    if (ro && header) ro.observe(header);
+    const navWrap = document.querySelector<HTMLElement>('.kh-nav-wrap');
+    const header = document.querySelector<HTMLElement>('header');
+    if (ro && navWrap) ro.observe(navWrap);
+    if (ro && header && header !== navWrap) ro.observe(header);
     let observedStrip = document.querySelector<HTMLElement>('[data-coach-music-strip]');
     if (ro && observedStrip) ro.observe(observedStrip);
     const dock = document.querySelector<HTMLElement>('.kh-dock-wrap');
     if (ro && dock) ro.observe(dock);
-    const mo = typeof MutationObserver !== 'undefined' && header?.parentElement
+    const stripParent = navWrap?.parentElement ?? header?.parentElement;
+    const mo = typeof MutationObserver !== 'undefined' && stripParent
       ? new MutationObserver(() => {
           const nextStrip = document.querySelector<HTMLElement>('[data-coach-music-strip]');
           if (nextStrip !== observedStrip) {
@@ -119,14 +134,33 @@ export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlet
           }
         })
       : null;
-    if (mo && header?.parentElement) {
-      mo.observe(header.parentElement, { childList: true });
+    if (mo && stripParent) {
+      mo.observe(stripParent, { childList: true });
     }
+    const navAttrMo = typeof MutationObserver !== 'undefined' && navWrap
+      ? new MutationObserver(onResize)
+      : null;
+    if (navAttrMo && navWrap) {
+      navAttrMo.observe(navWrap, { attributes: true, attributeFilter: ['data-hidden'] });
+    }
+    let scrollRaf = 0;
+    const onScroll = () => {
+      if (scrollRaf) return;
+      scrollRaf = window.requestAnimationFrame(() => {
+        scrollRaf = 0;
+        if (isDraggingRef.current || isWidgetHeightAnimating(paneRef.current)) return;
+        syncHeights();
+      });
+    };
     window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
+      if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
       ro?.disconnect();
       mo?.disconnect();
+      navAttrMo?.disconnect();
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onScroll);
     };
   }, [hasOpenTools, fillWorkspace, fullTool, halfTools.length, openTools.length, halfHeightPx]);
 
@@ -223,7 +257,7 @@ export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlet
       drag,
       e.clientY,
       MIN_HALF_HEIGHT_PX,
-      true,
+      halfTools.length === 1,
       e.timeStamp,
     );
     box.style.height = `${previewHeight}px`;
@@ -253,22 +287,26 @@ export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlet
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
     const main = clearMainDragTransform();
+    const allowFull = halfTools.length === 1;
     const res = resolveWidgetResizeSnap({
       rawHeight: drag.rawH,
       startHeight: drag.startH,
       minHeight: MIN_HALF_HEIGHT_PX,
       maxHeight: drag.maxH,
       velocityY: drag.velocityY,
-      allowFull: true,
+      allowFull,
     });
-    const activeToolId = halfTools[0];
     if (res.action === 'STRIP' || res.action === 'FULL') {
       if (paneRef.current) {
         prevPaneHeightRef.current = paneRef.current.getBoundingClientRect().height;
       }
       snapVelocityRef.current = drag.velocityY;
       restoreBoxBounds(halfBoxRef.current);
-      if (activeToolId) setWidgetSize(activeToolId, res.action);
+      if (res.action === 'FULL' && allowFull && halfTools[0]) {
+        setWidgetSize(halfTools[0], 'FULL');
+      } else {
+        for (const id of halfTools) setWidgetSize(id, 'STRIP');
+      }
       return;
     }
     const box = halfBoxRef.current;
@@ -353,35 +391,28 @@ export function CoachWidgetsPane({ groupAthletes }: { groupAthletes: CoachAthlet
                 {stripTools.map((id) => renderWidget(id, groupAthletes))}
               </div>
             )}
-            {halfTools.length >= 2 && (
-              <div
-                className={cn(
-                  'grid min-h-0 flex-1 gap-2',
-                  halfTools.length >= 4
-                    ? 'grid-rows-4'
-                    : halfTools.length === 3
-                      ? 'grid-rows-3'
-                      : 'grid-cols-1 grid-rows-2',
-                )}
-              >
-                {halfTools.map((id) => (
-                  <div key={id} className="min-h-0">
-                    {renderWidget(id, groupAthletes)}
-                  </div>
-                ))}
-              </div>
-            )}
-            {oneHalfMode && (
+            {hasHalfMode && (
               <div className="flex flex-col gap-0.5">
                 <div
                   ref={halfBoxRef}
+                  className="overflow-y-auto"
                   style={{
                     height: halfHeightPx ? `${halfHeightPx}px` : defaultHalfH,
                     minHeight: `${MIN_HALF_HEIGHT_PX}px`,
                     maxHeight: '72dvh',
                   }}
                 >
-                  {renderWidget(halfTools[0], groupAthletes)}
+                  {halfTools.length === 1 ? (
+                    renderWidget(halfTools[0], groupAthletes)
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {halfTools.map((id) => (
+                        <div key={id} className="min-h-0">
+                          {renderWidget(id, groupAthletes)}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div
                   role="separator"

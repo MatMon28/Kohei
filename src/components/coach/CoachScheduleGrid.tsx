@@ -301,11 +301,11 @@ export function CoachScheduleGrid({
 
           {/* Group Columns */}
           {filteredEntries.map(({ group, sessions }) => (
-            <div key={group.id} className="relative h-full rounded-xl bg-inset/50">
+            <div key={group.id} className="relative h-full rounded-xl bg-inset">
               {ticks.map((m) => (
                 <div
                   key={m}
-                  className="pointer-events-none absolute left-0 right-0 border-t border-line/50"
+                  className="pointer-events-none absolute left-0 right-0 border-t border-line"
                   style={{ top: `${(m - minMin) * pxPerMin}px` }}
                 />
               ))}

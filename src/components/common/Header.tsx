@@ -12,6 +12,7 @@ import { getPagePosition, subscribePagePosition } from '../../utils/pagePosition
 import { useHideOnScroll } from '../../utils/useHideOnScroll';
 import { Wordmark } from './Brand';
 import { GymnasticsGripIcon } from './GymnasticsGripIcon';
+import { CoachInfoButton, triggerCoachTour } from '../coach/CoachSpotlightTour';
 
 type TabGlyphProps = { size?: number; strokeWidth?: number; className?: string };
 
@@ -321,7 +322,9 @@ export function Header() {
               <button type="button" className="kh-icon-btn pressable" onClick={() => openModal({ type: 'profile' })} aria-label={t.nav.profile} title={t.nav.profile}>
                 <User size={21} />
               </button>
-              {!isCoach && (
+              {isCoach ? (
+                <CoachInfoButton onClick={triggerCoachTour} label={t.coach.tour.infoBtn} />
+              ) : (
                 <button type="button" className="kh-icon-btn pressable" onClick={enterFocusMode} aria-label={t.focus.enterFocus} title={t.focus.enterFocus}>
                   <GymnasticsGripIcon size={21} />
                 </button>

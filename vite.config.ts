@@ -76,6 +76,8 @@ export default defineConfig(async ({ mode }) => {
       environment: 'jsdom',
       include: ['tests/**/*.test.{ts,tsx}'],
       setupFiles: ['tests/setup.ts'],
+      testTimeout: 20000,
+      maxWorkers: 4,
     },
   };
 })

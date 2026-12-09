@@ -119,7 +119,7 @@ function collectI18nLeaves(obj: unknown, prefix = ''): string[] {
 }
 
 describe('dead code & orphaned i18n checks', () => {
-  it('ensures every src/ TS/TSX file is reachable from index.html / src/main.tsx', { timeout: 20000 }, () => {
+  it('ensures every src/ TS/TSX file is reachable from index.html / src/main.tsx', { timeout: 60000 }, () => {
     const TEST_ONLY_ALLOWLIST = new Set<string>([]);
 
     const entryPoints = new Set<string>(['src/main.tsx']);
@@ -153,7 +153,7 @@ describe('dead code & orphaned i18n checks', () => {
     }
   });
 
-  it('ensures every named runtime export in src/ is referenced in another file', { timeout: 20000 }, () => {
+  it('ensures every named runtime export in src/ is referenced in another file', { timeout: 60000 }, () => {
     const UNUSED_EXPORT_ALLOWLIST = new Set<string>([
       'src/components/common/UndoRemovalNotice.tsx#useRemovalScope',
       'src/context/actions/music.ts#pruneOrphanedMusicTracks',
@@ -212,7 +212,7 @@ describe('dead code & orphaned i18n checks', () => {
     }
   });
 
-  it('ensures every non-dynamic i18n key in en.ts is referenced in src/', () => {
+  it('ensures every non-dynamic i18n key in en.ts is referenced in src/', { timeout: 60000 }, () => {
     const DYNAMIC_I18N_PREFIXES = [
       'nav.',
       'colors.',

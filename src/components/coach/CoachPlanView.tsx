@@ -11,6 +11,7 @@ import { usePointerReorder } from '../../utils/usePointerReorder';
 import { formatDay, formatMinutes, shiftDay, todayKey } from '../../utils/dates';
 import { weekDaysOf, weekStartOf, weekdayKeyOf } from '../../utils/planning';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { ActionDock } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Segmented } from '../common/Controls';
 import { ReturnToTodayButton, useFitsSideButton } from '../common/ReturnToTodayButton';
@@ -140,20 +141,50 @@ export function CoachPlanView() {
     const scope = isOverride ? 'DAY' : 'RECURRING';
     const nextBySub = { ...(block.bySubgroup ?? {}) };
     if (nextSplit) {
-      activeGroup.subgroups.forEach((sg, idx) => {
-        if (!nextBySub[sg.id]) {
-          nextBySub[sg.id] = {
-            kind: block.kind,
-            activity: block.kind === 'APPARATUS' ? (apparatusList[idx % apparatusList.length] ?? 'FX') : block.activity,
-            prepPlanId: block.prepPlanId,
-          };
-        }
-      });
+      if (activeGroup.subgroups.length > 0) {
+        activeGroup.subgroups.forEach((sg, idx) => {
+          if (!nextBySub[sg.id]) {
+            nextBySub[sg.id] = {
+              kind: block.kind,
+              activity: block.kind === 'APPARATUS' ? (apparatusList[idx % apparatusList.length] ?? 'FX') : block.activity,
+              prepPlanId: block.prepPlanId,
+            };
+          }
+        });
+      } else if (Object.keys(nextBySub).length === 0) {
+        nextBySub['1'] = {
+          kind: block.kind,
+          activity: block.kind === 'APPARATUS' ? (apparatusList[0] ?? 'FX') : block.activity,
+          prepPlanId: block.prepPlanId,
+        };
+        nextBySub['2'] = {
+          kind: block.kind,
+          activity: block.kind === 'APPARATUS' ? (apparatusList[1 % apparatusList.length] ?? 'FX') : block.activity,
+          prepPlanId: block.prepPlanId,
+        };
+      }
     }
     const updated: CoachPlannedBlock = {
       ...block,
       splitBySubgroup: nextSplit,
       bySubgroup: nextSplit ? nextBySub : block.bySubgroup,
+    };
+    mutate((s) => upsertCoachBlockInDay(s, activeGroup, date, sessionId, updated, scope));
+  };
+
+  const addAdHocLaneInline = (date: string, sessionId: string, block: CoachPlannedBlock, isOverride: boolean) => {
+    const scope = isOverride ? 'DAY' : 'RECURRING';
+    const existing = block.bySubgroup ?? {};
+    const keys = Object.keys(existing).map((k) => Number.parseInt(k, 10)).filter(Number.isFinite);
+    const nextIdx = (keys.length > 0 ? Math.max(...keys) : 0) + 1;
+    const nextAp = apparatusList[(nextIdx - 1) % apparatusList.length] ?? 'FX';
+    const updated: CoachPlannedBlock = {
+      ...block,
+      splitBySubgroup: true,
+      bySubgroup: {
+        ...existing,
+        [String(nextIdx)]: { kind: 'APPARATUS', activity: nextAp },
+      },
     };
     mutate((s) => upsertCoachBlockInDay(s, activeGroup, date, sessionId, updated, scope));
   };
@@ -365,6 +396,7 @@ export function CoachPlanView() {
                         })
                       }
                       onToggleSplit={(block, split) => toggleBlockSplitInline(date, session.id, block, split, isOverride)}
+                      onAddAdHocLane={(block) => addAdHocLaneInline(date, session.id, block, isOverride)}
                       onUpdateSubgroup={(block, sgId, patch) =>
                         updateSubgroupInline(date, session.id, block, sgId, patch, isOverride)
                       }
@@ -461,6 +493,19 @@ export function CoachPlanView() {
           { targetId: 'coach-plan-actions', title: t.coach.tour.plan.actionsTitle, body: t.coach.tour.plan.actionsBody },
         ]}
       />
+      <ActionDock
+        tab="plan"
+        label={t.coach.nav.plan}
+        actions={[
+          {
+            id: 'add-plan-slot',
+            icon: <Plus size={20} strokeWidth={2.5} />,
+            label: t.coach.schedule.addSlot,
+            tone: 'HB',
+            onClick: () => openModal({ type: 'coachBlock', groupId: activeGroup.id, date: weekDates[0], dockId: 'add-plan-slot' }),
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -479,6 +524,7 @@ function PlanSessionBlocksList({
   t,
   onOpenBlock,
   onToggleSplit,
+  onAddAdHocLane,
   onUpdateSubgroup,
   onDeleteBlock,
   onReorder,
@@ -498,6 +544,7 @@ function PlanSessionBlocksList({
   t: ReturnType<typeof useApp>['t'];
   onOpenBlock: (blockId: string) => void;
   onToggleSplit: (block: CoachPlannedBlock, split: boolean) => void;
+  onAddAdHocLane: (block: CoachPlannedBlock) => void;
   onUpdateSubgroup: (block: CoachPlannedBlock, sgId: string, patch: Partial<import('../../types').CoachSubgroupBlockDetail>) => void;
   onDeleteBlock: (block: CoachPlannedBlock) => void;
   onReorder: (from: number, to: number) => void;
@@ -548,18 +595,16 @@ function PlanSessionBlocksList({
               </div>
 
               <div className="flex items-center gap-1.5">
-                {activeGroup.subgroups.length > 0 && (
-                  <Segmented
-                    value={block.splitBySubgroup ? 'SPLIT' : 'SHARED'}
-                    onChange={(v) => onToggleSplit(block, v === 'SPLIT')}
-                    label={t.coach.plan.subgroupMode}
-                    className="!w-auto"
-                    options={[
-                      { value: 'SHARED', label: t.coach.plan.shared },
-                      { value: 'SPLIT', label: t.coach.plan.splitBySubgroup },
-                    ]}
-                  />
-                )}
+                <Segmented
+                  value={block.splitBySubgroup ? 'SPLIT' : 'SHARED'}
+                  onChange={(v) => onToggleSplit(block, v === 'SPLIT')}
+                  label={t.coach.plan.subgroupMode}
+                  className="!w-auto"
+                  options={[
+                    { value: 'SHARED', label: t.coach.plan.shared },
+                    { value: 'SPLIT', label: t.coach.plan.splitBySubgroup },
+                  ]}
+                />
                 <button
                   type="button"
                   className="kh-mini-btn pressable !size-8"
@@ -600,7 +645,8 @@ function PlanSessionBlocksList({
                 {block.notes && <span className="truncate text-xs opacity-75" data-tone-ink>{block.notes}</span>}
               </button>
             ) : (
-              <div className={cn('grid gap-2', lanes.length > 1 && 'sm:grid-cols-2')}>
+              <>
+                <div className={cn('grid gap-2', lanes.length > 1 && 'sm:grid-cols-2')}>
                 {lanes.map((lane) => {
                   const sub = lane.detail ?? { kind: 'APPARATUS' as const, activity: apparatusList[0] };
                   const laneTone = sub.kind === 'APPARATUS' ? sub.activity : (prepCatMap.get(sub.activity)?.tone ?? 'COND');
@@ -689,6 +735,17 @@ function PlanSessionBlocksList({
                   );
                 })}
               </div>
+              {activeGroup.subgroups.length === 0 && (
+                <button
+                  type="button"
+                  className="kh-btn pressable w-full"
+                  data-size="sm"
+                  onClick={() => onAddAdHocLane(block)}
+                >
+                  <Plus size={14} /> {t.coach.schedule.addParallelLane}
+                </button>
+              )}
+            </>
             )}
           </div>
         );

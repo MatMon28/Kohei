@@ -1,5 +1,5 @@
 import { MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteCoachPlace, upsertCoachPlace } from '../../context/actions';
 import { COACH_TONES } from '../../data/coachDefaults';
@@ -29,6 +29,25 @@ export function CoachPlacesManager({
   const [placeName, setPlaceName] = useState('');
   const [placeTone, setPlaceTone] = useState<PrepTone>('FX');
 
+  const prevControlledOpenRef = useRef(controlledOpen);
+  const startedEditRef = useRef(false);
+
+  useEffect(() => {
+    const wasOpen = prevControlledOpenRef.current;
+    prevControlledOpenRef.current = controlledOpen;
+    if (!wasOpen && controlledOpen) {
+      if (startedEditRef.current) {
+        startedEditRef.current = false;
+      } else {
+        setEditingPlaceId(null);
+        setPlaceName('');
+        setPlaceTone('FX');
+      }
+    } else if (wasOpen && !controlledOpen) {
+      startedEditRef.current = false;
+    }
+  }, [controlledOpen]);
+
   const savePlace = (e?: React.FormEvent) => {
     e?.preventDefault();
     const trimmed = placeName.trim();
@@ -46,9 +65,11 @@ export function CoachPlacesManager({
     setFormOpen(false);
     setEditingPlaceId(null);
     setPlaceName('');
+    setPlaceTone('FX');
   };
 
   const startEdit = (place: CoachPlace) => {
+    if (!formOpen) startedEditRef.current = true;
     setEditingPlaceId(place.id);
     setPlaceName(place.name);
     setPlaceTone(place.tone ?? 'FX');
@@ -114,6 +135,8 @@ export function CoachPlacesManager({
           onClick={() => {
             setFormOpen(false);
             setEditingPlaceId(null);
+            setPlaceName('');
+            setPlaceTone('FX');
           }}
         >
           {t.common.cancel}

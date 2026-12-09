@@ -25,6 +25,7 @@ import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput } from '../common/Controls';
+import { SwipeTabs } from '../common/SwipeTabs';
 import { ExpandRow, StoredTile } from '../common/Tile';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
@@ -496,27 +497,6 @@ export function CoachMusicView() {
             </select>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    { id: 'ALL', label: t.music.sectionAll },
-                    { id: 'GYMNASTS', label: t.music.sectionGymnasts },
-                    { id: 'PREP_PLANS', label: t.music.sectionPrepPlans },
-                    { id: 'FOLDERS', label: t.music.sectionFolders },
-                  ] as const
-                ).map((chip) => (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    className="kh-chip pressable"
-                    data-tone="PH"
-                    aria-pressed={section === chip.id}
-                    onClick={() => { setSection(chip.id); persistMusicFilters({ section: chip.id }); }}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
               <button
                 type="button"
                 className="kh-chip pressable"
@@ -527,32 +507,28 @@ export function CoachMusicView() {
                 <Archive size={12} />
                 <span>{t.music.showArchived}</span>
               </button>
-            </div>
-
-            {(section !== 'ALL' || groupFilter !== 'ALL' || showArchived) && (
-              <div className="flex justify-end">
+              {(groupFilter !== 'ALL' || showArchived) && (
                 <button
                   type="button"
                   className="kh-btn pressable"
                   data-size="sm"
                   onClick={() => {
-                    setSection('ALL');
                     setGroupFilter('ALL');
                     setShowArchived(false);
-                    persistMusicFilters({ section: 'ALL', groupFilter: 'ALL', showArchived: false });
+                    persistMusicFilters({ groupFilter: 'ALL', showArchived: false });
                   }}
                 >
                   {t.common.resetFilters}
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
       </div>
 
       {!hasAnyMusic && (
         <div className="kh-card space-y-3 p-6 text-center">
-          <Music size={28} className="mx-auto text-tone-accent" data-tone="PH" data-tone-ink />
+          <Music size={28} className="mx-auto text-tone-accent" data-tone="PH" />
           <div className="text-sm font-extrabold text-ink">{t.music.noSongsYet}</div>
           <p className="text-xs font-semibold text-muted">{t.music.dropHint}</p>
           <button
@@ -568,8 +544,22 @@ export function CoachMusicView() {
         </div>
       )}
 
-      {/* 1. Gymnasts (subdivided by Group + Unassigned) */}
-      {(section === 'ALL' || section === 'GYMNASTS') && gymnastGroups.length > 0 && (
+      <div data-tour-id={hasAnyMusic ? 'coach-music-list' : undefined}>
+        <SwipeTabs
+          value={section}
+          onChange={(next) => { setSection(next); persistMusicFilters({ section: next }); }}
+          label={t.music.title}
+          pillClassName="mb-3"
+          options={[
+            { value: 'ALL', label: t.music.sectionAll },
+            { value: 'GYMNASTS', label: t.music.sectionGymnasts },
+            { value: 'PREP_PLANS', label: t.music.sectionPrepPlans },
+            { value: 'FOLDERS', label: t.music.sectionFolders },
+          ]}
+          renderPane={(tab) => (
+            <div className="space-y-4">
+              {/* 1. Gymnasts (subdivided by Group + Unassigned) */}
+              {(tab === 'ALL' || tab === 'GYMNASTS') && gymnastGroups.length > 0 && (
         <StoredTile
           id="coach-music-gymnasts"
           tileKey="coach-music:gymnasts"
@@ -696,7 +686,7 @@ export function CoachMusicView() {
       )}
 
       {/* 2. Prep Plans */}
-      {(section === 'ALL' || section === 'PREP_PLANS') && prepPlanEntries.length > 0 && (
+      {(tab === 'ALL' || tab === 'PREP_PLANS') && prepPlanEntries.length > 0 && (
         <StoredTile
           id="coach-music-prep"
           tileKey="coach-music:prep"
@@ -807,7 +797,7 @@ export function CoachMusicView() {
       )}
 
       {/* 3. Folders (Manual & Imported) */}
-      {(section === 'ALL' || section === 'FOLDERS') && (
+      {(tab === 'ALL' || tab === 'FOLDERS') && (
         <StoredTile
           id="coach-music-folders"
           tileKey="coach-music:folders"
@@ -905,6 +895,10 @@ export function CoachMusicView() {
           )}
         </StoredTile>
       )}
+            </div>
+          )}
+        />
+      </div>
 
       {musicTourPreview && (
         <div className="kh-card space-y-2 p-3 opacity-90 pointer-events-none" data-tone="PH" data-tour-id="coach-music-list" aria-hidden="true">

@@ -17,6 +17,7 @@ import {
   upsertCoachBlocksBatchInDay,
 } from '../../../utils/coachSchedule';
 import { uid } from '../../../utils/ids';
+import { formatMinutes } from '../../../utils/dates';
 import { weekdayKeyOf } from '../../../utils/planning';
 import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
@@ -25,7 +26,7 @@ import { Collapse } from '../../common/Collapse';
 import { Field, Segmented, Stepper } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 import { PrepIcon } from '../../common/PrepIcon';
-import { TimeKeypadModal } from '../../common/TimeKeypadModal';
+import { DurationKeypadModal, TimeKeypadModal } from '../../common/TimeKeypadModal';
 
 interface BatchTileChoice {
   key: string;
@@ -96,6 +97,12 @@ export function CoachBlockModal({
     return undefined;
   }, [blockId, resolvedDay, sessionId]);
 
+  const resolvedSessionId = useMemo(() => {
+    if (sessionId) return sessionId;
+    if (!blockId || !resolvedDay) return undefined;
+    return resolvedDay.sessions.find((s) => s.blocks.some((b) => b.id === blockId))?.id;
+  }, [blockId, resolvedDay, sessionId]);
+
   const isEditMode = Boolean(existingBlock);
 
   // Auto-chain startTime from the end of the last existing block in that session/day when adding
@@ -113,6 +120,7 @@ export function CoachBlockModal({
     existingBlock?.endTime ?? addMinutesToTime(chainedStartTime, defaultMinutes),
   );
   const [timeKeypadFor, setTimeKeypadFor] = useState<'start' | 'end' | null>(null);
+  const [durationKeypadOpen, setDurationKeypadOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const [splitBySubgroup, setSplitBySubgroup] = useState<boolean>(Boolean(existingBlock?.splitBySubgroup));
@@ -141,6 +149,19 @@ export function CoachBlockModal({
     if (kind === 'APPARATUS' && !nextApparatus.includes(activity as Apparatus)) {
       setActivity(nextApparatus[0] ?? 'FX');
     }
+    const nextBySubgroup: Record<string, CoachSubgroupBlockDetail> = {};
+    if (nextGroup.subgroups.length > 0) {
+      nextGroup.subgroups.forEach((sg, idx) => {
+        nextBySubgroup[sg.id] = {
+          kind: 'APPARATUS',
+          activity: nextApparatus[idx % nextApparatus.length] ?? 'FX',
+        };
+      });
+    } else {
+      nextBySubgroup['1'] = { kind: 'APPARATUS', activity: nextApparatus[0] ?? 'FX' };
+      nextBySubgroup['2'] = { kind: 'APPARATUS', activity: nextApparatus[1 % nextApparatus.length] ?? 'FX' };
+    }
+    setBySubgroup(nextBySubgroup);
   };
 
   // Batch multi-select tiles (ordered)
@@ -302,7 +323,20 @@ export function CoachBlockModal({
 
   const save = () => {
     if (!group) return;
+    const selectedPlan = prepPlanId ? orderedPrepPlans.find((p) => p.id === prepPlanId) : undefined;
     if (isEditMode || splitBySubgroup) {
+      const prevPlan = existingBlock?.prepPlanId
+        ? state.prepPlans.find((p) => p.id === existingBlock.prepPlanId)
+        : undefined;
+      const trimmedTitle = title.trim();
+      const resolvedTitle =
+        isEditMode &&
+        !splitBySubgroup &&
+        kind === 'PREP' &&
+        selectedPlan &&
+        (!trimmedTitle || (prevPlan && trimmedTitle === prevPlan.name))
+          ? selectedPlan.name
+          : trimmedTitle;
       const block: CoachPlannedBlock = {
         id: existingBlock?.id ?? uid(),
         kind: splitBySubgroup ? 'APPARATUS' : kind,
@@ -314,11 +348,11 @@ export function CoachBlockModal({
         splitBySubgroup,
         activity,
         ...(kind === 'PREP' && prepPlanId ? { prepPlanId } : {}),
-        ...(title.trim() ? { title: title.trim() } : {}),
+        ...(resolvedTitle ? { title: resolvedTitle } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(splitBySubgroup ? { bySubgroup } : {}),
       };
-      mutate((s) => upsertCoachBlockInDay(s, group, date, sessionId, block, scope));
+      mutate((s) => upsertCoachBlockInDay(s, group, date, resolvedSessionId, block, scope));
       onClose();
       return;
     }
@@ -340,15 +374,16 @@ export function CoachBlockModal({
         splitBySubgroup: false,
         activity: tile.activity,
         ...(tile.kind === 'PREP' && prepPlanId ? { prepPlanId } : {}),
+        ...(tile.kind === 'PREP' && selectedPlan ? { title: selectedPlan.name } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
       };
     });
-    mutate((s) => upsertCoachBlocksBatchInDay(s, group, date, sessionId, batch, scope));
+    mutate((s) => upsertCoachBlocksBatchInDay(s, group, date, resolvedSessionId, batch, scope));
     onClose();
   };
 
   const remove = async () => {
-    if (!group || !existingBlock || !sessionId) return;
+    if (!group || !existingBlock || !resolvedSessionId) return;
     const actLabel = existingBlock.kind === 'APPARATUS'
       ? code(existingBlock.activity as Apparatus)
       : (prepCategories.find((c) => c.id === existingBlock.activity)
@@ -358,7 +393,7 @@ export function CoachBlockModal({
       return;
     }
     const snap = snapshotCoachBlockDelete(state, group.id, date, scope);
-    mutate((s) => deleteCoachBlockFromDay(s, group, date, sessionId, existingBlock.id, scope));
+    mutate((s) => deleteCoachBlockFromDay(s, group, date, resolvedSessionId, existingBlock.id, scope));
     onClose();
     offerRemovalUndo(() => mutate((s) => restoreCoachBlockDelete(s, snap)), { label: t.common.deleted });
   };
@@ -375,7 +410,7 @@ export function CoachBlockModal({
       onClose={onClose}
       footer={
         <div className="flex gap-2">
-          {existingBlock && sessionId && (
+          {existingBlock && resolvedSessionId && (
             <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()}>
               <Trash2 size={16} />
             </button>
@@ -419,7 +454,16 @@ export function CoachBlockModal({
               min={5}
               max={240}
               step={5}
-              suffix={t.common.min}
+              displayValue={(
+                <button
+                  type="button"
+                  className="pressable rounded-lg px-1.5 py-0.5 hover:bg-hover"
+                  onClick={() => setDurationKeypadOpen(true)}
+                  aria-label={t.coach.schedule.durationLabel}
+                >
+                  {formatMinutes(durationMinutes)}
+                </button>
+              )}
               label={t.coach.schedule.durationLabel}
               onChange={updateDuration}
             />
@@ -804,6 +848,17 @@ export function CoachBlockModal({
             else applyEndTime(hhmm);
           }}
           onClose={() => setTimeKeypadFor(null)}
+        />
+      )}
+      {durationKeypadOpen && (
+        <DurationKeypadModal
+          title={t.coach.schedule.durationLabel}
+          initialMinutes={durationMinutes}
+          min={5}
+          max={240}
+          tone={group?.tone ?? 'FX'}
+          onSave={updateDuration}
+          onClose={() => setDurationKeypadOpen(false)}
         />
       )}
     </Modal>

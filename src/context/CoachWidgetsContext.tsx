@@ -71,7 +71,7 @@ import { uid } from '../utils/ids';
 import { fmt } from '../utils/search';
 import { addFocusChallengeLog, addFocusCounterLog } from './actions';
 import { useApp } from './AppContext';
-import { DEFAULT_FOCUS_TIMER_PRESETS } from './appStorage';
+import { DEFAULT_FOCUS_TIMER_PRESETS, normalizeCoachSettings } from './appStorage';
 
 const clockListeners = new Set<() => void>();
 let coachNowMs = Date.now();
@@ -106,6 +106,8 @@ interface CoachWidgetsContextValue {
   isTimer2Running: boolean;
   isCounterActive: boolean;
   isChallengeActive: boolean;
+  activeGroupId: string;
+  setActiveGroupId: (groupId: string) => void;
 
   toggleWidget: (id: CoachWidgetId) => void;
   openWidget: (id: CoachWidgetId) => void;
@@ -184,6 +186,7 @@ const CoachWidgetsContext = createContext<CoachWidgetsContextValue | null>(null)
 
 export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   const { state, isCoach, mutate, selectedDate, t } = useApp();
+  const [activeGroupId, setActiveGroupId] = useState('');
   const [widgets, setWidgets] = useState<CoachWidgetsPersistedState>(() =>
     readPersistedCoachWidgets(state.settings.focusLastChallengeSetup, state.settings.focusLastTabataConfig),
   );
@@ -198,6 +201,29 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(COACH_WIDGETS_KEY, JSON.stringify(widgets));
     } catch { /* ignore */ }
   }, [widgets]);
+
+  const enabledWidgets = useMemo(
+    () => normalizeCoachSettings(state.settings.coach).enabledWidgets,
+    [state.settings.coach],
+  );
+  const enabledSet = useMemo(() => new Set<CoachWidgetId>(enabledWidgets), [enabledWidgets]);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      setWidgets((prev) => {
+        let changed = false;
+        const nextOpen = { ...prev.open };
+        for (const id of COACH_WIDGET_IDS) {
+          if (nextOpen[id] && !enabledSet.has(id)) {
+            nextOpen[id] = false;
+            changed = true;
+          }
+        }
+        return changed ? { ...prev, open: nextOpen } : prev;
+      });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [enabledSet]);
 
   const needsSubsecondClock =
     isCoach &&
@@ -600,7 +626,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     open: widgets.open, sizes: widgets.sizes, lastExpandedTool: widgets.lastExpandedTool,
     halfHeightPx: widgets.halfHeightPx, timer1: widgets.timer1, timer2: widgets.timer2,
     counter: widgets.counter, challenge: widgets.challenge, isTimer1Running, isTimer2Running,
-    isCounterActive, isChallengeActive, toggleWidget, openWidget, closeWidget, setWidgetSize, setHalfHeightPx,
+    isCounterActive, isChallengeActive, activeGroupId, setActiveGroupId, toggleWidget, openWidget, closeWidget, setWidgetSize, setHalfHeightPx,
     setTimerMode, toggleMute, toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown,
     resetCountdown, addCountdownPreset, removeCountdownPreset, setTabataConfig, toggleTabata, resetTabata,
     skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, incrementCounter,
@@ -610,7 +636,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     stepChallengeTimedCursor, editChallengeTimedSlot, endChallenge, setChallengeResultsMeta,
     saveChallengeResult, rematchChallenge, newChallengeSetup,
   }), [
-    widgets, isTimer1Running, isTimer2Running, isCounterActive, isChallengeActive,
+    widgets, isTimer1Running, isTimer2Running, isCounterActive, isChallengeActive, activeGroupId,
     toggleWidget, openWidget, closeWidget, setWidgetSize, setHalfHeightPx, setTimerMode, toggleMute,
     toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown,
     addCountdownPreset, removeCountdownPreset, setTabataConfig, toggleTabata, resetTabata,

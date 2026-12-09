@@ -2,7 +2,7 @@ import {
   ArrowLeftRight, Copy, GripVertical, Maximize2, Music, Pause, Pencil, Play,
   RectangleHorizontal, SkipBack, SkipForward, SquareSplitVertical, Timer, X,
 } from 'lucide-react';
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useCoachMusic, type DelayedStartSec } from '../../context/CoachMusicContext';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
@@ -57,9 +57,16 @@ export function CoachMusicStrip() {
   const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(items.length, reorderQueue);
 
   const isTraining = activeTab === 'training';
+  const wideCoachMain = activeTab === 'schedule' || activeTab === 'training';
   const showHalf = isTraining && widgetMode === 'half';
   const showFull = widgetMode === 'full';
   const visible = widgetMode !== 'closed' || Boolean(currentItem);
+
+  useEffect(() => {
+    if (!isTraining && widgetMode === 'half') {
+      setWidgetMode('strip');
+    }
+  }, [isTraining, widgetMode, setWidgetMode]);
 
   const trackById = useMemo(() => new Map(state.coachMusicTracks.map((tr) => [tr.id, tr])), [state.coachMusicTracks]);
   const athleteById = useMemo(() => new Map(state.coachAthletes.map((a) => [a.id, a])), [state.coachAthletes]);
@@ -208,7 +215,7 @@ export function CoachMusicStrip() {
   );
 
   return (
-    <div data-coach-music-strip className="mx-auto max-w-6xl px-3 pt-2 sm:px-4" data-no-swipe>
+    <div data-coach-music-strip className={`mx-auto ${wideCoachMain ? 'max-w-3xl md:max-w-6xl' : 'max-w-3xl'} px-3 pt-2 sm:px-4`} data-no-swipe>
       <div className="kh-card overflow-hidden p-2.5" data-tone="PH">
         {/* Compact Strip Header */}
         <div className="flex items-center gap-2">
@@ -370,7 +377,7 @@ export function CoachMusicStrip() {
                     className="flex w-full items-center gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover pressable"
                     onClick={row.onPlay}
                   >
-                    <Play size={13} className="shrink-0 text-tone-accent" data-tone="PH" data-tone-ink />
+                    <Play size={13} className="shrink-0 text-tone-accent" data-tone="PH" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-xs font-bold text-ink">{row.title}</div>
                       <div className="truncate text-[11px] font-semibold text-muted">{row.subtitle}</div>
@@ -435,7 +442,7 @@ export function CoachMusicStrip() {
                       />
                     )}
                     <div
-                      className="h-full bg-tone"
+                      className="h-full bg-tone-accent"
                       data-tone="PH"
                       style={{ width: `${playheadPct}%` }}
                     />

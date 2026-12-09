@@ -13,7 +13,7 @@ import { Modal } from '../common/Modal';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { DayNavigator } from '../training/DayNavigator';
 import { CoachScheduleGrid, type ScheduleGroupEntry } from './CoachScheduleGrid';
-import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
+import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 function FullWeekGrid({
   weekStart,
@@ -121,7 +121,7 @@ function FullWeekGrid({
 
 export function CoachScheduleView() {
   const { state, selectedDate, setSelectedDate, openModal, t } = useApp();
-  const { open: tourOpen, startTour, closeTour } = useCoachPageTour('schedule');
+  const { open: tourOpen, closeTour } = useCoachPageTour('schedule');
   const [scope, setScope] = useState<'MY' | 'ALL'>(() => readUiState().coachFilters?.schedule?.scope ?? 'MY');
   const [groupFilterId, setGroupFilterId] = useState<string>(() => readUiState().coachFilters?.schedule?.groupFilterId ?? '');
   const [placeFilterId, setPlaceFilterId] = useState<string>(() => readUiState().coachFilters?.schedule?.placeFilterId ?? '');
@@ -163,11 +163,8 @@ export function CoachScheduleView() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1" data-tour-id="coach-schedule-day">
-          <DayNavigator ignoreFocus />
-        </div>
-        <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />
+      <div data-tour-id="coach-schedule-day">
+        <DayNavigator ignoreFocus />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2" data-no-swipe data-tour-id="coach-schedule-controls">

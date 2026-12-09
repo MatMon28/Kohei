@@ -3,6 +3,7 @@ import type {
   CoachNote, CoachPerson, CoachPlace,
 } from '../../types';
 import { todayKey } from '../../utils/dates';
+import { pruneOrphanedMusicTracks } from './music';
 import { appendIfMissing, removeById, upsert } from './shared';
 
 const NEXT_ATTENDANCE: Record<AttendanceStatus, AttendanceStatus> = {
@@ -74,8 +75,15 @@ export function upsertCoachGroup(state: AppState, group: CoachGroup): AppState {
 }
 
 export function deleteCoachGroup(state: AppState, groupId: string): AppState {
+  let nextSettings = state.settings;
+  if (state.settings.coachGymnastMusicOrder && groupId in state.settings.coachGymnastMusicOrder) {
+    const nextOrder = { ...state.settings.coachGymnastMusicOrder };
+    delete nextOrder[groupId];
+    nextSettings = { ...state.settings, coachGymnastMusicOrder: nextOrder };
+  }
   return {
     ...state,
+    settings: nextSettings,
     coachGroups: removeById(state.coachGroups, groupId),
     coachAthletes: state.coachAthletes.map((a) => {
       if (!a.groupIds.includes(groupId)) return a;
@@ -101,13 +109,17 @@ export function upsertCoachAthlete(state: AppState, athlete: CoachAthlete): AppS
 }
 
 export function deleteCoachAthlete(state: AppState, athleteId: string): AppState {
-  return {
+  const next: AppState = {
     ...state,
     coachAthletes: removeById(state.coachAthletes, athleteId),
     coachInjuries: state.coachInjuries.filter((i) => i.athleteId !== athleteId),
     coachAttendance: state.coachAttendance.filter((a) => a.athleteId !== athleteId),
     coachNotes: state.coachNotes.filter((n) => n.athleteId !== athleteId),
+    coachMusicAssignments: state.coachMusicAssignments.filter(
+      (a) => !(a.targetType === 'GYMNAST' && a.targetId === athleteId),
+    ),
   };
+  return pruneOrphanedMusicTracks(next).state;
 }
 
 export function upsertCoachPerson(state: AppState, person: CoachPerson): AppState {

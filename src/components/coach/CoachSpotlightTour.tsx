@@ -12,6 +12,12 @@ export interface CoachTourStep {
   body: string;
 }
 
+const tourListeners = new Set<() => void>();
+
+export function triggerCoachTour() {
+  for (const fn of tourListeners) fn();
+}
+
 export function useCoachPageTour(tab: CoachTabId, enabled = true) {
   const { activeTab } = useAppUi();
   const [seenLocally, setSeenLocally] = useState(() =>
@@ -32,6 +38,14 @@ export function useCoachPageTour(tab: CoachTabId, enabled = true) {
     markSeen();
     setManualOpen(false);
   }, [markSeen]);
+
+  useEffect(() => {
+    if (activeTab !== tab) return;
+    tourListeners.add(startTour);
+    return () => {
+      tourListeners.delete(startTour);
+    };
+  }, [activeTab, tab, startTour]);
 
   const open = manualOpen || (enabled && activeTab === tab && !seenLocally);
 

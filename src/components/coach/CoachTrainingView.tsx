@@ -28,7 +28,7 @@ import { useCoachMusic } from '../../context/CoachMusicContext';
 import { prepCategoryName } from '../../data/prepCategories';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { patchUiState, readUiState } from '../../storage/uiState';
-import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
+import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 import type { Apparatus, AttendanceStatus, CoachAthlete, CoachGroup, CoachPlannedBlock } from '../../types';
 import { cn } from '../../utils/cn';
 import {
@@ -51,7 +51,6 @@ import { ApparatusIcon } from '../common/ApparatusIcon';
 import { EmptyHint, StoredTile, Tile } from '../common/Tile';
 import { BackupReminderBanner } from '../modals/BackupReminderBanner';
 import { DayNavigator } from '../training/DayNavigator';
-import { CoachWidgetsPane } from './widgets/CoachWidgetsPane';
 
 function blockActivityLabel(
   block: CoachPlannedBlock,
@@ -95,9 +94,10 @@ export function CoachTrainingView() {
     isCounterActive,
     isChallengeActive,
     counter,
+    setActiveGroupId,
   } = useCoachWidgets();
 
-  const { open: tourOpen, startTour, closeTour } = useCoachPageTour('training');
+  const { open: tourOpen, closeTour } = useCoachPageTour('training');
   const [quickStartDismissed, setQuickStartDismissed] = useState(() => Boolean(readUiState().coachQuickStartDismissed));
   const [nowMinutes, setNowMinutes] = useState(() => nowMinutesOf());
   useEffect(() => {
@@ -183,6 +183,9 @@ export function CoachTrainingView() {
     () => (activeGroup ? state.coachAthletes.filter((a) => a.groupIds.includes(activeGroup.id)) : []),
     [state.coachAthletes, activeGroup],
   );
+  useEffect(() => {
+    setActiveGroupId(activeGroup?.id ?? '');
+  }, [activeGroup?.id, setActiveGroupId]);
 
   const activeInjuriesByAthlete = useMemo(() => {
     const map = new Map<string, typeof state.coachInjuries>();
@@ -255,7 +258,6 @@ export function CoachTrainingView() {
   };
 
   const enabledWidgets = normalizeCoachSettings(state.settings.coach).enabledWidgets;
-  const anyWidgetOpen = widgetsOpen.timer1 || widgetsOpen.timer2 || widgetsOpen.counter || widgetsOpen.challenge;
   const secondaryActiveCount =
     (widgetsOpen.timer2 ? 0 : isTimer2Running ? 1 : 0) +
     (widgetsOpen.counter ? 0 : isCounterActive ? 1 : 0) +
@@ -362,14 +364,10 @@ export function CoachTrainingView() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1" data-tour-id="coach-training-day">
-          <DayNavigator markedDates={markedDates} ignoreFocus />
-        </div>
-        <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />
+      <div data-tour-id="coach-training-day">
+        <DayNavigator markedDates={markedDates} ignoreFocus />
       </div>
       <BackupReminderBanner />
-      {anyWidgetOpen && <CoachWidgetsPane groupAthletes={groupAthletes} />}
 
       {showQuickStart && (
         <section data-tone="FX" className="kh-card space-y-2.5 p-3.5" aria-label={t.coach.quickStart.title}>
@@ -688,18 +686,23 @@ export function CoachTrainingView() {
                           const statusTone = status === 'PRESENT' ? 'OK' : status === 'LATE' ? 'PB' : 'FAIL';
                           return (
                             <div key={athlete.id} className="kh-inner flex flex-wrap items-center gap-2 p-2.5">
-                              <button
-                                type="button"
-                                onClick={() => mutate((s) => cycleCoachAttendance(s, selectedDate, activeGroup.id, athlete.id))}
-                                className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                              >
-                                <span data-tone={statusTone} className="kh-tag flex-none tabular-nums">
+                              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                                <button
+                                  type="button"
+                                  data-tone={statusTone}
+                                  onClick={() => mutate((s) => cycleCoachAttendance(s, selectedDate, activeGroup.id, athlete.id))}
+                                  className="kh-tag pressable flex-none tabular-nums"
+                                >
                                   {t.coach.attendance[status]}
-                                </span>
-                                <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-ink">
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openModal({ type: 'coachAthlete', athleteId: athlete.id })}
+                                  className="min-w-0 flex-1 truncate text-left text-sm font-extrabold text-ink hover:underline"
+                                >
                                   {athlete.name}
-                                </span>
-                              </button>
+                                </button>
+                              </div>
 
                               <div className="flex flex-wrap items-center gap-1">
                                 {injuries.map((inj) => (

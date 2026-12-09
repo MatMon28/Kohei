@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarCheck2, Clock, UserCheck } from 'lucide-react';
+import { AlertTriangle, CalendarCheck2, Clock, RotateCcw, UserCheck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { prepCategoryName } from '../../data/prepCategories';
@@ -14,15 +14,15 @@ import { ApparatusIcon } from '../common/ApparatusIcon';
 import { DateRangePills, FilterToggleButton, Segmented } from '../common/Controls';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { EmptyHint } from '../common/Tile';
-import { BarRow, LineChart } from '../stats/charts';
+import { BarRow, InteractiveLineChart, type InteractiveChartBucket } from '../stats/charts';
 import { StatCard } from '../stats/StatCard';
-import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
+import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 type CoachTimeframe = 'WEEK' | 'MONTH' | 'CUSTOM';
 
 export function CoachStatsView() {
   const { state, lang, code, t } = useApp();
-  const { open: tourOpen, startTour, closeTour } = useCoachPageTour('stats');
+  const { open: tourOpen, closeTour } = useCoachPageTour('stats');
   const today = todayKey();
   const [timeframe, setTimeframe] = useState<CoachTimeframe>(() => (readUiState().coachFilters?.stats?.timeframe as CoachTimeframe) ?? 'WEEK');
   const [customFrom, setCustomFrom] = useState(() => shiftDay(today, -13));
@@ -77,34 +77,60 @@ export function CoachStatsView() {
     [state.coachAthletes, groupFilterId],
   );
 
+  const attendanceBuckets: InteractiveChartBucket[] = useMemo(
+    () =>
+      dates.map((d) => ({
+        key: d,
+        label: formatDay(d, lang, 'long'),
+        shortLabel: formatDay(d, lang, 'tiny'),
+      })),
+    [dates, lang],
+  );
+
+  const isDirty = timeframe !== 'WEEK' || Boolean(groupFilterId) || Boolean(athleteFilterId);
+  const handleReset = () => {
+    setTimeframe('WEEK');
+    setGroupFilterId('');
+    setAthleteFilterId('');
+    persistStatsFilters({ timeframe: 'WEEK', groupFilterId: '', athleteFilterId: '' });
+  };
+
   const maxCoachedHours = Math.max(1, ...coached.map((c) => c.hours));
   const maxApHours = Math.max(1, ...planned.apparatusHours.map((a) => a.hours), ...planned.prepHours.map((p) => p.hours));
   const maxInjAp = Math.max(1, ...inj.byApparatus.map((a) => a.count));
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2" data-no-swipe>
-        <div className="flex flex-1 items-center justify-center gap-2" data-tour-id="coach-stats-controls">
-          <Segmented
-            value={timeframe}
-            onChange={(val) => { setTimeframe(val); persistStatsFilters({ timeframe: val }); }}
-            label={t.stats.timeframe}
-            variant="pill"
-            options={[
-              { value: 'WEEK', label: t.stats.week },
-              { value: 'MONTH', label: t.stats.month },
-              { value: 'CUSTOM', label: t.stats.custom },
-            ]}
+      <div className="flex flex-wrap items-center justify-center gap-2" data-no-swipe data-tour-id="coach-stats-controls">
+        <Segmented
+          value={timeframe}
+          onChange={(val) => { setTimeframe(val); persistStatsFilters({ timeframe: val }); }}
+          label={t.stats.timeframe}
+          variant="pill"
+          options={[
+            { value: 'WEEK', label: t.stats.week },
+            { value: 'MONTH', label: t.stats.month },
+            { value: 'CUSTOM', label: t.stats.custom },
+          ]}
+        />
+        {isDirty && (
+          <button
+            type="button"
+            className="kh-icon-btn pressable border border-line bg-card"
+            aria-label={t.stats.reset}
+            title={t.stats.reset}
+            onClick={handleReset}
+          >
+            <RotateCcw size={15} />
+          </button>
+        )}
+        {state.coachGroups.length > 0 && (
+          <FilterToggleButton
+            open={filtersOpen}
+            onToggle={() => setFiltersOpen((v) => !v)}
+            label={t.common.filters}
           />
-          {state.coachGroups.length > 0 && (
-            <FilterToggleButton
-              open={filtersOpen}
-              onToggle={() => setFiltersOpen((v) => !v)}
-              label={t.common.filters}
-            />
-          )}
-        </div>
-        <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />
+        )}
       </div>
 
       {timeframe === 'CUSTOM' && (
@@ -183,6 +209,8 @@ export function CoachStatsView() {
         title={t.coach.stats.attendanceTitle}
         icon={<CalendarCheck2 size={18} />}
         tone="FX"
+        defaultOpen
+        headerMeta={att.pct !== null ? `${att.pct}%` : '—'}
         summary={
           <div>
             <div className="mb-2 flex items-baseline gap-2.5">
@@ -194,13 +222,21 @@ export function CoachStatsView() {
               </span>
             </div>
             {dates.length > 1 && (
-              <LineChart
-                series={[{ values: att.dailyPctSeries, tone: 'FX', dots: true }]}
+              <InteractiveLineChart
+                series={[
+                  {
+                    id: 'attendance',
+                    name: t.coach.stats.attendanceTitle,
+                    tone: 'FX',
+                    values: att.dailyPctSeries,
+                  },
+                ]}
+                buckets={attendanceBuckets}
                 min={0}
                 max={100}
                 height={96}
                 yLabels={['100%', '50%', '0%']}
-                xLabels={[formatDay(dates[0], lang, 'tiny'), formatDay(dates[dates.length - 1], lang, 'tiny')]}
+                unit="%"
                 label={t.coach.stats.attendanceTitle}
               />
             )}
@@ -249,6 +285,8 @@ export function CoachStatsView() {
         title={t.coach.stats.injuriesTitle}
         icon={<AlertTriangle size={18} />}
         tone="FAIL"
+        defaultOpen
+        headerMeta={`${inj.activeCount}`}
         summary={
           <div className="flex flex-wrap items-baseline gap-4">
             <div>
@@ -292,6 +330,8 @@ export function CoachStatsView() {
         title={t.coach.stats.plannedHoursTitle}
         icon={<Clock size={18} />}
         tone="HB"
+        defaultOpen
+        headerMeta={`${planned.totalHours}h`}
         summary={
           <div className="flex items-baseline gap-2.5">
             <span className="text-[2.25rem] font-extrabold leading-none tabular-nums text-tone-accent">
@@ -344,6 +384,8 @@ export function CoachStatsView() {
         title={t.coach.stats.coachedHoursTitle}
         icon={<UserCheck size={18} />}
         tone="SR"
+        defaultOpen
+        headerMeta={`${coached.length}`}
         summary={
           <div className="flex flex-wrap gap-2">
             {coached.map((c) => (

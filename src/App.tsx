@@ -173,6 +173,7 @@ function Shell() {
     <>
       <Header />
       {isCoach && coachTabsMod && <coachTabsMod.CoachMusicStrip />}
+      {isCoach && coachTabsMod && <coachTabsMod.CoachWidgetsPane />}
       {!isCoach && <FocusWorkspace />}
       <main
         data-surface

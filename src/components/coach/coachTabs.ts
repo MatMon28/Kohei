@@ -1,4 +1,5 @@
 export { CoachMusicStrip } from './CoachMusicStrip';
+export { CoachWidgetsPane } from './widgets/CoachWidgetsPane';
 export { CoachTrainingView } from './CoachTrainingView';
 export { CoachScheduleView } from './CoachScheduleView';
 export { CoachPlanView } from './CoachPlanView';
