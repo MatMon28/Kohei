@@ -1,18 +1,6 @@
 import {
-  ArrowLeftRight,
-  Copy,
-  GripVertical,
-  Maximize2,
-  Music,
-  Pause,
-  Pencil,
-  Play,
-  RectangleHorizontal,
-  SkipBack,
-  SkipForward,
-  SquareSplitVertical,
-  Timer,
-  X,
+  ArrowLeftRight, Copy, GripVertical, Maximize2, Music, Pause, Pencil, Play,
+  RectangleHorizontal, SkipBack, SkipForward, SquareSplitVertical, Timer, X,
 } from 'lucide-react';
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -40,31 +28,12 @@ export function timelineSecFromClientX(
 export function CoachMusicStrip() {
   const { state, activeTab, openModal, t } = useApp();
   const {
-    queue,
-    currentItem,
-    status,
-    isPlaying,
-    delayRemainingSec,
-    effectiveTimeSec,
-    effectiveDurationSec,
-    cuedNextLabel,
-    delayedStartEnabled,
-    delayedStartSec,
-    widgetMode,
-    setWidgetMode,
-    setDelayedStart,
-    togglePlayPause,
-    closeWidget,
-    next,
-    prev,
-    seek,
-    jumpToQueueIndex,
-    swapCurrentGymnastSong,
-    swapQueueGymnastSong,
-    reorderQueue,
-    playGymnast,
-    playPrepPlan,
-    playFolder,
+    queue, currentItem, status, isPlaying, delayRemainingSec,
+    effectiveTimeSec, effectiveDurationSec, cuedNextLabel,
+    delayedStartEnabled, delayedStartSec, widgetMode,
+    setWidgetMode, setDelayedStart, togglePlayPause, closeWidget,
+    next, prev, seek, jumpToQueueIndex, swapCurrentGymnastSong,
+    swapQueueGymnastSong, reorderQueue, playGymnast, playPrepPlan, playFolder,
   } = useCoachMusic();
 
   const [query, setQuery] = useState(() => readUiState().coachFilters?.musicStrip?.query ?? '');
@@ -92,26 +61,11 @@ export function CoachMusicStrip() {
   const showFull = widgetMode === 'full';
   const visible = widgetMode !== 'closed' || Boolean(currentItem);
 
-  const trackById = useMemo(
-    () => new Map(state.coachMusicTracks.map((tr) => [tr.id, tr])),
-    [state.coachMusicTracks],
-  );
-  const athleteById = useMemo(
-    () => new Map(state.coachAthletes.map((a) => [a.id, a])),
-    [state.coachAthletes],
-  );
-  const groupById = useMemo(
-    () => new Map(state.coachGroups.map((g) => [g.id, g])),
-    [state.coachGroups],
-  );
-  const planById = useMemo(
-    () => new Map(state.prepPlans.map((p) => [p.id, p])),
-    [state.prepPlans],
-  );
-  const folderById = useMemo(
-    () => new Map(state.coachMusicFolders.map((f) => [f.id, f])),
-    [state.coachMusicFolders],
-  );
+  const trackById = useMemo(() => new Map(state.coachMusicTracks.map((tr) => [tr.id, tr])), [state.coachMusicTracks]);
+  const athleteById = useMemo(() => new Map(state.coachAthletes.map((a) => [a.id, a])), [state.coachAthletes]);
+  const groupById = useMemo(() => new Map(state.coachGroups.map((g) => [g.id, g])), [state.coachGroups]);
+  const planById = useMemo(() => new Map(state.prepPlans.map((p) => [p.id, p])), [state.prepPlans]);
+  const folderById = useMemo(() => new Map(state.coachMusicFolders.map((f) => [f.id, f])), [state.coachMusicFolders]);
 
   const quickResults = useMemo(() => {
     if (!showHalf) return [];
@@ -177,19 +131,8 @@ export function CoachMusicStrip() {
     }
     return rows.slice(0, 24);
   }, [
-    athleteById,
-    facet,
-    folderById,
-    groupById,
-    groupFilter,
-    planById,
-    playFolder,
-    playGymnast,
-    playPrepPlan,
-    query,
-    showHalf,
-    state.coachMusicAssignments,
-    trackById,
+    athleteById, facet, folderById, groupById, groupFilter, planById,
+    playFolder, playGymnast, playPrepPlan, query, showHalf, state.coachMusicAssignments, trackById,
   ]);
 
   if (!visible) return null;

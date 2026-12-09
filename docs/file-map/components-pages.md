@@ -41,7 +41,8 @@
 | `competition/CompetitionView.tsx` | `MeetCard` (compressed header + event finals, expandable scorecards), `EventRow`, the circular icon-only dock button. |
 | `stats/StatsView.tsx` | Pill timeframe & custom range pills, multi-select apparatus icons, inline filter drawer, and the five Option-1 `StatCard`s (Routines %, Skills %, Physical prep, Wellness, Training time). |
 | `stats/StatCard.tsx` | Shared Option-1 Training-Tile `StatCard` primitive with `defaultOpen`, `headerMeta`, optional `summary`, and `.kh-inner` body used by Gymnast and Coach Stats views. |
-| `stats/charts.tsx` | `LineChart`, `BarRow`, `InteractiveLineChart` (multi-series, dashed comparison, tap-to-inspect readout), and `VerticalTimeBarChart` (rounded vertical bars with apparatus icons). |
+| `stats/charts.tsx` | `LineChart`, `BarRow`, and `InteractiveLineChart` (`indexFromClientX`, multi-series, dashed comparison, tap/drag-to-inspect readout). |
+| `stats/statsChartBlocks.tsx` | `VerticalTimeBarChart` (rounded vertical bars with apparatus icons), `ExpandableBreakdownRow`, and `EvolutionChartBlock` (series filters and period comparison controls). |
 | `stats/SorenessHeatmap.tsx` | Sticky-column body-part × time-bucket soreness severity matrix (`.kh-sore-cell[data-level]`), top-4 toggle, and tap-to-inspect readout card. |
 | `coach/coachTabs.ts` | Lazy-loaded barrel exporting Coach Mode tab views and `CoachMusicStrip` so Coach code stays split from the Gymnast bundle. |
 | `coach/CoachTrainingView.tsx` | Coach Training tab: Live Current Rotation Banner, Group switcher, Attendance & Limitations 3-state tap list, Coach Notes + Undo, 2-pane responsive widgets layout, ActionDock. |

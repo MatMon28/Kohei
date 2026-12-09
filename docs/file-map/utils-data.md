@@ -19,6 +19,7 @@
 | `utils/useHideOnScroll.ts` | Shared `useHideOnScroll()` hook used by `ActionDock` and `Header` floating tab pill. |
 | `utils/toggleIconHold.ts` | Global pointer hold-to-peek (~350 ms) controller for `[data-toggle-hold-label]` icon toggles. |
 | `utils/usePointerReorder.ts` | Touch-friendly Pointer Events drag-and-drop reordering hook for grip handles (multi-step, edge auto-scroll, two-finger scroll). |
+| `utils/widgetResizeSnap.ts` | Half-mode widget resize drag tracking and STRIP/HALF/FULL snap velocity resolution (`createWidgetResizeDrag`, `stepWidgetResizeDrag`, `resolveWidgetResizeSnap`). |
 | `utils/scrollToTile.ts` | Smoothly scrolls to a tile/day top below the sticky navigation pill (`scrollToTileTop`). |
 | `utils/useUnsavedGuard.ts` | Draft dirty-state hook used with `Modal`'s 3-action unsaved-changes confirmation. |
 | `utils/planning.ts` | Pure planning helpers: week math, target keys, attempt matching, `summarizeDayPlan`, `aggregateWeekPlan`, cloning, generic slot collection & template application. |

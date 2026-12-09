@@ -50,6 +50,10 @@ describe('export-agent-context', () => {
     expect(classifyFile('scripts/prepare-android.mjs')).toBe('android');
     expect(classifyFile('scripts/export-agent-context.mjs')).toBe('scripts-tests');
     expect(classifyFile('docs/file-map/app-shell.md')).toBe('docs');
+    expect(classifyFile('src/utils/brandNewHelper.ts')).toBe('common-ui');
+    expect(classifyFile('src/utils/coachNewHelper.ts')).toBe('coach');
+    expect(classifyFile('src/utils/musicNewHelper.ts')).toBe('music');
+    expect(classifyFile('src/utils/focusNewHelper.ts')).toBe('focus');
     expect(classifyFile('some/untracked/random.txt')).toBeNull();
   });
 

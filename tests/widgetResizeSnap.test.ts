@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeWidgetSnapDurationMs,
   createWidgetResizeDrag,
   resolveWidgetResizeSnap,
   stepWidgetResizeDrag,
@@ -130,16 +131,38 @@ describe('resolveWidgetResizeSnap', () => {
 });
 
 describe('stepWidgetResizeDrag', () => {
-  it('tracks rawHeight, smoothed velocityY, and clamped preview height', () => {
+  it('tracks rawHeight, smoothed velocityY, soft rubber-band preview, and snap hint', () => {
     const drag = createWidgetResizeDrag(240, 240, 520, 100);
-    const h1 = stepWidgetResizeDrag(drag, 210, 180, 120);
-    expect(h1).toBe(210);
+    const step1 = stepWidgetResizeDrag(drag, 210, 180, true, 120);
+    expect(step1).toEqual({ previewHeight: 210, snapHint: null });
     expect(drag.rawH).toBe(210);
     expect(drag.velocityY).toBeCloseTo((-30 / 20) * 0.6, 5);
 
-    // Overdragging past min clamps preview height to minHeight while preserving rawH
-    const h2 = stepWidgetResizeDrag(drag, 120, 180, 150);
-    expect(h2).toBe(180);
+    // Overdragging past min applies soft rubber-band (< 180, >= 156) and emits STRIP snap hint
+    const step2 = stepWidgetResizeDrag(drag, 120, 180, true, 150);
+    expect(step2.previewHeight).toBeLessThan(180);
+    expect(step2.previewHeight).toBeGreaterThanOrEqual(156);
+    expect(step2.snapHint).toBe('STRIP');
     expect(drag.rawH).toBe(120);
+
+    // Overdragging past max with allowFull: true applies rubber-band and emits FULL snap hint
+    const step3 = stepWidgetResizeDrag(drag, 580, 180, true, 200);
+    expect(step3.previewHeight).toBeGreaterThan(520);
+    expect(step3.previewHeight).toBeLessThanOrEqual(544);
+    expect(step3.snapHint).toBe('FULL');
+
+    // Overdragging past max with allowFull: false (coexist) hard-clamps at maxH with no snap hint
+    const step4 = stepWidgetResizeDrag(drag, 580, 180, false, 220);
+    expect(step4).toEqual({ previewHeight: 520, snapHint: null });
+  });
+});
+
+describe('computeWidgetSnapDurationMs', () => {
+  it('shortens duration on fast flicks and stays within ergonomic bounds', () => {
+    const slow = computeWidgetSnapDurationMs(300, 0, 280);
+    const fast = computeWidgetSnapDurationMs(300, 1.2, 280);
+    expect(fast).toBeLessThan(slow);
+    expect(fast).toBeGreaterThanOrEqual(190);
+    expect(slow).toBeLessThanOrEqual(360);
   });
 });

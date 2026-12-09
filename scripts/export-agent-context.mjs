@@ -73,11 +73,20 @@ export const MODULES = [
     id: 'common-ui',
     title: 'Shared UI Components & Core Utils',
     description: 'Header, ActionDock, PageSwiper, Modal, Tile, Controls, SearchPicker, Onboarding, and shared UI utilities.',
-    keyPaths: 'src/components/{common,onboarding}/**, src/utils/{cn,dates,ids,android,spring,...}.ts',
+    keyPaths: 'src/components/{common,onboarding}/**, src/utils/** (excl. domain utils)',
     include: [
       'src/components/common/**',
       'src/components/onboarding/**',
-      'src/utils/{cn,dates,ids,android,expandedStore,pagePosition,pwaInstall,scrollToTile,spring,toggleIconHold,undoRemoval,useHideOnScroll,usePointerReorder,useUnsavedGuard,mediaPath}.ts',
+      'src/utils/**',
+    ],
+    exclude: [
+      'src/utils/themes.ts',
+      'src/utils/{attempts,search,stats}.ts',
+      'src/utils/{planning,prep}.ts',
+      'src/utils/focus*.ts',
+      'src/utils/coach*.ts',
+      'src/utils/{music*,zipStore}.ts',
+      'src/utils/{backup,excelExport,fileExport}.ts',
     ],
   },
   {
@@ -129,7 +138,7 @@ export const MODULES = [
       'src/context/coachUndoActions.ts',
       'src/context/actions/coach.ts',
       'src/data/{coachDefaults,coachDemoData,coachTourPreview}.ts',
-      'src/utils/{coachHours,coachSchedule,coachStats}.ts',
+      'src/utils/coach*.ts',
     ],
     exclude: [
       'src/components/coach/{CoachMusicView,CoachMusicStrip}.tsx',
@@ -145,7 +154,7 @@ export const MODULES = [
       'src/components/modals/{AddSongToFolderModal,CopyMusicModal,MusicBundleModal,MusicImportModal,NewFolderModal,TrimSilenceModal}.tsx',
       'src/context/CoachMusicContext.tsx',
       'src/context/actions/music.ts',
-      'src/utils/{musicBundle,musicImportLogic,musicPlayer,musicQueue,zipStore}.ts',
+      'src/utils/{music*,zipStore}.ts',
     ],
   },
   {

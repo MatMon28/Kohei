@@ -22,9 +22,12 @@ import { PrepIcon } from '../common/PrepIcon';
 import { SkillStarIcon } from '../common/SkillStarIcon';
 import { SwipeTabs } from '../common/SwipeTabs';
 import {
-  EvolutionChartBlock, ExpandableBreakdownRow, InteractiveLineChart, VerticalTimeBarChart,
-  type EvolutionSpecificItem, type InteractiveChartBucket, type InteractiveChartSeries, type VerticalTimeBarItem,
+  InteractiveLineChart, type InteractiveChartBucket, type InteractiveChartSeries,
 } from './charts';
+import {
+  EvolutionChartBlock, ExpandableBreakdownRow, VerticalTimeBarChart,
+  type EvolutionSpecificItem, type VerticalTimeBarItem,
+} from './statsChartBlocks';
 import { SorenessHeatmap } from './SorenessHeatmap';
 import { StatCard } from './StatCard';
 

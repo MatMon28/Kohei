@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import { normalizeFocusModeSettings } from '../../context/appStorage';
@@ -6,10 +6,16 @@ import { useFocus } from '../../context/FocusContext';
 import type { FocusToolId, FocusToolSize } from '../../storage/focusSession';
 import { cn } from '../../utils/cn';
 import {
+  animateMainOffsetShift,
+  animateWidgetHeightTransition,
+  cancelMainOffsetShift,
+  cancelWidgetHeightTransition,
   createWidgetResizeDrag,
+  isWidgetHeightAnimating,
   resolveWidgetResizeSnap,
   stepWidgetResizeDrag,
   type WidgetResizeDragState,
+  type WidgetResizeSnapHint,
 } from '../../utils/widgetResizeSnap';
 import { FocusChallengeWidget } from './FocusChallengeWidget';
 import { FocusCounterWidget } from './FocusCounterWidget';
@@ -39,6 +45,12 @@ export function FocusWorkspace() {
   const paneRef = useRef<HTMLDivElement>(null);
   const halfBoxRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<WidgetResizeDragState | null>(null);
+  const isDraggingRef = useRef(false);
+  const prevLayoutKeyRef = useRef<string | null>(null);
+  const prevPaneHeightRef = useRef<number | null>(null);
+  const prevFillWorkspaceRef = useRef(false);
+  const snapVelocityRef = useRef(0);
+  const [snapHint, setSnapHint] = useState<WidgetResizeSnapHint>(null);
 
   const openTools = TOOL_ORDER.filter((id) => session.toolOpen[id]);
   const hasOpenTools = focusActive && openTools.length > 0;
@@ -67,6 +79,9 @@ export function FocusWorkspace() {
   const fillWorkspace = !coexist && (Boolean(fullTool) || halfTools.length >= 2);
   const oneHalfMode = !coexist && !fullTool && halfTools.length === 1;
   const hideDockNow = Boolean(fullTool) && hideDockInFull && !coexist;
+  const layoutKey = hasOpenTools
+    ? `${coexist ? 'coexist' : 'normal'}:${coexistPrimary ?? ''}:${fullTool ?? ''}:${halfTools.join(',')}:${stripTools.join(',')}`
+    : '';
 
   // Keep --focus-header-h, --focus-dock-h, --focus-pane-offset, and --focus-coexist-top synchronized.
   useLayoutEffect(() => {
@@ -111,20 +126,25 @@ export function FocusWorkspace() {
       }
     };
 
+    cancelWidgetHeightTransition(paneRef.current);
     syncHeights();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncHeights) : null;
+    const onResize = () => {
+      if (isDraggingRef.current || isWidgetHeightAnimating(paneRef.current)) return;
+      syncHeights();
+    };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
     if (ro && paneRef.current) ro.observe(paneRef.current);
     const header = document.querySelector<HTMLElement>('[data-focus-header]');
     if (ro && header) ro.observe(header);
-    window.addEventListener('resize', syncHeights);
+    window.addEventListener('resize', onResize);
     return () => {
       ro?.disconnect();
-      window.removeEventListener('resize', syncHeights);
+      window.removeEventListener('resize', onResize);
     };
   }, [focusActive, hasOpenTools, coexist, anyExpanded, fullTool, halfTools.length, openTools.length, hideDockNow, session.halfHeightPx, session.coexistHeightPx]);
 
   // Apply --focus-pane-offset as top padding on <main> while pinned tools sit above Training list.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const main = document.querySelector<HTMLElement>('main[data-surface]');
     if (!main) return;
     if (!focusActive || !hasOpenTools || coexist || Boolean(fullTool) || halfTools.length >= 2) {
@@ -136,6 +156,48 @@ export function FocusWorkspace() {
       main.style.paddingTop = '';
     };
   }, [focusActive, hasOpenTools, coexist, fullTool, halfTools.length]);
+
+  // Smoothly spring-animate pane height and GPU-shift <main> when transitioning between Strip, Half, and Full.
+  useLayoutEffect(() => {
+    const paneEl = paneRef.current;
+    if (!hasOpenTools || !paneEl) {
+      prevLayoutKeyRef.current = null;
+      prevPaneHeightRef.current = null;
+      prevFillWorkspaceRef.current = fillWorkspace;
+      return;
+    }
+    cancelWidgetHeightTransition(paneEl);
+    const nextH = paneEl.getBoundingClientRect().height;
+    const prevKey = prevLayoutKeyRef.current;
+    const prevH = prevPaneHeightRef.current;
+    const prevFill = prevFillWorkspaceRef.current;
+    const velocityPxPerMs = snapVelocityRef.current;
+    if (prevKey !== null && prevKey !== layoutKey && prevH !== null && prevH > 0) {
+      animateWidgetHeightTransition(paneEl, prevH, nextH, {
+        velocityPxPerMs,
+        clearBottom: true,
+        fadeChild: true,
+      });
+      if (!coexist) {
+        const main = document.querySelector<HTMLElement>('main[data-surface]');
+        if (main) {
+          const distancePx = Math.abs(nextH - prevH);
+          if (!prevFill && !fillWorkspace) {
+            animateMainOffsetShift(main, prevH - nextH, { toShiftPx: 0, distancePx, velocityPxPerMs });
+          } else if (!prevFill && fillWorkspace) {
+            const header = document.querySelector<HTMLElement>('[data-focus-header]');
+            const headerH = header ? Math.floor(header.getBoundingClientRect().height) : 56;
+            const holdShift = Math.max(0, Math.round(prevH - headerH));
+            animateMainOffsetShift(main, holdShift, { toShiftPx: holdShift, distancePx, velocityPxPerMs });
+          }
+        }
+      }
+    }
+    snapVelocityRef.current = 0;
+    prevLayoutKeyRef.current = layoutKey;
+    prevPaneHeightRef.current = nextH;
+    prevFillWorkspaceRef.current = fillWorkspace;
+  }, [hasOpenTools, layoutKey, coexist, fillWorkspace]);
 
   const syncDragOffset = () => {
     const paneEl = paneRef.current;
@@ -151,32 +213,77 @@ export function FocusWorkspace() {
     }
   };
 
+  const restoreBoxBounds = (box: HTMLDivElement | null) => {
+    if (!box) return;
+    box.style.minHeight = `${MIN_HALF_HEIGHT_PX}px`;
+    box.style.maxHeight = coexist ? '60dvh' : '72dvh';
+  };
+
   const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
     const box = halfBoxRef.current;
     if (!box) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    cancelWidgetHeightTransition(box);
+    isDraggingRef.current = true;
     const maxH = Math.max(MIN_HALF_HEIGHT_PX, Math.round(window.innerHeight * (coexist ? 0.6 : 0.72)));
     const startH = Math.round(box.getBoundingClientRect().height);
+    box.style.minHeight = '0px';
+    box.style.maxHeight = 'none';
+    if (!coexist) {
+      const main = document.querySelector<HTMLElement>('main[data-surface]');
+      if (main) {
+        cancelMainOffsetShift(main);
+        main.style.willChange = 'transform';
+      }
+    }
     dragRef.current = createWidgetResizeDrag(e.clientY, startH, maxH, e.timeStamp);
+    setSnapHint(null);
   };
 
   const moveResize = (e: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     const box = halfBoxRef.current;
     if (!drag || !box) return;
-    const nextH = stepWidgetResizeDrag(drag, e.clientY, MIN_HALF_HEIGHT_PX, e.timeStamp);
-    box.style.height = `${nextH}px`;
-    syncDragOffset();
+    const { previewHeight, snapHint: nextHint } = stepWidgetResizeDrag(
+      drag,
+      e.clientY,
+      MIN_HALF_HEIGHT_PX,
+      !coexist,
+      e.timeStamp,
+    );
+    box.style.height = `${previewHeight}px`;
+    setSnapHint(nextHint);
+    if (coexist) {
+      syncDragOffset();
+    } else {
+      const main = document.querySelector<HTMLElement>('main[data-surface]');
+      if (main) {
+        main.style.transform = `translate3d(0, ${previewHeight - drag.startH}px, 0)`;
+      }
+    }
+  };
+
+  const clearMainDragTransform = (): HTMLElement | null => {
+    if (coexist) return null;
+    const main = document.querySelector<HTMLElement>('main[data-surface]');
+    if (main) {
+      main.style.transform = '';
+      main.style.willChange = '';
+    }
+    return main;
   };
 
   const endResize = (e: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
     dragRef.current = null;
+    isDraggingRef.current = false;
+    setSnapHint(null);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
+    const main = clearMainDragTransform();
     const res = resolveWidgetResizeSnap({
       rawHeight: drag.rawH,
       startHeight: drag.startH,
@@ -186,16 +293,32 @@ export function FocusWorkspace() {
       allowFull: !coexist,
     });
     const activeToolId = coexist ? coexistPrimary : halfTools[0];
-    if (res.action === 'STRIP') {
-      if (activeToolId) setToolSize(activeToolId, 'STRIP');
+    if (res.action === 'STRIP' || res.action === 'FULL') {
+      if (paneRef.current) {
+        prevPaneHeightRef.current = paneRef.current.getBoundingClientRect().height;
+      }
+      snapVelocityRef.current = drag.velocityY;
+      restoreBoxBounds(halfBoxRef.current);
+      if (activeToolId) setToolSize(activeToolId, res.action);
       return;
     }
-    if (res.action === 'FULL') {
-      if (activeToolId) setToolSize(activeToolId, 'FULL');
-      return;
+    const box = halfBoxRef.current;
+    if (box) {
+      const fromH = Math.round(box.getBoundingClientRect().height);
+      restoreBoxBounds(box);
+      box.style.height = `${res.heightPx}px`;
+      syncDragOffset();
+      if (Math.abs(fromH - res.heightPx) >= 2) {
+        animateWidgetHeightTransition(box, fromH, res.heightPx, { velocityPxPerMs: drag.velocityY });
+        animateMainOffsetShift(main, fromH - res.heightPx, {
+          toShiftPx: 0,
+          distancePx: Math.abs(res.heightPx - fromH),
+          velocityPxPerMs: drag.velocityY,
+        });
+      }
     }
-    if (halfBoxRef.current) {
-      halfBoxRef.current.style.height = `${res.heightPx}px`;
+    if (paneRef.current) {
+      prevPaneHeightRef.current = paneRef.current.getBoundingClientRect().height;
     }
     setHalfHeightPx(res.heightPx, coexist);
   };
@@ -204,13 +327,26 @@ export function FocusWorkspace() {
     const drag = dragRef.current;
     if (!drag) return;
     dragRef.current = null;
+    isDraggingRef.current = false;
+    setSnapHint(null);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    if (halfBoxRef.current) {
-      halfBoxRef.current.style.height = `${drag.startH}px`;
+    const main = clearMainDragTransform();
+    const box = halfBoxRef.current;
+    if (box) {
+      const fromH = Math.round(box.getBoundingClientRect().height);
+      restoreBoxBounds(box);
+      box.style.height = `${drag.startH}px`;
+      if (coexist) syncDragOffset();
+      if (Math.abs(fromH - drag.startH) >= 2) {
+        animateWidgetHeightTransition(box, fromH, drag.startH);
+        animateMainOffsetShift(main, fromH - drag.startH, {
+          toShiftPx: 0,
+          distancePx: Math.abs(drag.startH - fromH),
+        });
+      }
     }
-    syncDragOffset();
   };
 
   const resizeHandle = (
@@ -222,9 +358,14 @@ export function FocusWorkspace() {
       onPointerUp={endResize}
       onPointerCancel={cancelResize}
       style={{ touchAction: 'none' }}
-      className="flex h-3 w-full flex-none cursor-row-resize items-center justify-center select-none"
+      className="flex h-4 w-full flex-none cursor-row-resize items-center justify-center select-none"
     >
-      <span className="h-[3px] w-9 rounded-full bg-muted/35" />
+      <span
+        className={cn(
+          'h-[4px] rounded-full transition-[width,background-color] duration-150',
+          snapHint ? 'w-16 bg-ink/65' : 'w-11 bg-muted/45',
+        )}
+      />
     </div>
   );
 
