@@ -86,7 +86,7 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
           >
             {routine.isArchived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
           </button>
-          <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
+          <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
             <Trash2 size={14} />
           </button>
         </div>

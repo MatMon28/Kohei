@@ -90,7 +90,7 @@ export function CoachPlanTemplatesModal({
                 </button>
                 <button
                   type="button"
-                  className="kh-mini-btn pressable !size-8 !text-fail-accent"
+                  className="kh-mini-btn pressable !size-8"
                   aria-label={t.common.delete}
                   onClick={async () => {
                     if (await confirm({ title: t.confirm.deleteTitle, message: tpl.name, danger: true })) {

@@ -235,7 +235,7 @@ export function CoachMusicStrip() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-3 pt-2 sm:px-4" data-no-swipe>
+    <div data-coach-music-strip className="mx-auto max-w-6xl px-3 pt-2 sm:px-4" data-no-swipe>
       <div className="kh-card overflow-hidden p-2.5" data-tone="PH">
         {/* Compact Strip Header */}
         <div className="flex items-center gap-2">
@@ -329,7 +329,6 @@ export function CoachMusicStrip() {
               <FilterToggleButton
                 open={filtersOpen}
                 onToggle={() => setFiltersOpen((v) => !v)}
-                activeCount={(facet !== 'ALL' ? 1 : 0) + (groupFilter !== 'ALL' ? 1 : 0)}
                 label={t.common.filters}
               />
             </div>

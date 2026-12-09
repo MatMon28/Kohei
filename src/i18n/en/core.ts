@@ -59,7 +59,7 @@ export const enCore = {
       plan: { title: 'Weekly plan', body: 'Organize sessions day by day, set rest days, or save and reuse your favorite plans.' },
       prep: { title: 'Physical prep', body: 'Create strength, conditioning, or flexibility plans and track your completed sessions.' },
       competition: { title: 'Competitions', body: 'Record meets with D/E scores, neutral deductions, and All-Around totals across events.' },
-      stats: { title: 'Stats & trends', body: 'Track nailed percentages, training time, wellness, and meet scores over any timeframe.' },
+      stats: { title: 'Stats & trends', body: 'Track nailed percentages, training time, and wellness over any timeframe.' },
     },
     coachTips: {
       training: { title: 'Coach session', body: 'See the live rotation, tap athletes for attendance, log notes, and run two independent timers.' },

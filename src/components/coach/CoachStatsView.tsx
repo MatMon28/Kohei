@@ -100,7 +100,6 @@ export function CoachStatsView() {
             <FilterToggleButton
               open={filtersOpen}
               onToggle={() => setFiltersOpen((v) => !v)}
-              activeCount={(groupFilterId ? 1 : 0) + (athleteFilterId ? 1 : 0)}
               label={t.common.filters}
             />
           )}

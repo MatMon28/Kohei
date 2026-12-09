@@ -299,7 +299,6 @@ export function CoachGroupsView() {
               <FilterToggleButton
                 open={athleteFiltersOpen}
                 onToggle={() => setAthleteFiltersOpen((v) => !v)}
-                activeCount={athleteGroupFilter ? 1 : 0}
                 label={t.common.filters}
               />
             )}
@@ -467,7 +466,7 @@ export function CoachGroupsView() {
                 {!cat.isBuiltin && (
                   <button
                     type="button"
-                    className="kh-mini-btn pressable !size-8 !text-fail-accent"
+                    className="kh-mini-btn pressable !size-8"
                     aria-label={t.common.delete}
                     onClick={async () => {
                       if (await confirm({ title: t.confirm.deleteTitle, message: cat.name, danger: true })) {

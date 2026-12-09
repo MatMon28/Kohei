@@ -34,6 +34,25 @@ interface BatchTileChoice {
   tone: string;
 }
 
+function computeChainedStartTime(
+  resolvedDay: ReturnType<typeof resolveEffectiveGroupDay> | null,
+  sessionId: string | undefined,
+  defaultStartTime: string | undefined,
+  groupStartTime: string | undefined,
+  existingStartTime?: string,
+): string {
+  if (existingStartTime) return existingStartTime;
+  if (defaultStartTime) return defaultStartTime;
+  if (resolvedDay && !resolvedDay.isRest) {
+    const sessions = sessionId ? resolvedDay.sessions.filter((s) => s.id === sessionId) : resolvedDay.sessions;
+    const allBlocks = sessions.flatMap((s) => s.blocks);
+    if (allBlocks.length > 0) {
+      return allBlocks.reduce((latest, b) => (parseTimeMinutes(b.endTime) > parseTimeMinutes(latest.endTime) ? b : latest)).endTime;
+    }
+  }
+  return groupStartTime ?? '16:00';
+}
+
 export function CoachBlockModal({
   groupId: initialGroupId,
   date,
@@ -80,26 +99,7 @@ export function CoachBlockModal({
   const isEditMode = Boolean(existingBlock);
 
   // Auto-chain startTime from the end of the last existing block in that session/day when adding
-  const chainedStartTime = useMemo(() => {
-    if (existingBlock?.startTime) return existingBlock.startTime;
-    if (defaultStartTime) return defaultStartTime;
-    if (resolvedDay && !resolvedDay.isRest) {
-      const targetSessions = sessionId
-        ? resolvedDay.sessions.filter((s) => s.id === sessionId)
-        : resolvedDay.sessions;
-      const allBlocks = targetSessions.flatMap((s) => s.blocks);
-      if (allBlocks.length > 0) {
-        let latestBlock = allBlocks[0];
-        for (const b of allBlocks) {
-          if (parseTimeMinutes(b.endTime) > parseTimeMinutes(latestBlock.endTime)) {
-            latestBlock = b;
-          }
-        }
-        return latestBlock.endTime;
-      }
-    }
-    return group?.startTime ?? '16:00';
-  }, [existingBlock, defaultStartTime, resolvedDay, sessionId, group?.startTime]);
+  const chainedStartTime = computeChainedStartTime(resolvedDay, sessionId, defaultStartTime, group?.startTime, existingBlock?.startTime);
 
   const [scope, setScope] = useState<'DAY' | 'RECURRING'>(
     defaultScope ?? (resolvedDay?.source === 'OVERRIDE' ? 'DAY' : 'RECURRING'),
@@ -125,6 +125,23 @@ export function CoachBlockModal({
   const [title, setTitle] = useState<string>(existingBlock?.title ?? '');
   const [notes, setNotes] = useState<string>(existingBlock?.notes ?? '');
   const [coachIdOverride, setCoachIdOverride] = useState<string>(existingBlock?.coachIdOverride ?? '');
+
+  const handleGroupChange = (nextGroupId: string) => {
+    setGroupId(nextGroupId);
+    if (isEditMode) return;
+    const nextGroup = state.coachGroups.find((g) => g.id === nextGroupId);
+    if (!nextGroup) return;
+    setSelectedTiles([]);
+    setPlaceId(nextGroup.defaultPlaceId ?? '');
+    const nextResolvedDay = resolveEffectiveGroupDay(state, nextGroup, date);
+    const nextStart = computeChainedStartTime(nextResolvedDay, sessionId, defaultStartTime, nextGroup.startTime);
+    setStartTime(nextStart);
+    setEndTime(addMinutesToTime(nextStart, durationMinutes));
+    const nextApparatus = apparatusForCoachDiscipline(nextGroup.discipline);
+    if (kind === 'APPARATUS' && !nextApparatus.includes(activity as Apparatus)) {
+      setActivity(nextApparatus[0] ?? 'FX');
+    }
+  };
 
   // Batch multi-select tiles (ordered)
   const [selectedTiles, setSelectedTiles] = useState<BatchTileChoice[]>([]);
@@ -384,7 +401,7 @@ export function CoachBlockModal({
                   type="button"
                   data-tone={g.tone}
                   aria-pressed={group?.id === g.id}
-                  onClick={() => setGroupId(g.id)}
+                  onClick={() => handleGroupChange(g.id)}
                   className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
                 >
                   {g.name}

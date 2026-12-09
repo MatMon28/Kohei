@@ -1,7 +1,7 @@
 import { ChevronDown, MoreHorizontal, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { deleteDayMeta, patchDayMeta } from '../../context/actions';
+import { deleteDayMeta, patchDayMeta, restoreDayMeta } from '../../context/actions';
 import { apparatusMinutes, weekdayDefaultMinutes } from '../../context/appStorage';
 import { SORENESS_AREAS } from '../../data/apparatus';
 import type { Apparatus, TrainingDayMeta } from '../../types';
@@ -9,6 +9,7 @@ import { cn } from '../../utils/cn';
 import { formatMinutes } from '../../utils/dates';
 import { fmt } from '../../utils/search';
 import { sorenessAreaLabel } from '../../utils/stats';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { Collapse } from '../common/Collapse';
 import { Field, RatingPicker, Stepper } from '../common/Controls';
 import { DurationKeypadModal } from '../common/TimeKeypadModal';
@@ -312,7 +313,15 @@ export function DailyLogEditor({ date }: { date: string }) {
 
       {hasAny && (
         <button type="button" className="kh-btn pressable" data-variant="danger" data-size="sm"
-          onClick={async () => { if (await confirm({ title: t.daily.clearLog, message: t.daily.deleteMsg })) mutate((s) => deleteDayMeta(s, date)); }}>
+          onClick={async () => {
+            if (await confirm({ title: t.daily.clearLog, message: t.daily.deleteMsg })) {
+              const deletedMeta = dayMetaByDate.get(date);
+              mutate((s) => deleteDayMeta(s, date));
+              if (deletedMeta) {
+                offerRemovalUndo(() => mutate((s) => restoreDayMeta(s, deletedMeta)), { label: t.common.deleted });
+              }
+            }
+          }}>
           <Trash2 size={15} /> {t.daily.clearLog}
         </button>
       )}

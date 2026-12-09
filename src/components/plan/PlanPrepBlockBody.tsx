@@ -191,7 +191,7 @@ export function PlanPrepBlockBody({
           placeholder={t.plan.blockTitle}
           aria-label={t.plan.blockTitle}
         />
-        <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={onDelete} aria-label={t.common.remove}>
+        <button type="button" className="kh-mini-btn pressable" onClick={onDelete} aria-label={t.common.remove}>
           <Trash2 size={16} />
         </button>
       </div>

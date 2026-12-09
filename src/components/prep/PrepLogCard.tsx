@@ -42,8 +42,13 @@ export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showC
     offerRemovalUndo(() => mutate((s) => restorePrepLog(s, log)), { label: t.common.deleted });
   };
 
+  const hasExpandableContent = log.items.length > 0
+    || Boolean(log.notes?.trim())
+    || (log.mode === 'TABATA' && Boolean(log.tabata))
+    || (log.mode === 'CIRCUIT' && Boolean(log.circuit));
+
   return (
-    <ExpandRow open={open} onToggle={() => setOpen(!open)}
+    <ExpandRow open={open} onToggle={() => setOpen(!open)} expandable={hasExpandableContent}
       header={(
         <>
           {showCategory && category && (
@@ -73,7 +78,7 @@ export function PrepLogCard({ log, showCategory = false }: { log: PrepLog; showC
           </button>
           <button
             type="button"
-            className="kh-mini-btn pressable !text-fail-accent"
+            className="kh-mini-btn pressable"
             onClick={remove}
             aria-label={t.common.delete}
             title={t.common.delete}

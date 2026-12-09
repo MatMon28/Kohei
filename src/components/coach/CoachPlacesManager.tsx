@@ -83,7 +83,7 @@ export function CoachPlacesManager({
           </button>
           <button
             type="button"
-            className="kh-mini-btn pressable !size-7 !text-fail-accent"
+            className="kh-mini-btn pressable !size-7"
             aria-label={t.common.delete}
             onClick={() => removePlace(place)}
           >

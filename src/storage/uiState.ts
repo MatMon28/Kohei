@@ -4,6 +4,10 @@ import type { StatsFilters, Timeframe } from '../utils/stats';
 
 export const UI_STATE_KEY = 'kohei_ui_state';
 
+// Session-only filter state: reset whenever the app is closed and reopened.
+let sessionStatsUi: PersistedStatsUi | undefined;
+let sessionCoachFilters: PersistedCoachFilters | undefined;
+
 export type StatsSectionId = 'routines' | 'skills' | 'prep' | 'wellness' | 'time';
 
 export interface PersistedStatsUi {
@@ -44,22 +48,30 @@ export interface PersistedUiState {
 export function readUiState(): PersistedUiState {
   try {
     const raw = localStorage.getItem(UI_STATE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== 'object') return {};
-    const state = parsed as PersistedUiState;
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+    const state: PersistedUiState = parsed && typeof parsed === 'object' ? { ...(parsed as PersistedUiState) } : {};
+    delete state.stats;
+    delete state.coachFilters;
     const legacyTab = (state as { activeTab?: string }).activeTab;
     if (legacyTab === 'skills') state.activeTab = 'routines';
     if (legacyTab === 'conditioning') state.activeTab = 'prep';
+    if (sessionStatsUi) state.stats = sessionStatsUi;
+    if (sessionCoachFilters) state.coachFilters = sessionCoachFilters;
     return state;
   } catch {
-    return {};
+    return {
+      ...(sessionStatsUi ? { stats: sessionStatsUi } : {}),
+      ...(sessionCoachFilters ? { coachFilters: sessionCoachFilters } : {}),
+    };
   }
 }
 
 export function writeUiState(next: PersistedUiState): void {
+  sessionStatsUi = next.stats;
+  sessionCoachFilters = next.coachFilters;
+  const { stats: _stats, coachFilters: _coachFilters, ...persisted } = next;
   try {
-    localStorage.setItem(UI_STATE_KEY, JSON.stringify(next));
+    localStorage.setItem(UI_STATE_KEY, JSON.stringify(persisted));
   } catch { /* storage full or blocked */ }
 }
 
@@ -71,17 +83,13 @@ export function patchCoachFilters<K extends keyof PersistedCoachFilters>(
   slice: K,
   value: PersistedCoachFilters[K],
 ): void {
-  const prev = readUiState();
-  writeUiState({
-    ...prev,
-    coachFilters: {
-      ...(prev.coachFilters ?? {}),
-      [slice]: value,
-    },
-  });
+  const sanitized = sanitizeCoachFilters({ ...(sessionCoachFilters ?? {}), [slice]: value });
+  sessionCoachFilters = sanitized;
 }
 
 export function clearUiState(): void {
+  sessionStatsUi = undefined;
+  sessionCoachFilters = undefined;
   try {
     localStorage.removeItem(UI_STATE_KEY);
   } catch { /* nothing to clear */ }
@@ -148,9 +156,6 @@ export function collectUiPreferences(): PersistedUiState {
   if (Array.isArray(raw.expandedTiles)) {
     out.expandedTiles = raw.expandedTiles.filter((item): item is string => typeof item === 'string').slice(0, 200);
   }
-  if (raw.stats && typeof raw.stats === 'object' && !Array.isArray(raw.stats)) {
-    out.stats = raw.stats;
-  }
   const coachFilters = sanitizeCoachFilters(raw.coachFilters);
   if (coachFilters) out.coachFilters = coachFilters;
   if (typeof raw.coachQuickStartDismissed === 'boolean') {
@@ -189,9 +194,6 @@ export function applyUiPreferences(raw: unknown): boolean {
   }
   if (Array.isArray(src.expandedTiles)) {
     next.expandedTiles = src.expandedTiles.filter((item): item is string => typeof item === 'string').slice(0, 200);
-  }
-  if (src.stats && typeof src.stats === 'object' && !Array.isArray(src.stats)) {
-    next.stats = src.stats;
   }
   const coachFilters = sanitizeCoachFilters(src.coachFilters);
   if (coachFilters) next.coachFilters = coachFilters;

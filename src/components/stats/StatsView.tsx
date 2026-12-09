@@ -239,7 +239,6 @@ export function StatsView() {
     Object.values(visibleSections).some((v) => !v) ||
     selectedApparatus.length !== defaultVisibleApparatus.length ||
     defaultVisibleApparatus.some((ap) => !selectedApparatus.includes(ap));
-  const activeDrawerCount = Object.values(visibleSections).filter((v) => !v).length + includedHiddenApparatus.length + filters.lengths.length;
 
   const handleReset = () => {
     setTimeframe('week');
@@ -398,7 +397,7 @@ export function StatsView() {
                 <RotateCcw size={15} />
               </button>
             )}
-            <FilterToggleButton open={filterOpen} onToggle={() => setFilterOpen((v) => !v)} activeCount={activeDrawerCount} label={t.stats.filters} />
+            <FilterToggleButton open={filterOpen} onToggle={() => setFilterOpen((v) => !v)} label={t.stats.filters} />
           </div>
         </div>
       </div>

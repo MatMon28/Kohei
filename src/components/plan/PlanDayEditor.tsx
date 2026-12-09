@@ -136,7 +136,7 @@ function ApparatusBlockBody({
               <Copy size={14} /> {fmt(t.plan.copyApFromPast, { code: code(block.apparatus) })}
             </button>
           )}
-          <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={onDelete} aria-label={t.common.remove} title={t.common.remove}>
+          <button type="button" className="kh-mini-btn pressable" onClick={onDelete} aria-label={t.common.remove} title={t.common.remove}>
             <Trash2 size={16} />
           </button>
         </div>
@@ -657,7 +657,7 @@ export function PlanDayEditor({
               {(effectiveSessions.length > 1 || session.blocks.length > 0) && (
                 <button
                   type="button"
-                  className="kh-mini-btn pressable !text-fail-accent"
+                  className="kh-mini-btn pressable"
                   onClick={() => void removeSession(session)}
                   aria-label={t.common.delete}
                 >

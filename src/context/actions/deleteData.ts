@@ -12,8 +12,50 @@ export type DeleteDataCategory =
   | 'prepPlansAndCategories'
   | 'focusHistory'
   | 'competitions'
+  | 'coachRoster'
+  | 'coachAttendance'
+  | 'coachInjuries'
+  | 'coachNotes'
   | 'music'
   | 'settings';
+
+export type DeleteAccountScope = 'BOTH' | 'GYMNAST' | 'COACH';
+
+const GYMNAST_DELETE_CATEGORIES: ReadonlySet<DeleteDataCategory> = new Set([
+  'attempts',
+  'dayMeta',
+  'routines',
+  'skills',
+  'plans',
+  'prepLogs',
+  'prepPlansAndCategories',
+  'focusHistory',
+  'competitions',
+  'settings',
+]);
+
+const COACH_DELETE_CATEGORIES: ReadonlySet<DeleteDataCategory> = new Set([
+  'coachRoster',
+  'coachAttendance',
+  'coachInjuries',
+  'coachNotes',
+  'plans',
+  'prepLogs',
+  'prepPlansAndCategories',
+  'focusHistory',
+  'music',
+  'settings',
+]);
+
+export function deleteCategoriesForRole(role: 'GYMNAST' | 'COACH'): ReadonlySet<DeleteDataCategory> {
+  return role === 'COACH' ? COACH_DELETE_CATEGORIES : GYMNAST_DELETE_CATEGORIES;
+}
+
+export function isCategoryInAccountScope(cat: DeleteDataCategory, scope: DeleteAccountScope): boolean {
+  if (scope === 'GYMNAST') return GYMNAST_DELETE_CATEGORIES.has(cat);
+  if (scope === 'COACH') return COACH_DELETE_CATEGORIES.has(cat);
+  return GYMNAST_DELETE_CATEGORIES.has(cat) || COACH_DELETE_CATEGORIES.has(cat);
+}
 
 export const DATED_DELETE_CATEGORIES: ReadonlySet<DeleteDataCategory> = new Set([
   'attempts',
@@ -22,6 +64,9 @@ export const DATED_DELETE_CATEGORIES: ReadonlySet<DeleteDataCategory> = new Set(
   'prepLogs',
   'focusHistory',
   'competitions',
+  'coachAttendance',
+  'coachInjuries',
+  'coachNotes',
 ]);
 
 export interface DeleteDateRange {
@@ -69,6 +114,16 @@ export function countDeletableRecords(
       state.focusCounterLogs.filter((l) => inDeleteRange(l.date, range)).length +
       state.focusChallengeLogs.filter((l) => inDeleteRange(l.date, range)).length,
     competitions: state.competitions.filter((c) => inDeleteRange(c.date, range)).length,
+    coachRoster: range
+      ? 0
+      : state.coachGroups.length +
+        state.coachAthletes.length +
+        state.coachPeople.length +
+        state.coachPlaces.length +
+        state.coachCategories.filter((c) => !c.isBuiltin).length,
+    coachAttendance: state.coachAttendance.filter((r) => inDeleteRange(r.date, range)).length,
+    coachInjuries: state.coachInjuries.filter((i) => inDeleteRange(i.fromDate, range)).length,
+    coachNotes: state.coachNotes.filter((n) => inDeleteRange(n.date, range)).length,
     music: range
       ? 0
       : state.coachMusicTracks.length + state.coachMusicFolders.length + state.coachMusicAssignments.length,
@@ -202,6 +257,38 @@ export function deleteDataSubsections(
     next = {
       ...next,
       competitions: keepOutside(next.competitions, (c) => c.date),
+    };
+  }
+
+  if (selection.coachRoster && !range) {
+    next = {
+      ...next,
+      coachGroups: [],
+      coachAthletes: [],
+      coachPeople: [],
+      coachPlaces: [],
+      coachCategories: next.coachCategories.filter((c) => c.isBuiltin),
+    };
+  }
+
+  if (selection.coachAttendance) {
+    next = {
+      ...next,
+      coachAttendance: keepOutside(next.coachAttendance, (r) => r.date),
+    };
+  }
+
+  if (selection.coachInjuries) {
+    next = {
+      ...next,
+      coachInjuries: keepOutside(next.coachInjuries, (i) => i.fromDate),
+    };
+  }
+
+  if (selection.coachNotes) {
+    next = {
+      ...next,
+      coachNotes: keepOutside(next.coachNotes, (n) => n.date),
     };
   }
 

@@ -433,6 +433,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
 }
 .kh-timer-stage .kh-timer-actions {
   margin-top: auto;
+  margin-bottom: 0.5rem;
   width: 100%;
   max-width: 24rem;
 }
@@ -451,6 +452,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   }
   .kh-timer-stage .kh-timer-actions {
     margin-top: 0;
+    margin-bottom: 0;
     width: auto;
     flex: none;
   }

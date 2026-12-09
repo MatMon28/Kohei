@@ -107,7 +107,7 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
           <button type="button" className="kh-mini-btn pressable" onClick={toggleArchive} aria-label={plan.isArchived ? t.common.unarchive : t.common.archive} title={plan.isArchived ? t.common.unarchive : t.common.archive}>
             {plan.isArchived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
           </button>
-          <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={14} /></button>
+          <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={14} /></button>
         </div>
       )}>
       <div className="space-y-3 border-t border-line pt-3">
@@ -236,7 +236,7 @@ function PrepCategoryTile({ category, groupFilterId, logsByPlanId }: { category:
       icon={<PrepIcon id={category.icon} size={20} />}
       code={prepCategoryName(category, lang)}
       label={prepCategoryName(category, lang)}
-      summary={<span className="font-semibold text-muted">{countLabel}</span>}
+      summary={<span className="opacity-80">{countLabel}</span>}
       expanded={expanded}
       onToggle={() => toggleExpanded(key)}
       onAdd={() => openModal({ type: 'prepPlan', categoryId: category.id })}
@@ -316,7 +316,7 @@ function FocusCounterLogCard({ log }: { log: FocusCounterLog }) {
             <span className="text-[0.75rem] font-bold text-muted tabular-nums">{timeOf(log.loggedAt)}</span>
           </>
         )}
-        trailing={<button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={remove} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>}>
+        trailing={<button type="button" className="kh-mini-btn pressable" onClick={remove} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>}>
         <div className="flex flex-wrap gap-1.5 border-t border-line pt-2.5">
           {log.entries.map((entry, idx) => <span key={idx} className="kh-tag tabular-nums" data-tone="DAILY">#{idx + 1} {entry}</span>)}
         </div>
@@ -329,7 +329,7 @@ function FocusCounterLogCard({ log }: { log: FocusCounterLog }) {
       <span className="kh-tag flex-none font-extrabold tabular-nums" data-tone="DAILY"><Hash size={12} /> {log.count}</span>
       <div className="min-w-0 flex-1"><div className="truncate text-[0.9375rem] font-bold leading-snug">{log.note || t.focus.counterTitle}</div></div>
       <span className="text-[0.75rem] font-bold text-muted tabular-nums">{timeOf(log.loggedAt)}</span>
-      <button type="button" className="kh-mini-btn pressable !text-fail-accent" onClick={remove} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>
+      <button type="button" className="kh-mini-btn pressable" onClick={remove} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>
     </div>
   );
 }
@@ -414,9 +414,15 @@ function PrepHistorySubview() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [typeFilter, setTypeFilter] = useState<HistoryTypeFilter>('ALL');
-  const [selectedCategories, setSelectedCategories] = useState<Set<string>>(
-    () => new Set(state.prepCategories.map((c) => c.id)),
-  );
+  const categoryIds = useMemo(() => state.prepCategories.map((c) => c.id), [state.prepCategories]);
+  const categoryListKey = categoryIds.join(',');
+  const [categoryFilter, setCategoryFilter] = useState(() => ({ key: categoryListKey, ids: categoryIds, set: new Set(categoryIds) }));
+  const selectedCategories = useMemo(() => {
+    if (categoryFilter.key === categoryListKey) return categoryFilter.set;
+    const prevSet = new Set(categoryFilter.ids);
+    const allPrev = categoryFilter.ids.every((id) => categoryFilter.set.has(id));
+    return new Set(categoryIds.filter((id) => categoryFilter.set.has(id) || !prevSet.has(id) || allPrev));
+  }, [categoryFilter, categoryListKey, categoryIds]);
   const [mode, setMode] = useState<PrepPlanMode | 'ALL'>('ALL');
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -426,11 +432,13 @@ function PrepHistorySubview() {
   const hasFilters = Boolean(query.trim() || popoverFilterCount > 0 || !allCategoriesSelected);
   const reset = () => {
     setQuery(''); setFromDate(''); setToDate(''); setTypeFilter('ALL');
-    setSelectedCategories(new Set(state.prepCategories.map((c) => c.id))); setMode('ALL');
+    setCategoryFilter({ key: categoryListKey, ids: categoryIds, set: new Set(categoryIds) }); setMode('ALL');
   };
-  const toggleCategory = (id: string) => {
-    setSelectedCategories((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
-  };
+  const toggleCategory = (id: string) => setCategoryFilter((prev) => {
+    const next = new Set(prev.key === categoryListKey ? prev.set : selectedCategories);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return { key: categoryListKey, ids: categoryIds, set: next };
+  });
 
   const days = useMemo(() => {
     const entries: HistoryEntry[] = [];
@@ -518,15 +526,15 @@ function PrepHistorySubview() {
       <div className="kh-card space-y-3 p-3.5">
         <div className="flex items-center gap-2">
           <SearchInput type="text" className="flex-1" value={query} onChange={setQuery} onClear={() => setQuery('')} clearLabel={t.common.clear} placeholder={t.prep.historySearch} />
-          <FilterToggleButton open={filtersOpen} onToggle={() => setFiltersOpen((v) => !v)} activeCount={popoverFilterCount} label={t.common.filters} />
           {hasFilters && (
             <button type="button" className="kh-icon-btn pressable flex-none border border-line bg-card" onClick={reset} aria-label={t.prep.resetFilters} title={t.prep.resetFilters}>
               <RotateCcw size={16} />
             </button>
           )}
+          <FilterToggleButton open={filtersOpen} onToggle={() => setFiltersOpen((v) => !v)} activeCount={popoverFilterCount} label={t.common.filters} />
         </div>
 
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.common.filters}>
+        <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label={t.common.filters}>
           {sortedCategories.map((cat) => (
             <button key={cat.id} type="button" className="kh-chip pressable !px-2.5" data-tone={cat.tone} aria-pressed={selectedCategories.has(cat.id)} aria-label={prepCategoryName(cat, lang)} title={prepCategoryName(cat, lang)} onClick={() => toggleCategory(cat.id)}>
               <PrepIcon id={cat.icon} size={16} />
@@ -589,7 +597,7 @@ function PrepHistorySubview() {
             <button
               type="button"
               className="kh-chip pressable"
-              onClick={() => setSelectedCategories(new Set(state.prepCategories.map((c) => c.id)))}
+              onClick={() => setCategoryFilter({ key: categoryListKey, ids: categoryIds, set: new Set(categoryIds) })}
             >
               <RotateCcw size={13} /> {t.prep.resetFilters}
             </button>

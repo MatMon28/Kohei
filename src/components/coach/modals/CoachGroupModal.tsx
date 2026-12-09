@@ -409,7 +409,7 @@ export function CoachGroupModal({
                       )}
                       <button
                         type="button"
-                        className="kh-mini-btn pressable !size-7 !text-fail-accent"
+                        className="kh-mini-btn pressable !size-7"
                         onClick={() => setSubgroups((list) => list.filter((_, i) => i !== idx))}
                         aria-label={t.common.remove}
                       >

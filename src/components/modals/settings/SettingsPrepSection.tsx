@@ -227,7 +227,7 @@ export function SettingsPrepSection({
                 </button>
                 <button
                   type="button"
-                  className="kh-mini-btn pressable !size-7 !text-fail-accent"
+                  className="kh-mini-btn pressable !size-7"
                   onClick={() => void removeCustomCategory(cat)}
                   aria-label={t.common.delete}
                 >

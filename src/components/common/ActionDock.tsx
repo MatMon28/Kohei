@@ -45,7 +45,7 @@ function ActionDockPortal({ tab, label, actions }: { tab: TabId; label: string; 
   return createPortal(
     <div className="kh-dock-wrap fixed bottom-[max(0.875rem,calc(env(safe-area-inset-bottom)+0.375rem))] sm:bottom-6 left-0 right-0 z-30 flex justify-center px-3 pointer-events-none"
       data-no-swipe data-hidden={hidden ? 'true' : undefined}>
-      <div role="group" aria-label={label} data-dock data-single={actions.length === 1 ? 'true' : undefined}
+      <div role="group" aria-label={label} data-dock
         className="kh-dock anim-dock no-scrollbar pointer-events-auto" key={tab}>
         {actions.map((action) => (
           <button key={action.id} type="button" data-dock-action={action.id} data-tone={action.tone}

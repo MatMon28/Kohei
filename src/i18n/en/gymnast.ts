@@ -12,7 +12,7 @@ export const enGymnast = {
     planSummaryTitle: 'Training plan', todayReps: '{done}/{target} today', todayTasks: '{done}/{total} tasks',
     planThisWeek: 'This week', planLeftCount: '{n} left', noPlanSet: 'No plan set',
     openPlan: 'Edit plan', restDayHint: 'Recovery day. Tap Show all below if you still log anything.',
-    hideUnplanned: 'Hide unplanned', showAllApparatus: 'Show all apparatus (+{n})',
+    hideUnplanned: 'Hide unplanned', showAllApparatus: 'Show all apparatus (+{n})', showAllTiles: 'Show all (+{n})',
   },
   log: {
     searchRoutine: 'Search or create a routine…', searchVault: 'Search or create a routine…', searchSkill: 'Search or create a skill…',

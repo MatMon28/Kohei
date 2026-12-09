@@ -161,7 +161,7 @@ function ensureContrast(fg: string, backgrounds: string[], min: number, towardLi
 }
 
 /** Palette order and Mono wash strength (share of the hue in the tile background). */
-const MONO_WASH: Record<string, number> = { green: 0.3, rose: 0.22, sky: 0.38, peach: 0.16, gold: 0.26, lavender: 0.34, teal: 0.2, sand: 0.12, coral: 0.24, indigo: 0.36, lime: 0.28, magenta: 0.32 };
+const MONO_WASH: Record<string, number> = { green: 0.3, rose: 0.22, sky: 0.38, peach: 0.16, gold: 0.26, lavender: 0.34, teal: 0.2, sand: 0.25, coral: 0.24, indigo: 0.36, lime: 0.28, magenta: 0.32 };
 const PALETTE_IDS = ['green', 'rose', 'sky', 'peach', 'gold', 'lavender', 'teal', 'sand', 'coral', 'indigo', 'lime', 'magenta'] as const;
 
 /**

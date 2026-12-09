@@ -61,7 +61,7 @@ export const itCore: typeof enCore = {
       plan: { title: 'Piano settimanale', body: 'Organizza le sessioni giorno per giorno, imposta i riposi o salva e riutilizza i tuoi piani.' },
       prep: { title: 'Preparazione fisica', body: 'Crea piani di forza, condizionamento o mobilità e tieni traccia delle sessioni svolte.' },
       competition: { title: 'Gare', body: 'Registra le gare con note D/E, penalità neutre e totale del Concorso Generale.' },
-      stats: { title: 'Statistiche e trend', body: 'Analizza percentuali di riuscita, tempo per attrezzo, benessere e punteggi di gara.' },
+      stats: { title: 'Statistiche e trend', body: 'Analizza percentuali di riuscita, tempo per attrezzo e benessere in qualsiasi periodo.' },
     },
     coachTips: {
       training: { title: 'Sessione Coach', body: 'Vedi la rotazione in corso, segna le presenze, aggiungi note e usa due timer indipendenti.' },

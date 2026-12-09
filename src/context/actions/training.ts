@@ -99,6 +99,11 @@ export function patchDayMeta(state: AppState, date: string, patch: Partial<Train
 export const deleteDayMeta = (state: AppState, date: string): AppState =>
   ({ ...state, dayMeta: state.dayMeta.filter((entry) => entry.date !== date) });
 
+export function restoreDayMeta(state: AppState, meta: TrainingDayMeta): AppState {
+  const rest = state.dayMeta.filter((entry) => entry.date !== meta.date);
+  return { ...state, dayMeta: [...rest, meta] };
+}
+
 export function restoreAttemptRecord(
   state: AppState,
   kind: AttemptKind,

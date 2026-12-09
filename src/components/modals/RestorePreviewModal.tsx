@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Layers, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, Layers, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAppState } from '../../context/AppContext';
 import {
@@ -61,6 +61,9 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
 
   const showGymnastCounts = (scope === 'GYMNAST' || scope === 'BOTH') && summary.hasGymnast;
   const showCoachCounts = (scope === 'COACH' || scope === 'BOTH') && summary.hasCoach && summary.coachCounts;
+  const coachTrackCount = envelope.accounts?.coach?.coachMusicTracks.length
+    ?? (envelope.state.profile?.role === 'COACH' ? envelope.state.coachMusicTracks.length : 0);
+  const showMusicMetadataNotice = (scope === 'COACH' || scope === 'BOTH') && coachTrackCount > 0;
 
   const gymnastCountRows: Array<[string, number]> = [
     [t.backup.counts.routines, summary.counts.routines],
@@ -156,6 +159,13 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
             </dl>
           )}
         </div>
+
+        {showMusicMetadataNotice && (
+          <div className="flex items-start gap-2 rounded-xl border border-line bg-inset px-3 py-2.5 text-xs font-medium leading-snug text-muted">
+            <Info size={14} className="mt-0.5 shrink-0" />
+            <span>{t.backup.musicMetadataOnlyNotice}</span>
+          </div>
+        )}
 
         <div className="space-y-2">
           <span className="kh-label">{t.backup.restoreMode}</span>

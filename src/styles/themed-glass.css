@@ -31,8 +31,7 @@ html[data-theme="glass"] .kh-tile { background-color: var(--tone-bg); }
 
 html[data-theme="glass"] .kh-header-surface::before,
 html[data-theme="glass"] .kh-nav-pill,
-html[data-theme="glass"] .kh-dock:not([data-single="true"]),
-html[data-theme="glass"] .kh-dock[data-single="true"] .kh-dock-btn,
+html[data-theme="glass"] .kh-dock,
 html[data-theme="glass"] .kh-icon-btn,
 html[data-theme="glass"] .kh-dialog {
   -webkit-backdrop-filter: blur(14px) saturate(160%);
@@ -48,8 +47,7 @@ html[data-theme="glass"] .kh-dialog-scrim { background: var(--scrim); -webkit-ba
 
 /* Aurora: live blur reserved for floating chrome so scrolling and PageSwiper drags stay smooth. */
 html[data-theme="aurora"] .kh-nav-pill,
-html[data-theme="aurora"] .kh-dock:not([data-single="true"]),
-html[data-theme="aurora"] .kh-dock[data-single="true"] .kh-dock-btn,
+html[data-theme="aurora"] .kh-dock,
 html[data-theme="aurora"] .kh-icon-btn {
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);

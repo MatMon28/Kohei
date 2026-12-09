@@ -780,7 +780,7 @@ export function PrepLogModal({
                     </div>
                     <button
                       type="button"
-                      className="kh-mini-btn pressable !text-fail-accent"
+                      className="kh-mini-btn pressable"
                       aria-label={t.common.delete}
                       title={t.common.delete}
                       onClick={() => clearQuickSet(selectedSetIdx)}

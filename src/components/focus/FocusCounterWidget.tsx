@@ -214,15 +214,8 @@ export function FocusCounterWidget({
       <section
         data-tone="DAILY"
         {...widgetAttrs}
-        style={widgetScope === 'coach' ? undefined : { containerType: 'size' }}
-        className={cn(
-          'kh-tile flex min-h-0 flex-col overflow-hidden',
-          widgetScope === 'coach'
-            ? isFull
-              ? 'min-h-[55dvh]'
-              : 'min-h-[18rem] h-auto'
-            : 'h-full',
-        )}
+        style={{ containerType: 'size' }}
+        className="kh-tile flex min-h-0 h-full flex-col overflow-hidden"
       >
         <FocusWidgetHeader
           title={t.focus.counterTitle}
@@ -375,9 +368,11 @@ export function FocusCounterWidget({
                     <span className="mt-1.5 text-[11px] font-bold text-muted tabular-nums">
                       {fmt(t.focus.counterEntriesCount, { n: entries.length })}
                     </span>
-                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.05em] text-muted">
-                      <Plus size={12} strokeWidth={3} /> {t.focus.counterTapToAdd}
-                    </span>
+                    {entries.length === 0 && (
+                      <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.05em] text-muted">
+                        <Plus size={12} strokeWidth={3} /> {t.focus.counterTapToAdd}
+                      </span>
+                    )}
                   </button>
 
                   {/* Right: Reverse-ordered scrollable entries list */}

@@ -197,7 +197,6 @@ export function CoachScheduleView() {
         <FilterToggleButton
           open={filtersOpen}
           onToggle={() => setFiltersOpen((v) => !v)}
-          activeCount={(scope === 'ALL' ? 1 : 0) + (groupFilterId ? 1 : 0) + (placeFilterId ? 1 : 0)}
           label={t.common.filters}
         />
       </div>

@@ -15,7 +15,7 @@ import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
 import { SkillStarIcon } from '../common/SkillStarIcon';
 import { ApparatusIcon } from '../common/ApparatusIcon';
-import { AttemptLine, CollapsibleHistory, MarkStrip } from '../common/AttemptParts';
+import { AttemptLine, CollapsibleHistory } from '../common/AttemptParts';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput, Segmented } from '../common/Controls';
 import { SkillRowCompact } from '../common/SkillRowCompact';
@@ -78,7 +78,7 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
           </button>
           <button
             type="button"
-            className="kh-mini-btn pressable !text-fail-accent"
+            className="kh-mini-btn pressable"
             onClick={() => void remove()}
             aria-label={t.common.delete}
             title={t.common.delete}
@@ -288,53 +288,86 @@ function ApparatusWorkTile({
   );
 }
 
+interface HistoryTargetGroup {
+  key: string; label: string; apparatus: Apparatus; kind: UAttempt['kind'];
+  routineType?: UAttempt['routineType']; items: UAttempt[]; nailed: number;
+}
+
+function HistoryTargetGroupRow({ group }: { group: HistoryTargetGroup }) {
+  const { t, apparatusName } = useApp();
+  const [open, setOpen] = useState(false);
+  const total = group.items.length;
+  const rate = total > 0 ? Math.round((group.nailed / total) * 100) : 0;
+
+  return (
+    <ExpandRow open={open} onToggle={() => setOpen(!open)} header={(
+      <>
+        <span className="kh-tag flex-none !px-1.5" data-tone={group.apparatus} title={apparatusName(group.apparatus)} aria-label={apparatusName(group.apparatus)}>
+          <ApparatusIcon apparatus={group.apparatus} size={16} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="break-words whitespace-normal text-sm font-bold leading-snug">{group.label}</span>
+            {group.kind === 'routine' && group.routineType && (
+              <span className="kh-tag flex-none" data-tone={group.apparatus}>{t.routineType[group.routineType]}</span>
+            )}
+          </span>
+        </span>
+        <span className="flex flex-none items-center gap-1.5 text-xs font-bold tabular-nums">
+          <span>{rate}%</span>
+          <span className="text-muted">{group.nailed}/{total}</span>
+        </span>
+      </>
+    )}>
+      <div className="divide-y divide-line border-t border-line pt-1">
+        {group.items.map((a, i) => <AttemptLine key={a.id} attempt={a} index={i + 1} showLength={a.kind === 'routine'} />)}
+      </div>
+    </ExpandRow>
+  );
+}
+
 function HistoryDayRow({ day, attempts, resolveTargetName }: {
-  day: string;
-  attempts: UAttempt[];
-  resolveTargetName: (a: UAttempt) => string;
+  day: string; attempts: UAttempt[]; resolveTargetName: (a: UAttempt) => string;
 }) {
-  const { lang, code } = useApp();
+  const { lang, apparatusList, apparatusName } = useApp();
   const [open, setOpen] = useState(false);
 
+  const dayApparatus = useMemo(() => {
+    const present = new Set(attempts.map((a) => a.apparatus));
+    return apparatusList.filter((ap) => present.has(ap));
+  }, [attempts, apparatusList]);
+
   const grouped = useMemo(() => {
-    const map = new Map<string, { label: string; apparatus: Apparatus; items: UAttempt[] }>();
+    const map = new Map<string, HistoryTargetGroup>();
     for (const a of attempts) {
-      const key = `${a.apparatus}:${a.kind}:${a.targetId ?? a.id}`;
-      const existing = map.get(key);
-      if (existing) existing.items.push(a);
-      else map.set(key, { label: resolveTargetName(a), apparatus: a.apparatus, items: [a] });
+      const targetKey = a.targetId || a.id;
+      const key = a.kind === 'routine' ? `${a.apparatus}:routine:${targetKey}:${a.routineType ?? ''}` : `${a.apparatus}:${a.kind}:${targetKey}`;
+      let existing = map.get(key);
+      if (!existing) {
+        existing = { key, label: resolveTargetName(a), apparatus: a.apparatus, kind: a.kind, routineType: a.routineType, items: [], nailed: 0 };
+        map.set(key, existing);
+      }
+      existing.items.push(a);
+      if (a.nailed) existing.nailed += 1;
     }
     return [...map.values()];
   }, [attempts, resolveTargetName]);
 
   return (
-    <ExpandRow
-      open={open}
-      onToggle={() => setOpen(!open)}
-      header={(
-        <>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-extrabold">{formatDay(day, lang)}</span>
-            <span className="block text-xs font-semibold text-muted tabular-nums">{attempts.length}</span>
-          </span>
-          <MarkStrip attempts={attempts} />
-        </>
-      )}
-    >
-      <div className="space-y-3 border-t border-line pt-2.5">
-        {grouped.map((g, idx) => (
-          <div key={idx} className="space-y-0.5">
-            <div className="flex items-center gap-1.5 pb-1">
-              <span className="kh-tag flex-none" data-tone={g.apparatus}>{code(g.apparatus)}</span>
-              <span className="min-w-0 flex-1 break-words whitespace-normal text-sm font-bold leading-snug">{g.label}</span>
-            </div>
-            <div className="divide-y divide-line rounded-xl bg-inset px-2.5">
-              {g.items.map((a, i) => (
-                <AttemptLine key={a.id} attempt={a} index={i + 1} showLength={a.kind === 'routine'} />
-              ))}
-            </div>
-          </div>
-        ))}
+    <ExpandRow open={open} onToggle={() => setOpen(!open)} header={(
+      <>
+        <span className="min-w-0 flex-1 text-sm font-extrabold">{formatDay(day, lang)}</span>
+        <span className="flex flex-none flex-wrap items-center justify-end gap-1">
+          {dayApparatus.map((ap) => (
+            <span key={ap} className="kh-tag !px-1.5" data-tone={ap} title={apparatusName(ap)} aria-label={apparatusName(ap)}>
+              <ApparatusIcon apparatus={ap} size={16} />
+            </span>
+          ))}
+        </span>
+      </>
+    )}>
+      <div className="space-y-2 border-t border-line pt-2.5">
+        {grouped.map((g) => <HistoryTargetGroupRow key={g.key} group={g} />)}
       </div>
     </ExpandRow>
   );
@@ -346,7 +379,9 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [kindFilter, setKindFilter] = useState<'ALL' | 'routine' | 'skill'>('ALL');
-  const [selectedApparatus, setSelectedApparatus] = useState<Set<Apparatus>>(() => new Set(apparatusList));
+  const apparatusListKey = apparatusList.join(',');
+  const [apparatusFilter, setApparatusFilter] = useState(() => ({ key: apparatusListKey, set: new Set(apparatusList) }));
+  const selectedApparatus = useMemo(() => (apparatusFilter.key === apparatusListKey ? apparatusFilter.set : new Set(apparatusList)), [apparatusFilter, apparatusListKey, apparatusList]);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const routineById = useMemo(() => new Map(state.routines.map((r) => [r.id, r])), [state.routines]);
@@ -365,21 +400,12 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
   const allApparatusSelected = apparatusList.every((ap) => selectedApparatus.has(ap));
   const popoverFilterCount = Number(Boolean(fromDate)) + Number(Boolean(toDate)) + Number(kindFilter !== 'ALL');
   const hasFilters = Boolean(query.trim() || popoverFilterCount > 0 || !allApparatusSelected);
-  const reset = () => {
-    setQuery('');
-    setFromDate('');
-    setToDate('');
-    setKindFilter('ALL');
-    setSelectedApparatus(new Set(apparatusList));
-  };
-  const toggleApparatus = (ap: Apparatus) => {
-    setSelectedApparatus((prev) => {
-      const next = new Set(prev);
-      if (next.has(ap)) next.delete(ap);
-      else next.add(ap);
-      return next;
-    });
-  };
+  const reset = () => { setQuery(''); setFromDate(''); setToDate(''); setKindFilter('ALL'); setApparatusFilter({ key: apparatusListKey, set: new Set(apparatusList) }); };
+  const toggleApparatus = (ap: Apparatus) => setApparatusFilter((prev) => {
+    const next = new Set(prev.key === apparatusListKey ? prev.set : apparatusList);
+    if (next.has(ap)) next.delete(ap); else next.add(ap);
+    return { key: apparatusListKey, set: next };
+  });
 
   const days = useMemo(() => {
     if (selectedApparatus.size === 0) return [];
@@ -444,12 +470,6 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
             clearLabel={t.common.clear}
             placeholder={t.routinesTab.historySearch}
           />
-          <FilterToggleButton
-            open={filtersOpen}
-            onToggle={() => setFiltersOpen((v) => !v)}
-            activeCount={popoverFilterCount}
-            label={t.common.filters}
-          />
           {hasFilters && (
             <button
               type="button"
@@ -461,9 +481,15 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
               <RotateCcw size={16} />
             </button>
           )}
+          <FilterToggleButton
+            open={filtersOpen}
+            onToggle={() => setFiltersOpen((v) => !v)}
+            activeCount={popoverFilterCount}
+            label={t.common.filters}
+          />
         </div>
 
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.common.filters}>
+        <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label={t.common.filters}>
           {apparatusList.map((ap) => (
             <button
               key={ap}
@@ -528,7 +554,7 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
             <button
               type="button"
               className="kh-chip pressable"
-              onClick={() => setSelectedApparatus(new Set(apparatusList))}
+              onClick={() => setApparatusFilter({ key: apparatusListKey, set: new Set(apparatusList) })}
             >
               <RotateCcw size={13} /> {t.prep.resetFilters}
             </button>

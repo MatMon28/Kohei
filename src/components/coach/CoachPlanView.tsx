@@ -561,7 +561,7 @@ function PlanSessionBlocksList({
                 </button>
                 <button
                   type="button"
-                  className="kh-mini-btn pressable !size-8 !text-fail-accent"
+                  className="kh-mini-btn pressable !size-8"
                   aria-label={t.common.delete}
                   onClick={() => onDeleteBlock(block)}
                 >

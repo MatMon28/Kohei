@@ -2,7 +2,8 @@ import { DatabaseBackup, Download, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAppState } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
-import { backupFilename, createBackupJson, shouldShowBackupReminder } from '../../utils/backup';
+import { loadStateForProfile } from '../../storage/repository';
+import { backupFilename, createBackupJson, createMultiAccountBackupJson, shouldShowBackupReminder } from '../../utils/backup';
 import { canShareFile, saveLocalFile, shareLocalFile } from '../../utils/fileExport';
 import { SaveOrShareModal } from './SaveOrShareModal';
 
@@ -10,7 +11,7 @@ import { SaveOrShareModal } from './SaveOrShareModal';
  * Compact, dismissible 7-day backup reminder shown on Training when Focus Mode is off.
  */
 export function BackupReminderBanner() {
-  const { state, mutate, t } = useAppState();
+  const { state, profiles, isCoach, mutate, t } = useAppState();
   const { focusActive } = useFocus();
   const [pendingBackup, setPendingBackup] = useState<{ content: string; name: string; bytes: number } | null>(null);
 
@@ -26,8 +27,17 @@ export function BackupReminderBanner() {
     mutate((s) => ({ ...s, settings: { ...s.settings, backupReminderDismissedAt: now } }));
   };
 
-  const handleBackupNow = () => {
-    const content = createBackupJson(state);
+  const handleBackupNow = async () => {
+    let content: string;
+    if (profiles.length > 1) {
+      const otherProfile = profiles.find((p) => p.id !== state.profile?.id);
+      const otherState = otherProfile ? await loadStateForProfile(otherProfile.id) : null;
+      const gymnast = isCoach ? (otherState ?? undefined) : state;
+      const coach = isCoach ? state : (otherState ?? undefined);
+      content = createMultiAccountBackupJson({ gymnast, coach }, 'BOTH', isCoach ? 'COACH' : 'GYMNAST');
+    } else {
+      content = createBackupJson(state);
+    }
     const name = backupFilename();
     const bytes = new Blob([content]).size;
     if (canShareFile(content, name)) {
@@ -88,7 +98,7 @@ export function BackupReminderBanner() {
                 data-size="sm"
                 data-variant="tone"
                 data-tone="DAILY"
-                onClick={handleBackupNow}
+                onClick={() => void handleBackupNow()}
               >
                 <Download size={14} />
                 <span>{t.backup.backupNow}</span>

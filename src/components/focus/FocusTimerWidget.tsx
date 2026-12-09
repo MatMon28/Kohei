@@ -409,15 +409,8 @@ export function FocusTimerWidget({
     <section
       data-tone={cardTone}
       {...widgetAttrs}
-      style={widgetScope === 'coach' ? undefined : { containerType: 'size' }}
-      className={cn(
-        'kh-tile flex min-h-0 flex-col overflow-hidden',
-        widgetScope === 'coach'
-          ? isFull
-            ? 'min-h-[55dvh]'
-            : 'min-h-[18rem] h-auto'
-          : 'h-full',
-      )}
+      style={{ containerType: 'size' }}
+      className="kh-tile flex min-h-0 h-full flex-col overflow-hidden"
     >
       <FocusWidgetHeader
         title={controller?.title ?? (isFull ? t.focus.timerTitle : activeModeLabel)}
@@ -448,7 +441,7 @@ export function FocusTimerWidget({
         pillHiddenVisual={isTimerRunning}
         className={cn(
           'min-h-0 flex-1',
-          coexistCompact ? 'gap-2 px-2.5 pb-2.5' : isFull ? 'gap-4 px-4 pb-5' : 'gap-2.5 px-3 pb-3',
+          coexistCompact ? 'gap-2 px-2.5 pb-2.5' : isFull ? 'gap-4 px-4 pb-6' : 'gap-2.5 px-3 pb-4',
         )}
         renderPane={(mode) => {
           if (mode === 'STOPWATCH') {

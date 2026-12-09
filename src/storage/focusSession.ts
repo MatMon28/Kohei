@@ -190,6 +190,8 @@ export const COACH_WIDGETS_KEY = 'kohei_coach_widgets';
 export interface CoachWidgetsPersistedState {
   open: Record<CoachWidgetId, boolean>;
   sizes: Record<CoachWidgetId, FocusToolSize>;
+  lastExpandedTool?: CoachWidgetId;
+  halfHeightPx?: number;
   timer1: FocusTimerState;
   timer2: FocusTimerState;
   counter: FocusCounterState;
@@ -258,6 +260,17 @@ export function readPersistedCoachWidgets(
         counter: parsed.sizes?.counter ?? defaults.sizes.counter,
         challenge: parsed.sizes?.challenge ?? defaults.sizes.challenge,
       },
+      lastExpandedTool:
+        parsed.lastExpandedTool === 'timer1' ||
+        parsed.lastExpandedTool === 'timer2' ||
+        parsed.lastExpandedTool === 'counter' ||
+        parsed.lastExpandedTool === 'challenge'
+          ? parsed.lastExpandedTool
+          : undefined,
+      halfHeightPx:
+        typeof parsed.halfHeightPx === 'number' && Number.isFinite(parsed.halfHeightPx)
+          ? parsed.halfHeightPx
+          : undefined,
       timer1: mergeTimer(defaults.timer1, parsed.timer1),
       timer2: mergeTimer(defaults.timer2, parsed.timer2),
       counter: sanitizeCounterState(parsed.counter),

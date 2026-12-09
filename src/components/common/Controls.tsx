@@ -204,11 +204,11 @@ export function Mark({ ok, size, selected, className }: { ok: boolean; size?: 'x
   );
 }
 
-/** Toggleable Filter icon button with an active-count badge. */
+/** Toggleable Filter icon button. */
 export function FilterToggleButton({
   open,
   onToggle,
-  activeCount = 0,
+  activeCount: _activeCount,
   label,
   className,
 }: {
@@ -225,22 +225,12 @@ export function FilterToggleButton({
       aria-expanded={open}
       aria-label={label}
       title={label}
-      data-tone={activeCount > 0 ? 'PB' : undefined}
       className={cn(
         'kh-icon-btn pressable relative flex-none border border-line bg-card',
-        open && 'ring-2 ring-tone-border',
         className,
       )}
     >
       <SlidersHorizontal size={17} />
-      {activeCount > 0 && (
-        <span
-          className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-tone-accent px-1 text-[10px] font-extrabold leading-none text-on-ink"
-          data-tone="PB"
-        >
-          {activeCount}
-        </span>
-      )}
     </button>
   );
 }

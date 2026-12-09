@@ -96,6 +96,8 @@ export type CoachTimerSlot = 'timer1' | 'timer2';
 interface CoachWidgetsContextValue {
   open: Record<CoachWidgetId, boolean>;
   sizes: Record<CoachWidgetId, FocusToolSize>;
+  lastExpandedTool?: CoachWidgetId;
+  halfHeightPx?: number;
   timer1: FocusTimerState;
   timer2: FocusTimerState;
   counter: FocusCounterState;
@@ -109,6 +111,7 @@ interface CoachWidgetsContextValue {
   openWidget: (id: CoachWidgetId) => void;
   closeWidget: (id: CoachWidgetId) => void;
   setWidgetSize: (id: CoachWidgetId, size: FocusToolSize) => void;
+  setHalfHeightPx: (heightPx: number) => void;
 
   setTimerMode: (slot: CoachTimerSlot, mode: FocusTimerMode) => void;
   toggleMute: (slot: CoachTimerSlot) => void;
@@ -150,6 +153,31 @@ interface CoachWidgetsContextValue {
   saveChallengeResult: () => void;
   rematchChallenge: () => void;
   newChallengeSetup: () => void;
+}
+
+const COACH_WIDGET_IDS: CoachWidgetId[] = ['timer1', 'timer2', 'counter', 'challenge'];
+
+function applyOpenCoachWidget(prev: CoachWidgetsPersistedState, id: CoachWidgetId): CoachWidgetsPersistedState {
+  const nextOpen = { ...prev.open, [id]: true };
+  const nextSizes = { ...prev.sizes };
+  const otherOpen = COACH_WIDGET_IDS.filter((w) => w !== id && prev.open[w]);
+  if (id === 'challenge' && prev.challenge.step === 'SETUP') {
+    nextSizes.challenge = 'FULL';
+    for (const w of otherOpen) {
+      if (nextSizes[w] === 'FULL') nextSizes[w] = 'HALF';
+    }
+  } else if (otherOpen.length > 0) {
+    for (const w of otherOpen) {
+      if (nextSizes[w] === 'FULL') nextSizes[w] = 'HALF';
+    }
+    if (nextSizes[id] === 'FULL') nextSizes[id] = 'HALF';
+  }
+  return {
+    ...prev,
+    open: nextOpen,
+    sizes: nextSizes,
+    lastExpandedTool: nextSizes[id] !== 'STRIP' ? id : prev.lastExpandedTool,
+  };
 }
 
 const CoachWidgetsContext = createContext<CoachWidgetsContextValue | null>(null);
@@ -265,16 +293,33 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   }, [needsSubsecondClock, needsSecondClock]);
 
   const toggleWidget = useCallback((id: CoachWidgetId) => {
-    setWidgets((prev) => ({ ...prev, open: { ...prev.open, [id]: !prev.open[id] } }));
+    setWidgets((prev) => (prev.open[id] ? { ...prev, open: { ...prev.open, [id]: false } } : applyOpenCoachWidget(prev, id)));
   }, []);
   const openWidget = useCallback((id: CoachWidgetId) => {
-    setWidgets((prev) => ({ ...prev, open: { ...prev.open, [id]: true } }));
+    setWidgets((prev) => (prev.open[id] ? prev : applyOpenCoachWidget(prev, id)));
   }, []);
   const closeWidget = useCallback((id: CoachWidgetId) => {
     setWidgets((prev) => ({ ...prev, open: { ...prev.open, [id]: false } }));
   }, []);
   const setWidgetSize = useCallback((id: CoachWidgetId, size: FocusToolSize) => {
-    setWidgets((prev) => ({ ...prev, sizes: { ...prev.sizes, [id]: size } }));
+    setWidgets((prev) => {
+      const nextSizes = { ...prev.sizes, [id]: size };
+      if (size === 'FULL') {
+        for (const w of COACH_WIDGET_IDS) {
+          if (w !== id && nextSizes[w] === 'FULL') nextSizes[w] = 'HALF';
+        }
+      }
+      return {
+        ...prev,
+        open: { ...prev.open, [id]: true },
+        sizes: nextSizes,
+        lastExpandedTool: size !== 'STRIP' ? id : prev.lastExpandedTool,
+      };
+    });
+  }, []);
+  const setHalfHeightPx = useCallback((heightPx: number) => {
+    const clean = Math.max(180, Math.round(heightPx));
+    setWidgets((prev) => ({ ...prev, halfHeightPx: clean }));
   }, []);
 
   const updateTimer = useCallback((slot: CoachTimerSlot, fn: (timer: FocusTimerState) => FocusTimerState) => {
@@ -552,9 +597,10 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   const isChallengeActive = widgets.challenge.step !== 'SETUP' || widgets.challenge.timedStartedAt !== null;
 
   const value = useMemo<CoachWidgetsContextValue>(() => ({
-    open: widgets.open, sizes: widgets.sizes, timer1: widgets.timer1, timer2: widgets.timer2,
+    open: widgets.open, sizes: widgets.sizes, lastExpandedTool: widgets.lastExpandedTool,
+    halfHeightPx: widgets.halfHeightPx, timer1: widgets.timer1, timer2: widgets.timer2,
     counter: widgets.counter, challenge: widgets.challenge, isTimer1Running, isTimer2Running,
-    isCounterActive, isChallengeActive, toggleWidget, openWidget, closeWidget, setWidgetSize,
+    isCounterActive, isChallengeActive, toggleWidget, openWidget, closeWidget, setWidgetSize, setHalfHeightPx,
     setTimerMode, toggleMute, toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown,
     resetCountdown, addCountdownPreset, removeCountdownPreset, setTabataConfig, toggleTabata, resetTabata,
     skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, incrementCounter,
@@ -565,7 +611,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     saveChallengeResult, rematchChallenge, newChallengeSetup,
   }), [
     widgets, isTimer1Running, isTimer2Running, isCounterActive, isChallengeActive,
-    toggleWidget, openWidget, closeWidget, setWidgetSize, setTimerMode, toggleMute,
+    toggleWidget, openWidget, closeWidget, setWidgetSize, setHalfHeightPx, setTimerMode, toggleMute,
     toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown,
     addCountdownPreset, removeCountdownPreset, setTabataConfig, toggleTabata, resetTabata,
     skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, incrementCounter,

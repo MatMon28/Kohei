@@ -4,7 +4,10 @@ import { getCachedCopCatalog, getCachedCopSkill, loadCopCatalog, toSkill } from 
 import { translations, type Translations } from '../i18n/translations';
 import { writeBootCache } from '../storage/bootCache';
 import { clearFocusSession } from '../storage/focusSession';
-import { flushPersistence, listProfiles, persistState, saveProfileState, switchActiveProfile, wipeStorage } from '../storage/repository';
+import {
+  clearAllAudioBinaries, clearShareInboxDb, deleteProfileData, flushPersistence, listProfiles, persistState, saveProfileState,
+  switchActiveProfile, wipeStorage,
+} from '../storage/repository';
 import { patchUiState, readUiState } from '../storage/uiState';
 import {
   clearTrainingTilesExpanded,
@@ -101,6 +104,7 @@ export interface AppStateContextValue {
   refreshProfiles: () => Promise<void>;
   switchProfile: (profileId: string) => Promise<void>;
   createSecondProfile: (nextState: AppState) => Promise<void>;
+  deleteAccount: (profileId: string) => Promise<void>;
   /** Applies a pure transition (see context/actions.ts). Persisted to IndexedDB after the render. */
   mutate: (fn: (state: AppState) => AppState) => void;
   replaceState: (next: AppState) => void;
@@ -344,6 +348,26 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     setState(fresh);
   }, []);
 
+  const deleteAccount = useCallback(async (profileId: string) => {
+    const target = profiles.find((p) => p.id === profileId);
+    if (!target) return;
+    const remaining = profiles.filter((p) => p.id !== profileId);
+    if (remaining.length === 0) {
+      await resetAll();
+      return;
+    }
+    const other = remaining[0];
+    if (target.role === 'COACH') {
+      await clearAllAudioBinaries();
+      await clearShareInboxDb();
+    }
+    if (profileId === state.profile?.id) {
+      await switchProfile(other.id);
+    }
+    await deleteProfileData(profileId);
+    await refreshProfiles();
+  }, [profiles, state.profile?.id, resetAll, switchProfile, refreshProfiles]);
+
   const { theme, colorMode, monoHue } = state.settings;
   useEffect(() => {
     applyTheme(theme, colorMode, monoHue);
@@ -417,14 +441,14 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   }, [learningSkillById, lang]);
 
   const stateValue = useMemo<AppStateContextValue>(() => ({
-    state, isCoach, profiles, refreshProfiles, switchProfile, createSecondProfile,
+    state, isCoach, profiles, refreshProfiles, switchProfile, createSecondProfile, deleteAccount,
     mutate, replaceState, resetAll, lang, t: translations[lang],
     apparatusList: DISCIPLINE_APPARATUS[discipline],
     code, apparatusName, skillName,
     copCatalog, allSkills, resolveSkill,
     learningSkillById, dayPlanByDate, dayMetaByDate,
   }), [
-    state, isCoach, profiles, refreshProfiles, switchProfile, createSecondProfile,
+    state, isCoach, profiles, refreshProfiles, switchProfile, createSecondProfile, deleteAccount,
     mutate, replaceState, resetAll, lang, discipline,
     code, apparatusName, skillName,
     copCatalog, allSkills, resolveSkill,

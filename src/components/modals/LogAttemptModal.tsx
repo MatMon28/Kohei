@@ -196,7 +196,7 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
               <div className="min-w-0 flex-1 text-[0.9375rem] font-extrabold">
                 {fmt(t.log.attemptN, { n: selectedIndex })} <span className="font-semibold tabular-nums text-muted">· {timeOf(selected.loggedAt)}</span>
               </div>
-              <button type="button" className="kh-mini-btn pressable !text-fail-accent" aria-label={t.log.deleteAttempt} title={t.log.deleteAttempt}
+              <button type="button" className="kh-mini-btn pressable" aria-label={t.log.deleteAttempt} title={t.log.deleteAttempt}
                 onClick={() => {
                   const targetKind = selected.kind;
                   const targetId = selected.id;

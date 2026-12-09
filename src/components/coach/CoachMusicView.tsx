@@ -476,7 +476,6 @@ export function CoachMusicView() {
           <FilterToggleButton
             open={filtersOpen}
             onToggle={() => setFiltersOpen((v) => !v)}
-            activeCount={(section !== 'ALL' ? 1 : 0) + (groupFilter !== 'ALL' ? 1 : 0) + (showArchived ? 1 : 0)}
             label={t.common.filters}
           />
           <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />

@@ -174,7 +174,7 @@ export function CompetitionView() {
       <ActionDock tab="competition" label={t.nav.competition}
         actions={[{
           id: 'new-meet', tone: 'PB', label: t.comp.newMeet, onClick: () => openModal({ type: 'meet', dockId: 'new-meet' }),
-          icon: (<span className="relative grid place-items-center"><Trophy size={23} /><Plus size={13} strokeWidth={4} className="absolute -right-2.5 -top-1.5" /></span>),
+          icon: <Trophy size={22} />,
         }]} />
     </div>
   );

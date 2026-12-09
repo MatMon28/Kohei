@@ -162,6 +162,22 @@ export function TrainingView() {
     return apparatusList.filter((ap) => disabledApparatusSet.has(ap));
   }, [apparatusList, disabledApparatusSet, effectiveRest, hasActivePlan, plannedApparatusSet, loggedApparatusSet]);
 
+  const shownPrepCategories = useMemo(
+    () => (effectiveRest
+      ? remainingPrepCategories.filter((cat) => (prepLogsByCategory.get(cat.id)?.length ?? 0) > 0)
+      : remainingPrepCategories),
+    [effectiveRest, remainingPrepCategories, prepLogsByCategory],
+  );
+
+  const hiddenPrepCategories = useMemo(
+    () => (effectiveRest
+      ? remainingPrepCategories.filter((cat) => (prepLogsByCategory.get(cat.id)?.length ?? 0) === 0)
+      : []),
+    [effectiveRest, remainingPrepCategories, prepLogsByCategory],
+  );
+
+  const hiddenCount = hiddenApparatus.length + hiddenPrepCategories.length;
+
   const visibleTileKeys = useMemo(() => {
     const keys: string[] = [];
     if (effectiveRest) {
@@ -176,15 +192,16 @@ export function TrainingView() {
         if (!disabledApparatusSet.has(ap)) keys.push(`training:${ap}`);
       }
     }
-    for (const cat of remainingPrepCategories) keys.push(`training:prep:${cat.id}`);
+    for (const cat of shownPrepCategories) keys.push(`training:prep:${cat.id}`);
     if (showDailyLog) keys.push('training:daily');
     if (showAll) {
       for (const ap of hiddenApparatus) keys.push(`training:${ap}`);
+      for (const cat of hiddenPrepCategories) keys.push(`training:prep:${cat.id}`);
     }
     return keys;
   }, [
     effectiveRest, hasActivePlan, dayPlan, orderedPlannedTiles, unplannedLoggedApparatus,
-    apparatusList, disabledApparatusSet, remainingPrepCategories, showDailyLog, showAll, hiddenApparatus,
+    apparatusList, disabledApparatusSet, shownPrepCategories, showDailyLog, showAll, hiddenApparatus, hiddenPrepCategories,
   ]);
 
   const handleToggleTile = (key: string) => {
@@ -327,7 +344,7 @@ export function TrainingView() {
             .map((apparatus) => renderApparatusTile(apparatus))
         )}
 
-        {remainingPrepCategories.map((cat) => renderPrepTile(cat))}
+        {shownPrepCategories.map((cat) => renderPrepTile(cat))}
 
         {showDailyLog && (
           <DailyLogTile
@@ -338,16 +355,23 @@ export function TrainingView() {
           />
         )}
 
-        {hiddenApparatus.length > 0 && (
+        {hiddenCount > 0 && (
           <>
-            {showAll && hiddenApparatus.map((apparatus) => renderApparatusTile(apparatus, plannedByApparatus.get(apparatus)))}
+            {showAll && (
+              <>
+                {hiddenApparatus.map((apparatus) => renderApparatusTile(apparatus, plannedByApparatus.get(apparatus)))}
+                {hiddenPrepCategories.map((cat) => renderPrepTile(cat))}
+              </>
+            )}
             <button
               type="button"
               className={cn('kh-btn pressable w-full', isGrid && 'col-span-2')}
               onClick={() => setShowAll((v) => !v)}
             >
               {showAll ? <EyeOff size={16} /> : <Eye size={16} />}
-              {showAll ? t.training.hideUnplanned : fmt(t.training.showAllApparatus, { n: hiddenApparatus.length })}
+              {showAll
+                ? t.training.hideUnplanned
+                : fmt(hiddenPrepCategories.length > 0 ? t.training.showAllTiles : t.training.showAllApparatus, { n: hiddenCount })}
             </button>
           </>
         )}

@@ -1,14 +1,18 @@
 import { Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   countDeletableRecords,
   DATED_DELETE_CATEGORIES,
+  deleteCategoriesForRole,
   deleteDataSubsections,
+  isCategoryInAccountScope,
+  type DeleteAccountScope,
   type DeleteDataCategory,
   type DeleteDateRange,
 } from '../../context/actions';
-import { clearAllAudioBinaries } from '../../storage/audioStore';
+import { clearAllAudioBinaries, loadStateForProfile, saveProfileState } from '../../storage/repository';
+import type { AppState, GymnastProfile } from '../../types';
 import { shiftDay, todayKey } from '../../utils/dates';
 import { fmt } from '../../utils/search';
 import { CheckboxRow, Segmented } from '../common/Controls';
@@ -19,6 +23,10 @@ const CATEGORY_ORDER: DeleteDataCategory[] = [
   'dayMeta',
   'routines',
   'skills',
+  'coachRoster',
+  'coachAttendance',
+  'coachInjuries',
+  'coachNotes',
   'plans',
   'prepLogs',
   'prepPlansAndCategories',
@@ -37,16 +45,42 @@ export function DeleteDataModal({
   onDeleted: () => void;
   onResetAll: () => Promise<void>;
 }) {
-  const { state, mutate, confirm, t } = useApp();
+  const { state, isCoach, profiles, mutate, deleteAccount, confirm, t } = useApp();
   const today = todayKey();
   const [scope, setScope] = useState<'ALL' | 'RANGE'>('ALL');
   const [fromDate, setFromDate] = useState(() => shiftDay(today, -29));
   const [toDate, setToDate] = useState(today);
+
+  const gymnastProfile = profiles.find((p) => p.role !== 'COACH');
+  const coachProfile = profiles.find((p) => p.role === 'COACH');
+  const hasBothAccounts = Boolean(gymnastProfile && coachProfile);
+  const otherProfile = profiles.find((p) => p.id !== state.profile?.id);
+
+  const [accountScope, setAccountScope] = useState<DeleteAccountScope>(() =>
+    hasBothAccounts ? 'BOTH' : isCoach ? 'COACH' : 'GYMNAST',
+  );
+  const [loadedOther, setLoadedOther] = useState<{ profileId: string; state: AppState | null } | null>(null);
+
+  useEffect(() => {
+    if (!otherProfile) return;
+    let active = true;
+    void loadStateForProfile(otherProfile.id).then((loaded) => {
+      if (active) setLoadedOther({ profileId: otherProfile.id, state: loaded });
+    });
+    return () => { active = false; };
+  }, [otherProfile]);
+
+  const otherState = otherProfile && loadedOther?.profileId === otherProfile.id ? loadedOther.state : null;
+
   const [selected, setSelected] = useState<Record<DeleteDataCategory, boolean>>({
     attempts: false,
     dayMeta: false,
     routines: false,
     skills: false,
+    coachRoster: false,
+    coachAttendance: false,
+    coachInjuries: false,
+    coachNotes: false,
     plans: false,
     prepLogs: false,
     prepPlansAndCategories: false,
@@ -56,16 +90,73 @@ export function DeleteDataModal({
     settings: false,
   });
 
+  const effectiveAccountScope: DeleteAccountScope = hasBothAccounts
+    ? accountScope
+    : coachProfile
+      ? 'COACH'
+      : 'GYMNAST';
+
+  const gymnastInScope = (effectiveAccountScope === 'BOTH' || effectiveAccountScope === 'GYMNAST') && Boolean(gymnastProfile);
+  const coachInScope = (effectiveAccountScope === 'BOTH' || effectiveAccountScope === 'COACH') && Boolean(coachProfile);
+  const activeInScope = isCoach ? coachInScope : gymnastInScope;
+  const otherInScope = otherProfile ? (otherProfile.role === 'COACH' ? coachInScope : gymnastInScope) : false;
+
   const activeRange: DeleteDateRange | undefined = useMemo(() => {
     if (scope === 'ALL') return undefined;
     return fromDate <= toDate ? { from: fromDate, to: toDate } : { from: toDate, to: fromDate };
   }, [scope, fromDate, toDate]);
 
-  const counts = useMemo(() => countDeletableRecords(state, activeRange), [state, activeRange]);
+  const counts = useMemo(() => {
+    const emptyCounts: Record<DeleteDataCategory, number> = {
+      attempts: 0,
+      dayMeta: 0,
+      routines: 0,
+      skills: 0,
+      coachRoster: 0,
+      coachAttendance: 0,
+      coachInjuries: 0,
+      coachNotes: 0,
+      plans: 0,
+      prepLogs: 0,
+      prepPlansAndCategories: 0,
+      focusHistory: 0,
+      competitions: 0,
+      music: 0,
+      settings: 0,
+    };
+    const targets: AppState[] = [];
+    if (activeInScope) targets.push(state);
+    if (otherInScope && otherState) targets.push(otherState);
+    for (const target of targets) {
+      const part = countDeletableRecords(target, activeRange);
+      for (const cat of CATEGORY_ORDER) {
+        emptyCounts[cat] += part[cat];
+      }
+    }
+    return emptyCounts;
+  }, [activeInScope, otherInScope, state, otherState, activeRange]);
+
+  const visibleCategories = useMemo(
+    () => (effectiveAccountScope === 'BOTH'
+      ? CATEGORY_ORDER.filter((cat) => isCategoryInAccountScope(cat, 'BOTH'))
+      : CATEGORY_ORDER.filter((cat) => deleteCategoriesForRole(effectiveAccountScope).has(cat))),
+    [effectiveAccountScope],
+  );
+
+  const handleAccountScopeChange = (nextScope: DeleteAccountScope) => {
+    setAccountScope(nextScope);
+    setSelected((prev) => {
+      const next = { ...prev };
+      for (const cat of CATEGORY_ORDER) {
+        if (!isCategoryInAccountScope(cat, nextScope)) next[cat] = false;
+      }
+      return next;
+    });
+  };
 
   const selectableCategories = useMemo(
-    () => CATEGORY_ORDER.filter((cat) => scope === 'ALL' || DATED_DELETE_CATEGORIES.has(cat)),
-    [scope],
+    () => visibleCategories.filter((cat) => scope === 'ALL' || DATED_DELETE_CATEGORIES.has(cat)),
+    [visibleCategories, scope],
   );
 
   const selectedActiveCategories = selectableCategories.filter((cat) => selected[cat]);
@@ -91,12 +182,30 @@ export function DeleteDataModal({
       confirmLabel: t.common.delete,
     });
     if (!ok) return;
-    mutate((s) => deleteDataSubsections(s, selection, activeRange));
-    if (selection.music && !activeRange) {
+    if (activeInScope) {
+      mutate((s) => deleteDataSubsections(s, selection, activeRange));
+    }
+    if (otherInScope && otherState) {
+      const updatedOther = deleteDataSubsections(otherState, selection, activeRange);
+      await saveProfileState(updatedOther, { setActive: false, replaceAll: true });
+    }
+    if (selection.music && !activeRange && coachInScope) {
       await clearAllAudioBinaries();
     }
     onDeleted();
     onClose();
+  };
+
+  const handleDeleteAccount = async (targetProfile: GymnastProfile, accountName: string) => {
+    const ok = await confirm({
+      title: t.deleteData.confirmDeleteAccountTitle,
+      message: fmt(t.deleteData.confirmDeleteAccountMsg, { name: accountName }),
+      confirmLabel: t.common.delete,
+      danger: true,
+    });
+    if (!ok) return;
+    onClose();
+    await deleteAccount(targetProfile.id);
   };
 
   const handleFullReset = async () => {
@@ -126,6 +235,22 @@ export function DeleteDataModal({
       )}
     >
       <div className="space-y-4">
+        {hasBothAccounts && (
+          <div className="space-y-1.5">
+            <span className="kh-label !mb-0">{t.deleteData.accountLabel}</span>
+            <Segmented
+              value={accountScope}
+              label={t.deleteData.accountLabel}
+              options={[
+                { value: 'BOTH', label: t.deleteData.allAccounts },
+                { value: 'GYMNAST', label: t.deleteData.gymnastAccount },
+                { value: 'COACH', label: t.deleteData.coachAccount },
+              ]}
+              onChange={handleAccountScopeChange}
+            />
+          </div>
+        )}
+
         <div className="space-y-2">
           <Segmented
             value={scope}
@@ -177,7 +302,7 @@ export function DeleteDataModal({
           </div>
 
           <div className="space-y-1.5">
-            {CATEGORY_ORDER.map((cat) => {
+            {visibleCategories.map((cat) => {
               const supportsDateRange = DATED_DELETE_CATEGORIES.has(cat);
               const disabled = scope === 'RANGE' && !supportsDateRange;
               const on = !disabled && selected[cat];
@@ -206,6 +331,28 @@ export function DeleteDataModal({
 
         <div className="kh-inner space-y-2 border border-fail-border/40 p-3">
           <span className="kh-label !mb-0 text-fail-accent">{t.deleteData.dangerZone}</span>
+          {gymnastProfile && (
+            <button
+              type="button"
+              className="kh-btn pressable w-full"
+              data-variant="danger"
+              onClick={() => void handleDeleteAccount(gymnastProfile, t.deleteData.gymnastAccount)}
+            >
+              <Trash2 size={15} />
+              <span>{fmt(t.deleteData.deleteAccountBtn, { name: t.deleteData.gymnastAccount })}</span>
+            </button>
+          )}
+          {coachProfile && (
+            <button
+              type="button"
+              className="kh-btn pressable w-full"
+              data-variant="danger"
+              onClick={() => void handleDeleteAccount(coachProfile, t.deleteData.coachAccount)}
+            >
+              <Trash2 size={15} />
+              <span>{fmt(t.deleteData.deleteAccountBtn, { name: t.deleteData.coachAccount })}</span>
+            </button>
+          )}
           <button
             type="button"
             className="kh-btn pressable w-full"
