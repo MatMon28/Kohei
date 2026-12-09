@@ -27,7 +27,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
   const [busy, setBusy] = useState(false);
   const t = translations[language];
 
-  const isSilverProfile = role === 'GYMNAST' && discipline === 'WAG' && language === 'it' && track === 'SILVER';
+  const isSilverProfile = role === 'GYMNAST' && discipline === 'WAG' && track === 'SILVER';
 
   const start = async (withSample: boolean) => {
     if (busy) return;
@@ -129,13 +129,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
           <Field label={t.onboarding.language}>
             <Segmented
               value={language}
-              onChange={(nextLang) => {
-                setLanguage(nextLang);
-                if (nextLang !== 'it' && track === 'SILVER') {
-                  setTrack('GOLD');
-                  if (category === 'ALLIEVE') setCategory('JUNIOR');
-                }
-              }}
+              onChange={setLanguage}
               label={t.onboarding.language}
               options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]}
             />

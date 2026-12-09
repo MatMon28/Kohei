@@ -80,7 +80,7 @@ export function ElementSelectorModal({
     () => (silverLevel ? parseSilverLevel(silverLevel) : null),
     [silverLevel],
   );
-  const canBrowseSilverInSkills = mode === 'skills' && state.profile?.discipline === 'WAG' && lang === 'it';
+  const canBrowseSilverInSkills = mode === 'skills' && state.profile?.discipline === 'WAG';
 
   const [silverRoutineSource, setSilverRoutineSource] = useState<SilverRoutineSource>('PINNED');
   const [skillsCatalogSource, setSkillsCatalogSource] = useState<SkillsCatalogSource>(() =>

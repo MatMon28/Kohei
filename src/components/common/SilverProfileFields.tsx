@@ -47,7 +47,7 @@ export interface SilverProfilePatch {
 
 /**
  * Shared Category + FGI Silver 2026 program/level controls used in Onboarding and ProfileModal.
- * Silver controls are shown only when `discipline === 'WAG'` and `language === 'it'`.
+ * Silver controls are shown for any WAG gymnast profile regardless of UI language.
  */
 export function SilverProfileFields({
   language,
@@ -69,7 +69,7 @@ export function SilverProfileFields({
   onChange: (patch: SilverProfilePatch) => void;
 }) {
   const t = translations[language];
-  const silverEligible = discipline === 'WAG' && language === 'it';
+  const silverEligible = discipline === 'WAG';
   const activeTrack: CompetitionTrack = silverEligible ? track : 'GOLD';
 
   if (!silverEligible) {

@@ -45,7 +45,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   const handleCreateOther = async (withSample: boolean) => {
     const targetRole = isCoach ? 'GYMNAST' : 'COACH';
     const base = emptyState();
-    const newIsSilver = targetRole === 'GYMNAST' && newDisc === 'WAG' && lang === 'it' && newTrack === 'SILVER';
+    const newIsSilver = targetRole === 'GYMNAST' && newDisc === 'WAG' && newTrack === 'SILVER';
     const nextProfile: GymnastProfile = {
       id: uid(),
       role: targetRole,

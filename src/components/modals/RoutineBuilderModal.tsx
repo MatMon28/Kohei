@@ -45,7 +45,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   const choices = apparatusList;
   const discipline = existing?.discipline ?? state.profile?.discipline ?? 'MAG';
   const category = existing?.category ?? state.profile?.category ?? 'SENIOR';
-  const canChooseSilver = !existing && discipline === 'WAG' && lang === 'it';
+  const canChooseSilver = !existing && discipline === 'WAG';
   const activeSilverLevel: SilverLevelId = existing?.silverLevel ?? state.profile?.silverLevel ?? 'LA_BASE';
   const activeSilverAge: SilverAgeGroup | undefined = existing?.silverAgeGroup ?? state.profile?.silverAgeGroup;
 
