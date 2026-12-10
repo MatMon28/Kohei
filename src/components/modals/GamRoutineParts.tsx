@@ -7,16 +7,25 @@ import { getGamSilverMtBonusKey, getGamSilverSkillsForApparatus } from '../../da
 import type { DScoreResult } from '../../engine/dscore';
 import type {
   Apparatus,
+  Discipline,
   GamBonusDefinition,
   GamGoldLevel,
   GamSilverAgeGroup,
   GamSilverLevel,
+  GoldLevelId,
+  GoldL5Bonus,
   Skill,
 } from '../../types';
 import { cn } from '../../utils/cn';
 import { fmt, formatScore } from '../../utils/search';
 import { Field, NumField, SwitchRow } from '../common/Controls';
-import { FgiDeductionTags } from './GoldRoutineParts';
+import {
+  EccellenzaDScoreBar,
+  FgiDeductionTags,
+  GoldAvanzatoDScoreBar,
+  GoldBaseDScoreBar,
+} from './GoldRoutineParts';
+import { SilverDScoreBar } from './SilverRoutineParts';
 
 function GamWarningsList({ warnings }: { warnings: readonly DScoreResult['warnings'][number][] }) {
   const { t } = useApp();
@@ -670,3 +679,252 @@ export function GamMtPairEditor({
     </div>
   );
 }
+
+/** Unified non-VT live D-Score breakdown bar across GAM, WAG FGI, and standard CoP routines. */
+export function RoutineDScoreBar({
+  apparatus,
+  discipline,
+  dResult,
+  shownD,
+  useManualDScore,
+  isGamRoutine,
+  isGamGoldA1,
+  isGamSilverEccellenza,
+  isEccellenza,
+  isPureSilverGrid,
+  isGoldBase,
+  isGoldAvanzato,
+  activeGoldLevel,
+  goldL5Bonus,
+  onChangeGoldL5Bonus,
+}: {
+  apparatus: Apparatus;
+  discipline: Discipline;
+  dResult: DScoreResult;
+  shownD: number | undefined;
+  useManualDScore: boolean;
+  isGamRoutine: boolean;
+  isGamGoldA1: boolean;
+  isGamSilverEccellenza: boolean;
+  isEccellenza: boolean;
+  isPureSilverGrid: boolean;
+  isGoldBase: boolean;
+  isGoldAvanzato: boolean;
+  activeGoldLevel?: GoldLevelId;
+  goldL5Bonus: GoldL5Bonus;
+  onChangeGoldL5Bonus: (next: GoldL5Bonus) => void;
+}) {
+  const { t, lang } = useApp();
+  if (isGamRoutine) {
+    return (
+      <GamDScoreBar
+        apparatus={apparatus}
+        dResult={dResult}
+        shownD={shownD}
+        useManualDScore={useManualDScore}
+        isA1={isGamGoldA1}
+        isEccellenza={isGamSilverEccellenza}
+      />
+    );
+  }
+  if (isEccellenza) {
+    return (
+      <EccellenzaDScoreBar
+        apparatus={apparatus}
+        dResult={dResult}
+        shownD={shownD}
+        useManualDScore={useManualDScore}
+      />
+    );
+  }
+  if (isPureSilverGrid) {
+    return (
+      <SilverDScoreBar
+        apparatus={apparatus}
+        dResult={dResult}
+        shownD={shownD}
+        useManualDScore={useManualDScore}
+      />
+    );
+  }
+  if (isGoldBase) {
+    return (
+      <GoldBaseDScoreBar
+        apparatus={apparatus}
+        dResult={dResult}
+        shownD={shownD}
+        useManualDScore={useManualDScore}
+      />
+    );
+  }
+  if (isGoldAvanzato && activeGoldLevel) {
+    return (
+      <GoldAvanzatoDScoreBar
+        apparatus={apparatus}
+        goldLevel={activeGoldLevel}
+        dResult={dResult}
+        shownD={shownD}
+        useManualDScore={useManualDScore}
+        l5Bonus={goldL5Bonus}
+        onChangeL5Bonus={onChangeGoldL5Bonus}
+      />
+    );
+  }
+
+  const comp = dResult.components;
+  const egLabel = discipline === 'MAG' ? t.dscore.eg : t.dscore.cr;
+
+  return (
+    <div className="rounded-2xl border border-line bg-inset p-3 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <span className="kh-tag" data-tone={apparatus}>
+            {t.dscore.dv} {comp?.countedCount ?? 0}/{comp?.maxCounted ?? 8} · {formatScore(comp?.difficultyValueTotal ?? 0, lang, 2)}
+          </span>
+          <span className="kh-tag">
+            {egLabel} {formatScore(comp?.elementGroupTotal ?? 0, lang, 2)}
+          </span>
+          {comp && comp.dismountBonus > 0 && (
+            <span className="kh-tag" data-tone="OK">+{formatScore(comp.dismountBonus, lang, 2)} {t.dscore.dmt}</span>
+          )}
+          {comp && (comp.connectionTotal > 0 || comp.seriesBonusTotal > 0) && (
+            <span className="kh-tag" data-tone="PB">
+              +{formatScore(comp.connectionTotal + comp.seriesBonusTotal, lang, 2)} {t.dscore.cv}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
+            {useManualDScore ? t.dscore.manualOverride : t.routinesTab.dScore}
+          </span>
+          <span className="text-lg font-extrabold tabular-nums">
+            {formatScore(shownD, lang, 2)}
+          </span>
+        </div>
+      </div>
+      {comp && comp.elementGroups.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {comp.elementGroups.map((g) => (
+            <span
+              key={g.group}
+              data-tone={g.satisfied ? 'OK' : 'NEUTRAL'}
+              className="inline-flex items-center gap-1 rounded-full bg-tone px-2 py-0.5 text-[11px] font-extrabold text-tone-ink"
+            >
+              {g.satisfied && <Check size={11} strokeWidth={3} />}
+              {ROMAN[g.group]} {g.awarded > 0 ? formatScore(g.awarded, lang, 2) : '–'}
+            </span>
+          ))}
+        </div>
+      )}
+      <GamWarningsList warnings={dResult.warnings} />
+    </div>
+  );
+}
+
+/** Dispatches the appropriate GAM VT or Mini-Trampoline editor inside RoutineBuilderModal. */
+export function GamPairOrVaultSection({
+  isVT,
+  isMT,
+  isGamGoldA1,
+  isGamGoldFree,
+  isGamSilverFree,
+  activeGamGoldLevel,
+  activeGamSilverLevel,
+  activeGamSilverAge,
+  vault1Id,
+  vault2Id,
+  onChangeVault1,
+  onChangeVault2,
+  dResult,
+  shownD,
+  useManualDScore,
+  onToggleManual,
+  manualDScore,
+  onChangeManualD,
+}: {
+  isVT: boolean;
+  isMT: boolean;
+  isGamGoldA1: boolean;
+  isGamGoldFree: boolean;
+  isGamSilverFree: boolean;
+  activeGamGoldLevel?: GamGoldLevel;
+  activeGamSilverLevel: GamSilverLevel;
+  activeGamSilverAge?: GamSilverAgeGroup;
+  vault1Id: string | undefined;
+  vault2Id: string | undefined;
+  onChangeVault1: (id: string | undefined) => void;
+  onChangeVault2: (id: string | undefined) => void;
+  dResult: DScoreResult;
+  shownD: number | undefined;
+  useManualDScore: boolean;
+  onToggleManual: (val: boolean) => void;
+  manualDScore: number | undefined;
+  onChangeManualD: (val: number | undefined) => void;
+}) {
+  if (isVT && isGamGoldFree && activeGamGoldLevel && activeGamGoldLevel !== 'A1') {
+    return (
+      <GamVaultEditor
+        gamGoldLevel={activeGamGoldLevel}
+        vault1Id={vault1Id}
+        vault2Id={vault2Id}
+        onChangeVault1={onChangeVault1}
+        onChangeVault2={onChangeVault2}
+        dResult={dResult}
+        shownD={shownD}
+        useManualDScore={useManualDScore}
+        onToggleManual={onToggleManual}
+        manualDScore={manualDScore}
+        onChangeManualD={onChangeManualD}
+      />
+    );
+  }
+  if (isVT && isGamSilverFree && activeGamSilverLevel !== 'ECCELLENZA') {
+    return (
+      <GamVaultEditor
+        gamSilverLevel={activeGamSilverLevel}
+        gamSilverAgeGroup={activeGamSilverAge}
+        vault1Id={vault1Id}
+        vault2Id={vault2Id}
+        onChangeVault1={onChangeVault1}
+        onChangeVault2={onChangeVault2}
+        dResult={dResult}
+        shownD={shownD}
+        useManualDScore={useManualDScore}
+        onToggleManual={onToggleManual}
+        manualDScore={manualDScore}
+        onChangeManualD={onChangeManualD}
+      />
+    );
+  }
+  if (isMT && isGamSilverFree && activeGamSilverLevel !== 'ECCELLENZA') {
+    return (
+      <GamMtPairEditor
+        level={activeGamSilverLevel}
+        ageGroup={activeGamSilverAge}
+        jump1Id={vault1Id}
+        jump2Id={vault2Id}
+        onChangeJump1={onChangeVault1}
+        onChangeJump2={onChangeVault2}
+        dResult={dResult}
+        shownD={shownD}
+        useManualDScore={useManualDScore}
+        onToggleManual={onToggleManual}
+        manualDScore={manualDScore}
+        onChangeManualD={onChangeManualD}
+      />
+    );
+  }
+  if (isVT && isGamGoldA1) {
+    return (
+      <GamDScoreBar
+        apparatus="VT"
+        dResult={dResult}
+        shownD={shownD}
+        useManualDScore={useManualDScore}
+        isA1
+      />
+    );
+  }
+  return null;
+}
+

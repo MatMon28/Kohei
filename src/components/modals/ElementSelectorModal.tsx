@@ -1,37 +1,29 @@
-import { ArrowUpRight, Check, Plus, RotateCcw } from 'lucide-react';
+import { Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { isGamGoldAllieviProfile, isGamSilverProfile, isGoldAllieveProfile } from '../../context/appStorage';
+import { isGoldAllieveProfile } from '../../context/appStorage';
 import { DIFFICULTY_LETTERS, getContextualApparatusAlias, ROMAN, VAULT_GROUPS } from '../../data/apparatus';
-import {
-  GAM_GOLD_MAX_DIFFICULTY,
-  getGamGoldBonusesForApparatus,
-  getGamGoldSkillsForApparatus,
-  isCopSkillAllowedForGamGold,
-} from '../../data/gamGoldCatalog';
-import {
-  getGamSilverBonusesForApparatus,
-  getGamSilverMtBonusKey,
-  getGamSilverSkillsForApparatus,
-  isCopSkillAllowedForGamSilver,
-} from '../../data/gamSilverCatalog';
 import { tierGroupMatchesLevel } from '../../data/goldAvanzatoCatalog';
 import { formatGoldLevelLabel, parseGoldLevel } from '../../data/goldBaseCatalog';
-import { formatSilverLevelLabel, isEccellenzaElementCappedAtC, isEccellenzaLevel, isEccellenzaVaultAllowed, parseSilverLevel } from '../../data/silverCatalog';
+import { formatSilverLevelLabel, isEccellenzaLevel, isEccellenzaVaultAllowed, parseSilverLevel } from '../../data/silverCatalog';
 import type { DScoreResult } from '../../engine/dscore';
 import type { Apparatus, DifficultyLetter, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel, GoldLevelId, SilverBaseLevel, SilverLevelId, Skill } from '../../types';
 import { cn } from '../../utils/cn';
-import { fmt, formatScore, rankSkillCandidates } from '../../utils/search';
+import { fmt, rankSkillCandidates } from '../../utils/search';
 import { FilterToggleButton, SearchInput } from '../common/Controls';
 import { ImageLightbox } from '../common/ImageLightbox';
 import { Modal } from '../common/Modal';
-import { SelectorActionBar } from '../common/SelectorActionBar';
-import { ShorthandSymbol } from '../common/ShorthandSymbol';
-import { SkillIllustration } from '../common/SkillIllustration';
-import { GamSkillCard, GamSourceControls, isGamSkillBonusMatch, type GamSelectorSource } from './GamSelectorParts';
+import { CopSkillCard, ElementSelectorFooter } from '../common/SelectorActionBar';
+import {
+  computeGamSelectorMeta,
+  GamSkillCard,
+  GamSourceControls,
+  isGamSkillBonusMatch,
+  selectGamApparatusSkills,
+  type GamSelectorSource,
+} from './GamSelectorParts';
 import { GoldHybridCopModal } from './GoldHybridCopModal';
 import { GoldRowGroupedList, GoldSkillCard } from './GoldSelectorParts';
-import { SilverCompositionChips } from './SilverRoutineParts';
 import {
   SilverBaseLevelChips,
   SilverColBFilter,
@@ -113,32 +105,32 @@ export function ElementSelectorModal({
   const [pendingHybridSkill, setPendingHybridSkill] = useState<Skill | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const isGamGoldRoutine = mode === 'routine' && Boolean(gamGoldLevel);
-  const isGamSilverRoutine = (mode === 'routine' || mode === 'vault') && Boolean(gamSilverLevel);
-  const isGamGoldSkills = mode === 'skills' && isGamGoldAllieviProfile(state.profile);
-  const isGamSilverSkills = mode === 'skills' && isGamSilverProfile(state.profile);
-  const hasGamGoldContext = isGamGoldRoutine || isGamGoldSkills;
-  const hasGamSilverContext = !hasGamGoldContext && (isGamSilverRoutine || isGamSilverSkills);
-  const hasGamContext = hasGamGoldContext || hasGamSilverContext;
+  const gamMeta = useMemo(() => computeGamSelectorMeta({
+    mode,
+    apparatus,
+    profile: state?.profile,
+    gamGoldLevel,
+    gamSilverLevel,
+    gamSilverAgeGroup,
+    gamPhNoPommels,
+  }), [mode, apparatus, state?.profile, gamGoldLevel, gamSilverLevel, gamSilverAgeGroup, gamPhNoPommels]);
+  const {
+    hasGamGoldContext,
+    hasGamSilverContext,
+    hasGamContext,
+    activeGamGoldLevel,
+    activeGamSilverLevel,
+    activeGamSilverAge,
+    activeGamPhNoPommels,
+    showGamA1,
+    showGamPrep,
+    showGamCop,
+    defaultGamSource,
+    gamMaxDiffLetter,
+    gamActiveBonuses,
+    gamHighlightKeys,
+  } = gamMeta;
 
-  const activeGamGoldLevel = gamGoldLevel ?? (isGamGoldSkills ? state.profile?.gamGoldLevel : undefined);
-  const activeGamSilverLevel = gamSilverLevel ?? (isGamSilverSkills ? state.profile?.gamSilverLevel : undefined);
-  const activeGamSilverAge = gamSilverAgeGroup ?? state.profile?.gamSilverAgeGroup;
-  const activeGamPhNoPommels = gamPhNoPommels ?? false;
-
-  const showGamA1 = hasGamGoldContext && activeGamGoldLevel === 'A1';
-  const showGamPrep =
-    hasGamContext &&
-    !showGamA1 &&
-    activeGamGoldLevel !== 'A6' &&
-    !(hasGamSilverContext && activeGamSilverLevel === 'ECCELLENZA' && apparatus === 'VT');
-  const showGamCop =
-    hasGamContext &&
-    !showGamA1 &&
-    !(hasGamSilverContext && activeGamSilverLevel === 'LA') &&
-    !(hasGamSilverContext && (activeGamSilverLevel === 'LB' || activeGamSilverLevel === 'LC') && (apparatus === 'PH' || apparatus === 'MT')) &&
-    !(hasGamSilverContext && apparatus === 'VT' && activeGamSilverLevel !== 'ECCELLENZA');
-  const defaultGamSource: GamSelectorSource = showGamA1 ? 'A1' : showGamPrep ? 'PREP' : showGamCop ? 'COP' : 'CUSTOM';
   const [gamSource, setGamSource] = useState<GamSelectorSource>(defaultGamSource);
   const [gamBonusOnly, setGamBonusOnly] = useState(false);
   const [gamHideAboveMax, setGamHideAboveMax] = useState(true);
@@ -149,54 +141,24 @@ export function ElementSelectorModal({
       ? defaultGamSource
       : gamSource;
 
-  const gamMaxDiffLetter: DifficultyLetter | undefined = hasGamGoldContext && activeGamGoldLevel && activeGamGoldLevel !== 'A1'
-    ? GAM_GOLD_MAX_DIFFICULTY[activeGamGoldLevel]
-    : hasGamSilverContext && activeGamSilverLevel === 'LB'
-      ? 'A'
-      : hasGamSilverContext && activeGamSilverLevel === 'LC'
-        ? 'B'
-        : hasGamSilverContext && activeGamSilverLevel === 'ECCELLENZA'
-          ? 'C'
-          : undefined;
-
-  const gamActiveBonuses = useMemo(() => {
-    if (hasGamGoldContext && activeGamGoldLevel) {
-      return getGamGoldBonusesForApparatus(apparatus, activeGamGoldLevel, { phNoPommels: activeGamPhNoPommels });
-    }
-    if (hasGamSilverContext && activeGamSilverLevel) {
-      return getGamSilverBonusesForApparatus(apparatus, activeGamSilverLevel);
-    }
-    return [];
-  }, [hasGamGoldContext, activeGamGoldLevel, hasGamSilverContext, activeGamSilverLevel, apparatus, activeGamPhNoPommels]);
-
-  const gamHighlightKeys = useMemo(() => {
-    if (hasGamGoldContext && activeGamGoldLevel) return [activeGamGoldLevel];
-    if (hasGamSilverContext && activeGamSilverLevel) {
-      return apparatus === 'MT'
-        ? [getGamSilverMtBonusKey(activeGamSilverLevel, activeGamSilverAge)]
-        : [activeGamSilverLevel];
-    }
-    return [];
-  }, [hasGamGoldContext, activeGamGoldLevel, hasGamSilverContext, activeGamSilverLevel, activeGamSilverAge, apparatus]);
-
   const isSilverRoutine = mode === 'routine' && Boolean(silverLevel) && !isEccellenzaLevel(silverLevel);
   const eccLevel: SilverLevelId | undefined = isEccellenzaLevel(silverLevel)
     ? silverLevel
-    : (mode === 'skills' && state.profile?.track === 'SILVER' && isEccellenzaLevel(state.profile?.silverLevel) ? state.profile.silverLevel : undefined);
+    : (mode === 'skills' && state?.profile?.track === 'SILVER' && isEccellenzaLevel(state?.profile?.silverLevel) ? state.profile.silverLevel : undefined);
   const isGoldRoutine = mode === 'routine' && Boolean(goldLevel);
-  const canBrowseSilverInSkills = mode === 'skills' && state.profile?.discipline === 'WAG' && !isGoldAllieveProfile(state.profile);
-  const isGoldAllieveSkills = mode === 'skills' && isGoldAllieveProfile(state.profile);
+  const canBrowseSilverInSkills = mode === 'skills' && state?.profile?.discipline === 'WAG' && !isGoldAllieveProfile(state?.profile);
+  const isGoldAllieveSkills = mode === 'skills' && isGoldAllieveProfile(state?.profile);
   const hasGoldContext = !hasGamContext && (isGoldRoutine || isGoldAllieveSkills);
   const hasSilverContext = !hasGamContext && !hasGoldContext && (isSilverRoutine || canBrowseSilverInSkills);
 
-  const activeGoldLevelId = goldLevel ?? (isGoldAllieveSkills ? state.profile?.goldLevel : undefined);
+  const activeGoldLevelId = goldLevel ?? (isGoldAllieveSkills ? state?.profile?.goldLevel : undefined);
   const parsedGold = useMemo(() => (activeGoldLevelId ? parseGoldLevel(activeGoldLevelId) : null), [activeGoldLevelId]);
   const [goldSource, setGoldSource] = useState<'PINNED' | 'COP' | 'CUSTOM'>('PINNED');
 
   const rawPinnedSilverId: SilverLevelId | undefined = isSilverRoutine
     ? silverLevel
-    : (canBrowseSilverInSkills && state.profile?.track === 'SILVER' && !isEccellenzaLevel(state.profile?.silverLevel)
-        ? state.profile?.silverLevel
+    : (canBrowseSilverInSkills && state?.profile?.track === 'SILVER' && !isEccellenzaLevel(state?.profile?.silverLevel)
+        ? state.profile.silverLevel
         : undefined);
   const parsedPinnedSilver = useMemo(
     () => (rawPinnedSilverId ? parseSilverLevel(rawPinnedSilverId) : null),
@@ -224,33 +186,7 @@ export function ElementSelectorModal({
     const byApparatus = allSkills.filter((skill) => skill.apparatus === apparatus);
 
     if (hasGamContext) {
-      if (effectiveGamSource === 'A1' && activeGamGoldLevel === 'A1') {
-        return getGamGoldSkillsForApparatus(apparatus, 'A1');
-      }
-      if (effectiveGamSource === 'PREP') {
-        if (hasGamGoldContext && activeGamGoldLevel) {
-          return getGamGoldSkillsForApparatus(apparatus, activeGamGoldLevel, { phNoPommels: activeGamPhNoPommels });
-        }
-        if (hasGamSilverContext && activeGamSilverLevel) {
-          return getGamSilverSkillsForApparatus(apparatus, activeGamSilverLevel, {
-            ageGroup: activeGamSilverAge,
-            phNoPommels: activeGamPhNoPommels,
-          });
-        }
-        return [];
-      }
-      if (effectiveGamSource === 'CUSTOM') {
-        return byApparatus.filter((s) => s.source === 'CUSTOM');
-      }
-      const cop = byApparatus.filter((s) => s.source === 'COP_2025_2028');
-      if (!gamHideAboveMax) return cop;
-      if (hasGamGoldContext && activeGamGoldLevel) {
-        return cop.filter((s) => isCopSkillAllowedForGamGold(s, activeGamGoldLevel));
-      }
-      if (hasGamSilverContext && activeGamSilverLevel) {
-        return cop.filter((s) => isCopSkillAllowedForGamSilver(s, activeGamSilverLevel));
-      }
-      return cop;
+      return selectGamApparatusSkills(byApparatus, apparatus, gamMeta, effectiveGamSource, gamHideAboveMax);
     }
 
     if (hasGoldContext) {
@@ -296,7 +232,7 @@ export function ElementSelectorModal({
         s.source !== 'FGI_GAM_SILVER_2026',
     );
     return mode === 'vault' && eccLevel ? filtered.filter((s) => isEccellenzaVaultAllowed(s, eccLevel)) : filtered;
-  }, [allSkills, apparatus, hasGamContext, hasGamGoldContext, hasGamSilverContext, effectiveGamSource, activeGamGoldLevel, activeGamSilverLevel, activeGamSilverAge, activeGamPhNoPommels, gamHideAboveMax, hasGoldContext, goldSource, parsedGold, hasSilverContext, silverSource, parsedPinnedSilver, otherBaseLevel, otherTier, colBOnly, mode, eccLevel]);
+  }, [allSkills, apparatus, hasGamContext, gamMeta, effectiveGamSource, gamHideAboveMax, hasGoldContext, goldSource, parsedGold, hasSilverContext, silverSource, parsedPinnedSilver, otherBaseLevel, otherTier, colBOnly, mode, eccLevel]);
 
   const isVT = apparatus === 'VT';
 
@@ -599,90 +535,16 @@ export function ElementSelectorModal({
   }
 
   const footer = (
-    <div className="flex items-center gap-3">
-      <div className="min-w-0 flex-1 space-y-1">
-        {mode === 'routine' ? (
-          <>
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs">
-              <span className="font-bold text-muted tabular-nums">
-                {totalSelectedCount === 1
-                  ? t.selector.oneElementInRoutine
-                  : fmt(t.selector.elementsInRoutine, { n: totalSelectedCount ?? 0 })}
-              </span>
-              <span className="font-extrabold text-sm tabular-nums text-ink">
-                D {formatScore(shownDScore, lang, 2)}
-              </span>
-            </div>
-            {dScoreResult?.silverComposition ? (
-              <SilverCompositionChips composition={dScoreResult.silverComposition} apparatus={apparatus} compact />
-            ) : dScoreResult?.fgiMeta && (dScoreResult.fgiMeta.program === 'GAM_GOLD_A1' || dScoreResult.fgiMeta.program === 'GAM_GOLD_FREE' || dScoreResult.fgiMeta.program === 'GAM_SILVER_FREE' || dScoreResult.fgiMeta.program === 'GAM_SILVER_ECCELLENZA') ? (
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="kh-tag !h-5 !px-2 !text-[10px] tabular-nums" data-tone={apparatus}>
-                  {t.gamDscore.veLabel} {formatScore(dScoreResult.fgiMeta.gamVeTotal ?? 0, lang, 2)}
-                </span>
-                {(dScoreResult.fgiMeta.gamBonusTotal ?? 0) > 0 && (
-                  <span className="kh-tag !h-5 !px-2 !text-[10px] tabular-nums" data-tone="OK">
-                    +{formatScore(dScoreResult.fgiMeta.gamBonusTotal!, lang, 2)} {t.gamDscore.bonusTotalLabel}
-                  </span>
-                )}
-                {dScoreResult.fgiMeta.program === 'GAM_SILVER_ECCELLENZA' && (
-                  <span className="kh-tag !h-5 !px-2 !text-[10px] tabular-nums">
-                    {t.dscore.eg} {formatScore(dScoreResult.fgiMeta.ecTotal ?? 0, lang, 2)}
-                  </span>
-                )}
-              </div>
-            ) : dScoreResult?.fgiMeta && dScoreResult.fgiMeta.program !== 'ECCELLENZA' ? (
-              <div className="flex flex-wrap items-center gap-1">
-                {dScoreResult.fgiMeta.mandatoryRows?.map((mr) => (
-                  <span key={mr.row} data-tone={mr.satisfied ? 'OK' : 'NEUTRAL'} className="inline-flex items-center gap-0.5 rounded-full bg-tone px-2 py-0.5 text-[0.6875rem] font-extrabold text-tone-ink tabular-nums">
-                    {mr.satisfied && <Check size={10} strokeWidth={3} aria-hidden="true" />}
-                    {fmt(t.goldDscore.mandatoryRow, { n: mr.row })}
-                  </span>
-                ))}
-                {dScoreResult.fgiMeta.ecRows?.map((ec) => (
-                  <span key={ec.row} data-tone={ec.satisfied ? 'OK' : 'NEUTRAL'} className="inline-flex items-center gap-0.5 rounded-full bg-tone px-2 py-0.5 text-[0.6875rem] font-extrabold text-tone-ink tabular-nums">
-                    {ec.satisfied && <Check size={10} strokeWidth={3} aria-hidden="true" />}
-                    {fmt(t.goldDscore.ecRow, { n: ec.row })}
-                  </span>
-                ))}
-              </div>
-            ) : dScoreResult?.components ? (
-              <div className="flex flex-wrap items-center gap-1">
-                {dScoreResult.components.elementGroups.map((g) => (
-                  <span
-                    key={g.group}
-                    data-tone={g.satisfied ? 'OK' : 'NEUTRAL'}
-                    className="inline-flex items-center gap-0.5 rounded-full bg-tone px-2 py-0.5 text-[0.6875rem] font-extrabold text-tone-ink tabular-nums"
-                  >
-                    {g.satisfied && <Check size={10} strokeWidth={3} aria-hidden="true" />}
-                    {ROMAN[g.group]}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-          </>
-        ) : mode === 'vault' ? (
-          <div className="break-words whitespace-normal leading-snug text-xs font-bold text-muted tabular-nums">
-            {selectedVaultSkill
-              ? `${skillName(selectedVaultSkill)}${selectedVaultSkill.difficultyValue !== undefined ? ` · D ${formatScore(selectedVaultSkill.difficultyValue, lang, 2)}` : ''}`
-              : t.common.none}
-          </div>
-        ) : (
-          <div className="text-xs font-bold text-muted tabular-nums">
-            {fmt(t.skillsTab.count, { n: selectedCounts.size })}
-          </div>
-        )}
-      </div>
-      <button
-        type="button"
-        className="kh-btn pressable flex-none"
-        data-variant="tone"
-        data-tone={apparatus}
-        onClick={onClose}
-      >
-        <Check size={18} strokeWidth={2.8} /> {t.common.done}
-      </button>
-    </div>
+    <ElementSelectorFooter
+      mode={mode}
+      apparatus={apparatus}
+      totalSelectedCount={totalSelectedCount}
+      shownDScore={shownDScore}
+      dScoreResult={dScoreResult}
+      selectedVaultSkill={selectedVaultSkill}
+      selectedSkillsCount={selectedCounts.size}
+      onClose={onClose}
+    />
   );
 
   const modalAlias = getContextualApparatusAlias(
@@ -690,14 +552,14 @@ export function ElementSelectorModal({
     hasGamContext
       ? {
           discipline: 'MAG',
-          category: state.profile?.category,
+          category: state?.profile?.category,
           track: hasGamSilverContext ? 'SILVER' : 'GOLD',
           gamGoldLevel: activeGamGoldLevel,
           gamSilverLevel: activeGamSilverLevel,
           gamSilverAgeGroup: activeGamSilverAge,
           gamPhNoPommels: activeGamPhNoPommels,
         }
-      : state.profile,
+      : state?.profile,
     lang,
   );
   const modalEyebrow = modalAlias ? `${code(apparatus)} · ${modalAlias.name}` : `${code(apparatus)} · ${apparatusName(apparatus)}`;
@@ -1062,96 +924,20 @@ export function ElementSelectorModal({
                   />
                 );
               }
-              const name = skillName(skill);
-              const showEponym = Boolean(skill.eponym && skill.eponym !== name);
-              const dvBadge = isVT
-                ? (skill.difficultyValue !== undefined ? `D ${formatScore(skill.difficultyValue, lang, 2)}` : '')
-                : (skill.difficultyLetter && isEccellenzaElementCappedAtC(eccLevel, apparatus, skill.difficultyValue)
-                    ? `${skill.difficultyLetter} → C`
-                    : (skill.difficultyLetter ?? ''));
-
               return (
-                <div
+                <CopSkillCard
                   key={skill.id}
-                  data-tone={apparatus}
-                  className={`flex flex-col overflow-hidden rounded-[var(--inner-radius)] border-2 bg-card transition-colors ${
-                    count > 0 ? 'border-tone-border' : 'border-line'
-                  }`}
-                >
-                  <div
-                    className="flex flex-1 cursor-pointer flex-col gap-2.5 p-3"
-                    onClick={() => openDetail(skill.id, count)}
-                  >
-                    <div className="flex items-start gap-3">
-                      <button
-                        type="button"
-                        className="flex-none rounded-xl transition-transform active:scale-95"
-                        aria-label={t.selector.zoomIllustration}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          confirmSearch();
-                          setLightboxSkill(skill);
-                        }}
-                      >
-                        <SkillIllustration skill={skill} className="size-20" fallbackSize={64} />
-                      </button>
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <div className="flex items-baseline justify-between gap-2 text-xs">
-                          <span className="font-bold tabular-nums text-muted">
-                            {skill.codeNumber ?? (skill.source === 'CUSTOM' ? t.selector.custom : '')}
-                          </span>
-                          {dvBadge && (
-                            <span
-                              className={isVT ? 'flex-none font-extrabold tabular-nums text-ink' : 'kh-tag flex-none !text-sm !font-black tabular-nums'}
-                              data-tone={isVT ? undefined : apparatus}
-                            >
-                              {dvBadge}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex items-start gap-2">
-                          <ShorthandSymbol skill={skill} size={28} className="mt-0.5 !rounded-lg" />
-                          <div className="min-w-0 flex-1">
-                            {showEponym && (
-                              <div className="text-[0.875rem] font-extrabold leading-snug break-words whitespace-normal text-ink">
-                                {skill.eponym}
-                              </div>
-                            )}
-                            <div className="text-[0.8125rem] font-semibold leading-snug break-words whitespace-normal text-ink">
-                              {name}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                          <span className="text-[0.75rem] font-bold text-muted">
-                            {skill.elementGroup ? fmt(t.selector.groupLabel, { g: ROMAN[skill.elementGroup] }) : ''}
-                          </span>
-                          <button
-                            type="button"
-                            className="kh-mini-btn pressable !size-7"
-                            aria-label={t.selector.viewDetails}
-                            title={t.selector.viewDetails}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openDetail(skill.id, count);
-                            }}
-                          >
-                            <ArrowUpRight size={16} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <SelectorActionBar
-                    mode={mode}
-                    count={count}
-                    onAdd={() => handleAdd(skill.id)}
-                    onRemove={() => handleRemove(skill.id)}
-                  />
-                </div>
+                  skill={skill}
+                  apparatus={apparatus}
+                  mode={mode}
+                  count={count}
+                  eccLevel={eccLevel}
+                  onConfirmSearch={confirmSearch}
+                  onLightbox={setLightboxSkill}
+                  onOpenDetail={openDetail}
+                  onAdd={handleAdd}
+                  onRemove={handleRemove}
+                />
               );
             })}
           </div>

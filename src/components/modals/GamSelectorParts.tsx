@@ -1,11 +1,163 @@
 import { ArrowUpRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { isGamGoldAllieviProfile, isGamSilverProfile } from '../../context/appStorage';
 import { ROMAN } from '../../data/apparatus';
-import type { Apparatus, GamBonusDefinition, Skill } from '../../types';
+import {
+  GAM_GOLD_MAX_DIFFICULTY,
+  getGamGoldBonusesForApparatus,
+  getGamGoldSkillsForApparatus,
+  isCopSkillAllowedForGamGold,
+} from '../../data/gamGoldCatalog';
+import {
+  getGamSilverBonusesForApparatus,
+  getGamSilverMtBonusKey,
+  getGamSilverSkillsForApparatus,
+  isCopSkillAllowedForGamSilver,
+} from '../../data/gamSilverCatalog';
+import type {
+  Apparatus,
+  DifficultyLetter,
+  GamBonusDefinition,
+  GamGoldLevel,
+  GamSilverAgeGroup,
+  GamSilverLevel,
+  GymnastProfile,
+  Skill,
+} from '../../types';
 import { fmt, formatScore } from '../../utils/search';
 import { SelectorActionBar, type SelectorMode } from '../common/SelectorActionBar';
 
 export type GamSelectorSource = 'A1' | 'PREP' | 'COP' | 'CUSTOM';
+
+export interface GamSelectorMeta {
+  hasGamGoldContext: boolean;
+  hasGamSilverContext: boolean;
+  hasGamContext: boolean;
+  activeGamGoldLevel?: GamGoldLevel;
+  activeGamSilverLevel?: GamSilverLevel;
+  activeGamSilverAge?: GamSilverAgeGroup;
+  activeGamPhNoPommels: boolean;
+  showGamA1: boolean;
+  showGamPrep: boolean;
+  showGamCop: boolean;
+  defaultGamSource: GamSelectorSource;
+  gamMaxDiffLetter?: DifficultyLetter;
+  gamActiveBonuses: GamBonusDefinition[];
+  gamHighlightKeys: string[];
+}
+
+export function computeGamSelectorMeta(params: {
+  mode: SelectorMode;
+  apparatus: Apparatus;
+  profile?: GymnastProfile | null;
+  gamGoldLevel?: GamGoldLevel;
+  gamSilverLevel?: GamSilverLevel;
+  gamSilverAgeGroup?: GamSilverAgeGroup;
+  gamPhNoPommels?: boolean;
+}): GamSelectorMeta {
+  const { mode, apparatus, profile, gamGoldLevel, gamSilverLevel, gamSilverAgeGroup, gamPhNoPommels } = params;
+  const isGamGoldRoutine = mode === 'routine' && Boolean(gamGoldLevel);
+  const isGamSilverRoutine = (mode === 'routine' || mode === 'vault') && Boolean(gamSilverLevel);
+  const isGamGoldSkills = mode === 'skills' && isGamGoldAllieviProfile(profile);
+  const isGamSilverSkills = mode === 'skills' && isGamSilverProfile(profile);
+  const hasGamGoldContext = isGamGoldRoutine || isGamGoldSkills;
+  const hasGamSilverContext = !hasGamGoldContext && (isGamSilverRoutine || isGamSilverSkills);
+  const hasGamContext = hasGamGoldContext || hasGamSilverContext;
+
+  const activeGamGoldLevel = gamGoldLevel ?? (isGamGoldSkills ? profile?.gamGoldLevel : undefined);
+  const activeGamSilverLevel = gamSilverLevel ?? (isGamSilverSkills ? profile?.gamSilverLevel : undefined);
+  const activeGamSilverAge = gamSilverAgeGroup ?? profile?.gamSilverAgeGroup;
+  const activeGamPhNoPommels = gamPhNoPommels ?? false;
+
+  const showGamA1 = hasGamGoldContext && activeGamGoldLevel === 'A1';
+  const showGamPrep =
+    hasGamContext &&
+    !showGamA1 &&
+    activeGamGoldLevel !== 'A6' &&
+    !(hasGamSilverContext && activeGamSilverLevel === 'ECCELLENZA' && apparatus === 'VT');
+  const showGamCop =
+    hasGamContext &&
+    !showGamA1 &&
+    !(hasGamSilverContext && activeGamSilverLevel === 'LA') &&
+    !(hasGamSilverContext && (activeGamSilverLevel === 'LB' || activeGamSilverLevel === 'LC') && (apparatus === 'PH' || apparatus === 'MT')) &&
+    !(hasGamSilverContext && apparatus === 'VT' && activeGamSilverLevel !== 'ECCELLENZA');
+  const defaultGamSource: GamSelectorSource = showGamA1 ? 'A1' : showGamPrep ? 'PREP' : showGamCop ? 'COP' : 'CUSTOM';
+
+  const gamMaxDiffLetter: DifficultyLetter | undefined = hasGamGoldContext && activeGamGoldLevel && activeGamGoldLevel !== 'A1'
+    ? GAM_GOLD_MAX_DIFFICULTY[activeGamGoldLevel]
+    : hasGamSilverContext && activeGamSilverLevel === 'LB'
+      ? 'A'
+      : hasGamSilverContext && activeGamSilverLevel === 'LC'
+        ? 'B'
+        : hasGamSilverContext && activeGamSilverLevel === 'ECCELLENZA'
+          ? 'C'
+          : undefined;
+
+  const gamActiveBonuses = hasGamGoldContext && activeGamGoldLevel
+    ? getGamGoldBonusesForApparatus(apparatus, activeGamGoldLevel, { phNoPommels: activeGamPhNoPommels })
+    : hasGamSilverContext && activeGamSilverLevel
+      ? getGamSilverBonusesForApparatus(apparatus, activeGamSilverLevel)
+      : [];
+
+  const gamHighlightKeys = hasGamGoldContext && activeGamGoldLevel
+    ? [activeGamGoldLevel]
+    : hasGamSilverContext && activeGamSilverLevel
+      ? (apparatus === 'MT' ? [getGamSilverMtBonusKey(activeGamSilverLevel, activeGamSilverAge)] : [activeGamSilverLevel])
+      : [];
+
+  return {
+    hasGamGoldContext,
+    hasGamSilverContext,
+    hasGamContext,
+    activeGamGoldLevel,
+    activeGamSilverLevel,
+    activeGamSilverAge,
+    activeGamPhNoPommels,
+    showGamA1,
+    showGamPrep,
+    showGamCop,
+    defaultGamSource,
+    gamMaxDiffLetter,
+    gamActiveBonuses,
+    gamHighlightKeys,
+  };
+}
+
+export function selectGamApparatusSkills(
+  byApparatus: readonly Skill[],
+  apparatus: Apparatus,
+  meta: GamSelectorMeta,
+  source: GamSelectorSource,
+  hideAboveMax: boolean,
+): Skill[] {
+  if (source === 'A1' && meta.activeGamGoldLevel === 'A1') {
+    return getGamGoldSkillsForApparatus(apparatus, 'A1');
+  }
+  if (source === 'PREP') {
+    if (meta.hasGamGoldContext && meta.activeGamGoldLevel) {
+      return getGamGoldSkillsForApparatus(apparatus, meta.activeGamGoldLevel, { phNoPommels: meta.activeGamPhNoPommels });
+    }
+    if (meta.hasGamSilverContext && meta.activeGamSilverLevel) {
+      return getGamSilverSkillsForApparatus(apparatus, meta.activeGamSilverLevel, {
+        ageGroup: meta.activeGamSilverAge,
+        phNoPommels: meta.activeGamPhNoPommels,
+      });
+    }
+    return [];
+  }
+  if (source === 'CUSTOM') {
+    return byApparatus.filter((s) => s.source === 'CUSTOM');
+  }
+  const cop = byApparatus.filter((s) => s.source === 'COP_2025_2028');
+  if (!hideAboveMax) return cop;
+  if (meta.hasGamGoldContext && meta.activeGamGoldLevel) {
+    return cop.filter((s) => isCopSkillAllowedForGamGold(s, meta.activeGamGoldLevel!));
+  }
+  if (meta.hasGamSilverContext && meta.activeGamSilverLevel) {
+    return cop.filter((s) => isCopSkillAllowedForGamSilver(s, meta.activeGamSilverLevel!));
+  }
+  return cop;
+}
 
 export function isGamSkillBonusMatch(
   skill: Skill,

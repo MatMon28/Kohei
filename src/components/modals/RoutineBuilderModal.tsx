@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Copy, GripVertical, Link2, Plus, Search, SlidersHorizontal, Unlink2, X } from 'lucide-react';
+import { Copy, GripVertical, Link2, Plus, Search, SlidersHorizontal, Unlink2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { upsert } from '../../context/actions';
@@ -32,22 +32,18 @@ import { ApparatusIcon } from '../common/ApparatusIcon';
 import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
 import { Modal } from '../common/Modal';
 import { SkillRowCompact } from '../common/SkillRowCompact';
-import { ElementSelectorModal } from './ElementSelectorModal';
 import {
   GamA1CompulsoryCard,
   GamBonusToggleList,
-  GamDScoreBar,
-  GamMtPairEditor,
-  GamVaultEditor,
+  GamPairOrVaultSection,
+  RoutineDScoreBar,
 } from './GamRoutineParts';
+import { ElementSelectorModal } from './ElementSelectorModal';
 import {
-  EccellenzaDScoreBar,
-  GoldAvanzatoDScoreBar,
   GoldAvanzatoVaultEditor,
-  GoldBaseDScoreBar,
   GoldBaseVaultEditor,
 } from './GoldRoutineParts';
-import { SilverDScoreBar, SilverVaultEditor } from './SilverRoutineParts';
+import { SilverVaultEditor } from './SilverRoutineParts';
 
 interface SlotDraft {
   slotId: string;
@@ -166,6 +162,19 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [selectorOpen, setSelectorOpen] = useState(false);
   const [copyPickerOpen, setCopyPickerOpen] = useState(false);
+
+  const resetDraftFields = () => {
+    setSlots([]);
+    setVaultGroup(undefined);
+    setVaultSkillId(undefined);
+    setSilverVault1Id(undefined);
+    setSilverVault2Id(undefined);
+    setGamBonusIds([]);
+    setGamA1BonusEnabled(false);
+    setGamPhNoPommels(false);
+    setGamNationalExtraBonus(false);
+    setCopyPickerOpen(false);
+  };
 
   const copyableRoutines = useMemo(
     () => (existing
@@ -301,6 +310,19 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   const dResult = useMemo(() => calculateDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
   const shownD = useMemo(() => effectiveDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
 
+  const pairEditorProps = {
+    vault1Id: silverVault1Id,
+    vault2Id: silverVault2Id,
+    onChangeVault1: setSilverVault1Id,
+    onChangeVault2: setSilverVault2Id,
+    dResult,
+    shownD,
+    useManualDScore,
+    onToggleManual: setUseManualDScore,
+    manualDScore: dScore,
+    onChangeManualD: setDScore,
+  };
+
   const save = () => {
     const id = existing?.id ?? uid();
     const finalSlots: RoutineSlot[] = usesPairSlotEditor
@@ -381,9 +403,6 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     dScore,
     notes,
   });
-
-  const comp = dResult.components;
-  const egLabel = discipline === 'MAG' ? t.dscore.eg : t.dscore.cr;
 
   const phOrHbAlias = getContextualApparatusAlias(
     ap,
@@ -522,16 +541,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
               onChange={(nextTrack) => {
                 if (nextTrack === track) return;
                 setTrack(nextTrack);
-                setSlots([]);
-                setVaultGroup(undefined);
-                setVaultSkillId(undefined);
-                setSilverVault1Id(undefined);
-                setSilverVault2Id(undefined);
-                setGamBonusIds([]);
-                setGamA1BonusEnabled(false);
-                setGamPhNoPommels(false);
-                setGamNationalExtraBonus(false);
-                setCopyPickerOpen(false);
+                resetDraftFields();
               }}
               options={discipline === 'MAG'
                 ? [
@@ -567,16 +577,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                   onClick={() => {
                     if (entry !== ap) {
                       setAp(entry);
-                      setSlots([]);
-                      setVaultGroup(undefined);
-                      setVaultSkillId(undefined);
-                      setSilverVault1Id(undefined);
-                      setSilverVault2Id(undefined);
-                      setGamBonusIds([]);
-                      setGamA1BonusEnabled(false);
-                      setGamPhNoPommels(false);
-                      setGamNationalExtraBonus(false);
-                      setCopyPickerOpen(false);
+                      resetDraftFields();
                     }
                   }}
                 >
@@ -681,119 +682,42 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
         )}
 
         {isVT && isPureSilverGrid ? (
-          <SilverVaultEditor
-            silverLevel={activeSilverLevel}
-            silverAgeGroup={activeSilverAge}
-            vault1Id={silverVault1Id}
-            vault2Id={silverVault2Id}
-            onChangeVault1={setSilverVault1Id}
-            onChangeVault2={setSilverVault2Id}
-            dResult={dResult}
-            shownD={shownD}
-            useManualDScore={useManualDScore}
-            onToggleManual={setUseManualDScore}
-            manualDScore={dScore}
-            onChangeManualD={setDScore}
-          />
+          <SilverVaultEditor silverLevel={activeSilverLevel} silverAgeGroup={activeSilverAge} {...pairEditorProps} />
         ) : isVT && isGoldBase && activeGoldLevel ? (
-          <GoldBaseVaultEditor
-            goldLevel={activeGoldLevel}
-            vault1Id={silverVault1Id}
-            vault2Id={silverVault2Id}
-            onChangeVault1={setSilverVault1Id}
-            onChangeVault2={setSilverVault2Id}
-            dResult={dResult}
-            shownD={shownD}
-            useManualDScore={useManualDScore}
-            onToggleManual={setUseManualDScore}
-            manualDScore={dScore}
-            onChangeManualD={setDScore}
-          />
+          <GoldBaseVaultEditor goldLevel={activeGoldLevel} {...pairEditorProps} />
         ) : isVT && isGoldAvanzato && activeGoldLevel ? (
-          <GoldAvanzatoVaultEditor
-            goldLevel={activeGoldLevel}
-            vault1Id={silverVault1Id}
-            vault2Id={silverVault2Id}
-            onChangeVault1={setSilverVault1Id}
-            onChangeVault2={setSilverVault2Id}
-            dResult={dResult}
-            shownD={shownD}
-            useManualDScore={useManualDScore}
-            onToggleManual={setUseManualDScore}
-            manualDScore={dScore}
-            onChangeManualD={setDScore}
-          />
-        ) : isVT && isGamGoldFree && activeGamGoldLevel && activeGamGoldLevel !== 'A1' ? (
-          <GamVaultEditor
-            gamGoldLevel={activeGamGoldLevel}
-            vault1Id={silverVault1Id}
-            vault2Id={silverVault2Id}
-            onChangeVault1={setSilverVault1Id}
-            onChangeVault2={setSilverVault2Id}
-            dResult={dResult}
-            shownD={shownD}
-            useManualDScore={useManualDScore}
-            onToggleManual={setUseManualDScore}
-            manualDScore={dScore}
-            onChangeManualD={setDScore}
-          />
-        ) : isVT && isGamSilverFree && activeGamSilverLevel !== 'ECCELLENZA' ? (
-          <GamVaultEditor
-            gamSilverLevel={activeGamSilverLevel}
-            gamSilverAgeGroup={activeGamSilverAge}
-            vault1Id={silverVault1Id}
-            vault2Id={silverVault2Id}
-            onChangeVault1={setSilverVault1Id}
-            onChangeVault2={setSilverVault2Id}
-            dResult={dResult}
-            shownD={shownD}
-            useManualDScore={useManualDScore}
-            onToggleManual={setUseManualDScore}
-            manualDScore={dScore}
-            onChangeManualD={setDScore}
-          />
-        ) : isMT && isGamSilverFree && activeGamSilverLevel !== 'ECCELLENZA' ? (
-          <GamMtPairEditor
-            level={activeGamSilverLevel}
-            ageGroup={activeGamSilverAge}
-            jump1Id={silverVault1Id}
-            jump2Id={silverVault2Id}
-            onChangeJump1={setSilverVault1Id}
-            onChangeJump2={setSilverVault2Id}
-            dResult={dResult}
-            shownD={shownD}
-            useManualDScore={useManualDScore}
-            onToggleManual={setUseManualDScore}
-            manualDScore={dScore}
-            onChangeManualD={setDScore}
-          />
-        ) : isVT && isGamGoldA1 ? (
-          <GamDScoreBar
-            apparatus="VT"
-            dResult={dResult}
-            shownD={shownD}
-            useManualDScore={useManualDScore}
-            isA1
+          <GoldAvanzatoVaultEditor goldLevel={activeGoldLevel} {...pairEditorProps} />
+        ) : (isVT && (isGamGoldFree || isGamSilverFree || isGamGoldA1)) || (isMT && isGamSilverFree) ? (
+          <GamPairOrVaultSection
+            isVT={isVT}
+            isMT={isMT}
+            isGamGoldA1={isGamGoldA1}
+            isGamGoldFree={isGamGoldFree}
+            isGamSilverFree={isGamSilverFree}
+            activeGamGoldLevel={activeGamGoldLevel}
+            activeGamSilverLevel={activeGamSilverLevel}
+            activeGamSilverAge={activeGamSilverAge}
+            {...pairEditorProps}
           />
         ) : isVT ? (
           <>
             {(isEccellenza || isGamSilverEccellenza) && (
-              isGamSilverEccellenza ? (
-                <GamDScoreBar
-                  apparatus="VT"
-                  dResult={dResult}
-                  shownD={shownD}
-                  useManualDScore={useManualDScore}
-                  isEccellenza
-                />
-              ) : (
-                <EccellenzaDScoreBar
-                  apparatus="VT"
-                  dResult={dResult}
-                  shownD={shownD}
-                  useManualDScore={useManualDScore}
-                />
-              )
+              <RoutineDScoreBar
+                apparatus="VT"
+                discipline={discipline}
+                dResult={dResult}
+                shownD={shownD}
+                useManualDScore={useManualDScore}
+                isGamRoutine={isGamSilverEccellenza}
+                isGamGoldA1={false}
+                isGamSilverEccellenza={isGamSilverEccellenza}
+                isEccellenza={isEccellenza}
+                isPureSilverGrid={false}
+                isGoldBase={false}
+                isGoldAvanzato={false}
+                goldL5Bonus={goldL5Bonus}
+                onChangeGoldL5Bonus={setGoldL5Bonus}
+              />
             )}
             <Field label={t.routinesTab.pickCopVault} hint={t.common.optional}>
               <button
@@ -839,100 +763,23 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
         ) : (
           <>
             {/* Live D-Score Breakdown Bar */}
-            {isGamRoutine ? (
-              <GamDScoreBar
-                apparatus={ap}
-                dResult={dResult}
-                shownD={shownD}
-                useManualDScore={useManualDScore}
-                isA1={isGamGoldA1}
-                isEccellenza={isGamSilverEccellenza}
-              />
-            ) : isEccellenza ? (
-              <EccellenzaDScoreBar
-                apparatus={ap}
-                dResult={dResult}
-                shownD={shownD}
-                useManualDScore={useManualDScore}
-              />
-            ) : isPureSilverGrid ? (
-              <SilverDScoreBar
-                apparatus={ap}
-                dResult={dResult}
-                shownD={shownD}
-                useManualDScore={useManualDScore}
-              />
-            ) : isGoldBase ? (
-              <GoldBaseDScoreBar
-                apparatus={ap}
-                dResult={dResult}
-                shownD={shownD}
-                useManualDScore={useManualDScore}
-              />
-            ) : isGoldAvanzato && activeGoldLevel ? (
-              <GoldAvanzatoDScoreBar
-                apparatus={ap}
-                goldLevel={activeGoldLevel}
-                dResult={dResult}
-                shownD={shownD}
-                useManualDScore={useManualDScore}
-                l5Bonus={goldL5Bonus}
-                onChangeL5Bonus={setGoldL5Bonus}
-              />
-            ) : (
-            <div className="rounded-2xl border border-line bg-inset p-3 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                  <span className="kh-tag" data-tone={ap}>
-                    {t.dscore.dv} {comp?.countedCount ?? 0}/{comp?.maxCounted ?? 8} · {formatScore(comp?.difficultyValueTotal ?? 0, lang, 2)}
-                  </span>
-                  <span className="kh-tag">
-                    {egLabel} {formatScore(comp?.elementGroupTotal ?? 0, lang, 2)}
-                  </span>
-                  {comp && comp.dismountBonus > 0 && (
-                    <span className="kh-tag" data-tone="OK">+{formatScore(comp.dismountBonus, lang, 2)} {t.dscore.dmt}</span>
-                  )}
-                  {comp && (comp.connectionTotal > 0 || comp.seriesBonusTotal > 0) && (
-                    <span className="kh-tag" data-tone="PB">
-                      +{formatScore(comp.connectionTotal + comp.seriesBonusTotal, lang, 2)} {t.dscore.cv}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
-                    {useManualDScore ? t.dscore.manualOverride : t.routinesTab.dScore}
-                  </span>
-                  <span className="text-lg font-extrabold tabular-nums">
-                    {formatScore(shownD, lang, 2)}
-                  </span>
-                </div>
-              </div>
-              {comp && comp.elementGroups.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {comp.elementGroups.map((g) => (
-                    <span
-                      key={g.group}
-                      data-tone={g.satisfied ? 'OK' : 'NEUTRAL'}
-                      className="inline-flex items-center gap-1 rounded-full bg-tone px-2 py-0.5 text-[11px] font-extrabold text-tone-ink"
-                    >
-                      {g.satisfied && <Check size={11} strokeWidth={3} />}
-                      {ROMAN[g.group]} {g.awarded > 0 ? formatScore(g.awarded, lang, 2) : '–'}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {dResult.warnings.length > 0 && (
-                <ul className="space-y-1 pt-0.5">
-                  {dResult.warnings.map((codeKey) => (
-                    <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-                      <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-                      <span>{t.dscore.warnings[codeKey]}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            )}
+            <RoutineDScoreBar
+              apparatus={ap}
+              discipline={discipline}
+              dResult={dResult}
+              shownD={shownD}
+              useManualDScore={useManualDScore}
+              isGamRoutine={isGamRoutine}
+              isGamGoldA1={isGamGoldA1}
+              isGamSilverEccellenza={isGamSilverEccellenza}
+              isEccellenza={isEccellenza}
+              isPureSilverGrid={isPureSilverGrid}
+              isGoldBase={isGoldBase}
+              isGoldAvanzato={isGoldAvanzato}
+              activeGoldLevel={activeGoldLevel}
+              goldL5Bonus={goldL5Bonus}
+              onChangeGoldL5Bonus={setGoldL5Bonus}
+            />
 
             <Field label={`${t.routinesTab.elements} · ${slots.length}`}>
               {slots.length ? (
