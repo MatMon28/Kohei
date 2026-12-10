@@ -1,0 +1,7 @@
+# Tracked bulk media and reference catalogs skipped by default `rg` searches.
+# Pass `rg --no-ignore` when explicitly inspecting CoP/FGI source files.
+public/cop-media/
+public/data/cop-*.json
+MAG_documentation/
+WAG_documentation/
+FGI_documentation/

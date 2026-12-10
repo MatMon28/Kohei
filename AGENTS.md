@@ -15,6 +15,7 @@
 
 ## Token efficiency
 - **Grep before reading:** Locate symbols first, then read only the needed line range.
+- **Shell search:** `rg` (ripgrep) is installed on `PATH` and honors `.gitignore` + `.rgignore`; prefer `rg` over PowerShell `Get-ChildItem | Select-String` (use `--no-ignore` only when explicitly searching CoP/FGI docs).
 - **Batch tool calls:** Issue independent `read_file` and `edit_file` calls in parallel; finish all edits before running verification.
 - **Offload broad discovery:** Use a `research` subagent for multi-file exploration.
 - **Skip planning overhead:** Execute directly without Plan Mode for small or clearly scoped tasks.
