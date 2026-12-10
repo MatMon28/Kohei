@@ -598,12 +598,7 @@ export function getGamSilverSkillById(id: string): Skill | undefined {
   return SILVER_SKILL_BY_ID.get(id);
 }
 
-export function getGamSilverMtBonusKey(level: GamSilverLevel, ageGroup?: GamSilverAgeGroup): string {
-  if (level === 'LA') return 'LA';
-  if (level === 'ECCELLENZA') return 'ECCELLENZA';
-  const isA1A2 = ageGroup === 'A1' || ageGroup === 'A2';
-  return `${level}_${isA1A2 ? 'A1_A2' : 'A3_J_S'}`;
-}
+export { getGamSilverMtBonusKey } from '../engine/dscore/gamSilver';
 
 export function getGamSilverSkillsForApparatus(
   apparatus: Apparatus,

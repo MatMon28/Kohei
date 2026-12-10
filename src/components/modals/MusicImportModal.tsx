@@ -7,7 +7,7 @@ import {
   saveAudioBlob,
   saveNativeAudioFile,
 } from '../../storage/audioStore';
-import type { CoachMusicAssignment, CoachMusicFolder, CoachMusicTrack } from '../../types';
+import type { CoachAthlete, CoachMusicAssignment, CoachMusicFolder, CoachMusicTrack } from '../../types';
 import { isAndroidApp } from '../../utils/android';
 import { blobToBase64 } from '../../utils/fileExport';
 import { uid } from '../../utils/ids';
@@ -40,7 +40,7 @@ export function MusicImportModal({
   const iosTip = isIosBrowser();
 
   const athletesByGroup = useMemo(() => {
-    const map = new Map<string, typeof state.coachAthletes>();
+    const map = new Map<string, CoachAthlete[]>();
     for (const g of state.coachGroups) {
       map.set(
         g.id,

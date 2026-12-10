@@ -29,7 +29,7 @@ import { prepCategoryName } from '../../data/prepCategories';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { patchUiState, readUiState } from '../../storage/uiState';
 import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
-import type { Apparatus, AttendanceStatus, CoachAthlete, CoachGroup, CoachPlannedBlock } from '../../types';
+import type { Apparatus, AttendanceStatus, CoachAthlete, CoachGroup, CoachInjury, CoachPlannedBlock } from '../../types';
 import { cn } from '../../utils/cn';
 import {
   getBlockSubgroupLanes,
@@ -188,7 +188,7 @@ export function CoachTrainingView() {
   }, [activeGroup?.id, setActiveGroupId]);
 
   const activeInjuriesByAthlete = useMemo(() => {
-    const map = new Map<string, typeof state.coachInjuries>();
+    const map = new Map<string, CoachInjury[]>();
     for (const inj of state.coachInjuries) {
       if (inj.archived) continue;
       const list = map.get(inj.athleteId) ?? [];

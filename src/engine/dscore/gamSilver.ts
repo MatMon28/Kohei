@@ -1,4 +1,3 @@
-import { GAM_SILVER_BONUSES, getGamSilverMtBonusKey } from '../../data/gamSilverCatalog';
 import type {
   DifficultyLetter,
   GamSilverAgeGroup,
@@ -19,7 +18,12 @@ import type { ElementGroupEval } from './elementGroups';
 import { getSkillMap, type DScoreBreakdownLine, type DScoreContext, type DScoreResult } from './index';
 import type { ResolvedSlot } from './selection';
 
-const BONUS_BY_ID = new Map(GAM_SILVER_BONUSES.map((b) => [b.id, b]));
+export function getGamSilverMtBonusKey(level: GamSilverLevel, ageGroup?: GamSilverAgeGroup): string {
+  if (level === 'LA') return 'LA';
+  if (level === 'ECCELLENZA') return 'ECCELLENZA';
+  const isA1A2 = ageGroup === 'A1' || ageGroup === 'A2';
+  return `${level}_${isA1A2 ? 'A1_A2' : 'A3_J_S'}`;
+}
 
 function emptyResult(
   program: 'GAM_SILVER_FREE' | 'GAM_SILVER_ECCELLENZA',
@@ -333,7 +337,6 @@ function calculateMiniTrampolino(
 
 function evaluateGamSilverBonuses(
   routine: Routine,
-  level: Exclude<GamSilverLevel, 'ECCELLENZA'>,
   warnings: Set<DScoreWarningCode>,
 ): { gamBonusTotal: number; gamBonusCount: number; gamMaxBonuses: number } {
   const selected = routine.gamBonusIds ?? [];
@@ -341,15 +344,13 @@ function evaluateGamSilverBonuses(
   let count = 0;
 
   for (const id of selected) {
-    const def = BONUS_BY_ID.get(id);
-    if (def) {
-      if (def.apparatus !== routine.apparatus || !def.allowedLevels.includes(level)) {
-        continue;
-      }
+    const prefixMatch = id.match(/^gam-silver:bonus:(fx|ph|pb|hb)-/i);
+    if (prefixMatch && prefixMatch[1].toUpperCase() !== routine.apparatus) {
+      continue;
     }
 
     const match = id.match(/(?:^|[:_-])(gb[1-4])(?:[:_-]|$)/i);
-    const group = def?.group ?? (match ? match[1].toUpperCase() : id);
+    const group = match ? match[1].toUpperCase() : id;
 
     if (usedGroups.has(group)) {
       warnings.add('GAM_BONUS_GROUP_DUPLICATE');
@@ -593,7 +594,7 @@ function calculateFreeApparatus(
   const difficultyValueTotal = round3(countedLines.reduce((sum, item) => sum + (item.effectiveDV ?? 0), 0));
 
   // 5. Bonuses (max 1 per GB, max 4 total = +2.00)
-  const { gamBonusTotal, gamBonusCount, gamMaxBonuses } = evaluateGamSilverBonuses(routine, level, warnings);
+  const { gamBonusTotal, gamBonusCount, gamMaxBonuses } = evaluateGamSilverBonuses(routine, warnings);
 
   // 6. Short exercise deductions
   const fgiDeductions = buildShortExerciseDeductions(executedCount);

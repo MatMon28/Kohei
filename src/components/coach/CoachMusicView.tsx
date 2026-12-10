@@ -18,7 +18,7 @@ import {
 } from '../../context/coachUndoActions';
 import { useCoachMusic } from '../../context/CoachMusicContext';
 import { deleteTrackBinaries } from '../../storage/audioStore';
-import type { CoachMusicAssignment, CoachMusicTrack } from '../../types';
+import type { CoachAthlete, CoachMusicAssignment, CoachMusicTrack } from '../../types';
 import { effectiveDurationOf, formatAudioDuration } from '../../utils/musicQueue';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { usePointerReorder } from '../../utils/usePointerReorder';
@@ -303,7 +303,7 @@ export function CoachMusicView() {
       assignmentsByAth.set(a.targetId, list);
     }
 
-    const groupsToRender: Array<{ id: string; name: string; tone: string; athletes: typeof state.coachAthletes }> = [];
+    const groupsToRender: Array<{ id: string; name: string; tone: string; athletes: CoachAthlete[] }> = [];
     for (const g of state.coachGroups) {
       if (groupFilter !== 'ALL' && groupFilter !== g.id) continue;
       const members = state.coachAthletes

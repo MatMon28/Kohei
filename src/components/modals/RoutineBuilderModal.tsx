@@ -305,7 +305,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     notes: notes.trim(),
     isArchived: existing?.isArchived ?? false,
     updatedAt: '',
-  }), [existing, title, discipline, category, ap, isVT, isMT, track, isSilver, activeSilverLevel, activeSilverAge, isGoldAllieve, activeGoldProgram, activeGoldLevel, isGoldAvanzato, goldL5Bonus, isGamGoldAllievi, isGamGoldA1, isGamGoldFree, activeGamGoldLevel, isGamSilver, isGamSilverFree, isGamRoutine, activeGamSilverLevel, activeGamSilverAge, gamBonusIds, gamA1BonusEnabled, gamPhNoPommels, gamNationalExtraBonus, usesPairVault, usesPairSlotEditor, allowCvLinks, vaultGroup, dScore, useManualDScore, vaultSkillId, silverVault1Id, silverVault2Id, slots, notes]);
+  }), [existing, title, discipline, category, ap, isVT, isMT, track, isSilver, activeSilverLevel, activeSilverAge, isGoldAllieve, activeGoldProgram, activeGoldLevel, isGoldAvanzato, goldL5Bonus, isGamGoldAllievi, isGamGoldA1, isGamGoldFree, activeGamGoldLevel, isGamSilver, isGamSilverFree, isGamSilverEccellenza, isGamRoutine, activeGamSilverLevel, activeGamSilverAge, gamBonusIds, gamA1BonusEnabled, gamPhNoPommels, gamNationalExtraBonus, usesPairVault, usesPairSlotEditor, allowCvLinks, vaultGroup, dScore, useManualDScore, vaultSkillId, silverVault1Id, silverVault2Id, slots, notes]);
 
   const dResult = useMemo(() => calculateDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
   const shownD = useMemo(() => effectiveDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
