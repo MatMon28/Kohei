@@ -17,6 +17,7 @@ export function SkillRowCompact({
   symbolSize = 34,
   showSilverRow = false,
   displayNameOverride,
+  badgeOverride,
 }: {
   skill: Skill;
   extraSub?: ReactNode;
@@ -24,6 +25,7 @@ export function SkillRowCompact({
   symbolSize?: number;
   showSilverRow?: boolean;
   displayNameOverride?: string;
+  badgeOverride?: string;
 }) {
   const { t, lang, skillName } = useApp();
   const name = displayNameOverride ?? skillName(skill);
@@ -62,9 +64,9 @@ export function SkillRowCompact({
           value={skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : ''}
           highlighted={Boolean(skill.goldAvanzatoMeta?.isGrey || skill.goldAvanzatoMeta?.hasBonusB || skill.goldBaseMeta?.isMandatory)}
         />
-      ) : badge ? (
+      ) : (badgeOverride ?? badge) ? (
         <span className="kh-tag flex-none tabular-nums" data-tone={skill.apparatus}>
-          {badge}
+          {badgeOverride ?? badge}
         </span>
       ) : null}
       {trailing}

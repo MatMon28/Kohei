@@ -1,9 +1,9 @@
-import { Archive, ArchiveRestore, Copy, Pencil, Trash2, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Archive, ArchiveRestore, Copy, Pencil, Trash2, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteRoutine, restoreRoutineBundle, snapshotRoutineDelete, upsert } from '../../context/actions';
 import { formatGoldLevelLabel } from '../../data/goldBaseCatalog';
-import { formatSilverLevelLabel, isEccellenzaLevel } from '../../data/silverCatalog';
+import { formatSilverLevelLabel, isEccellenzaElementCappedAtC, isEccellenzaLevel } from '../../data/silverCatalog';
 import { calculateDScore } from '../../engine/dscore';
 import type { Routine } from '../../types';
 import type { UAttempt } from '../../utils/attempts';
@@ -145,7 +145,11 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
                           highlighted={Boolean(skill.goldAvanzatoMeta?.isGrey || skill.goldAvanzatoMeta?.hasBonusB || skill.goldBaseMeta?.isMandatory)}
                         />
                       ) : skill?.difficultyLetter ? (
-                        <span className="kh-tag" data-tone={routine.apparatus}>{skill.difficultyLetter}</span>
+                        <span className="kh-tag" data-tone={routine.apparatus}>
+                          {isEccellenza && isEccellenzaElementCappedAtC(routine.silverLevel, routine.apparatus, skill.difficultyValue)
+                            ? `${skill.difficultyLetter} → C`
+                            : skill.difficultyLetter}
+                        </span>
                       ) : null}
                       {(!isPureSilver && !isGoldAllieve || (isGoldAllieve && routine.apparatus === 'SB')) && slot.connectedToNext && <span className="kh-tag" data-tone="PB">{t.dscore.cv}</span>}
                       {!isPureSilver && !isGoldAllieve && slot.manualConnectionOverride?.enabled && <span className="kh-tag" data-tone="PB">{t.routinesTab.cv} +{formatScore(slot.manualConnectionOverride.value, lang)}</span>}
@@ -168,6 +172,16 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
 
         {(isEccellenza || isGoldAllieve) && engine.fgiDeductions && engine.fgiDeductions.length > 0 && (
           <FgiDeductionTags deductions={engine.fgiDeductions} />
+        )}
+        {isEccellenza && engine.warnings.length > 0 && (
+          <ul className="space-y-1">
+            {engine.warnings.map((codeKey) => (
+              <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
+                <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
+                <span>{t.dscore.warnings[codeKey]}</span>
+              </li>
+            ))}
+          </ul>
         )}
 
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">

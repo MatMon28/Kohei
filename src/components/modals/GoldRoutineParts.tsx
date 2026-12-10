@@ -87,9 +87,11 @@ export function EccellenzaDScoreBar({
               {rawDiffers && meta.rawDvTotal !== undefined ? ` (${fmt(t.goldDscore.eccRawDv, { raw: formatScore(meta.rawDvTotal, lang, 2) })})` : ''}
             </span>
           )}
-          <span className="kh-tag tabular-nums">
-            {t.dscore.cr} {formatScore(comp?.elementGroupTotal ?? 0, lang, 2)}
-          </span>
+          {apparatus !== 'VT' && (
+            <span className="kh-tag tabular-nums">
+              {t.dscore.cr} {formatScore(comp?.elementGroupTotal ?? 0, lang, 2)}
+            </span>
+          )}
           {comp && (comp.connectionTotal > 0 || comp.seriesBonusTotal > 0) && (
             <span className="kh-tag tabular-nums" data-tone="PB">
               +{formatScore(comp.connectionTotal + comp.seriesBonusTotal, lang, 2)} {t.dscore.cv}

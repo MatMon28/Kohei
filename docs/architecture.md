@@ -4,7 +4,7 @@
 >
 > **Read when:** you add a page, a dialog, a store or a new module and want it to fit.
 >
-> **Related:** [data-model.md](data-model.md), [storage-and-privacy.md](storage-and-privacy.md), [file-map/README.md](file-map/README.md), [roadmap.md](roadmap.md)
+> **Related:** [data-model.md](data-model.md), [storage-and-privacy.md](storage-and-privacy.md), [file-map/README.md](file-map/README.md), [known-gaps.md](known-gaps.md)
 
 ## Stack
 
@@ -16,7 +16,7 @@ React 19 + TypeScript (strict) + Vite 7 + Tailwind CSS v4 (`@tailwindcss/vite`),
 src/
   main.tsx, App.tsx, index.css     entry, shell, @import list
   styles/                          fonts, theme tokens, motion, chrome, cards
-  types/                           data contracts (`index.ts`, `coach.ts`)
+  types/                           data contracts (`index.ts` barrel + `core.ts`, `fgi.ts`, `gymnast.ts`, `prep.ts`, `planning.ts`, `focus.ts`, `settings.ts`, `coach.ts`)
   i18n/                            en.ts, it.ts, translations.ts, en/*.ts, it/*.ts
   data/                            apparatus registry, sample diaries (`demoData.ts`, `coachDemoData.ts`), Coach defaults
   storage/                         IndexedDB wrapper, multi-profile repository, migrations, bootstrap cache
@@ -56,6 +56,6 @@ UI-only chrome (`ModalHost`, `ConfirmHost`, `PageFirstVisitTip`, `ActionDock`) r
 
 - **`<ShorthandSymbol/>`** is the only way a skill is drawn. Order: official shorthand SVG -> custom element icon -> "EG + letter" badge.
 - **`src/engine/dscore/`** implements the pure FIG 2025-2028 MAG/WAG D-score engine (`calculateDScore`, `effectiveDScore`, `validateTwoVaults`); `effectiveDScore()` uses the engine result when elements are present and falls back to the manual value when empty or overridden.
-- **Themes:** components use semantic utilities only; a theme is a token block plus a registry entry ([themes.md](themes.md)).
+- **Themes:** components use semantic utilities only; a theme is a token block plus a registry entry ([styles-guide.md](styles-guide.md)).
 - **Profiles:** all stored records are namespaced by `profileId` ([storage-and-privacy.md](storage-and-privacy.md)).
 - **Schema:** `SCHEMA_VERSION` + `MIGRATIONS` in `storage/migrations.ts`.

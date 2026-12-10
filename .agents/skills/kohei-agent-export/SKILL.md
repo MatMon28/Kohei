@@ -1,33 +1,29 @@
 ---
 name: kohei-agent-export
 description: >-
-  Use whenever creating or deleting code/doc files that help explain how Kohei
-  works (to keep scripts/export-agent-context.mjs updated), or when the user
-  asks to export/regenerate the aggregated .txt context files for another agent.
+  Use whenever creating or deleting uncategorized code/doc files (to keep
+  scripts/export-agent-context.mjs MODULES updated), or when the user asks to
+  export/regenerate the aggregated .txt context files for another agent.
 ---
 
 # Kohei Agent Context Export
 
 ## 1. Keeping the export manifest up to date
 
-Whenever you **create, rename, or delete** a file under `src/`, `docs/`, `android/app/src/main/java/`, or `scripts/` that is useful for understanding how Kohei works:
+`scripts/export-agent-context.mjs` groups files via glob-based `MODULES` (`include` / `exclude`) and skips `BINARY_MEDIA_RE` assets. Directory globs (such as `src/components/coach/**`, `src/i18n/**`, `docs/**/*.md`, `scripts/*.mjs`, and `android/app/src/main/java/**`) auto-include new files, while explicit lists (such as `src/components/modals/*.tsx` or new top-level folders) require a `MODULES` update.
 
-1. Open [scripts/export-agent-context.mjs](../../../scripts/export-agent-context.mjs) **and** the matching file map in `docs/file-map/*.md`.
-2. Add the new file path (or update/remove the old path) in the matching category inside `EXPORT_GROUPS`, and add/update its row in `docs/file-map/*.md` (and `docs/README.md` if it is a new doc).
-3. If the new file is raw data, a demo seed, or a generated asset that should *not* be exported, add its path to `EXCLUDED_FILES` instead.
-4. Verify no files are left uncategorized by running:
+Whenever you **create, rename, or delete** a file under `src/`, `docs/`, `android/app/src/main/java/`, or `scripts/`:
+
+1. Update the matching table in `docs/file-map/*.md` (and `docs/README.md` for new docs).
+2. Run:
    ```bash
    node scripts/export-agent-context.mjs --check
    ```
+3. If `--check` reports any uncategorized or duplicate file, update `MODULES` in [scripts/export-agent-context.mjs](../../../scripts/export-agent-context.mjs) and re-run `--check`.
 
-## 2. Running the export when requested
+## 2. Running or filtering the export
 
-When the user asks to export or regenerate the aggregated `.txt` files for another agent:
-
-1. Run:
-   ```bash
-   node scripts/export-agent-context.mjs
-   ```
-2. This deletes all previous files in `exports/agent-context/` (gitignored) and writes fresh category-named `.txt` files (each strictly `<= 250 KB`) plus `exports/agent-context/README.md` mapping each `.txt` file to its contents.
-3. If the script warns about any uncategorized files, add them to `scripts/export-agent-context.mjs` and re-run so the export is complete.
-4. Report the output folder (`exports/agent-context/`), `README.md`, and the generated file count/sizes to the user.
+- Full export: `node scripts/export-agent-context.mjs` (clears `exports/agent-context/`, writes size-capped `<= 250 KB` `.txt` chunks plus `README.md` and `CATALOG.md`).
+- Module index only: `node scripts/export-agent-context.mjs --catalog`
+- Selective export: `node scripts/export-agent-context.mjs --only=<id1,id2>` or `--files=<path1,path2>`
+- Report `exports/agent-context/`, `README.md` / `CATALOG.md`, and the generated file count/sizes to the user.

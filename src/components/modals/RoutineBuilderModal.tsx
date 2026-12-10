@@ -5,7 +5,7 @@ import { upsert } from '../../context/actions';
 import { isGoldAllieveProfile } from '../../context/appStorage';
 import { ROMAN, VAULT_GROUPS } from '../../data/apparatus';
 import { formatGoldLevelLabel, getGoldBaseSkillById } from '../../data/goldBaseCatalog';
-import { formatSilverLevelLabel, getSilverSkillById, isEccellenzaLevel } from '../../data/silverCatalog';
+import { formatSilverLevelLabel, getSilverSkillById, isEccellenzaElementCappedAtC, isEccellenzaLevel } from '../../data/silverCatalog';
 import { calculateDScore, effectiveDScore } from '../../engine/dscore';
 import type { Apparatus, CompetitionTrack, GoldLevelId, GoldL5Bonus, GoldProgram, Routine, RoutineSlot, SilverAgeGroup, SilverLevelId } from '../../types';
 import { uid } from '../../utils/ids';
@@ -535,6 +535,14 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
           />
         ) : isVT ? (
           <>
+            {isEccellenza && (
+              <EccellenzaDScoreBar
+                apparatus="VT"
+                dResult={dResult}
+                shownD={shownD}
+                useManualDScore={useManualDScore}
+              />
+            )}
             <Field label={t.routinesTab.pickCopVault} hint={t.common.optional}>
               <button
                 type="button"
@@ -549,6 +557,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                 <ElementSelectorModal
                   mode="vault"
                   apparatus="VT"
+                  silverLevel={isSilver ? activeSilverLevel : undefined}
                   selectedCounts={selectedCounts}
                   onAdd={(skillId) => pickCopVault(skillId)}
                   onRemove={() => setVaultSkillId(undefined)}
@@ -718,6 +727,11 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                                 displayNameOverride={
                                   slot.selectedAlternativeIndex !== undefined
                                     ? slotAlts?.[slot.selectedAlternativeIndex]
+                                    : undefined
+                                }
+                                badgeOverride={
+                                  isEccellenza && skill.difficultyLetter && isEccellenzaElementCappedAtC(activeSilverLevel, ap, skill.difficultyValue)
+                                    ? `${skill.difficultyLetter} → C`
                                     : undefined
                                 }
                               />

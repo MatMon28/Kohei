@@ -21,3 +21,5 @@
 | `public/offline-worker.js` | Service worker; `__BUILD_ID__` and `__PRECACHE_ASSETS__` are stamped by `vite.config.ts`. |
 | `public/cop-media/` | Published transparent SVGs for CoP skill illustrations (`skills/{mag,wag}/`) and shorthands (`shorthands/{mag,wag}/`), runtime-cached by `offline-worker.js`. |
 | `public/_headers` | Cache headers for Netlify / Cloudflare Pages. |
+| `src/assets/sounds/work-start.wav`, `work-end.wav` | Bundled WAV audio cues played by Focus Timer/Tabata (`focusAudio.ts`). |
+| `.github/workflows/ci.yml`, `android.yml`, `pages.yml` | CI workflows: web `check` verification, Android `compileDebugJavaWithJavac` + `testDebugUnitTest`, and GitHub Pages deployment. |

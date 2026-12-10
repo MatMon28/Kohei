@@ -4,7 +4,7 @@
 >
 > **Read when:** you run or change `scripts/smoke.mjs`, or need a pre-release checklist.
 >
-> **Related:** [setup-build.md](setup-build.md), [known-gaps.md](known-gaps.md), [../android/BUILD_APK.md](../android/BUILD_APK.md)
+> **Related:** [setup-build.md](setup-build.md), [known-gaps.md](known-gaps.md), [android-apk.md](android-apk.md)
 
 ## Automated: `npm run check` (CI) and `scripts/smoke.mjs`
 
@@ -17,7 +17,7 @@ Runs `npm run typecheck && npm run lint && npm run test && vite build`. TypeScri
 
 ```sh
 npm run build
-npm install --no-save playwright && npx playwright install chromium
+npx playwright install chromium   # once per machine (playwright is in devDependencies)
 node scripts/smoke.mjs
 ```
 
@@ -52,7 +52,7 @@ Runs `node scripts/theme-canary.mjs` against `dist/` on port 4319 (390 × 844 to
 - Inline ✓ on a group logs immediately; the new attempt has the inherited environment and no score.
 - WAG in Italian: dock `VT PA TR CL`.
 - Classic Light and Dark on every page.
-- Coach Mode (Playwright desktop & mobile flows, 12/12 checks, zero console/page errors): dual-role onboarding & header quick-switch, 6-tab wide container (`Training`, `Schedule`, `Plan`, `Groups`, `Stats`, `Prep`), persistent widget drawer (`CoachWidgetsContext` timers kept across tab switches), weekly-plan → today attendance/session auto-generation, athlete injuries/skills/notes, Stats overview & weekly coached hours, and selective dual-account JSON backup/restore.
+- Coach Mode (Playwright desktop & mobile flows, 12/12 checks, zero console/page errors): dual-role onboarding & header quick-switch, wide container on `Training`/`Schedule` across the 7-tab Coach bar (`Training`, `Schedule`, `Plan`, `Prep`, `Groups`, `Music`, `Stats`), persistent widget drawer (`CoachWidgetsContext` timers kept across tab switches), weekly-plan → today attendance/session auto-generation, athlete injuries/skills/notes, Stats overview & weekly coached hours, and selective dual-account JSON backup/restore.
 
 ## Not verified
 

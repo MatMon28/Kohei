@@ -1,4 +1,4 @@
-// Builds the clean web bundle for the APK and syncs it into android/ (docs/android-apk.md, android/BUILD_APK.md).
+// Builds the clean web bundle for the APK and syncs it into android/ (docs/android-apk.md).
 // It never compiles the APK: open android/ in Android Studio or run ./gradlew assembleDebug afterwards.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -79,4 +79,4 @@ const plugins = JSON.parse(await readFile(assets + 'capacitor.plugins.json', 'ut
 if (!plugins.some((plugin) => plugin.pkg === '@capacitor/app')) throw new Error('Android Back plugin (@capacitor/app) missing.');
 
 console.log(`Android assets ready. SHA-256: ${createHash('sha256').update(html).digest('hex')}`);
-console.log('Open the android folder in Android Studio. See android/BUILD_APK.md.');
+console.log('Open the android folder in Android Studio or run `./gradlew assembleDebug` (see docs/android-apk.md).');

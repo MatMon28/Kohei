@@ -92,15 +92,24 @@ export const MODULES = [
   {
     id: 'gymnast-core',
     title: 'Gymnast Core (Training, Routines, Competition, Stats, D-Score)',
-    description: 'Training, Routines, Competition, Stats views, gymnast modals, D-score engine, CoP & FGI Silver catalogs, apparatus metadata, and demo data.',
-    keyPaths: 'src/components/{training,routines,competition,stats}/**, src/engine/dscore/**, src/data/{apparatus,copCatalog,silverCatalog,demoData}.ts',
+    description: 'Training, Routines, Competition, Stats views, gymnast modals, D-score engine, CoP loader, and apparatus metadata.',
+    keyPaths: 'src/components/{training,routines,competition,stats}/**, src/engine/dscore/**, src/data/{apparatus,copCatalog}.ts',
     include: [
       'src/components/{training,routines,competition,stats}/**',
       'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,SilverSelectorParts,GoldSelectorParts,GoldHybridCopModal,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,SilverRoutineParts,GoldRoutineParts,MeetModal,NumericKeypadModal,QuickStatsModal}.tsx',
       'src/context/actions/{training,routines}.ts',
-      'src/data/{apparatus,copCatalog,silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,demoData}.ts',
+      'src/data/{apparatus,copCatalog}.ts',
       'src/utils/{attempts,search,stats,itemStats}.ts',
       'src/engine/dscore/**',
+    ],
+  },
+  {
+    id: 'data-catalogs',
+    title: 'Static FGI Catalogs & Demo Seed Data',
+    description: 'Static FGI Silver/Gold element catalogs and deterministic Gymnast/Coach demo seed datasets.',
+    keyPaths: 'src/data/{silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,demoData,coachDemoData}.ts',
+    include: [
+      'src/data/{silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,demoData,coachDemoData}.ts',
     ],
   },
   {
@@ -137,7 +146,7 @@ export const MODULES = [
       'src/context/CoachWidgetsContext.tsx',
       'src/context/coachUndoActions.ts',
       'src/context/actions/coach.ts',
-      'src/data/{coachDefaults,coachDemoData,coachTourPreview}.ts',
+      'src/data/{coachDefaults,coachTourPreview}.ts',
       'src/utils/coach*.ts',
     ],
     exclude: [
@@ -181,10 +190,10 @@ export const MODULES = [
   {
     id: 'scripts-tests',
     title: 'Build Scripts & Core Test Suite',
-    description: 'Repo scripts (CoP builder, context exporter, smoke, theme canary) and core Vitest setup/invariants/theme/dead-code tests.',
-    keyPaths: 'scripts/*.mjs (excl. prepare-android), tests/{setup,deadCode,invariants,themes}.test.ts',
+    description: 'Repo scripts (CoP builder, icon renderer, context exporter, smoke, theme canary) and core Vitest setup/invariants/theme/dead-code tests.',
+    keyPaths: 'scripts/*.{mjs,py} (excl. prepare-android), tests/{setup,deadCode,invariants,themes}.test.ts',
     include: [
-      'scripts/*.mjs',
+      'scripts/*.{mjs,py}',
       'tests/{setup.ts,deadCode.test.ts,invariants.test.ts,themes.test.ts}',
     ],
     exclude: [

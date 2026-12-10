@@ -135,7 +135,7 @@ describe('repository invariants', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'docs/README.md'), 'utf8');
     const docsNotIndexed = fs
       .readdirSync(path.join(ROOT, 'docs'))
-      .filter((f) => f.endsWith('.md') && f !== 'README.md' && f !== 'changes-patch.md')
+      .filter((f) => f.endsWith('.md') && f !== 'README.md')
       .filter((f) => !readme.includes(f));
     expect(docsNotIndexed, `Doc file(s) missing from docs/README.md`).toEqual([]);
   });

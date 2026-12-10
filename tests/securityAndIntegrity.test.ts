@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyState } from '../src/context/appStorage';
@@ -119,11 +121,31 @@ describe('backup validation, media path allowlist, and coach UI prefs', () => {
 
   it('sanitizes local media paths and rejects external/CSS-injection payloads', () => {
     expect(sanitizeLocalMediaPath('./cop-media/mag/fx/skill_1.svg')).toBe('./cop-media/mag/fx/skill_1.svg');
+    expect(sanitizeLocalMediaPath('./cop-media/skills/wag/VT/VT_1.00.svg')).toBe('./cop-media/skills/wag/VT/VT_1.00.svg');
+    expect(sanitizeLocalMediaPath('./cop-media/shorthands/wag/BB/BB_1.101.svg')).toBe('./cop-media/shorthands/wag/BB/BB_1.101.svg');
+    expect(sanitizeLocalMediaPath('./cop-media/wag/.hidden.svg')).toBeNull();
+    expect(sanitizeLocalMediaPath('./cop-media/./a.svg')).toBeNull();
     expect(sanitizeLocalMediaPath('https://evil.example/a.svg')).toBeNull();
     expect(sanitizeLocalMediaPath('data:image/svg+xml,<svg/>')).toBeNull();
     expect(sanitizeLocalMediaPath('./cop-media/../secret.svg')).toBeNull();
     expect(sanitizeLocalMediaPath('./cop-media/a");background:red;(".svg')).toBeNull();
     expect(sanitizeLocalMediaPath(null)).toBeNull();
+
+    for (const file of ['public/data/cop-wag-2025.json', 'public/data/cop-mag-2025.json']) {
+      const entries = JSON.parse(readFileSync(resolve(process.cwd(), file), 'utf-8')) as Array<{
+        id: string;
+        skillImagePath?: string | null;
+        shorthandSvgPath?: string | null;
+      }>;
+      for (const entry of entries) {
+        if (entry.skillImagePath) {
+          expect(sanitizeLocalMediaPath(entry.skillImagePath), `${file} ${entry.id} skillImagePath`).toBe(entry.skillImagePath);
+        }
+        if (entry.shorthandSvgPath) {
+          expect(sanitizeLocalMediaPath(entry.shorthandSvgPath), `${file} ${entry.id} shorthandSvgPath`).toBe(entry.shorthandSvgPath);
+        }
+      }
+    }
   });
 
   it('filters malformed store records and strips unsafe skill media paths during parseBackupJson', () => {

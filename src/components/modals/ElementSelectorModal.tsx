@@ -5,7 +5,7 @@ import { isGoldAllieveProfile } from '../../context/appStorage';
 import { DIFFICULTY_LETTERS, ROMAN, VAULT_GROUPS } from '../../data/apparatus';
 import { tierGroupMatchesLevel } from '../../data/goldAvanzatoCatalog';
 import { formatGoldLevelLabel, parseGoldLevel } from '../../data/goldBaseCatalog';
-import { formatSilverLevelLabel, isEccellenzaLevel, parseSilverLevel } from '../../data/silverCatalog';
+import { formatSilverLevelLabel, isEccellenzaElementCappedAtC, isEccellenzaLevel, isEccellenzaVaultAllowed, parseSilverLevel } from '../../data/silverCatalog';
 import type { DScoreResult } from '../../engine/dscore';
 import type { Apparatus, DifficultyLetter, GoldLevelId, SilverBaseLevel, SilverLevelId, Skill } from '../../types';
 import { cn } from '../../utils/cn';
@@ -89,6 +89,9 @@ export function ElementSelectorModal({
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const isSilverRoutine = mode === 'routine' && Boolean(silverLevel) && !isEccellenzaLevel(silverLevel);
+  const eccLevel: SilverLevelId | undefined = isEccellenzaLevel(silverLevel)
+    ? silverLevel
+    : (mode === 'skills' && state.profile?.track === 'SILVER' && isEccellenzaLevel(state.profile?.silverLevel) ? state.profile.silverLevel : undefined);
   const isGoldRoutine = mode === 'routine' && Boolean(goldLevel);
   const canBrowseSilverInSkills = mode === 'skills' && state.profile?.discipline === 'WAG' && !isGoldAllieveProfile(state.profile);
   const isGoldAllieveSkills = mode === 'skills' && isGoldAllieveProfile(state.profile);
@@ -163,18 +166,19 @@ export function ElementSelectorModal({
       return byApparatus.filter((s) => s.source === 'COP_2025_2028');
     }
 
-    return byApparatus.filter(
+    const filtered = byApparatus.filter(
       (s) => s.source !== 'FGI_SILVER_2026' && s.source !== 'FGI_GOLD_BASE_2026' && s.source !== 'FGI_GOLD_AVANZATO_2026',
     );
-  }, [allSkills, apparatus, hasGoldContext, goldSource, parsedGold, hasSilverContext, silverSource, parsedPinnedSilver, otherBaseLevel, otherTier, colBOnly]);
+    return mode === 'vault' && eccLevel ? filtered.filter((s) => isEccellenzaVaultAllowed(s, eccLevel)) : filtered;
+  }, [allSkills, apparatus, hasGoldContext, goldSource, parsedGold, hasSilverContext, silverSource, parsedPinnedSilver, otherBaseLevel, otherTier, colBOnly, mode, eccLevel]);
 
   const isVT = apparatus === 'VT';
 
   const groupOptions = useMemo(() => {
-    if (isVT) return [1, 2, 3, 4, 5];
+    if (isVT) return eccLevel && !eccLevel.endsWith('_AVANZATO') ? [1] : [1, 2, 3, 4, 5];
     const hasGroup5 = apparatusSkills.some((s) => s.elementGroup === 5);
     return hasGroup5 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4];
-  }, [isVT, apparatusSkills]);
+  }, [isVT, apparatusSkills, eccLevel]);
 
   const letterOptions = useMemo(() => {
     if (isVT) return [] as DifficultyLetter[];
@@ -854,7 +858,9 @@ export function ElementSelectorModal({
               const showEponym = Boolean(skill.eponym && skill.eponym !== name);
               const dvBadge = isVT
                 ? (skill.difficultyValue !== undefined ? `D ${formatScore(skill.difficultyValue, lang, 2)}` : '')
-                : (skill.difficultyLetter ?? '');
+                : (skill.difficultyLetter && isEccellenzaElementCappedAtC(eccLevel, apparatus, skill.difficultyValue)
+                    ? `${skill.difficultyLetter} → C`
+                    : (skill.difficultyLetter ?? ''));
 
               return (
                 <div

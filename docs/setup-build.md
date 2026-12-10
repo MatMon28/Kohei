@@ -6,7 +6,7 @@
 >
 > **Related:** [android-apk.md](android-apk.md), [pwa.md](pwa.md), [verification.md](verification.md), [known-gaps.md](known-gaps.md)
 
-**Requirements:** Node.js 22 or newer. For Android additionally JDK 21 and the Android SDK (see [../android/BUILD_APK.md](../android/BUILD_APK.md)).
+**Requirements:** Node.js 22 or newer. For Android additionally JDK 21 and the Android SDK (see [android-apk.md](android-apk.md)).
 
 ## npm scripts (`package.json`)
 
@@ -22,7 +22,9 @@
 | `npm run check` | `npm run typecheck && npm run lint && npm run test && vite build`. |
 | `npm run check:quiet` | `npm run typecheck && npm run lint && npm run test:quiet && vite build --logLevel=warn` (compact output for agent verification). |
 | `npm run android:prepare` | `node scripts/prepare-android.mjs`: type check, clean Android web build, `cap sync android`, asset checks. Needs the Capacitor CLI (below). |
-| `npm run test:browser` | `node scripts/smoke.mjs`. Needs Playwright (below) and a fresh `npm run build`. |
+| `npm run cop:build` | `node scripts/build-cop-catalog.mjs`: regenerates `public/data/cop-{mag,wag}-2025.json` from `MAG_documentation/` & `WAG_documentation/`. |
+| `npm run cop:check` | `node scripts/build-cop-catalog.mjs --check`: verifies the generated CoP catalog JSON files are in sync. |
+| `npm run test:browser` | `node scripts/smoke.mjs`. Needs Chromium (`npx playwright install chromium`) and a fresh `npm run build`. |
 | `npm run test:themes` | `node scripts/theme-canary.mjs`. Playwright 7-theme (+ Mono) canary matrix on `dist/` (port 4319). |
 
 ## Tools that are not in `package.json`
@@ -30,7 +32,7 @@
 | Tool | Install | Used by |
 | --- | --- | --- |
 | Capacitor CLI | `npm install --no-save @capacitor/cli@^8` | `scripts/prepare-android.mjs` |
-| Playwright (Node) | `npm install --no-save playwright && npx playwright install chromium` | `scripts/smoke.mjs` |
+| Playwright Chromium binary | `npx playwright install chromium` (`playwright` npm package is in `devDependencies`) | `scripts/smoke.mjs`, `scripts/theme-canary.mjs` |
 | Playwright (Python) | `pip install playwright && python3 -m playwright install chromium` | `scripts/render-icons.py` |
 
 Why they are not dependencies: see [known-gaps.md](known-gaps.md).
@@ -42,8 +44,8 @@ Why they are not dependencies: see [known-gaps.md](known-gaps.md).
 | `node scripts/prepare-android.mjs` | See [android-apk.md](android-apk.md). |
 | `node scripts/smoke.mjs` | Browser smoke test of `dist/` ([verification.md](verification.md)). |
 | `node scripts/theme-canary.mjs` | Playwright 7-theme (+ Mono) live DOM canary matrix of `dist/` ([verification.md](verification.md)). |
-| `node scripts/export-agent-context.mjs --catalog` / `--only=<modules>` | Exports size-capped `.txt` agent context bundles into `exports/agent-context/` (`--catalog` prints the module catalog, `--only=<ids>` exports specific modules, `--check` verifies glob coverage). |
-| `python3 scripts/render-icons.py` | Renders the PWA icons and the Android launcher artwork from `public/favicon.svg`. |
+| `node scripts/export-agent-context.mjs --catalog` / `--only=<modules>` / `--files=<paths>` | Exports size-capped `.txt` agent context bundles into `exports/agent-context/` (`--catalog` prints the module index, `--only=<ids>` / `--files=<paths>` filter exports, `--check` verifies glob coverage). |
+| `python3 scripts/render-icons.py` | Renders the PWA icons and the Android launcher artwork from `public/kohei-icon-light.svg`. |
 
 ## Build notes
 

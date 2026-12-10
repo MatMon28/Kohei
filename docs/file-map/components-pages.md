@@ -44,6 +44,7 @@
 | `stats/charts.tsx` | `LineChart`, `BarRow`, and `InteractiveLineChart` (`indexFromClientX`, multi-series, dashed comparison, tap/drag-to-inspect readout). |
 | `stats/statsChartBlocks.tsx` | `VerticalTimeBarChart` (rounded vertical bars with apparatus icons), `ExpandableBreakdownRow`, and `EvolutionChartBlock` (series filters and period comparison controls). |
 | `stats/SorenessHeatmap.tsx` | Sticky-column body-part × time-bucket soreness severity matrix (`.kh-sore-cell[data-level]`), top-4 toggle, and tap-to-inspect readout card. |
+| `coach/AGENTS.md` | Scoped Coach Mode invariants (Quick-Start checklist, Spotlight Tour, `coachTourPreview.ts` parity). |
 | `coach/coachTabs.ts` | Lazy-loaded barrel exporting Coach Mode tab views and `CoachMusicStrip` so Coach code stays split from the Gymnast bundle. |
 | `coach/CoachTrainingView.tsx` | Coach Training tab: Live Current Rotation Banner, Group switcher, Attendance & Limitations 3-state tap list, Coach Notes + Undo, 2-pane responsive widgets layout, ActionDock. |
 | `coach/CoachScheduleView.tsx`, `CoachScheduleGrid.tsx` | Coach Schedule tab: `My groups` vs `All gym`, Group & Place filters, adaptive Aligned Matrix vs Proportional Time-Axis Grid, Subgroup merge/split rendering, Desktop Full Week, Smartphone zoomable Full Week modal. |

@@ -1,7 +1,7 @@
 /* ---- Semantic token layer ----
    Components never use palette colours. They use the Tailwind utilities generated below (bg-card, text-ink,
    bg-tone, border-tone-border, ...) which resolve to the custom properties of the active theme + mode.
-   A new theme only has to redefine the properties in the `html[data-theme=...]` blocks (docs/themes.md). */
+   A new theme only has to redefine the properties in the `html[data-theme=...]` blocks (docs/styles-guide.md). */
 @theme inline {
   --font-sans: var(--font-ui);
   --font-brand: 'Nunito', system-ui, sans-serif;

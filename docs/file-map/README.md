@@ -10,7 +10,7 @@
 | --- | --- |
 | `index.html`, `main.tsx`, `App.tsx`, context, types, i18n, styles, root configs | [app-shell.md](app-shell.md) |
 | Shared components (`components/common/`: Header, PageSwiper, ActionDock, Modal, Tile, SearchPicker, controls) | [components-common.md](components-common.md) |
-| The six pages and onboarding | [components-pages.md](components-pages.md) |
+| Pages and onboarding (Gymnast & Coach tabs) | [components-pages.md](components-pages.md) |
 | Dialogs (`components/modals/`) | [components-modals.md](components-modals.md) |
 | `src/utils/`, `src/data/`, `src/storage/`, `src/engine/` | [utils-data.md](utils-data.md) |
 | `scripts/`, `public/` (manifest, service worker, icons) | [scripts-public.md](scripts-public.md) |

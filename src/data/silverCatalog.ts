@@ -39,6 +39,34 @@ export function isEccellenzaLevel(id?: SilverLevelId): boolean {
   return Boolean(id?.startsWith('LE'));
 }
 
+export function isEccellenzaVaultAllowed(
+  skill: Pick<Skill, 'copMeta' | 'elementGroup' | 'difficultyValue'>,
+  level: SilverLevelId,
+): boolean {
+  if (!isEccellenzaLevel(level)) return true;
+  const isAvanzato = level.endsWith('_AVANZATO');
+  const maxDV = isAvanzato ? 3.4 : 2.8;
+  const group = skill.copMeta?.vaultGroup ?? skill.elementGroup;
+  if (!isAvanzato && group !== undefined && group !== 1) return false;
+  if (skill.difficultyValue !== undefined && skill.difficultyValue > maxDV) return false;
+  return true;
+}
+
+export function isEccellenzaElementCappedAtC(
+  level: SilverLevelId | undefined,
+  apparatus: Apparatus,
+  difficultyValue: number | undefined,
+): boolean {
+  return Boolean(
+    level &&
+    isEccellenzaLevel(level) &&
+    !level.endsWith('_AVANZATO') &&
+    (apparatus === 'BB' || apparatus === 'FX') &&
+    difficultyValue !== undefined &&
+    difficultyValue > 0.3,
+  );
+}
+
 export function parseSilverLevel(id: SilverLevelId): ParsedSilverLevel {
   const [prefix, tierPart] = id.split('_') as [string, SilverTier];
   const apparatusMode: SilverApparatusMode = prefix.endsWith('3') ? 3 : 4;

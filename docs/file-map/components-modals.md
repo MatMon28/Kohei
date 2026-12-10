@@ -30,7 +30,7 @@
 | `SettingsModal.tsx` | `{ type: 'settings' }` | Top-level collapsed settings: Language, Theme (3 modes + compact 2-col styles + Mono hue), Training Schedule (`Rest`/`Training` rows + `h -> min` keypad durations) or Coach Places management, Training Page, Prep Page, Training Mode (Focus widgets / Coach Training widgets), Profile & data (dual-profile switch/add, storage, selective delete, selective single/dual-account JSON backup/restore, Excel export). |
 | `SaveOrShareModal.tsx` | (local in Settings / Banner) | Chooses between native/Web Share (`Share…`) and `Save to device` once an export file is built. |
 | `RestorePreviewModal.tsx` | (local in Settings) | Shows backup metadata/counts (Gymnast and/or Coach), selective account scope (`Both / Gymnast / Coach`), `Replace` vs `Merge`, and `device` vs `backup` conflict priority picker. |
-| `DeleteDataModal.tsx` | (local in Settings) | Selective deletion across 10 macro categories with optional date range + full `Delete all data` wipe. |
+| `DeleteDataModal.tsx` | (local in Settings) | Selective deletion across 15 macro categories with optional date range + full `Delete all data` wipe. |
 | `ExcelExportModal.tsx` | (local in Settings, lazy) | Timeframe (`7d`, `30d`, custom) and selectable sheet checklist with live row counts for `.xlsx` export. |
 | `BackupReminderBanner.tsx` | (Training tab) | Compact, dismissible 7-day backup reminder banner with 1-tap `Back up now` and `SaveOrShareModal`. |
 | `settings/SettingsPrepSection.tsx` | - | `Settings > Prep Page` section: 6-button Prep dock reorder/add/reset, category visibility grid, and inline category create/edit/delete. |

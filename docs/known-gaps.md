@@ -4,7 +4,7 @@
 >
 > **Read when:** something documented does not seem to work, or before you rely on the Android project.
 >
-> **Related:** [roadmap.md](roadmap.md) (planned features), [verification.md](verification.md)
+> **Related:** [verification.md](verification.md), [android-apk.md](android-apk.md)
 
 ## Tooling
 
@@ -19,3 +19,4 @@
 - **The logging strip is ordered by timestamp.** An attempt whose time is edited to earlier moves in the strip.
 - **Changing discipline** resets the Training dock to that discipline's default and hides the other discipline's skills, routines and meets (they are kept and return when you switch back).
 - **Sample data** replaces the diary; it is not merged.
+- **Android home-screen widgets** are not implemented yet (`kohei_boot` and `MainActivity` provide the hook points for a future native widget plugin).

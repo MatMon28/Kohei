@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { toSkill } from '../src/data/copCatalog';
+import { isEccellenzaElementCappedAtC, isEccellenzaVaultAllowed } from '../src/data/silverCatalog';
 import { calculateDScore, calculateEccellenzaDScore } from '../src/engine/dscore';
 import type { Apparatus, CopCatalogSkill, Routine, RoutineSlot, SilverLevelId, Skill } from '../src/types';
 
@@ -219,5 +220,19 @@ describe('FGI Eccellenza 2026 GAF D-score engine (LE3 / LE Base & Avanzato)', ()
     expect(calculateEccellenzaDScore(makeEccRoutine('BB', twoIds, 'LE_AVANZATO'), copWagSkills, eccCtx).fgiDeductions).toEqual([
       { code: 'ECC_SHORT_1_2_EL', penalty: 5.0 },
     ]);
+  });
+
+  it('provides accurate UI helper filters for Eccellenza Vault eligibility and Base BB/FX C caps', () => {
+    expect(isEccellenzaVaultAllowed({ elementGroup: 1, difficultyValue: 2.8 }, 'LE_BASE')).toBe(true);
+    expect(isEccellenzaVaultAllowed({ elementGroup: 1, difficultyValue: 3.0 }, 'LE3_BASE')).toBe(false);
+    expect(isEccellenzaVaultAllowed({ elementGroup: 2, difficultyValue: 2.4 }, 'LE_BASE')).toBe(false);
+    expect(isEccellenzaVaultAllowed({ elementGroup: 4, difficultyValue: 3.4 }, 'LE_AVANZATO')).toBe(true);
+    expect(isEccellenzaVaultAllowed({ elementGroup: 4, difficultyValue: 3.6 }, 'LE3_AVANZATO')).toBe(false);
+
+    expect(isEccellenzaElementCappedAtC('LE_BASE', 'BB', 0.4)).toBe(true);
+    expect(isEccellenzaElementCappedAtC('LE3_BASE', 'FX', 0.5)).toBe(true);
+    expect(isEccellenzaElementCappedAtC('LE_BASE', 'BB', 0.3)).toBe(false);
+    expect(isEccellenzaElementCappedAtC('LE_BASE', 'UB', 0.5)).toBe(false);
+    expect(isEccellenzaElementCappedAtC('LE_AVANZATO', 'BB', 0.5)).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import path from 'node:path';
 const raw = fs.readFileSync(0, 'utf8').trim();
 const payload = raw ? JSON.parse(raw) : {};
 const args = payload?.toolCall?.args || {};
-const editedPath = String(args.Path || args.path || '').replace(/\\/g, '/');
+const editedPath = String(args.Path || args.path || args.TargetFile || args.file_path || '').replace(/\\/g, '/');
 const repoRoot =
   payload?.cwd ||
   path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');

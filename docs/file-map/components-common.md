@@ -4,11 +4,11 @@
 >
 > **Read when:** you look for a shared control or the shell pieces.
 >
-> **Related:** [file map index](README.md), [../navigation-gestures.md](../navigation-gestures.md), [../themes.md](../themes.md)
+> **Related:** [file map index](README.md), [../navigation-gestures.md](../navigation-gestures.md), [../styles-guide.md](../styles-guide.md)
 
 | File | Role |
 | --- | --- |
-| `Header.tsx` | Non-sticky top row (Profile, optional Focus Grip button in Gymnast Mode, wordmark, optional quick account-switch button, Settings) and sticky scroll-hiding six-tab floating pill (supports both `GYMNAST_TABS` and `COACH_TABS`). |
+| `Header.tsx` | Non-sticky top row (Profile, optional Focus Grip button in Gymnast Mode, wordmark, optional quick account-switch button, Settings) and sticky scroll-hiding floating tab pill (supports 6 `GYMNAST_TABS` and 7 `COACH_TABS`). |
 | `ErrorBoundary.tsx` | Class `ErrorBoundary` (`scope="root"` around `<App/>` in `main.tsx`, outside `AppProvider`; `scope="tab"` per tab in `App.tsx`, keyed by tab). Context-free EN/IT recovery copy (language from `document.documentElement.lang` / boot cache), Reload / Retry / Go to Home tab, and "Download emergency JSON backup" via `storage/emergencyBackup.ts` + `saveLocalFile()`. |
 | `PageFirstVisitTip.tsx` | Non-blocking first-visit contextual tip card shown once per tab (supporting both Gymnast `tips` and `coachTips`) and persisted in `kohei_ui_state.seenPageTips`. |
 | `SelectorActionBar.tsx` | Shared Add / Added (`+` copy in routine mode) bar used by `ElementSelectorModal`, `SkillDetailModal`, and `ImageLightbox`. |
@@ -33,7 +33,7 @@
 | `targetItems.tsx` | `useTargetItems(apparatus)` -> personal + CoP picker items (skills, routines, saved vaults, CoP vaults) + `typicalDV`; `VaultGroupLabel`. |
 | `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / delete), `MarkStrip`, `AttemptFields` (score, optional collapsible details: landing, length, environment, note), `HistoryByDay`, `CollapsibleHistory`, `useAttemptActions`. |
 | `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`. |
-| `ApparatusIcon.tsx` | Line glyphs of the eight apparatus. |
+| `ApparatusIcon.tsx` | Line glyphs of the nine apparatus (`FX`, `PH`, `SR`, `VT`, `PB`, `HB`, `UB`, `SB`, `BB`). |
 | `BodyPartIcon.tsx` | 24×24 anatomical outline SVG icons for soreness body areas (`WRISTS`, `SHOULDERS`, `LOWER_BACK`, `UPPER_BACK`, `KNEES`, `ANKLES`, `ELBOWS`, `HIPS`, `NECK`, `ARMS`, `FEET`) with custom-area fallback. |
 | `GymnasticsGripIcon.tsx` | Custom 2-hole gymnastics palm-guard grip outline icon for Focus Mode. |
 | `SkillStarIcon.tsx` | Custom 4-point star outline SVG icon for Skills (used in ActionDock & StatsView). |

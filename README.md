@@ -11,4 +11,4 @@ npm run build      # type check + production build in dist/
 npm run preview    # serve dist/
 ```
 
-**Documentation is the single source of truth and lives in [`docs/`](docs/README.md).** Start with [docs/README.md](docs/README.md) (task -> document) and [docs/file-map/README.md](docs/file-map/README.md) (feature -> file). What is implemented: [docs/features.md](docs/features.md). What is deliberately not in v1: [docs/roadmap.md](docs/roadmap.md). Building the APK: [android/BUILD_APK.md](android/BUILD_APK.md).
+**Documentation is the single source of truth and lives in [`docs/`](docs/README.md).** Start with [docs/README.md](docs/README.md) (task -> document) and [docs/file-map/README.md](docs/file-map/README.md) (feature -> file). Implemented features: [docs/features.md](docs/features.md) and [docs/coach-mode.md](docs/coach-mode.md). Known gaps: [docs/known-gaps.md](docs/known-gaps.md). Building the APK: [docs/android-apk.md](docs/android-apk.md).
