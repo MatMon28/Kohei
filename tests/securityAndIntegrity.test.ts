@@ -122,6 +122,7 @@ describe('backup validation, media path allowlist, and coach UI prefs', () => {
   it('sanitizes local media paths and rejects external/CSS-injection payloads', () => {
     expect(sanitizeLocalMediaPath('./cop-media/mag/fx/skill_1.svg')).toBe('./cop-media/mag/fx/skill_1.svg');
     expect(sanitizeLocalMediaPath('./cop-media/skills/wag/VT/VT_1.00.svg')).toBe('./cop-media/skills/wag/VT/VT_1.00.svg');
+    expect(sanitizeLocalMediaPath('./cop-media/skills/wag/VT/VT_1.00.webp')).toBe('./cop-media/skills/wag/VT/VT_1.00.webp');
     expect(sanitizeLocalMediaPath('./cop-media/shorthands/wag/BB/BB_1.101.svg')).toBe('./cop-media/shorthands/wag/BB/BB_1.101.svg');
     expect(sanitizeLocalMediaPath('./cop-media/wag/.hidden.svg')).toBeNull();
     expect(sanitizeLocalMediaPath('./cop-media/./a.svg')).toBeNull();

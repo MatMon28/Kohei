@@ -38,16 +38,23 @@ for (const { src, dest } of SOURCES) {
     fs.mkdirSync(apDest, { recursive: true });
 
     for (const file of fs.readdirSync(apSrc)) {
-      if (!file.toLowerCase().endsWith('.svg')) continue;
-      const raw = fs.readFileSync(path.join(apSrc, file), 'utf8');
-      const cleaned = cleanSvg(raw);
-      if (cleaned !== raw) totalCleaned += 1;
-      fs.writeFileSync(path.join(apDest, file), cleaned, 'utf8');
+      const lower = file.toLowerCase();
+      if (!lower.endsWith('.svg') && !lower.endsWith('.webp') && !lower.endsWith('.png')) continue;
+      const srcPath = path.join(apSrc, file);
+      const destPath = path.join(apDest, file);
+      if (lower.endsWith('.svg')) {
+        const raw = fs.readFileSync(srcPath, 'utf8');
+        const cleaned = cleanSvg(raw);
+        if (cleaned !== raw) totalCleaned += 1;
+        fs.writeFileSync(destPath, cleaned, 'utf8');
+      } else {
+        fs.copyFileSync(srcPath, destPath);
+      }
       count += 1;
       totalCopied += 1;
     }
   }
-  console.log(`Published ${count} SVGs -> ${path.relative(ROOT, destDir)}`);
+  console.log(`Published ${count} media files -> ${path.relative(ROOT, destDir)}`);
 }
 
-console.log(`Done: ${totalCopied} total SVGs published (${totalCleaned} had white background rects stripped).`);
+console.log(`Done: ${totalCopied} total media files published (${totalCleaned} SVGs had white background rects stripped).`);

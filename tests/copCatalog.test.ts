@@ -27,7 +27,7 @@ describe('FIG 2025-2028 CoP JSON catalogs', () => {
         expect(entry.shorthandSvgPath).toMatch(/^\.\/cop-media\/shorthands\/(mag|wag)\/[A-Z]+\/.+\.svg$/);
       }
       if (entry.skillImagePath !== null && entry.skillImagePath !== undefined) {
-        expect(entry.skillImagePath).toMatch(/^\.\/cop-media\/skills\/(mag|wag)\/[A-Z]+\/.+\.svg$/);
+        expect(entry.skillImagePath).toMatch(/^\.\/cop-media\/skills\/(mag|wag)\/[A-Z]+\/.+\.(svg|webp|png)$/);
       }
 
       for (const text of [entry.nameEn, entry.nameIt, entry.eponym ?? '']) {

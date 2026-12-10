@@ -41,9 +41,13 @@ function resolveMediaPath(mediaIndex, kind, discipline, apparatus, elementGroup,
     }
   } else {
     if (apparatus === 'VT') {
-      candidates = [`VT_${codeNumber}.svg`];
+      candidates = [`VT_${codeNumber}.webp`, `VT_${codeNumber}.png`, `VT_${codeNumber}.svg`];
     } else if (difficultyLetter) {
-      candidates = [`${apparatus}_${codeNumber}_${difficultyLetter}.svg`];
+      candidates = [
+        `${apparatus}_${codeNumber}_${difficultyLetter}.webp`,
+        `${apparatus}_${codeNumber}_${difficultyLetter}.png`,
+        `${apparatus}_${codeNumber}_${difficultyLetter}.svg`,
+      ];
     }
   }
 

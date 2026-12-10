@@ -12,7 +12,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.00.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.00.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.00.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -33,7 +33,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.01.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.01.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.01.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -54,7 +54,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.02.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.02.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.02.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -77,7 +77,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.03.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.03.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.03.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -100,7 +100,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.04.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.04.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.04.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -123,7 +123,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.05.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.05.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.05.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -146,7 +146,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.10.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.10.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.10.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -166,7 +166,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.11.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.11.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.11.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -186,7 +186,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.12.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.12.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.12.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -207,7 +207,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.20.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.20.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.20.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -228,7 +228,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.21.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.21.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.21.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -249,7 +249,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.22.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.22.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.22.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -271,7 +271,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.23.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.23.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.23.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -317,7 +317,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.30.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.30.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.30.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -340,7 +340,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.31.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.31.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.31.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -362,7 +362,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.40.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.40.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.40.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -383,7 +383,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.50.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.50.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.50.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -404,7 +404,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.51.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.51.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.51.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -470,7 +470,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.60.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.60.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.60.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -492,7 +492,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_1.61.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.61.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_1.61.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 1,
@@ -536,7 +536,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.10.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.10.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.10.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -557,7 +557,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.11.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.11.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.11.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -578,7 +578,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.12.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.12.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.12.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -600,7 +600,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.13.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.13.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.13.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -623,7 +623,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.20.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.20.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.20.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -644,7 +644,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.21.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.21.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.21.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -666,7 +666,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.22.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.22.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.22.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -690,7 +690,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.30.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.30.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.30.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -712,7 +712,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.31.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.31.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.31.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -733,7 +733,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.32.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.32.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.32.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -805,7 +805,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.40.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.40.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.40.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -827,7 +827,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.41.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.41.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.41.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -850,7 +850,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_2.50.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.50.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_2.50.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
@@ -873,7 +873,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.10.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.10.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.10.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -894,7 +894,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.11.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.11.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.11.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -916,7 +916,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.12.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.12.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.12.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -938,7 +938,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.13.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.13.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.13.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -961,7 +961,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.14.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.14.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.14.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -984,7 +984,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.20.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.20.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.20.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -1005,7 +1005,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.30.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.30.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.30.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -1026,7 +1026,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.31.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.31.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.31.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -1048,7 +1048,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.32.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.32.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.32.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -1070,7 +1070,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.33.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.33.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.33.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -1094,7 +1094,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.34.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.34.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.34.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -1117,7 +1117,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_3.35.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.35.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_3.35.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
@@ -1141,7 +1141,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.10.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.10.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.10.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1162,7 +1162,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.11.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.11.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.11.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1183,7 +1183,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.12.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.12.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.12.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1205,7 +1205,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.13.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.13.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.13.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1229,7 +1229,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.14.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.14.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.14.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1252,7 +1252,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.20.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.20.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.20.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1273,7 +1273,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.30.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.30.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.30.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1294,7 +1294,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.31.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.31.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.31.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1315,7 +1315,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.32.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.32.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.32.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1337,7 +1337,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.33.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.33.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.33.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1361,7 +1361,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.34.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.34.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.34.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1385,7 +1385,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.35.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.35.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.35.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1409,7 +1409,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.40.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.40.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.40.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1430,7 +1430,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.41.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.41.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.41.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1451,7 +1451,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.42.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.42.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.42.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1473,7 +1473,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.50.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.50.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.50.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1494,7 +1494,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.51.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.51.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.51.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1515,7 +1515,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.52.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.52.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.52.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1536,7 +1536,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.53.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.53.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.53.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1559,7 +1559,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_4.62.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.62.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_4.62.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 4,
@@ -1582,7 +1582,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_5.10.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.10.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.10.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
@@ -1604,7 +1604,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_5.11.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.11.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.11.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
@@ -1625,7 +1625,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_5.12.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.12.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.12.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
@@ -1648,7 +1648,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_5.13.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.13.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.13.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
@@ -1672,7 +1672,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_5.20.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.20.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.20.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
@@ -1694,7 +1694,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_5.21.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.21.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.21.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
@@ -1715,7 +1715,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_5.22.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.22.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.22.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
@@ -1737,7 +1737,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_5.30.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.30.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.30.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
@@ -1758,7 +1758,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_5.31.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.31.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.31.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
@@ -1779,7 +1779,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_5.32.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.32.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.32.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
@@ -1802,7 +1802,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/VT/VT_5.33.svg",
-    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.33.svg",
+    "skillImagePath": "./cop-media/skills/wag/VT/VT_5.33.webp",
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
@@ -1850,7 +1850,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.101_A.webp",
     "copMeta": {
       "category": "SWING"
     }
@@ -1869,7 +1869,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.102_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.102_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.102_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD"
@@ -1889,7 +1889,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.202_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.202_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.202_B.webp",
     "copMeta": {
       "category": "SWING",
       "hasFullTwistOrMore": true
@@ -1909,7 +1909,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.103_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.103_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.103_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD"
@@ -1929,7 +1929,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.203_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.203_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.203_B.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD"
@@ -1949,7 +1949,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.104_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.104_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.104_A.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -1970,7 +1970,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.204_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.204_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.204_B.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -1992,7 +1992,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.304_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -2013,7 +2013,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.105_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.105_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.105_A.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -2035,7 +2035,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.106_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.106_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.106_A.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -2057,7 +2057,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.206_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.206_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.206_B.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -2080,7 +2080,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.306_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.306_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.306_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -2103,7 +2103,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.406_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.406_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.406_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -2126,7 +2126,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.207_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.207_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.207_B.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2149,7 +2149,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.307_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.307_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.307_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2172,7 +2172,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.407_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.407_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.407_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2195,7 +2195,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.208_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.208_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.208_B.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2217,7 +2217,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.308_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.308_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.308_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2239,7 +2239,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.408_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.408_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.408_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2263,7 +2263,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.409_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.409_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.409_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2287,7 +2287,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.509_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.509_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.509_E.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -2308,7 +2308,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.609_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.609_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.609_F.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2331,7 +2331,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.709_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.709_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.709_G.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2354,7 +2354,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.210_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.210_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.210_B.webp",
     "copMeta": {
       "category": "SWING"
     }
@@ -2373,7 +2373,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.310_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.310_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.310_C.webp",
     "copMeta": {
       "category": "SWING",
       "hasFullTwistOrMore": true
@@ -2394,7 +2394,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.410_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.410_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.410_D.webp",
     "copMeta": {
       "category": "SWING",
       "hasFullTwistOrMore": true
@@ -2415,7 +2415,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_1.411_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.411_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_1.411_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -2437,7 +2437,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.101_A.webp",
     "copMeta": {
       "category": "SWING"
     }
@@ -2456,7 +2456,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.201_B.webp",
     "copMeta": {
       "category": "SWING"
     }
@@ -2475,7 +2475,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.301_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.301_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.301_C.webp",
     "copMeta": {
       "category": "SWING",
       "isNonFlightTurn360": true,
@@ -2497,7 +2497,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.401_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.401_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.401_D.webp",
     "copMeta": {
       "category": "SWING",
       "isNonFlightTurn360": true,
@@ -2518,7 +2518,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.202_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.202_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.202_B.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2540,7 +2540,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.302_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.302_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.302_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -2563,7 +2563,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.303_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.303_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.303_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2587,7 +2587,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.403_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.403_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.403_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2611,7 +2611,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.503_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.503_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.503_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2634,7 +2634,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.104_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.104_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.104_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD"
@@ -2675,7 +2675,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.404_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.404_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.404_D.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -2698,7 +2698,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.504_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.504_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.504_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2721,7 +2721,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.105_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.105_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.105_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD"
@@ -2761,7 +2761,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.305_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.305_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.305_C.webp",
     "copMeta": {
       "category": "SWING"
     }
@@ -2780,7 +2780,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.405_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.405_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.405_D.webp",
     "copMeta": {
       "category": "SWING",
       "isNonFlightTurn360": true,
@@ -2801,7 +2801,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.505_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.505_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.505_E.webp",
     "copMeta": {
       "category": "SWING",
       "isNonFlightTurn360": true,
@@ -2822,7 +2822,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.206_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.206_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.206_B.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2845,7 +2845,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.306_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.306_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.306_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -2868,7 +2868,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.406_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.406_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.406_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2891,7 +2891,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.506_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.506_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.506_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -2913,7 +2913,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.606_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.606_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.606_F.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -2935,7 +2935,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.706_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.706_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.706_G.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -2957,7 +2957,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.307_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.307_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.307_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -2979,7 +2979,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_2.407_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.407_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_2.407_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3002,7 +3002,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.201_B.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD"
@@ -3022,7 +3022,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.301_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.301_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.301_C.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
@@ -3045,7 +3045,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.401_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.401_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.401_D.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
@@ -3093,7 +3093,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.402_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3117,7 +3117,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.403_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.403_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.403_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3140,7 +3140,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.503_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.503_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.503_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3162,7 +3162,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.304_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3186,7 +3186,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.404_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.404_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.404_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3210,7 +3210,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.504_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.504_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.504_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -3234,7 +3234,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.604_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.604_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.604_F.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3258,7 +3258,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.405_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.405_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.405_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3281,7 +3281,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.505_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.505_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.505_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3305,7 +3305,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.705_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.705_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.705_G.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3329,7 +3329,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.206_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.206_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.206_B.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -3351,7 +3351,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.306_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.306_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.306_C.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -3373,7 +3373,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.506_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.506_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.506_E.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -3397,7 +3397,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.307_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.307_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.307_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -3420,7 +3420,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.407_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.407_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.407_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -3443,7 +3443,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.408_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.408_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.408_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3490,7 +3490,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.608_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.608_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.608_F.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -3514,7 +3514,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.708_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.708_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.708_G.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3539,7 +3539,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.309_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.309_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.309_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -3562,7 +3562,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.409_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.409_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.409_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -3585,7 +3585,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.310_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.310_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.310_C.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -3607,7 +3607,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.410_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.410_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.410_D.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -3631,7 +3631,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_3.510_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.510_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_3.510_E.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -3655,7 +3655,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.101_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD"
@@ -3675,7 +3675,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.201_B.webp",
     "copMeta": {
       "category": "SWING"
     }
@@ -3694,7 +3694,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.401_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.401_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.401_D.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD"
@@ -3714,7 +3714,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.501_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.501_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.501_E.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -3736,7 +3736,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.302_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.302_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.302_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -3758,7 +3758,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.402_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -3781,7 +3781,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.502_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.502_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.502_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -3804,7 +3804,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.602_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.602_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.602_F.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -3826,7 +3826,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.103_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.103_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.103_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -3849,7 +3849,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.403_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.403_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.403_D.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -3871,7 +3871,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.503_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.503_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.503_E.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -3895,7 +3895,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.104_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.104_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.104_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD"
@@ -3915,7 +3915,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.304_C.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD"
@@ -3936,7 +3936,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.404_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.404_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.404_D.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
@@ -3958,7 +3958,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.504_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.504_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.504_E.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
@@ -3981,7 +3981,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.205_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.205_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.205_B.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -4003,7 +4003,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.305_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.305_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.305_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4025,7 +4025,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.405_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.405_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.405_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4047,7 +4047,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.505_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.505_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.505_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4069,7 +4069,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.106_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.106_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.106_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD"
@@ -4089,7 +4089,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.406_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.406_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.406_D.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD"
@@ -4109,7 +4109,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.506_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.506_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.506_E.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -4131,7 +4131,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.107_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.107_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.107_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD"
@@ -4151,7 +4151,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.407_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.407_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.407_D.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD"
@@ -4171,7 +4171,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.507_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.507_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.507_E.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
@@ -4193,7 +4193,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.208_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.208_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.208_B.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4216,7 +4216,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.308_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.308_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.308_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4239,7 +4239,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.508_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.508_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.508_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4261,7 +4261,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.608_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.608_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.608_F.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4284,7 +4284,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_4.708_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.708_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_4.708_G.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4306,7 +4306,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.101_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD"
@@ -4348,7 +4348,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.301_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.301_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.301_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -4371,7 +4371,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.501_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.501_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.501_E.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -4393,7 +4393,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.202_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.202_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.202_B.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4416,7 +4416,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.302_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.302_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.302_C.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD"
@@ -4437,7 +4437,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.402_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4460,7 +4460,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.502_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.502_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.502_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4484,7 +4484,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.303_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.303_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.303_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4507,7 +4507,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.403_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.403_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.403_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4552,7 +4552,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.304_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "isFlight": true,
@@ -4575,7 +4575,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.404_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.404_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.404_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4597,7 +4597,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.105_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.105_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.105_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD"
@@ -4617,7 +4617,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.305_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.305_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.305_C.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -4640,7 +4640,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.405_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.405_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.405_D.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -4664,7 +4664,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.106_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.106_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.106_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -4686,7 +4686,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.306_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.306_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.306_C.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -4708,7 +4708,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.406_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.406_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.406_D.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
@@ -4732,7 +4732,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.207_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.207_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.207_B.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -4755,7 +4755,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.307_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.307_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.307_C.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4780,7 +4780,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.607_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.607_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.607_F.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -4803,7 +4803,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.108_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.108_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.108_A.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD"
@@ -4823,7 +4823,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.308_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.308_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.308_C.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
@@ -4845,7 +4845,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.408_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.408_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.408_D.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
@@ -4868,7 +4868,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.508_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.508_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.508_E.webp",
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
@@ -4891,7 +4891,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.409_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.409_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.409_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "FWD",
@@ -4914,7 +4914,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.509_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.509_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.509_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4938,7 +4938,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.410_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.410_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.410_D.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4961,7 +4961,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.510_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.510_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.510_E.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -4984,7 +4984,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_5.610_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.610_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_5.610_F.webp",
     "copMeta": {
       "category": "FLIGHT",
       "direction": "BWD",
@@ -5006,7 +5006,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.101_A.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "hasFullTwistOrMore": true
@@ -5026,7 +5026,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.201_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5050,7 +5050,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.301_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.301_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.301_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5074,7 +5074,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.401_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.401_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.401_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5099,7 +5099,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.102_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.102_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.102_A.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "hasFullTwistOrMore": true
@@ -5120,7 +5120,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.302_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.302_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.302_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5144,7 +5144,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.402_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5168,7 +5168,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.502_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.502_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.502_E.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5194,7 +5194,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.303_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.303_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.303_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -5218,7 +5218,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.403_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.403_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.403_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -5242,7 +5242,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.104_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.104_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.104_A.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5265,7 +5265,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.204_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.204_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.204_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5289,7 +5289,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.304_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5315,7 +5315,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.404_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.404_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.404_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5341,7 +5341,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.504_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.504_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.504_E.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5366,7 +5366,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.205_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.205_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.205_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5390,7 +5390,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.305_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.305_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.305_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5415,7 +5415,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.405_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.405_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.405_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5441,7 +5441,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.505_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.505_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.505_E.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5468,7 +5468,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.605_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.605_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.605_F.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5494,7 +5494,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.406_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.406_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.406_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5518,7 +5518,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.606_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.606_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.606_F.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5544,7 +5544,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.706_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.706_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.706_G.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5571,7 +5571,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.407_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.407_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.407_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5596,7 +5596,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.507_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.507_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.507_E.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5621,7 +5621,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.707_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.707_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.707_G.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5645,7 +5645,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.108_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.108_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.108_A.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5668,7 +5668,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.208_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.208_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.208_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5693,7 +5693,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.308_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.308_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.308_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5720,7 +5720,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.408_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.408_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.408_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5745,7 +5745,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.508_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.508_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.508_E.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5770,7 +5770,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.608_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.608_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.608_F.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5794,7 +5794,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.209_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.209_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.209_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -5816,7 +5816,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.309_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.309_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.309_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -5840,7 +5840,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.409_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.409_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.409_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -5863,7 +5863,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.509_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.509_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.509_E.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5887,7 +5887,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.609_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.609_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.609_F.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -5911,7 +5911,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.210_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.210_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.210_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5935,7 +5935,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/UB/UB_6.310_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.310_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/UB/UB_6.310_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -5958,7 +5958,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.101_A.webp",
     "copMeta": {
       "category": "ACRO",
       "isSalto": true
@@ -5978,7 +5978,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.201_B.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -5998,7 +5998,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.401_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.401_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.401_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -6019,7 +6019,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.102_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.102_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.102_A.webp",
     "copMeta": {
       "category": "ACRO",
       "isSalto": true
@@ -6039,7 +6039,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.302_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.302_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.302_C.webp",
     "copMeta": {
       "category": "ACRO",
       "isSalto": true
@@ -6059,7 +6059,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.402_D.webp",
     "copMeta": {
       "category": "ACRO",
       "isSalto": true,
@@ -6080,7 +6080,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.103_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.103_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.103_A.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -6101,7 +6101,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.303_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.303_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.303_C.webp",
     "copMeta": {
       "category": "DANCE"
     }
@@ -6121,7 +6121,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.403_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.403_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.403_D.webp",
     "copMeta": {
       "category": "DANCE"
     }
@@ -6140,7 +6140,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.204_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.204_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.204_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -6161,7 +6161,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.304_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -6182,7 +6182,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.105_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.105_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.105_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE",
@@ -6204,7 +6204,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.305_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.305_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.305_C.webp",
     "copMeta": {
       "category": "ACRO",
       "isSalto": true
@@ -6225,7 +6225,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.405_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.405_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.405_D.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -6245,7 +6245,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.106_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.106_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.106_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE"
@@ -6265,7 +6265,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.207_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.207_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.207_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD"
@@ -6285,7 +6285,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.108_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.108_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.108_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE"
@@ -6305,7 +6305,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.208_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.208_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.208_B.webp",
     "copMeta": {
       "category": "ACRO",
       "isSalto": true
@@ -6325,7 +6325,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.308_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.308_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.308_C.webp",
     "copMeta": {
       "category": "ACRO",
       "isSalto": true,
@@ -6385,7 +6385,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.309_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.309_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.309_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD"
@@ -6426,7 +6426,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.210_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.210_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.210_B.webp",
     "copMeta": {
       "category": "ACRO"
     }
@@ -6445,7 +6445,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.310_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.310_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.310_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE",
@@ -6466,7 +6466,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.111_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.111_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.111_A.webp",
     "copMeta": {
       "category": "ACRO"
     }
@@ -6485,7 +6485,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.211_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.211_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.211_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD"
@@ -6506,7 +6506,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.311_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.311_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.311_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE"
@@ -6526,7 +6526,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.411_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.411_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.411_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE",
@@ -6567,7 +6567,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.312_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.312_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.312_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD"
@@ -6587,7 +6587,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.313_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.313_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.313_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE"
@@ -6607,7 +6607,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.413_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.413_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.413_D.webp",
     "copMeta": {
       "category": "ACRO"
     }
@@ -6647,7 +6647,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.114_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.114_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.114_A.webp",
     "copMeta": {
       "category": "ACRO"
     }
@@ -6667,7 +6667,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.314_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.314_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.314_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD"
@@ -6688,7 +6688,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.414_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.414_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.414_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD"
@@ -6709,7 +6709,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.514_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.514_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.514_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -6730,7 +6730,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.215_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.215_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.215_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD"
@@ -6750,7 +6750,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.315_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.315_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.315_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD"
@@ -6790,7 +6790,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.416_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.416_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.416_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -6811,7 +6811,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.516_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.516_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.516_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -6833,7 +6833,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.616_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.616_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.616_F.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -6855,7 +6855,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.716_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.716_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.716_G.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -6876,7 +6876,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.317_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.317_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.317_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD"
@@ -6896,7 +6896,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.417_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.417_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.417_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD"
@@ -6917,7 +6917,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.517_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.517_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.517_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -6959,7 +6959,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.518_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.518_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.518_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -6981,7 +6981,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.618_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.618_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.618_F.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -7003,7 +7003,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_1.718_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.718_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_1.718_G.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -7046,7 +7046,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.101_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -7067,7 +7067,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.301_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.301_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.301_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -7088,7 +7088,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.202_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.202_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.202_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7109,7 +7109,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.302_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.302_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.302_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7130,7 +7130,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.402_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7152,7 +7152,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.203_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.203_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.203_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7174,7 +7174,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.303_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.303_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.303_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7196,7 +7196,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.403_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.403_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.403_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7219,7 +7219,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.204_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.204_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.204_B.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
@@ -7261,7 +7261,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.404_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.404_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.404_D.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -7281,7 +7281,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.105_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.105_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.105_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -7302,7 +7302,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.305_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.305_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.305_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -7323,7 +7323,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.405_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.405_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.405_D.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -7343,7 +7343,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.505_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.505_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.505_E.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -7363,7 +7363,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.206_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.206_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.206_B.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -7384,7 +7384,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.306_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.306_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.306_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -7425,7 +7425,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.107_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.107_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.107_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7446,7 +7446,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.207_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.207_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.207_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7468,7 +7468,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.407_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.407_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.407_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7490,7 +7490,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.108_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.108_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.108_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -7512,7 +7512,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.208_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.208_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.208_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -7534,7 +7534,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.308_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.308_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.308_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -7557,7 +7557,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.408_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.408_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.408_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -7601,7 +7601,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.209_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.209_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.209_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7645,7 +7645,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.110_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.110_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.110_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -7666,7 +7666,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.210_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.210_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.210_B.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
@@ -7687,7 +7687,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.310_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.310_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.310_C.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
@@ -7708,7 +7708,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.211_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.211_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.211_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7730,7 +7730,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.311_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.311_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.311_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7752,7 +7752,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.411_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.411_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.411_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7774,7 +7774,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.112_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.112_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.112_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7795,7 +7795,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.212_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.212_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.212_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7839,7 +7839,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_2.412_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.412_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_2.412_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -7861,7 +7861,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.101_A.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -7882,7 +7882,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.201_B.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -7903,7 +7903,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.401_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.401_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.401_D.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -7926,7 +7926,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.501_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.501_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.501_E.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -7948,7 +7948,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.302_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.302_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.302_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -7970,7 +7970,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.402_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -7993,7 +7993,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.403_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.403_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.403_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -8015,7 +8015,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.304_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -8037,7 +8037,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.404_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.404_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.404_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -8060,7 +8060,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.504_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.504_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.504_E.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -8083,7 +8083,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.305_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.305_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.305_C.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -8105,7 +8105,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.405_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.405_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.405_D.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -8127,7 +8127,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.505_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.505_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.505_E.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -8149,7 +8149,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.206_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.206_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.206_B.webp",
     "copMeta": {
       "category": "DANCE",
       "isTurn360": true
@@ -8169,7 +8169,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.406_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.406_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.406_D.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -8190,7 +8190,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.207_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.207_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.207_B.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -8211,7 +8211,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.307_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.307_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.307_C.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -8233,7 +8233,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.407_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.407_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.407_D.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -8256,7 +8256,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.507_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.507_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.507_E.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -8300,7 +8300,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_3.208_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.208_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_3.208_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -8321,7 +8321,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.101_A.webp",
     "copMeta": {
       "category": "ACRO",
       "isFlight": false
@@ -8341,7 +8341,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.102_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.102_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.102_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8362,7 +8362,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.202_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.202_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.202_B.webp",
     "copMeta": {
       "category": "ACRO",
       "isFlight": false
@@ -8382,7 +8382,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.103_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.103_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.103_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE",
@@ -8403,7 +8403,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.203_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.203_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.203_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8445,7 +8445,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.204_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.204_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.204_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8466,7 +8466,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.304_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8487,7 +8487,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.105_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.105_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.105_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -8508,7 +8508,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.305_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.305_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.305_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -8529,7 +8529,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.206_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.206_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.206_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE",
@@ -8550,7 +8550,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.306_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.306_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.306_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE",
@@ -8571,7 +8571,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.107_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.107_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.107_A.webp",
     "copMeta": {
       "category": "ACRO",
       "isFlight": false
@@ -8591,7 +8591,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.207_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.207_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.207_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE",
@@ -8612,7 +8612,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.307_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.307_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.307_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE",
@@ -8633,7 +8633,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.108_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.108_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.108_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8654,7 +8654,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.208_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.208_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.208_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8675,7 +8675,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.308_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.308_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.308_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8696,7 +8696,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.109_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.109_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.109_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -8717,7 +8717,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.209_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.209_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.209_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -8738,7 +8738,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.309_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.309_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.309_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8759,7 +8759,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.210_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.210_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.210_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -8781,7 +8781,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_4.310_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.310_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_4.310_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -8803,7 +8803,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.201_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8824,7 +8824,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.301_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.301_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.301_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8846,7 +8846,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.401_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.401_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.401_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8868,7 +8868,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.501_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.501_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.501_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -8889,7 +8889,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.202_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.202_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.202_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -8910,7 +8910,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.402_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -8953,7 +8953,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.303_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.303_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.303_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -8975,7 +8975,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.403_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.403_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.403_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -8996,7 +8996,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.204_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.204_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.204_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9017,7 +9017,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.304_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9039,7 +9039,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.404_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.404_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.404_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9082,7 +9082,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.405_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.405_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.405_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -9104,7 +9104,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.505_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.505_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.505_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9126,7 +9126,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.206_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.206_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.206_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9148,7 +9148,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.306_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.306_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.306_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9170,7 +9170,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.406_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.406_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.406_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9191,7 +9191,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.207_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.207_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.207_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9213,7 +9213,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.307_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.307_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.307_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9235,7 +9235,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.407_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.407_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.407_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9257,7 +9257,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.208_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.208_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.208_B.webp",
     "copMeta": {
       "category": "ACRO",
       "isFlight": true
@@ -9278,7 +9278,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.408_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.408_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.408_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE",
@@ -9299,7 +9299,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.508_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.508_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.508_E.webp",
     "copMeta": {
       "category": "ACRO",
       "isFlight": true
@@ -9319,7 +9319,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.409_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.409_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.409_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -9340,7 +9340,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.410_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.410_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.410_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -9362,7 +9362,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.510_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.510_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.510_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -9407,7 +9407,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.411_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.411_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.411_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE",
@@ -9430,7 +9430,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.511_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.511_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.511_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "SIDE",
@@ -9453,7 +9453,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.611_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.611_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.611_F.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -9475,7 +9475,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.312_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.312_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.312_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9497,7 +9497,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.512_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.512_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.512_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9520,7 +9520,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.612_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.612_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.612_F.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9544,7 +9544,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_5.712_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.712_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_5.712_G.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -9612,7 +9612,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.101_A.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD"
@@ -9632,7 +9632,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.201_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -9653,7 +9653,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.301_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.301_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.301_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -9676,7 +9676,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.501_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.501_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.501_E.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -9698,7 +9698,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.102_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.102_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.102_A.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -9720,7 +9720,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.202_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.202_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.202_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -9743,7 +9743,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.302_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.302_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.302_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -9792,7 +9792,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.602_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.602_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.602_F.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -9815,7 +9815,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.203_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.203_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.203_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -9837,7 +9837,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.303_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.303_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.303_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -9860,7 +9860,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.403_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.403_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.403_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -9884,7 +9884,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.703_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.703_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.703_G.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "FWD",
@@ -9907,7 +9907,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.104_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.104_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.104_A.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -9929,7 +9929,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.204_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.204_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.204_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -9953,7 +9953,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.304_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -9977,7 +9977,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.404_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.404_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.404_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -10001,7 +10001,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.604_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.604_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.604_F.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -10025,7 +10025,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.405_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.405_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.405_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -10048,7 +10048,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.505_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.505_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.505_E.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -10071,7 +10071,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.705_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.705_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.705_G.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -10096,7 +10096,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.805_H.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.805_H.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.805_H.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -10121,7 +10121,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.106_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.106_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.106_A.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "SIDE",
@@ -10143,7 +10143,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.206_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.206_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.206_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "SIDE",
@@ -10167,7 +10167,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.306_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.306_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.306_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -10192,7 +10192,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.406_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.406_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.406_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -10216,7 +10216,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.606_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.606_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.606_F.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "direction": "BWD",
@@ -10240,7 +10240,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.207_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.207_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.207_B.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "isFlight": true,
@@ -10262,7 +10262,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.307_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.307_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.307_C.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "isFlight": true,
@@ -10285,7 +10285,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.407_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.407_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.407_D.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "isFlight": true,
@@ -10309,7 +10309,7 @@
     "isDismount": true,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/BB/BB_6.507_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.507_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/BB/BB_6.507_E.webp",
     "copMeta": {
       "category": "DISMOUNT",
       "isFlight": true,
@@ -10332,7 +10332,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.101_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -10353,7 +10353,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.201_B.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -10373,7 +10373,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.301_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.301_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.301_C.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -10394,7 +10394,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.202_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.202_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.202_B.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -10415,7 +10415,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.302_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.302_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.302_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -10437,7 +10437,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.402_D.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true
@@ -10457,7 +10457,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.103_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.103_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.103_A.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
@@ -10478,7 +10478,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.203_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.203_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.203_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -10499,7 +10499,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.104_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.104_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.104_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -10521,7 +10521,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.204_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.204_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.204_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -10543,7 +10543,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.304_C.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -10564,7 +10564,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.404_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.404_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.404_D.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -10585,7 +10585,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.105_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.105_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.105_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -10606,7 +10606,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.205_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.205_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.205_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -10627,7 +10627,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.305_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.305_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.305_C.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -10648,7 +10648,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.405_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.405_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.405_D.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -10668,7 +10668,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.106_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.106_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.106_A.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true
@@ -10688,7 +10688,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.206_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.206_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.206_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -10710,7 +10710,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.306_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.306_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.306_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -10732,7 +10732,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.107_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.107_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.107_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -10754,7 +10754,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.207_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.207_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.207_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -10777,7 +10777,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.307_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.307_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.307_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -10800,7 +10800,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.407_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.407_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.407_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "SIDE",
@@ -10823,7 +10823,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.108_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.108_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.108_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -10845,7 +10845,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.208_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.208_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.208_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -10890,7 +10890,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.109_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.109_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.109_A.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
@@ -10911,7 +10911,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.209_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.209_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.209_B.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
@@ -10933,7 +10933,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.309_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.309_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.309_C.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -10955,7 +10955,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.409_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.409_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.409_D.webp",
     "copMeta": {
       "category": "DANCE",
       "isSplit180": true
@@ -10976,7 +10976,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.509_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.509_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.509_E.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -10997,7 +10997,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.110_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.110_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.110_A.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
@@ -11018,7 +11018,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.310_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.310_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.310_C.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
@@ -11040,7 +11040,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.111_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.111_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.111_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -11061,7 +11061,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.211_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.211_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.211_B.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
@@ -11082,7 +11082,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.311_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.311_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.311_C.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
@@ -11104,7 +11104,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.112_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.112_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.112_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -11126,7 +11126,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.212_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.212_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.212_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -11148,7 +11148,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.213_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.213_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.213_B.webp",
     "copMeta": {
       "category": "DANCE",
       "isSalto": true,
@@ -11169,7 +11169,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.313_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.313_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.313_C.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -11192,7 +11192,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.114_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.114_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.114_A.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -11213,7 +11213,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_1.214_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.214_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_1.214_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -11255,7 +11255,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.101_A.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11276,7 +11276,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.201_B.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11298,7 +11298,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.301_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.301_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.301_C.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11321,7 +11321,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.501_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.501_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.501_E.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11343,7 +11343,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.202_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.202_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.202_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -11365,7 +11365,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.402_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -11388,7 +11388,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.203_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.203_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.203_B.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11410,7 +11410,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.403_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.403_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.403_D.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11433,7 +11433,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.503_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.503_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.503_E.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11455,7 +11455,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.204_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.204_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.204_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -11478,7 +11478,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.404_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.404_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.404_D.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -11501,7 +11501,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.205_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.205_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.205_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "FWD",
@@ -11523,7 +11523,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.206_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.206_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.206_B.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11544,7 +11544,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.207_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.207_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.207_B.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11566,7 +11566,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.307_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.307_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.307_C.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11588,7 +11588,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.407_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.407_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.407_D.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11611,7 +11611,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.507_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.507_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.507_E.webp",
     "copMeta": {
       "category": "DANCE",
       "hasFullTwistOrMore": true,
@@ -11633,7 +11633,7 @@
     "isDismount": false,
     "hasLanding": false,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_2.208_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.208_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_2.208_B.webp",
     "copMeta": {
       "category": "DANCE",
       "direction": "BWD",
@@ -11656,7 +11656,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_3.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.101_A.webp",
     "copMeta": {
       "category": "ACRO",
       "hasFullTwistOrMore": true
@@ -11676,7 +11676,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_3.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.201_B.webp",
     "copMeta": {
       "category": "ACRO",
       "hasFullTwistOrMore": true,
@@ -11697,7 +11697,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_3.102_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.102_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.102_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD"
@@ -11717,7 +11717,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_3.103_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.103_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.103_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -11738,7 +11738,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_3.203_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.203_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.203_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -11760,7 +11760,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_3.104_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.104_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.104_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -11781,7 +11781,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_3.105_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.105_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.105_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD"
@@ -11823,7 +11823,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_3.106_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.106_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.106_A.webp",
     "copMeta": {
       "category": "ACRO"
     }
@@ -11842,7 +11842,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_3.107_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.107_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.107_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD"
@@ -11863,7 +11863,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_3.207_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.207_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_3.207_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -11884,7 +11884,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.101_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -11905,7 +11905,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.201_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -11928,7 +11928,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.501_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.501_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.501_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -11951,7 +11951,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.601_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.601_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.601_F.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -11973,7 +11973,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.202_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.202_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.202_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -11994,7 +11994,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.302_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.302_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.302_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -12018,7 +12018,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.402_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -12042,7 +12042,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.502_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.502_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.502_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -12066,7 +12066,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.602_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.602_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.602_F.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -12089,7 +12089,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.103_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.103_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.103_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD"
@@ -12109,7 +12109,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.104_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.104_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.104_A.webp",
     "copMeta": {
       "category": "ACRO"
     }
@@ -12128,7 +12128,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.105_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.105_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.105_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -12149,7 +12149,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.205_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.205_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.205_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -12171,7 +12171,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.505_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.505_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.505_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -12194,7 +12194,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.605_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.605_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.605_F.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -12217,7 +12217,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_4.805_H.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.805_H.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_4.805_H.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -12239,7 +12239,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.101_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.101_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.101_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12260,7 +12260,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.201_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.201_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.201_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12282,7 +12282,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.301_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.301_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.301_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12305,7 +12305,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.401_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.401_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.401_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12328,7 +12328,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.501_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.501_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.501_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12351,7 +12351,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.601_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.601_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.601_F.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12375,7 +12375,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.402_D.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.402_D.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.402_D.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12398,7 +12398,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.502_E.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.502_E.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.502_E.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
@@ -12422,7 +12422,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.602_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.602_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.602_F.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12447,7 +12447,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.802_H.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.802_H.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.802_H.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12472,7 +12472,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.1002_J.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.1002_J.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.1002_J.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12496,7 +12496,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.603_F.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.603_F.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.603_F.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12519,7 +12519,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.703_G.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.703_G.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.703_G.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12542,7 +12542,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.803_H.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.803_H.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.803_H.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12566,7 +12566,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.903_I.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.903_I.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.903_I.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12590,7 +12590,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.104_A.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.104_A.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.104_A.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12611,7 +12611,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.204_B.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.204_B.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.204_B.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
@@ -12632,7 +12632,7 @@
     "isDismount": false,
     "hasLanding": true,
     "shorthandSvgPath": "./cop-media/shorthands/wag/FX/FX_5.304_C.svg",
-    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.304_C.svg",
+    "skillImagePath": "./cop-media/skills/wag/FX/FX_5.304_C.webp",
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
