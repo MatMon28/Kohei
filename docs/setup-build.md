@@ -19,8 +19,9 @@
 | `npm run lint` | ESLint (`src/`, `tests/`, `scripts/**/*.mjs`, `eslint.config.js`, and `public/offline-worker.js`) with cache at `node_modules/.tmp/.eslintcache`. |
 | `npm run test` | `vitest run` (unit, theme, invariant ratchets, dead-code/i18n, and Coach Mode tests). |
 | `npm run test:quiet` | `vitest run --reporter=dot --silent=true` (compact dot reporter for agent runs; still prints full assertion diffs on failure). |
-| `npm run check` | `node scripts/check.mjs` (runs `typecheck`, `lint`, `test`, and `vite build` concurrently with buffered output). |
+| `npm run check` | `node scripts/check.mjs` (runs `typecheck`, `lint`, `test`, and `vite build` concurrently with buffered output; `--no-build` omits `vite build`). |
 | `npm run check:quiet` | `node scripts/check.mjs --quiet` (concurrent `typecheck`, `lint`, `test:quiet`, and `vite build --logLevel=warn`; compact summary + full output on failure). |
+| `npm run check:android` | `node scripts/check.mjs --quiet --no-build && node scripts/prepare-android.mjs --quiet --skip-typecheck` (runs typecheck/lint/tests once, then a single quiet Android Vite build + `cap sync android`). |
 | `npm run android:prepare` | `node scripts/prepare-android.mjs`: type check, clean Android web build, `cap sync android`, asset checks. Needs the Capacitor CLI (below). |
 | `npm run cop:build` | `node scripts/build-cop-catalog.mjs`: regenerates `public/data/cop-{mag,wag}-2025.json` from `MAG_documentation/` & `WAG_documentation/`. |
 | `npm run cop:check` | `node scripts/build-cop-catalog.mjs --check`: verifies the generated CoP catalog JSON files are in sync. |
@@ -44,8 +45,9 @@ Why they are not dependencies: see [known-gaps.md](known-gaps.md).
 | `node scripts/prepare-android.mjs` | See [android-apk.md](android-apk.md). |
 | `node scripts/smoke.mjs` | Browser smoke test of `dist/` ([verification.md](verification.md)). |
 | `node scripts/theme-canary.mjs` | Playwright 7-theme (+ Mono) live DOM canary matrix of `dist/` ([verification.md](verification.md)). |
-| `node scripts/export-agent-context.mjs --catalog` / `--only=<modules>` / `--files=<paths>` | Exports size-capped `.txt` agent context bundles into `exports/agent-context/` (`--catalog` prints the module index, `--only=<ids>` / `--files=<paths>` filter exports, `--check` verifies glob coverage). |
+| `node scripts/export-agent-context.mjs --catalog` / `--only=<modules>` / `--files=<paths>` | Exports size-capped `.txt` context chunks or a single concatenated `.txt`/`.md` bundle into `exports/agent-context/` (`--catalog` writes `CATALOG.md` with exported symbols, `--only=<ids>` filters modules, `--files=<paths>` / `--bundle[=<name>]` writes a single bundle with `=== path ===` separators, `--line-numbers` adds line numbers, `--check` verifies glob coverage). |
 | `python3 scripts/render-icons.py` | Renders the PWA icons and the Android launcher artwork from `public/kohei-icon-light.svg`. |
+| `scripts/run_waves.py` | Reusable `/run-workflow` Python runner for multi-wave `prompts/<feature>-prompts.zip` bundles (`waves.json` stages, `workspace="inherit"` execution, Python-driven verification/retries, checkpoint commits, and final `npm run check:android` cleanup). |
 
 ## Build notes
 

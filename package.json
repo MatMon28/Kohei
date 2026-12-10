@@ -12,6 +12,7 @@
     "test:quiet": "vitest run --reporter=dot --silent=true",
     "check": "node scripts/check.mjs",
     "check:quiet": "node scripts/check.mjs --quiet",
+    "check:android": "node scripts/check.mjs --quiet --no-build && node scripts/prepare-android.mjs --quiet --skip-typecheck",
     "preview": "vite preview",
     "android:prepare": "node scripts/prepare-android.mjs",
     "cop:build": "node scripts/build-cop-catalog.mjs",

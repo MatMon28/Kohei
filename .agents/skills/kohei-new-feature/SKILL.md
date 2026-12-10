@@ -7,6 +7,8 @@ description: >-
 
 # Kohei New Feature Checklist
 
+> When running an intermediate wave from `prompts/`, follow the `AGENTS.md` Wave Prompt Override (defer `docs/file-map/*.md`, `export-agent-context.mjs`, and full `check:quiet` to the final wave).
+
 Route first via `docs/README.md` and `docs/file-map/README.md`, then verify each item:
 
 1. **Reuse before building:** Search `src/components/common/`, `src/utils/`, and domain folders first; generalize existing components/hooks (e.g., `SwipeTabs`, `Tile`, `Modal`) instead of duplicating patterns.
@@ -14,4 +16,4 @@ Route first via `docs/README.md` and `docs/file-map/README.md`, then verify each
 3. **Themes & styles (9 styles × 3 modes):** Follow `src/styles/AGENTS.md` and `docs/styles-guide.md#when-adding-a-new-feature-page-tile-card-field-modal-or-control` (semantic utilities only, `data-tone` + `data-tone-ink`, `.kh-*` shared classes, `tabular-nums` on numbers, radius tokens instead of `rounded-full` on tall cards, preserve `src/index.css` `@import` order).
 4. **i18n parity:** Add EN and IT keys in the matching slices under `src/i18n/en/*.ts` and `src/i18n/it/*.ts` (`typeof en<Slice>` enforces parity), read via `useApp()`, and follow `docs/i18n.md`.
 5. **Docs & file-map sync (same change):** Update the matching `docs/file-map/*.md` table and affected `docs/*.md` + `docs/README.md`. Run `node scripts/export-agent-context.mjs --check` and update `MODULES` in `scripts/export-agent-context.mjs` only if an added file is reported uncategorized.
-6. **Verification:** Run `npm run check:quiet` (`typecheck` + `lint` + `test:quiet` + `vite build`, enforcing `tests/invariants.test.ts`), `node scripts/export-agent-context.mjs --check`, and `npm run test:themes` (plus `npm run test:browser` when interactive UI flows changed).
+6. **Verification:** Run `npm run check:quiet` (`typecheck` + `lint` + `test:quiet` + `vite build`, enforcing `tests/invariants.test.ts`), `npm run test:themes` (plus `npm run test:browser` when interactive UI flows changed), and `node scripts/export-agent-context.mjs --check` only when adding/renaming/moving files outside `src/`, `docs/`, or `android/app/src/main/java/`.

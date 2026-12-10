@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { build } from 'vite';
 
+const skipTypecheck = process.argv.includes('--skip-typecheck');
+const quiet = process.argv.includes('--quiet');
+
 if (Number(process.versions.node.split('.')[0]) < 22) throw new Error('Use Node.js 22 or newer.');
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
@@ -23,13 +26,21 @@ if (!existsSync(capacitorCli)) {
   throw new Error('The Capacitor CLI is missing. Run `npm install --no-save @capacitor/cli@^8` in the project root, then run this script again.');
 }
 
-// Guard: a release must never be built from code that does not type-check (the same check `npm run build` runs).
-const typecheck = spawnSync(process.execPath, [path.join(root, 'node_modules/typescript/bin/tsc'), '-b'], { stdio: 'inherit' });
-if (typecheck.status !== 0) throw new Error('TypeScript check failed. Fix the errors before preparing an Android build.');
+if (!skipTypecheck) {
+  // Guard: a release must never be built from code that does not type-check (the same check `npm run build` runs).
+  const typecheck = spawnSync(process.execPath, [path.join(root, 'node_modules/typescript/bin/tsc'), '-b'], { stdio: 'inherit' });
+  if (typecheck.status !== 0) throw new Error('TypeScript check failed. Fix the errors before preparing an Android build.');
+}
 
 process.env.VITE_ANDROID_RELEASE = 'true';
 // The browser service worker, the manifest and the PWA icons do not belong in an APK: no public dir.
-await build({ root, mode: 'android', publicDir: false, build: { emptyOutDir: true } });
+await build({
+  root,
+  mode: 'android',
+  publicDir: false,
+  ...(quiet ? { logLevel: 'warn' } : {}),
+  build: { emptyOutDir: true },
+});
 
 // The PWA tags (manifest, apple-touch-icon) point at files from public/, which this build does not ship.
 const html = (await readFile('dist/index.html', 'utf8'))
@@ -60,8 +71,17 @@ if (existsSync('public/cop-media')) {
   await cp('public/cop-media', 'dist/cop-media', { recursive: true });
 }
 
-const sync = spawnSync(process.execPath, [capacitorCli, 'sync', 'android'], { stdio: 'inherit' });
-if (sync.status !== 0) throw new Error('Capacitor sync failed. Run npm install and try again.');
+const sync = spawnSync(process.execPath, [capacitorCli, 'sync', 'android'], {
+  stdio: quiet ? 'pipe' : 'inherit',
+  encoding: 'utf8',
+});
+if (sync.status !== 0) {
+  if (quiet) {
+    if (sync.stdout) process.stdout.write(sync.stdout);
+    if (sync.stderr) process.stderr.write(sync.stderr);
+  }
+  throw new Error('Capacitor sync failed. Run npm install and try again.');
+}
 
 const assets = 'android/app/src/main/assets/';
 if (await readFile(assets + 'public/index.html', 'utf8') !== html) throw new Error('Synced web bundle mismatch.');

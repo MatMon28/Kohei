@@ -384,18 +384,83 @@ export function resolveModules(rootDir = DEFAULT_ROOT) {
   return { modules, uncategorized, duplicates };
 }
 
-function formatFileBlock(rootDir, relPath) {
+const JS_TS_EXT_RE = /\.(ts|tsx|js|mjs|cjs)$/i;
+
+/**
+ * Fast regex-based extraction of top-level exported symbols
+ * (`export type`, `export interface`, `export function`, `export const`, etc.).
+ */
+export function extractExportedSymbols(rawContent, relPath = '') {
+  if (relPath && !JS_TS_EXT_RE.test(relPath)) {
+    return [];
+  }
+  const normalized = rawContent.replace(/\r\n/g, '\n');
+  const symbols = [];
+  const seen = new Set();
+
+  for (const line of normalized.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('export ')) continue;
+
+    let label = null;
+    let match = trimmed.match(/^export\s+(?:declare\s+)?(type|interface)\s+([A-Za-z0-9_$]+)/);
+    if (match) {
+      label = `${match[1]} ${match[2]}`;
+    } else if ((match = trimmed.match(/^export\s+(?:default\s+)?(?:async\s+)?function\*?\s+([A-Za-z0-9_$]+)/))) {
+      label = `function ${match[1]}`;
+    } else if ((match = trimmed.match(/^export\s+(?:declare\s+)?(const|let|class|enum)\s+([A-Za-z0-9_$]+)/))) {
+      label = `${match[1]} ${match[2]}`;
+    } else if ((match = trimmed.match(/^export\s+default\s+([A-Za-z0-9_$]+)\s*;?$/))) {
+      label = `default ${match[1]}`;
+    }
+
+    if (label && !seen.has(label)) {
+      seen.add(label);
+      symbols.push(label);
+    }
+  }
+
+  return symbols;
+}
+
+function addLineNumbers(rawText) {
+  const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+  // Preserve trailing newline without numbering an extra empty trailing line
+  const hasTrailingNewline = rawText.endsWith('\n');
+  const contentLines = hasTrailingNewline ? lines.slice(0, -1) : lines;
+  const width = Math.max(3, String(contentLines.length).length);
+  const numbered = contentLines.map((line, idx) => `${String(idx + 1).padStart(width, ' ')} | ${line}`);
+  return numbered.join('\n') + '\n';
+}
+
+function langFromPath(relPath) {
+  const ext = path.posix.extname(relPath).toLowerCase();
+  if (ext === '.tsx') return 'tsx';
+  if (ext === '.ts') return 'ts';
+  if (ext === '.jsx') return 'jsx';
+  if (ext === '.js' || ext === '.mjs' || ext === '.cjs') return 'js';
+  if (ext === '.css') return 'css';
+  if (ext === '.json') return 'json';
+  if (ext === '.md') return 'markdown';
+  if (ext === '.html') return 'html';
+  if (ext === '.py') return 'python';
+  if (ext === '.java') return 'java';
+  return '';
+}
+
+function formatFileBlock(rootDir, relPath, { lineNumbers = false } = {}) {
   const absPath = path.join(rootDir, relPath);
   if (!fs.existsSync(absPath)) {
     throw new Error(`Listed export file does not exist: ${relPath}`);
   }
   const raw = fs.readFileSync(absPath, 'utf8').replace(/\r\n/g, '\n');
-  const lineCount = raw.length === 0 ? 0 : raw.split('\n').length;
+  const lineCount = raw.length === 0 ? 0 : (raw.endsWith('\n') ? raw.split('\n').length - 1 : raw.split('\n').length);
   const header =
     `${'='.repeat(80)}\n` +
     `FILE: ${relPath} (lines 1-${lineCount})\n` +
     `${'='.repeat(80)}\n`;
-  const body = raw.endsWith('\n') ? raw : `${raw}\n`;
+  const normalizedBody = raw.endsWith('\n') ? raw : `${raw}\n`;
+  const body = lineNumbers ? addLineNumbers(normalizedBody) : normalizedBody;
   return {
     relPath,
     lineCount,
@@ -403,9 +468,10 @@ function formatFileBlock(rootDir, relPath) {
   };
 }
 
-function splitLargeFileBlock(rootDir, block, maxChunkBytes) {
+function splitLargeFileBlock(rootDir, block, maxChunkBytes, { lineNumbers = false } = {}) {
   const absPath = path.join(rootDir, block.relPath);
   const rawLines = fs.readFileSync(absPath, 'utf8').replace(/\r\n/g, '\n').split('\n');
+  const lineWidth = Math.max(3, String(rawLines.length).length);
   const chunks = [];
   let start = 0;
 
@@ -419,7 +485,10 @@ function splitLargeFileBlock(rootDir, block, maxChunkBytes) {
     );
 
     while (end < rawLines.length) {
-      const lineWithNl = rawLines[end] + '\n';
+      const formattedLine = lineNumbers
+        ? `${String(end + 1).padStart(lineWidth, ' ')} | ${rawLines[end]}`
+        : rawLines[end];
+      const lineWithNl = formattedLine + '\n';
       const lineBytes = Buffer.byteLength(lineWithNl, 'utf8');
       if (chunkLines.length > 0 && currentBytes + lineBytes > maxChunkBytes) {
         break;
@@ -454,8 +523,8 @@ function buildPreamble(mod, chunkBlocks, partLabel) {
   );
 }
 
-function buildModuleChunks(rootDir, mod) {
-  const blocks = mod.files.map((relPath) => formatFileBlock(rootDir, relPath));
+function buildModuleChunks(rootDir, mod, { lineNumbers = false } = {}) {
+  const blocks = mod.files.map((relPath) => formatFileBlock(rootDir, relPath, { lineNumbers }));
   const chunks = [];
   const headerReserve = 2048;
   const maxBodyBytes = MAX_BYTES - headerReserve;
@@ -474,7 +543,7 @@ function buildModuleChunks(rootDir, mod) {
     const blockBytes = Buffer.byteLength(block.text, 'utf8');
     if (blockBytes > maxBodyBytes) {
       flush();
-      const subBlocks = splitLargeFileBlock(rootDir, block, maxBodyBytes);
+      const subBlocks = splitLargeFileBlock(rootDir, block, maxBodyBytes, { lineNumbers });
       for (const sub of subBlocks) {
         chunks.push([sub]);
       }
@@ -512,7 +581,7 @@ function buildModuleChunks(rootDir, mod) {
   });
 }
 
-export function generateCatalog(modules) {
+export function generateCatalog(modules, rootDir = DEFAULT_ROOT) {
   const totalFiles = modules.reduce((sum, m) => sum + m.files.length, 0);
   const totalBytes = modules.reduce((sum, m) => sum + m.totalBytes, 0);
   const rows = modules
@@ -522,18 +591,40 @@ export function generateCatalog(modules) {
     })
     .join('\n');
 
+  const moduleSections = modules
+    .map((m) => {
+      const fileLines = m.files.map((relPath) => {
+        const absPath = path.join(rootDir, relPath);
+        if (!fs.existsSync(absPath)) {
+          return `- \`${relPath}\``;
+        }
+        const raw = fs.readFileSync(absPath, 'utf8').replace(/\r\n/g, '\n');
+        const lineCount = raw.length === 0 ? 0 : (raw.endsWith('\n') ? raw.split('\n').length - 1 : raw.split('\n').length);
+        const symbols = extractExportedSymbols(raw, relPath);
+        const symbolSuffix = symbols.length > 0 ? `: ${symbols.map((s) => `\`${s}\``).join(', ')}` : '';
+        return `- \`${relPath}\` (${lineCount} lines)${symbolSuffix}`;
+      });
+      return `### \`${m.id}\` — ${m.title}\n\n${fileLines.join('\n')}`;
+    })
+    .join('\n\n');
+
   return `# Kohei Agent Context — Module Catalog
 
 Total: ${modules.length} modules, ${totalFiles} files (~${(totalBytes / 1000).toFixed(1)} KB raw).
-Export selected modules: \`node scripts/export-agent-context.mjs --only=<id1>,<id2>\`
+- Export selected modules (250 KB chunks): \`node scripts/export-agent-context.mjs --only=<id1>,<id2>\`
+- Export a single concatenated bundle: \`node scripts/export-agent-context.mjs --files=<path1>,<path2> [--bundle=<name.md|.txt>] [--line-numbers]\`
 
 | Module ID | Description | Files | Est. KB | Key paths |
 | --- | --- | ---: | ---: | --- |
 ${rows}
+
+## Module & File Index (with exported symbols)
+
+${moduleSections}
 `;
 }
 
-function generateReadme(outputs, selectedIds, allModuleIds) {
+function generateReadme(outputs, selectedIds, allModuleIds, { bundleMode = false } = {}) {
   const totalBytes = outputs.reduce((sum, o) => sum + o.bytes, 0);
   const selectionLabel =
     selectedIds.length === allModuleIds.length
@@ -547,12 +638,16 @@ function generateReadme(outputs, selectedIds, allModuleIds) {
     })
     .join('\n');
 
+  const sizeNote = bundleMode
+    ? `Total size: ${(totalBytes / 1000).toFixed(1)} KB in ${outputs.length} single bundle.`
+    : `Total size: ${(totalBytes / 1000).toFixed(1)} KB across ${outputs.length} files (each strictly <= 250.0 KB).`;
+
   return `# Kohei Agent Context Export
 
 Generated: ${new Date().toISOString()}
 Selected modules: ${selectionLabel}
-Total size: ${(totalBytes / 1000).toFixed(1)} KB across ${outputs.length} files (each strictly <= 250.0 KB).
-See [CATALOG.md](CATALOG.md) for all available modules.
+${sizeNote}
+See [CATALOG.md](CATALOG.md) for all available modules and exported symbols.
 
 ## Exported files
 
@@ -562,13 +657,47 @@ ${rows}
 `;
 }
 
-function deleteExistingTxtFiles(outDir) {
+function buildBundleContent(rootDir, matchedFiles, { isMarkdown = false, lineNumbers = false } = {}) {
+  const entries = matchedFiles.map((relPath) => {
+    const absPath = path.join(rootDir, relPath);
+    if (!fs.existsSync(absPath)) {
+      throw new Error(`Listed export file does not exist: ${relPath}`);
+    }
+    const raw = fs.readFileSync(absPath, 'utf8').replace(/\r\n/g, '\n');
+    const lineCount = raw.length === 0 ? 0 : (raw.endsWith('\n') ? raw.split('\n').length - 1 : raw.split('\n').length);
+    const normalizedBody = raw.endsWith('\n') ? raw : `${raw}\n`;
+    const body = lineNumbers ? addLineNumbers(normalizedBody) : normalizedBody;
+    return { relPath, lineCount, body };
+  });
+
+  const toc = entries.map((e) => `- ${e.relPath} (${e.lineCount} lines)`).join('\n');
+  const header = isMarkdown
+    ? `# Kohei Agent Context Bundle\n\nFiles (${entries.length}):\n${toc}\n\n`
+    : `KOHEI AGENT CONTEXT BUNDLE\nFiles (${entries.length}):\n${toc}\n\n`;
+
+  const sections = entries
+    .map((e) => {
+      if (isMarkdown) {
+        const lang = langFromPath(e.relPath);
+        return `=== ${e.relPath} ===\n\`\`\`${lang}\n${e.body}\`\`\`\n`;
+      }
+      return `=== ${e.relPath} ===\n${e.body}`;
+    })
+    .join('\n');
+
+  return `${header}${sections}`;
+}
+
+function deleteExistingOutputs(outDir) {
   if (!fs.existsSync(outDir)) return [];
   const deleted = [];
   for (const entry of fs.readdirSync(outDir, { withFileTypes: true })) {
-    if (!entry.isDirectory() && entry.name.endsWith('.txt')) {
+    if (entry.isDirectory()) continue;
+    if (entry.name.endsWith('.txt')) {
       fs.unlinkSync(path.join(outDir, entry.name));
       deleted.push(entry.name);
+    } else if (entry.name.endsWith('.md') && entry.name !== 'README.md' && entry.name !== 'CATALOG.md') {
+      fs.unlinkSync(path.join(outDir, entry.name));
     }
   }
   return deleted;
@@ -579,6 +708,9 @@ export function exportContext({
   outDir = DEFAULT_OUT_DIR,
   only = null,
   files = null,
+  bundle = false,
+  bundleFile = null,
+  lineNumbers = false,
   catalogOnly = false,
   checkOnly = false,
 } = {}) {
@@ -591,7 +723,7 @@ export function exportContext({
   if (catalogOnly) {
     fs.mkdirSync(outDir, { recursive: true });
     const catalogPath = path.join(outDir, 'CATALOG.md');
-    fs.writeFileSync(catalogPath, generateCatalog(modules), 'utf8');
+    fs.writeFileSync(catalogPath, generateCatalog(modules, rootDir), 'utf8');
     return { ok: true, catalogPath, modules, outputs: [] };
   }
 
@@ -606,37 +738,97 @@ export function exportContext({
     );
   }
 
-  fs.mkdirSync(outDir, { recursive: true });
-  const deletedTxt = deleteExistingTxtFiles(outDir);
-
   const selectedSet = new Set(selectedIds);
   const selectedModules = modules.filter((m) => selectedSet.has(m.id));
   const fileQueries =
     files && files.length > 0
       ? [...new Set(files.map((f) => f.replace(/\\/g, '/').trim()).filter(Boolean))]
       : null;
-  const matchedQueries = new Set();
-  const outputs = [];
 
-  for (const mod of selectedModules) {
-    const chunks = buildModuleChunks(rootDir, mod);
-    for (const chunk of chunks) {
-      if (fileQueries) {
-        let chunkMatched = false;
-        for (const q of fileQueries) {
-          const hit = chunk.files.some(
-            (filePath) =>
+  const useBundleMode = Boolean(bundle || bundleFile || fileQueries);
+
+  if (useBundleMode) {
+    const matchedFiles = [];
+    const seenFiles = new Set();
+    const matchedQueries = new Set();
+
+    for (const mod of selectedModules) {
+      for (const filePath of mod.files) {
+        if (fileQueries) {
+          let hitAny = false;
+          for (const q of fileQueries) {
+            const hit =
               filePath === q ||
               filePath.endsWith(`/${q}`) ||
-              path.posix.basename(filePath) === q,
-          );
-          if (hit) {
-            matchedQueries.add(q);
-            chunkMatched = true;
+              path.posix.basename(filePath) === q;
+            if (hit) {
+              matchedQueries.add(q);
+              hitAny = true;
+            }
           }
+          if (!hitAny) continue;
         }
-        if (!chunkMatched) continue;
+        if (!seenFiles.has(filePath)) {
+          seenFiles.add(filePath);
+          matchedFiles.push(filePath);
+        }
       }
+    }
+
+    if (fileQueries) {
+      const unmatched = fileQueries.filter((q) => !matchedQueries.has(q));
+      if (unmatched.length > 0) {
+        throw new Error(`No exported block contains file(s): ${unmatched.join(', ')}`);
+      }
+    }
+
+    const rawBundleName = bundleFile ? path.basename(bundleFile) : 'bundle.txt';
+    const fileName = /\.(md|txt)$/i.test(rawBundleName) ? rawBundleName : `${rawBundleName}.txt`;
+    const isMarkdown = fileName.toLowerCase().endsWith('.md');
+
+    fs.mkdirSync(outDir, { recursive: true });
+    const deletedTxt = deleteExistingOutputs(outDir);
+
+    const content = buildBundleContent(rootDir, matchedFiles, { isMarkdown, lineNumbers });
+    fs.writeFileSync(path.join(outDir, fileName), content, 'utf8');
+    const bytes = Buffer.byteLength(content, 'utf8');
+    const outputs = [
+      {
+        fileName,
+        partLabel: '',
+        bytes,
+        files: matchedFiles,
+        content,
+        moduleId: selectedIds.length === 1 ? selectedIds[0] : 'bundle',
+        moduleTitle: 'Single Context Bundle',
+      },
+    ];
+
+    fs.writeFileSync(path.join(outDir, 'CATALOG.md'), generateCatalog(modules, rootDir), 'utf8');
+    fs.writeFileSync(
+      path.join(outDir, 'README.md'),
+      generateReadme(outputs, selectedIds, knownIds, { bundleMode: true }),
+      'utf8',
+    );
+
+    return {
+      ok: true,
+      modules,
+      selectedIds,
+      deletedTxt,
+      outputs,
+      uncategorized,
+      duplicates,
+    };
+  }
+
+  fs.mkdirSync(outDir, { recursive: true });
+  const deletedTxt = deleteExistingOutputs(outDir);
+
+  const outputs = [];
+  for (const mod of selectedModules) {
+    const chunks = buildModuleChunks(rootDir, mod, { lineNumbers });
+    for (const chunk of chunks) {
       fs.writeFileSync(path.join(outDir, chunk.fileName), chunk.content, 'utf8');
       outputs.push({
         ...chunk,
@@ -646,14 +838,7 @@ export function exportContext({
     }
   }
 
-  if (fileQueries) {
-    const unmatched = fileQueries.filter((q) => !matchedQueries.has(q));
-    if (unmatched.length > 0) {
-      throw new Error(`No exported block contains file(s): ${unmatched.join(', ')}`);
-    }
-  }
-
-  fs.writeFileSync(path.join(outDir, 'CATALOG.md'), generateCatalog(modules), 'utf8');
+  fs.writeFileSync(path.join(outDir, 'CATALOG.md'), generateCatalog(modules, rootDir), 'utf8');
   fs.writeFileSync(path.join(outDir, 'README.md'), generateReadme(outputs, selectedIds, knownIds), 'utf8');
 
   return {
@@ -671,6 +856,9 @@ function parseCliArgs(argv) {
   let checkOnly = false;
   let catalogOnly = false;
   let all = false;
+  let bundle = false;
+  let bundleFile = null;
+  let lineNumbers = false;
   const only = [];
   const files = [];
 
@@ -682,6 +870,15 @@ function parseCliArgs(argv) {
       catalogOnly = true;
     } else if (arg === '--all') {
       all = true;
+    } else if (arg === '--bundle') {
+      bundle = true;
+    } else if (arg.startsWith('--bundle=')) {
+      const value = arg.slice('--bundle='.length).trim();
+      if (!value) throw new Error('Missing filename after --bundle=');
+      bundle = true;
+      bundleFile = value;
+    } else if (arg === '--line-numbers' || arg === '--lines' || arg === '-n') {
+      lineNumbers = true;
     } else if (arg.startsWith('--only=')) {
       const value = arg.slice('--only='.length);
       for (const id of value.split(',').map((s) => s.trim()).filter(Boolean)) {
@@ -720,6 +917,9 @@ function parseCliArgs(argv) {
   return {
     checkOnly,
     catalogOnly,
+    bundle,
+    bundleFile,
+    lineNumbers,
     only: all || only.length === 0 ? null : only,
     files: all || files.length === 0 ? null : files,
   };
@@ -761,7 +961,13 @@ function main() {
 
   let result;
   try {
-    result = exportContext({ only: parsed.only, files: parsed.files });
+    result = exportContext({
+      only: parsed.only,
+      files: parsed.files,
+      bundle: parsed.bundle,
+      bundleFile: parsed.bundleFile,
+      lineNumbers: parsed.lineNumbers,
+    });
   } catch (err) {
     console.error(err.message);
     process.exit(1);

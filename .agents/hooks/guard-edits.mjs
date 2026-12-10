@@ -102,18 +102,51 @@ function checkStylesCss(filePath) {
   }
 }
 
+const SUPPRESSION_ALLOWLIST = {
+  'src/components/modals/TrimSilenceModal.tsx': 1,
+  'src/utils/excelExport.ts': 2,
+  'vite.config.ts': 2,
+};
+
+const SUPPRESSION_RE = new RegExp(
+  ['@ts-' + 'ignore', '@ts-' + 'expect-error', 'eslint-' + 'disable', ':\\s*' + 'any\\b', '\\bas\\s+' + 'any\\b'].join('|'),
+  'g'
+);
+
+function checkSuppressions(filePath) {
+  if (!fs.existsSync(filePath)) return;
+  const rel = path.relative(repoRoot, filePath).replace(/\\/g, '/');
+  if (rel === 'tests/invariants.test.ts') return;
+
+  const content = fs.readFileSync(filePath, 'utf8');
+  const matches = content.match(SUPPRESSION_RE) ?? [];
+  if (matches.length === 0) return;
+
+  const limit = SUPPRESSION_ALLOWLIST[rel] ?? 0;
+  if (matches.length > limit) {
+    console.error(
+      `Anti-cheating suppression violation in ${rel}: found ${matches.length} suppression(s) (limit ${limit}): ${[...new Set(matches)].join(', ')}\n` +
+        `Remove @ts-ignore, @ts-expect-error, eslint-disable, ': any', and 'as any' instead of silencing checks.`
+    );
+    process.exit(1);
+  }
+}
+
 try {
-  if (editedPath.endsWith('/src/index.css') || editedPath === 'src/index.css') {
-    checkIndexCssOrder(path.resolve(repoRoot, 'src/index.css'));
-  } else if (
-    /(?:^|\/)src\/components\/.*\.(?:tsx|ts)$/.test(editedPath) ||
-    /(?:^|\/)src\/App\.tsx$/.test(editedPath)
-  ) {
-    const resolved = path.isAbsolute(editedPath) ? editedPath : path.resolve(repoRoot, editedPath);
+  const normalizedPath = editedPath.replace(/\\/g, '/');
+  const resolved = path.isAbsolute(normalizedPath) ? normalizedPath : path.resolve(repoRoot, normalizedPath);
+  const rel = path.relative(repoRoot, resolved).replace(/\\/g, '/');
+
+  if (rel === 'src/index.css') {
+    checkIndexCssOrder(resolved);
+  } else if (/^src\/components\/.*\.(?:tsx|ts)$/.test(rel) || rel === 'src/App.tsx') {
     checkComponentTokens(resolved);
-  } else if (/(?:^|\/)src\/styles\/.*\.css$/.test(editedPath)) {
-    const resolved = path.isAbsolute(editedPath) ? editedPath : path.resolve(repoRoot, editedPath);
+  } else if (/^src\/styles\/.*\.css$/.test(rel)) {
     checkStylesCss(resolved);
+  }
+
+  if (/^(?:src|tests)\/.*\.tsx?$/.test(rel) || rel === 'vite.config.ts') {
+    checkSuppressions(resolved);
   }
   process.stdout.write('{}\n');
 } catch (err) {

@@ -24,6 +24,7 @@ Whenever you **create, rename, or delete** a file under `src/`, `docs/`, `androi
 ## 2. Running or filtering the export
 
 - Full export: `node scripts/export-agent-context.mjs` (clears `exports/agent-context/`, writes size-capped `<= 250 KB` `.txt` chunks plus `README.md` and `CATALOG.md`).
-- Module index only: `node scripts/export-agent-context.mjs --catalog`
-- Selective export: `node scripts/export-agent-context.mjs --only=<id1,id2>` or `--files=<path1,path2>`
+- Symbol-enriched catalog only: `node scripts/export-agent-context.mjs --catalog` (writes `CATALOG.md` with module summary and per-file `export type`/`interface`/`function`/`const` symbols).
+- Module export: `node scripts/export-agent-context.mjs --only=<id1,id2>`
+- Single concatenated bundle: `node scripts/export-agent-context.mjs --files=<path1,path2> [--bundle=<name.md|.txt>] [--line-numbers]` (or combine `--only=<id1>` with `--bundle`; concatenates requested files into one `.txt`/`.md` file with `=== path/to/file.ts ===` separators and optional line numbers).
 - Report `exports/agent-context/`, `README.md` / `CATALOG.md`, and the generated file count/sizes to the user.

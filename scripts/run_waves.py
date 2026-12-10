@@ -1,0 +1,333 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import zipfile
+from pathlib import Path
+from typing import Any
+
+STANDING_PROMPT = (
+    "You are executing a wave prompt in `prompts/`. Skip `docs/README.md` routing; "
+    "read only the prompt's `Reference Files`. Edit strictly within `Owned files` and "
+    "never touch `Out of Scope` files. Do NOT run git commands or `npm run check`; "
+    "the workflow runner handles verification and commits. Return compact JSON matching the schema."
+)
+
+WAVE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "files_changed": {"type": "array", "items": {"type": "string"}},
+        "notes": {"type": "string"},
+    },
+    "required": ["files_changed", "notes"],
+}
+
+
+def tail_lines(text: str, count: int = 80) -> str:
+    lines = text.splitlines()
+    if len(lines) <= count:
+        return text
+    return "\n".join(lines[-count:])
+
+
+def run_verify(commands: list[str], cwd: Path) -> tuple[bool, str]:
+    failures: list[str] = []
+    for cmd in commands:
+        res = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
+        if res.returncode != 0:
+            combined = "\n".join(part for part in (res.stdout, res.stderr) if part).strip()
+            failures.append(f"$ {cmd} (exit {res.returncode})\n{tail_lines(combined, 80)}")
+    return (len(failures) == 0, "\n\n".join(failures))
+
+
+def git_checkout_feature(cwd: Path, feature: str) -> None:
+    branch = f"feat/{feature}"
+    ref_check = subprocess.run(
+        ["git", "show-ref", "--verify", "--quiet", f"refs/heads/{branch}"],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+    )
+    if ref_check.returncode == 0:
+        subprocess.run(["git", "checkout", branch], cwd=cwd, check=True)
+    else:
+        subprocess.run(["git", "checkout", "-B", branch], cwd=cwd, check=True)
+    log(f"Active branch: {branch}")
+
+
+def git_commit(cwd: Path, message: str) -> None:
+    subprocess.run(["git", "add", "-A"], cwd=cwd, check=True)
+    # Keep temporary waves.json out of checkpoint commits so final cleanup leaves git clean.
+    subprocess.run(
+        ["git", "reset", "-q", "HEAD", "--", "prompts/waves.json"],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+    )
+    diff_check = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=cwd)
+    if diff_check.returncode == 0:
+        log(f"Working tree clean; skipped commit '{message}'")
+        return
+    subprocess.run(["git", "commit", "-m", message], cwd=cwd, check=True)
+    log(f"Committed: {message}")
+
+
+def cleanup_prompts(prompts_dir: Path) -> None:
+    for entry in list(prompts_dir.rglob("*")):
+        if entry.name == ".gitignore":
+            continue
+        if entry.is_file() and (entry.suffix in (".md", ".zip") or entry.name == "waves.json"):
+            entry.unlink()
+    for entry in sorted(prompts_dir.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+        if entry.is_dir():
+            try:
+                entry.rmdir()
+            except OSError:
+                pass
+
+
+def extract_zip(zip_path: Path, prompts_dir: Path) -> None:
+    prompts_dir.mkdir(parents=True, exist_ok=True)
+    dest_root = prompts_dir.resolve()
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        for member in zf.infolist():
+            target = (dest_root / member.filename).resolve()
+            if target != dest_root and dest_root not in target.parents:
+                raise ValueError(f"Unsafe zip entry path: {member.filename}")
+        zf.extractall(dest_root)
+
+
+def match_relevant_waves(
+    err_output: str,
+    wave_entries: list[tuple[dict[str, Any], Any]],
+    first_results: list[dict[str, Any]],
+) -> list[tuple[dict[str, Any], Any]]:
+    normalized_err = err_output.replace("\\", "/")
+    by_id = {r["wave"]["id"]: r for r in first_results}
+    relevant: list[tuple[dict[str, Any], Any]] = []
+
+    for wave, ag in wave_entries:
+        needles: list[str] = []
+        for pattern in wave.get("owned", []):
+            cleaned = pattern.replace("\\", "/").split("*")[0].rstrip("/")
+            if cleaned:
+                needles.append(cleaned)
+        res = by_id.get(wave["id"], {}).get("result") or {}
+        for changed in res.get("files_changed", []):
+            if changed:
+                needles.append(str(changed).replace("\\", "/"))
+        for cmd in wave.get("verify", []):
+            if cmd and cmd in err_output:
+                needles.append(cmd)
+
+        if any(needle in normalized_err or needle in err_output for needle in needles):
+            relevant.append((wave, ag))
+
+    return relevant or wave_entries
+
+
+async def run_sequential_stage(
+    stage: dict[str, Any],
+    prompts_dir: Path,
+    root: Path,
+    max_retries: int,
+) -> None:
+    for w in stage.get("waves", []):
+        wave_id = w["id"]
+        prompt_path = prompts_dir / w["file"]
+        prompt_text = prompt_path.read_text(encoding="utf-8")
+        verify_cmds = w.get("verify") or ["npm run typecheck"]
+
+        a = agent(
+            STANDING_PROMPT,
+            WAVE_SCHEMA,
+            role=w.get("role", wave_id),
+            model=w.get("model", "inherit"),
+            workspace="inherit",
+        )
+        try:
+            res = await a(prompt_text, WAVE_SCHEMA)
+            log(f"[{wave_id}] changed={res.get('files_changed', [])} notes={res.get('notes', '')}")
+
+            ok, err_output = run_verify(verify_cmds, root)
+            retries = 0
+            while not ok and retries < max_retries:
+                retries += 1
+                log(f"[{wave_id}] verification failed; retry {retries}/{max_retries}")
+                fix_res = await a(
+                    f"Fix these verification errors within your Owned files:\n\n{err_output}",
+                    WAVE_SCHEMA,
+                )
+                log(f"[{wave_id}] fix {retries} notes={fix_res.get('notes', '')}")
+                ok, err_output = run_verify(verify_cmds, root)
+
+            if not ok:
+                raise RuntimeError(
+                    f"Wave '{wave_id}' failed verification after {max_retries} retries:\n{err_output}"
+                )
+        finally:
+            del a
+
+        git_commit(root, f"chore(wave): {wave_id}")
+
+
+async def run_parallel_stage(
+    stage: dict[str, Any],
+    prompts_dir: Path,
+    root: Path,
+    max_retries: int,
+) -> None:
+    stage_name = stage["name"]
+    waves = stage.get("waves", [])
+    wave_agents: list[tuple[dict[str, Any], Any]] = [
+        (
+            w,
+            agent(
+                STANDING_PROMPT,
+                WAVE_SCHEMA,
+                role=w.get("role", w["id"]),
+                model=w.get("model", "inherit"),
+                workspace="inherit",
+            ),
+        )
+        for w in waves
+    ]
+
+    async def run_first_turn(item: tuple[dict[str, Any], Any]) -> dict[str, Any]:
+        w, ag = item
+        try:
+            prompt_text = (prompts_dir / w["file"]).read_text(encoding="utf-8")
+            res = await ag(prompt_text, WAVE_SCHEMA)
+            return {"ok": True, "wave": w, "result": res, "error": None}
+        except Exception as exc:
+            return {"ok": False, "wave": w, "result": None, "error": str(exc)}
+
+    async def run_fix_turn(item: tuple[dict[str, Any], Any], err_output: str) -> dict[str, Any]:
+        w, ag = item
+        try:
+            res = await ag(
+                f"Fix these verification errors within your Owned files:\n\n{err_output}",
+                WAVE_SCHEMA,
+            )
+            return {"ok": True, "wave": w, "result": res, "error": None}
+        except Exception as exc:
+            return {"ok": False, "wave": w, "result": None, "error": str(exc)}
+
+    try:
+        first_results = await parallel(wave_agents, run_first_turn)
+        failed_first = [r for r in first_results if not r["ok"]]
+        for r in first_results:
+            if r["ok"]:
+                res = r["result"] or {}
+                log(f"[{r['wave']['id']}] changed={res.get('files_changed', [])} notes={res.get('notes', '')}")
+            else:
+                log(f"[{r['wave']['id']}] first turn error: {r['error']}")
+        if failed_first:
+            details = "; ".join(f"{r['wave']['id']}: {r['error']}" for r in failed_first)
+            raise RuntimeError(f"Parallel stage '{stage_name}' had failed wave(s): {details}")
+
+        verify_cmds: list[str] = []
+        seen_cmds: set[str] = set()
+        for w in waves:
+            for cmd in w.get("verify") or ["npm run typecheck"]:
+                if cmd not in seen_cmds:
+                    seen_cmds.add(cmd)
+                    verify_cmds.append(cmd)
+
+        ok, err_output = run_verify(verify_cmds, root)
+        retries = 0
+        while not ok and retries < max_retries:
+            retries += 1
+            targets = match_relevant_waves(err_output, wave_agents, first_results)
+            target_ids = [w["id"] for w, _ in targets]
+            log(f"[{stage_name}] verification failed; retry {retries}/{max_retries} on {target_ids}")
+            fix_results = await parallel(targets, lambda item: run_fix_turn(item, err_output))
+            failed_fix = [r for r in fix_results if not r["ok"]]
+            if failed_fix:
+                details = "; ".join(f"{r['wave']['id']}: {r['error']}" for r in failed_fix)
+                raise RuntimeError(f"Parallel stage '{stage_name}' fix turn failed: {details}")
+            ok, err_output = run_verify(verify_cmds, root)
+
+        if not ok:
+            raise RuntimeError(
+                f"Parallel stage '{stage_name}' failed verification after {max_retries} retries:\n{err_output}"
+            )
+    finally:
+        while wave_agents:
+            _, ag = wave_agents.pop()
+            del ag
+
+    git_commit(root, f"chore(wave): {stage_name}")
+
+
+async def main() -> None:
+    if not WORKSPACES:
+        raise RuntimeError("WORKSPACES is empty; cannot resolve repository root.")
+    root = Path(WORKSPACES[0])
+    prompts_dir = root / "prompts"
+
+    zip_arg = args.get("zip")
+    if not zip_arg:
+        raise ValueError("Missing required workflow arg 'zip' (e.g. 'prompts/<feature>-prompts.zip').")
+    zip_path = Path(zip_arg)
+    if not zip_path.is_absolute():
+        zip_path = root / zip_path
+    if not zip_path.is_file():
+        raise FileNotFoundError(f"Prompts archive not found: {zip_path}")
+
+    max_retries = int(args.get("max_retries", 2))
+    skip_android = bool(args.get("skip_android", False))
+
+    phase("Step 0: Setup")
+    extract_zip(zip_path, prompts_dir)
+    waves_json_path = prompts_dir / "waves.json"
+    if not waves_json_path.is_file():
+        raise FileNotFoundError(f"Expected waves manifest at {waves_json_path}")
+
+    manifest = json.loads(waves_json_path.read_text(encoding="utf-8"))
+    feature = manifest["feature"]
+    git_checkout_feature(root, feature)
+
+    for stage in manifest.get("stages", []):
+        stage_name = stage["name"]
+        phase(stage_name)
+        if stage.get("parallel", False):
+            await run_parallel_stage(stage, prompts_dir, root, max_retries)
+        else:
+            await run_sequential_stage(stage, prompts_dir, root, max_retries)
+
+    phase("Final Verification")
+    final_cmd = "npm run check:quiet" if skip_android else manifest.get("final_verify", "npm run check:android")
+    ok, err_output = run_verify([final_cmd], root)
+    if not ok:
+        fixer = agent(
+            "You are fixing final verification errors for a multi-wave feature. "
+            "Do NOT run git commands; fix only the reported errors and return compact JSON.",
+            WAVE_SCHEMA,
+            role="Final Verification Fixer",
+            model="inherit",
+            workspace="inherit",
+        )
+        try:
+            retries = 0
+            while not ok and retries < max_retries:
+                retries += 1
+                log(f"Final verification `{final_cmd}` failed; fixer retry {retries}/{max_retries}")
+                fix_res = await fixer(
+                    f"Final verification `{final_cmd}` failed. Fix these errors:\n\n{err_output}",
+                    WAVE_SCHEMA,
+                )
+                log(f"Fixer notes={fix_res.get('notes', '')}")
+                ok, err_output = run_verify([final_cmd], root)
+        finally:
+            del fixer
+
+    if not ok:
+        raise RuntimeError(f"Final verification `{final_cmd}` failed:\n{err_output}")
+
+    git_commit(root, "chore(wave): final verification")
+    cleanup_prompts(prompts_dir)
+    log("Workflow complete; prompts/ cleaned up.")
+
+
+await main()

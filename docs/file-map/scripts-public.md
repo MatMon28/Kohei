@@ -9,12 +9,13 @@
 | File | Role |
 | --- | --- |
 | `scripts/build-cop-catalog.mjs` | Generates and verifies (`--check`) `public/data/cop-{mag,wag}-2025.json` from FIG MAG/WAG documentation. |
-| `scripts/check.mjs` | Runs `typecheck`, `lint`, `test` (`test:quiet` with `--quiet`), and `vite build` concurrently with buffered output and per-step timings. |
-| `scripts/prepare-android.mjs` | Clean Android web build + `cap sync android` + checks ([../android-apk.md](../android-apk.md)). Does not compile the APK. |
+| `scripts/check.mjs` | Runs `typecheck`, `lint`, `test` (`test:quiet` with `--quiet`), and `vite build` (omitted with `--no-build`) concurrently with buffered output and per-step timings. |
+| `scripts/prepare-android.mjs` | Clean Android web build + `cap sync android` + checks (`--skip-typecheck`, `--quiet`) ([../android-apk.md](../android-apk.md)). Does not compile the APK. |
 | `scripts/prepare-cop-media.mjs` | Publishes cleaned transparent CoP skill diagrams and shorthands into `public/cop-media/`. |
+| `scripts/run_waves.py` | Reusable Antigravity `run_workflow` Python runner for multi-wave prompt bundles (`prompts/<feature>-prompts.zip` + `waves.json`). |
 | `scripts/smoke.mjs` | Playwright smoke test of `dist/` ([../verification.md](../verification.md)). |
 | `scripts/theme-canary.mjs` | Playwright 7-theme (+ Mono) live DOM canary matrix of `dist/` on port 4319 ([../verification.md](../verification.md)). |
-| `scripts/export-agent-context.mjs` | Exports size-capped `.txt` context bundles into `exports/agent-context/` using glob-based module rules (`--catalog` prints module index, `--only=<ids>` exports selected modules, removes stale `.txt` files, and `--check` verifies every tracked file matches a single module). |
+| `scripts/export-agent-context.mjs` | Exports size-capped `.txt` context chunks or a single concatenated `.txt`/`.md` bundle (`--files`, `--bundle[=<name>]`, `--line-numbers`) into `exports/agent-context/` using glob-based module rules (`--catalog` writes `CATALOG.md` with per-file exported symbols, `--only=<ids>` exports selected modules, removes stale exports, and `--check` verifies every tracked file matches a single module). |
 | `scripts/render-icons.py` | Renders `public/icons/*.png`, `android/app/src/main/res/mipmap-*/ic_launcher*.png`, and `android/app/src/main/res/drawable-*/ic_stat_kohei.png` from `public/kohei-icon-light.svg`. |
 | `public/kohei-{icon,logo,animation}-{light,dark}.svg` | Transparent light/dark brand SVGs for favicons, notifications, in-app `Wordmark`, and `#kh-splash` intro animation. |
 | `public/icons/` | `icon-192.png`, `icon-512.png`, `maskable-512.png`, `apple-touch-icon.png`, `notification-badge.png` (generated). |

@@ -1,6 +1,7 @@
 # Kohei Agent Router
 
 ## Start here (never start by reading `README.md`)
+- **Wave prompts override:** When executing a prompt from `prompts/` (or via `scripts/run_waves.py`), skip steps 1–3 below, read **only** the prompt's `Reference Files`, defer `docs/` and `scripts/export-agent-context.mjs` updates to the final wave, and do not run `git` or full `npm run check` unless explicitly instructed by the prompt.
 1. **Clarify before acting:** If a request is vague, ambiguous, or missing key details (tab, mode, discipline, or expected behaviour), ask 1–3 concise clarifying questions **before** reading large files or making edits.
 2. Open `docs/README.md` (task -> doc) and `docs/file-map/README.md` (feature -> file).
 3. Read **only** the single matching doc and single matching area file for your task.
@@ -40,3 +41,8 @@
 2. Before finishing, run `npm run check:quiet` once (do not re-run `themes.test.ts`, `invariants.test.ts`, and `deadCode.test.ts` beforehand, as `check:quiet` runs the full Vitest suite and `tests/invariants.test.ts` already checks `classifyFile` coverage for `src/`, `docs/`, and `android/app/src/main/java/`). Only run `node scripts/export-agent-context.mjs --check` when touching `scripts/export-agent-context.mjs` or adding/renaming/moving files outside those three directories.
 3. Run `npm run test:themes` (after `npm run build`) for CSS/theme/shared-component changes, and `npm run test:browser` for UI/browser flows.
 - **Vitest environments:** Vitest defaults to `node`, while `tests/**/*.test.tsx` (and registered DOM `.test.ts` files in `vite.config.ts`) run in `jsdom`. For any new `.test.ts` file that needs `window` or `document`, add `// @vitest-environment jsdom` on line 1 (or add it to the `jsdom` project in `vite.config.ts`).
+
+## Multi-wave prompts (`prompts/`)
+- **Usage:** Drop a single `.md` prompt or a `<feature>-prompts.zip` bundle (wave `.md` files + `waves.json`) into `prompts/` (`.gitignore`d except `.gitignore`).
+- **Execution (`scripts/run_waves.py` via `/run-workflow`):** Step 0 extracts the archive into `prompts/` and checks out `feat/<feature>`. Sequential and parallel waves both run in `workspace="inherit"` (parallel waves execute concurrently on disjoint `Owned files`). `scripts/run_waves.py` runs each wave/stage's `verify` commands in Python with up to `max_retries` (default `2`) follow-up fix turns and creates checkpoint commits. Once final verification (`npm run check:android`, or `npm run check:quiet` with `skip_android=True`) passes, all `*.md`, `*.zip`, and `waves.json` files in `prompts/` are deleted automatically.
+- **Wave-execution rule:** Always read only the prompt's `Reference Files`, strictly stay within `Owned files`, never modify `Out of Scope / Do Not Touch` files, and let `scripts/run_waves.py` handle verification, retries, and git commits (do not run `git` or full `npm run check` unless explicitly instructed by the prompt).

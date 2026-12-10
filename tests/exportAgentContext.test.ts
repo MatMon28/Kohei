@@ -9,6 +9,7 @@ import {
   MODULES,
   classifyFile,
   exportContext,
+  extractExportedSymbols,
   resolveModules,
 } from '../scripts/export-agent-context.mjs';
 
@@ -140,5 +141,80 @@ describe('export-agent-context', () => {
     }
     expect(exitCode).not.toBe(0);
     expect(stderr).toContain('Unknown module ID(s): nope');
+  });
+
+  it('extracts exported type, interface, function, and const symbols and includes them in CATALOG.md', () => {
+    const sample = [
+      'export type MyType = string | number;',
+      'export interface MyInterface { id: string; }',
+      'export async function myAsyncFn(): Promise<void> {}',
+      'export default function MyComponent() { return null; }',
+      'export const MY_CONST = 42;',
+      'const internalOnly = true;',
+    ].join('\n');
+
+    expect(extractExportedSymbols(sample, 'sample.ts')).toEqual([
+      'type MyType',
+      'interface MyInterface',
+      'function myAsyncFn',
+      'function MyComponent',
+      'const MY_CONST',
+    ]);
+    expect(extractExportedSymbols(sample, 'styles.css')).toEqual([]);
+
+    const outDir = makeTempDir();
+    exportContext({ rootDir: DEFAULT_ROOT, outDir, catalogOnly: true });
+    const catalog = fs.readFileSync(path.join(outDir, 'CATALOG.md'), 'utf8');
+    expect(catalog).toContain('`src/context/FocusContext.tsx`');
+    expect(catalog).toContain('`function FocusProvider`');
+    expect(catalog).toContain('`interface AppState`');
+  });
+
+  it('exports a single bundle with === path === separators and optional line numbers for --files / --bundle', () => {
+    const outDir = makeTempDir();
+    fs.writeFileSync(path.join(outDir, 'stale.txt'), 'old', 'utf8');
+    fs.writeFileSync(path.join(outDir, 'old-bundle.md'), 'old md', 'utf8');
+
+    const result = exportContext({
+      rootDir: DEFAULT_ROOT,
+      outDir,
+      files: ['src/storage/storeRegistry.ts', 'src/types/focus.ts'],
+      bundleFile: 'my-context.md',
+      lineNumbers: true,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.outputs).toHaveLength(1);
+    expect(result.outputs[0].fileName).toBe('my-context.md');
+    expect(result.outputs[0].files).toEqual([
+      'src/storage/storeRegistry.ts',
+      'src/types/focus.ts',
+    ]);
+
+    const dirEntries = fs.readdirSync(outDir).sort();
+    expect(dirEntries).toEqual(['CATALOG.md', 'README.md', 'my-context.md']);
+
+    const bundle = fs.readFileSync(path.join(outDir, 'my-context.md'), 'utf8');
+    expect(bundle).toContain('=== src/types/focus.ts ===');
+    expect(bundle).toContain('=== src/storage/storeRegistry.ts ===');
+    expect(bundle).toContain('```ts\n  1 | ');
+    expect(bundle).not.toContain('FocusContext.tsx');
+  });
+
+  it('defaults --files to a single bundle.txt without line numbers when --bundle and --line-numbers are omitted', () => {
+    const outDir = makeTempDir();
+    const result = exportContext({
+      rootDir: DEFAULT_ROOT,
+      outDir,
+      files: ['storeRegistry.ts'],
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.outputs).toHaveLength(1);
+    expect(result.outputs[0].fileName).toBe('bundle.txt');
+
+    const bundle = fs.readFileSync(path.join(outDir, 'bundle.txt'), 'utf8');
+    expect(bundle).toContain('=== src/storage/storeRegistry.ts ===');
+    expect(bundle).not.toContain('  1 | ');
   });
 });

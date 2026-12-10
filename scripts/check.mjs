@@ -2,13 +2,14 @@ import { spawn } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 
 const quiet = process.argv.includes('--quiet');
+const noBuild = process.argv.includes('--no-build');
 const isWin = process.platform === 'win32';
 
 const steps = [
   { name: 'typecheck', command: 'npm', args: ['run', 'typecheck'] },
   { name: 'lint', command: 'npm', args: ['run', 'lint'] },
   { name: 'test', command: 'npm', args: ['run', quiet ? 'test:quiet' : 'test'] },
-  { name: 'build', command: 'npx', args: ['vite', 'build', ...(quiet ? ['--logLevel=warn'] : [])] },
+  ...(noBuild ? [] : [{ name: 'build', command: 'npx', args: ['vite', 'build', ...(quiet ? ['--logLevel=warn'] : [])] }]),
 ];
 
 function runStep(step) {
