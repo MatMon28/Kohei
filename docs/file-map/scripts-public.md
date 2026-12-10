@@ -9,6 +9,7 @@
 | File | Role |
 | --- | --- |
 | `scripts/build-cop-catalog.mjs` | Generates and verifies (`--check`) `public/data/cop-{mag,wag}-2025.json` from FIG MAG/WAG documentation. |
+| `scripts/check.mjs` | Runs `typecheck`, `lint`, `test` (`test:quiet` with `--quiet`), and `vite build` concurrently with buffered output and per-step timings. |
 | `scripts/prepare-android.mjs` | Clean Android web build + `cap sync android` + checks ([../android-apk.md](../android-apk.md)). Does not compile the APK. |
 | `scripts/prepare-cop-media.mjs` | Publishes cleaned transparent CoP skill diagrams and shorthands into `public/cop-media/`. |
 | `scripts/smoke.mjs` | Playwright smoke test of `dist/` ([../verification.md](../verification.md)). |

@@ -73,11 +73,52 @@ export default defineConfig(async ({ mode }) => {
     envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
     define: processEnvDefines,
     test: {
-      environment: 'jsdom',
-      include: ['tests/**/*.test.{ts,tsx}'],
+      environment: 'node',
       setupFiles: ['tests/setup.ts'],
       testTimeout: 20000,
       maxWorkers: 4,
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: 'node',
+            environment: 'node',
+            include: ['tests/**/*.test.ts'],
+            exclude: [
+              'tests/fileExport.test.ts',
+              'tests/focus.test.ts',
+              'tests/migrations.fixtures.test.ts',
+              'tests/securityAndIntegrity.test.ts',
+              'tests/themes.test.ts',
+              'tests/toggleIconHold.test.ts',
+            ],
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'jsdom',
+            environment: 'jsdom',
+            pool: 'vmThreads',
+            include: [
+              'tests/**/*.test.tsx',
+              'tests/fileExport.test.ts',
+              'tests/focus.test.ts',
+              'tests/migrations.fixtures.test.ts',
+              'tests/themes.test.ts',
+              'tests/toggleIconHold.test.ts',
+            ],
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'jsdom-streams',
+            environment: 'jsdom',
+            include: ['tests/securityAndIntegrity.test.ts'],
+          },
+        },
+      ],
     },
   };
 })

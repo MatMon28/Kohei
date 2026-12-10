@@ -7,17 +7,13 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'android', 'node_modules', 'public/**', '!public/offline-worker.js', 'exports']),
+  globalIgnores(['dist', 'android', 'node_modules', 'MAG_documentation', 'WAG_documentation', 'FGI_documentation', 'public/*', '!public/offline-worker.js', 'exports']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
       js.configs.recommended,
       tseslint.configs.recommended,
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
     ],
-    plugins: { react },
-    settings: { react: { version: '19.2' } },
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
@@ -25,6 +21,24 @@ export default defineConfig([
     rules: {
       // A leading underscore marks a value that is deliberately discarded (rest destructuring, interface arguments).
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    files: [
+      '**/*.tsx',
+      'src/components/**/*.ts',
+      'src/context/**/*.ts',
+      'src/utils/use*.ts',
+      'src/utils/expandedStore.ts',
+      'src/utils/pwaInstall.ts',
+    ],
+    extends: [
+      reactHooks.configs.flat.recommended,
+      reactRefresh.configs.vite,
+    ],
+    plugins: { react },
+    settings: { react: { version: '19.2' } },
+    rules: {
       // A component declared inside another component remounts on every render.
       'react/no-unstable-nested-components': ['error', { allowAsProps: true }],
       // Hooks and small helpers live next to the components that use them (same layout as kakcal).

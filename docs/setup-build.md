@@ -16,11 +16,11 @@
 | `npm run build` | `tsc -b` then `vite build` -> `dist/index.html`, hashed `dist/assets/*` (JS, CSS, fonts), everything from `public/` and a stamped `offline-worker.js`. Fails on a type error. |
 | `npm run preview` | Serves `dist/`. |
 | `npm run typecheck` | `tsc -b`. |
-| `npm run lint` | ESLint (`src/`, `tests/`, `scripts/**/*.mjs`, `eslint.config.js`, and `public/offline-worker.js`). |
+| `npm run lint` | ESLint (`src/`, `tests/`, `scripts/**/*.mjs`, `eslint.config.js`, and `public/offline-worker.js`) with cache at `node_modules/.tmp/.eslintcache`. |
 | `npm run test` | `vitest run` (unit, theme, invariant ratchets, dead-code/i18n, and Coach Mode tests). |
 | `npm run test:quiet` | `vitest run --reporter=dot --silent=true` (compact dot reporter for agent runs; still prints full assertion diffs on failure). |
-| `npm run check` | `npm run typecheck && npm run lint && npm run test && vite build`. |
-| `npm run check:quiet` | `npm run typecheck && npm run lint && npm run test:quiet && vite build --logLevel=warn` (compact output for agent verification). |
+| `npm run check` | `node scripts/check.mjs` (runs `typecheck`, `lint`, `test`, and `vite build` concurrently with buffered output). |
+| `npm run check:quiet` | `node scripts/check.mjs --quiet` (concurrent `typecheck`, `lint`, `test:quiet`, and `vite build --logLevel=warn`; compact summary + full output on failure). |
 | `npm run android:prepare` | `node scripts/prepare-android.mjs`: type check, clean Android web build, `cap sync android`, asset checks. Needs the Capacitor CLI (below). |
 | `npm run cop:build` | `node scripts/build-cop-catalog.mjs`: regenerates `public/data/cop-{mag,wag}-2025.json` from `MAG_documentation/` & `WAG_documentation/`. |
 | `npm run cop:check` | `node scripts/build-cop-catalog.mjs --check`: verifies the generated CoP catalog JSON files are in sync. |

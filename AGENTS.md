@@ -35,6 +35,7 @@
 - `src/styles/AGENTS.md` — themes, CSS tokens, or visual styles
 
 ## Verification ladder
-1. Iterate with targeted checks: `npm run typecheck`, `npm run lint`, and `npx vitest run --reporter=dot --silent=true <file>`.
-2. Run `npx vitest run --reporter=dot --silent=true tests/themes.test.ts tests/invariants.test.ts tests/deadCode.test.ts` after style/doc/file changes, then `node scripts/export-agent-context.mjs --check` and `npm run check:quiet` before finishing.
+1. Iterate with targeted checks: `npm run typecheck`, `npm run lint`, and `npx vitest run --reporter=dot --silent=true <file>` (e.g., `tests/themes.test.ts`, `tests/invariants.test.ts`, `tests/deadCode.test.ts` when iterating on styles, docs, or file changes).
+2. Before finishing, run `npm run check:quiet` once (do not re-run `themes.test.ts`, `invariants.test.ts`, and `deadCode.test.ts` beforehand, as `check:quiet` runs the full Vitest suite and `tests/invariants.test.ts` already checks `classifyFile` coverage for `src/`, `docs/`, and `android/app/src/main/java/`). Only run `node scripts/export-agent-context.mjs --check` when touching `scripts/export-agent-context.mjs` or adding/renaming/moving files outside those three directories.
 3. Run `npm run test:themes` (after `npm run build`) for CSS/theme/shared-component changes, and `npm run test:browser` for UI/browser flows.
+- **Vitest environments:** Vitest defaults to `node`, while `tests/**/*.test.tsx` (and registered DOM `.test.ts` files in `vite.config.ts`) run in `jsdom`. For any new `.test.ts` file that needs `window` or `document`, add `// @vitest-environment jsdom` on line 1 (or add it to the `jsdom` project in `vite.config.ts`).
