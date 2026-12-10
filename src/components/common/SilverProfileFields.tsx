@@ -16,6 +16,9 @@ import type {
   Category,
   CompetitionTrack,
   Discipline,
+  GamGoldLevel,
+  GamSilverAgeGroup,
+  GamSilverLevel,
   GoldAvanzatoLevel,
   GoldLevelId,
   GoldProgram,
@@ -27,6 +30,7 @@ import type {
   SilverTier,
 } from '../../types';
 import { Field, Segmented } from './Controls';
+import { GamProfileFields } from './GamProfileFields';
 
 const AGE_GROUPS: readonly SilverAgeGroup[] = ['A1', 'A2', 'A3_A5', 'JUNIOR', 'SENIOR'];
 
@@ -56,11 +60,14 @@ export interface SilverProfilePatch {
   silverAgeGroup?: SilverAgeGroup;
   goldProgram?: GoldProgram;
   goldLevel?: GoldLevelId;
+  gamGoldLevel?: GamGoldLevel;
+  gamSilverLevel?: GamSilverLevel;
+  gamSilverAgeGroup?: GamSilverAgeGroup;
 }
 
 /**
- * Shared Category + FGI Gold Allieve / Silver 2026 program/level controls used in Onboarding and ProfileModal.
- * Controls are shown for any WAG gymnast profile regardless of UI language.
+ * Shared Category + FGI Gold / Silver 2026 program/level controls used in Onboarding and ProfileModal
+ * for both WAG and MAG gymnast profiles.
  */
 export function SilverProfileFields({
   language,
@@ -71,6 +78,9 @@ export function SilverProfileFields({
   silverAgeGroup,
   goldProgram = 'AVANZATO',
   goldLevel = 'AVANZATO_L1',
+  gamGoldLevel = 'A1',
+  gamSilverLevel = 'LA',
+  gamSilverAgeGroup = 'A3',
   showChangeHint = false,
   tone,
   onChange,
@@ -83,29 +93,29 @@ export function SilverProfileFields({
   silverAgeGroup: SilverAgeGroup;
   goldProgram?: GoldProgram;
   goldLevel?: GoldLevelId;
+  gamGoldLevel?: GamGoldLevel;
+  gamSilverLevel?: GamSilverLevel;
+  gamSilverAgeGroup?: GamSilverAgeGroup;
   showChangeHint?: boolean;
   tone?: string;
   onChange: (patch: SilverProfilePatch) => void;
 }) {
   const t = translations[language];
-  const silverEligible = discipline === 'WAG';
-  const activeTrack: CompetitionTrack = silverEligible ? track : 'GOLD';
+  const activeTrack: CompetitionTrack = track === 'SILVER' ? 'SILVER' : 'GOLD';
 
-  if (!silverEligible) {
-    const goldCategory: 'SENIOR' | 'JUNIOR' = category === 'JUNIOR' ? 'JUNIOR' : 'SENIOR';
+  if (discipline === 'MAG') {
     return (
-      <Field label={t.category.title}>
-        <Segmented
-          value={goldCategory}
-          onChange={(next) => onChange({ category: next, track: 'GOLD' })}
-          label={t.category.title}
-          tone={tone}
-          options={[
-            { value: 'SENIOR', label: t.category.SENIOR },
-            { value: 'JUNIOR', label: t.category.JUNIOR },
-          ]}
-        />
-      </Field>
+      <GamProfileFields
+        language={language}
+        category={category}
+        track={activeTrack}
+        gamGoldLevel={gamGoldLevel}
+        gamSilverLevel={gamSilverLevel}
+        gamSilverAgeGroup={gamSilverAgeGroup}
+        showChangeHint={showChangeHint}
+        tone={tone}
+        onChange={onChange}
+      />
     );
   }
 

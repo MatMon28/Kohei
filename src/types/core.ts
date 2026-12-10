@@ -11,9 +11,12 @@ export type SilverLevelId =
   | 'LD3_BASE' | 'LD3_AVANZATO' | 'LD_BASE' | 'LD_AVANZATO'
   | 'LE3_BASE' | 'LE3_AVANZATO' | 'LE_BASE' | 'LE_AVANZATO';
 export type SilverAgeGroup = 'A1' | 'A2' | 'A3_A5' | 'JUNIOR' | 'SENIOR';
+export type GamGoldLevel = 'A1' | 'A2' | 'A3' | 'A4' | 'A5' | 'A6';
+export type GamSilverLevel = 'LA' | 'LB' | 'LC' | 'ECCELLENZA';
+export type GamSilverAgeGroup = 'A1' | 'A2' | 'A3' | 'J1' | 'J2' | 'SENIOR';
 export type Language = 'en' | 'it';
 /** Internal apparatus ids are the FIG short codes. Localised codes (IT: CL, CM, AN, ...) are display only. */
-export type Apparatus = 'FX' | 'PH' | 'SR' | 'VT' | 'PB' | 'HB' | 'UB' | 'SB' | 'BB';
+export type Apparatus = 'FX' | 'PH' | 'SR' | 'VT' | 'PB' | 'HB' | 'UB' | 'SB' | 'BB' | 'MT';
 export type NailedRule = 'NO_FALL' | 'SCORE_4' | 'STUCK';
 export type ThemeId = 'classic' | 'angular' | 'aurora' | 'pop' | 'playful' | 'minimal' | 'mono' | 'glass' | 'material';
 export type ColorMode = 'light' | 'lite-dark' | 'dark';

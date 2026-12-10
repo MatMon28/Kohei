@@ -56,7 +56,15 @@ export type DScoreWarningCode =
   | 'GOLD_AVZ_NOTA_A_ORDER'
   | 'GOLD_AVZ_FINAL_ROW_ORDER'
   | 'GOLD_AVZ_VT_SAME_ROW'
-  | 'GOLD_AVZ_VT_NEEDS_TWO';
+  | 'GOLD_AVZ_VT_NEEDS_TWO'
+  | 'GAM_MAX_DIFFICULTY_EXCEEDED'
+  | 'GAM_BONUS_GROUP_DUPLICATE'
+  | 'GAM_BONUS_CAP_EXCEEDED'
+  | 'GAM_A5_NO_POMMELS_NO_BONUS'
+  | 'GAM_VT_NEEDS_TWO_DIFFERENT_GROUPS'
+  | 'GAM_MT_SAME_MATRIX'
+  | 'GAM_MT_NEEDS_TWO'
+  | 'GAM_ECC_VT_VALUE_EXCEEDED';
 
 export type SilverDeductionCode =
   | 'SILVER_MISSING_DISMOUNT'
@@ -96,7 +104,15 @@ export type FgiDeductionCode =
   | 'GOLD_AVZ_SHORT_6_EL'
   | 'GOLD_AVZ_SHORT_5_EL'
   | 'GOLD_AVZ_SHORT_3_4_EL'
-  | 'GOLD_AVZ_SHORT_1_2_EL';
+  | 'GOLD_AVZ_SHORT_1_2_EL'
+  | 'GAM_SHORT_5_EL'
+  | 'GAM_SHORT_4_EL'
+  | 'GAM_SHORT_3_EL'
+  | 'GAM_SHORT_2_EL'
+  | 'GAM_SHORT_1_EL'
+  | 'GAM_SHORT_0_EL'
+  | 'GAM_A5_NO_POMMELS_PENALTY'
+  | 'GAM_A1_MISSING_ROW';
 
 export interface FgiDeduction {
   code: FgiDeductionCode;
@@ -105,13 +121,18 @@ export interface FgiDeduction {
 }
 
 export interface FgiDScoreMeta {
-  program: 'ECCELLENZA' | 'GOLD_BASE' | 'GOLD_AVANZATO';
+  program: 'ECCELLENZA' | 'GOLD_BASE' | 'GOLD_AVANZATO' | 'GAM_GOLD_A1' | 'GAM_GOLD_FREE' | 'GAM_SILVER_FREE' | 'GAM_SILVER_ECCELLENZA';
   rawDvTotal?: number;
   dvCap?: number;
   ecTotal?: number;
   ecMax?: number;
   ecRows?: Array<{ row: number; satisfied: boolean }>;
   bonusTotal?: number;
+  gamBonusTotal?: number;
+  gamBonusCount?: number;
+  gamMaxBonuses?: number;
+  gamVeTotal?: number;
+  gamMaxDifficulty?: DifficultyLetter;
   countedCells: number;
   maxCells: number;
   vault1D?: number | null;

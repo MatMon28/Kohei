@@ -6,6 +6,8 @@ export const itSettingsData: typeof enSettingsData = {
     dualModeTitle: 'Cambia o aggiungi account', switchToCoach: 'Passa a Coach', switchToGymnast: 'Passa a Ginnasta',
     addCoachProfile: 'Aggiungi profilo Coach', addGymnastProfile: 'Aggiungi profilo Ginnasta', createWithSample: 'Con dati di esempio',
     silverSummary: 'Silver · {level}',
+    gamGoldSummary: 'Gold · Allievi {level}',
+    gamSilverSummary: 'Silver · {level} ({age})',
   },
   settings: {
     title: 'Impostazioni', language: 'Lingua', appearance: 'Tema', mode: 'Tema', light: 'Chiaro', liteDark: 'Scuro soft', dark: 'Scuro',

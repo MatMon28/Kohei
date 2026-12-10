@@ -1,16 +1,20 @@
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { defaultSettings, isGoldAllieveProfile } from '../../context/appStorage';
+import { defaultSettings, isGoldAllieveProfile, shouldShowMiniTrampoline } from '../../context/appStorage';
 import { APPARATUS, DISCIPLINE_APPARATUS } from '../../data/apparatus';
 import { defaultCoachPlaces } from '../../data/coachDefaults';
 import { translations } from '../../i18n/translations';
-import type { Category, CoachPerson, CompetitionTrack, Discipline, GoldLevelId, GoldProgram, GymnastProfile, Language, ProfileRole, SilverAgeGroup, SilverLevelId } from '../../types';
+import type {
+  Category, CoachPerson, CompetitionTrack, Discipline, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel,
+  GoldLevelId, GoldProgram, GymnastProfile, Language, ProfileRole, SilverAgeGroup, SilverLevelId,
+} from '../../types';
 import { uid } from '../../utils/ids';
 import { initialsOf } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Wordmark } from '../common/Brand';
 import { Field, Segmented } from '../common/Controls';
+import { gamAgeGroupToCategory } from '../common/GamProfileFields';
 import { SilverProfileFields } from '../common/SilverProfileFields';
 
 /** One-screen first-launch setup: role (Gymnast / Coach), language, name, and optional sample data. */
@@ -26,16 +30,22 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
   const [silverAgeGroup, setSilverAgeGroup] = useState<SilverAgeGroup>('A3_A5');
   const [goldProgram, setGoldProgram] = useState<GoldProgram>('AVANZATO');
   const [goldLevel, setGoldLevel] = useState<GoldLevelId>('AVANZATO_L1');
+  const [gamGoldLevel, setGamGoldLevel] = useState<GamGoldLevel>('A1');
+  const [gamSilverLevel, setGamSilverLevel] = useState<GamSilverLevel>('LA');
+  const [gamSilverAgeGroup, setGamSilverAgeGroup] = useState<GamSilverAgeGroup>('A3');
   const [busy, setBusy] = useState(false);
   const t = translations[language];
 
-  const isSilverProfile = role === 'GYMNAST' && discipline === 'WAG' && track === 'SILVER';
+  const isWagSilver = role === 'GYMNAST' && discipline === 'WAG' && track === 'SILVER';
   const isGoldAllieve = role === 'GYMNAST' && discipline === 'WAG' && track === 'GOLD' && category === 'ALLIEVE';
+  const isGamSilver = role === 'GYMNAST' && discipline === 'MAG' && track === 'SILVER';
+  const isGamGoldAllievi = role === 'GYMNAST' && discipline === 'MAG' && track === 'GOLD' && category === 'ALLIEVE';
+  const showGamMt = isGamSilver && (gamSilverLevel === 'LA' || gamSilverLevel === 'LB' || gamSilverLevel === 'LC');
   const profileTone = role === 'COACH' ? 'FX' : discipline === 'MAG' ? 'SR' : 'BB';
 
   const start = async (withSample: boolean) => {
     if (busy) return;
-    const finalCategory: Category = discipline === 'WAG' ? category : (category === 'ALLIEVE' ? 'JUNIOR' : category);
+    const finalCategory: Category = isGamSilver ? gamAgeGroupToCategory(gamSilverAgeGroup) : category;
     const profile: GymnastProfile = {
       id: uid(),
       role,
@@ -44,16 +54,22 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
       category: finalCategory,
       language,
       ...(role === 'GYMNAST'
-        ? isSilverProfile
-          ? { track: 'SILVER' as const, silverLevel, silverAgeGroup }
-          : isGoldAllieve
-            ? { track: 'GOLD' as const, goldProgram, goldLevel }
-            : { track: 'GOLD' as const }
+        ? discipline === 'WAG'
+          ? isWagSilver
+            ? { track: 'SILVER' as const, silverLevel, silverAgeGroup }
+            : isGoldAllieve
+              ? { track: 'GOLD' as const, goldProgram, goldLevel }
+              : { track: 'GOLD' as const }
+          : isGamSilver
+            ? { track: 'SILVER' as const, gamSilverLevel, gamSilverAgeGroup }
+            : isGamGoldAllievi
+              ? { track: 'GOLD' as const, gamGoldLevel }
+              : { track: 'GOLD' as const }
         : {}),
       onboardingCompleted: true,
     };
     const settings = {
-      ...defaultSettings(discipline, isGoldAllieveProfile(profile)),
+      ...defaultSettings(discipline, isGoldAllieveProfile(profile), shouldShowMiniTrampoline(profile)),
       theme: state.settings.theme,
       monoHue: state.settings.monoHue,
       colorMode: state.settings.colorMode,
@@ -112,7 +128,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
 
         <div className="mb-4 flex justify-center gap-1.5" aria-hidden="true">
           {DISCIPLINE_APPARATUS[discipline]
-            .filter((apparatus) => apparatus !== 'SB' || isGoldAllieve)
+            .filter((apparatus) => (apparatus !== 'SB' || isGoldAllieve) && (apparatus !== 'MT' || showGamMt))
             .map((apparatus) => (
               <span key={apparatus} data-tone={apparatus} className="kh-dock-btn">
                 <ApparatusIcon apparatus={apparatus} size={18} />
@@ -162,13 +178,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
               <Field label={t.discipline.title}>
                 <Segmented
                   value={discipline}
-                  onChange={(nextDisc) => {
-                    setDiscipline(nextDisc);
-                    if (nextDisc !== 'WAG' && track === 'SILVER') {
-                      setTrack('GOLD');
-                      if (category === 'ALLIEVE') setCategory('JUNIOR');
-                    }
-                  }}
+                  onChange={setDiscipline}
                   label={t.discipline.title}
                   tone={profileTone}
                   options={[{ value: 'MAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.MAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.MAGLong}</span></span> }, { value: 'WAG', label: <span className="flex flex-col items-center py-1.5 leading-tight"><span className="font-extrabold">{t.discipline.WAG}</span><span className="text-[0.6875rem] font-semibold opacity-80">{t.discipline.WAGLong}</span></span> }]}
@@ -183,6 +193,9 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
                 silverAgeGroup={silverAgeGroup}
                 goldProgram={goldProgram}
                 goldLevel={goldLevel}
+                gamGoldLevel={gamGoldLevel}
+                gamSilverLevel={gamSilverLevel}
+                gamSilverAgeGroup={gamSilverAgeGroup}
                 tone={profileTone}
                 onChange={(patch) => {
                   if (patch.category !== undefined) setCategory(patch.category);
@@ -191,6 +204,9 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
                   if (patch.silverAgeGroup !== undefined) setSilverAgeGroup(patch.silverAgeGroup);
                   if (patch.goldProgram !== undefined) setGoldProgram(patch.goldProgram);
                   if (patch.goldLevel !== undefined) setGoldLevel(patch.goldLevel);
+                  if (patch.gamGoldLevel !== undefined) setGamGoldLevel(patch.gamGoldLevel);
+                  if (patch.gamSilverLevel !== undefined) setGamSilverLevel(patch.gamSilverLevel);
+                  if (patch.gamSilverAgeGroup !== undefined) setGamSilverAgeGroup(patch.gamSilverAgeGroup);
                 }}
               />
             </>

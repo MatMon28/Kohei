@@ -414,7 +414,7 @@ function buildWorkbook(sheets: Sheet[]): Blob {
 }
 
 const APPARATUS_ORDER: Record<Apparatus, number> = {
-  FX: 0, PH: 1, SR: 2, VT: 3, PB: 4, HB: 5, UB: 6, SB: 7, BB: 8,
+  FX: 0, PH: 1, SR: 2, VT: 3, PB: 4, HB: 5, UB: 6, SB: 7, BB: 8, MT: 9,
 };
 
 const round = (n: number, digits = 1): number => Math.round(n * 10 ** digits) / 10 ** digits;

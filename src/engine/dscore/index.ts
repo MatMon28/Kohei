@@ -12,6 +12,8 @@ import {
 } from './constants';
 import { calculateEccellenzaDScore } from './eccellenza';
 import { evaluateElementGroups, type ElementGroupEval } from './elementGroups';
+import { calculateGamGoldDScore } from './gamGold';
+import { calculateGamSilverDScore } from './gamSilver';
 import { calculateGoldAvanzatoDScore, computeCompetitionAllAround } from './goldAvanzato';
 import { calculateGoldBaseDScore } from './goldBase';
 import { selectCountingSlots } from './selection';
@@ -20,6 +22,8 @@ import { calculateVaultDScore, validateTwoVaults } from './vault';
 
 export {
   calculateEccellenzaDScore,
+  calculateGamGoldDScore,
+  calculateGamSilverDScore,
   calculateGoldAvanzatoDScore,
   calculateGoldBaseDScore,
   calculateSilverDScore,
@@ -91,6 +95,15 @@ export function getSkillMap(skills: readonly Skill[]): ReadonlyMap<string, Skill
 export const DSCORE_ENGINE_VERSION = 'cop-2025-2028-v1';
 
 export function calculateDScore(routine: Routine, skills: readonly Skill[], context: DScoreContext): DScoreResult {
+  if (routine.discipline === 'MAG') {
+    if (routine.track === 'SILVER' || Boolean(routine.gamSilverLevel)) {
+      return calculateGamSilverDScore(routine, skills, context);
+    }
+    if ((routine.track ?? 'GOLD') === 'GOLD' && Boolean(routine.gamGoldLevel)) {
+      return calculateGamGoldDScore(routine, skills, context);
+    }
+  }
+
   if (routine.track === 'SILVER' && routine.discipline === 'WAG') {
     if (routine.silverLevel?.startsWith('LE')) {
       return calculateEccellenzaDScore(routine, skills, context);

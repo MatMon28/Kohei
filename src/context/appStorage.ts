@@ -43,9 +43,50 @@ export function isGoldAllieveProfile(
   );
 }
 
-/** MAG: one button per apparatus (6, excl. SB). WAG: one per apparatus (4, excl. SB). */
-export const defaultDock = (discipline: Discipline): DockButton[] =>
-  DISCIPLINE_APPARATUS[discipline].filter((ap) => ap !== 'SB');
+export function isGamGoldAllieviProfile(
+  profile?: Pick<GymnastProfile, 'discipline' | 'category' | 'track' | 'gamGoldLevel'> | null,
+): boolean {
+  return Boolean(
+    profile &&
+    profile.discipline === 'MAG' &&
+    (profile.track ?? 'GOLD') === 'GOLD' &&
+    profile.category === 'ALLIEVE' &&
+    Boolean(profile.gamGoldLevel),
+  );
+}
+
+export function isGamSilverProfile(
+  profile?: Pick<GymnastProfile, 'discipline' | 'track' | 'gamSilverLevel'> | null,
+): boolean {
+  return Boolean(
+    profile &&
+    profile.discipline === 'MAG' &&
+    profile.track === 'SILVER' &&
+    Boolean(profile.gamSilverLevel),
+  );
+}
+
+export function shouldShowMiniTrampoline(
+  profile?: Pick<GymnastProfile, 'discipline' | 'track' | 'gamSilverLevel'> | null,
+): boolean {
+  return Boolean(
+    profile &&
+    profile.discipline === 'MAG' &&
+    profile.track === 'SILVER' &&
+    (profile.gamSilverLevel === 'LA' || profile.gamSilverLevel === 'LB' || profile.gamSilverLevel === 'LC'),
+  );
+}
+
+/**
+ * MAG: 6 apparatus (excl. SB and MT by default; when `showMiniTrampoline` is true for Silver LA-LC, includes MT instead of SR).
+ * WAG: 4 apparatus (excl. SB).
+ */
+export const defaultDock = (discipline: Discipline, showMiniTrampoline = false): DockButton[] => {
+  if (discipline === 'MAG' && showMiniTrampoline) {
+    return DISCIPLINE_APPARATUS.MAG.filter((ap) => ap !== 'SB' && ap !== 'SR');
+  }
+  return DISCIPLINE_APPARATUS[discipline].filter((ap) => ap !== 'SB' && ap !== 'MT');
+};
 
 export const defaultPrepDock = (validCategoryIds?: string[]): string[] => {
   if (validCategoryIds && validCategoryIds.length > 0) {
@@ -88,19 +129,22 @@ export function normalizeCoachSettings(stored?: Partial<CoachSettings>): CoachSe
   return { enabledWidgets, defaultBlockMinutes };
 }
 
-export function defaultSettings(discipline: Discipline, showStrapBar = false): Settings {
+export function defaultSettings(discipline: Discipline, showStrapBar = false, showMiniTrampoline = false): Settings {
+  const hiddenApparatus: Apparatus[] = [];
+  if (!showStrapBar) hiddenApparatus.push('SB');
+  if (discipline === 'MAG' && !showMiniTrampoline) hiddenApparatus.push('MT');
   return {
     theme: 'classic',
     monoHue: DEFAULT_MONO_HUE,
     colorMode: 'light',
     weekStartsOnMonday: true,
-    trainingDockButtons: defaultDock(discipline),
+    trainingDockButtons: defaultDock(discipline, showMiniTrampoline),
     prepDockButtons: defaultPrepDock(),
     hiddenPrepCategories: [],
     recentPrepCategories: [],
     recentPrepModes: [],
     visiblePrepCategories: [...DEFAULT_VISIBLE_PREP_CATEGORIES],
-    hiddenApparatus: showStrapBar ? [] : ['SB'],
+    hiddenApparatus,
     showDailyLog: true,
     trainingTileLayout: 'LIST',
     defaultSessionDurationMinutes: DEFAULT_SESSION_MINUTES,

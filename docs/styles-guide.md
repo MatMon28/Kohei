@@ -49,6 +49,7 @@ Everything after `motion.css` is wrapped in `@layer components`, so a Tailwind u
 | `PB` / `PP` | `gold` |
 | `HB` / `SB` (High Bar / Sbarra), `UB` / `PA` | `lavender` |
 | `SB` (Cinghietti) | `magenta` |
+| `MT` (Mini Trampolino) | `indigo` |
 | `COND` (`--section-conditioning-*`) | `teal` |
 | `DAILY` (`--section-daily-*`) | `sand` |
 | `OK` / `FAIL` (`--ok-*` / `--fail-*`) | `green` / `rose` |

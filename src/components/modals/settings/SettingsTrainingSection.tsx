@@ -3,7 +3,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
-import { defaultDock, MAX_DOCK_BUTTONS, normalizeCoachSettings, normalizeFocusModeSettings } from '../../../context/appStorage';
+import { defaultDock, MAX_DOCK_BUTTONS, normalizeCoachSettings, normalizeFocusModeSettings, shouldShowMiniTrampoline } from '../../../context/appStorage';
 import { prepCategoryName, sortPrepCategories } from '../../../data/prepCategories';
 import type { Apparatus, CoachSettings, CoachWidgetId, DockButton, FocusModeSettings, FocusWidgetId, Settings } from '../../../types';
 import { isAndroidApp } from '../../../utils/android';
@@ -187,7 +187,7 @@ export function SettingsTrainingSection({
             </div>
           )}
           {dock.length >= MAX_DOCK_BUTTONS && available.length > 0 && <p className="text-xs font-medium text-muted">{t.settings.dockFull}</p>}
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => patch({ trainingDockButtons: defaultDock(state.profile?.discipline ?? 'MAG') })}>{t.settings.resetDock}</button>
+          <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => patch({ trainingDockButtons: defaultDock(state.profile?.discipline ?? 'MAG', shouldShowMiniTrampoline(state.profile)) })}>{t.settings.resetDock}</button>
         </SubSection>
 
         <SubSection title={t.settings.trainingTiles} hint={t.settings.trainingTilesHint}>

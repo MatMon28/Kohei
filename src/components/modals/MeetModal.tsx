@@ -15,6 +15,7 @@ import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Field, NumField, Segmented, Stepper } from '../common/Controls';
+import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
 import { Modal } from '../common/Modal';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
@@ -79,8 +80,15 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
     computeMeetRoutineDScore(targetRoutine, allSkills, overrides, fallCount);
 
   const engineD = routine ? computeRoutineD(routine, event.skillOverrides, event.fallCount) : undefined;
-  const isFgiRoutine = Boolean(routine && (routine.track === 'SILVER' || routine.goldProgram));
-  const allowsDowngrade = Boolean(routine && (routine.track !== 'SILVER' || isEccellenzaLevel(routine.silverLevel)) && !routine.goldProgram);
+  const isFgiRoutine = Boolean(
+    routine && (routine.track === 'SILVER' || routine.goldProgram || routine.gamGoldLevel || routine.gamSilverLevel),
+  );
+  const allowsDowngrade = Boolean(
+    routine &&
+    (routine.track !== 'SILVER' || isEccellenzaLevel(routine.silverLevel) || routine.gamSilverLevel === 'ECCELLENZA') &&
+    !routine.goldProgram &&
+    !routine.gamGoldLevel,
+  );
   const fgiResult = isFgiRoutine && routine
     ? calculateDScore(routine, allSkills, {
       discipline: routine.discipline,
@@ -199,7 +207,7 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
               {routine ? (
                 <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-inset p-2 pl-3">
                   <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{routine.name}</span>
-                  {routine.track === 'SILVER' && routine.silverLevel && (
+                  {routine.discipline === 'WAG' && routine.track === 'SILVER' && routine.silverLevel && (
                     <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
                       {fmt(isEccellenzaLevel(routine.silverLevel) ? t.goldDscore.pinnedEccellenzaBadge : t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(routine.silverLevel) })}
                     </span>
@@ -207,6 +215,16 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
                   {routine.goldProgram && routine.goldLevel && (
                     <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
                       {fmt(routine.goldProgram === 'BASE' ? t.goldDscore.pinnedBaseBadge : t.goldDscore.pinnedAvanzatoBadge, { level: formatGoldLevelLabel(routine.goldLevel) })}
+                    </span>
+                  )}
+                  {routine.discipline === 'MAG' && routine.gamGoldLevel && (
+                    <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
+                      {fmt(t.gamDscore.pinnedGoldBadge, { level: routine.gamGoldLevel })}
+                    </span>
+                  )}
+                  {routine.discipline === 'MAG' && routine.gamSilverLevel && (
+                    <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
+                      {fmt(t.gamDscore.pinnedSilverBadge, { level: formatGamSilverLevelLabel(routine.gamSilverLevel) })}
                     </span>
                   )}
                   {engineD !== undefined && event.dScore !== engineD && (
@@ -277,6 +295,16 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
                     <FgiDeductionTags deductions={fgiResult.fgiDeductions} />
                   </div>
                 )}
+                {fgiResult && fgiResult.warnings.length > 0 && (
+                  <ul className="mt-2 space-y-1">
+                    {fgiResult.warnings.map((codeKey) => (
+                      <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
+                        <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
+                        <span>{t.dscore.warnings[codeKey]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </Field>
             )}
             <ScoreFields d={event.dScore} e={event.eScore} nd={event.neutralDeduction} score={event.finalScore} scoreLabel={t.comp.final}
@@ -330,8 +358,9 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
   const { state, mutate, t, lang, apparatusList, code, apparatusName, confirm } = useApp();
   const existing = meetId ? state.competitions.find((meet) => meet.id === meetId) : undefined;
   const hiddenSet = new Set(state.settings.hiddenApparatus ?? []);
+  const OPTIONAL_HIDDEN: readonly Apparatus[] = ['SB', 'MT'];
   const meetApparatusChoices = apparatusList.filter(
-    (ap) => ap !== 'SB' || !hiddenSet.has('SB') || existing?.events.some((e) => e.apparatus === 'SB'),
+    (ap) => !OPTIONAL_HIDDEN.includes(ap) || !hiddenSet.has(ap) || existing?.events.some((e) => e.apparatus === ap),
   );
   const [name, setName] = useState(existing?.name ?? '');
   const [date, setDate] = useState(existing?.date ?? todayKey());

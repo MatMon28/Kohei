@@ -1,6 +1,8 @@
+import { translations } from '../i18n/translations';
 import type {
-  Apparatus, CoachDiscipline, CoachTabId, Discipline, DifficultyLetter, ElementIconId, EnvironmentTag, GymnastTabId,
-  Landing, Language, LearningStatus, RoutineType, Settings, SorenessArea, TabId,
+  Apparatus, CoachDiscipline, CoachTabId, CompetitionTrack, Discipline, DifficultyLetter, ElementIconId, EnvironmentTag,
+  GamGoldLevel, GamSilverAgeGroup, GamSilverLevel, GymnastTabId, Landing, Language, LearningStatus, RoutineType, Settings,
+  SorenessArea, TabId, Category,
 } from '../types';
 
 /**
@@ -17,15 +19,99 @@ export const APPARATUS: Record<Apparatus, { code: Record<Language, string>; name
   UB: { code: { en: 'UB', it: 'PA' }, name: { en: 'Uneven Bars', it: 'Parallele Asimmetriche' } },
   SB: { code: { en: 'SB', it: 'CI' }, name: { en: 'Strap Bar', it: 'Cinghietti' } },
   BB: { code: { en: 'BB', it: 'TR' }, name: { en: 'Balance Beam', it: 'Trave' } },
+  MT: { code: { en: 'MT', it: 'MT' }, name: { en: 'Mini-Trampoline', it: 'Mini Trampolino' } },
 };
 
 /** Olympic order per discipline. */
 export const DISCIPLINE_APPARATUS: Record<Discipline, Apparatus[]> = {
-  MAG: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'SB'],
+  MAG: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'SB', 'MT'],
   WAG: ['VT', 'UB', 'SB', 'BB', 'FX'],
 };
 
-export const ALL_APPARATUS: Apparatus[] = ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'UB', 'SB', 'BB'];
+export const ALL_APPARATUS: Apparatus[] = ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'UB', 'SB', 'BB', 'MT'];
+
+export interface ContextualApparatusAlias {
+  id: 'FUNGHETTO' | 'CSM' | 'LOW_BAR';
+  code: string;
+  name: string;
+  badge: string;
+}
+
+export interface ApparatusAliasContext {
+  discipline?: Discipline;
+  category?: Category;
+  track?: CompetitionTrack;
+  gamGoldLevel?: GamGoldLevel;
+  gamSilverLevel?: GamSilverLevel;
+  gamSilverAgeGroup?: GamSilverAgeGroup;
+  gamPhNoPommels?: boolean;
+}
+
+/**
+ * Contextual MAG apparatus aliases per FGI GAM 2026:
+ * - PH -> Funghetto / Fungo (Gold A1, Silver LB/LC)
+ * - PH -> Cavallo senza maniglie (Gold A2-A4, Gold A5 with `gamPhNoPommels`, Eccellenza A3 with `gamPhNoPommels`)
+ * - HB -> Sbarra bassa (Silver LB/LC)
+ */
+export function getContextualApparatusAlias(
+  apparatus: Apparatus,
+  profileOrRoutine: ApparatusAliasContext | null | undefined,
+  lang: Language,
+): ContextualApparatusAlias | null {
+  if (!profileOrRoutine || profileOrRoutine.discipline !== 'MAG') return null;
+
+  const track = profileOrRoutine.track ?? 'GOLD';
+  const isSilver = track === 'SILVER';
+  const isGoldAllievi = !isSilver && (profileOrRoutine.category === undefined || profileOrRoutine.category === 'ALLIEVE');
+  const aliases = translations[lang].gam.apparatusAliases;
+
+  if (apparatus === 'PH') {
+    if (
+      (isGoldAllievi && profileOrRoutine.gamGoldLevel === 'A1') ||
+      (isSilver && (profileOrRoutine.gamSilverLevel === 'LB' || profileOrRoutine.gamSilverLevel === 'LC'))
+    ) {
+      const label = isSilver ? aliases.fungo : aliases.funghetto;
+      return {
+        id: 'FUNGHETTO',
+        code: APPARATUS.PH.code[lang],
+        name: label,
+        badge: label,
+      };
+    }
+
+    const isCsmGold =
+      isGoldAllievi &&
+      (profileOrRoutine.gamGoldLevel === 'A2' ||
+        profileOrRoutine.gamGoldLevel === 'A3' ||
+        profileOrRoutine.gamGoldLevel === 'A4' ||
+        (profileOrRoutine.gamGoldLevel === 'A5' && Boolean(profileOrRoutine.gamPhNoPommels)));
+    const isCsmEccA3 =
+      isSilver &&
+      profileOrRoutine.gamSilverLevel === 'ECCELLENZA' &&
+      profileOrRoutine.gamSilverAgeGroup === 'A3' &&
+      Boolean(profileOrRoutine.gamPhNoPommels);
+
+    if (isCsmGold || isCsmEccA3) {
+      return {
+        id: 'CSM',
+        code: APPARATUS.PH.code[lang],
+        name: aliases.csm,
+        badge: lang === 'it' ? 'CSM' : 'No Pommels',
+      };
+    }
+  }
+
+  if (apparatus === 'HB' && isSilver && (profileOrRoutine.gamSilverLevel === 'LB' || profileOrRoutine.gamSilverLevel === 'LC')) {
+    return {
+      id: 'LOW_BAR',
+      code: APPARATUS.HB.code[lang],
+      name: aliases.lowBar,
+      badge: aliases.lowBar,
+    };
+  }
+
+  return null;
+}
 
 export function apparatusForCoachDiscipline(discipline: CoachDiscipline): Apparatus[] {
   if (discipline === 'MAG') return DISCIPLINE_APPARATUS.MAG;

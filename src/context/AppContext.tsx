@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { APPARATUS, DISCIPLINE_APPARATUS, getVisibleCoachTabs, getVisibleGymnastTabs } from '../data/apparatus';
+import { APPARATUS, DISCIPLINE_APPARATUS, getContextualApparatusAlias, getVisibleCoachTabs, getVisibleGymnastTabs } from '../data/apparatus';
 import { getCachedCopCatalog, getCachedCopSkill, loadCopCatalog, toSkill } from '../data/copCatalog';
+import { GAM_GOLD_2026_SKILLS, getGamGoldSkillById } from '../data/gamGoldCatalog';
+import { GAM_SILVER_2026_SKILLS, getGamSilverSkillById } from '../data/gamSilverCatalog';
 import { getGoldAvanzatoSkillById, GOLD_AVANZATO_GAF_2026_SKILLS } from '../data/goldAvanzatoCatalog';
 import { getGoldBaseSkillById, GOLD_BASE_GAF_2026_SKILLS } from '../data/goldBaseCatalog';
 import { getSilverSkillById, SILVER_GAF_2026_SKILLS } from '../data/silverCatalog';
@@ -417,6 +419,8 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const silverSkills = useMemo(() => (discipline === 'WAG' ? SILVER_GAF_2026_SKILLS : []), [discipline]);
   const goldBaseSkills = useMemo(() => (discipline === 'WAG' ? GOLD_BASE_GAF_2026_SKILLS : []), [discipline]);
   const goldAvzSkills = useMemo(() => (discipline === 'WAG' ? GOLD_AVANZATO_GAF_2026_SKILLS : []), [discipline]);
+  const gamGoldSkills = useMemo(() => (discipline === 'MAG' ? GAM_GOLD_2026_SKILLS : []), [discipline]);
+  const gamSilverSkills = useMemo(() => (discipline === 'MAG' ? GAM_SILVER_2026_SKILLS : []), [discipline]);
   const allSkills = useMemo(
     () => [
       ...state.skills,
@@ -424,8 +428,10 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       ...silverSkills.filter((s) => !personalById.has(s.id)),
       ...goldBaseSkills.filter((s) => !personalById.has(s.id)),
       ...goldAvzSkills.filter((s) => !personalById.has(s.id)),
+      ...gamGoldSkills.filter((s) => !personalById.has(s.id)),
+      ...gamSilverSkills.filter((s) => !personalById.has(s.id)),
     ],
-    [state.skills, copSkills, silverSkills, goldBaseSkills, goldAvzSkills, personalById],
+    [state.skills, copSkills, silverSkills, goldBaseSkills, goldAvzSkills, gamGoldSkills, gamSilverSkills, personalById],
   );
   const resolveSkill = useCallback(
     (id: string) =>
@@ -434,7 +440,9 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       getCachedCopSkill(id) ??
       getSilverSkillById(id) ??
       getGoldBaseSkillById(id) ??
-      getGoldAvanzatoSkillById(id),
+      getGoldAvanzatoSkillById(id) ??
+      getGamGoldSkillById(id) ??
+      getGamSilverSkillById(id),
     [personalById, copById],
   );
 
@@ -452,7 +460,10 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   );
 
   const code = useCallback((apparatus: Apparatus) => APPARATUS[apparatus].code[lang], [lang]);
-  const apparatusName = useCallback((apparatus: Apparatus) => APPARATUS[apparatus].name[lang], [lang]);
+  const apparatusName = useCallback(
+    (apparatus: Apparatus) => getContextualApparatusAlias(apparatus, state.profile, lang)?.name ?? APPARATUS[apparatus].name[lang],
+    [state.profile, lang],
+  );
   const skillName = useCallback((skill: Skill) => {
     const learning = learningSkillById.get(skill.id);
     const custom = learning?.customName?.trim();

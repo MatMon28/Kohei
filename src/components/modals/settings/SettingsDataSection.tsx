@@ -6,6 +6,7 @@ import { useApp } from '../../../context/AppContext';
 import { buildCoachDemoState } from '../../../data/coachDemoData';
 import { buildDemoState } from '../../../data/demoData';
 import { formatSilverLevelLabel } from '../../../data/silverCatalog';
+import { formatGamSilverLevelLabel } from '../../common/GamProfileFields';
 import { deleteProfileData, getStorageInfo, loadStateForProfile, saveProfileState, type StorageInfo } from '../../../storage/repository';
 import {
   applyUiPreferences,
@@ -338,9 +339,13 @@ export function SettingsDataSection({
               state.profile
                 ? isCoach
                   ? `${state.profile.name} · ${t.onboarding.roleCoach}`
-                  : state.profile.track === 'SILVER' && state.profile.silverLevel
-                    ? `${state.profile.name} · ${t.discipline[state.profile.discipline]} · ${fmt(t.profile.silverSummary, { level: formatSilverLevelLabel(state.profile.silverLevel) })}`
-                    : `${state.profile.name} · ${t.discipline[state.profile.discipline]} · ${t.category[state.profile.category]}`
+                  : state.profile.discipline === 'MAG' && state.profile.track === 'SILVER' && state.profile.gamSilverLevel
+                    ? `${state.profile.name} · ${t.discipline.MAG} · ${fmt(t.profile.gamSilverSummary, { level: formatGamSilverLevelLabel(state.profile.gamSilverLevel), age: state.profile.gamSilverAgeGroup ? t.gam.ageGroups[state.profile.gamSilverAgeGroup] : t.category[state.profile.category] })}`
+                    : state.profile.discipline === 'MAG' && state.profile.category === 'ALLIEVE' && state.profile.gamGoldLevel
+                      ? `${state.profile.name} · ${t.discipline.MAG} · ${fmt(t.profile.gamGoldSummary, { level: state.profile.gamGoldLevel })}`
+                      : state.profile.track === 'SILVER' && state.profile.silverLevel
+                        ? `${state.profile.name} · ${t.discipline[state.profile.discipline]} · ${fmt(t.profile.silverSummary, { level: formatSilverLevelLabel(state.profile.silverLevel) })}`
+                        : `${state.profile.name} · ${t.discipline[state.profile.discipline]} · ${state.profile.discipline === 'MAG' && state.profile.category === 'ALLIEVE' ? t.category.ALLIEVI : t.category[state.profile.category]}`
                 : undefined
             }
             onClick={() => openModal({ type: 'profile' })}

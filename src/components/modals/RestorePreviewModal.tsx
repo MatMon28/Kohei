@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, Info, Layers, RefreshCw } from 'lucide-rea
 import { useMemo, useState } from 'react';
 import { useAppState } from '../../context/AppContext';
 import { formatSilverLevelLabel } from '../../data/silverCatalog';
+import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
 import {
   detectBackupConflicts,
   summarizeBackup,
@@ -131,9 +132,13 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
             <span className="font-extrabold text-ink truncate">
               {summary.athleteName}
               {summary.role === 'GYMNAST'
-                ? summary.track === 'SILVER' && summary.silverLevel
-                  ? ` · ${t.discipline[summary.discipline]} · ${fmt(t.profile.silverSummary, { level: formatSilverLevelLabel(summary.silverLevel) })}`
-                  : ` · ${t.discipline[summary.discipline]} · ${t.category[summary.category]}`
+                ? summary.discipline === 'MAG' && summary.track === 'SILVER' && summary.gamSilverLevel
+                  ? ` · ${t.discipline.MAG} · ${fmt(t.profile.gamSilverSummary, { level: formatGamSilverLevelLabel(summary.gamSilverLevel), age: summary.gamSilverAgeGroup ? t.gam.ageGroups[summary.gamSilverAgeGroup] : t.category[summary.category] })}`
+                  : summary.discipline === 'MAG' && summary.category === 'ALLIEVE' && summary.gamGoldLevel
+                    ? ` · ${t.discipline.MAG} · ${fmt(t.profile.gamGoldSummary, { level: summary.gamGoldLevel })}`
+                    : summary.track === 'SILVER' && summary.silverLevel
+                      ? ` · ${t.discipline[summary.discipline]} · ${fmt(t.profile.silverSummary, { level: formatSilverLevelLabel(summary.silverLevel) })}`
+                      : ` · ${t.discipline[summary.discipline]} · ${summary.discipline === 'MAG' && summary.category === 'ALLIEVE' ? t.category.ALLIEVI : t.category[summary.category]}`
                 : ''}
             </span>
           </div>

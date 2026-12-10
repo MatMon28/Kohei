@@ -153,6 +153,7 @@ html[data-theme] {
   --apparatus-ub-bg: var(--pal-lavender-bg); --apparatus-ub-border: var(--pal-lavender-border); --apparatus-ub-ink: var(--pal-lavender-ink); --apparatus-ub-soft: var(--pal-lavender-soft); --apparatus-ub-accent: var(--pal-lavender-accent);
   --apparatus-sb-bg: var(--pal-magenta-bg);  --apparatus-sb-border: var(--pal-magenta-border);  --apparatus-sb-ink: var(--pal-magenta-ink);  --apparatus-sb-soft: var(--pal-magenta-soft);  --apparatus-sb-accent: var(--pal-magenta-accent);
   --apparatus-bb-bg: var(--pal-rose-bg);     --apparatus-bb-border: var(--pal-rose-border);     --apparatus-bb-ink: var(--pal-rose-ink);     --apparatus-bb-soft: var(--pal-rose-soft);     --apparatus-bb-accent: var(--pal-rose-accent);
+  --apparatus-mt-bg: var(--pal-indigo-bg);   --apparatus-mt-border: var(--pal-indigo-border);   --apparatus-mt-ink: var(--pal-indigo-ink);   --apparatus-mt-soft: var(--pal-indigo-soft);   --apparatus-mt-accent: var(--pal-indigo-accent);
 
   --section-conditioning-bg: var(--pal-teal-bg); --section-conditioning-border: var(--pal-teal-border); --section-conditioning-ink: var(--pal-teal-ink); --section-conditioning-soft: var(--pal-teal-soft); --section-conditioning-accent: var(--pal-teal-accent);
   --section-daily-bg: var(--pal-sand-bg);        --section-daily-border: var(--pal-sand-border);        --section-daily-ink: var(--pal-sand-ink);        --section-daily-soft: var(--pal-sand-soft);        --section-daily-accent: var(--pal-sand-accent);
@@ -178,6 +179,7 @@ html[data-theme] {
 [data-tone="UB"] { --tone-bg: var(--apparatus-ub-bg); --tone-border: var(--apparatus-ub-border); --tone-ink: var(--apparatus-ub-ink); --tone-soft: var(--apparatus-ub-soft); --tone-accent: var(--apparatus-ub-accent); }
 [data-tone="SB"] { --tone-bg: var(--apparatus-sb-bg); --tone-border: var(--apparatus-sb-border); --tone-ink: var(--apparatus-sb-ink); --tone-soft: var(--apparatus-sb-soft); --tone-accent: var(--apparatus-sb-accent); }
 [data-tone="BB"] { --tone-bg: var(--apparatus-bb-bg); --tone-border: var(--apparatus-bb-border); --tone-ink: var(--apparatus-bb-ink); --tone-soft: var(--apparatus-bb-soft); --tone-accent: var(--apparatus-bb-accent); }
+[data-tone="MT"] { --tone-bg: var(--apparatus-mt-bg); --tone-border: var(--apparatus-mt-border); --tone-ink: var(--apparatus-mt-ink); --tone-soft: var(--apparatus-mt-soft); --tone-accent: var(--apparatus-mt-accent); }
 [data-tone="COND"] { --tone-bg: var(--section-conditioning-bg); --tone-border: var(--section-conditioning-border); --tone-ink: var(--section-conditioning-ink); --tone-soft: var(--section-conditioning-soft); --tone-accent: var(--section-conditioning-accent); }
 [data-tone="DAILY"] { --tone-bg: var(--section-daily-bg); --tone-border: var(--section-daily-border); --tone-ink: var(--section-daily-ink); --tone-soft: var(--section-daily-soft); --tone-accent: var(--section-daily-accent); }
 [data-tone="CORAL"] { --tone-bg: var(--pal-coral-bg); --tone-border: var(--pal-coral-border); --tone-ink: var(--pal-coral-ink); --tone-soft: var(--pal-coral-soft); --tone-accent: var(--pal-coral-accent); }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { removeById, restoreCompetition } from '../../context/actions';
+import { APPARATUS, getContextualApparatusAlias } from '../../data/apparatus';
 import { computeCompetitionAllAround } from '../../engine/dscore';
 import type { Competition, CompetitionEvent } from '../../types';
 import { cn } from '../../utils/cn';
@@ -11,6 +12,7 @@ import { fmt, formatScore } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
+import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
 import { ExpandRow } from '../common/Tile';
 
 function ScoreCell({ label, value }: { label: string; value: string }) {
@@ -28,16 +30,23 @@ function EventRow({ event, isDropped }: { event: CompetitionEvent; isDropped?: b
   const [open, setOpen] = useState(false);
   const routine = event.routineId ? state.routines.find((entry) => entry.id === event.routineId) : undefined;
   const vaults = event.apparatus === 'VT' ? event.vaults ?? [] : [];
+  const alias = getContextualApparatusAlias(event.apparatus, routine ?? state.profile, lang);
   return (
     <div data-tone={event.apparatus}>
       <ExpandRow open={open} onToggle={() => setOpen(!open)} className={cn('!bg-inset', isDropped && 'opacity-70')}
         header={(
           <>
-            <span className="kh-tag !h-7 w-11 flex-none justify-center !text-[0.8125rem] font-extrabold" data-tone={event.apparatus} title={apparatusName(event.apparatus)}>{code(event.apparatus)}</span>
+            <span className="kh-tag !h-7 w-11 flex-none justify-center !text-[0.8125rem] font-extrabold" data-tone={event.apparatus} title={alias ? `${APPARATUS[event.apparatus].name[lang]} · ${alias.name}` : apparatusName(event.apparatus)}>{code(event.apparatus)}</span>
             <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-muted">
               {routine?.name ?? (vaults.length === 2 ? t.comp.twoVaults : state.routines.find((entry) => entry.id === vaults[0]?.vaultRoutineId)?.name ?? '')}
               {event.routineMode === 'MODIFIED' ? ` · ${t.comp.modified}` : ''}
             </span>
+            {routine?.discipline === 'MAG' && routine.gamGoldLevel && (
+              <span className="kh-tag flex-none !text-[10px] font-extrabold">{fmt(t.gamDscore.pinnedGoldBadge, { level: routine.gamGoldLevel })}</span>
+            )}
+            {routine?.discipline === 'MAG' && routine.gamSilverLevel && (
+              <span className="kh-tag flex-none !text-[10px] font-extrabold">{fmt(t.gamDscore.pinnedSilverBadge, { level: formatGamSilverLevelLabel(routine.gamSilverLevel) })}</span>
+            )}
             {isDropped && <span className="kh-tag flex-none" data-tone="NEUTRAL">{t.comp.droppedEvent}</span>}
             {event.fallCount > 0 && <span className="kh-tag flex-none" data-tone="FAIL">{event.fallCount === 1 ? t.comp.oneFall : fmt(t.comp.fallsN, { n: event.fallCount })}</span>}
             {event.placement !== undefined && <span className="flex-none text-xs font-extrabold tabular-nums text-muted">{fmt(t.comp.place, { n: event.placement })}</span>}

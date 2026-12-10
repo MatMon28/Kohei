@@ -1,4 +1,6 @@
 import type {
+  GamSkillMeta,
+  GamSkillSource,
   GoldAvanzatoSkillMeta,
   GoldBaseSkillMeta,
   GoldL5Bonus,
@@ -14,6 +16,9 @@ import type {
   Discipline,
   ElementIconId,
   EnvironmentTag,
+  GamGoldLevel,
+  GamSilverAgeGroup,
+  GamSilverLevel,
   Landing,
   Language,
   LearningStatus,
@@ -38,6 +43,9 @@ export interface GymnastProfile {
   silverAgeGroup?: SilverAgeGroup;
   goldProgram?: GoldProgram;
   goldLevel?: GoldLevelId;
+  gamGoldLevel?: GamGoldLevel;
+  gamSilverLevel?: GamSilverLevel;
+  gamSilverAgeGroup?: GamSilverAgeGroup;
   onboardingCompleted: boolean;
 }
 
@@ -76,7 +84,7 @@ export interface SilverSkillMeta {
 
 export interface Skill {
   id: string;
-  source: 'CUSTOM' | 'COP_2025_2028' | 'FGI_SILVER_2026' | 'FGI_GOLD_BASE_2026' | 'FGI_GOLD_AVANZATO_2026';
+  source: 'CUSTOM' | 'COP_2025_2028' | 'FGI_SILVER_2026' | 'FGI_GOLD_BASE_2026' | 'FGI_GOLD_AVANZATO_2026' | GamSkillSource;
   discipline: Discipline;
   apparatus: Apparatus;
   codeNumber?: string;
@@ -96,6 +104,7 @@ export interface Skill {
   silverMeta?: SilverSkillMeta;
   goldBaseMeta?: GoldBaseSkillMeta;
   goldAvanzatoMeta?: GoldAvanzatoSkillMeta;
+  gamMeta?: GamSkillMeta;
   tags: string[];
   createdAt: string;
 }
@@ -155,6 +164,13 @@ export interface Routine {
   goldProgram?: GoldProgram;
   goldLevel?: GoldLevelId;
   goldL5Bonus?: GoldL5Bonus;
+  gamGoldLevel?: GamGoldLevel;
+  gamSilverLevel?: GamSilverLevel;
+  gamSilverAgeGroup?: GamSilverAgeGroup;
+  gamBonusIds?: string[];
+  gamA1BonusEnabled?: boolean;
+  gamPhNoPommels?: boolean;
+  gamNationalExtraBonus?: boolean;
   vaultGroup?: 1 | 2 | 3 | 4 | 5;
   vaultGroupName?: string;
   manualDScore?: number;
@@ -258,6 +274,8 @@ export interface Competition {
   discipline: Discipline;
   category: Category;
   goldLevel?: GoldLevelId;
+  gamGoldLevel?: GamGoldLevel;
+  gamSilverLevel?: GamSilverLevel;
   /** Per meet, never per event and never in daily training logs. */
   competitionContext: 'INDIVIDUAL' | 'TEAM';
   events: CompetitionEvent[];

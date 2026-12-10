@@ -33,9 +33,9 @@ export function SkillRowCompact({
 
   const goldMeta = skill.goldBaseMeta ?? skill.goldAvanzatoMeta;
   const badge = !skill.silverMeta && !goldMeta
-    ? (skill.apparatus === 'VT'
+    ? (skill.apparatus === 'VT' || skill.apparatus === 'MT'
         ? (skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : undefined)
-        : skill.difficultyLetter)
+        : (skill.difficultyLetter ?? (skill.gamMeta && skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : undefined)))
     : undefined;
 
   return (

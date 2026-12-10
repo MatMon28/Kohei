@@ -63,3 +63,34 @@ export interface GoldL5Bonus {
   copCrCount: number;
   copCvCount: number;
 }
+
+export type GamSkillSource = 'FGI_GAM_GOLD_2026' | 'FGI_GAM_SILVER_2026';
+
+export interface GamSkillMeta {
+  program: 'GOLD_A1' | 'GOLD_FREE' | 'SILVER_FREE' | 'SILVER_ECCELLENZA';
+  kind: 'COMPULSORY_ROW' | 'PREP' | 'VAULT' | 'MT_JUMP' | 'BONUS';
+  apparatus: 'FX' | 'PH' | 'SR' | 'VT' | 'PB' | 'HB' | 'MT';
+  elementGroup?: 1 | 2 | 3 | 4;
+  compulsoryRow?: number;
+  noDismount?: boolean;
+  noDismountExceptLA?: boolean;
+  phVariant?: 'FUNGHETTO' | 'CSM' | 'CCM';
+  mtMatrix?: 1 | 2 | 3 | 4;
+  vaultGroup?: 'P' | 'A' | 'B' | 'C' | 'D';
+  allowedLevels?: string[];
+  bonusGroup?: string;
+  bonusHighlightedLevels?: string[];
+  countsAsElements?: number;
+  expandedIt: string;
+}
+
+export interface GamBonusDefinition {
+  id: string;
+  program: 'GOLD_A1' | 'GOLD_FREE' | 'SILVER_FREE' | 'SILVER_ECCELLENZA';
+  apparatus: 'FX' | 'PH' | 'SR' | 'VT' | 'PB' | 'HB' | 'MT';
+  group: string;
+  labelIt: string;
+  valueNote: string;
+  allowedLevels: string[];
+  phVariant?: 'FUNGHETTO' | 'CSM' | 'CCM';
+}

@@ -51,6 +51,7 @@ export function SkillDetailModal({
   const silverMeta = skill.source === 'FGI_SILVER_2026' ? skill.silverMeta : undefined;
   const goldBaseMeta = skill.source === 'FGI_GOLD_BASE_2026' ? skill.goldBaseMeta : undefined;
   const goldAvzMeta = skill.source === 'FGI_GOLD_AVANZATO_2026' ? skill.goldAvanzatoMeta : undefined;
+  const gamMeta = (skill.source === 'FGI_GAM_GOLD_2026' || skill.source === 'FGI_GAM_SILVER_2026') ? skill.gamMeta : undefined;
   const fgiMeta = silverMeta ?? goldBaseMeta ?? goldAvzMeta;
 
   const isVT = skill.apparatus === 'VT';
@@ -58,7 +59,7 @@ export function SkillDetailModal({
     ? VAULT_GROUPS.find((g) => g.group === skill.elementGroup)?.name[lang]
     : undefined;
 
-  const difficultyLabel = !fgiMeta
+  const difficultyLabel = !fgiMeta && !gamMeta
     ? (isVT
         ? (skill.difficultyValue !== undefined ? `D ${formatScore(skill.difficultyValue, lang, 2)}` : undefined)
         : [skill.difficultyLetter, skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 1) : undefined]
@@ -75,7 +76,11 @@ export function SkillDetailModal({
           ? t.selector.officialGoldBase
           : skill.source === 'FGI_GOLD_AVANZATO_2026'
             ? t.selector.officialGoldAvanzato
-            : t.selector.custom;
+            : skill.source === 'FGI_GAM_GOLD_2026'
+              ? t.selector.officialGamGold
+              : skill.source === 'FGI_GAM_SILVER_2026'
+                ? t.selector.officialGamSilver
+                : t.selector.custom;
 
   return (
     <Modal
@@ -124,7 +129,7 @@ export function SkillDetailModal({
       )}
     >
       <div className="space-y-4">
-        {!fgiMeta && (
+        {!fgiMeta && !gamMeta && (
           <button
             type="button"
             className="block w-full rounded-xl transition-transform active:scale-[0.98]"
@@ -140,14 +145,14 @@ export function SkillDetailModal({
           <ShorthandSymbol skill={skill} size={44} />
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="text-base font-extrabold leading-snug break-words whitespace-normal text-ink">
-              {fgiMeta ? fgiMeta.expandedIt : primaryName}
+              {fgiMeta ? fgiMeta.expandedIt : gamMeta ? gamMeta.expandedIt : primaryName}
             </div>
-            {fgiMeta && (
+            {(fgiMeta || (gamMeta && gamMeta.expandedIt !== (skill.nameIt ?? skill.nameEn))) && (
               <div className="rounded-xl bg-inset px-2.5 py-2 space-y-1">
                 <div className="text-[10px] font-extrabold uppercase tracking-[0.05em] text-muted">
                   {t.selector.officialAbbrevRef}
                 </div>
-                {fgiMeta.alternatives.length > 1 ? (
+                {fgiMeta && fgiMeta.alternatives.length > 1 ? (
                   <div className="space-y-1">
                     {fgiMeta.alternatives.map((alt, idx) => (
                       <div key={`${skill.id}-det-alt-${idx}`}>
@@ -173,8 +178,36 @@ export function SkillDetailModal({
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {!fgiMeta && skill.codeNumber && (
+          {!fgiMeta && !gamMeta && skill.codeNumber && (
             <span className="kh-tag tabular-nums">{skill.codeNumber}</span>
+          )}
+          {gamMeta && (
+            <>
+              <span className="kh-tag tabular-nums" data-tone={skill.apparatus}>
+                {gamMeta.kind === 'COMPULSORY_ROW'
+                  ? fmt(t.selector.gamCompulsoryRow, { n: gamMeta.compulsoryRow ?? 1 })
+                  : gamMeta.kind === 'MT_JUMP'
+                    ? `M${gamMeta.mtMatrix ?? 1}`
+                    : gamMeta.kind === 'VAULT'
+                      ? `Gr.${gamMeta.vaultGroup ?? 'A'}`
+                      : (skill.codeNumber ?? 'P')}
+                {skill.difficultyValue !== undefined ? ` · ${formatScore(skill.difficultyValue, lang, 2)}` : ''}
+              </span>
+              {gamMeta.phVariant && (
+                <span className="kh-tag">{gamMeta.phVariant}</span>
+              )}
+              {gamMeta.noDismount && (
+                <span className="kh-tag">{lang === 'it' ? 'No uscita' : 'No dismount'}</span>
+              )}
+              {gamMeta.noDismountExceptLA && (
+                <span className="kh-tag">{lang === 'it' ? 'Uscita solo LA' : 'LA dismount only'}</span>
+              )}
+              {gamMeta.bonusHighlightedLevels && gamMeta.bonusHighlightedLevels.length > 0 && (
+                <span className="kh-tag" data-tone="OK">
+                  ★ {t.gamDscore.bonusTotalLabel} +0.50 ({gamMeta.bonusHighlightedLevels.join(', ')})
+                </span>
+              )}
+            </>
           )}
           {skill.elementGroup && (
             <span className="kh-tag">

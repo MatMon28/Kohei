@@ -236,7 +236,31 @@ describe('dead code & orphaned i18n checks', () => {
       'coach.attendance.',
       'comp.',
     ];
-    const I18N_ALLOWLIST = new Set<string>([]);
+    // Wave 1 GAM i18n keys wired by Wave 2/3 RoutineBuilder & ElementSelector UI.
+    const I18N_ALLOWLIST = new Set<string>([
+      'gamDscore.pinnedGoldBadge',
+      'gamDscore.pinnedSilverBadge',
+      'gamDscore.veLabel',
+      'gamDscore.bonusTotalLabel',
+      'gamDscore.startingScore15',
+      'gamDscore.bonusesTitle',
+      'gamDscore.bonusGroupLabel',
+      'gamDscore.a1BonusLabel',
+      'gamDscore.nationalExtraBonusLabel',
+      'gamDscore.phNoPommelsLabel',
+      'gamDscore.a1CompulsoryPicker',
+      'gamDscore.loadA1Compulsory',
+      'gamDscore.a1CompulsoryHint',
+      'gamDscore.maxDifficultyLabel',
+      'gamDscore.mtJump1',
+      'gamDscore.mtJump2',
+      'gamDscore.mtAvgScore',
+      'selector.gamBonusOnly',
+      'selector.officialGamGold',
+      'selector.officialGamSilver',
+      'selector.gamPrepElement',
+      'selector.gamCompulsoryRow',
+    ]);
     const GENERIC_LEAVES = new Set([
       'title', 'name', 'body', 'label', 'desc', 'empty', 'notes',
       'count', 'one', 'all', 'reset', 'save', 'delete', 'edit', 'add',

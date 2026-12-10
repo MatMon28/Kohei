@@ -1,5 +1,5 @@
 import type { AppState, PlannedBlock } from '../types';
-import { defaultSettings, isGoldAllieveProfile, normalizeCoachSettings, normalizeSettings } from '../context/appStorage';
+import { defaultSettings, isGoldAllieveProfile, normalizeCoachSettings, normalizeSettings, shouldShowMiniTrampoline } from '../context/appStorage';
 import { ensureBuiltinCoachCategories } from '../data/coachDefaults';
 import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories } from '../data/prepCategories';
 import { ENTITY_STORES, type EntityStore } from './storeRegistry';
@@ -9,7 +9,7 @@ import { ENTITY_STORES, type EntityStore } from './storeRegistry';
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 
 type Migration = (state: AppState) => AppState;
 
@@ -137,6 +137,19 @@ const MIGRATIONS: Record<number, Migration> = {
     if (isGoldAllieveProfile(state.profile)) return state;
     const prevHidden = Array.isArray(state.settings?.hiddenApparatus) ? state.settings.hiddenApparatus : [];
     const hiddenApparatus = prevHidden.includes('SB') ? prevHidden : [...prevHidden, 'SB' as const];
+    return {
+      ...state,
+      settings: {
+        ...state.settings,
+        hiddenApparatus,
+      },
+    };
+  },
+  // v14 -> v15: Add Mini Trampolino ('MT') apparatus; hide it by default for existing MAG profiles unless Silver LA–LC.
+  14: (state) => {
+    if (state.profile?.discipline !== 'MAG' || shouldShowMiniTrampoline(state.profile)) return state;
+    const prevHidden = Array.isArray(state.settings?.hiddenApparatus) ? state.settings.hiddenApparatus : [];
+    const hiddenApparatus = prevHidden.includes('MT') ? prevHidden : [...prevHidden, 'MT' as const];
     return {
       ...state,
       settings: {

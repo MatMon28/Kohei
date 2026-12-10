@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
 import { addAttempt, rememberLog } from '../../context/actions';
+import { APPARATUS, getContextualApparatusAlias } from '../../data/apparatus';
 import type { Apparatus, PlannedBlock, PlannedRoutineTarget, PlannedSkillTarget } from '../../types';
 import { groupAttempts, targetLabel, yesterdaySuggestions, type AttemptGroup, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
@@ -280,8 +281,10 @@ export function ApparatusDayTile({
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
-  const { state, t, code, apparatusName, toggleExpanded, openModal, resolveSkill, skillName } = useApp();
+  const { state, t, lang, code, apparatusName, toggleExpanded, openModal, resolveSkill, skillName } = useApp();
   const isVT = apparatus === 'VT';
+  const alias = getContextualApparatusAlias(apparatus, state.profile, lang);
+  const officialName = APPARATUS[apparatus].name[lang];
   const entries = useMemo(() => plannedEntries ?? [], [plannedEntries]);
   const hasPlannedRoutines = entries.some((e) => e.block.routines.length > 0);
   const hasPlannedSkills = entries.some((e) => e.block.skills.length > 0);
@@ -360,7 +363,7 @@ export function ApparatusDayTile({
       id={`apparatus-tile-${apparatus}`}
       tone={apparatus}
       icon={<ApparatusIcon apparatus={apparatus} />}
-      code={apparatusName(apparatus)}
+      code={alias ? officialName : apparatusName(apparatus)}
       label={apparatusName(apparatus)}
       compact={compact}
       expanded={expandedOverride ?? tileExpanded}
@@ -369,6 +372,7 @@ export function ApparatusDayTile({
       addLabel={fmt(t.training.logFor, { name: `${code(apparatus)} · ${apparatusName(apparatus)}` })}
       compactSummary={(
         <span className="flex items-center gap-1 truncate">
+          {alias && <span className="opacity-80">{alias.badge} ·</span>}
           <span className={routineAttempts.length ? undefined : 'opacity-65'}>{t.short.R} {count(routineAttempts)}</span>
           <span className="opacity-55">·</span>
           <span className={skillAttempts.length ? undefined : 'opacity-65'}>{t.short.S} {count(skillAttempts)}</span>
@@ -376,7 +380,10 @@ export function ApparatusDayTile({
         </span>
       )}
       summary={(
-        <span className="flex flex-wrap gap-x-3 gap-y-0.5">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+          {alias && (
+            <span className="kh-tag !h-5 !px-1.5 !text-[10px] font-extrabold">{alias.name}</span>
+          )}
           <span className={routineAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.R}</span> {count(routineAttempts)}</span>
           <span className={skillAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.S}</span> {count(skillAttempts)}</span>
           {entries.length > 1 ? (

@@ -96,7 +96,7 @@ export const MODULES = [
     keyPaths: 'src/components/{training,routines,competition,stats}/**, src/engine/dscore/**, src/data/{apparatus,copCatalog}.ts',
     include: [
       'src/components/{training,routines,competition,stats}/**',
-      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,SilverSelectorParts,GoldSelectorParts,GoldHybridCopModal,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,SilverRoutineParts,GoldRoutineParts,MeetModal,NumericKeypadModal,QuickStatsModal}.tsx',
+      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,SilverSelectorParts,GoldSelectorParts,GoldHybridCopModal,GamSelectorParts,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,SilverRoutineParts,GoldRoutineParts,GamRoutineParts,MeetModal,NumericKeypadModal,QuickStatsModal}.tsx',
       'src/context/actions/{training,routines}.ts',
       'src/data/{apparatus,copCatalog}.ts',
       'src/utils/{attempts,search,stats,itemStats}.ts',
@@ -107,9 +107,9 @@ export const MODULES = [
     id: 'data-catalogs',
     title: 'Static FGI Catalogs & Demo Seed Data',
     description: 'Static FGI Silver/Gold element catalogs and deterministic Gymnast/Coach demo seed datasets.',
-    keyPaths: 'src/data/{silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,demoData,coachDemoData}.ts',
+    keyPaths: 'src/data/{silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,gamGoldCatalog,gamSilverCatalog,demoData,coachDemoData}.ts',
     include: [
-      'src/data/{silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,demoData,coachDemoData}.ts',
+      'src/data/{silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,gamGoldCatalog,gamSilverCatalog,demoData,coachDemoData}.ts',
     ],
   },
   {

@@ -6,7 +6,10 @@ import { normalizeSettings } from '../context/appStorage';
 import { migrate, SCHEMA_VERSION } from '../storage/migrations';
 import { ENTITY_STORES, type EntityStore, recordKey, STORE_REGISTRY } from '../storage/storeRegistry';
 import { applyUiPreferences, collectUiPreferences, type PersistedUiState } from '../storage/uiState';
-import type { AppState, Category, CompetitionTrack, GoldLevelId, GoldProgram, ProfileRole, Settings, SilverAgeGroup, SilverLevelId } from '../types';
+import type {
+  AppState, Category, CompetitionTrack, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel,
+  GoldLevelId, GoldProgram, ProfileRole, Settings, SilverAgeGroup, SilverLevelId,
+} from '../types';
 import { parseDay, todayKey } from './dates';
 import { sanitizeLocalMediaPath } from './mediaPath';
 
@@ -51,6 +54,9 @@ export interface BackupSummary {
   silverLevel?: SilverLevelId;
   goldProgram?: GoldProgram;
   goldLevel?: GoldLevelId;
+  gamGoldLevel?: GamGoldLevel;
+  gamSilverLevel?: GamSilverLevel;
+  gamSilverAgeGroup?: GamSilverAgeGroup;
   counts: {
     routines: number;
     skills: number;
@@ -138,6 +144,9 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
 const VALID_SILVER_LEVELS = new Set<string>(SILVER_LEVEL_IDS);
 const VALID_SILVER_AGES = new Set<string>(['A1', 'A2', 'A3_A5', 'JUNIOR', 'SENIOR']);
 const VALID_GOLD_LEVELS = new Set<string>(GOLD_LEVEL_IDS);
+const VALID_GAM_GOLD_LEVELS = new Set<string>(['A1', 'A2', 'A3', 'A4', 'A5', 'A6']);
+const VALID_GAM_SILVER_LEVELS = new Set<string>(['LA', 'LB', 'LC', 'ECCELLENZA']);
+const VALID_GAM_SILVER_AGES = new Set<string>(['A1', 'A2', 'A3', 'J1', 'J2', 'SENIOR']);
 
 function sanitizeStoreArray<K extends EntityStore>(key: K, raw: unknown): AppState[K] {
   if (!Array.isArray(raw)) return [] as unknown as AppState[K];
@@ -216,6 +225,15 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): App
         : {}),
       ...(typeof profile.goldLevel === 'string' && VALID_GOLD_LEVELS.has(profile.goldLevel)
         ? { goldLevel: profile.goldLevel as GoldLevelId }
+        : {}),
+      ...(typeof profile.gamGoldLevel === 'string' && VALID_GAM_GOLD_LEVELS.has(profile.gamGoldLevel)
+        ? { gamGoldLevel: profile.gamGoldLevel as GamGoldLevel }
+        : {}),
+      ...(typeof profile.gamSilverLevel === 'string' && VALID_GAM_SILVER_LEVELS.has(profile.gamSilverLevel)
+        ? { gamSilverLevel: profile.gamSilverLevel as GamSilverLevel }
+        : {}),
+      ...(typeof profile.gamSilverAgeGroup === 'string' && VALID_GAM_SILVER_AGES.has(profile.gamSilverAgeGroup)
+        ? { gamSilverAgeGroup: profile.gamSilverAgeGroup as GamSilverAgeGroup }
         : {}),
       onboardingCompleted: Boolean(profile.onboardingCompleted),
     },
@@ -334,6 +352,9 @@ export function summarizeBackup(envelope: KoheiBackupEnvelope): BackupSummary {
     silverLevel: state.profile?.silverLevel,
     goldProgram: state.profile?.goldProgram,
     goldLevel: state.profile?.goldLevel,
+    gamGoldLevel: state.profile?.gamGoldLevel,
+    gamSilverLevel: state.profile?.gamSilverLevel,
+    gamSilverAgeGroup: state.profile?.gamSilverAgeGroup,
     counts: {
       routines: state.routines.length,
       skills: uniqueSkills.size,

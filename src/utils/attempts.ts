@@ -1,4 +1,6 @@
 import { getCachedCopSkill, getCopCatalogRevision } from '../data/copCatalog';
+import { getGamGoldSkillById } from '../data/gamGoldCatalog';
+import { getGamSilverSkillById } from '../data/gamSilverCatalog';
 import { getGoldAvanzatoSkillById } from '../data/goldAvanzatoCatalog';
 import { getGoldBaseSkillById } from '../data/goldBaseCatalog';
 import { getSilverSkillById } from '../data/silverCatalog';
@@ -75,7 +77,11 @@ export function getAttemptIndex(state: AppState): AttemptIndex {
   const hasLanding = (skillId: string) =>
     landingSkills.has(skillId) ||
     (getCachedCopSkill(skillId)?.hasLanding ?? false) ||
-    (getSilverSkillById(skillId)?.hasLanding ?? false);
+    (getSilverSkillById(skillId)?.hasLanding ?? false) ||
+    (getGoldBaseSkillById(skillId)?.hasLanding ?? false) ||
+    (getGoldAvanzatoSkillById(skillId)?.hasLanding ?? false) ||
+    (getGamGoldSkillById(skillId)?.hasLanding ?? false) ||
+    (getGamSilverSkillById(skillId)?.hasLanding ?? false);
   const all: UAttempt[] = [
     ...state.routineAttempts.map((a): UAttempt => ({
       kind: 'routine', id: a.id, date: a.date, loggedAt: a.loggedAt, apparatus: a.apparatus, targetId: a.routineId ?? '',
@@ -197,7 +203,9 @@ export function skillLabel(state: AppState, skillId: string, lang: Language): st
     getCachedCopSkill(skillId) ??
     getSilverSkillById(skillId) ??
     getGoldBaseSkillById(skillId) ??
-    getGoldAvanzatoSkillById(skillId);
+    getGoldAvanzatoSkillById(skillId) ??
+    getGamGoldSkillById(skillId) ??
+    getGamSilverSkillById(skillId);
   if (!skill) return undefined;
   const learning = state.learningSkills.find((entry) => entry.skillId === skillId);
   const custom = learning?.customName?.trim();
@@ -245,7 +253,11 @@ export function yesterdaySuggestions(
       const exists =
         state.skills.some((s) => s.id === group.targetId) ||
         Boolean(getCachedCopSkill(group.targetId)) ||
-        Boolean(getSilverSkillById(group.targetId));
+        Boolean(getSilverSkillById(group.targetId)) ||
+        Boolean(getGoldBaseSkillById(group.targetId)) ||
+        Boolean(getGoldAvanzatoSkillById(group.targetId)) ||
+        Boolean(getGamGoldSkillById(group.targetId)) ||
+        Boolean(getGamSilverSkillById(group.targetId));
       if (!exists) return false;
       return state.learningSkills.find((ls) => ls.skillId === group.targetId)?.status !== 'ARCHIVED';
     }

@@ -1,13 +1,25 @@
 import { ArrowUpRight, Check, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { isGoldAllieveProfile } from '../../context/appStorage';
-import { DIFFICULTY_LETTERS, ROMAN, VAULT_GROUPS } from '../../data/apparatus';
+import { isGamGoldAllieviProfile, isGamSilverProfile, isGoldAllieveProfile } from '../../context/appStorage';
+import { DIFFICULTY_LETTERS, getContextualApparatusAlias, ROMAN, VAULT_GROUPS } from '../../data/apparatus';
+import {
+  GAM_GOLD_MAX_DIFFICULTY,
+  getGamGoldBonusesForApparatus,
+  getGamGoldSkillsForApparatus,
+  isCopSkillAllowedForGamGold,
+} from '../../data/gamGoldCatalog';
+import {
+  getGamSilverBonusesForApparatus,
+  getGamSilverMtBonusKey,
+  getGamSilverSkillsForApparatus,
+  isCopSkillAllowedForGamSilver,
+} from '../../data/gamSilverCatalog';
 import { tierGroupMatchesLevel } from '../../data/goldAvanzatoCatalog';
 import { formatGoldLevelLabel, parseGoldLevel } from '../../data/goldBaseCatalog';
 import { formatSilverLevelLabel, isEccellenzaElementCappedAtC, isEccellenzaLevel, isEccellenzaVaultAllowed, parseSilverLevel } from '../../data/silverCatalog';
 import type { DScoreResult } from '../../engine/dscore';
-import type { Apparatus, DifficultyLetter, GoldLevelId, SilverBaseLevel, SilverLevelId, Skill } from '../../types';
+import type { Apparatus, DifficultyLetter, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel, GoldLevelId, SilverBaseLevel, SilverLevelId, Skill } from '../../types';
 import { cn } from '../../utils/cn';
 import { fmt, formatScore, rankSkillCandidates } from '../../utils/search';
 import { FilterToggleButton, SearchInput } from '../common/Controls';
@@ -16,6 +28,7 @@ import { Modal } from '../common/Modal';
 import { SelectorActionBar } from '../common/SelectorActionBar';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillIllustration } from '../common/SkillIllustration';
+import { GamSkillCard, GamSourceControls, isGamSkillBonusMatch, type GamSelectorSource } from './GamSelectorParts';
 import { GoldHybridCopModal } from './GoldHybridCopModal';
 import { GoldRowGroupedList, GoldSkillCard } from './GoldSelectorParts';
 import { SilverCompositionChips } from './SilverRoutineParts';
@@ -52,6 +65,14 @@ export interface ElementSelectorModalProps {
   silverLevel?: SilverLevelId;
   /** Gold Allieve routine mode only: pins the selector to this Gold Base/Avanzato level. */
   goldLevel?: GoldLevelId;
+  /** GAM Gold Allievi level when opened for MAG Gold A1–A6. */
+  gamGoldLevel?: GamGoldLevel;
+  /** GAM Silver level when opened for MAG Silver LA–LC / Eccellenza. */
+  gamSilverLevel?: GamSilverLevel;
+  /** GAM Silver age group (for MT bonus highlighting & PH CSM availability). */
+  gamSilverAgeGroup?: GamSilverAgeGroup;
+  /** Whether PH uses Cavallo senza maniglie (CSM). */
+  gamPhNoPommels?: boolean;
   /** Optional: show `+ Create custom` button inside the selector. */
   onCreateCustom?: (typedName: string) => void;
   stacked?: boolean;
@@ -76,6 +97,10 @@ export function ElementSelectorModal({
   shownDScore,
   silverLevel,
   goldLevel,
+  gamGoldLevel,
+  gamSilverLevel,
+  gamSilverAgeGroup,
+  gamPhNoPommels,
   onCreateCustom,
   stacked,
   dockId,
@@ -88,6 +113,72 @@ export function ElementSelectorModal({
   const [pendingHybridSkill, setPendingHybridSkill] = useState<Skill | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
+  const isGamGoldRoutine = mode === 'routine' && Boolean(gamGoldLevel);
+  const isGamSilverRoutine = (mode === 'routine' || mode === 'vault') && Boolean(gamSilverLevel);
+  const isGamGoldSkills = mode === 'skills' && isGamGoldAllieviProfile(state.profile);
+  const isGamSilverSkills = mode === 'skills' && isGamSilverProfile(state.profile);
+  const hasGamGoldContext = isGamGoldRoutine || isGamGoldSkills;
+  const hasGamSilverContext = !hasGamGoldContext && (isGamSilverRoutine || isGamSilverSkills);
+  const hasGamContext = hasGamGoldContext || hasGamSilverContext;
+
+  const activeGamGoldLevel = gamGoldLevel ?? (isGamGoldSkills ? state.profile?.gamGoldLevel : undefined);
+  const activeGamSilverLevel = gamSilverLevel ?? (isGamSilverSkills ? state.profile?.gamSilverLevel : undefined);
+  const activeGamSilverAge = gamSilverAgeGroup ?? state.profile?.gamSilverAgeGroup;
+  const activeGamPhNoPommels = gamPhNoPommels ?? false;
+
+  const showGamA1 = hasGamGoldContext && activeGamGoldLevel === 'A1';
+  const showGamPrep =
+    hasGamContext &&
+    !showGamA1 &&
+    activeGamGoldLevel !== 'A6' &&
+    !(hasGamSilverContext && activeGamSilverLevel === 'ECCELLENZA' && apparatus === 'VT');
+  const showGamCop =
+    hasGamContext &&
+    !showGamA1 &&
+    !(hasGamSilverContext && activeGamSilverLevel === 'LA') &&
+    !(hasGamSilverContext && (activeGamSilverLevel === 'LB' || activeGamSilverLevel === 'LC') && (apparatus === 'PH' || apparatus === 'MT')) &&
+    !(hasGamSilverContext && apparatus === 'VT' && activeGamSilverLevel !== 'ECCELLENZA');
+  const defaultGamSource: GamSelectorSource = showGamA1 ? 'A1' : showGamPrep ? 'PREP' : showGamCop ? 'COP' : 'CUSTOM';
+  const [gamSource, setGamSource] = useState<GamSelectorSource>(defaultGamSource);
+  const [gamBonusOnly, setGamBonusOnly] = useState(false);
+  const [gamHideAboveMax, setGamHideAboveMax] = useState(true);
+  const effectiveGamSource: GamSelectorSource =
+    (gamSource === 'A1' && !showGamA1) ||
+    (gamSource === 'PREP' && !showGamPrep) ||
+    (gamSource === 'COP' && !showGamCop)
+      ? defaultGamSource
+      : gamSource;
+
+  const gamMaxDiffLetter: DifficultyLetter | undefined = hasGamGoldContext && activeGamGoldLevel && activeGamGoldLevel !== 'A1'
+    ? GAM_GOLD_MAX_DIFFICULTY[activeGamGoldLevel]
+    : hasGamSilverContext && activeGamSilverLevel === 'LB'
+      ? 'A'
+      : hasGamSilverContext && activeGamSilverLevel === 'LC'
+        ? 'B'
+        : hasGamSilverContext && activeGamSilverLevel === 'ECCELLENZA'
+          ? 'C'
+          : undefined;
+
+  const gamActiveBonuses = useMemo(() => {
+    if (hasGamGoldContext && activeGamGoldLevel) {
+      return getGamGoldBonusesForApparatus(apparatus, activeGamGoldLevel, { phNoPommels: activeGamPhNoPommels });
+    }
+    if (hasGamSilverContext && activeGamSilverLevel) {
+      return getGamSilverBonusesForApparatus(apparatus, activeGamSilverLevel);
+    }
+    return [];
+  }, [hasGamGoldContext, activeGamGoldLevel, hasGamSilverContext, activeGamSilverLevel, apparatus, activeGamPhNoPommels]);
+
+  const gamHighlightKeys = useMemo(() => {
+    if (hasGamGoldContext && activeGamGoldLevel) return [activeGamGoldLevel];
+    if (hasGamSilverContext && activeGamSilverLevel) {
+      return apparatus === 'MT'
+        ? [getGamSilverMtBonusKey(activeGamSilverLevel, activeGamSilverAge)]
+        : [activeGamSilverLevel];
+    }
+    return [];
+  }, [hasGamGoldContext, activeGamGoldLevel, hasGamSilverContext, activeGamSilverLevel, activeGamSilverAge, apparatus]);
+
   const isSilverRoutine = mode === 'routine' && Boolean(silverLevel) && !isEccellenzaLevel(silverLevel);
   const eccLevel: SilverLevelId | undefined = isEccellenzaLevel(silverLevel)
     ? silverLevel
@@ -95,8 +186,8 @@ export function ElementSelectorModal({
   const isGoldRoutine = mode === 'routine' && Boolean(goldLevel);
   const canBrowseSilverInSkills = mode === 'skills' && state.profile?.discipline === 'WAG' && !isGoldAllieveProfile(state.profile);
   const isGoldAllieveSkills = mode === 'skills' && isGoldAllieveProfile(state.profile);
-  const hasGoldContext = isGoldRoutine || isGoldAllieveSkills;
-  const hasSilverContext = !hasGoldContext && (isSilverRoutine || canBrowseSilverInSkills);
+  const hasGoldContext = !hasGamContext && (isGoldRoutine || isGoldAllieveSkills);
+  const hasSilverContext = !hasGamContext && !hasGoldContext && (isSilverRoutine || canBrowseSilverInSkills);
 
   const activeGoldLevelId = goldLevel ?? (isGoldAllieveSkills ? state.profile?.goldLevel : undefined);
   const parsedGold = useMemo(() => (activeGoldLevelId ? parseGoldLevel(activeGoldLevelId) : null), [activeGoldLevelId]);
@@ -131,6 +222,36 @@ export function ElementSelectorModal({
 
   const apparatusSkills = useMemo(() => {
     const byApparatus = allSkills.filter((skill) => skill.apparatus === apparatus);
+
+    if (hasGamContext) {
+      if (effectiveGamSource === 'A1' && activeGamGoldLevel === 'A1') {
+        return getGamGoldSkillsForApparatus(apparatus, 'A1');
+      }
+      if (effectiveGamSource === 'PREP') {
+        if (hasGamGoldContext && activeGamGoldLevel) {
+          return getGamGoldSkillsForApparatus(apparatus, activeGamGoldLevel, { phNoPommels: activeGamPhNoPommels });
+        }
+        if (hasGamSilverContext && activeGamSilverLevel) {
+          return getGamSilverSkillsForApparatus(apparatus, activeGamSilverLevel, {
+            ageGroup: activeGamSilverAge,
+            phNoPommels: activeGamPhNoPommels,
+          });
+        }
+        return [];
+      }
+      if (effectiveGamSource === 'CUSTOM') {
+        return byApparatus.filter((s) => s.source === 'CUSTOM');
+      }
+      const cop = byApparatus.filter((s) => s.source === 'COP_2025_2028');
+      if (!gamHideAboveMax) return cop;
+      if (hasGamGoldContext && activeGamGoldLevel) {
+        return cop.filter((s) => isCopSkillAllowedForGamGold(s, activeGamGoldLevel));
+      }
+      if (hasGamSilverContext && activeGamSilverLevel) {
+        return cop.filter((s) => isCopSkillAllowedForGamSilver(s, activeGamSilverLevel));
+      }
+      return cop;
+    }
 
     if (hasGoldContext) {
       if (goldSource === 'PINNED' && parsedGold) {
@@ -167,10 +288,15 @@ export function ElementSelectorModal({
     }
 
     const filtered = byApparatus.filter(
-      (s) => s.source !== 'FGI_SILVER_2026' && s.source !== 'FGI_GOLD_BASE_2026' && s.source !== 'FGI_GOLD_AVANZATO_2026',
+      (s) =>
+        s.source !== 'FGI_SILVER_2026' &&
+        s.source !== 'FGI_GOLD_BASE_2026' &&
+        s.source !== 'FGI_GOLD_AVANZATO_2026' &&
+        s.source !== 'FGI_GAM_GOLD_2026' &&
+        s.source !== 'FGI_GAM_SILVER_2026',
     );
     return mode === 'vault' && eccLevel ? filtered.filter((s) => isEccellenzaVaultAllowed(s, eccLevel)) : filtered;
-  }, [allSkills, apparatus, hasGoldContext, goldSource, parsedGold, hasSilverContext, silverSource, parsedPinnedSilver, otherBaseLevel, otherTier, colBOnly, mode, eccLevel]);
+  }, [allSkills, apparatus, hasGamContext, hasGamGoldContext, hasGamSilverContext, effectiveGamSource, activeGamGoldLevel, activeGamSilverLevel, activeGamSilverAge, activeGamPhNoPommels, gamHideAboveMax, hasGoldContext, goldSource, parsedGold, hasSilverContext, silverSource, parsedPinnedSilver, otherBaseLevel, otherTier, colBOnly, mode, eccLevel]);
 
   const isVT = apparatus === 'VT';
 
@@ -310,14 +436,21 @@ export function ElementSelectorModal({
     }
   };
 
-  const hasActiveFilters = selectedGroups.size > 0 || selectedLetters.size > 0;
+  const hasActiveFilters = selectedGroups.size > 0 || selectedLetters.size > 0 || (hasGamContext && gamBonusOnly);
   const isNonDefaultFilter =
+    (hasGamContext && (effectiveGamSource !== defaultGamSource || !gamHideAboveMax || gamBonusOnly)) ||
     (hasGoldContext && goldSource !== 'PINNED') ||
     (hasSilverContext && silverSource !== defaultSource) ||
     (isAvanzatoView && colBOnly) ||
     hasActiveFilters;
 
-  const activeFilterTag = showingPureGoldList && activeGoldLevelId
+  const activeFilterTag = hasGamContext
+    ? (hasGamGoldContext && activeGamGoldLevel
+        ? fmt(t.gamDscore.pinnedGoldBadge, { level: activeGamGoldLevel })
+        : hasGamSilverContext && activeGamSilverLevel
+          ? fmt(t.gamDscore.pinnedSilverBadge, { level: activeGamSilverLevel === 'ECCELLENZA' ? t.gam.silverLevels.ECCELLENZA : activeGamSilverLevel })
+          : undefined)
+    : showingPureGoldList && activeGoldLevelId
     ? formatGoldLevelLabel(activeGoldLevelId)
     : hasGoldContext && goldSource === 'COP'
       ? t.selector.silverSourceCop
@@ -355,6 +488,9 @@ export function ElementSelectorModal({
 
   const resetFilters = () => {
     confirmSearch();
+    setGamSource(defaultGamSource);
+    setGamBonusOnly(false);
+    setGamHideAboveMax(true);
     setGoldSource('PINNED');
     setSilverSource(defaultSource);
     setColBOnly(false);
@@ -397,6 +533,9 @@ export function ElementSelectorModal({
 
   const filteredSkills = useMemo(() => {
     const byFacet = apparatusSkills.filter((skill) => {
+      if (hasGamContext && gamBonusOnly && !isGamSkillBonusMatch(skill, gamActiveBonuses, gamHighlightKeys)) {
+        return false;
+      }
       const gOk = selectedGroups.size === 0 ? true : (skill.elementGroup !== undefined && selectedGroups.has(skill.elementGroup));
       if (!gOk) return false;
       if (!isVT && selectedLetters.size > 0) {
@@ -412,7 +551,7 @@ export function ElementSelectorModal({
     const candidates = byFacet.map((skill) => ({
       id: skill.id,
       label: skillName(skill),
-      alt: [skill.nameEn, skill.nameIt, skill.silverMeta?.expandedIt, skill.goldBaseMeta?.expandedIt, skill.goldAvanzatoMeta?.expandedIt].filter(Boolean).join(' '),
+      alt: [skill.nameEn, skill.nameIt, skill.silverMeta?.expandedIt, skill.goldBaseMeta?.expandedIt, skill.goldAvanzatoMeta?.expandedIt, skill.gamMeta?.expandedIt].filter(Boolean).join(' '),
       codeNumber: skill.codeNumber,
       eponym: skill.eponym,
       difficultyValue: skill.difficultyValue,
@@ -422,7 +561,7 @@ export function ElementSelectorModal({
     }));
 
     return rankSkillCandidates(typed, candidates, { limit: 500 }).map((c) => c.skill);
-  }, [apparatusSkills, selectedGroups, selectedLetters, isVT, query, skillName, selectedCounts]);
+  }, [apparatusSkills, hasGamContext, gamBonusOnly, gamActiveBonuses, gamHighlightKeys, selectedGroups, selectedLetters, isVT, query, skillName, selectedCounts]);
 
   const [visibleCount, setVisibleCount] = useState(30);
   const [seenFilter, setSeenFilter] = useState({ apparatus, query, selectedGroups, selectedLetters });
@@ -476,6 +615,22 @@ export function ElementSelectorModal({
             </div>
             {dScoreResult?.silverComposition ? (
               <SilverCompositionChips composition={dScoreResult.silverComposition} apparatus={apparatus} compact />
+            ) : dScoreResult?.fgiMeta && (dScoreResult.fgiMeta.program === 'GAM_GOLD_A1' || dScoreResult.fgiMeta.program === 'GAM_GOLD_FREE' || dScoreResult.fgiMeta.program === 'GAM_SILVER_FREE' || dScoreResult.fgiMeta.program === 'GAM_SILVER_ECCELLENZA') ? (
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="kh-tag !h-5 !px-2 !text-[10px] tabular-nums" data-tone={apparatus}>
+                  {t.gamDscore.veLabel} {formatScore(dScoreResult.fgiMeta.gamVeTotal ?? 0, lang, 2)}
+                </span>
+                {(dScoreResult.fgiMeta.gamBonusTotal ?? 0) > 0 && (
+                  <span className="kh-tag !h-5 !px-2 !text-[10px] tabular-nums" data-tone="OK">
+                    +{formatScore(dScoreResult.fgiMeta.gamBonusTotal!, lang, 2)} {t.gamDscore.bonusTotalLabel}
+                  </span>
+                )}
+                {dScoreResult.fgiMeta.program === 'GAM_SILVER_ECCELLENZA' && (
+                  <span className="kh-tag !h-5 !px-2 !text-[10px] tabular-nums">
+                    {t.dscore.eg} {formatScore(dScoreResult.fgiMeta.ecTotal ?? 0, lang, 2)}
+                  </span>
+                )}
+              </div>
             ) : dScoreResult?.fgiMeta && dScoreResult.fgiMeta.program !== 'ECCELLENZA' ? (
               <div className="flex flex-wrap items-center gap-1">
                 {dScoreResult.fgiMeta.mandatoryRows?.map((mr) => (
@@ -530,13 +685,30 @@ export function ElementSelectorModal({
     </div>
   );
 
+  const modalAlias = getContextualApparatusAlias(
+    apparatus,
+    hasGamContext
+      ? {
+          discipline: 'MAG',
+          category: state.profile?.category,
+          track: hasGamSilverContext ? 'SILVER' : 'GOLD',
+          gamGoldLevel: activeGamGoldLevel,
+          gamSilverLevel: activeGamSilverLevel,
+          gamSilverAgeGroup: activeGamSilverAge,
+          gamPhNoPommels: activeGamPhNoPommels,
+        }
+      : state.profile,
+    lang,
+  );
+  const modalEyebrow = modalAlias ? `${code(apparatus)} · ${modalAlias.name}` : `${code(apparatus)} · ${apparatusName(apparatus)}`;
+
   return (
     <Modal
       wide
       tone={apparatus}
       onBack={stacked ? onClose : undefined}
       dockId={dockId}
-      eyebrow={`${code(apparatus)} · ${apparatusName(apparatus)}`}
+      eyebrow={modalEyebrow}
       title={title}
       footer={footer}
       onClose={onClose}
@@ -643,7 +815,7 @@ export function ElementSelectorModal({
                 ariaLabel={t.selector.searchElements}
               />
             </div>
-            {(hasSilverContext || hasGoldContext) && (
+            {(hasSilverContext || hasGoldContext || hasGamContext) && (
               <FilterToggleButton
                 open={filtersOpen}
                 onToggle={() => setFiltersOpen((v) => !v)}
@@ -651,6 +823,27 @@ export function ElementSelectorModal({
               />
             )}
           </div>
+
+          {hasGamContext && (
+            <GamSourceControls
+              apparatus={apparatus}
+              source={effectiveGamSource}
+              onChangeSource={(src) => {
+                confirmSearch();
+                setGamSource(src);
+                setSelectedGroups(new Set());
+                setSelectedLetters(new Set());
+              }}
+              bonusOnly={gamBonusOnly}
+              onToggleBonusOnly={(next) => { confirmSearch(); setGamBonusOnly(next); }}
+              showA1={showGamA1}
+              showPrep={showGamPrep}
+              showCop={showGamCop}
+              maxDifficultyLabel={gamMaxDiffLetter ? fmt(t.gamDscore.maxDifficultyLabel, { letter: gamMaxDiffLetter }) : undefined}
+              hideAboveMax={gamHideAboveMax}
+              onToggleHideAboveMax={(next) => { confirmSearch(); setGamHideAboveMax(next); }}
+            />
+          )}
 
           {(activeFilterTag || isNonDefaultFilter || onCreateCustom) && (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -682,8 +875,8 @@ export function ElementSelectorModal({
             </div>
           )}
 
-          {(!(hasSilverContext || hasGoldContext) || filtersOpen) && (
-            <div className={(hasSilverContext || hasGoldContext) ? 'space-y-3 rounded-[var(--inner-radius)] border border-line bg-inset p-3' : 'space-y-2.5'}>
+          {(!(hasSilverContext || hasGoldContext || hasGamContext) || filtersOpen) && (
+            <div className={(hasSilverContext || hasGoldContext || hasGamContext) ? 'space-y-3 rounded-[var(--inner-radius)] border border-line bg-inset p-3' : 'space-y-2.5'}>
               {hasGoldContext && activeGoldLevelId && (
                 <div role="group" aria-label={t.silverDscore.trackField} className="flex flex-wrap gap-1.5">
                   {([
@@ -834,6 +1027,21 @@ export function ElementSelectorModal({
                     apparatus={apparatus}
                     mode={mode}
                     count={count}
+                    onOpenDetail={openDetail}
+                    onAdd={handleAdd}
+                    onRemove={handleRemove}
+                  />
+                );
+              }
+              if (skill.source === 'FGI_GAM_GOLD_2026' || skill.source === 'FGI_GAM_SILVER_2026') {
+                return (
+                  <GamSkillCard
+                    key={skill.id}
+                    skill={skill}
+                    apparatus={apparatus}
+                    mode={mode}
+                    count={count}
+                    isBonus={isGamSkillBonusMatch(skill, gamActiveBonuses, gamHighlightKeys)}
                     onOpenDetail={openDetail}
                     onAdd={handleAdd}
                     onRemove={handleRemove}

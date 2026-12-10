@@ -4,6 +4,8 @@ export const enSettingsData = {
     dualModeTitle: 'Switch or add account', switchToCoach: 'Switch to Coach', switchToGymnast: 'Switch to Gymnast',
     addCoachProfile: 'Add Coach profile', addGymnastProfile: 'Add Gymnast profile', createWithSample: 'With sample data',
     silverSummary: 'Silver · {level}',
+    gamGoldSummary: 'Gold · Allievi {level}',
+    gamSilverSummary: 'Silver · {level} ({age})',
   },
   settings: {
     title: 'Settings', language: 'Language', appearance: 'Theme', mode: 'Theme', light: 'Light', liteDark: 'Lite Dark', dark: 'Dark',

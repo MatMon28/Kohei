@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { changeSkillPhase, deleteSkill, restoreSkillBundle, snapshotSkillDelete } from '../../context/actions';
-import { LEARNING_STATUSES, STATUS_TONE } from '../../data/apparatus';
+import { APPARATUS, getContextualApparatusAlias, LEARNING_STATUSES, STATUS_TONE } from '../../data/apparatus';
 import { effectiveDScore } from '../../engine/dscore';
 import type { Apparatus, Routine, Skill } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
@@ -120,8 +120,10 @@ function ApparatusWorkTile({
   apparatusAttempts: UAttempt[];
   byTargetId: Map<string, UAttempt[]>;
 }) {
-  const { t, lang, apparatusName, toggleExpanded, openModal, allSkills, skillName, learningSkillById } = useApp();
+  const { state, t, lang, apparatusName, toggleExpanded, openModal, allSkills, skillName, learningSkillById } = useApp();
   const isVT = apparatus === 'VT';
+  const alias = getContextualApparatusAlias(apparatus, state.profile, lang);
+  const officialName = APPARATUS[apparatus].name[lang];
   const key = `routines:${apparatus}`;
   const expanded = useTileExpanded(key);
   const [showArchived, setShowArchived] = useState(false);
@@ -159,7 +161,7 @@ function ApparatusWorkTile({
   const [view, setView] = useState<'ROUTINE' | 'SKILL'>(() => (!active.length && activeSkills.length > 0 ? 'SKILL' : 'ROUTINE'));
 
   return (
-    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
+    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={alias ? officialName : apparatusName(apparatus)} label={apparatusName(apparatus)}
       expanded={expanded} onToggle={() => toggleExpanded(key)}
       onAdd={() => openModal(view === 'SKILL' ? { type: 'addSkill', apparatus } : { type: 'routine', apparatus })}
       addLabel={view === 'SKILL'
@@ -167,6 +169,9 @@ function ApparatusWorkTile({
         : `${isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor} · ${apparatusName(apparatus)}`}
       summary={(
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          {alias && (
+            <span className="kh-tag !h-5 !px-1.5 !text-[10px] font-extrabold">{alias.name}</span>
+          )}
           {lead ? (
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="min-w-0 break-words whitespace-normal leading-snug">
@@ -575,7 +580,7 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
 export function RoutinesView() {
   const { state, t, apparatusList, code, openModal, resolveSkill } = useApp();
   const [subview, setSubview] = useState<'routines' | 'history'>('routines');
-  const [showHiddenSb, setShowHiddenSb] = useState(false);
+  const [shownHiddenApparatus, setShownHiddenApparatus] = useState<Partial<Record<Apparatus, boolean>>>({});
   const discipline = state.profile?.discipline ?? 'MAG';
   const { all: allAttempts, byApparatus, byTargetId } = getAttemptIndex(state);
   const workingIds = useMemo(() => {
@@ -614,14 +619,19 @@ export function RoutinesView() {
     return map;
   }, [workingIds, resolveSkill, discipline]);
 
-  const sbHiddenByDefault = (state.settings.hiddenApparatus ?? []).includes('SB');
-  const sbHasContent =
-    (routinesByApparatus.get('SB')?.length ?? 0) > 0 ||
-    (workingSkillsByApparatus.get('SB')?.length ?? 0) > 0 ||
-    (byApparatus.get('SB')?.length ?? 0) > 0;
-  const showSbToggle = sbHiddenByDefault && !sbHasContent;
+  const hiddenSet = new Set(state.settings.hiddenApparatus ?? []);
+  const toggleableHidden = (['SB', 'MT'] as const).filter((ap) => {
+    if (ap === 'MT' && discipline !== 'MAG') return false;
+    if (!hiddenSet.has(ap)) return false;
+    const hasContent =
+      (routinesByApparatus.get(ap)?.length ?? 0) > 0 ||
+      (workingSkillsByApparatus.get(ap)?.length ?? 0) > 0 ||
+      (byApparatus.get(ap)?.length ?? 0) > 0;
+    return !hasContent;
+  });
+  const toggleableSet = new Set<Apparatus>(toggleableHidden);
   const visibleApparatusList = apparatusList.filter(
-    (ap) => ap !== 'SB' || !showSbToggle || showHiddenSb,
+    (ap) => !toggleableSet.has(ap) || Boolean(shownHiddenApparatus[ap]),
   );
 
   return (
@@ -649,18 +659,24 @@ export function RoutinesView() {
               apparatusAttempts={byApparatus.get(apparatus) ?? EMPTY_ATTEMPTS}
               byTargetId={byTargetId} />
           ))}
-          {showSbToggle && (
-            <div className="flex justify-center pt-1">
-              <button
-                type="button"
-                className="kh-chip pressable !min-h-8 !text-xs"
-                data-tone="SB"
-                aria-pressed={showHiddenSb}
-                onClick={() => setShowHiddenSb((v) => !v)}
-              >
-                <ApparatusIcon apparatus="SB" size={15} />
-                <span>{fmt(showHiddenSb ? t.routinesTab.hideHiddenApparatus : t.routinesTab.showHiddenApparatus, { code: code('SB') })}</span>
-              </button>
+          {toggleableHidden.length > 0 && (
+            <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+              {toggleableHidden.map((ap) => {
+                const isShown = Boolean(shownHiddenApparatus[ap]);
+                return (
+                  <button
+                    key={ap}
+                    type="button"
+                    className="kh-chip pressable !min-h-8 !text-xs"
+                    data-tone={ap}
+                    aria-pressed={isShown}
+                    onClick={() => setShownHiddenApparatus((prev) => ({ ...prev, [ap]: !prev[ap] }))}
+                  >
+                    <ApparatusIcon apparatus={ap} size={15} />
+                    <span>{fmt(isShown ? t.routinesTab.hideHiddenApparatus : t.routinesTab.showHiddenApparatus, { code: code(ap) })}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

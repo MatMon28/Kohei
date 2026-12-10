@@ -1,16 +1,20 @@
 import { ArrowLeftRight, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { defaultDock, defaultSettings, emptyState, isGoldAllieveProfile } from '../../context/appStorage';
+import { defaultDock, defaultSettings, emptyState, isGoldAllieveProfile, shouldShowMiniTrampoline } from '../../context/appStorage';
 import { defaultCoachPlaces } from '../../data/coachDefaults';
 import { buildCoachDemoState } from '../../data/coachDemoData';
 import { buildDemoState } from '../../data/demoData';
-import type { Category, CoachPerson, CompetitionTrack, Discipline, GoldLevelId, GoldProgram, GymnastProfile, SilverAgeGroup, SilverLevelId } from '../../types';
+import type {
+  Category, CoachPerson, CompetitionTrack, Discipline, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel,
+  GoldLevelId, GoldProgram, GymnastProfile, SilverAgeGroup, SilverLevelId,
+} from '../../types';
 import { uid } from '../../utils/ids';
 import { initialsOf } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Field, Segmented } from '../common/Controls';
 import { Modal } from '../common/Modal';
+import { categoryToDefaultGamAgeGroup, gamAgeGroupToCategory } from '../common/GamProfileFields';
 import { categoryToDefaultAgeGroup, SilverProfileFields } from '../common/SilverProfileFields';
 
 /** Profile: Gymnast or Coach details + creating/switching to the second profile type. */
@@ -26,6 +30,9 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   const [newSilverAge, setNewSilverAge] = useState<SilverAgeGroup>('A3_A5');
   const [newGoldProgram, setNewGoldProgram] = useState<GoldProgram>('AVANZATO');
   const [newGoldLevel, setNewGoldLevel] = useState<GoldLevelId>('AVANZATO_L1');
+  const [newGamGoldLevel, setNewGamGoldLevel] = useState<GamGoldLevel>('A1');
+  const [newGamSilverLevel, setNewGamSilverLevel] = useState<GamSilverLevel>('LA');
+  const [newGamSilverAge, setNewGamSilverAge] = useState<GamSilverAgeGroup>('A3');
 
   if (!profile) return null;
 
@@ -45,12 +52,21 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
       }
       const wasGoldAllieve = isGoldAllieveProfile(s.profile);
       const isNowGoldAllieve = isGoldAllieveProfile(nextProfile);
+      const wasShowMt = shouldShowMiniTrampoline(s.profile);
+      const isNowShowMt = shouldShowMiniTrampoline(nextProfile);
       let nextSettings = s.settings;
-      if (wasGoldAllieve !== isNowGoldAllieve) {
-        const prevHidden = s.settings.hiddenApparatus ?? [];
-        const hiddenApparatus = isNowGoldAllieve
-          ? prevHidden.filter((ap) => ap !== 'SB')
-          : (prevHidden.includes('SB') ? prevHidden : [...prevHidden, 'SB' as const]);
+      if (wasGoldAllieve !== isNowGoldAllieve || wasShowMt !== isNowShowMt) {
+        let hiddenApparatus = s.settings.hiddenApparatus ?? [];
+        if (wasGoldAllieve !== isNowGoldAllieve) {
+          hiddenApparatus = isNowGoldAllieve
+            ? hiddenApparatus.filter((ap) => ap !== 'SB')
+            : (hiddenApparatus.includes('SB') ? hiddenApparatus : [...hiddenApparatus, 'SB' as const]);
+        }
+        if (wasShowMt !== isNowShowMt) {
+          hiddenApparatus = isNowShowMt
+            ? hiddenApparatus.filter((ap) => ap !== 'MT')
+            : (hiddenApparatus.includes('MT') ? hiddenApparatus : [...hiddenApparatus, 'MT' as const]);
+        }
         nextSettings = { ...s.settings, hiddenApparatus };
       }
       return { ...s, profile: nextProfile, settings: nextSettings, coachPeople: nextPeople };
@@ -59,26 +75,34 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   const handleCreateOther = async (withSample: boolean) => {
     const targetRole = isCoach ? 'GYMNAST' : 'COACH';
     const base = emptyState();
-    const newIsSilver = targetRole === 'GYMNAST' && newDisc === 'WAG' && newTrack === 'SILVER';
+    const newIsWagSilver = targetRole === 'GYMNAST' && newDisc === 'WAG' && newTrack === 'SILVER';
     const newIsGoldAllieve = targetRole === 'GYMNAST' && newDisc === 'WAG' && newTrack === 'GOLD' && newCat === 'ALLIEVE';
+    const newIsGamSilver = targetRole === 'GYMNAST' && newDisc === 'MAG' && newTrack === 'SILVER';
+    const newIsGamGoldAllievi = targetRole === 'GYMNAST' && newDisc === 'MAG' && newTrack === 'GOLD' && newCat === 'ALLIEVE';
     const nextProfile: GymnastProfile = {
       id: uid(),
       role: targetRole,
       name: newName.trim() || (targetRole === 'COACH' ? 'Coach' : 'Athlete'),
       discipline: newDisc,
-      category: newDisc === 'WAG' ? newCat : (newCat === 'ALLIEVE' ? 'JUNIOR' : newCat),
+      category: newIsGamSilver ? gamAgeGroupToCategory(newGamSilverAge) : newCat,
       language: lang,
       ...(targetRole === 'GYMNAST'
-        ? newIsSilver
-          ? { track: 'SILVER' as const, silverLevel: newSilverLevel, silverAgeGroup: newSilverAge }
-          : newIsGoldAllieve
-            ? { track: 'GOLD' as const, goldProgram: newGoldProgram, goldLevel: newGoldLevel }
-            : { track: 'GOLD' as const }
+        ? newDisc === 'WAG'
+          ? newIsWagSilver
+            ? { track: 'SILVER' as const, silverLevel: newSilverLevel, silverAgeGroup: newSilverAge }
+            : newIsGoldAllieve
+              ? { track: 'GOLD' as const, goldProgram: newGoldProgram, goldLevel: newGoldLevel }
+              : { track: 'GOLD' as const }
+          : newIsGamSilver
+            ? { track: 'SILVER' as const, gamSilverLevel: newGamSilverLevel, gamSilverAgeGroup: newGamSilverAge }
+            : newIsGamGoldAllievi
+              ? { track: 'GOLD' as const, gamGoldLevel: newGamGoldLevel }
+              : { track: 'GOLD' as const }
         : {}),
       onboardingCompleted: true,
     };
     const nextSettings = {
-      ...defaultSettings(newDisc, isGoldAllieveProfile(nextProfile)),
+      ...defaultSettings(newDisc, isGoldAllieveProfile(nextProfile), shouldShowMiniTrampoline(nextProfile)),
       theme: state.settings.theme,
       monoHue: state.settings.monoHue,
       colorMode: state.settings.colorMode,
@@ -139,18 +163,62 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                   if (discipline === profile.discipline) return;
                   mutate((s) => {
                     if (!s.profile) return s;
+                    const activeTrack = s.profile.track ?? 'GOLD';
                     const nextProfile: GymnastProfile = {
                       ...s.profile,
                       discipline,
-                      ...(discipline !== 'WAG'
-                        ? { track: 'GOLD', category: s.profile.category === 'ALLIEVE' ? 'JUNIOR' : s.profile.category, goldProgram: undefined, goldLevel: undefined }
-                        : {}),
+                      ...(discipline === 'MAG'
+                        ? {
+                            silverLevel: undefined,
+                            silverAgeGroup: undefined,
+                            goldProgram: undefined,
+                            goldLevel: undefined,
+                            ...(activeTrack === 'SILVER'
+                              ? {
+                                  gamSilverLevel: s.profile.gamSilverLevel ?? 'LA',
+                                  gamSilverAgeGroup: s.profile.gamSilverAgeGroup ?? categoryToDefaultGamAgeGroup(s.profile.category),
+                                }
+                              : s.profile.category === 'ALLIEVE'
+                                ? { gamGoldLevel: s.profile.gamGoldLevel ?? 'A1' }
+                                : {}),
+                          }
+                        : {
+                            gamGoldLevel: undefined,
+                            gamSilverLevel: undefined,
+                            gamSilverAgeGroup: undefined,
+                            ...(activeTrack === 'SILVER'
+                              ? {
+                                  silverLevel: s.profile.silverLevel ?? 'LA_BASE',
+                                  silverAgeGroup: s.profile.silverAgeGroup ?? categoryToDefaultAgeGroup(s.profile.category),
+                                }
+                              : s.profile.category === 'ALLIEVE'
+                                ? {
+                                    goldProgram: s.profile.goldProgram ?? 'AVANZATO',
+                                    goldLevel: s.profile.goldLevel ?? 'AVANZATO_L1',
+                                  }
+                                : {}),
+                          }),
                     };
-                    const prevHidden = s.settings.hiddenApparatus ?? [];
-                    const hiddenApparatus = isGoldAllieveProfile(nextProfile)
-                      ? prevHidden.filter((ap) => ap !== 'SB')
-                      : (prevHidden.includes('SB') ? prevHidden : [...prevHidden, 'SB' as const]);
-                    return { ...s, profile: nextProfile, settings: { ...s.settings, trainingDockButtons: defaultDock(discipline), hiddenApparatus } };
+                    let hiddenApparatus = s.settings.hiddenApparatus ?? [];
+                    hiddenApparatus = isGoldAllieveProfile(nextProfile)
+                      ? hiddenApparatus.filter((ap) => ap !== 'SB')
+                      : (hiddenApparatus.includes('SB') ? hiddenApparatus : [...hiddenApparatus, 'SB' as const]);
+                    if (discipline === 'MAG') {
+                      hiddenApparatus = shouldShowMiniTrampoline(nextProfile)
+                        ? hiddenApparatus.filter((ap) => ap !== 'MT')
+                        : (hiddenApparatus.includes('MT') ? hiddenApparatus : [...hiddenApparatus, 'MT' as const]);
+                    } else {
+                      hiddenApparatus = hiddenApparatus.filter((ap) => ap !== 'MT');
+                    }
+                    return {
+                      ...s,
+                      profile: nextProfile,
+                      settings: {
+                        ...s.settings,
+                        trainingDockButtons: defaultDock(discipline, shouldShowMiniTrampoline(nextProfile)),
+                        hiddenApparatus,
+                      },
+                    };
                   });
                 }} />
             </Field>
@@ -163,6 +231,9 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
               silverAgeGroup={profile.silverAgeGroup ?? categoryToDefaultAgeGroup(profile.category)}
               goldProgram={profile.goldProgram}
               goldLevel={profile.goldLevel}
+              gamGoldLevel={profile.gamGoldLevel ?? 'A1'}
+              gamSilverLevel={profile.gamSilverLevel ?? 'LA'}
+              gamSilverAgeGroup={profile.gamSilverAgeGroup ?? categoryToDefaultGamAgeGroup(profile.category)}
               showChangeHint
               tone={profileTone}
               onChange={(change) => patch(change)}
@@ -218,13 +289,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                   <Field label={t.discipline.title}>
                     <Segmented
                       value={newDisc}
-                      onChange={(d) => {
-                        setNewDisc(d);
-                        if (d !== 'WAG' && newTrack === 'SILVER') {
-                          setNewTrack('GOLD');
-                          if (newCat === 'ALLIEVE') setNewCat('JUNIOR');
-                        }
-                      }}
+                      onChange={setNewDisc}
                       label={t.discipline.title}
                       tone={newProfileTone}
                       options={[{ value: 'MAG', label: t.discipline.MAG }, { value: 'WAG', label: t.discipline.WAG }]}
@@ -239,6 +304,9 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                     silverAgeGroup={newSilverAge}
                     goldProgram={newGoldProgram}
                     goldLevel={newGoldLevel}
+                    gamGoldLevel={newGamGoldLevel}
+                    gamSilverLevel={newGamSilverLevel}
+                    gamSilverAgeGroup={newGamSilverAge}
                     tone={newProfileTone}
                     onChange={(change) => {
                       if (change.category !== undefined) setNewCat(change.category);
@@ -247,6 +315,9 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                       if (change.silverAgeGroup !== undefined) setNewSilverAge(change.silverAgeGroup);
                       if (change.goldProgram !== undefined) setNewGoldProgram(change.goldProgram);
                       if (change.goldLevel !== undefined) setNewGoldLevel(change.goldLevel);
+                      if (change.gamGoldLevel !== undefined) setNewGamGoldLevel(change.gamGoldLevel);
+                      if (change.gamSilverLevel !== undefined) setNewGamSilverLevel(change.gamSilverLevel);
+                      if (change.gamSilverAgeGroup !== undefined) setNewGamSilverAge(change.gamSilverAgeGroup);
                     }}
                   />
                 </>

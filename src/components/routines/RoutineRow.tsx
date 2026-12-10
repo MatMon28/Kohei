@@ -11,6 +11,7 @@ import { uid } from '../../utils/ids';
 import { fmt, formatScore } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { CollapsibleHistory } from '../common/AttemptParts';
+import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { VaultGroupLabel } from '../common/targetItems';
 import { ExpandRow } from '../common/Tile';
@@ -34,11 +35,16 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
         ? engine.total
         : routine.manualDScore;
   const slots = useMemo(() => [...routine.slots].sort((a, b) => a.order - b.order), [routine.slots]);
-  const isSilver = routine.track === 'SILVER';
+  const isSilver = routine.track === 'SILVER' && routine.discipline === 'WAG';
   const isEccellenza = isSilver && isEccellenzaLevel(routine.silverLevel);
   const isPureSilver = isSilver && !isEccellenza;
   const isGoldAllieve = !isSilver && routine.discipline === 'WAG' && routine.category === 'ALLIEVE' && Boolean(routine.goldProgram && routine.goldLevel);
-  const usesPairVault = isPureSilver || isGoldAllieve;
+  const isGamGold = routine.discipline === 'MAG' && (routine.track ?? 'GOLD') === 'GOLD' && Boolean(routine.gamGoldLevel);
+  const isGamSilver = routine.discipline === 'MAG' && routine.track === 'SILVER' && Boolean(routine.gamSilverLevel);
+  const isGamRoutine = isGamGold || isGamSilver;
+  const isGamEccellenza = isGamSilver && routine.gamSilverLevel === 'ECCELLENZA';
+  const usesPairVault = isPureSilver || isGoldAllieve || (isGamGold && (routine.gamGoldLevel === 'A5' || routine.gamGoldLevel === 'A6'));
+  const isMtRoutine = routine.apparatus === 'MT' && isGamSilver;
 
   const edit = () => openModal(routine.isVault ? { type: 'vault', routineId: routine.id } : { type: 'routine', routineId: routine.id });
   const duplicate = () => {
@@ -87,6 +93,21 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
             {isGoldAllieve && routine.goldLevel && (
               <span className="kh-tag !h-6 flex-none !px-2 !text-[0.6875rem] font-extrabold">
                 {fmt(routine.goldProgram === 'BASE' ? t.goldDscore.pinnedBaseBadge : t.goldDscore.pinnedAvanzatoBadge, { level: formatGoldLevelLabel(routine.goldLevel) })}
+              </span>
+            )}
+            {isGamGold && routine.gamGoldLevel && (
+              <span className="kh-tag !h-6 flex-none !px-2 !text-[0.6875rem] font-extrabold">
+                {fmt(t.gamDscore.pinnedGoldBadge, { level: routine.gamGoldLevel })}
+              </span>
+            )}
+            {isGamSilver && routine.gamSilverLevel && (
+              <span className="kh-tag !h-6 flex-none !px-2 !text-[0.6875rem] font-extrabold">
+                {fmt(t.gamDscore.pinnedSilverBadge, { level: formatGamSilverLevelLabel(routine.gamSilverLevel) })}
+              </span>
+            )}
+            {isGamRoutine && (engine.fgiMeta?.gamBonusTotal ?? 0) > 0 && (
+              <span className="kh-tag !h-6 flex-none !px-2 !text-[0.6875rem] font-extrabold tabular-nums" data-tone="OK">
+                +{formatScore(engine.fgiMeta!.gamBonusTotal!, lang, 2)} {t.gamDscore.bonusTotalLabel}
               </span>
             )}
             {d !== undefined && (
@@ -150,9 +171,13 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
                             ? `${skill.difficultyLetter} → C`
                             : skill.difficultyLetter}
                         </span>
+                      ) : skill?.gamMeta && skill.difficultyValue !== undefined ? (
+                        <span className="kh-tag tabular-nums" data-tone={routine.apparatus}>
+                          {formatScore(skill.difficultyValue, lang, 2)}
+                        </span>
                       ) : null}
-                      {(!isPureSilver && !isGoldAllieve || (isGoldAllieve && routine.apparatus === 'SB')) && slot.connectedToNext && <span className="kh-tag" data-tone="PB">{t.dscore.cv}</span>}
-                      {!isPureSilver && !isGoldAllieve && slot.manualConnectionOverride?.enabled && <span className="kh-tag" data-tone="PB">{t.routinesTab.cv} +{formatScore(slot.manualConnectionOverride.value, lang)}</span>}
+                      {(!isPureSilver && !isGoldAllieve && !isGamSilver && !(isGamGold && routine.gamGoldLevel === 'A1') || (isGoldAllieve && routine.apparatus === 'SB')) && slot.connectedToNext && <span className="kh-tag" data-tone="PB">{t.dscore.cv}</span>}
+                      {!isPureSilver && !isGoldAllieve && !isGamSilver && !(isGamGold && routine.gamGoldLevel === 'A1') && slot.manualConnectionOverride?.enabled && <span className="kh-tag" data-tone="PB">{t.routinesTab.cv} +{formatScore(slot.manualConnectionOverride.value, lang)}</span>}
                     </li>
                   );
                 })}
@@ -170,10 +195,10 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
           </div>
         )}
 
-        {(isEccellenza || isGoldAllieve) && engine.fgiDeductions && engine.fgiDeductions.length > 0 && (
+        {(isEccellenza || isGoldAllieve || isGamRoutine) && engine.fgiDeductions && engine.fgiDeductions.length > 0 && (
           <FgiDeductionTags deductions={engine.fgiDeductions} />
         )}
-        {isEccellenza && engine.warnings.length > 0 && (
+        {(isEccellenza || isGamRoutine) && engine.warnings.length > 0 && (
           <ul className="space-y-1">
             {engine.warnings.map((codeKey) => (
               <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
@@ -185,7 +210,13 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
         )}
 
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">
-          {routine.isVault && usesPairVault ? (
+          {isMtRoutine ? (
+            <>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.mtJump1}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.fgiMeta?.vault1D ?? undefined, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.mtJump2}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.fgiMeta?.vault2D ?? undefined, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.mtAvgScore}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
+            </>
+          ) : routine.isVault && usesPairVault ? (
             <>
               <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault1D}</dt><dd className="font-extrabold tabular-nums">{formatScore((engine.silverComposition?.vault1D ?? engine.fgiMeta?.vault1D) ?? undefined, lang, 2)}</dd></div>
               <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault2D}</dt><dd className="font-extrabold tabular-nums">{formatScore((engine.silverComposition?.vault2D ?? engine.fgiMeta?.vault2D) ?? undefined, lang, 2)}</dd></div>
@@ -195,6 +226,16 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
             <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.dValue}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
           ) : isPureSilver || (isGoldAllieve && routine.goldProgram === 'BASE') ? (
             <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.dScore}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
+          ) : isGamRoutine ? (
+            <>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.veLabel}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.fgiMeta?.gamVeTotal ?? engine.components?.difficultyValueTotal, lang, 2)}</dd></div>
+              {isGamEccellenza && engine.components && (
+                <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.eg}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.components.elementGroupTotal, lang, 2)}</dd></div>
+              )}
+              {(engine.fgiMeta?.gamBonusTotal ?? 0) > 0 && (
+                <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.bonusTotalLabel}</dt><dd className="font-extrabold tabular-nums">+{formatScore(engine.fgiMeta!.gamBonusTotal!, lang, 2)}</dd></div>
+              )}
+            </>
           ) : engine.components ? (
             <>
               <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.dv}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.components.difficultyValueTotal, lang, 2)}</dd></div>
