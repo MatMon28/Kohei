@@ -8,7 +8,7 @@ import { weekdayKeyOf } from '../utils/dates';
 import { PREP_PLAN_MODES } from '../utils/prep';
 import { clampEarlyStartSeconds } from '../utils/focusTimers';
 import { DEFAULT_MONO_HUE, normalizeMonoHue, normalizeTheme } from '../utils/themes';
-import type { Apparatus, AppState, CoachSettings, CoachWidgetId, Discipline, DockButton, FocusModeSettings, FocusTabataConfig, FocusWidgetId, PrepPlanMode, Settings } from '../types';
+import type { Apparatus, AppState, CoachSettings, CoachWidgetId, Discipline, DockButton, FocusModeSettings, FocusTabataConfig, FocusWidgetId, GymnastProfile, PrepPlanMode, Settings } from '../types';
 
 export const MAX_DOCK_BUTTONS = 6;
 const DEFAULT_SESSION_MINUTES = 120;
@@ -31,8 +31,21 @@ export function normalizeFocusModeSettings(stored?: Partial<FocusModeSettings>):
   };
 }
 
-/** MAG: one button per apparatus (6). WAG: one per apparatus (4). */
-export const defaultDock = (discipline: Discipline): DockButton[] => [...DISCIPLINE_APPARATUS[discipline]];
+export function isGoldAllieveProfile(
+  profile?: Pick<GymnastProfile, 'discipline' | 'category' | 'track' | 'goldProgram'> | null,
+): boolean {
+  return Boolean(
+    profile &&
+    profile.discipline === 'WAG' &&
+    (profile.track ?? 'GOLD') === 'GOLD' &&
+    profile.category === 'ALLIEVE' &&
+    (profile.goldProgram === 'BASE' || profile.goldProgram === 'AVANZATO'),
+  );
+}
+
+/** MAG: one button per apparatus (6, excl. SB). WAG: one per apparatus (4, excl. SB). */
+export const defaultDock = (discipline: Discipline): DockButton[] =>
+  DISCIPLINE_APPARATUS[discipline].filter((ap) => ap !== 'SB');
 
 export const defaultPrepDock = (validCategoryIds?: string[]): string[] => {
   if (validCategoryIds && validCategoryIds.length > 0) {
@@ -75,7 +88,7 @@ export function normalizeCoachSettings(stored?: Partial<CoachSettings>): CoachSe
   return { enabledWidgets, defaultBlockMinutes };
 }
 
-export function defaultSettings(discipline: Discipline): Settings {
+export function defaultSettings(discipline: Discipline, showStrapBar = false): Settings {
   return {
     theme: 'classic',
     monoHue: DEFAULT_MONO_HUE,
@@ -87,7 +100,7 @@ export function defaultSettings(discipline: Discipline): Settings {
     recentPrepCategories: [],
     recentPrepModes: [],
     visiblePrepCategories: [...DEFAULT_VISIBLE_PREP_CATEGORIES],
-    hiddenApparatus: [],
+    hiddenApparatus: showStrapBar ? [] : ['SB'],
     showDailyLog: true,
     trainingTileLayout: 'LIST',
     defaultSessionDurationMinutes: DEFAULT_SESSION_MINUTES,
@@ -134,7 +147,7 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     : [...DEFAULT_VISIBLE_PREP_CATEGORIES];
   const hiddenApparatus = Array.isArray(stored.hiddenApparatus)
     ? [...new Set(stored.hiddenApparatus.filter((ap) => allowedApparatus.has(ap)))]
-    : [];
+    : [...(base.hiddenApparatus ?? [])];
   const showDailyLog = stored.showDailyLog ?? true;
   const trainingTileLayout =
     stored.trainingTileLayout === 'GRID' || stored.trainingTileLayout === 'EXPANDED'

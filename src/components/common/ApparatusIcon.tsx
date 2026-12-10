@@ -19,6 +19,8 @@ const PATHS: Record<Apparatus, React.ReactNode> = {
   HB: (<><path d="M5 20V5h14v15" /></>),
   // Uneven bars: two independent staggered bars on a floor line.
   UB: (<><path d="M3 5h9" /><path d="M12 12h9" /><path d="M4.5 5v15" /><path d="M10 5v15" /><path d="M14 12v8" /><path d="M19.5 12v8" /><path d="M2.5 20h19" /></>),
+  // Strap bar (Cinghietti): high horizontal bar frame with twin hanging strap loops.
+  SB: (<><path d="M4 20V5h16v15" /><path d="M9 5v6.5a1.5 1.5 0 0 0 3 0V5" /><path d="M12 5v6.5a1.5 1.5 0 0 0 3 0V5" /></>),
   // Balance beam: level rounded beam on splayed legs.
   BB: (<><rect x="2.5" y="9" width="19" height="3.5" rx="1" /><path d="M7 12.5 4.5 19.5" /><path d="M17 12.5 19.5 19.5" /></>),
 };

@@ -1,6 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { SILVER_BASE_LEVELS } from '../../data/silverCatalog';
+import { SILVER_GRID_BASE_LEVELS } from '../../data/silverCatalog';
 import type { Apparatus, SilverBaseLevel, SilverSkillMeta, Skill } from '../../types';
 import { fmt, formatScore } from '../../utils/search';
 import { Segmented } from '../common/Controls';
@@ -232,7 +232,7 @@ export function SilverBaseLevelChips({
   return (
     <div className="space-y-2">
       <div role="group" aria-label={t.silver.sheet} className="grid grid-cols-4 gap-1.5">
-        {SILVER_BASE_LEVELS.map((lvl) => (
+        {SILVER_GRID_BASE_LEVELS.map((lvl) => (
           <button
             key={lvl}
             type="button"
@@ -296,11 +296,14 @@ export function SilverOptionPickerModal({
 }) {
   const { t, lang } = useApp();
   const meta = skill.silverMeta;
-  const alternatives = meta?.alternatives ?? [];
+  const goldMeta = skill.goldBaseMeta ?? skill.goldAvanzatoMeta;
+  const alternatives = meta?.alternatives ?? goldMeta?.alternatives ?? [];
   const valueLabel = skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : '';
   const eyebrow = meta
     ? `${meta.baseLevel} · ${fmt(t.selector.silverCol, { col: meta.column })}${valueLabel ? ` · ${valueLabel}` : ''}`
-    : undefined;
+    : goldMeta
+      ? `${skill.codeNumber ?? ''}${valueLabel ? ` · ${valueLabel}` : ''}`
+      : undefined;
 
   return (
     <Modal
@@ -377,7 +380,7 @@ export function SilverRowGroupedList({
     group.items.push(skill);
   }
 
-  const levelOrder: Record<SilverBaseLevel, number> = { LA: 0, LB: 1, LC: 2, LD: 3 };
+  const levelOrder: Record<SilverBaseLevel, number> = { LA: 0, LB: 1, LC: 2, LD: 3, LE: 4 };
   const sortedGroups = [...groups.values()].sort(
     (a, b) => levelOrder[a.baseLevel] - levelOrder[b.baseLevel] || a.row - b.row,
   );

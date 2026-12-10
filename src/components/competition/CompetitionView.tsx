@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { removeById, restoreCompetition } from '../../context/actions';
+import { computeCompetitionAllAround } from '../../engine/dscore';
 import type { Competition, CompetitionEvent } from '../../types';
 import { cn } from '../../utils/cn';
 import { formatDay } from '../../utils/dates';
@@ -22,14 +23,14 @@ function ScoreCell({ label, value }: { label: string; value: string }) {
 }
 
 /** One event of a meet: compressed code + final score, expanded scorecard with routine traceability. */
-function EventRow({ event }: { event: CompetitionEvent }) {
+function EventRow({ event, isDropped }: { event: CompetitionEvent; isDropped?: boolean }) {
   const { state, t, lang, code, apparatusName, skillName, resolveSkill } = useApp();
   const [open, setOpen] = useState(false);
   const routine = event.routineId ? state.routines.find((entry) => entry.id === event.routineId) : undefined;
   const vaults = event.apparatus === 'VT' ? event.vaults ?? [] : [];
   return (
     <div data-tone={event.apparatus}>
-      <ExpandRow open={open} onToggle={() => setOpen(!open)} className="!bg-inset"
+      <ExpandRow open={open} onToggle={() => setOpen(!open)} className={cn('!bg-inset', isDropped && 'opacity-70')}
         header={(
           <>
             <span className="kh-tag !h-7 w-11 flex-none justify-center !text-[0.8125rem] font-extrabold" data-tone={event.apparatus} title={apparatusName(event.apparatus)}>{code(event.apparatus)}</span>
@@ -37,9 +38,10 @@ function EventRow({ event }: { event: CompetitionEvent }) {
               {routine?.name ?? (vaults.length === 2 ? t.comp.twoVaults : state.routines.find((entry) => entry.id === vaults[0]?.vaultRoutineId)?.name ?? '')}
               {event.routineMode === 'MODIFIED' ? ` · ${t.comp.modified}` : ''}
             </span>
+            {isDropped && <span className="kh-tag flex-none" data-tone="NEUTRAL">{t.comp.droppedEvent}</span>}
             {event.fallCount > 0 && <span className="kh-tag flex-none" data-tone="FAIL">{event.fallCount === 1 ? t.comp.oneFall : fmt(t.comp.fallsN, { n: event.fallCount })}</span>}
             {event.placement !== undefined && <span className="flex-none text-xs font-extrabold tabular-nums text-muted">{fmt(t.comp.place, { n: event.placement })}</span>}
-            <span className="flex-none text-base font-extrabold tabular-nums">{formatScore(event.finalScore, lang, 3)}</span>
+            <span className={cn('flex-none text-base font-extrabold tabular-nums', isDropped && 'line-through')}>{formatScore(event.finalScore, lang, 3)}</span>
           </>
         )}>
         <div className="space-y-2.5 border-t border-line pt-3 [&_.bg-inset]:!bg-card">
@@ -101,6 +103,12 @@ function MeetCard({ meet }: { meet: Competition }) {
   const { t, lang, code, mutate, openModal, confirm, toggleExpanded } = useApp();
   const key = `competition:${meet.id}`;
   const open = useTileExpanded(key);
+  const { droppedApparatus } = computeCompetitionAllAround(meet.events, {
+    discipline: meet.discipline,
+    category: meet.category,
+    goldLevel: meet.goldLevel,
+    competitionContext: meet.competitionContext,
+  });
   const remove = async () => {
     if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.comp.deleteMsg, { name: meet.name }) })) {
       mutate((s) => ({ ...s, competitions: removeById(s.competitions, meet.id) }));
@@ -128,16 +136,24 @@ function MeetCard({ meet }: { meet: Competition }) {
         <ChevronDown size={15} className={cn('mt-1 flex-none text-muted/60 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
       </button>
       <div className="flex flex-wrap gap-1.5 px-4 pb-4">
-        {meet.events.map((event) => (
-          <span key={event.apparatus} className="kh-tag !h-7 !px-2.5 !text-[0.8125rem] tabular-nums" data-tone={event.apparatus}>
-            <span className="font-extrabold">{code(event.apparatus)}</span> {formatScore(event.finalScore, lang, 3)}
-          </span>
-        ))}
+        {meet.events.map((event) => {
+          const isDropped = event.apparatus === droppedApparatus;
+          return (
+            <span
+              key={event.apparatus}
+              className={cn('kh-tag !h-7 !px-2.5 !text-[0.8125rem] tabular-nums', isDropped && 'opacity-55 line-through')}
+              data-tone={event.apparatus}
+              title={isDropped ? t.comp.droppedEvent : undefined}
+            >
+              <span className="font-extrabold">{code(event.apparatus)}</span> {formatScore(event.finalScore, lang, 3)}
+            </span>
+          );
+        })}
       </div>
       <Collapse open={open}>
         <div className="space-y-1.5 border-t border-line p-3">
           <div className="kh-label px-1">{t.comp.scorecard}</div>
-          {meet.events.map((event) => <EventRow key={event.apparatus} event={event} />)}
+          {meet.events.map((event) => <EventRow key={event.apparatus} event={event} isDropped={event.apparatus === droppedApparatus} />)}
           <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">
             <button type="button" className="kh-mini-btn pressable" onClick={() => openModal({ type: 'meet', meetId: meet.id })} aria-label={t.common.edit} title={t.common.edit}><Pencil size={15} /></button>
             <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>

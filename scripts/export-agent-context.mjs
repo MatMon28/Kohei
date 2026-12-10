@@ -96,9 +96,9 @@ export const MODULES = [
     keyPaths: 'src/components/{training,routines,competition,stats}/**, src/engine/dscore/**, src/data/{apparatus,copCatalog,silverCatalog,demoData}.ts',
     include: [
       'src/components/{training,routines,competition,stats}/**',
-      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,SilverSelectorParts,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,SilverRoutineParts,MeetModal,NumericKeypadModal,QuickStatsModal}.tsx',
+      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,SilverSelectorParts,GoldSelectorParts,GoldHybridCopModal,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,SilverRoutineParts,GoldRoutineParts,MeetModal,NumericKeypadModal,QuickStatsModal}.tsx',
       'src/context/actions/{training,routines}.ts',
-      'src/data/{apparatus,copCatalog,silverCatalog,demoData}.ts',
+      'src/data/{apparatus,copCatalog,silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,demoData}.ts',
       'src/utils/{attempts,search,stats,itemStats}.ts',
       'src/engine/dscore/**',
     ],

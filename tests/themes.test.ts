@@ -12,7 +12,7 @@ const read = (file: string) => readFileSync(resolve(process.cwd(), file), 'utf8'
 const styles = (file: string) => read(`src/styles/${file}`);
 const MODES = ['light', 'lite-dark', 'dark'] as const;
 const PALETTES = ['green', 'rose', 'sky', 'peach', 'gold', 'lavender', 'teal', 'sand', 'coral', 'indigo', 'lime', 'magenta'] as const;
-const TONES = ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'UB', 'BB', 'COND', 'DAILY', 'CORAL', 'INDIGO', 'LIME', 'MAGENTA', 'OK', 'FAIL', 'NEUTRAL'] as const;
+const TONES = ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'UB', 'SB', 'BB', 'COND', 'DAILY', 'CORAL', 'INDIGO', 'LIME', 'MAGENTA', 'OK', 'FAIL', 'NEUTRAL'] as const;
 const STYLE_FILES: Record<string, string> = {
   angular: 'theme-angular.css', aurora: 'theme-aurora.css', pop: 'theme-pop.css', playful: 'theme-playful.css',
   minimal: 'theme-minimal-mono.css', mono: 'theme-minimal-mono.css', glass: 'theme-glass.css', material: 'theme-material.css',

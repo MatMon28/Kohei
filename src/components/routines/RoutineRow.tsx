@@ -2,7 +2,8 @@ import { Archive, ArchiveRestore, Copy, Pencil, Trash2, TrendingUp } from 'lucid
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteRoutine, restoreRoutineBundle, snapshotRoutineDelete, upsert } from '../../context/actions';
-import { formatSilverLevelLabel } from '../../data/silverCatalog';
+import { formatGoldLevelLabel } from '../../data/goldBaseCatalog';
+import { formatSilverLevelLabel, isEccellenzaLevel } from '../../data/silverCatalog';
 import { calculateDScore } from '../../engine/dscore';
 import type { Routine } from '../../types';
 import type { UAttempt } from '../../utils/attempts';
@@ -13,6 +14,8 @@ import { CollapsibleHistory } from '../common/AttemptParts';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { VaultGroupLabel } from '../common/targetItems';
 import { ExpandRow } from '../common/Tile';
+import { FgiDeductionTags } from '../modals/GoldRoutineParts';
+import { GoldColBadge } from '../modals/GoldSelectorParts';
 import { SilverCompositionChips, SilverDeductionTags } from '../modals/SilverRoutineParts';
 import { SilverColBadge } from '../modals/SilverSelectorParts';
 
@@ -32,6 +35,10 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
         : routine.manualDScore;
   const slots = useMemo(() => [...routine.slots].sort((a, b) => a.order - b.order), [routine.slots]);
   const isSilver = routine.track === 'SILVER';
+  const isEccellenza = isSilver && isEccellenzaLevel(routine.silverLevel);
+  const isPureSilver = isSilver && !isEccellenza;
+  const isGoldAllieve = !isSilver && routine.discipline === 'WAG' && routine.category === 'ALLIEVE' && Boolean(routine.goldProgram && routine.goldLevel);
+  const usesPairVault = isPureSilver || isGoldAllieve;
 
   const edit = () => openModal(routine.isVault ? { type: 'vault', routineId: routine.id } : { type: 'routine', routineId: routine.id });
   const duplicate = () => {
@@ -74,7 +81,12 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
             <span className="break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{routine.name}</span>
             {isSilver && routine.silverLevel && (
               <span className="kh-tag !h-6 flex-none !px-2 !text-[0.6875rem] font-extrabold">
-                {fmt(t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(routine.silverLevel) })}
+                {fmt(isEccellenza ? t.goldDscore.pinnedEccellenzaBadge : t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(routine.silverLevel) })}
+              </span>
+            )}
+            {isGoldAllieve && routine.goldLevel && (
+              <span className="kh-tag !h-6 flex-none !px-2 !text-[0.6875rem] font-extrabold">
+                {fmt(routine.goldProgram === 'BASE' ? t.goldDscore.pinnedBaseBadge : t.goldDscore.pinnedAvanzatoBadge, { level: formatGoldLevelLabel(routine.goldLevel) })}
               </span>
             )}
             {d !== undefined && (
@@ -83,7 +95,7 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
           </span>
           <span className="mt-0.5 block break-words whitespace-normal text-[0.8125rem] font-semibold leading-snug text-muted">
             {routine.isVault
-              ? isSilver
+              ? usesPairVault
                 ? `${fmt(t.routinesTab.elementCount, { n: slots.length })} · ${t.silverDscore.vaultAvgD}`
                 : (routine.vaultGroup ? <>{t.routinesTab.group} <VaultGroupLabel group={routine.vaultGroup} /></> : t.terms.vault)
               : fmt(t.routinesTab.elementCount, { n: slots.length })}
@@ -92,34 +104,51 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
         </span>
       )}>
       <div className="space-y-3 border-t border-line pt-3">
-        {(isSilver || !routine.isVault) && (
+        {(usesPairVault || !routine.isVault) && (
           <div>
             <div className="kh-label">{routine.isVault ? t.terms.vaults : t.routinesTab.elements}</div>
             {slots.length ? (
               <ol className="space-y-1">
                 {slots.map((slot, index) => {
                   const skill = resolveSkill(slot.skillId);
+                  const alts = skill?.silverMeta?.alternatives ?? skill?.goldBaseMeta?.alternatives ?? skill?.goldAvanzatoMeta?.alternatives;
                   const displayName = skill
                     ? (slot.selectedAlternativeIndex !== undefined
-                        ? (skill.silverMeta?.alternatives?.[slot.selectedAlternativeIndex] ?? skillName(skill))
+                        ? (alts?.[slot.selectedAlternativeIndex] ?? skillName(skill))
                         : skillName(skill))
                     : t.common.deletedItem;
+                  const boundNames = slot.boundCopSkillIds?.length
+                    ? slot.boundCopSkillIds.map((id) => resolveSkill(id)).filter((s): s is NonNullable<typeof s> => Boolean(s)).map((s) => skillName(s)).join(' + ')
+                    : undefined;
                   return (
                     <li key={slot.slotId} className="flex items-center gap-2.5 rounded-xl bg-inset p-1.5 pr-3" data-tone={routine.apparatus}>
                       <span className="w-5 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
                       <ShorthandSymbol skill={skill} size={32} />
-                      <span className="min-w-0 flex-1 break-words text-[0.875rem] font-bold leading-snug">{displayName}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-[0.875rem] font-bold leading-snug">{displayName}</span>
+                        {boundNames && (
+                          <span className="block break-words text-xs font-semibold text-muted">
+                            {fmt(t.goldDscore.boundCopSkills, { names: boundNames })}
+                          </span>
+                        )}
+                      </span>
                       {skill?.silverMeta ? (
                         <SilverColBadge
                           column={skill.silverMeta.column}
                           value={formatScore(skill.difficultyValue, lang, 2)}
                           ariaLabel={fmt(t.selector.silverCol, { col: skill.silverMeta.column })}
                         />
+                      ) : (skill?.goldBaseMeta || skill?.goldAvanzatoMeta) ? (
+                        <GoldColBadge
+                          tag={skill.goldAvanzatoMeta ? `R${skill.goldAvanzatoMeta.row}${skill.goldAvanzatoMeta.column}` : `R${skill.goldBaseMeta!.row}`}
+                          value={formatScore(skill.difficultyValue, lang, 2)}
+                          highlighted={Boolean(skill.goldAvanzatoMeta?.isGrey || skill.goldAvanzatoMeta?.hasBonusB || skill.goldBaseMeta?.isMandatory)}
+                        />
                       ) : skill?.difficultyLetter ? (
                         <span className="kh-tag" data-tone={routine.apparatus}>{skill.difficultyLetter}</span>
                       ) : null}
-                      {!isSilver && slot.connectedToNext && <span className="kh-tag" data-tone="PB">{t.dscore.cv}</span>}
-                      {!isSilver && slot.manualConnectionOverride?.enabled && <span className="kh-tag" data-tone="PB">{t.routinesTab.cv} +{formatScore(slot.manualConnectionOverride.value, lang)}</span>}
+                      {(!isPureSilver && !isGoldAllieve || (isGoldAllieve && routine.apparatus === 'SB')) && slot.connectedToNext && <span className="kh-tag" data-tone="PB">{t.dscore.cv}</span>}
+                      {!isPureSilver && !isGoldAllieve && slot.manualConnectionOverride?.enabled && <span className="kh-tag" data-tone="PB">{t.routinesTab.cv} +{formatScore(slot.manualConnectionOverride.value, lang)}</span>}
                     </li>
                   );
                 })}
@@ -128,7 +157,7 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
           </div>
         )}
 
-        {isSilver && !routine.isVault && engine.silverComposition && (
+        {isPureSilver && !routine.isVault && engine.silverComposition && (
           <div className="space-y-2">
             <SilverCompositionChips composition={engine.silverComposition} apparatus={routine.apparatus} />
             {engine.silverDeductions && engine.silverDeductions.length > 0 && (
@@ -137,16 +166,20 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
           </div>
         )}
 
+        {(isEccellenza || isGoldAllieve) && engine.fgiDeductions && engine.fgiDeductions.length > 0 && (
+          <FgiDeductionTags deductions={engine.fgiDeductions} />
+        )}
+
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">
-          {routine.isVault && isSilver ? (
+          {routine.isVault && usesPairVault ? (
             <>
-              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault1D}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.silverComposition?.vault1D ?? undefined, lang, 2)}</dd></div>
-              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault2D}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.silverComposition?.vault2D ?? undefined, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault1D}</dt><dd className="font-extrabold tabular-nums">{formatScore((engine.silverComposition?.vault1D ?? engine.fgiMeta?.vault1D) ?? undefined, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault2D}</dt><dd className="font-extrabold tabular-nums">{formatScore((engine.silverComposition?.vault2D ?? engine.fgiMeta?.vault2D) ?? undefined, lang, 2)}</dd></div>
               <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vaultAvgD}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
             </>
           ) : routine.isVault ? (
             <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.dValue}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
-          ) : isSilver ? (
+          ) : isPureSilver || (isGoldAllieve && routine.goldProgram === 'BASE') ? (
             <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.dScore}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
           ) : engine.components ? (
             <>

@@ -68,6 +68,11 @@ page.on('console', (message) => {
 
 try {
   await page.goto(URL_);
+  const englishBtn = page.getByRole('button', { name: 'English', exact: true });
+  await englishBtn.waitFor({ timeout: 5000 }).catch(() => {});
+  if (await englishBtn.isVisible().catch(() => false)) {
+    await englishBtn.click();
+  }
   await page.getByRole('button', { name: 'Start with sample data' }).click();
   await page.locator('.kh-dock').waitFor();
 

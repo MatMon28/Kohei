@@ -10,6 +10,9 @@
 | See everything Coach Mode does (dual accounts, Schedule↔Plan, widgets, hours) | [coach-mode.md](coach-mode.md) |
 | See what is deliberately **not** in v1 and how the code is kept ready for it | [roadmap.md](roadmap.md) |
 | Read the detailed v2 spec for CoP 2025-2028 catalogs, D-score engine & CV | [cop-v2-spec.md](cop-v2-spec.md) |
+| Read the FGI 2026 Eccellenza Junior–Senior GAF norms (`LE3`/`LE`) | [fgi-2026-eccellenza-gaf.md](fgi-2026-eccellenza-gaf.md) |
+| Read the FGI 2026 Gold Base GAF norms (`L3`–`L5`) | [fgi-2026-gold-base-gaf.md](fgi-2026-gold-base-gaf.md) |
+| Read the FGI 2026 Gold Avanzato GAF norms (`L1`–`L5`) | [fgi-2026-gold-avanzato-gaf.md](fgi-2026-gold-avanzato-gaf.md) |
 | Understand the stack, folders, state flow and plug-in boundaries | [architecture.md](architecture.md) |
 | Read or change an entity, the grouping rules or the nailed rule | [data-model.md](data-model.md) |
 | Add or rename a stored field, write a migration, know what is stored where | [storage-and-privacy.md](storage-and-privacy.md) |

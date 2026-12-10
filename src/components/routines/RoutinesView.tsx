@@ -573,8 +573,9 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
 
 /** Unified Routines & Skills tab: Routines & Skills | History switcher. */
 export function RoutinesView() {
-  const { state, t, apparatusList, openModal, resolveSkill } = useApp();
+  const { state, t, apparatusList, code, openModal, resolveSkill } = useApp();
   const [subview, setSubview] = useState<'routines' | 'history'>('routines');
+  const [showHiddenSb, setShowHiddenSb] = useState(false);
   const discipline = state.profile?.discipline ?? 'MAG';
   const { all: allAttempts, byApparatus, byTargetId } = getAttemptIndex(state);
   const workingIds = useMemo(() => {
@@ -613,6 +614,16 @@ export function RoutinesView() {
     return map;
   }, [workingIds, resolveSkill, discipline]);
 
+  const sbHiddenByDefault = (state.settings.hiddenApparatus ?? []).includes('SB');
+  const sbHasContent =
+    (routinesByApparatus.get('SB')?.length ?? 0) > 0 ||
+    (workingSkillsByApparatus.get('SB')?.length ?? 0) > 0 ||
+    (byApparatus.get('SB')?.length ?? 0) > 0;
+  const showSbToggle = sbHiddenByDefault && !sbHasContent;
+  const visibleApparatusList = apparatusList.filter(
+    (ap) => ap !== 'SB' || !showSbToggle || showHiddenSb,
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex justify-center">
@@ -631,13 +642,27 @@ export function RoutinesView() {
 
       {subview === 'routines' ? (
         <div className="anim-stagger space-y-2.5">
-          {apparatusList.map((apparatus) => (
+          {visibleApparatusList.map((apparatus) => (
             <ApparatusWorkTile key={apparatus} apparatus={apparatus}
               routines={routinesByApparatus.get(apparatus) ?? EMPTY_ROUTINES}
               skills={workingSkillsByApparatus.get(apparatus) ?? EMPTY_SKILLS}
               apparatusAttempts={byApparatus.get(apparatus) ?? EMPTY_ATTEMPTS}
               byTargetId={byTargetId} />
           ))}
+          {showSbToggle && (
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                className="kh-chip pressable !min-h-8 !text-xs"
+                data-tone="SB"
+                aria-pressed={showHiddenSb}
+                onClick={() => setShowHiddenSb((v) => !v)}
+              >
+                <ApparatusIcon apparatus="SB" size={15} />
+                <span>{fmt(showHiddenSb ? t.routinesTab.hideHiddenApparatus : t.routinesTab.showHiddenApparatus, { code: code('SB') })}</span>
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <RoutinesHistorySubview allAttempts={allAttempts} />

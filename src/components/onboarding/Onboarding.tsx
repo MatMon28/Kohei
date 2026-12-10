@@ -1,11 +1,11 @@
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { defaultSettings } from '../../context/appStorage';
+import { defaultSettings, isGoldAllieveProfile } from '../../context/appStorage';
 import { APPARATUS, DISCIPLINE_APPARATUS } from '../../data/apparatus';
 import { defaultCoachPlaces } from '../../data/coachDefaults';
 import { translations } from '../../i18n/translations';
-import type { Category, CoachPerson, CompetitionTrack, Discipline, GymnastProfile, Language, ProfileRole, SilverAgeGroup, SilverLevelId } from '../../types';
+import type { Category, CoachPerson, CompetitionTrack, Discipline, GoldLevelId, GoldProgram, GymnastProfile, Language, ProfileRole, SilverAgeGroup, SilverLevelId } from '../../types';
 import { uid } from '../../utils/ids';
 import { initialsOf } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
@@ -24,15 +24,18 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
   const [track, setTrack] = useState<CompetitionTrack>('GOLD');
   const [silverLevel, setSilverLevel] = useState<SilverLevelId>('LA_BASE');
   const [silverAgeGroup, setSilverAgeGroup] = useState<SilverAgeGroup>('A3_A5');
+  const [goldProgram, setGoldProgram] = useState<GoldProgram>('AVANZATO');
+  const [goldLevel, setGoldLevel] = useState<GoldLevelId>('AVANZATO_L1');
   const [busy, setBusy] = useState(false);
   const t = translations[language];
 
   const isSilverProfile = role === 'GYMNAST' && discipline === 'WAG' && track === 'SILVER';
+  const isGoldAllieve = role === 'GYMNAST' && discipline === 'WAG' && track === 'GOLD' && category === 'ALLIEVE';
   const profileTone = role === 'COACH' ? 'FX' : discipline === 'MAG' ? 'SR' : 'BB';
 
   const start = async (withSample: boolean) => {
     if (busy) return;
-    const finalCategory: Category = isSilverProfile ? category : (category === 'ALLIEVE' ? 'JUNIOR' : category);
+    const finalCategory: Category = discipline === 'WAG' ? category : (category === 'ALLIEVE' ? 'JUNIOR' : category);
     const profile: GymnastProfile = {
       id: uid(),
       role,
@@ -43,12 +46,14 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
       ...(role === 'GYMNAST'
         ? isSilverProfile
           ? { track: 'SILVER' as const, silverLevel, silverAgeGroup }
-          : { track: 'GOLD' as const }
+          : isGoldAllieve
+            ? { track: 'GOLD' as const, goldProgram, goldLevel }
+            : { track: 'GOLD' as const }
         : {}),
       onboardingCompleted: true,
     };
     const settings = {
-      ...defaultSettings(discipline),
+      ...defaultSettings(discipline, isGoldAllieveProfile(profile)),
       theme: state.settings.theme,
       monoHue: state.settings.monoHue,
       colorMode: state.settings.colorMode,
@@ -106,12 +111,14 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
         </div>
 
         <div className="mb-4 flex justify-center gap-1.5" aria-hidden="true">
-          {DISCIPLINE_APPARATUS[discipline].map((apparatus) => (
-            <span key={apparatus} data-tone={apparatus} className="kh-dock-btn">
-              <ApparatusIcon apparatus={apparatus} size={18} />
-              <span>{APPARATUS[apparatus].code[language]}</span>
-            </span>
-          ))}
+          {DISCIPLINE_APPARATUS[discipline]
+            .filter((apparatus) => apparatus !== 'SB' || isGoldAllieve)
+            .map((apparatus) => (
+              <span key={apparatus} data-tone={apparatus} className="kh-dock-btn">
+                <ApparatusIcon apparatus={apparatus} size={18} />
+                <span>{APPARATUS[apparatus].code[language]}</span>
+              </span>
+            ))}
         </div>
 
         <form className="kh-card space-y-4 p-5" onSubmit={(event) => { event.preventDefault(); start(false); }}>
@@ -174,12 +181,16 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
                 track={track}
                 silverLevel={silverLevel}
                 silverAgeGroup={silverAgeGroup}
+                goldProgram={goldProgram}
+                goldLevel={goldLevel}
                 tone={profileTone}
                 onChange={(patch) => {
                   if (patch.category !== undefined) setCategory(patch.category);
                   if (patch.track !== undefined) setTrack(patch.track);
                   if (patch.silverLevel !== undefined) setSilverLevel(patch.silverLevel);
                   if (patch.silverAgeGroup !== undefined) setSilverAgeGroup(patch.silverAgeGroup);
+                  if (patch.goldProgram !== undefined) setGoldProgram(patch.goldProgram);
+                  if (patch.goldLevel !== undefined) setGoldLevel(patch.goldLevel);
                 }}
               />
             </>

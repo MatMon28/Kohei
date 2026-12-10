@@ -1,10 +1,13 @@
 import { ArrowUpRight, Check, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { isGoldAllieveProfile } from '../../context/appStorage';
 import { DIFFICULTY_LETTERS, ROMAN, VAULT_GROUPS } from '../../data/apparatus';
-import { formatSilverLevelLabel, parseSilverLevel } from '../../data/silverCatalog';
+import { tierGroupMatchesLevel } from '../../data/goldAvanzatoCatalog';
+import { formatGoldLevelLabel, parseGoldLevel } from '../../data/goldBaseCatalog';
+import { formatSilverLevelLabel, isEccellenzaLevel, parseSilverLevel } from '../../data/silverCatalog';
 import type { DScoreResult } from '../../engine/dscore';
-import type { Apparatus, DifficultyLetter, SilverBaseLevel, SilverLevelId, Skill } from '../../types';
+import type { Apparatus, DifficultyLetter, GoldLevelId, SilverBaseLevel, SilverLevelId, Skill } from '../../types';
 import { cn } from '../../utils/cn';
 import { fmt, formatScore, rankSkillCandidates } from '../../utils/search';
 import { FilterToggleButton, SearchInput } from '../common/Controls';
@@ -13,6 +16,8 @@ import { Modal } from '../common/Modal';
 import { SelectorActionBar } from '../common/SelectorActionBar';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillIllustration } from '../common/SkillIllustration';
+import { GoldHybridCopModal } from './GoldHybridCopModal';
+import { GoldRowGroupedList, GoldSkillCard } from './GoldSelectorParts';
 import { SilverCompositionChips } from './SilverRoutineParts';
 import {
   SilverBaseLevelChips,
@@ -34,7 +39,7 @@ export interface ElementSelectorModalProps {
   /** Map of skillId -> currently selected count (routine: slot count; vault: 1 if selected; skills: 1 if in working collection). */
   selectedCounts: Map<string, number>;
   /** Called when adding an element (or adding another copy via the small `+` button in routine mode). */
-  onAdd: (skillId: string, selectedAlternativeIndex?: number) => void;
+  onAdd: (skillId: string, selectedAlternativeIndex?: number, boundCopSkillIds?: string[]) => void;
   /** Called when toggling an element off (removes 1 occurrence in routine mode; deselects in vault/skills mode). */
   onRemove: (skillId: string) => void;
   /** Routine mode only: live D-Score result from `calculateDScore()` for the sticky footer. */
@@ -45,6 +50,8 @@ export interface ElementSelectorModalProps {
   shownDScore?: number;
   /** Silver routine mode only: pins the selector to this Silver level by default. */
   silverLevel?: SilverLevelId;
+  /** Gold Allieve routine mode only: pins the selector to this Gold Base/Avanzato level. */
+  goldLevel?: GoldLevelId;
   /** Optional: show `+ Create custom` button inside the selector. */
   onCreateCustom?: (typedName: string) => void;
   stacked?: boolean;
@@ -68,6 +75,7 @@ export function ElementSelectorModal({
   totalSelectedCount,
   shownDScore,
   silverLevel,
+  goldLevel,
   onCreateCustom,
   stacked,
   dockId,
@@ -77,28 +85,42 @@ export function ElementSelectorModal({
   const [query, setQuery] = useState('');
   const [lightboxSkill, setLightboxSkill] = useState<Skill | null>(null);
   const [pendingAltSkill, setPendingAltSkill] = useState<Skill | null>(null);
+  const [pendingHybridSkill, setPendingHybridSkill] = useState<Skill | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const isSilverRoutine = mode === 'routine' && Boolean(silverLevel);
-  const canBrowseSilverInSkills = mode === 'skills' && state.profile?.discipline === 'WAG';
-  const hasSilverContext = isSilverRoutine || canBrowseSilverInSkills;
+  const isSilverRoutine = mode === 'routine' && Boolean(silverLevel) && !isEccellenzaLevel(silverLevel);
+  const isGoldRoutine = mode === 'routine' && Boolean(goldLevel);
+  const canBrowseSilverInSkills = mode === 'skills' && state.profile?.discipline === 'WAG' && !isGoldAllieveProfile(state.profile);
+  const isGoldAllieveSkills = mode === 'skills' && isGoldAllieveProfile(state.profile);
+  const hasGoldContext = isGoldRoutine || isGoldAllieveSkills;
+  const hasSilverContext = !hasGoldContext && (isSilverRoutine || canBrowseSilverInSkills);
 
-  const pinnedSilverLevelId: SilverLevelId | undefined = isSilverRoutine
+  const activeGoldLevelId = goldLevel ?? (isGoldAllieveSkills ? state.profile?.goldLevel : undefined);
+  const parsedGold = useMemo(() => (activeGoldLevelId ? parseGoldLevel(activeGoldLevelId) : null), [activeGoldLevelId]);
+  const [goldSource, setGoldSource] = useState<'PINNED' | 'COP' | 'CUSTOM'>('PINNED');
+
+  const rawPinnedSilverId: SilverLevelId | undefined = isSilverRoutine
     ? silverLevel
-    : (canBrowseSilverInSkills && state.profile?.track === 'SILVER' ? state.profile?.silverLevel : undefined);
+    : (canBrowseSilverInSkills && state.profile?.track === 'SILVER' && !isEccellenzaLevel(state.profile?.silverLevel)
+        ? state.profile?.silverLevel
+        : undefined);
   const parsedPinnedSilver = useMemo(
-    () => (pinnedSilverLevelId ? parseSilverLevel(pinnedSilverLevelId) : null),
-    [pinnedSilverLevelId],
+    () => (rawPinnedSilverId ? parseSilverLevel(rawPinnedSilverId) : null),
+    [rawPinnedSilverId],
   );
-  const pinnedSilverLabel = pinnedSilverLevelId ? formatSilverLevelLabel(pinnedSilverLevelId) : undefined;
+  const pinnedSilverLabel = rawPinnedSilverId ? formatSilverLevelLabel(rawPinnedSilverId) : undefined;
   const defaultSource: SilverSelectorSource = parsedPinnedSilver ? 'PINNED' : 'COP';
 
   const [silverSource, setSilverSource] = useState<SilverSelectorSource>(defaultSource);
-  const [otherBaseLevel, setOtherBaseLevel] = useState<SilverBaseLevel>(() => parsedPinnedSilver?.baseLevel ?? 'LA');
+  const [otherBaseLevel, setOtherBaseLevel] = useState<SilverBaseLevel>(() =>
+    parsedPinnedSilver && parsedPinnedSilver.baseLevel !== 'LE' ? parsedPinnedSilver.baseLevel : 'LA',
+  );
   const [otherTier, setOtherTier] = useState<SilverTier>(() => parsedPinnedSilver?.tier ?? 'BASE');
   const [colBOnly, setColBOnly] = useState(false);
 
   const showingPureSilverList = hasSilverContext && (silverSource === 'PINNED' || silverSource === 'OTHER_SILVER');
+  const showingPureGoldList = hasGoldContext && goldSource === 'PINNED' && Boolean(parsedGold);
+  const showingRowGrouped = showingPureSilverList || showingPureGoldList;
   const activeSilverLevel = silverSource === 'PINNED' && parsedPinnedSilver
     ? parsedPinnedSilver
     : { baseLevel: otherBaseLevel, tier: otherTier };
@@ -106,6 +128,19 @@ export function ElementSelectorModal({
 
   const apparatusSkills = useMemo(() => {
     const byApparatus = allSkills.filter((skill) => skill.apparatus === apparatus);
+
+    if (hasGoldContext) {
+      if (goldSource === 'PINNED' && parsedGold) {
+        if (parsedGold.program === 'BASE') {
+          return byApparatus.filter((s) => s.source === 'FGI_GOLD_BASE_2026' && s.goldBaseMeta?.level === parsedGold.level);
+        }
+        return byApparatus.filter(
+          (s) => s.source === 'FGI_GOLD_AVANZATO_2026' && s.goldAvanzatoMeta && tierGroupMatchesLevel(s.goldAvanzatoMeta.tierGroup, apparatus, parsedGold.level),
+        );
+      }
+      if (goldSource === 'CUSTOM') return byApparatus.filter((s) => s.source === 'CUSTOM');
+      return byApparatus.filter((s) => s.source === 'COP_2025_2028');
+    }
 
     if (hasSilverContext) {
       if (silverSource === 'PINNED' && parsedPinnedSilver) {
@@ -128,8 +163,10 @@ export function ElementSelectorModal({
       return byApparatus.filter((s) => s.source === 'COP_2025_2028');
     }
 
-    return byApparatus.filter((s) => s.source !== 'FGI_SILVER_2026');
-  }, [allSkills, apparatus, hasSilverContext, silverSource, parsedPinnedSilver, otherBaseLevel, otherTier, colBOnly]);
+    return byApparatus.filter(
+      (s) => s.source !== 'FGI_SILVER_2026' && s.source !== 'FGI_GOLD_BASE_2026' && s.source !== 'FGI_GOLD_AVANZATO_2026',
+    );
+  }, [allSkills, apparatus, hasGoldContext, goldSource, parsedGold, hasSilverContext, silverSource, parsedPinnedSilver, otherBaseLevel, otherTier, colBOnly]);
 
   const isVT = apparatus === 'VT';
 
@@ -271,19 +308,26 @@ export function ElementSelectorModal({
 
   const hasActiveFilters = selectedGroups.size > 0 || selectedLetters.size > 0;
   const isNonDefaultFilter =
+    (hasGoldContext && goldSource !== 'PINNED') ||
     (hasSilverContext && silverSource !== defaultSource) ||
     (isAvanzatoView && colBOnly) ||
     hasActiveFilters;
 
-  const activeFilterTag = showingPureSilverList
-    ? `${activeSilverLevel.baseLevel} ${activeSilverLevel.tier === 'AVANZATO' ? t.silver.tierAvanzato : t.silver.tierBase}${
-        isAvanzatoView && colBOnly ? ` · ${t.selector.silverColBOnly}` : ''
-      }`
-    : hasSilverContext && silverSource === 'COP'
+  const activeFilterTag = showingPureGoldList && activeGoldLevelId
+    ? formatGoldLevelLabel(activeGoldLevelId)
+    : hasGoldContext && goldSource === 'COP'
       ? t.selector.silverSourceCop
-      : hasSilverContext && silverSource === 'CUSTOM'
+      : hasGoldContext && goldSource === 'CUSTOM'
         ? t.selector.silverSourceCustom
-        : undefined;
+        : showingPureSilverList
+          ? `${activeSilverLevel.baseLevel} ${activeSilverLevel.tier === 'AVANZATO' ? t.silver.tierAvanzato : t.silver.tierBase}${
+              isAvanzatoView && colBOnly ? ` · ${t.selector.silverColBOnly}` : ''
+            }`
+          : hasSilverContext && silverSource === 'COP'
+            ? t.selector.silverSourceCop
+            : hasSilverContext && silverSource === 'CUSTOM'
+              ? t.selector.silverSourceCustom
+              : undefined;
 
   const toggleGroup = (g: number) => {
     confirmSearch();
@@ -307,6 +351,7 @@ export function ElementSelectorModal({
 
   const resetFilters = () => {
     confirmSearch();
+    setGoldSource('PINNED');
     setSilverSource(defaultSource);
     setColBOnly(false);
     setSelectedGroups(new Set());
@@ -316,7 +361,12 @@ export function ElementSelectorModal({
   const handleAdd = (skillId: string) => {
     confirmSearch();
     const skill = apparatusSkills.find((s) => s.id === skillId) ?? allSkills.find((s) => s.id === skillId);
-    if ((mode === 'routine' || mode === 'skills') && skill?.silverMeta && skill.silverMeta.alternatives.length > 1) {
+    if (mode === 'routine' && skill?.goldAvanzatoMeta?.copRequirements?.length) {
+      setPendingHybridSkill(skill);
+      return;
+    }
+    const alts = skill?.silverMeta?.alternatives ?? skill?.goldBaseMeta?.alternatives ?? skill?.goldAvanzatoMeta?.alternatives;
+    if (skill && (mode === 'routine' || mode === 'skills') && alts && alts.length > 1) {
       setPendingAltSkill(skill);
       return;
     }
@@ -358,7 +408,7 @@ export function ElementSelectorModal({
     const candidates = byFacet.map((skill) => ({
       id: skill.id,
       label: skillName(skill),
-      alt: [skill.nameEn, skill.nameIt, skill.silverMeta?.expandedIt].filter(Boolean).join(' '),
+      alt: [skill.nameEn, skill.nameIt, skill.silverMeta?.expandedIt, skill.goldBaseMeta?.expandedIt, skill.goldAvanzatoMeta?.expandedIt].filter(Boolean).join(' '),
       codeNumber: skill.codeNumber,
       eponym: skill.eponym,
       difficultyValue: skill.difficultyValue,
@@ -422,6 +472,21 @@ export function ElementSelectorModal({
             </div>
             {dScoreResult?.silverComposition ? (
               <SilverCompositionChips composition={dScoreResult.silverComposition} apparatus={apparatus} compact />
+            ) : dScoreResult?.fgiMeta && dScoreResult.fgiMeta.program !== 'ECCELLENZA' ? (
+              <div className="flex flex-wrap items-center gap-1">
+                {dScoreResult.fgiMeta.mandatoryRows?.map((mr) => (
+                  <span key={mr.row} data-tone={mr.satisfied ? 'OK' : 'NEUTRAL'} className="inline-flex items-center gap-0.5 rounded-full bg-tone px-2 py-0.5 text-[0.6875rem] font-extrabold text-tone-ink tabular-nums">
+                    {mr.satisfied && <Check size={10} strokeWidth={3} aria-hidden="true" />}
+                    {fmt(t.goldDscore.mandatoryRow, { n: mr.row })}
+                  </span>
+                ))}
+                {dScoreResult.fgiMeta.ecRows?.map((ec) => (
+                  <span key={ec.row} data-tone={ec.satisfied ? 'OK' : 'NEUTRAL'} className="inline-flex items-center gap-0.5 rounded-full bg-tone px-2 py-0.5 text-[0.6875rem] font-extrabold text-tone-ink tabular-nums">
+                    {ec.satisfied && <Check size={10} strokeWidth={3} aria-hidden="true" />}
+                    {fmt(t.goldDscore.ecRow, { n: ec.row })}
+                  </span>
+                ))}
+              </div>
             ) : dScoreResult?.components ? (
               <div className="flex flex-wrap items-center gap-1">
                 {dScoreResult.components.elementGroups.map((g) => (
@@ -496,7 +561,7 @@ export function ElementSelectorModal({
               ariaLabel={t.selector.searchElements}
               tabIndex={stickyVisible ? undefined : -1}
             />
-            {!showingPureSilverList && (
+            {!showingRowGrouped && (
             <div className="flex flex-wrap items-center gap-1">
               {groupOptions.map((g) => (
                 <button
@@ -523,7 +588,7 @@ export function ElementSelectorModal({
               )}
             </div>
             )}
-            {!showingPureSilverList && !isVT && letterOptions.length > 0 && (
+            {!showingRowGrouped && !isVT && letterOptions.length > 0 && (
               <div className="flex flex-wrap items-center gap-1">
                 {letterOptions.map((letter) => (
                   <button
@@ -574,7 +639,7 @@ export function ElementSelectorModal({
                 ariaLabel={t.selector.searchElements}
               />
             </div>
-            {hasSilverContext && (
+            {(hasSilverContext || hasGoldContext) && (
               <FilterToggleButton
                 open={filtersOpen}
                 onToggle={() => setFiltersOpen((v) => !v)}
@@ -613,8 +678,29 @@ export function ElementSelectorModal({
             </div>
           )}
 
-          {(!hasSilverContext || filtersOpen) && (
-            <div className={hasSilverContext ? 'space-y-3 rounded-[var(--inner-radius)] border border-line bg-inset p-3' : 'space-y-2.5'}>
+          {(!(hasSilverContext || hasGoldContext) || filtersOpen) && (
+            <div className={(hasSilverContext || hasGoldContext) ? 'space-y-3 rounded-[var(--inner-radius)] border border-line bg-inset p-3' : 'space-y-2.5'}>
+              {hasGoldContext && activeGoldLevelId && (
+                <div role="group" aria-label={t.silverDscore.trackField} className="flex flex-wrap gap-1.5">
+                  {([
+                    ['PINNED', fmt(t.selector.goldSourceProfile, { level: formatGoldLevelLabel(activeGoldLevelId) })],
+                    ['COP', t.selector.silverSourceCop],
+                    ['CUSTOM', t.selector.silverSourceCustom],
+                  ] as const).map(([src, label]) => (
+                    <button
+                      key={src}
+                      type="button"
+                      className="kh-chip pressable !min-h-8 !px-2.5 !text-xs font-extrabold"
+                      data-tone={apparatus}
+                      aria-pressed={goldSource === src}
+                      onClick={() => { confirmSearch(); setGoldSource(src); setSelectedGroups(new Set()); setSelectedLetters(new Set()); }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {hasSilverContext && (
                 <SilverSourceControls
                   apparatus={apparatus}
@@ -652,7 +738,7 @@ export function ElementSelectorModal({
                 />
               )}
 
-              {!showingPureSilverList && (!hasSilverContext || silverSource === 'COP') && (
+              {!showingRowGrouped && (!hasSilverContext || silverSource === 'COP') && (!hasGoldContext || goldSource === 'COP') && (
                 <>
                   <div>
                     <div className="kh-label">{isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}</div>
@@ -712,6 +798,16 @@ export function ElementSelectorModal({
           <div className="rounded-[var(--inner-radius)] bg-inset px-4 py-6 text-center text-sm font-semibold text-muted">
             {t.common.noMatches}
           </div>
+        ) : showingPureGoldList ? (
+          <GoldRowGroupedList
+            skills={filteredSkills}
+            apparatus={apparatus}
+            mode={mode}
+            selectedCounts={selectedCounts}
+            onOpenDetail={openDetail}
+            onAdd={handleAdd}
+            onRemove={handleRemove}
+          />
         ) : showingPureSilverList ? (
           <SilverRowGroupedList
             skills={filteredSkills}
@@ -726,6 +822,20 @@ export function ElementSelectorModal({
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {filteredSkills.slice(0, visibleCount).map((skill) => {
               const count = selectedCounts.get(skill.id) ?? 0;
+              if (skill.source === 'FGI_GOLD_BASE_2026' || skill.source === 'FGI_GOLD_AVANZATO_2026') {
+                return (
+                  <GoldSkillCard
+                    key={skill.id}
+                    skill={skill}
+                    apparatus={apparatus}
+                    mode={mode}
+                    count={count}
+                    onOpenDetail={openDetail}
+                    onAdd={handleAdd}
+                    onRemove={handleRemove}
+                  />
+                );
+              }
               if (skill.source === 'FGI_SILVER_2026') {
                 return (
                   <SilverSkillCard
@@ -851,6 +961,17 @@ export function ElementSelectorModal({
             onAdd(id, idx);
           }}
           onClose={() => setPendingAltSkill(null)}
+        />
+      )}
+      {pendingHybridSkill && (
+        <GoldHybridCopModal
+          skill={pendingHybridSkill}
+          onComplete={(boundIds) => {
+            const id = pendingHybridSkill.id;
+            setPendingHybridSkill(null);
+            onAdd(id, undefined, boundIds);
+          }}
+          onClose={() => setPendingHybridSkill(null)}
         />
       )}
     </Modal>

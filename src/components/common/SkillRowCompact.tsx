@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { Skill } from '../../types';
 import { fmt, formatScore } from '../../utils/search';
+import { GoldColBadge } from '../modals/GoldSelectorParts';
 import { SilverColBadge } from '../modals/SilverSelectorParts';
 import { ShorthandSymbol } from './ShorthandSymbol';
 
@@ -28,7 +29,8 @@ export function SkillRowCompact({
   const name = displayNameOverride ?? skillName(skill);
   const subParts = [skill.codeNumber, skill.eponym].filter(Boolean).join(' · ');
 
-  const badge = !skill.silverMeta
+  const goldMeta = skill.goldBaseMeta ?? skill.goldAvanzatoMeta;
+  const badge = !skill.silverMeta && !goldMeta
     ? (skill.apparatus === 'VT'
         ? (skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : undefined)
         : skill.difficultyLetter)
@@ -53,6 +55,12 @@ export function SkillRowCompact({
           value={skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : ''}
           rowPrefix={showSilverRow ? `R${skill.silverMeta.row}` : undefined}
           ariaLabel={fmt(t.selector.silverCol, { col: skill.silverMeta.column })}
+        />
+      ) : goldMeta ? (
+        <GoldColBadge
+          tag={skill.goldAvanzatoMeta ? `${showSilverRow ? `R${skill.goldAvanzatoMeta.row}` : ''}${skill.goldAvanzatoMeta.column}` : `R${skill.goldBaseMeta!.row}`}
+          value={skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : ''}
+          highlighted={Boolean(skill.goldAvanzatoMeta?.isGrey || skill.goldAvanzatoMeta?.hasBonusB || skill.goldBaseMeta?.isMandatory)}
         />
       ) : badge ? (
         <span className="kh-tag flex-none tabular-nums" data-tone={skill.apparatus}>

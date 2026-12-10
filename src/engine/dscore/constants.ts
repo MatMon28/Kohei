@@ -41,7 +41,22 @@ export type DScoreWarningCode =
   | 'VT_SAME_GROUP_WARNING'
   | 'SILVER_DUPLICATE_ROW'
   | 'SILVER_VAULT_NEEDS_TWO'
-  | 'SILVER_COMPOSITION_CAP';
+  | 'SILVER_COMPOSITION_CAP'
+  | 'ECC_VT_GROUP_1_ONLY'
+  | 'ECC_VT_VALUE_EXCEEDED'
+  | 'ECC_DV_CAPPED'
+  | 'ECC_FX_SINGLE_ACRO_NO_DISMOUNT'
+  | 'GOLD_BASE_OUT_OF_ORDER'
+  | 'GOLD_BASE_COMPOSITION_CAP'
+  | 'GOLD_AVZ_DUPLICATE_ROW'
+  | 'GOLD_AVZ_COMPOSITION_CAP'
+  | 'GOLD_AVZ_GREY_NOT_ALLOWED'
+  | 'GOLD_AVZ_KIPPE_LIMIT'
+  | 'GOLD_AVZ_GIRO_PIANTA_LIMIT'
+  | 'GOLD_AVZ_NOTA_A_ORDER'
+  | 'GOLD_AVZ_FINAL_ROW_ORDER'
+  | 'GOLD_AVZ_VT_SAME_ROW'
+  | 'GOLD_AVZ_VT_NEEDS_TWO';
 
 export type SilverDeductionCode =
   | 'SILVER_MISSING_DISMOUNT'
@@ -67,4 +82,44 @@ export interface SilverCompositionSummary {
   dismountRequired?: boolean;
   vault1D?: number | null;
   vault2D?: number | null;
+}
+
+export type FgiDeductionCode =
+  | 'ECC_SHORT_5_EL'
+  | 'ECC_SHORT_3_4_EL'
+  | 'ECC_SHORT_3_EL_AVZ'
+  | 'ECC_SHORT_1_2_EL'
+  | 'ECC_SHORT_0_EL'
+  | 'GOLD_BASE_MISSING_MANDATORY'
+  | 'GOLD_BASE_OUT_OF_ORDER_PENALTY'
+  | 'GOLD_AVZ_MISSING_DISMOUNT'
+  | 'GOLD_AVZ_SHORT_6_EL'
+  | 'GOLD_AVZ_SHORT_5_EL'
+  | 'GOLD_AVZ_SHORT_3_4_EL'
+  | 'GOLD_AVZ_SHORT_1_2_EL';
+
+export interface FgiDeduction {
+  code: FgiDeductionCode;
+  penalty: number;
+  count?: number;
+}
+
+export interface FgiDScoreMeta {
+  program: 'ECCELLENZA' | 'GOLD_BASE' | 'GOLD_AVANZATO';
+  rawDvTotal?: number;
+  dvCap?: number;
+  ecTotal?: number;
+  ecMax?: number;
+  ecRows?: Array<{ row: number; satisfied: boolean }>;
+  bonusTotal?: number;
+  countedCells: number;
+  maxCells: number;
+  vault1D?: number | null;
+  vault2D?: number | null;
+  vtBonusAwarded?: boolean;
+  sbLinkBonus?: number;
+  l5CrBonus?: number;
+  l5CvBonus?: number;
+  mandatoryRows?: Array<{ row: number; satisfied: boolean }>;
+  missingMandatoryCount?: number;
 }

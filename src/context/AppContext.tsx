@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { APPARATUS, DISCIPLINE_APPARATUS, getVisibleCoachTabs, getVisibleGymnastTabs } from '../data/apparatus';
 import { getCachedCopCatalog, getCachedCopSkill, loadCopCatalog, toSkill } from '../data/copCatalog';
+import { getGoldAvanzatoSkillById, GOLD_AVANZATO_GAF_2026_SKILLS } from '../data/goldAvanzatoCatalog';
+import { getGoldBaseSkillById, GOLD_BASE_GAF_2026_SKILLS } from '../data/goldBaseCatalog';
 import { getSilverSkillById, SILVER_GAF_2026_SKILLS } from '../data/silverCatalog';
 import { translations, type Translations } from '../i18n/translations';
 import { writeBootCache } from '../storage/bootCache';
@@ -413,16 +415,26 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const copSkills = useMemo(() => copCatalog.map(toSkill), [copCatalog]);
   const copById = useMemo(() => new Map(copSkills.map((s) => [s.id, s])), [copSkills]);
   const silverSkills = useMemo(() => (discipline === 'WAG' ? SILVER_GAF_2026_SKILLS : []), [discipline]);
+  const goldBaseSkills = useMemo(() => (discipline === 'WAG' ? GOLD_BASE_GAF_2026_SKILLS : []), [discipline]);
+  const goldAvzSkills = useMemo(() => (discipline === 'WAG' ? GOLD_AVANZATO_GAF_2026_SKILLS : []), [discipline]);
   const allSkills = useMemo(
     () => [
       ...state.skills,
       ...copSkills.filter((s) => !personalById.has(s.id)),
       ...silverSkills.filter((s) => !personalById.has(s.id)),
+      ...goldBaseSkills.filter((s) => !personalById.has(s.id)),
+      ...goldAvzSkills.filter((s) => !personalById.has(s.id)),
     ],
-    [state.skills, copSkills, silverSkills, personalById],
+    [state.skills, copSkills, silverSkills, goldBaseSkills, goldAvzSkills, personalById],
   );
   const resolveSkill = useCallback(
-    (id: string) => personalById.get(id) ?? copById.get(id) ?? getCachedCopSkill(id) ?? getSilverSkillById(id),
+    (id: string) =>
+      personalById.get(id) ??
+      copById.get(id) ??
+      getCachedCopSkill(id) ??
+      getSilverSkillById(id) ??
+      getGoldBaseSkillById(id) ??
+      getGoldAvanzatoSkillById(id),
     [personalById, copById],
   );
 
@@ -446,7 +458,11 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     const custom = learning?.customName?.trim();
     if (custom) return custom;
     if (learning?.selectedAlternativeIndex !== undefined) {
-      const alt = skill.silverMeta?.alternatives?.[learning.selectedAlternativeIndex];
+      const alts =
+        skill.silverMeta?.alternatives ??
+        skill.goldBaseMeta?.alternatives ??
+        skill.goldAvanzatoMeta?.alternatives;
+      const alt = alts?.[learning.selectedAlternativeIndex];
       if (alt) return alt;
     }
     return lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn;

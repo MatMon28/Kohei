@@ -9,6 +9,7 @@ import { Modal } from '../common/Modal';
 import { SelectorActionBar, type SelectorMode } from '../common/SelectorActionBar';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillIllustration } from '../common/SkillIllustration';
+import { GoldColBadge } from './GoldSelectorParts';
 import { SilverColBadge, silverRoleLabel } from './SilverSelectorParts';
 
 /** Full skill inspection dialog opened from the `↗` button on any Element Selector card. */
@@ -48,13 +49,16 @@ export function SkillDetailModal({
 
   const primaryName = skillName(skill);
   const silverMeta = skill.source === 'FGI_SILVER_2026' ? skill.silverMeta : undefined;
+  const goldBaseMeta = skill.source === 'FGI_GOLD_BASE_2026' ? skill.goldBaseMeta : undefined;
+  const goldAvzMeta = skill.source === 'FGI_GOLD_AVANZATO_2026' ? skill.goldAvanzatoMeta : undefined;
+  const fgiMeta = silverMeta ?? goldBaseMeta ?? goldAvzMeta;
 
   const isVT = skill.apparatus === 'VT';
   const vaultGroupName = isVT && skill.elementGroup
     ? VAULT_GROUPS.find((g) => g.group === skill.elementGroup)?.name[lang]
     : undefined;
 
-  const difficultyLabel = !silverMeta
+  const difficultyLabel = !fgiMeta
     ? (isVT
         ? (skill.difficultyValue !== undefined ? `D ${formatScore(skill.difficultyValue, lang, 2)}` : undefined)
         : [skill.difficultyLetter, skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 1) : undefined]
@@ -67,7 +71,11 @@ export function SkillDetailModal({
       ? t.selector.officialCop
       : skill.source === 'FGI_SILVER_2026'
         ? t.selector.officialSilver
-        : t.selector.custom;
+        : skill.source === 'FGI_GOLD_BASE_2026'
+          ? t.selector.officialGoldBase
+          : skill.source === 'FGI_GOLD_AVANZATO_2026'
+            ? t.selector.officialGoldAvanzato
+            : t.selector.custom;
 
   return (
     <Modal
@@ -116,7 +124,7 @@ export function SkillDetailModal({
       )}
     >
       <div className="space-y-4">
-        {!silverMeta && (
+        {!fgiMeta && (
           <button
             type="button"
             className="block w-full rounded-xl transition-transform active:scale-[0.98]"
@@ -132,16 +140,16 @@ export function SkillDetailModal({
           <ShorthandSymbol skill={skill} size={44} />
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="text-base font-extrabold leading-snug break-words whitespace-normal text-ink">
-              {silverMeta ? silverMeta.expandedIt : primaryName}
+              {fgiMeta ? fgiMeta.expandedIt : primaryName}
             </div>
-            {silverMeta && (
+            {fgiMeta && (
               <div className="rounded-xl bg-inset px-2.5 py-2 space-y-1">
                 <div className="text-[10px] font-extrabold uppercase tracking-[0.05em] text-muted">
                   {t.selector.officialAbbrevRef}
                 </div>
-                {silverMeta.alternatives.length > 1 ? (
+                {fgiMeta.alternatives.length > 1 ? (
                   <div className="space-y-1">
-                    {silverMeta.alternatives.map((alt, idx) => (
+                    {fgiMeta.alternatives.map((alt, idx) => (
                       <div key={`${skill.id}-det-alt-${idx}`}>
                         {idx > 0 && (
                           <div className="my-0.5 text-[10px] font-extrabold uppercase tracking-[0.05em] text-muted">
@@ -165,7 +173,7 @@ export function SkillDetailModal({
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {!silverMeta && skill.codeNumber && (
+          {!fgiMeta && skill.codeNumber && (
             <span className="kh-tag tabular-nums">{skill.codeNumber}</span>
           )}
           {skill.elementGroup && (
@@ -184,6 +192,12 @@ export function SkillDetailModal({
                 ariaLabel={fmt(t.selector.silverCol, { col: silverMeta.column })}
               />
             </>
+          ) : (goldBaseMeta || goldAvzMeta) ? (
+            <GoldColBadge
+              tag={goldAvzMeta ? `R${goldAvzMeta.row}${goldAvzMeta.column}` : `R${goldBaseMeta!.row}`}
+              value={skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : ''}
+              highlighted={Boolean(goldAvzMeta?.isGrey || goldAvzMeta?.hasBonusB || goldBaseMeta?.isMandatory)}
+            />
           ) : difficultyLabel ? (
             <span className="kh-tag tabular-nums" data-tone={skill.apparatus}>
               {difficultyLabel}

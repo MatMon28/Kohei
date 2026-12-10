@@ -1,3 +1,10 @@
+import type {
+  GoldAvanzatoSkillMeta,
+  GoldBaseSkillMeta,
+  GoldL5Bonus,
+  GoldLevelId,
+  GoldProgram,
+} from './fgi';
 import type { ProfileRole } from './coach';
 import type {
   Apparatus,
@@ -29,6 +36,8 @@ export interface GymnastProfile {
   track?: CompetitionTrack;
   silverLevel?: SilverLevelId;
   silverAgeGroup?: SilverAgeGroup;
+  goldProgram?: GoldProgram;
+  goldLevel?: GoldLevelId;
   onboardingCompleted: boolean;
 }
 
@@ -67,7 +76,7 @@ export interface SilverSkillMeta {
 
 export interface Skill {
   id: string;
-  source: 'CUSTOM' | 'COP_2025_2028' | 'FGI_SILVER_2026';
+  source: 'CUSTOM' | 'COP_2025_2028' | 'FGI_SILVER_2026' | 'FGI_GOLD_BASE_2026' | 'FGI_GOLD_AVANZATO_2026';
   discipline: Discipline;
   apparatus: Apparatus;
   codeNumber?: string;
@@ -85,6 +94,8 @@ export interface Skill {
   customIconId?: ElementIconId;
   copMeta?: CopMeta;
   silverMeta?: SilverSkillMeta;
+  goldBaseMeta?: GoldBaseSkillMeta;
+  goldAvanzatoMeta?: GoldAvanzatoSkillMeta;
   tags: string[];
   createdAt: string;
 }
@@ -123,6 +134,8 @@ export interface RoutineSlot {
   skillId: string;
   order: number;
   selectedAlternativeIndex?: number;
+  boundCopSkillIds?: string[];
+  colJFaultOrFall?: boolean;
   connectedToNext?: boolean;
   autoConnectionBonus?: number;
   manualConnectionOverride?: { enabled: boolean; value: number };
@@ -139,6 +152,9 @@ export interface Routine {
   track?: CompetitionTrack;
   silverLevel?: SilverLevelId;
   silverAgeGroup?: SilverAgeGroup;
+  goldProgram?: GoldProgram;
+  goldLevel?: GoldLevelId;
+  goldL5Bonus?: GoldL5Bonus;
   vaultGroup?: 1 | 2 | 3 | 4 | 5;
   vaultGroupName?: string;
   manualDScore?: number;
@@ -241,6 +257,7 @@ export interface Competition {
   location?: string;
   discipline: Discipline;
   category: Category;
+  goldLevel?: GoldLevelId;
   /** Per meet, never per event and never in daily training logs. */
   competitionContext: 'INDIVIDUAL' | 'TEAM';
   events: CompetitionEvent[];

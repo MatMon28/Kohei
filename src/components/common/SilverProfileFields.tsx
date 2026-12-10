@@ -1,5 +1,11 @@
 import { Info } from 'lucide-react';
 import {
+  buildGoldLevelId,
+  GOLD_AVANZATO_LEVELS,
+  GOLD_BASE_LEVELS,
+  parseGoldLevel,
+} from '../../data/goldBaseCatalog';
+import {
   buildSilverLevelId,
   isSilverLevelAllowedForAge,
   parseSilverLevel,
@@ -10,6 +16,9 @@ import type {
   Category,
   CompetitionTrack,
   Discipline,
+  GoldAvanzatoLevel,
+  GoldLevelId,
+  GoldProgram,
   Language,
   SilverAgeGroup,
   SilverApparatusMode,
@@ -35,7 +44,9 @@ export function categoryToDefaultAgeGroup(category: Category): SilverAgeGroup {
 
 function clampSilverBaseForAge(base: SilverBaseLevel, ageGroup: SilverAgeGroup): SilverBaseLevel {
   if (isSilverLevelAllowedForAge(base, ageGroup)) return base;
-  return ageGroup === 'A1' ? 'LB' : 'LC';
+  if (ageGroup === 'A1') return 'LB';
+  if (ageGroup === 'A2') return 'LC';
+  return 'LD';
 }
 
 export interface SilverProfilePatch {
@@ -43,11 +54,13 @@ export interface SilverProfilePatch {
   track?: CompetitionTrack;
   silverLevel?: SilverLevelId;
   silverAgeGroup?: SilverAgeGroup;
+  goldProgram?: GoldProgram;
+  goldLevel?: GoldLevelId;
 }
 
 /**
- * Shared Category + FGI Silver 2026 program/level controls used in Onboarding and ProfileModal.
- * Silver controls are shown for any WAG gymnast profile regardless of UI language.
+ * Shared Category + FGI Gold Allieve / Silver 2026 program/level controls used in Onboarding and ProfileModal.
+ * Controls are shown for any WAG gymnast profile regardless of UI language.
  */
 export function SilverProfileFields({
   language,
@@ -56,6 +69,8 @@ export function SilverProfileFields({
   track,
   silverLevel,
   silverAgeGroup,
+  goldProgram = 'AVANZATO',
+  goldLevel = 'AVANZATO_L1',
   showChangeHint = false,
   tone,
   onChange,
@@ -66,6 +81,8 @@ export function SilverProfileFields({
   track: CompetitionTrack;
   silverLevel: SilverLevelId;
   silverAgeGroup: SilverAgeGroup;
+  goldProgram?: GoldProgram;
+  goldLevel?: GoldLevelId;
   showChangeHint?: boolean;
   tone?: string;
   onChange: (patch: SilverProfilePatch) => void;
@@ -93,13 +110,19 @@ export function SilverProfileFields({
   }
 
   const parsed = parseSilverLevel(silverLevel);
+  const parsedGold = parseGoldLevel(goldLevel);
+  const activeGoldProgram: GoldProgram = goldProgram ?? parsedGold.program;
+  const activeGoldLevelChoices: readonly GoldAvanzatoLevel[] =
+    activeGoldProgram === 'BASE' ? GOLD_BASE_LEVELS : GOLD_AVANZATO_LEVELS;
 
   const handleTrackChange = (nextTrack: CompetitionTrack) => {
     if (nextTrack === activeTrack) return;
     if (nextTrack === 'GOLD') {
       onChange({
         track: 'GOLD',
-        category: category === 'ALLIEVE' ? 'JUNIOR' : category,
+        ...(category === 'ALLIEVE'
+          ? { goldProgram: activeGoldProgram, goldLevel: buildGoldLevelId(activeGoldProgram, parsedGold.level) }
+          : {}),
       });
     } else {
       const nextAge = silverAgeGroup ?? categoryToDefaultAgeGroup(category);
@@ -111,6 +134,32 @@ export function SilverProfileFields({
         silverLevel: buildSilverLevelId(clampedBase, parsed.tier, parsed.apparatusMode),
       });
     }
+  };
+
+  const handleGoldCategoryChange = (nextCategory: Category) => {
+    if (nextCategory === 'ALLIEVE') {
+      onChange({
+        category: 'ALLIEVE',
+        goldProgram: activeGoldProgram,
+        goldLevel: buildGoldLevelId(activeGoldProgram, parsedGold.level),
+      });
+    } else {
+      onChange({ category: nextCategory });
+    }
+  };
+
+  const handleGoldProgramChange = (nextProgram: GoldProgram) => {
+    onChange({
+      goldProgram: nextProgram,
+      goldLevel: buildGoldLevelId(nextProgram, parsedGold.level),
+    });
+  };
+
+  const handleGoldLevelChange = (nextLvl: GoldAvanzatoLevel) => {
+    onChange({
+      goldProgram: activeGoldProgram,
+      goldLevel: buildGoldLevelId(activeGoldProgram, nextLvl),
+    });
   };
 
   const handleAgeChange = (nextAge: SilverAgeGroup) => {
@@ -158,18 +207,55 @@ export function SilverProfileFields({
       </Field>
 
       {activeTrack === 'GOLD' ? (
-        <Field label={t.category.title}>
-          <Segmented
-            value={category === 'JUNIOR' ? 'JUNIOR' : 'SENIOR'}
-            onChange={(next) => onChange({ category: next })}
-            label={t.category.title}
-            tone={tone}
-            options={[
-              { value: 'SENIOR', label: t.category.SENIOR },
-              { value: 'JUNIOR', label: t.category.JUNIOR },
-            ]}
-          />
-        </Field>
+        <div className="space-y-3.5">
+          <Field label={t.category.title}>
+            <Segmented
+              value={category}
+              onChange={handleGoldCategoryChange}
+              label={t.category.title}
+              tone={tone}
+              options={[
+                { value: 'SENIOR', label: t.category.SENIOR },
+                { value: 'JUNIOR', label: t.category.JUNIOR },
+                { value: 'ALLIEVE', label: t.category.ALLIEVE },
+              ]}
+            />
+          </Field>
+
+          {category === 'ALLIEVE' && (
+            <div className="kh-inner space-y-3.5 p-3">
+              <Field label={t.gold.programType}>
+                <Segmented
+                  value={activeGoldProgram}
+                  onChange={handleGoldProgramChange}
+                  label={t.gold.programType}
+                  tone={tone}
+                  options={[
+                    { value: 'BASE', label: t.gold.programBase },
+                    { value: 'AVANZATO', label: t.gold.programAvanzato },
+                  ]}
+                />
+              </Field>
+
+              <Field label={t.gold.level}>
+                <div role="group" aria-label={t.gold.level} className="flex flex-wrap gap-1.5">
+                  {activeGoldLevelChoices.map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      className="kh-chip pressable !min-h-9 flex-1 justify-center !text-xs font-extrabold"
+                      data-tone={tone}
+                      aria-pressed={parsedGold.level === lvl}
+                      onClick={() => handleGoldLevelChange(lvl)}
+                    >
+                      {lvl}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+            </div>
+          )}
+        </div>
       ) : (
         <div className="kh-inner space-y-3.5 p-3">
           <Field label={t.category.title}>
@@ -203,7 +289,7 @@ export function SilverProfileFields({
           </Field>
 
           <Field label={t.silver.sheet}>
-            <div role="group" aria-label={t.silver.sheet} className="grid grid-cols-4 gap-1.5">
+            <div role="group" aria-label={t.silver.sheet} className="grid grid-cols-5 gap-1.5">
               {SILVER_BASE_LEVELS.map((lvl) => {
                 const allowed = isSilverLevelAllowedForAge(lvl, silverAgeGroup);
                 const label = parsed.apparatusMode === 3 ? `${lvl}3` : lvl;

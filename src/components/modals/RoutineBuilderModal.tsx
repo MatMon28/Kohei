@@ -2,10 +2,12 @@ import { AlertTriangle, Check, Copy, GripVertical, Link2, Plus, Search, SlidersH
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { upsert } from '../../context/actions';
+import { isGoldAllieveProfile } from '../../context/appStorage';
 import { ROMAN, VAULT_GROUPS } from '../../data/apparatus';
-import { formatSilverLevelLabel, getSilverSkillById } from '../../data/silverCatalog';
+import { formatGoldLevelLabel, getGoldBaseSkillById } from '../../data/goldBaseCatalog';
+import { formatSilverLevelLabel, getSilverSkillById, isEccellenzaLevel } from '../../data/silverCatalog';
 import { calculateDScore, effectiveDScore } from '../../engine/dscore';
-import type { Apparatus, CompetitionTrack, Routine, RoutineSlot, SilverAgeGroup, SilverLevelId } from '../../types';
+import type { Apparatus, CompetitionTrack, GoldLevelId, GoldL5Bonus, GoldProgram, Routine, RoutineSlot, SilverAgeGroup, SilverLevelId } from '../../types';
 import { uid } from '../../utils/ids';
 import { fmt, formatScore } from '../../utils/search';
 import { usePointerReorder } from '../../utils/usePointerReorder';
@@ -15,12 +17,21 @@ import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Modal } from '../common/Modal';
 import { SkillRowCompact } from '../common/SkillRowCompact';
 import { ElementSelectorModal } from './ElementSelectorModal';
+import {
+  EccellenzaDScoreBar,
+  GoldAvanzatoDScoreBar,
+  GoldAvanzatoVaultEditor,
+  GoldBaseDScoreBar,
+  GoldBaseVaultEditor,
+} from './GoldRoutineParts';
 import { SilverDScoreBar, SilverVaultEditor } from './SilverRoutineParts';
 
 interface SlotDraft {
   slotId: string;
   skillId: string;
   selectedAlternativeIndex?: number;
+  boundCopSkillIds?: string[];
+  colJFaultOrFall?: boolean;
   connectedToNext?: boolean;
   cv?: number;
   auto?: number;
@@ -44,12 +55,17 @@ interface Props {
 export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockId, onSaved, onClose }: Props) {
   const { state, mutate, t, lang, apparatusList, code, apparatusName, skillName, openModal, resolveSkill, allSkills } = useApp();
   const existing = routineId ? state.routines.find((routine) => routine.id === routineId) : undefined;
-  const choices = apparatusList;
+  const hiddenSet = new Set(state.settings.hiddenApparatus ?? []);
+  const choices = existing ? apparatusList : apparatusList.filter((entry) => entry !== 'SB' || !hiddenSet.has('SB'));
   const discipline = existing?.discipline ?? state.profile?.discipline ?? 'MAG';
   const category = existing?.category ?? state.profile?.category ?? 'SENIOR';
   const canChooseSilver = !existing && discipline === 'WAG';
   const activeSilverLevel: SilverLevelId = existing?.silverLevel ?? state.profile?.silverLevel ?? 'LA_BASE';
   const activeSilverAge: SilverAgeGroup | undefined = existing?.silverAgeGroup ?? state.profile?.silverAgeGroup;
+  const activeGoldProgram: GoldProgram | undefined =
+    existing?.goldProgram ?? (category === 'ALLIEVE' && isGoldAllieveProfile(state.profile) ? state.profile?.goldProgram : undefined);
+  const activeGoldLevel: GoldLevelId | undefined =
+    existing?.goldLevel ?? (category === 'ALLIEVE' && isGoldAllieveProfile(state.profile) ? state.profile?.goldLevel : undefined);
 
   const [track, setTrack] = useState<CompetitionTrack>(() =>
     existing
@@ -57,6 +73,12 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
       : (canChooseSilver && state.profile?.track === 'SILVER' ? 'SILVER' : 'GOLD'),
   );
   const isSilver = track === 'SILVER' && discipline === 'WAG';
+  const isEccellenza = isSilver && isEccellenzaLevel(activeSilverLevel);
+  const isPureSilverGrid = isSilver && !isEccellenza;
+  const isGoldAllieve = track === 'GOLD' && discipline === 'WAG' && category === 'ALLIEVE' && Boolean(activeGoldProgram && activeGoldLevel);
+  const isGoldBase = isGoldAllieve && activeGoldProgram === 'BASE';
+  const isGoldAvanzato = isGoldAllieve && activeGoldProgram === 'AVANZATO';
+  const usesPairVault = isPureSilverGrid || isGoldAllieve;
 
   const [ap, setAp] = useState<Apparatus>(existing?.apparatus ?? apparatus ?? choices[0]);
   const isVT = ap === 'VT';
@@ -64,19 +86,34 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   const [vaultGroup, setVaultGroup] = useState<Routine['vaultGroup']>(existing?.vaultGroup);
   const [vaultSkillId, setVaultSkillId] = useState<string | undefined>(existing?.isVault ? existing.slots[0]?.skillId : undefined);
   const [silverVault1Id, setSilverVault1Id] = useState<string | undefined>(() => {
-    if (!existing?.isVault || existing.track !== 'SILVER') return undefined;
+    if (!existing?.isVault) return undefined;
     const sorted = [...existing.slots].sort((a, b) => a.order - b.order);
-    return sorted.find((s) => getSilverSkillById(s.skillId)?.silverMeta?.row === 1)?.skillId ?? sorted[0]?.skillId;
+    if (existing.track === 'SILVER') {
+      return sorted.find((s) => getSilverSkillById(s.skillId)?.silverMeta?.row === 1)?.skillId ?? sorted[0]?.skillId;
+    }
+    if (existing.goldProgram === 'BASE') {
+      return sorted.find((s) => getGoldBaseSkillById(s.skillId)?.goldBaseMeta?.row === 1)?.skillId ?? sorted[0]?.skillId;
+    }
+    return sorted[0]?.skillId;
   });
   const [silverVault2Id, setSilverVault2Id] = useState<string | undefined>(() => {
-    if (!existing?.isVault || existing.track !== 'SILVER') return undefined;
+    if (!existing?.isVault) return undefined;
     const sorted = [...existing.slots].sort((a, b) => a.order - b.order);
-    return sorted.find((s) => getSilverSkillById(s.skillId)?.silverMeta?.row === 2)?.skillId ?? sorted[1]?.skillId;
+    if (existing.track === 'SILVER') {
+      return sorted.find((s) => getSilverSkillById(s.skillId)?.silverMeta?.row === 2)?.skillId ?? sorted[1]?.skillId;
+    }
+    if (existing.goldProgram === 'BASE') {
+      return sorted.find((s) => getGoldBaseSkillById(s.skillId)?.goldBaseMeta?.row === 2)?.skillId ?? sorted[1]?.skillId;
+    }
+    return sorted[1]?.skillId;
   });
+  const [goldL5Bonus, setGoldL5Bonus] = useState<GoldL5Bonus>(() => existing?.goldL5Bonus ?? { copCrCount: 0, copCvCount: 0 });
   const [slots, setSlots] = useState<SlotDraft[]>(() => [...(existing?.slots ?? [])].sort((a, b) => a.order - b.order).map((slot) => ({
     slotId: slot.slotId,
     skillId: slot.skillId,
     selectedAlternativeIndex: slot.selectedAlternativeIndex,
+    boundCopSkillIds: slot.boundCopSkillIds,
+    colJFaultOrFall: slot.colJFaultOrFall,
     connectedToNext: slot.connectedToNext,
     auto: slot.autoConnectionBonus,
     cv: slot.manualConnectionOverride?.enabled ? slot.manualConnectionOverride.value : undefined,
@@ -98,10 +135,10 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   );
 
   const copyFromRoutine = (src: Routine) => {
-    if (isVT && isSilver) {
+    if (isVT && usesPairVault) {
       const sorted = [...src.slots].sort((a, b) => a.order - b.order);
-      setSilverVault1Id(sorted.find((s) => getSilverSkillById(s.skillId)?.silverMeta?.row === 1)?.skillId ?? sorted[0]?.skillId);
-      setSilverVault2Id(sorted.find((s) => getSilverSkillById(s.skillId)?.silverMeta?.row === 2)?.skillId ?? sorted[1]?.skillId);
+      setSilverVault1Id(sorted[0]?.skillId);
+      setSilverVault2Id(sorted[1]?.skillId);
       setDScore(src.manualDScore);
       if (src.notes?.trim()) {
         setNotes((prev) => (prev.trim() ? `${prev.trim()}\n${src.notes.trim()}` : src.notes.trim()));
@@ -120,6 +157,8 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
           slotId: uid(),
           skillId: slot.skillId,
           selectedAlternativeIndex: slot.selectedAlternativeIndex,
+          boundCopSkillIds: slot.boundCopSkillIds,
+          colJFaultOrFall: slot.colJFaultOrFall,
           connectedToNext: slot.connectedToNext,
           auto: slot.autoConnectionBonus,
           cv: slot.manualConnectionOverride?.enabled ? slot.manualConnectionOverride.value : undefined,
@@ -140,8 +179,8 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     return counts;
   }, [isVT, vaultSkillId, slots]);
 
-  const addSkill = (skillId: string, selectedAlternativeIndex?: number) => {
-    setSlots((list) => [...list, { slotId: uid(), skillId, selectedAlternativeIndex }]);
+  const addSkill = (skillId: string, selectedAlternativeIndex?: number, boundCopSkillIds?: string[]) => {
+    setSlots((list) => [...list, { slotId: uid(), skillId, selectedAlternativeIndex, boundCopSkillIds }]);
   };
 
   const pickCopVault = (skillId: string) => {
@@ -164,6 +203,8 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   });
   const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(slots.length, reorderSlot);
 
+  const allowCvLinks = !isPureSilverGrid && !isGoldAllieve;
+
   const draftRoutine: Routine = useMemo(() => ({
     id: existing?.id ?? 'draft',
     name: title.trim(),
@@ -174,10 +215,13 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     track: isSilver ? 'SILVER' : 'GOLD',
     silverLevel: isSilver ? activeSilverLevel : undefined,
     silverAgeGroup: isSilver ? activeSilverAge : undefined,
-    vaultGroup: isVT && !isSilver ? vaultGroup : undefined,
+    goldProgram: isGoldAllieve ? activeGoldProgram : undefined,
+    goldLevel: isGoldAllieve ? activeGoldLevel : undefined,
+    goldL5Bonus: isGoldAvanzato && activeGoldLevel === 'AVANZATO_L5' ? goldL5Bonus : undefined,
+    vaultGroup: isVT && !usesPairVault ? vaultGroup : undefined,
     manualDScore: dScore,
     useManualDScore,
-    slots: isVT && isSilver
+    slots: isVT && usesPairVault
       ? [
           ...(silverVault1Id ? [{ slotId: 'vt-1', skillId: silverVault1Id, order: 0 }] : []),
           ...(silverVault2Id ? [{ slotId: 'vt-2', skillId: silverVault2Id, order: 1 }] : []),
@@ -189,21 +233,23 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
           skillId: slot.skillId,
           order,
           selectedAlternativeIndex: slot.selectedAlternativeIndex,
-          connectedToNext: isSilver ? undefined : slot.connectedToNext,
-          autoConnectionBonus: isSilver ? undefined : slot.auto,
-          manualConnectionOverride: !isSilver && slot.cv !== undefined ? { enabled: true, value: slot.cv } : undefined,
+          boundCopSkillIds: slot.boundCopSkillIds,
+          colJFaultOrFall: slot.colJFaultOrFall,
+          connectedToNext: allowCvLinks || (isGoldAvanzato && ap === 'SB') ? slot.connectedToNext : undefined,
+          autoConnectionBonus: allowCvLinks ? slot.auto : undefined,
+          manualConnectionOverride: allowCvLinks && slot.cv !== undefined ? { enabled: true, value: slot.cv } : undefined,
         })),
     notes: notes.trim(),
     isArchived: existing?.isArchived ?? false,
     updatedAt: '',
-  }), [existing, title, discipline, category, ap, isVT, isSilver, activeSilverLevel, activeSilverAge, vaultGroup, dScore, useManualDScore, vaultSkillId, silverVault1Id, silverVault2Id, slots, notes]);
+  }), [existing, title, discipline, category, ap, isVT, isSilver, activeSilverLevel, activeSilverAge, isGoldAllieve, activeGoldProgram, activeGoldLevel, isGoldAvanzato, goldL5Bonus, usesPairVault, allowCvLinks, vaultGroup, dScore, useManualDScore, vaultSkillId, silverVault1Id, silverVault2Id, slots, notes]);
 
   const dResult = useMemo(() => calculateDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
   const shownD = useMemo(() => effectiveDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
 
   const save = () => {
     const id = existing?.id ?? uid();
-    const finalSlots: RoutineSlot[] = isVT && isSilver
+    const finalSlots: RoutineSlot[] = isVT && usesPairVault
       ? [
           ...(silverVault1Id ? [{ slotId: existing?.slots[0]?.slotId ?? uid(), skillId: silverVault1Id, order: 0 }] : []),
           ...(silverVault2Id ? [{ slotId: existing?.slots[1]?.slotId ?? uid(), skillId: silverVault2Id, order: 1 }] : []),
@@ -217,9 +263,11 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
             skillId: slot.skillId,
             order,
             selectedAlternativeIndex: slot.selectedAlternativeIndex,
-            connectedToNext: !isSilver && order < slots.length - 1 ? slot.connectedToNext : undefined,
-            autoConnectionBonus: !isSilver ? (line?.autoConnectionBonus || undefined) : undefined,
-            manualConnectionOverride: !isSilver && slot.cv !== undefined ? { enabled: true, value: slot.cv } : undefined,
+            boundCopSkillIds: slot.boundCopSkillIds,
+            colJFaultOrFall: slot.colJFaultOrFall || undefined,
+            connectedToNext: (allowCvLinks || (isGoldAvanzato && ap === 'SB')) && order < slots.length - 1 ? slot.connectedToNext : undefined,
+            autoConnectionBonus: allowCvLinks ? (line?.autoConnectionBonus || undefined) : undefined,
+            manualConnectionOverride: allowCvLinks && slot.cv !== undefined ? { enabled: true, value: slot.cv } : undefined,
           };
         });
 
@@ -233,8 +281,11 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
       track: isSilver ? 'SILVER' : (existing?.track ?? 'GOLD'),
       silverLevel: isSilver ? activeSilverLevel : undefined,
       silverAgeGroup: isSilver ? activeSilverAge : undefined,
-      vaultGroup: isVT && !isSilver ? vaultGroup : undefined,
-      vaultGroupName: isVT && !isSilver && vaultGroup ? VAULT_GROUPS.find((entry) => entry.group === vaultGroup)?.name.en : undefined,
+      goldProgram: isGoldAllieve ? activeGoldProgram : undefined,
+      goldLevel: isGoldAllieve ? activeGoldLevel : undefined,
+      goldL5Bonus: isGoldAvanzato && activeGoldLevel === 'AVANZATO_L5' ? goldL5Bonus : undefined,
+      vaultGroup: isVT && !usesPairVault ? vaultGroup : undefined,
+      vaultGroupName: isVT && !usesPairVault && vaultGroup ? VAULT_GROUPS.find((entry) => entry.group === vaultGroup)?.name.en : undefined,
       manualDScore: dScore,
       useManualDScore: useManualDScore || undefined,
       slots: finalSlots,
@@ -259,6 +310,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     vaultSkillId,
     silverVault1Id,
     silverVault2Id,
+    goldL5Bonus,
     slots,
     useManualDScore,
     dScore,
@@ -284,6 +336,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
           mode="routine"
           apparatus={ap}
           silverLevel={isSilver ? activeSilverLevel : undefined}
+          goldLevel={isGoldAllieve ? activeGoldLevel : undefined}
           selectedCounts={selectedCounts}
           onAdd={addSkill}
           onRemove={(skillId) => {
@@ -310,10 +363,18 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
       unsaved={{ dirty, onSave: save, canSave: Boolean(title.trim()) }}
       footer={<button type="button" className="kh-btn pressable w-full" data-variant="tone" data-size="lg" disabled={!title.trim()} onClick={save} title={title.trim() ? undefined : t.routinesTab.needName}>{t.common.save}</button>}>
       <div className="space-y-4">
-        {existing && isSilver && (
+        {existing && (isSilver || isGoldAllieve) && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="kh-tag" data-tone={ap}>
-              {fmt(t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(activeSilverLevel) })}
+              {isEccellenza
+                ? fmt(t.goldDscore.pinnedEccellenzaBadge, { level: formatSilverLevelLabel(activeSilverLevel) })
+                : isSilver
+                  ? fmt(t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(activeSilverLevel) })
+                  : isGoldBase && activeGoldLevel
+                    ? fmt(t.goldDscore.pinnedBaseBadge, { level: formatGoldLevelLabel(activeGoldLevel) })
+                    : activeGoldLevel
+                      ? fmt(t.goldDscore.pinnedAvanzatoBadge, { level: formatGoldLevelLabel(activeGoldLevel) })
+                      : null}
             </span>
           </div>
         )}
@@ -334,8 +395,8 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                 setCopyPickerOpen(false);
               }}
               options={[
-                { value: 'SILVER', label: `${t.silver.silverShort} (${formatSilverLevelLabel(activeSilverLevel)})` },
-                { value: 'GOLD', label: t.silver.copShort },
+                { value: 'SILVER', label: `${isEccellenzaLevel(activeSilverLevel) ? 'Eccellenza' : t.silver.silverShort} (${formatSilverLevelLabel(activeSilverLevel)})` },
+                { value: 'GOLD', label: isGoldAllieve && activeGoldLevel ? `Gold (${formatGoldLevelLabel(activeGoldLevel)})` : t.silver.copShort },
               ]}
             />
           </Field>
@@ -429,10 +490,38 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
           </div>
         )}
 
-        {isVT && isSilver ? (
+        {isVT && isPureSilverGrid ? (
           <SilverVaultEditor
             silverLevel={activeSilverLevel}
             silverAgeGroup={activeSilverAge}
+            vault1Id={silverVault1Id}
+            vault2Id={silverVault2Id}
+            onChangeVault1={setSilverVault1Id}
+            onChangeVault2={setSilverVault2Id}
+            dResult={dResult}
+            shownD={shownD}
+            useManualDScore={useManualDScore}
+            onToggleManual={setUseManualDScore}
+            manualDScore={dScore}
+            onChangeManualD={setDScore}
+          />
+        ) : isVT && isGoldBase && activeGoldLevel ? (
+          <GoldBaseVaultEditor
+            goldLevel={activeGoldLevel}
+            vault1Id={silverVault1Id}
+            vault2Id={silverVault2Id}
+            onChangeVault1={setSilverVault1Id}
+            onChangeVault2={setSilverVault2Id}
+            dResult={dResult}
+            shownD={shownD}
+            useManualDScore={useManualDScore}
+            onToggleManual={setUseManualDScore}
+            manualDScore={dScore}
+            onChangeManualD={setDScore}
+          />
+        ) : isVT && isGoldAvanzato && activeGoldLevel ? (
+          <GoldAvanzatoVaultEditor
+            goldLevel={activeGoldLevel}
             vault1Id={silverVault1Id}
             vault2Id={silverVault2Id}
             onChangeVault1={setSilverVault1Id}
@@ -486,12 +575,36 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
         ) : (
           <>
             {/* Live D-Score Breakdown Bar */}
-            {isSilver ? (
+            {isEccellenza ? (
+              <EccellenzaDScoreBar
+                apparatus={ap}
+                dResult={dResult}
+                shownD={shownD}
+                useManualDScore={useManualDScore}
+              />
+            ) : isPureSilverGrid ? (
               <SilverDScoreBar
                 apparatus={ap}
                 dResult={dResult}
                 shownD={shownD}
                 useManualDScore={useManualDScore}
+              />
+            ) : isGoldBase ? (
+              <GoldBaseDScoreBar
+                apparatus={ap}
+                dResult={dResult}
+                shownD={shownD}
+                useManualDScore={useManualDScore}
+              />
+            ) : isGoldAvanzato && activeGoldLevel ? (
+              <GoldAvanzatoDScoreBar
+                apparatus={ap}
+                goldLevel={activeGoldLevel}
+                dResult={dResult}
+                shownD={shownD}
+                useManualDScore={useManualDScore}
+                l5Bonus={goldL5Bonus}
+                onChangeL5Bonus={setGoldL5Bonus}
               />
             ) : (
             <div className="rounded-2xl border border-line bg-inset p-3 space-y-2">
@@ -553,12 +666,29 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                 <ol className="space-y-1">
                   {slots.map((slot, index) => {
                     const skill = resolveSkill(slot.skillId);
+                    const nextSkill = index < slots.length - 1 ? resolveSkill(slots[index + 1].skillId) : undefined;
                     const dragging = dragIndex === index;
                     const line = dResult.breakdown.find((b) => b.slotId === slot.slotId);
                     const autoCV = line?.autoConnectionBonus ?? 0;
                     const effCV = line?.effectiveConnectionBonus ?? 0;
-                    const showLink = !isSilver && index < slots.length - 1;
+                    const showSbLink =
+                      isGoldAvanzato &&
+                      ap === 'SB' &&
+                      index < slots.length - 1 &&
+                      Boolean(skill?.goldAvanzatoMeta?.hasBonusB) &&
+                      Boolean(nextSkill?.goldAvanzatoMeta?.hasBonusB) &&
+                      skill?.goldAvanzatoMeta?.row !== nextSkill?.goldAvanzatoMeta?.row;
+                    const showLink = (allowCvLinks && index < slots.length - 1) || showSbLink;
+                    const showColJToggle =
+                      isGoldAvanzato &&
+                      (activeGoldLevel === 'AVANZATO_L4' || activeGoldLevel === 'AVANZATO_L5') &&
+                      ap !== 'SB' &&
+                      skill?.goldAvanzatoMeta?.column === 'J';
                     const overrideOpen = overrideOpenId === slot.slotId;
+                    const boundCopNames = slot.boundCopSkillIds?.length
+                      ? slot.boundCopSkillIds.map((id) => resolveSkill(id)).filter((s): s is NonNullable<typeof s> => Boolean(s)).map((s) => skillName(s)).join(' + ')
+                      : undefined;
+                    const slotAlts = skill?.silverMeta?.alternatives ?? skill?.goldBaseMeta?.alternatives ?? skill?.goldAvanzatoMeta?.alternatives;
 
                     return (
                       <li
@@ -584,9 +714,10 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                                 skill={skill}
                                 symbolSize={32}
                                 showSilverRow
+                                extraSub={boundCopNames ? fmt(t.goldDscore.boundCopSkills, { names: boundCopNames }) : undefined}
                                 displayNameOverride={
                                   slot.selectedAlternativeIndex !== undefined
-                                    ? skill.silverMeta?.alternatives?.[slot.selectedAlternativeIndex]
+                                    ? slotAlts?.[slot.selectedAlternativeIndex]
                                     : undefined
                                 }
                               />
@@ -598,6 +729,24 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                             <button type="button" className="kh-mini-btn pressable" onClick={() => setSlots((list) => list.filter((entry) => entry.slotId !== slot.slotId))} aria-label={t.common.remove}><X size={16} /></button>
                           </span>
                         </div>
+
+                        {showColJToggle && (
+                          <div className="flex flex-wrap items-center gap-1.5 pl-8">
+                            <button
+                              type="button"
+                              aria-pressed={Boolean(slot.colJFaultOrFall)}
+                              onClick={() => setSlots((list) => list.map((entry) => (
+                                entry.slotId === slot.slotId ? { ...entry, colJFaultOrFall: !entry.colJFaultOrFall } : entry
+                              )))}
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition-colors ${
+                                slot.colJFaultOrFall ? 'bg-tone text-tone-ink' : 'bg-inset text-muted hover:bg-hover'
+                              }`}
+                              data-tone={slot.colJFaultOrFall ? 'FAIL' : undefined}
+                            >
+                              {t.goldDscore.colJFault}
+                            </button>
+                          </div>
+                        )}
 
                         {showLink && (
                           <div className="flex flex-wrap items-center gap-1.5 pl-8">
@@ -616,7 +765,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                               {slot.connectedToNext ? <Link2 size={12} /> : <Unlink2 size={12} />}
                               {slot.connectedToNext ? t.dscore.unlinkSlots : t.dscore.linkSlots}
                             </button>
-                            {(slot.connectedToNext || slot.cv !== undefined) && (
+                            {allowCvLinks && (slot.connectedToNext || slot.cv !== undefined) && (
                               <>
                                 {(effCV > 0 || autoCV > 0) && (
                                   <span className="kh-tag !h-5 !text-[11px] tabular-nums" data-tone="PB">
@@ -641,6 +790,11 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                                   />
                                 )}
                               </>
+                            )}
+                            {showSbLink && slot.connectedToNext && effCV > 0 && (
+                              <span className="kh-tag !h-5 !text-[11px] tabular-nums" data-tone="PB">
+                                +{formatScore(effCV, lang, 2)}
+                              </span>
                             )}
                           </div>
                         )}

@@ -23,7 +23,7 @@ const counts = (state: AppState): Record<string, number> =>
 
 describe('frozen historical backup fixtures', () => {
   it('ships fixtures for every historical step', () => {
-    expect(fixtureNames).toEqual(['backup-v1.json', 'backup-v10-dual.json', 'backup-v11.json', 'backup-v12.json', 'backup-v5.json', 'backup-v8.json']);
+    expect(fixtureNames).toEqual(['backup-v1.json', 'backup-v10-dual.json', 'backup-v11.json', 'backup-v12.json', 'backup-v13.json', 'backup-v5.json', 'backup-v8.json']);
   });
 
   describe.each(fixtureNames)('%s', (name) => {
@@ -111,6 +111,11 @@ describe('frozen historical backup fixtures', () => {
     rawEmpty.state.settings.focusTimerPresets = [];
     const parsedEmpty = parseBackupJson(JSON.stringify(rawEmpty));
     expect(parsedEmpty.ok && parsedEmpty.state.settings.focusTimerPresets).toEqual([]);
+  });
+
+  it('v13: hides Strap Bar (SB) by default for non-Gold-Allieve profiles', () => {
+    const { state } = parseOk('backup-v13.json');
+    expect(state.settings.hiddenApparatus).toContain('SB');
   });
 
   it('defaultSettings stays a valid baseline for the fixtures', () => {

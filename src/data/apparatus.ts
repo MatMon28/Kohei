@@ -15,16 +15,17 @@ export const APPARATUS: Record<Apparatus, { code: Record<Language, string>; name
   PB: { code: { en: 'PB', it: 'PP' }, name: { en: 'Parallel Bars', it: 'Parallele Pari' } },
   HB: { code: { en: 'HB', it: 'SB' }, name: { en: 'Horizontal Bar', it: 'Sbarra' } },
   UB: { code: { en: 'UB', it: 'PA' }, name: { en: 'Uneven Bars', it: 'Parallele Asimmetriche' } },
+  SB: { code: { en: 'SB', it: 'CI' }, name: { en: 'Strap Bar', it: 'Cinghietti' } },
   BB: { code: { en: 'BB', it: 'TR' }, name: { en: 'Balance Beam', it: 'Trave' } },
 };
 
 /** Olympic order per discipline. */
 export const DISCIPLINE_APPARATUS: Record<Discipline, Apparatus[]> = {
-  MAG: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB'],
-  WAG: ['VT', 'UB', 'BB', 'FX'],
+  MAG: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'SB'],
+  WAG: ['VT', 'UB', 'SB', 'BB', 'FX'],
 };
 
-export const ALL_APPARATUS: Apparatus[] = ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'UB', 'BB'];
+export const ALL_APPARATUS: Apparatus[] = ['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'UB', 'SB', 'BB'];
 
 export function apparatusForCoachDiscipline(discipline: CoachDiscipline): Apparatus[] {
   if (discipline === 'MAG') return DISCIPLINE_APPARATUS.MAG;

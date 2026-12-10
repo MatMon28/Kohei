@@ -1,4 +1,6 @@
 import { getCachedCopSkill, getCopCatalogRevision } from '../data/copCatalog';
+import { getGoldAvanzatoSkillById } from '../data/goldAvanzatoCatalog';
+import { getGoldBaseSkillById } from '../data/goldBaseCatalog';
 import { getSilverSkillById } from '../data/silverCatalog';
 import type {
   AppState, Apparatus, EnvironmentTag, Landing, Language, LearningStatus, Rating, RoutineAttempt, RoutineType,
@@ -190,13 +192,22 @@ export function groupAttempts(list: UAttempt[]): AttemptGroup[] {
 }
 
 export function skillLabel(state: AppState, skillId: string, lang: Language): string | undefined {
-  const skill = state.skills.find((item) => item.id === skillId) ?? getCachedCopSkill(skillId) ?? getSilverSkillById(skillId);
+  const skill =
+    state.skills.find((item) => item.id === skillId) ??
+    getCachedCopSkill(skillId) ??
+    getSilverSkillById(skillId) ??
+    getGoldBaseSkillById(skillId) ??
+    getGoldAvanzatoSkillById(skillId);
   if (!skill) return undefined;
   const learning = state.learningSkills.find((entry) => entry.skillId === skillId);
   const custom = learning?.customName?.trim();
   if (custom) return custom;
   if (learning?.selectedAlternativeIndex !== undefined) {
-    const alt = skill.silverMeta?.alternatives?.[learning.selectedAlternativeIndex];
+    const alts =
+      skill.silverMeta?.alternatives ??
+      skill.goldBaseMeta?.alternatives ??
+      skill.goldAvanzatoMeta?.alternatives;
+    const alt = alts?.[learning.selectedAlternativeIndex];
     if (alt) return alt;
   }
   return lang === 'it' && skill.nameIt ? skill.nameIt : skill.nameEn;

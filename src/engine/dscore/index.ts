@@ -3,19 +3,32 @@ import { evaluateConnections } from './connections';
 import {
   round3,
   type DScoreWarningCode,
+  type FgiDeduction,
+  type FgiDeductionCode,
+  type FgiDScoreMeta,
   type SilverCompositionSummary,
   type SilverDeduction,
   type SilverDeductionCode,
 } from './constants';
+import { calculateEccellenzaDScore } from './eccellenza';
 import { evaluateElementGroups, type ElementGroupEval } from './elementGroups';
+import { calculateGoldAvanzatoDScore, computeCompetitionAllAround } from './goldAvanzato';
+import { calculateGoldBaseDScore } from './goldBase';
 import { selectCountingSlots } from './selection';
 import { calculateSilverDScore } from './silver';
 import { calculateVaultDScore, validateTwoVaults } from './vault';
 
 export {
+  calculateEccellenzaDScore,
+  calculateGoldAvanzatoDScore,
+  calculateGoldBaseDScore,
   calculateSilverDScore,
+  computeCompetitionAllAround,
   validateTwoVaults,
   type DScoreWarningCode,
+  type FgiDeduction,
+  type FgiDeductionCode,
+  type FgiDScoreMeta,
   type SilverCompositionSummary,
   type SilverDeduction,
   type SilverDeductionCode,
@@ -60,6 +73,8 @@ export interface DScoreResult {
   warnings: DScoreWarningCode[];
   silverComposition?: SilverCompositionSummary;
   silverDeductions?: SilverDeduction[];
+  fgiMeta?: FgiDScoreMeta;
+  fgiDeductions?: FgiDeduction[];
 }
 
 const skillMapCache = new WeakMap<readonly Skill[], ReadonlyMap<string, Skill>>();
@@ -77,7 +92,19 @@ export const DSCORE_ENGINE_VERSION = 'cop-2025-2028-v1';
 
 export function calculateDScore(routine: Routine, skills: readonly Skill[], context: DScoreContext): DScoreResult {
   if (routine.track === 'SILVER' && routine.discipline === 'WAG') {
+    if (routine.silverLevel?.startsWith('LE')) {
+      return calculateEccellenzaDScore(routine, skills, context);
+    }
     return calculateSilverDScore(routine, skills, context);
+  }
+
+  if (routine.discipline === 'WAG' && routine.category === 'ALLIEVE') {
+    if (routine.goldProgram === 'BASE' || routine.goldLevel?.startsWith('BASE_')) {
+      return calculateGoldBaseDScore(routine, skills, context);
+    }
+    if (routine.goldProgram === 'AVANZATO' || routine.goldLevel?.startsWith('AVANZATO_')) {
+      return calculateGoldAvanzatoDScore(routine, skills, context);
+    }
   }
 
   if (routine.isVault || routine.apparatus === 'VT') {

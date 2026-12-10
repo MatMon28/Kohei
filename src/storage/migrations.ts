@@ -1,5 +1,5 @@
 import type { AppState, PlannedBlock } from '../types';
-import { defaultSettings, normalizeCoachSettings, normalizeSettings } from '../context/appStorage';
+import { defaultSettings, isGoldAllieveProfile, normalizeCoachSettings, normalizeSettings } from '../context/appStorage';
 import { ensureBuiltinCoachCategories } from '../data/coachDefaults';
 import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories } from '../data/prepCategories';
 import { ENTITY_STORES, type EntityStore } from './storeRegistry';
@@ -9,7 +9,7 @@ import { ENTITY_STORES, type EntityStore } from './storeRegistry';
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 type Migration = (state: AppState) => AppState;
 
@@ -132,6 +132,19 @@ const MIGRATIONS: Record<number, Migration> = {
   },
   // v12 -> v13: Additive FGI Silver GAF 2026 fields on profile/routines/skills; existing records stay Gold by default.
   12: (state) => state,
+  // v13 -> v14: Add Cinghietti ('SB') apparatus; hide it by default for existing non-Gold-Allieve profiles.
+  13: (state) => {
+    if (isGoldAllieveProfile(state.profile)) return state;
+    const prevHidden = Array.isArray(state.settings?.hiddenApparatus) ? state.settings.hiddenApparatus : [];
+    const hiddenApparatus = prevHidden.includes('SB') ? prevHidden : [...prevHidden, 'SB' as const];
+    return {
+      ...state,
+      settings: {
+        ...state.settings,
+        hiddenApparatus,
+      },
+    };
+  },
 };
 
 export function migrate(state: AppState, storedVersion: number): AppState {

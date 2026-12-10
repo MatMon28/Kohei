@@ -107,7 +107,7 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
     setTargetId(id);
     setSelectedId(null);
     const resolved = forMode === 'SKILL' ? resolveSkill(id) : undefined;
-    const learningId = resolved?.source === 'COP_2025_2028' || resolved?.source === 'FGI_SILVER_2026' ? uid() : undefined;
+    const learningId = resolved && resolved.source !== 'CUSTOM' ? uid() : undefined;
     mutate((s) => {
       const base = learningId ? ensureLearningSkill(s, id, learningId) : s;
       return rememberLog(base, apparatus, forMode, id);

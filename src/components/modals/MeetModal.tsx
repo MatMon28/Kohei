@@ -1,10 +1,12 @@
 import { AlertTriangle, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { isGoldAllieveProfile } from '../../context/appStorage';
 import { removeById, restoreCompetition, upsert } from '../../context/actions';
 import { DIFFICULTY_LETTERS } from '../../data/apparatus';
-import { formatSilverLevelLabel } from '../../data/silverCatalog';
-import { calculateDScore, computeMeetRoutineDScore, effectiveDScore, validateTwoVaults } from '../../engine/dscore';
+import { formatGoldLevelLabel } from '../../data/goldBaseCatalog';
+import { formatSilverLevelLabel, isEccellenzaLevel } from '../../data/silverCatalog';
+import { calculateDScore, computeCompetitionAllAround, computeMeetRoutineDScore, effectiveDScore, validateTwoVaults } from '../../engine/dscore';
 import type { Apparatus, Competition, CompetitionEvent, CompetitionVault, DifficultyLetter, SkillOverride, SkillOverrideStatus } from '../../types';
 import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
@@ -16,6 +18,7 @@ import { Field, NumField, Segmented, Stepper } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
+import { FgiDeductionTags } from './GoldRoutineParts';
 import { SilverDeductionTags } from './SilverRoutineParts';
 
 const OVERRIDE_STATUSES: SkillOverrideStatus[] = ['CREDITED', 'NOT_RECOGNIZED', 'NOT_EXECUTED', 'DOWNGRADED'];
@@ -64,7 +67,7 @@ function ScoreFields({ d, e, nd, score, scoreLabel, onChange }: {
 }
 
 /** Scores, routine / vault traceability and per-meet skill credit for one competed event. */
-function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (event: CompetitionEvent) => void }) {
+function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; isDropped?: boolean; onChange: (event: CompetitionEvent) => void }) {
   const { state, t, lang, code, apparatusName, openModal, skillName, resolveSkill, allSkills } = useApp();
   const items = useTargetItems(event.apparatus);
   const isVT = event.apparatus === 'VT';
@@ -76,7 +79,9 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
     computeMeetRoutineDScore(targetRoutine, allSkills, overrides, fallCount);
 
   const engineD = routine ? computeRoutineD(routine, event.skillOverrides, event.fallCount) : undefined;
-  const silverResult = routine?.track === 'SILVER'
+  const isFgiRoutine = Boolean(routine && (routine.track === 'SILVER' || routine.goldProgram));
+  const allowsDowngrade = Boolean(routine && (routine.track !== 'SILVER' || isEccellenzaLevel(routine.silverLevel)) && !routine.goldProgram);
+  const fgiResult = isFgiRoutine && routine
     ? calculateDScore(routine, allSkills, {
       discipline: routine.discipline,
       category: routine.category,
@@ -131,7 +136,8 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
         <span className="kh-tile-icon !size-9 text-tone-accent"><ApparatusIcon apparatus={event.apparatus} size={19} /></span>
         <span className="text-lg font-extrabold leading-none">{code(event.apparatus)}</span>
         <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-muted">{apparatusName(event.apparatus)}</span>
-        <span className="text-lg font-extrabold tabular-nums">{formatScore(event.finalScore, lang, 3)}</span>
+        {isDropped && <span className="kh-tag !h-5 !px-2 !text-[10px]" data-tone="NEUTRAL">{t.comp.droppedEvent}</span>}
+        <span className={`text-lg font-extrabold tabular-nums ${isDropped ? 'opacity-50 line-through' : ''}`}>{formatScore(event.finalScore, lang, 3)}</span>
       </h3>
 
       <div className="space-y-3">
@@ -195,7 +201,12 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
                   <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{routine.name}</span>
                   {routine.track === 'SILVER' && routine.silverLevel && (
                     <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
-                      {fmt(t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(routine.silverLevel) })}
+                      {fmt(isEccellenzaLevel(routine.silverLevel) ? t.goldDscore.pinnedEccellenzaBadge : t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(routine.silverLevel) })}
+                    </span>
+                  )}
+                  {routine.goldProgram && routine.goldLevel && (
+                    <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
+                      {fmt(routine.goldProgram === 'BASE' ? t.goldDscore.pinnedBaseBadge : t.goldDscore.pinnedAvanzatoBadge, { level: formatGoldLevelLabel(routine.goldLevel) })}
                     </span>
                   )}
                   {engineD !== undefined && event.dScore !== engineD && (
@@ -233,7 +244,7 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
                       <li key={slot.slotId} className="flex items-center gap-2">
                         <span className="w-4 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
                         <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">{skill ? skillName(skill) : t.common.deletedItem}</span>
-                        {routine.track !== 'SILVER' && status === 'DOWNGRADED' && (
+                        {allowsDowngrade && status === 'DOWNGRADED' && (
                           <select
                             className="kh-input w-16 flex-none !px-2 !text-[0.8125rem]"
                             data-size="sm"
@@ -248,7 +259,7 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
                         )}
                         <select className="kh-input w-[9.5rem] flex-none !px-2 !text-[0.8125rem]" data-size="sm" value={status} aria-label={`${t.comp.overrides} · ${index + 1}`}
                           onChange={(change) => setOverride(slot.slotId, slot.skillId, change.target.value as SkillOverrideStatus)}>
-                          {(routine.track === 'SILVER' ? SILVER_OVERRIDE_STATUSES : OVERRIDE_STATUSES).map((entry) => (
+                          {(allowsDowngrade ? OVERRIDE_STATUSES : SILVER_OVERRIDE_STATUSES).map((entry) => (
                             <option key={entry} value={entry}>{t.comp[entry]}</option>
                           ))}
                         </select>
@@ -256,9 +267,14 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
                     );
                   })}
                 </ul>
-                {silverResult?.silverDeductions && silverResult.silverDeductions.length > 0 && (
+                {fgiResult?.silverDeductions && fgiResult.silverDeductions.length > 0 && (
                   <div className="mt-2">
-                    <SilverDeductionTags deductions={silverResult.silverDeductions} />
+                    <SilverDeductionTags deductions={fgiResult.silverDeductions} />
+                  </div>
+                )}
+                {fgiResult?.fgiDeductions && fgiResult.fgiDeductions.length > 0 && (
+                  <div className="mt-2">
+                    <FgiDeductionTags deductions={fgiResult.fgiDeductions} />
                   </div>
                 )}
               </Field>
@@ -313,15 +329,28 @@ function EventEditor({ event, onChange }: { event: CompetitionEvent; onChange: (
 export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId?: string; onClose: () => void }) {
   const { state, mutate, t, lang, apparatusList, code, apparatusName, confirm } = useApp();
   const existing = meetId ? state.competitions.find((meet) => meet.id === meetId) : undefined;
+  const hiddenSet = new Set(state.settings.hiddenApparatus ?? []);
+  const meetApparatusChoices = apparatusList.filter(
+    (ap) => ap !== 'SB' || !hiddenSet.has('SB') || existing?.events.some((e) => e.apparatus === 'SB'),
+  );
   const [name, setName] = useState(existing?.name ?? '');
   const [date, setDate] = useState(existing?.date ?? todayKey());
   const [location, setLocation] = useState(existing?.location ?? '');
   const [context, setContext] = useState<Competition['competitionContext']>(existing?.competitionContext ?? 'INDIVIDUAL');
-  const [events, setEvents] = useState<CompetitionEvent[]>(existing?.events ?? apparatusList.map(blankEvent));
+  const [events, setEvents] = useState<CompetitionEvent[]>(existing?.events ?? meetApparatusChoices.map(blankEvent));
   const [aaPlacement, setAaPlacement] = useState<number | undefined>(existing?.allAroundPlacement);
 
+  const meetDiscipline = existing?.discipline ?? state.profile?.discipline ?? 'MAG';
+  const meetCategory = existing?.category ?? state.profile?.category ?? 'SENIOR';
+  const meetGoldLevel = existing?.goldLevel ?? (isGoldAllieveProfile(state.profile) ? state.profile?.goldLevel : undefined);
+
   const ordered = apparatusList.flatMap((apparatus) => events.filter((event) => event.apparatus === apparatus));
-  const aaTotal = round3(ordered.reduce((sum, event) => sum + (event.finalScore ?? 0), 0));
+  const { allAroundTotal: aaTotal, droppedApparatus } = computeCompetitionAllAround(ordered, {
+    discipline: meetDiscipline,
+    category: meetCategory,
+    goldLevel: meetGoldLevel,
+    competitionContext: context,
+  });
   const toggle = (apparatus: Apparatus) => setEvents((list) => (list.some((event) => event.apparatus === apparatus)
     ? list.filter((event) => event.apparatus !== apparatus) : [...list, blankEvent(apparatus)]));
 
@@ -331,8 +360,9 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
       name: name.trim(),
       date,
       location: location.trim() || undefined,
-      discipline: existing?.discipline ?? state.profile?.discipline ?? 'MAG',
-      category: existing?.category ?? state.profile?.category ?? 'SENIOR',
+      discipline: meetDiscipline,
+      category: meetCategory,
+      goldLevel: meetGoldLevel,
       competitionContext: context,
       events: ordered,
       allAroundTotal: aaTotal,
@@ -390,7 +420,7 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
         </Field>
         <Field label={t.comp.events}>
           <div role="group" aria-label={t.comp.events} className="flex flex-wrap gap-1.5">
-            {apparatusList.map((apparatus) => (
+            {meetApparatusChoices.map((apparatus) => (
               <button key={apparatus} type="button" className="kh-chip pressable" data-tone={apparatus} aria-pressed={events.some((event) => event.apparatus === apparatus)}
                 aria-label={`${code(apparatus)} · ${apparatusName(apparatus)}`} title={apparatusName(apparatus)} onClick={() => toggle(apparatus)}>{code(apparatus)}</button>
             ))}
@@ -398,7 +428,7 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
         </Field>
 
         {ordered.length ? ordered.map((event) => (
-          <EventEditor key={event.apparatus} event={event} onChange={(next) => setEvents((list) => list.map((entry) => (entry.apparatus === next.apparatus ? next : entry)))} />
+          <EventEditor key={event.apparatus} event={event} isDropped={event.apparatus === droppedApparatus} onChange={(next) => setEvents((list) => list.map((entry) => (entry.apparatus === next.apparatus ? next : entry)))} />
         )) : <p className="rounded-2xl bg-inset px-3 py-4 text-center text-sm font-medium text-muted">{t.comp.noEvents}</p>}
 
         <Field label={t.comp.aaPlacement} hint={t.common.optional}>

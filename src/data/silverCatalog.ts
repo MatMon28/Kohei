@@ -22,14 +22,22 @@ export interface SilverVaultSpec {
   maxRunUpMeters: 20 | 25;
 }
 
-export const SILVER_BASE_LEVELS: readonly SilverBaseLevel[] = ['LA', 'LB', 'LC', 'LD'];
+export type SilverGridBaseLevel = 'LA' | 'LB' | 'LC' | 'LD';
+
+export const SILVER_BASE_LEVELS: readonly SilverBaseLevel[] = ['LA', 'LB', 'LC', 'LD', 'LE'];
+export const SILVER_GRID_BASE_LEVELS: readonly SilverGridBaseLevel[] = ['LA', 'LB', 'LC', 'LD'];
 
 export const SILVER_LEVEL_IDS: readonly SilverLevelId[] = [
   'LA3_BASE', 'LA3_AVANZATO', 'LA_BASE', 'LA_AVANZATO',
   'LB3_BASE', 'LB3_AVANZATO', 'LB_BASE', 'LB_AVANZATO',
   'LC3_BASE', 'LC3_AVANZATO', 'LC_BASE', 'LC_AVANZATO',
   'LD3_BASE', 'LD3_AVANZATO', 'LD_BASE', 'LD_AVANZATO',
+  'LE3_BASE', 'LE3_AVANZATO', 'LE_BASE', 'LE_AVANZATO',
 ];
+
+export function isEccellenzaLevel(id?: SilverLevelId): boolean {
+  return Boolean(id?.startsWith('LE'));
+}
 
 export function parseSilverLevel(id: SilverLevelId): ParsedSilverLevel {
   const [prefix, tierPart] = id.split('_') as [string, SilverTier];
@@ -55,12 +63,14 @@ export function formatSilverLevelLabel(id: SilverLevelId): string {
 }
 
 /**
- * FGI Silver GAF 2026 — Note 7 (Pag. 1):
- * - Allieve 1 (A1): cannot enter LC3/LC/LD3/LD (only LA, LB allowed).
- * - Allieve 2 (A2): cannot enter LD3/LD (LA, LB, LC allowed).
- * - Allieve 3–5, Junior, Senior: all levels allowed.
+ * FGI Silver GAF 2026 — Note 7 (Pag. 1) & PT-FGI Eccellenza 2026:
+ * - Allieve 1 (A1): only LA, LB allowed.
+ * - Allieve 2 (A2): LA, LB, LC allowed.
+ * - Allieve 3–5 (A3_A5): LA, LB, LC, LD allowed (LE is Junior/Senior only).
+ * - Junior, Senior: all levels (LA–LE) allowed.
  */
 export function isSilverLevelAllowedForAge(baseLevel: SilverBaseLevel, ageGroup?: SilverAgeGroup): boolean {
+  if (baseLevel === 'LE') return ageGroup === 'JUNIOR' || ageGroup === 'SENIOR';
   if (ageGroup === 'A1') return baseLevel === 'LA' || baseLevel === 'LB';
   if (ageGroup === 'A2') return baseLevel !== 'LD';
   return true;

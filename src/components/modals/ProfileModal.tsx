@@ -1,11 +1,11 @@
 import { ArrowLeftRight, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { defaultDock, defaultSettings, emptyState } from '../../context/appStorage';
+import { defaultDock, defaultSettings, emptyState, isGoldAllieveProfile } from '../../context/appStorage';
 import { defaultCoachPlaces } from '../../data/coachDefaults';
 import { buildCoachDemoState } from '../../data/coachDemoData';
 import { buildDemoState } from '../../data/demoData';
-import type { Category, CoachPerson, CompetitionTrack, Discipline, GymnastProfile, SilverAgeGroup, SilverLevelId } from '../../types';
+import type { Category, CoachPerson, CompetitionTrack, Discipline, GoldLevelId, GoldProgram, GymnastProfile, SilverAgeGroup, SilverLevelId } from '../../types';
 import { uid } from '../../utils/ids';
 import { initialsOf } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
@@ -24,6 +24,8 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   const [newTrack, setNewTrack] = useState<CompetitionTrack>('GOLD');
   const [newSilverLevel, setNewSilverLevel] = useState<SilverLevelId>('LA_BASE');
   const [newSilverAge, setNewSilverAge] = useState<SilverAgeGroup>('A3_A5');
+  const [newGoldProgram, setNewGoldProgram] = useState<GoldProgram>('AVANZATO');
+  const [newGoldLevel, setNewGoldLevel] = useState<GoldLevelId>('AVANZATO_L1');
 
   if (!profile) return null;
 
@@ -41,29 +43,42 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
           p.isMe ? { ...p, name: trimmed || p.name, initials: initialsOf(trimmed || p.name), updatedAt: new Date().toISOString() } : p,
         );
       }
-      return { ...s, profile: nextProfile, coachPeople: nextPeople };
+      const wasGoldAllieve = isGoldAllieveProfile(s.profile);
+      const isNowGoldAllieve = isGoldAllieveProfile(nextProfile);
+      let nextSettings = s.settings;
+      if (wasGoldAllieve !== isNowGoldAllieve) {
+        const prevHidden = s.settings.hiddenApparatus ?? [];
+        const hiddenApparatus = isNowGoldAllieve
+          ? prevHidden.filter((ap) => ap !== 'SB')
+          : (prevHidden.includes('SB') ? prevHidden : [...prevHidden, 'SB' as const]);
+        nextSettings = { ...s.settings, hiddenApparatus };
+      }
+      return { ...s, profile: nextProfile, settings: nextSettings, coachPeople: nextPeople };
     });
 
   const handleCreateOther = async (withSample: boolean) => {
     const targetRole = isCoach ? 'GYMNAST' : 'COACH';
     const base = emptyState();
     const newIsSilver = targetRole === 'GYMNAST' && newDisc === 'WAG' && newTrack === 'SILVER';
+    const newIsGoldAllieve = targetRole === 'GYMNAST' && newDisc === 'WAG' && newTrack === 'GOLD' && newCat === 'ALLIEVE';
     const nextProfile: GymnastProfile = {
       id: uid(),
       role: targetRole,
       name: newName.trim() || (targetRole === 'COACH' ? 'Coach' : 'Athlete'),
       discipline: newDisc,
-      category: newIsSilver ? newCat : (newCat === 'ALLIEVE' ? 'JUNIOR' : newCat),
+      category: newDisc === 'WAG' ? newCat : (newCat === 'ALLIEVE' ? 'JUNIOR' : newCat),
       language: lang,
       ...(targetRole === 'GYMNAST'
         ? newIsSilver
           ? { track: 'SILVER' as const, silverLevel: newSilverLevel, silverAgeGroup: newSilverAge }
-          : { track: 'GOLD' as const }
+          : newIsGoldAllieve
+            ? { track: 'GOLD' as const, goldProgram: newGoldProgram, goldLevel: newGoldLevel }
+            : { track: 'GOLD' as const }
         : {}),
       onboardingCompleted: true,
     };
     const nextSettings = {
-      ...defaultSettings(newDisc),
+      ...defaultSettings(newDisc, isGoldAllieveProfile(nextProfile)),
       theme: state.settings.theme,
       monoHue: state.settings.monoHue,
       colorMode: state.settings.colorMode,
@@ -96,9 +111,11 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
       <div className="space-y-4">
         {!isCoach && (
           <div className="flex flex-wrap justify-center gap-1.5" aria-hidden="true">
-            {apparatusList.map((apparatus) => (
-              <span key={apparatus} data-tone={apparatus} className="kh-dock-btn"><ApparatusIcon apparatus={apparatus} size={18} /></span>
-            ))}
+            {apparatusList
+              .filter((apparatus) => !(state.settings.hiddenApparatus ?? []).includes(apparatus))
+              .map((apparatus) => (
+                <span key={apparatus} data-tone={apparatus} className="kh-dock-btn"><ApparatusIcon apparatus={apparatus} size={18} /></span>
+              ))}
           </div>
         )}
 
@@ -126,10 +143,14 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                       ...s.profile,
                       discipline,
                       ...(discipline !== 'WAG'
-                        ? { track: 'GOLD', category: s.profile.category === 'ALLIEVE' ? 'JUNIOR' : s.profile.category }
+                        ? { track: 'GOLD', category: s.profile.category === 'ALLIEVE' ? 'JUNIOR' : s.profile.category, goldProgram: undefined, goldLevel: undefined }
                         : {}),
                     };
-                    return { ...s, profile: nextProfile, settings: { ...s.settings, trainingDockButtons: defaultDock(discipline) } };
+                    const prevHidden = s.settings.hiddenApparatus ?? [];
+                    const hiddenApparatus = isGoldAllieveProfile(nextProfile)
+                      ? prevHidden.filter((ap) => ap !== 'SB')
+                      : (prevHidden.includes('SB') ? prevHidden : [...prevHidden, 'SB' as const]);
+                    return { ...s, profile: nextProfile, settings: { ...s.settings, trainingDockButtons: defaultDock(discipline), hiddenApparatus } };
                   });
                 }} />
             </Field>
@@ -140,6 +161,8 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
               track={profile.track ?? 'GOLD'}
               silverLevel={profile.silverLevel ?? 'LA_BASE'}
               silverAgeGroup={profile.silverAgeGroup ?? categoryToDefaultAgeGroup(profile.category)}
+              goldProgram={profile.goldProgram}
+              goldLevel={profile.goldLevel}
               showChangeHint
               tone={profileTone}
               onChange={(change) => patch(change)}
@@ -214,12 +237,16 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                     track={newTrack}
                     silverLevel={newSilverLevel}
                     silverAgeGroup={newSilverAge}
+                    goldProgram={newGoldProgram}
+                    goldLevel={newGoldLevel}
                     tone={newProfileTone}
                     onChange={(change) => {
                       if (change.category !== undefined) setNewCat(change.category);
                       if (change.track !== undefined) setNewTrack(change.track);
                       if (change.silverLevel !== undefined) setNewSilverLevel(change.silverLevel);
                       if (change.silverAgeGroup !== undefined) setNewSilverAge(change.silverAgeGroup);
+                      if (change.goldProgram !== undefined) setNewGoldProgram(change.goldProgram);
+                      if (change.goldLevel !== undefined) setNewGoldLevel(change.goldLevel);
                     }}
                   />
                 </>

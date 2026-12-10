@@ -37,6 +37,7 @@ import type { PrepCategory, PrepLog, PrepPlan } from './prep';
 import type { Settings } from './settings';
 
 export * from './core';
+export * from './fgi';
 export * from './gymnast';
 export * from './prep';
 export * from './planning';

@@ -11,6 +11,7 @@ import {
   parseSilverLevel,
   SILVER_BASE_LEVELS,
   SILVER_GAF_2026_SKILLS,
+  SILVER_GRID_BASE_LEVELS,
   SILVER_LEVEL_IDS,
 } from '../src/data/silverCatalog';
 import { calculateDScore, computeMeetRoutineDScore, effectiveDScore } from '../src/engine/dscore';
@@ -47,8 +48,8 @@ function makeSilverRoutine(
 const wagCtx = { discipline: 'WAG' as const, category: 'ALLIEVE' as const };
 
 describe('FGI Silver GAF 2026 level helpers & vault specs', () => {
-  it('round-trips all 16 SilverLevelIds through parseSilverLevel and buildSilverLevelId', () => {
-    expect(SILVER_LEVEL_IDS).toHaveLength(16);
+  it('round-trips all 20 SilverLevelIds through parseSilverLevel and buildSilverLevelId', () => {
+    expect(SILVER_LEVEL_IDS).toHaveLength(20);
     for (const id of SILVER_LEVEL_IDS) {
       const parsed = parseSilverLevel(id);
       expect(buildSilverLevelId(parsed.baseLevel, parsed.tier, parsed.apparatusMode)).toBe(id);
@@ -69,15 +70,23 @@ describe('FGI Silver GAF 2026 level helpers & vault specs', () => {
     expect(isSilverLevelAllowedForAge('LB', 'A1')).toBe(true);
     expect(isSilverLevelAllowedForAge('LC', 'A1')).toBe(false);
     expect(isSilverLevelAllowedForAge('LD', 'A1')).toBe(false);
+    expect(isSilverLevelAllowedForAge('LE', 'A1')).toBe(false);
 
-    // A2: LA, LB, LC allowed; LD disallowed
+    // A2: LA, LB, LC allowed; LD and LE disallowed
     expect(isSilverLevelAllowedForAge('LA', 'A2')).toBe(true);
     expect(isSilverLevelAllowedForAge('LB', 'A2')).toBe(true);
     expect(isSilverLevelAllowedForAge('LC', 'A2')).toBe(true);
     expect(isSilverLevelAllowedForAge('LD', 'A2')).toBe(false);
+    expect(isSilverLevelAllowedForAge('LE', 'A2')).toBe(false);
 
-    // A3_A5, JUNIOR, SENIOR: all levels allowed
-    for (const age of ['A3_A5', 'JUNIOR', 'SENIOR'] as const) {
+    // A3_A5: LA–LD allowed; LE disallowed (Junior/Senior only)
+    for (const lvl of SILVER_GRID_BASE_LEVELS) {
+      expect(isSilverLevelAllowedForAge(lvl, 'A3_A5')).toBe(true);
+    }
+    expect(isSilverLevelAllowedForAge('LE', 'A3_A5')).toBe(false);
+
+    // JUNIOR, SENIOR: all levels allowed
+    for (const age of ['JUNIOR', 'SENIOR'] as const) {
       for (const lvl of SILVER_BASE_LEVELS) {
         expect(isSilverLevelAllowedForAge(lvl, age)).toBe(true);
       }
@@ -114,7 +123,7 @@ describe('FGI Silver GAF 2026 element catalog completeness', () => {
     expect(SILVER_GAF_2026_SKILLS).toHaveLength(184);
 
     const ids = new Set<string>();
-    for (const baseLevel of SILVER_BASE_LEVELS) {
+    for (const baseLevel of SILVER_GRID_BASE_LEVELS) {
       expect(getSilverSkillsForApparatus('VT', { baseLevel })).toHaveLength(4);
       expect(getSilverSkillsForApparatus('VT', { baseLevel, tier: 'BASE' })).toHaveLength(2);
       for (const ap of ['UB', 'BB', 'FX'] as const) {
