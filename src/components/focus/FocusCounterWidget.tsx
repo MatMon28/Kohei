@@ -1,4 +1,4 @@
-import { Check, Hash, Maximize2, Minus, Plus, RotateCcw, Save, X } from 'lucide-react';
+import { Check, Hash, Minus, Plus, RotateCcw, Save, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
@@ -7,9 +7,10 @@ import type { FocusCounterMode } from '../../types';
 import { cn } from '../../utils/cn';
 import { sumCounterEntries } from '../../utils/focusChallengeRunner';
 import { fmt } from '../../utils/search';
+import { SwipeTabs } from '../common/SwipeTabs';
+import { EmptyHint } from '../common/Tile';
 import { NumericKeypadModal } from '../modals/NumericKeypadModal';
-import { FocusWidgetHeader } from './FocusWidgetHeader';
-import { SwipeModePager } from './SwipeModePager';
+import { FocusWidgetHeader, FocusWidgetStrip } from './FocusWidgetHeader';
 
 export interface CounterWidgetController {
   mode?: FocusCounterMode;
@@ -53,7 +54,7 @@ export function FocusCounterWidget({
   const setCounterNote = controller ? controller.setCounterNote : focus.setCounterNote;
   const saveAndNewCounter = controller ? controller.saveAndNewCounter : focus.saveAndNewCounter;
   const widgetScope = controller?.widgetScope ?? 'focus';
-  const widgetAttrs = widgetScope === 'coach' ? { 'data-coach-widget': 'counter' } : { 'data-focus-widget': 'counter' };
+  const widgetAttrs: Record<string, string> = widgetScope === 'coach' ? { 'data-coach-widget': 'counter' } : { 'data-focus-widget': 'counter' };
 
   const [savingNote, setSavingNote] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
@@ -69,6 +70,11 @@ export function FocusCounterWidget({
   useEffect(() => () => {
     if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
   }, []);
+
+  const handleSizeChange = (next: FocusToolSize) => {
+    if (next === 'STRIP') setSavingNote(false);
+    onSizeChange(next);
+  };
 
   const confirmSave = () => {
     if (!canSave) return;
@@ -99,49 +105,15 @@ export function FocusCounterWidget({
   if (isStrip) {
     return (
       <>
-        <section data-tone="DAILY" {...widgetAttrs} className="kh-tile flex flex-col gap-1.5 px-2.5 py-1.5">
-          <div className="flex items-center gap-2">
-            <span className="grid size-7 flex-none place-items-center" data-tone-ink>
-              <Hash size={16} />
-            </span>
-
-            {mode === 'SUM' ? (
-              <button
-                type="button"
-                onClick={() => setKeypadOpen(true)}
-                className="kh-btn pressable flex-1 min-w-0 !min-h-9 justify-between gap-2 !px-3"
-                aria-label={`${t.focus.counterAddValue} (${sumTotal})`}
-              >
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <Plus size={14} strokeWidth={2.8} className="flex-none" />
-                  {lastEntry ? (
-                    <span className="kh-tag truncate text-[11px] font-bold tabular-nums">
-                      {t.focus.counterLast}: {lastEntry.value}
-                    </span>
-                  ) : (
-                    <span className="truncate text-xs font-extrabold uppercase tracking-[0.04em] opacity-80">
-                      {t.focus.counterTapToAdd}
-                    </span>
-                  )}
-                </span>
-                <span className="flex-none text-xl font-extrabold tabular-nums">
-                  {sumTotal}
-                </span>
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => incrementCounter(1)}
-                  className="kh-btn pressable flex-1 !min-h-9 justify-between !px-3"
-                  aria-label={`${t.focus.counterTapPlusOne} (${count})`}
-                >
-                  <span className="text-xs font-extrabold uppercase tracking-[0.05em] opacity-80">+1</span>
-                  <span className="text-xl font-extrabold tabular-nums">
-                    {count}
-                  </span>
-                </button>
-
+        <FocusWidgetStrip
+          tone="DAILY"
+          widgetAttrs={widgetAttrs}
+          icon={<Hash size={16} />}
+          onExpandHalf={() => handleSizeChange('HALF')}
+          onClose={onClose}
+          actions={
+            <>
+              {mode === 'TAP' && (
                 <button
                   type="button"
                   className="kh-tile-btn pressable !size-8"
@@ -152,57 +124,57 @@ export function FocusCounterWidget({
                 >
                   <Minus size={14} />
                 </button>
-              </>
-            )}
-
-            <button
-              type="button"
-              className="kh-tile-btn pressable !size-8"
-              disabled={!canSave}
-              onClick={resetCounter}
-              aria-label={t.focus.reset}
-              title={t.focus.reset}
-            >
-              <RotateCcw size={14} />
-            </button>
-            <button
-              type="button"
-              className="kh-tile-btn pressable !size-7"
-              onClick={() => onSizeChange('HALF')}
-              aria-label={t.focus.layoutHalf}
-              title={t.focus.layoutHalf}
-            >
-              <Maximize2 size={13} />
-            </button>
-            <button
-              type="button"
-              className="kh-tile-btn pressable !size-7"
-              onClick={onClose}
-              aria-label={t.common.close}
-              title={t.common.close}
-            >
-              <X size={14} />
-            </button>
-          </div>
-
-          {savingNote && (
-            <div className="flex items-center gap-1.5 pt-0.5">
-              <input
-                type="text"
-                className="kh-input !min-h-8 flex-1 !text-xs"
-                value={note}
-                onChange={(e) => setCounterNote(e.target.value)}
-                placeholder={mode === 'SUM' ? t.focus.counterNamePlaceholder : t.focus.counterNotePlaceholder}
-              />
-              <button type="button" className="kh-btn pressable !min-h-8 !px-2.5 !text-xs" data-on-tile="true" onClick={confirmSave}>
-                <Check size={13} /> {t.common.save}
+              )}
+              <button
+                type="button"
+                className="kh-tile-btn pressable !size-8"
+                disabled={!canSave}
+                onClick={resetCounter}
+                aria-label={t.focus.reset}
+                title={t.focus.reset}
+              >
+                <RotateCcw size={14} />
               </button>
-              <button type="button" className="kh-tile-btn pressable !size-8" onClick={() => setSavingNote(false)} aria-label={t.common.cancel}>
-                <X size={13} />
-              </button>
-            </div>
+            </>
+          }
+        >
+          {mode === 'SUM' ? (
+            <button
+              type="button"
+              onClick={() => setKeypadOpen(true)}
+              className="kh-btn pressable flex-1 min-w-0 !min-h-9 justify-between gap-2 !px-3"
+              aria-label={`${t.focus.counterAddValue} (${sumTotal})`}
+            >
+              <span className="flex min-w-0 items-center gap-1.5">
+                <Plus size={14} strokeWidth={2.8} className="flex-none" />
+                {lastEntry ? (
+                  <span className="kh-tag truncate text-[11px] font-bold tabular-nums">
+                    {t.focus.counterLast}: {lastEntry.value}
+                  </span>
+                ) : (
+                  <span className="truncate text-xs font-extrabold uppercase tracking-[0.04em] opacity-80">
+                    {t.focus.counterTapToAdd}
+                  </span>
+                )}
+              </span>
+              <span className="flex-none text-xl font-extrabold tabular-nums">
+                {sumTotal}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => incrementCounter(1)}
+              className="kh-btn pressable flex-1 !min-h-9 justify-between !px-3"
+              aria-label={`${t.focus.counterTapPlusOne} (${count})`}
+            >
+              <span className="text-xs font-extrabold uppercase tracking-[0.05em] opacity-80">+1</span>
+              <span className="text-xl font-extrabold tabular-nums">
+                {count}
+              </span>
+            </button>
           )}
-        </section>
+        </FocusWidgetStrip>
         {keypadModal}
       </>
     );
@@ -221,12 +193,15 @@ export function FocusCounterWidget({
           title={t.focus.counterTitle}
           icon={<Hash size={15} />}
           size={size}
-          onSizeChange={onSizeChange}
+          onSizeChange={handleSizeChange}
           onClose={onClose}
           compact={coexistCompact}
         />
 
-        <SwipeModePager<FocusCounterMode>
+        <SwipeTabs<FocusCounterMode>
+          onTile
+          fillHeight
+          compactPill
           options={[
             { value: 'TAP', label: t.focus.counterModeTap },
             { value: 'SUM', label: t.focus.counterModeSum },
@@ -273,22 +248,13 @@ export function FocusCounterWidget({
 
                   {/* Save & New Note Prompt OR Action Row */}
                   {savingNote ? (
-                    <div className="kh-inner flex flex-none flex-wrap items-center gap-1.5 p-2">
-                      <input
-                        type="text"
-                        className="kh-input !min-h-9 min-w-[8rem] flex-1 !text-sm"
-                        value={note}
-                        onChange={(e) => setCounterNote(e.target.value)}
-                        placeholder={t.focus.counterNotePlaceholder}
-                        autoFocus
-                      />
-                      <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => setSavingNote(false)}>
-                        {t.common.cancel}
-                      </button>
-                      <button type="button" className="kh-btn pressable" data-size="sm" data-variant="solid" onClick={confirmSave}>
-                        <Check size={14} /> {t.focus.confirmSaveCounter}
-                      </button>
-                    </div>
+                    <CounterSaveBar
+                      mode="TAP"
+                      note={note}
+                      onNoteChange={setCounterNote}
+                      onCancel={() => setSavingNote(false)}
+                      onConfirm={confirmSave}
+                    />
                   ) : (
                     <div className="flex flex-none items-center gap-2">
                       <button
@@ -387,8 +353,8 @@ export function FocusCounterWidget({
                     </div>
                     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
                       {reversedEntries.length === 0 ? (
-                        <div className="grid h-full place-items-center px-2 text-center text-xs font-semibold text-muted">
-                          {t.focus.counterNoRecords}
+                        <div className="grid h-full place-items-center">
+                          <EmptyHint variant="plain">{t.focus.counterNoRecords}</EmptyHint>
                         </div>
                       ) : (
                         <ul className="space-y-1">
@@ -409,6 +375,7 @@ export function FocusCounterWidget({
                                   type="button"
                                   onClick={() => removeCounterEntry(entry.id)}
                                   aria-label={`${t.common.remove} #${entryNum}`}
+                                  title={`${t.common.remove} #${entryNum}`}
                                   className="kh-mini-btn pressable !size-6 flex-none opacity-75 hover:opacity-100"
                                 >
                                   <X size={12} />
@@ -424,22 +391,13 @@ export function FocusCounterWidget({
 
                 {/* Bottom Action Row / Inline Name Prompt */}
                 {savingNote ? (
-                  <div className="kh-inner flex flex-none flex-wrap items-center gap-1.5 p-2">
-                    <input
-                      type="text"
-                      className="kh-input !min-h-9 min-w-[8rem] flex-1 !text-sm"
-                      value={note}
-                      onChange={(e) => setCounterNote(e.target.value)}
-                      placeholder={t.focus.counterNamePlaceholder}
-                      autoFocus
-                    />
-                    <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => setSavingNote(false)}>
-                      {t.common.cancel}
-                    </button>
-                    <button type="button" className="kh-btn pressable" data-size="sm" data-variant="solid" onClick={confirmSave}>
-                      <Check size={14} /> {t.focus.confirmSaveCounter}
-                    </button>
-                  </div>
+                  <CounterSaveBar
+                    mode="SUM"
+                    note={note}
+                    onNoteChange={setCounterNote}
+                    onCancel={() => setSavingNote(false)}
+                    onConfirm={confirmSave}
+                  />
                 ) : (
                   <div className="flex flex-none items-center gap-2">
                     <button
@@ -480,5 +438,46 @@ export function FocusCounterWidget({
       </section>
       {keypadModal}
     </>
+  );
+}
+
+function CounterSaveBar({
+  mode,
+  note,
+  onNoteChange,
+  onCancel,
+  onConfirm,
+}: {
+  mode: FocusCounterMode;
+  note: string;
+  onNoteChange: (value: string) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const { t } = useApp();
+  return (
+    <div className="kh-inner flex flex-none flex-wrap items-center gap-1.5 p-2">
+      <input
+        type="text"
+        className="kh-input !min-h-9 min-w-[8rem] flex-1 !text-sm"
+        value={note}
+        onChange={(e) => onNoteChange(e.target.value)}
+        placeholder={mode === 'SUM' ? t.focus.counterNamePlaceholder : t.focus.counterNotePlaceholder}
+        autoFocus
+      />
+      <button type="button" className="kh-btn pressable" data-size="sm" onClick={onCancel}>
+        {t.common.cancel}
+      </button>
+      <button
+        type="button"
+        className="kh-btn pressable"
+        data-size="sm"
+        data-variant="tone"
+        data-tone="DAILY"
+        onClick={onConfirm}
+      >
+        <Check size={14} /> {t.focus.confirmSaveCounter}
+      </button>
+    </div>
   );
 }
