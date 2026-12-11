@@ -40,14 +40,16 @@
 | `ApplyPlanModal.tsx` | `{ type: 'applyPlanTemplate', templateId, defaultStartDate? }` | Apply a reusable plan template (`Replace` / `Merge`) and bind generic slots. |
 | `CopyFromPastModal.tsx` | `{ type: 'copyFromPast', targetType, ... }` | Strictly pull-only copy from earlier weeks, days, or apparatus blocks. |
 | `../coach/modals/CoachBlockModal.tsx` | `{ type: 'coachBlock', ... }` | Single-source-of-truth Schedule/Plan block editor with always-visible Start/End times, unified `Apparatus \| Prep` selector, `DAY` vs `RECURRING`, `Shared` vs `Split by Subgroup`, coach overrides, and group-prioritized Prep plans. |
-| `../coach/modals/CoachBlockDetailModal.tsx` | (local in Schedule) | Expanded Program modal (single-lane view when tapping a subgroup tile) showing full block details with Edit and Delete + Undo. |
-| `../coach/modals/CoachShiftSessionModal.tsx` | (local in Schedule) | Reworked Shift Group Time modal (`±1h` / `±30m` / `±15m` quick adjustments and `TimeKeypadModal` time input) syncing shifted block times to Schedule/Plan. |
-| `../coach/modals/CoachGroupModal.tsx` | `{ type: 'coachGroup', groupId? }` | Create/edit `CoachGroup` (discipline, categories, days/hours, default Place, Coaches, Subgroups, and athlete membership). |
-| `../coach/modals/AthleteProfileModal.tsx` | `{ type: 'coachAthlete', athleteId? }` | 4-tab Athlete modal (`Attendance`, `Injuries & Limitations`, `Skills to Learn`, `General Notes`). |
+| `../coach/modals/CoachBlockDetailModal.tsx` | (local in Schedule / Training) | Full-plan block detail modal (single-lane view when tapping a subgroup tile) showing full linked Prep plan details with `PrepFullscreenSheet` launch, Edit, and Delete + Undo. |
+| `../coach/modals/CoachShiftSessionModal.tsx` | (local in Schedule) | Shift Group Time modal with vertically paired `±x` quick shift buttons (`±1h` / `±30m` / `±15m`) and `TimeKeypadModal` time input syncing shifted block times to Schedule/Plan. |
+| `../coach/modals/CoachGroupModal.tsx` | `{ type: 'coachGroup', groupId? }` | Create/edit `CoachGroup` (discipline, inline category management via `CoachCategoryPicker`, days/hours, default Place, Coaches, Subgroups, and athlete membership). |
+| `../coach/modals/AthleteProfileModal.tsx` | `{ type: 'coachAthlete', athleteId? }` | 4-tab Athlete modal (`Attendance`, `Injuries & Limitations`, `Skills to Learn`, `General Notes`) with inline category selection/management via `CoachCategoryPicker`. |
+| `../coach/modals/CoachCategoryPicker.tsx` | (shared in Group & Athlete modals) | Inline `CoachCategory` selector with create, rename, and delete controls inside `CoachGroupModal` and `AthleteProfileModal`. |
 | `../coach/modals/CoachInjuryModal.tsx` | `{ type: 'coachInjury', athleteId, injuryId? }` | Create/edit/archive/unarchive `CoachInjury` (`Archive` auto-sets `toDate = today`). |
 | `../coach/modals/CoachPersonModal.tsx` | `{ type: 'coachPerson', personId? }` | Create/edit `CoachPerson` (name, initials, role, tone, `isMe`). |
 | `../coach/modals/CoachHoursModal.tsx` | `{ type: 'coachHours', personId }` | View auto-calculated weekly coach gym hours and set/reset per-weekday manual overrides. |
-| `../coach/modals/CoachPlanTemplatesModal.tsx` | `{ type: 'coachPlanTemplates', groupId, weekStart }` | Save, apply (`OVERRIDE` / `RECURRING`), and delete Coach weekly plan templates. |
+| `../coach/modals/CoachPlanTemplatesModal.tsx` | `{ type: 'coachPlanTemplates', groupId, weekStart }` | Apply (`OVERRIDE` / `RECURRING`), edit/rename, and delete Coach weekly plan templates (`My plans`). |
+| `../coach/modals/CoachSaveWeekModal.tsx` | `{ type: 'coachSaveWeek', groupId, weekStart }` | Smart Save Week modal offering replace-existing-template or create-new-template flow from a group's current week plan. |
 | `../coach/modals/CoachCopyWeekModal.tsx` | `{ type: 'coachCopyWeek', groupId, toWeekStart }` | Pull-only copy of a past week's schedule/plan for a Coach group. |
 | `settings/SettingsParts.tsx` | - | Collapsible `SettingsSection`, `SubSection`, `ToggleRow`, `ActionRow`. |
 | `settings/SettingsAppearanceSection.tsx` | - | `Settings > Language` & `Theme` (color mode, 9 styles grid, Mono hue picker). |

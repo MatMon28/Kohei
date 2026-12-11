@@ -282,7 +282,6 @@ describe('repository invariants', () => {
       'src/context/FocusContext.tsx': 1300,
       'src/utils/excelExport.ts': 1309,
       'src/components/modals/PrepLogModal.tsx': 1094,
-      'src/components/coach/CoachTrainingView.tsx': 1021,
     };
 
     const lineCounts: Record<string, number> = {};

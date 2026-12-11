@@ -171,7 +171,7 @@ describe('MonthCalendarModal & CoachPlanView swipe parity', () => {
     const formatRange = (ws: string) => `${formatDay(ws, 'en', 'short')} – ${formatDay(shiftDay(ws, 6), 'en', 'short')}`;
 
     const initialSpan = screen.getByText(formatRange(currentWs));
-    const pill = initialSpan.parentElement as HTMLElement;
+    const pill = initialSpan.closest('button') as HTMLElement;
     expect(pill.style.touchAction).toBe('pan-y');
 
     // Drag left live follow clamped and step forward 7 days
@@ -191,17 +191,17 @@ describe('MonthCalendarModal & CoachPlanView swipe parity', () => {
     });
 
     const nextSpan = screen.getByText(formatRange(nextWs));
-    expect(nextSpan.className).toContain('anim-day-next');
+    expect((nextSpan.parentElement as HTMLElement).className).toContain('anim-day-next');
     expect(pill.style.transform).toBe('');
 
     // Return to today's week sets anim-day-prev when jumping back from a future week
     const todayWeekBtn = screen.getByRole('button', { name: /Today.?s week/i });
     fireEvent.click(todayWeekBtn);
-    expect(screen.getByText(formatRange(currentWs)).className).toContain('anim-day-prev');
+    expect((screen.getByText(formatRange(currentWs)).parentElement as HTMLElement).className).toContain('anim-day-prev');
 
     // Arrow buttons set anim-day-next / anim-day-prev
     fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
-    expect(screen.getByText(formatRange(nextWs)).className).toContain('anim-day-next');
+    expect((screen.getByText(formatRange(nextWs)).parentElement as HTMLElement).className).toContain('anim-day-next');
 
     // Swipe right steps back 7 days with anim-day-prev
     act(() => {
@@ -212,7 +212,7 @@ describe('MonthCalendarModal & CoachPlanView swipe parity', () => {
     });
 
     const backSpan = screen.getByText(formatRange(currentWs));
-    expect(backSpan.className).toContain('anim-day-prev');
+    expect((backSpan.parentElement as HTMLElement).className).toContain('anim-day-prev');
   });
 
   it('supports horizontal swipe in MonthCalendarModal week mode without triggering onSelectDay', () => {
