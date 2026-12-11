@@ -68,6 +68,7 @@ export const enGymnast = {
     vaultN: 'Vault {n}', average: 'Average', deleteMsg: 'Delete “{name}” with all its scores?', place: '#{n}',
     needName: 'Give the meet a name to save.', modified: 'Modified', scorecard: 'Scorecard', noEvents: 'Select at least one event above.',
     fallsN: '{n} falls', oneFall: '1 fall', detach: 'Detach', droppedEvent: 'Dropped (AA)',
+    pb: 'PB', drop: 'Drop', note: 'Note', aaShort: 'AA', eventsCount: '{n} events',
   },
   stats: {
     timeframe: 'Timeframe', week: 'Week', month: 'Month', custom: 'Custom', filters: 'Filters', lengths: 'Routine length',

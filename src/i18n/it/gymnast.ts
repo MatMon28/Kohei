@@ -70,6 +70,7 @@ export const itGymnast: typeof enGymnast = {
     vaultN: 'Salto {n}', average: 'Media', deleteMsg: 'Eliminare “{name}” con tutti i punteggi?', place: '{n}°',
     needName: 'Inserisci il nome della gara per salvare.', modified: 'Modificato', scorecard: 'Scheda punteggi', noEvents: 'Seleziona almeno un attrezzo qui sopra.',
     fallsN: '{n} cadute', oneFall: '1 caduta', detach: 'Scollega', droppedEvent: 'Scartato (CG)',
+    pb: 'PB', drop: 'Scarto', note: 'Nota', aaShort: 'CG', eventsCount: '{n} attrezzi',
   },
   stats: {
     timeframe: 'Periodo', week: 'Settimana', month: 'Mese', custom: 'Personalizzato', filters: 'Filtri', lengths: 'Lunghezza esercizio',
