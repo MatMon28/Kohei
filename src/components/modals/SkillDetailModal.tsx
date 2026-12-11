@@ -197,10 +197,10 @@ export function SkillDetailModal({
                 <span className="kh-tag">{gamMeta.phVariant}</span>
               )}
               {gamMeta.noDismount && (
-                <span className="kh-tag">{lang === 'it' ? 'No uscita' : 'No dismount'}</span>
+                <span className="kh-tag">{t.gamDscore.noDismount}</span>
               )}
               {gamMeta.noDismountExceptLA && (
-                <span className="kh-tag">{lang === 'it' ? 'Uscita solo LA' : 'LA dismount only'}</span>
+                <span className="kh-tag">{t.gamDscore.laDismountOnly}</span>
               )}
               {gamMeta.bonusHighlightedLevels && gamMeta.bonusHighlightedLevels.length > 0 && (
                 <span className="kh-tag" data-tone="OK">

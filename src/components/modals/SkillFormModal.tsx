@@ -6,10 +6,11 @@ import { DIFFICULTY_LETTERS, ELEMENT_ICONS, ENVIRONMENTS, LEARNING_STATUSES, ROM
 import type { Apparatus, DifficultyLetter, ElementIconId, EnvironmentTag, LearningStatus, Skill } from '../../types';
 import { uid } from '../../utils/ids';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
-import { ChipChoice, ChipMulti, Field, NumField, SwitchRow } from '../common/Controls';
+import { ChipChoice, ChipMulti, Field, SwitchRow } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { ElementIcon } from '../common/ShorthandSymbol';
 import { SkillRowCompact } from '../common/SkillRowCompact';
+import { KeypadNumField } from './NumericKeypadModal';
 
 interface Props {
   skillId?: string;
@@ -164,7 +165,7 @@ export function SkillFormModal({ skillId, apparatus, name, stacked, addToLearnin
                 }} />
               <div className="mt-2 flex items-center gap-2">
                 <span className="text-xs font-bold text-muted">{t.skillsTab.value}</span>
-                <NumField size="sm" className="w-24" value={value} onChange={setValue} placeholder="0.0" ariaLabel={t.skillsTab.value} />
+                <KeypadNumField label={t.skillsTab.value} value={value} onChange={setValue} allowDecimal min={0} max={10} placeholder="0.0" size="sm" tone={ap} className="w-24" />
               </div>
             </Field>
 

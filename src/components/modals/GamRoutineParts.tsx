@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Info, Sparkles } from 'lucide-react';
+import { Check, Info, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ROMAN } from '../../data/apparatus';
@@ -18,7 +18,9 @@ import type {
 } from '../../types';
 import { cn } from '../../utils/cn';
 import { fmt, formatScore } from '../../utils/search';
-import { Field, NumField, SwitchRow } from '../common/Controls';
+import { Field, SwitchRow } from '../common/Controls';
+import { EmptyHint } from '../common/Tile';
+import { DScoreWarningsList, ManualDScoreField } from './FgiRoutineShared';
 import {
   EccellenzaDScoreBar,
   FgiDeductionTags,
@@ -26,21 +28,6 @@ import {
   GoldBaseDScoreBar,
 } from './GoldRoutineParts';
 import { SilverDScoreBar } from './SilverRoutineParts';
-
-function GamWarningsList({ warnings }: { warnings: readonly DScoreResult['warnings'][number][] }) {
-  const { t } = useApp();
-  if (warnings.length === 0) return null;
-  return (
-    <ul className="space-y-1 pt-0.5">
-      {warnings.map((codeKey) => (
-        <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-          <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-          <span>{t.dscore.warnings[codeKey]}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** Live GAM Gold / Silver D-Score & VE breakdown bar. */
 export function GamDScoreBar({
@@ -131,7 +118,7 @@ export function GamDScoreBar({
       )}
 
       <FgiDeductionTags deductions={deductions} />
-      <GamWarningsList warnings={dResult.warnings} />
+      <DScoreWarningsList warnings={dResult.warnings} />
     </div>
   );
 }
@@ -279,7 +266,7 @@ export function GamBonusToggleList({
           );
         })}
         {selectedOnly && activeCount === 0 && (
-          <p className="text-center text-xs font-semibold text-muted py-1">{t.common.noMatches}</p>
+          <EmptyHint variant="inset">{t.common.noMatches}</EmptyHint>
         )}
       </div>
     </div>
@@ -393,17 +380,15 @@ function GamVaultOptionGrid({
   );
 }
 
-function silverVaultBannerText(level: GamSilverLevel, ageGroup: GamSilverAgeGroup | undefined, lang: 'en' | 'it'): string {
-  if (level === 'LA') {
-    return lang === 'it' ? 'Attrezzo LA: Tappetoni H 60 cm (1 solo salto).' : 'LA setup: Landing mats H 60 cm (1 vault).';
-  }
-  if (level === 'LB') {
-    return lang === 'it' ? 'Attrezzo LB: Cubone H 100 cm (1 solo salto).' : 'LB setup: Vaulting block H 100 cm (1 vault).';
-  }
+function silverVaultBannerText(
+  level: GamSilverLevel,
+  ageGroup: GamSilverAgeGroup | undefined,
+  gamDscore: ReturnType<typeof useApp>['t']['gamDscore'],
+): string {
+  if (level === 'LA') return gamDscore.silverVaultSpecLa;
+  if (level === 'LB') return gamDscore.silverVaultSpecLb;
   const height = ageGroup === 'A1' || ageGroup === 'A2' || ageGroup === 'A3' ? '115 cm (Allievi)' : '135 cm (Junior/Senior)';
-  return lang === 'it'
-    ? `Attrezzo LC: Tavola H ${height} (1 solo salto).`
-    : `LC setup: Vaulting table H ${height} (1 vault).`;
+  return fmt(gamDscore.silverVaultSpecLc, { height });
 }
 
 /** Level-aware GAM VT editor for Gold A2–A6 and Silver LA–LC. */
@@ -455,7 +440,7 @@ export function GamVaultEditor({
             <span>{t.silverDscore.vaultSpecTitle}</span>
           </div>
           <p className="text-xs font-semibold leading-snug text-ink">
-            {silverVaultBannerText(gamSilverLevel, gamSilverAgeGroup, lang)}
+            {silverVaultBannerText(gamSilverLevel, gamSilverAgeGroup, t.gamDscore)}
           </p>
         </div>
       )}
@@ -488,7 +473,7 @@ export function GamVaultEditor({
             <span className="kh-tag" data-tone="OK">+0.50 {t.gamDscore.bonusTotalLabel}</span>
           </div>
         )}
-        <GamWarningsList warnings={dResult.warnings} />
+        <DScoreWarningsList warnings={dResult.warnings} />
       </div>
 
       <GamVaultOptionGrid
@@ -509,19 +494,13 @@ export function GamVaultEditor({
         />
       )}
 
-      <div className="space-y-3 rounded-2xl bg-inset p-3.5">
-        <SwitchRow
-          label={t.dscore.manualOverride}
-          hint={t.dscore.manualOverrideHint}
-          checked={useManualDScore}
-          onChange={onToggleManual}
-        />
-        {useManualDScore && (
-          <Field label={t.routinesTab.dScoreManual}>
-            <NumField value={manualDScore} onChange={onChangeManualD} placeholder="0.0" ariaLabel={t.routinesTab.dScoreManual} className="max-w-40" />
-          </Field>
-        )}
-      </div>
+      <ManualDScoreField
+        checked={useManualDScore}
+        onToggle={onToggleManual}
+        value={manualDScore}
+        onChange={onChangeManualD}
+        tone="VT"
+      />
     </div>
   );
 }
@@ -644,7 +623,7 @@ export function GamMtPairEditor({
             <span className="kh-tag" data-tone="OK">★ +0.50 {t.gamDscore.bonusTotalLabel} ({t.gamDscore.mtJump1})</span>
           </div>
         )}
-        <GamWarningsList warnings={dResult.warnings} />
+        <DScoreWarningsList warnings={dResult.warnings} />
       </div>
 
       <MtJumpGrid
@@ -663,19 +642,13 @@ export function GamMtPairEditor({
         onSelect={onChangeJump2}
       />
 
-      <div className="space-y-3 rounded-2xl bg-inset p-3.5">
-        <SwitchRow
-          label={t.dscore.manualOverride}
-          hint={t.dscore.manualOverrideHint}
-          checked={useManualDScore}
-          onChange={onToggleManual}
-        />
-        {useManualDScore && (
-          <Field label={t.routinesTab.dScoreManual}>
-            <NumField value={manualDScore} onChange={onChangeManualD} placeholder="0.0" ariaLabel={t.routinesTab.dScoreManual} className="max-w-40" />
-          </Field>
-        )}
-      </div>
+      <ManualDScoreField
+        checked={useManualDScore}
+        onToggle={onToggleManual}
+        value={manualDScore}
+        onChange={onChangeManualD}
+        tone="MT"
+      />
     </div>
   );
 }
@@ -816,7 +789,7 @@ export function RoutineDScoreBar({
           ))}
         </div>
       )}
-      <GamWarningsList warnings={dResult.warnings} />
+      <DScoreWarningsList warnings={dResult.warnings} />
     </div>
   );
 }

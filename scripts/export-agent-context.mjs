@@ -96,7 +96,7 @@ export const MODULES = [
     keyPaths: 'src/components/{training,routines,competition,stats}/**, src/engine/dscore/**, src/data/{apparatus,copCatalog}.ts',
     include: [
       'src/components/{training,routines,competition,stats}/**',
-      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,SilverSelectorParts,GoldSelectorParts,GoldHybridCopModal,GamSelectorParts,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,FgiRoutineShared,SilverRoutineParts,GoldRoutineParts,GamRoutineParts,MeetModal,NumericKeypadModal,QuickStatsModal}.tsx',
+      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,SilverSelectorParts,GoldSelectorParts,GoldHybridCopModal,GamSelectorParts,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,RoutineSlotList,FgiRoutineShared,SilverRoutineParts,GoldRoutineParts,GamRoutineParts,MeetModal,NumericKeypadModal,QuickStatsModal}.tsx',
       'src/context/actions/{training,routines}.ts',
       'src/data/{apparatus,copCatalog}.ts',
       'src/utils/{attempts,search,stats,itemStats}.ts',

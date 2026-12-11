@@ -6,6 +6,7 @@ import { formatDay } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { fmt } from '../../utils/search';
 import { Modal } from '../common/Modal';
+import { EmptyHint } from '../common/Tile';
 
 type CopyProps =
   | { targetType: 'week'; toWeekStart: string; onClose: () => void }
@@ -65,7 +66,7 @@ export function CopyFromPastModal(props: CopyProps) {
       <div className="space-y-2">
         {props.targetType === 'week' ? (
           pastWeeks.length === 0 ? (
-            <p className="rounded-2xl bg-inset px-4 py-6 text-center text-sm font-medium text-muted">{t.plan.noPastWeeks}</p>
+            <EmptyHint variant="inset">{t.plan.noPastWeeks}</EmptyHint>
           ) : (
             pastWeeks.map((wk) => (
               <button
@@ -83,7 +84,7 @@ export function CopyFromPastModal(props: CopyProps) {
             ))
           )
         ) : pastDays.length === 0 ? (
-          <p className="rounded-2xl bg-inset px-4 py-6 text-center text-sm font-medium text-muted">{t.plan.noPastDays}</p>
+          <EmptyHint variant="inset">{t.plan.noPastDays}</EmptyHint>
         ) : (
           pastDays.map((dp) => {
             const apparatus = [...new Set(dp.sessions.flatMap((s) => s.blocks.filter((b) => b.kind === 'APPARATUS').map((b) => b.apparatus)))];

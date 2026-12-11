@@ -1,4 +1,4 @@
-import { AlertTriangle, RotateCcw, Trash2 } from 'lucide-react';
+import { AlertTriangle, ChevronDown, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { isGoldAllieveProfile } from '../../context/appStorage';
@@ -8,18 +8,23 @@ import { formatGoldLevelLabel } from '../../data/goldBaseCatalog';
 import { formatSilverLevelLabel, isEccellenzaLevel } from '../../data/silverCatalog';
 import { calculateDScore, computeCompetitionAllAround, computeMeetRoutineDScore, effectiveDScore, validateTwoVaults } from '../../engine/dscore';
 import type { Apparatus, Competition, CompetitionEvent, CompetitionVault, DifficultyLetter, SkillOverride, SkillOverrideStatus } from '../../types';
+import { cn } from '../../utils/cn';
 import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt, formatScore, round3 } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { ApparatusIcon } from '../common/ApparatusIcon';
-import { Field, NumField, Segmented, Stepper } from '../common/Controls';
+import { Collapse } from '../common/Collapse';
+import { Field, Segmented, Stepper } from '../common/Controls';
+import { DatePickerField } from '../common/DateTimeFields';
 import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
 import { Modal } from '../common/Modal';
 import { SearchPicker } from '../common/SearchPicker';
+import { EmptyHint } from '../common/Tile';
 import { useTargetItems } from '../common/targetItems';
 import { FgiDeductionTags } from './GoldRoutineParts';
+import { KeypadNumField, MultiStepKeypadModal } from './NumericKeypadModal';
 import { SilverDeductionTags } from './SilverRoutineParts';
 
 const OVERRIDE_STATUSES: SkillOverrideStatus[] = ['CREDITED', 'NOT_RECOGNIZED', 'NOT_EXECUTED', 'DOWNGRADED'];
@@ -44,26 +49,72 @@ function withVaults(event: CompetitionEvent, vaults: CompetitionVault[]): Compet
   return { ...event, vaults, dScore: undefined, eScore: undefined, neutralDeduction: undefined, finalScore: average };
 }
 
-function ScoreFields({ d, e, nd, score, scoreLabel, onChange }: {
-  d?: number; e?: number; nd?: number; score?: number; scoreLabel: string;
+function ScoreFields({ apparatus, d, e, nd, score, scoreLabel, onChange }: {
+  apparatus: Apparatus; d?: number; e?: number; nd?: number; score?: number; scoreLabel: string;
   onChange: (change: { d?: number; e?: number; nd?: number; score?: number }, recompute: boolean) => void;
 }) {
   const { t } = useApp();
+  const [openStep, setOpenStep] = useState<'d' | 'e' | 'nd' | 'score' | null>(null);
   return (
-    <div className="grid grid-cols-4 gap-1.5">
-      {([['d', t.comp.d, d], ['e', t.comp.e, e], ['nd', t.comp.ndShort, nd]] as const).map(([key, label, value]) => (
-        <label key={key} className="block min-w-0">
-          <span className="mb-1 block truncate text-[0.625rem] font-extrabold uppercase tracking-[0.05em] text-muted" title={key === 'nd' ? t.comp.nd : label}>{label}</span>
-          <NumField size="sm" className="[&_input]:!px-2" value={value} placeholder="0.0" ariaLabel={key === 'nd' ? t.comp.nd : label}
-            onChange={(next) => onChange({ d, e, nd, score, [key]: next }, true)} />
-        </label>
-      ))}
-      <label className="block min-w-0">
-        <span className="mb-1 block truncate text-[0.625rem] font-extrabold uppercase tracking-[0.05em] text-muted" title={scoreLabel}>{scoreLabel}</span>
-        <NumField size="sm" className="[&_input]:!bg-tone [&_input]:!px-2 [&_input]:font-extrabold [&_input]:!text-tone-ink" value={score} placeholder="0.0" ariaLabel={scoreLabel}
-          onChange={(next) => onChange({ d, e, nd, score: next }, false)} />
-      </label>
-    </div>
+    <>
+      <div className="grid grid-cols-4 gap-1.5">
+        {([['d', t.comp.d, d], ['e', t.comp.e, e], ['nd', t.comp.ndShort, nd]] as const).map(([key, label, value]) => (
+          <div key={key} className="min-w-0">
+            <span className="mb-1 block truncate text-[0.625rem] font-extrabold uppercase tracking-[0.05em] text-muted" title={key === 'nd' ? t.comp.nd : label}>{label}</span>
+            <KeypadNumField
+              size="sm"
+              className="w-full !px-2"
+              value={value}
+              onChange={() => {}}
+              onOpen={() => setOpenStep(key)}
+              label={key === 'nd' ? t.comp.nd : label}
+              ariaLabel={key === 'nd' ? t.comp.nd : label}
+              placeholder="0.0"
+              allowDecimal
+              min={0}
+              max={30}
+              tone={apparatus}
+            />
+          </div>
+        ))}
+        <div className="min-w-0">
+          <span className="mb-1 block truncate text-[0.625rem] font-extrabold uppercase tracking-[0.05em] text-muted" title={scoreLabel}>{scoreLabel}</span>
+          <KeypadNumField
+            size="sm"
+            className="w-full !bg-tone !px-2 font-extrabold !text-tone-ink [&>span]:font-extrabold"
+            value={score}
+            onChange={() => {}}
+            onOpen={() => setOpenStep('score')}
+            label={scoreLabel}
+            ariaLabel={scoreLabel}
+            placeholder="0.0"
+            allowDecimal
+            min={0}
+            max={30}
+            tone={apparatus}
+          />
+        </div>
+      </div>
+      {openStep && (
+        <MultiStepKeypadModal
+          title={scoreLabel}
+          tone={apparatus}
+          initialStepKey={openStep}
+          steps={[
+            { key: 'd', label: t.comp.d, value: d, allowDecimal: true, min: 0, max: 30, placeholder: '0.0' },
+            { key: 'e', label: t.comp.e, value: e, allowDecimal: true, min: 0, max: 30, placeholder: '0.0' },
+            { key: 'nd', label: t.comp.ndShort, value: nd, allowDecimal: true, min: 0, max: 30, placeholder: '0.0' },
+            { key: 'score', label: scoreLabel, value: score, allowDecimal: true, min: 0, max: 30, placeholder: '0.0' },
+          ]}
+          onSave={(vals) => {
+            const deNdUnchanged = vals.d === d && vals.e === e && vals.nd === nd;
+            const recompute = !((deNdUnchanged && vals.score !== score) || vals.d === undefined || vals.e === undefined);
+            onChange({ d: vals.d, e: vals.e, nd: vals.nd, score: vals.score }, recompute);
+          }}
+          onClose={() => setOpenStep(null)}
+        />
+      )}
+    </>
   );
 }
 
@@ -75,6 +126,7 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
   const vaults = event.vaults ?? [{}];
   const routine = event.routineId ? state.routines.find((entry) => entry.id === event.routineId) : undefined;
   const [manualDEdited, setManualDEdited] = useState(false);
+  const [openOverrideSlotId, setOpenOverrideSlotId] = useState<string | null>(null);
 
   const computeRoutineD = (targetRoutine: NonNullable<typeof routine>, overrides: SkillOverride[], fallCount: number): number | undefined =>
     computeMeetRoutineDScore(targetRoutine, allSkills, overrides, fallCount);
@@ -176,7 +228,7 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
                     <SearchPicker items={items.vaults} placeholder={t.comp.searchVault} onPick={setVault}
                       onCreate={(name) => openModal({ type: 'vault', name, stacked: true, onSaved: setVault })} />
                   )}
-                  <ScoreFields d={vault.dScore} e={vault.eScore} nd={vault.neutralDeduction} score={vault.score} scoreLabel={t.common.total}
+                  <ScoreFields apparatus={event.apparatus} d={vault.dScore} e={vault.eScore} nd={vault.neutralDeduction} score={vault.score} scoreLabel={t.common.total}
                     onChange={(change, recompute) => patchVault(index, change, recompute)} />
                 </div>
               );
@@ -258,29 +310,64 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
                     const skill = resolveSkill(slot.skillId);
                     const override = event.skillOverrides.find((entry) => entry.slotId === slot.slotId);
                     const status = override?.status ?? 'CREDITED';
+                    const isOpen = openOverrideSlotId === slot.slotId;
                     return (
-                      <li key={slot.slotId} className="flex items-center gap-2">
-                        <span className="w-4 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
-                        <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">{skill ? skillName(skill) : t.common.deletedItem}</span>
-                        {allowsDowngrade && status === 'DOWNGRADED' && (
-                          <select
-                            className="kh-input w-16 flex-none !px-2 !text-[0.8125rem]"
-                            data-size="sm"
-                            value={override?.downgradedTo ?? 'A'}
-                            aria-label={`${t.comp.DOWNGRADED} · ${index + 1}`}
-                            onChange={(e) => setOverride(slot.slotId, slot.skillId, 'DOWNGRADED', e.target.value as DifficultyLetter)}
+                      <li key={slot.slotId}>
+                        <div className="flex items-center gap-2">
+                          <span className="w-4 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
+                          <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">{skill ? skillName(skill) : t.common.deletedItem}</span>
+                          <button
+                            type="button"
+                            className="kh-chip pressable !min-h-7 !px-2.5 !text-xs flex-none"
+                            data-tone={status === 'CREDITED' ? 'OK' : status === 'DOWNGRADED' ? 'PB' : 'FAIL'}
+                            aria-expanded={isOpen}
+                            aria-label={`${t.comp.overrides} · ${index + 1}`}
+                            onClick={() => setOpenOverrideSlotId(isOpen ? null : slot.slotId)}
                           >
-                            {DIFFICULTY_LETTERS.map((letter) => (
-                              <option key={letter} value={letter}>{letter}</option>
-                            ))}
-                          </select>
-                        )}
-                        <select className="kh-input w-[9.5rem] flex-none !px-2 !text-[0.8125rem]" data-size="sm" value={status} aria-label={`${t.comp.overrides} · ${index + 1}`}
-                          onChange={(change) => setOverride(slot.slotId, slot.skillId, change.target.value as SkillOverrideStatus)}>
-                          {(allowsDowngrade ? OVERRIDE_STATUSES : SILVER_OVERRIDE_STATUSES).map((entry) => (
-                            <option key={entry} value={entry}>{t.comp[entry]}</option>
-                          ))}
-                        </select>
+                            <span>{status === 'DOWNGRADED' && override?.downgradedTo ? `${t.comp.DOWNGRADED} → ${override.downgradedTo}` : t.comp[status]}</span>
+                            <ChevronDown size={12} className={cn('transition-transform duration-200', isOpen && 'rotate-180')} aria-hidden="true" />
+                          </button>
+                        </div>
+                        <Collapse open={isOpen}>
+                          <div className="mt-1.5 space-y-2 rounded-xl bg-inset p-2">
+                            <div className="flex flex-wrap gap-1.5">
+                              {(allowsDowngrade ? OVERRIDE_STATUSES : SILVER_OVERRIDE_STATUSES).map((entry) => (
+                                <button
+                                  key={entry}
+                                  type="button"
+                                  className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                                  data-tone={entry === 'CREDITED' ? 'OK' : entry === 'DOWNGRADED' ? 'PB' : 'FAIL'}
+                                  aria-pressed={status === entry}
+                                  onClick={() => {
+                                    setOverride(slot.slotId, slot.skillId, entry, entry === 'DOWNGRADED' ? override?.downgradedTo : undefined);
+                                    if (entry !== 'DOWNGRADED') setOpenOverrideSlotId(null);
+                                  }}
+                                >
+                                  {t.comp[entry]}
+                                </button>
+                              ))}
+                            </div>
+                            {allowsDowngrade && status === 'DOWNGRADED' && (
+                              <div className="flex flex-wrap gap-1">
+                                {DIFFICULTY_LETTERS.map((letter) => (
+                                  <button
+                                    key={letter}
+                                    type="button"
+                                    className="kh-chip pressable !min-h-7 !px-2 !text-xs"
+                                    data-tone="PB"
+                                    aria-pressed={override?.downgradedTo === letter}
+                                    onClick={() => {
+                                      setOverride(slot.slotId, slot.skillId, 'DOWNGRADED', letter);
+                                      setOpenOverrideSlotId(null);
+                                    }}
+                                  >
+                                    {letter}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </Collapse>
                       </li>
                     );
                   })}
@@ -307,7 +394,7 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
                 )}
               </Field>
             )}
-            <ScoreFields d={event.dScore} e={event.eScore} nd={event.neutralDeduction} score={event.finalScore} scoreLabel={t.comp.final}
+            <ScoreFields apparatus={event.apparatus} d={event.dScore} e={event.eScore} nd={event.neutralDeduction} score={event.finalScore} scoreLabel={t.comp.final}
               onChange={(change, recompute) => {
                 if (change.d !== event.dScore) setManualDEdited(true);
                 onChange({
@@ -340,7 +427,7 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
             />
           </Field>
           <Field label={t.common.placement} hint={t.common.optional}>
-            <NumField size="sm" className="w-20" value={event.placement} placeholder="#" ariaLabel={t.common.placement} onChange={(placement) => onChange({ ...event, placement: placement ? Math.round(placement) : undefined })} />
+            <KeypadNumField size="sm" className="w-20" value={event.placement} placeholder="#" label={t.common.placement} ariaLabel={t.common.placement} min={1} max={999} tone={event.apparatus} onChange={(placement) => onChange({ ...event, placement: placement ? Math.round(placement) : undefined })} />
           </Field>
         </div>
         <textarea className="kh-input" data-size="sm" rows={1} value={event.notes ?? ''} placeholder={t.common.notes} aria-label={`${t.common.notes} · ${apparatusName(event.apparatus)}`}
@@ -423,7 +510,7 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
       unsaved={{ dirty, onSave: save, canSave: Boolean(name.trim()) }}
       footer={(
         <div className="flex items-center gap-2">
-          {existing && <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete}><Trash2 size={17} /></button>}
+          {existing && <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={17} /></button>}
           <div className="min-w-0 flex-1 leading-tight">
             <div className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] text-muted">{t.comp.aaTotal}</div>
             <div className="text-xl font-extrabold tabular-nums">{formatScore(aaTotal, lang, 3)}</div>
@@ -437,7 +524,7 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t.common.date}>
-            <input type="date" className="kh-input" value={date} onChange={(event) => { if (event.target.value) setDate(event.target.value); }} aria-label={t.common.date} />
+            <DatePickerField value={date} onChange={setDate} label={t.common.date} />
           </Field>
           <Field label={t.common.location} hint={t.common.optional}>
             <input className="kh-input" value={location} onChange={(event) => setLocation(event.target.value)} placeholder={t.comp.locationPlaceholder} maxLength={60} aria-label={t.common.location} />
@@ -458,10 +545,10 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
 
         {ordered.length ? ordered.map((event) => (
           <EventEditor key={event.apparatus} event={event} isDropped={event.apparatus === droppedApparatus} onChange={(next) => setEvents((list) => list.map((entry) => (entry.apparatus === next.apparatus ? next : entry)))} />
-        )) : <p className="rounded-2xl bg-inset px-3 py-4 text-center text-sm font-medium text-muted">{t.comp.noEvents}</p>}
+        )) : <EmptyHint variant="inset">{t.comp.noEvents}</EmptyHint>}
 
         <Field label={t.comp.aaPlacement} hint={t.common.optional}>
-          <NumField className="max-w-32" value={aaPlacement} onChange={setAaPlacement} placeholder="#" ariaLabel={t.comp.aaPlacement} />
+          <KeypadNumField className="max-w-32" value={aaPlacement} onChange={setAaPlacement} placeholder="#" label={t.comp.aaPlacement} ariaLabel={t.comp.aaPlacement} min={1} max={999} tone="PB" />
         </Field>
       </div>
     </Modal>

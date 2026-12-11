@@ -7,10 +7,12 @@ import { cn } from '../../utils/cn';
 import { uid } from '../../utils/ids';
 import { orderedWeekdays } from '../../utils/planning';
 import { fmt } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { Collapse } from '../common/Collapse';
-import { Field, Segmented, Stepper, SwitchRow } from '../common/Controls';
+import { Field, Segmented, Stepper } from '../common/Controls';
 import { Modal } from '../common/Modal';
+import { EmptyHint } from '../common/Tile';
 import { PlanDayEditor } from './../plan/PlanDayEditor';
 
 function makeDefaultSession(name: string, durationMinutes: number) {
@@ -137,8 +139,7 @@ function TemplateEditorModal({
             <button
               type="button"
               className="kh-btn pressable"
-              data-variant="tone"
-              data-tone="HB"
+              data-size="lg"
               onClick={() => openModal({ type: 'applyPlanTemplate', templateId: initial.id })}
             >
               <Play size={15} /> {t.plan.applyToWeek}
@@ -147,7 +148,9 @@ function TemplateEditorModal({
           <button
             type="button"
             className="kh-btn pressable flex-1"
-            data-variant="solid"
+            data-variant="tone"
+            data-tone="HB"
+            data-size="lg"
             disabled={!name.trim()}
             onClick={save}
           >
@@ -271,6 +274,7 @@ export function PlanTemplatesModal({ initialTemplateId, onClose }: { initialTemp
   const remove = async (tpl: PlanTemplate) => {
     if (await confirm({ title: t.confirm.deleteTitle, message: fmt(t.plan.deleteTemplateMsg, { name: tpl.name }) })) {
       mutate((s) => deletePlanTemplate(s, tpl.id));
+      offerRemovalUndo(() => mutate((s) => upsertPlanTemplate(s, tpl)), { label: t.common.deleted });
     }
   };
 
@@ -288,7 +292,7 @@ export function PlanTemplatesModal({ initialTemplateId, onClose }: { initialTemp
     >
       <div className="space-y-2.5">
         {templates.length === 0 ? (
-          <p className="rounded-2xl bg-inset px-4 py-6 text-center text-sm font-medium text-muted">{t.plan.emptyTemplates}</p>
+          <EmptyHint variant="inset">{t.plan.emptyTemplates}</EmptyHint>
         ) : (
           templates.map((tpl) => (
             <div key={tpl.id} className="space-y-2 rounded-2xl border border-line bg-inset/50 p-3">
@@ -308,7 +312,7 @@ export function PlanTemplatesModal({ initialTemplateId, onClose }: { initialTemp
                 <button type="button" className="kh-btn pressable flex-1" data-size="sm" onClick={() => setEditing(tpl.id)}>
                   <Pencil size={14} /> {t.common.edit}
                 </button>
-                <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => void remove(tpl)} aria-label={t.common.delete}>
+                <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={() => void remove(tpl)} aria-label={t.common.delete} title={t.common.delete}>
                   <Trash2 size={14} />
                 </button>
               </div>
@@ -319,5 +323,3 @@ export function PlanTemplatesModal({ initialTemplateId, onClose }: { initialTemp
     </Modal>
   );
 }
-
-export { SwitchRow };

@@ -96,7 +96,7 @@ export function SaveWeekAsPlanModal({
       tone="HB"
       unsaved={{ dirty, onSave: save, canSave }}
       footer={(
-        <button type="button" className="kh-btn pressable w-full" data-variant="solid" disabled={!canSave} onClick={save}>
+        <button type="button" className="kh-btn pressable w-full" data-variant="tone" data-tone="HB" data-size="lg" disabled={!canSave} onClick={save}>
           {t.common.save}
         </button>
       )}

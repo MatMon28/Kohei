@@ -11,7 +11,9 @@ import {
 import { fmt } from '../../utils/search';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { Field, Segmented } from '../common/Controls';
+import { DatePickerField } from '../common/DateTimeFields';
 import { Modal } from '../common/Modal';
+import { SearchSelectField } from '../common/SearchSelectField';
 
 const HOLD_DRAG_MS = 240;
 const HOLD_MOVE_THRESHOLD_PX = 6;
@@ -402,20 +404,14 @@ export function ApplyPlanModal({
       wide={slots.length > 0 || !isSingleDayPlan}
       unsaved={{ dirty, onSave: apply, canSave }}
       footer={(
-        <button type="button" className="kh-btn pressable w-full" data-variant="solid" disabled={!canSave} onClick={apply}>
+        <button type="button" className="kh-btn pressable w-full" data-variant="tone" data-tone="HB" data-size="lg" disabled={!canSave} onClick={apply}>
           {applyLabel}
         </button>
       )}
     >
       <div className="space-y-4">
         <Field label={t.plan.weekOfLabel}>
-          <input
-            type="date"
-            className="kh-input"
-            value={startDate}
-            onChange={(e) => { if (e.target.value) setStartDate(e.target.value); }}
-            aria-label={t.plan.weekOfLabel}
-          />
+          <DatePickerField mode="week" value={startDate} onChange={setStartDate} label={t.plan.weekOfLabel} />
         </Field>
 
         <Field label={t.plan.targetDays} hint={isSingleDayPlan ? t.plan.targetDaysSingleHint : t.plan.targetDaysMultiHint}>
@@ -580,16 +576,16 @@ export function ApplyPlanModal({
                       {slot.length && <span className="kh-tag">{t.routineType[slot.length]}</span>}
                       {slot.environmentTag && <span className="kh-tag">{t.env[slot.environmentTag]}</span>}
                     </div>
-                    <select
-                      className="kh-input !bg-card"
-                      data-size="sm"
-                      value={bindings[slot.slotKey] ?? ''}
-                      aria-label={slot.label}
-                      onChange={(e) => setBindings((prev) => ({ ...prev, [slot.slotKey]: e.target.value || undefined }))}
-                    >
-                      <option value="">{t.plan.keepGeneric}</option>
-                      {options.map((opt) => <option key={opt.id} value={opt.id}>{opt.label}</option>)}
-                    </select>
+                    <SearchSelectField
+                      value={bindings[slot.slotKey]}
+                      options={options}
+                      onChange={(val) => setBindings((prev) => ({ ...prev, [slot.slotKey]: val }))}
+                      placeholder={slot.kind === 'ROUTINE' ? t.plan.addRoutineOrGeneric : t.plan.addSkillOrGeneric}
+                      emptyOptionLabel={t.plan.keepGeneric}
+                      ariaLabel={slot.label}
+                      tone={slot.apparatus}
+                      size="sm"
+                    />
                   </div>
                 );
               })}

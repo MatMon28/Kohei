@@ -1,58 +1,28 @@
-import { AlertTriangle, Check, Info, Lock } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Info, Lock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ROMAN } from '../../data/apparatus';
 import { getGoldAvanzatoSkillsForApparatus } from '../../data/goldAvanzatoCatalog';
 import { getGoldBaseSkillsForApparatus, parseGoldLevel } from '../../data/goldBaseCatalog';
-import type { DScoreResult, FgiDeduction, FgiDeductionCode } from '../../engine/dscore';
+import type { DScoreResult, FgiDeduction } from '../../engine/dscore';
 import type { Apparatus, GoldBaseLevel, GoldL5Bonus, GoldLevelId, Skill } from '../../types';
 import { cn } from '../../utils/cn';
 import { fmt, formatScore } from '../../utils/search';
-import { Field, NumField, Stepper, SwitchRow } from '../common/Controls';
+import { Field, Stepper } from '../common/Controls';
+import { DeductionRuleTags, DScoreWarningsList, ManualDScoreField } from './FgiRoutineShared';
 
 /** Clickable FGI 2026 deduction tags (Eccellenza, Gold Base, Gold Avanzato) with inline rule explanation. */
 export function FgiDeductionTags({ deductions }: { deductions: readonly FgiDeduction[] }) {
   const { t, lang } = useApp();
-  const [openCode, setOpenCode] = useState<FgiDeductionCode | null>(null);
-
-  if (deductions.length === 0) return null;
-
-  const activeInfo = openCode ? t.goldDscore.deductions[openCode] : null;
-
   return (
-    <div className="space-y-1.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {deductions.map((ded) => {
-          const info = t.goldDscore.deductions[ded.code];
-          const isOpen = openCode === ded.code;
-          const label = ded.code === 'GOLD_BASE_MISSING_MANDATORY' || (ded.count && ded.count > 1)
-            ? `-${formatScore(ded.penalty, lang, 2)} · ${info.label}${ded.count && ded.count > 1 ? ` (×${ded.count})` : ''}`
-            : info.label;
-          return (
-            <button
-              key={ded.code}
-              type="button"
-              data-tone="FAIL"
-              aria-expanded={isOpen}
-              onClick={() => setOpenCode(isOpen ? null : ded.code)}
-              className={cn(
-                'pressable inline-flex items-center gap-1 rounded-full bg-tone px-2.5 py-0.5 text-[11px] font-extrabold text-tone-ink transition-opacity',
-                isOpen && 'ring-2 ring-tone-border',
-              )}
-            >
-              <span>{label}</span>
-              <Info size={12} className="flex-none opacity-85" aria-hidden="true" />
-            </button>
-          );
-        })}
-      </div>
-      {activeInfo && (
-        <div className="flex items-start gap-2 rounded-xl border border-line bg-card px-2.5 py-2 text-xs font-medium leading-snug text-ink">
-          <Info size={14} className="mt-0.5 flex-none text-muted" aria-hidden="true" />
-          <span>{activeInfo.rule}</span>
-        </div>
-      )}
-    </div>
+    <DeductionRuleTags
+      items={deductions.map((ded) => {
+        const info = t.goldDscore.deductions[ded.code];
+        const label = ded.code === 'GOLD_BASE_MISSING_MANDATORY' || (ded.count && ded.count > 1)
+          ? `-${formatScore(ded.penalty, lang, 2)} · ${info.label}${ded.count && ded.count > 1 ? ` (×${ded.count})` : ''}`
+          : info.label;
+        return { code: ded.code, label, rule: info.rule };
+      })}
+    />
   );
 }
 
@@ -125,16 +95,7 @@ export function EccellenzaDScoreBar({
 
       <FgiDeductionTags deductions={deductions} />
 
-      {dResult.warnings.length > 0 && (
-        <ul className="space-y-1 pt-0.5">
-          {dResult.warnings.map((codeKey) => (
-            <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-              <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-              <span>{t.dscore.warnings[codeKey]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <DScoreWarningsList warnings={dResult.warnings} />
     </div>
   );
 }
@@ -190,16 +151,7 @@ export function GoldBaseDScoreBar({
 
       <FgiDeductionTags deductions={deductions} />
 
-      {dResult.warnings.length > 0 && (
-        <ul className="space-y-1 pt-0.5">
-          {dResult.warnings.map((codeKey) => (
-            <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-              <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-              <span>{t.dscore.warnings[codeKey]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <DScoreWarningsList warnings={dResult.warnings} />
     </div>
   );
 }
@@ -295,16 +247,7 @@ export function GoldAvanzatoDScoreBar({
 
       <FgiDeductionTags deductions={deductions} />
 
-      {dResult.warnings.length > 0 && (
-        <ul className="space-y-1 pt-0.5">
-          {dResult.warnings.map((codeKey) => (
-            <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-              <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-              <span>{t.dscore.warnings[codeKey]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <DScoreWarningsList warnings={dResult.warnings} />
     </div>
   );
 }
@@ -353,16 +296,7 @@ function GoldVaultPairSummary({
         </div>
       )}
       <FgiDeductionTags deductions={deductions} />
-      {warnings.length > 0 && (
-        <ul className="space-y-1 pt-0.5">
-          {warnings.map((codeKey) => (
-            <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-              <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-              <span>{t.dscore.warnings[codeKey]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <DScoreWarningsList warnings={warnings} />
     </div>
   );
 }
@@ -482,14 +416,13 @@ export function GoldBaseVaultEditor({
       <GoldVaultOptionGrid label={t.silverDscore.vaultJump1} skills={row1Vaults} selectedId={vault1Id} onSelect={onChangeVault1} />
       <GoldVaultOptionGrid label={t.silverDscore.vaultJump2} skills={row2Vaults} selectedId={vault2Id} onSelect={onChangeVault2} />
 
-      <div className="space-y-3 rounded-2xl bg-inset p-3.5">
-        <SwitchRow label={t.dscore.manualOverride} hint={t.dscore.manualOverrideHint} checked={useManualDScore} onChange={onToggleManual} />
-        {useManualDScore && (
-          <Field label={t.routinesTab.dScoreManual}>
-            <NumField value={manualDScore} onChange={onChangeManualD} placeholder="0.0" ariaLabel={t.routinesTab.dScoreManual} className="max-w-40" />
-          </Field>
-        )}
-      </div>
+      <ManualDScoreField
+        checked={useManualDScore}
+        onToggle={onToggleManual}
+        value={manualDScore}
+        onChange={onChangeManualD}
+        tone="VT"
+      />
     </div>
   );
 }
@@ -549,14 +482,13 @@ export function GoldAvanzatoVaultEditor({
       <GoldVaultOptionGrid label={t.goldDscore.vault1} skills={allVaults} selectedId={vault1Id} lockedCheck={lockedCheck} onSelect={onChangeVault1} />
       <GoldVaultOptionGrid label={t.goldDscore.vault2} skills={allVaults} selectedId={vault2Id} lockedCheck={lockedCheck} onSelect={onChangeVault2} />
 
-      <div className="space-y-3 rounded-2xl bg-inset p-3.5">
-        <SwitchRow label={t.dscore.manualOverride} hint={t.dscore.manualOverrideHint} checked={useManualDScore} onChange={onToggleManual} />
-        {useManualDScore && (
-          <Field label={t.routinesTab.dScoreManual}>
-            <NumField value={manualDScore} onChange={onChangeManualD} placeholder="0.0" ariaLabel={t.routinesTab.dScoreManual} className="max-w-40" />
-          </Field>
-        )}
-      </div>
+      <ManualDScoreField
+        checked={useManualDScore}
+        onToggle={onToggleManual}
+        value={manualDScore}
+        onChange={onChangeManualD}
+        tone="VT"
+      />
     </div>
   );
 }

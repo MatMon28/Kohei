@@ -1,5 +1,4 @@
-import { AlertTriangle, Check, Info, Lock } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Info, Lock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
   getSilverSkillsForApparatus,
@@ -10,12 +9,12 @@ import type {
   DScoreResult,
   SilverCompositionSummary,
   SilverDeduction,
-  SilverDeductionCode,
 } from '../../engine/dscore';
 import type { Apparatus, SilverAgeGroup, SilverLevelId, Skill } from '../../types';
 import { cn } from '../../utils/cn';
 import { fmt, formatScore } from '../../utils/search';
-import { Field, NumField, SwitchRow } from '../common/Controls';
+import { Field } from '../common/Controls';
+import { DeductionRuleTags, DScoreWarningsList, ManualDScoreField } from './FgiRoutineShared';
 
 /** Compact Silver composition pills (UB/BB/FX) shared across RoutineBuilder, RoutineRow, and ElementSelector footer. */
 export function SilverCompositionChips({
@@ -89,43 +88,13 @@ export function SilverCompositionChips({
 /** Clickable Silver deduction tags that toggle an inline FGI 2026 rule explanation. */
 export function SilverDeductionTags({ deductions }: { deductions: readonly SilverDeduction[] }) {
   const { t } = useApp();
-  const [openCode, setOpenCode] = useState<SilverDeductionCode | null>(null);
-
-  if (deductions.length === 0) return null;
-
-  const activeInfo = openCode ? t.silverDscore.deductions[openCode] : null;
-
   return (
-    <div className="space-y-1.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {deductions.map((ded) => {
-          const info = t.silverDscore.deductions[ded.code];
-          const isOpen = openCode === ded.code;
-          return (
-            <button
-              key={ded.code}
-              type="button"
-              data-tone="FAIL"
-              aria-expanded={isOpen}
-              onClick={() => setOpenCode(isOpen ? null : ded.code)}
-              className={cn(
-                'pressable inline-flex items-center gap-1 rounded-full bg-tone px-2.5 py-0.5 text-[11px] font-extrabold text-tone-ink transition-opacity',
-                isOpen && 'ring-2 ring-tone-border',
-              )}
-            >
-              <span>{info.label}</span>
-              <Info size={12} className="flex-none opacity-85" aria-hidden="true" />
-            </button>
-          );
-        })}
-      </div>
-      {activeInfo && (
-        <div className="flex items-start gap-2 rounded-xl border border-line bg-card px-2.5 py-2 text-xs font-medium leading-snug text-ink">
-          <Info size={14} className="mt-0.5 flex-none text-muted" aria-hidden="true" />
-          <span>{activeInfo.rule}</span>
-        </div>
-      )}
-    </div>
+    <DeductionRuleTags
+      items={deductions.map((ded) => {
+        const info = t.silverDscore.deductions[ded.code];
+        return { code: ded.code, label: info.label, rule: info.rule };
+      })}
+    />
   );
 }
 
@@ -172,16 +141,7 @@ export function SilverDScoreBar({
 
       <SilverDeductionTags deductions={deductions} />
 
-      {dResult.warnings.length > 0 && (
-        <ul className="space-y-1 pt-0.5">
-          {dResult.warnings.map((codeKey) => (
-            <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-              <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-              <span>{t.dscore.warnings[codeKey]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <DScoreWarningsList warnings={dResult.warnings} />
     </div>
   );
 }
@@ -317,16 +277,7 @@ export function SilverVaultEditor({
             </div>
           </div>
         </div>
-        {dResult.warnings.length > 0 && (
-          <ul className="space-y-1 pt-0.5">
-            {dResult.warnings.map((codeKey) => (
-              <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-                <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-                <span>{t.dscore.warnings[codeKey]}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <DScoreWarningsList warnings={dResult.warnings} />
       </div>
 
       <VaultRowSelector
@@ -345,19 +296,13 @@ export function SilverVaultEditor({
         onSelect={onChangeVault2}
       />
 
-      <div className="space-y-3 rounded-2xl bg-inset p-3.5">
-        <SwitchRow
-          label={t.dscore.manualOverride}
-          hint={t.dscore.manualOverrideHint}
-          checked={useManualDScore}
-          onChange={onToggleManual}
-        />
-        {useManualDScore && (
-          <Field label={t.routinesTab.dScoreManual}>
-            <NumField value={manualDScore} onChange={onChangeManualD} placeholder="0.0" ariaLabel={t.routinesTab.dScoreManual} className="max-w-40" />
-          </Field>
-        )}
-      </div>
+      <ManualDScoreField
+        checked={useManualDScore}
+        onToggle={onToggleManual}
+        value={manualDScore}
+        onChange={onChangeManualD}
+        tone="VT"
+      />
     </div>
   );
 }
