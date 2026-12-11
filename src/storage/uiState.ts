@@ -36,7 +36,7 @@ export interface PersistedCoachFilters {
     layoutMode?: 'TIMELINE' | 'CARDS';
   };
   athletes?: { query?: string; groupFilterId?: string };
-  prep?: { groupFilterId?: string };
+  prep?: { groupFilterId?: string; selectedGroupIds?: string[] };
   music?: { query?: string; section?: string; groupFilter?: string; showArchived?: boolean };
   musicStrip?: { query?: string; facet?: string; groupFilter?: string };
   stats?: { timeframe?: string; groupFilterId?: string; athleteFilterId?: string };
@@ -113,18 +113,18 @@ function sanitizeCoachFilters(raw: unknown): PersistedCoachFilters | undefined {
   const src = raw as Record<string, unknown>;
   const out: PersistedCoachFilters = {};
   const isObj = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+  const sanitizeStrArray = (v: unknown): string[] | undefined =>
+    Array.isArray(v)
+      ? v
+          .filter((item): item is string => typeof item === 'string')
+          .slice(0, 100)
+          .map((item) => item.slice(0, 200))
+      : undefined;
 
   if (isObj(src.schedule)) {
     const scope = src.schedule.scope === 'MY' || src.schedule.scope === 'ALL' ? src.schedule.scope : undefined;
     const groupFilterId = trimStr(src.schedule.groupFilterId);
     const placeFilterId = trimStr(src.schedule.placeFilterId);
-    const sanitizeStrArray = (v: unknown): string[] | undefined =>
-      Array.isArray(v)
-        ? v
-            .filter((item): item is string => typeof item === 'string')
-            .slice(0, 100)
-            .map((item) => item.slice(0, 200))
-        : undefined;
     const selectedGroupIds = sanitizeStrArray(src.schedule.selectedGroupIds);
     const placeIds = sanitizeStrArray(src.schedule.placeIds);
     const coachIds = sanitizeStrArray(src.schedule.coachIds);
@@ -154,7 +154,11 @@ function sanitizeCoachFilters(raw: unknown): PersistedCoachFilters | undefined {
   }
   if (isObj(src.prep)) {
     const groupFilterId = trimStr(src.prep.groupFilterId);
-    out.prep = { ...(groupFilterId !== undefined ? { groupFilterId } : {}) };
+    const selectedGroupIds = sanitizeStrArray(src.prep.selectedGroupIds);
+    out.prep = {
+      ...(groupFilterId !== undefined ? { groupFilterId } : {}),
+      ...(selectedGroupIds !== undefined ? { selectedGroupIds } : {}),
+    };
   }
   if (isObj(src.music)) {
     const query = trimStr(src.music.query);

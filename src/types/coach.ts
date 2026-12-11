@@ -177,6 +177,8 @@ export interface CoachPlanTemplate {
   id: string;
   name: string;
   groupId?: string;
+  /** Optional YYYY-MM-DD weekStart this template was saved from (used to detect replace vs new). */
+  sourceWeekStart?: string;
   weeksCount: number;
   days: CoachPlanTemplateDay[];
   updatedAt: string;

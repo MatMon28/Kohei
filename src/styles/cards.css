@@ -682,23 +682,58 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   mask-image: linear-gradient(to right, transparent 0%, #000 20px, #000 calc(100% - 28px), transparent 100%);
 }
 
+/* On-canvas unselected neutral controls: match Athlete mode's --bg-card surface so they don't blend into --bg-canvas in light mode.
+   Low specificity (:where) ensures [aria-pressed="true"], [data-variant], :hover, and theme overrides always win. */
+:where(main) .kh-btn:where(:not([data-variant]):not([data-on-tile="true"])),
+:where(main) .kh-chip:where(:not([aria-pressed="true"])),
+:where(main) .kh-seg:where(:not([data-variant="pill"]):not([data-on-tile="true"])),
+:where(main) .kh-swipe-tabs-pill:where(:not([data-on-tile="true"])),
+:where(main) .kh-rate:where(:not([aria-pressed="true"])),
+:where(main) .kh-input {
+  background: var(--bg-card);
+}
+:where(main) .kh-seg:where(:not([data-variant="pill"]):not([data-on-tile="true"])),
+:where(main) .kh-swipe-tabs-pill:where(:not([data-on-tile="true"])) {
+  border: var(--card-border);
+}
+:where(main) .kh-input {
+  border-color: var(--border-default);
+}
+
+/* Inside cards, inner cards, dialogs, and tiles, reset neutral unselected controls back to --bg-inset. */
+:where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-btn:where(:not([data-variant]):not([data-on-tile="true"])),
+:where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-chip:where(:not([aria-pressed="true"])),
+:where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-seg:where(:not([data-variant="pill"]):not([data-on-tile="true"])),
+:where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-swipe-tabs-pill:where(:not([data-on-tile="true"])),
+:where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-rate:where(:not([aria-pressed="true"])),
+:where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-input {
+  background: var(--bg-inset);
+}
+:where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-seg:where(:not([data-variant="pill"]):not([data-on-tile="true"])),
+:where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-swipe-tabs-pill:where(:not([data-on-tile="true"])) {
+  border: none;
+}
+:where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-input {
+  border-color: transparent;
+}
+
 .kh-schedule-sticky-head {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 30;
   background: var(--bg-card-solid);
 }
 .kh-schedule-sticky-time {
   position: sticky;
   left: 0;
-  z-index: 15;
+  z-index: 20;
   background: var(--bg-card-solid);
 }
 .kh-schedule-sticky-corner {
   position: sticky;
   top: 0;
   left: 0;
-  z-index: 25;
+  z-index: 35;
   background: var(--bg-card-solid);
 }
 
@@ -721,7 +756,8 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   pointer-events: none;
   z-index: 80;
   opacity: 0.94;
-  box-shadow: var(--shadow-float);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-float), 0 0 0 2px var(--tone-border);
   will-change: transform;
 }
 .kh-schedule-drop-indicator {
@@ -729,5 +765,17 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   border-radius: 999px;
   background: var(--text-primary);
   pointer-events: none;
+}
+.kh-schedule-tile-shift {
+  transition: transform 180ms var(--ease-soft);
+  will-change: transform;
+}
+.kh-schedule-drop-zone-active {
+  box-shadow: inset 0 0 0 2px var(--border-default);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kh-schedule-tile-shift {
+    transition: none;
+  }
 }
 }

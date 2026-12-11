@@ -231,8 +231,8 @@ async def run_parallel_stage(
     root: Path,
     max_retries: int,
 ) -> None:
-    stage_name = stage["name"]
     waves = resolve_stage_waves(stage, waves_by_id)
+    stage_name = stage.get("name") or ", ".join(w["id"] for w in waves)
     wave_agents: list[tuple[dict[str, Any], Any]] = [
         (
             w,
@@ -340,8 +340,8 @@ async def main() -> None:
     waves_by_id = {w["id"]: w for w in manifest.get("waves", []) if isinstance(w, dict) and "id" in w}
     git_checkout_feature(root, feature)
 
-    for stage in manifest.get("stages", []):
-        stage_name = stage["name"]
+    for idx, stage in enumerate(manifest.get("stages", []), start=1):
+        stage_name = stage.get("name") or f"Stage {idx}"
         phase(stage_name)
         if stage.get("parallel", False):
             await run_parallel_stage(stage, waves_by_id, prompts_dir, root, max_retries)

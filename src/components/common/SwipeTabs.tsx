@@ -18,6 +18,8 @@ export interface SwipeTabsProps<T extends string> {
   className?: string;
   pillClassName?: string;
   bodyClassName?: string;
+  /** Optional stationary toolbar rendered between the tab pill and the swipeable panes. */
+  between?: ReactNode;
   renderPane: (tab: T, isActive: boolean) => ReactNode;
 }
 
@@ -94,6 +96,7 @@ export function SwipeTabs<T extends string>({
   className,
   pillClassName,
   bodyClassName,
+  between,
   renderPane,
 }: SwipeTabsProps<T>) {
   const activeIndex = Math.max(0, options.findIndex((o) => o.value === value));
@@ -503,6 +506,8 @@ export function SwipeTabs<T extends string>({
           );
         })}
       </div>
+
+      {between}
 
       <div
         ref={viewportRef}

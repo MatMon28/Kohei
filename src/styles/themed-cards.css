@@ -19,9 +19,11 @@ html[data-theme="mono"] .kh-inner { border: 1px solid var(--border-default); bac
 /* Controls take the outline token of the style (--pill-border: none in most, thick in Pop). */
 html[data-theme] .kh-btn,
 html[data-theme] .kh-chip,
-html[data-theme] .kh-seg:not([data-variant="pill"]),
-html[data-theme] .kh-mode-pill,
-html[data-theme] .kh-swipe-tabs-pill { border: var(--pill-border); }
+html[data-theme] .kh-mode-pill { border: var(--pill-border); }
+html[data-theme="pop"] .kh-seg:not([data-variant="pill"]),
+html[data-theme="pop"] .kh-swipe-tabs-pill,
+html[data-theme] :where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-seg:not([data-variant="pill"]),
+html[data-theme] :where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-swipe-tabs-pill { border: var(--pill-border); }
 html[data-theme="pop"] .kh-date-pill,
 html[data-theme="pop"] .kh-ap-circle { border: var(--pill-border); }
 html[data-theme="pop"] .kh-ap-circle[aria-pressed="true"][data-tone] { border-color: var(--tone-border); }

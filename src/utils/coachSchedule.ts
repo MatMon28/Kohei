@@ -445,6 +445,7 @@ export function saveCoachWeekAsTemplate(
   group: CoachGroup,
   weekStart: string,
   name: string,
+  existingTemplateId?: string,
 ): CoachPlanTemplate {
   const days = weekDaysOf(weekStart).map((date) => {
     const resolved = resolveEffectiveGroupDay(state, group, date);
@@ -456,13 +457,100 @@ export function saveCoachWeekAsTemplate(
     };
   });
   return {
-    id: uid(),
+    id: existingTemplateId || uid(),
     name: name.trim(),
     groupId: group.id,
+    sourceWeekStart: weekStart,
     weeksCount: 1,
     days,
     updatedAt: new Date().toISOString(),
   };
+}
+
+function normalizedSubgroupEntriesEqual(
+  a: CoachPlannedBlock['bySubgroup'],
+  b: CoachPlannedBlock['bySubgroup'],
+): boolean {
+  const entriesA = Object.entries(a ?? {})
+    .filter(([, v]) => v !== undefined)
+    .sort(([ka], [kb]) => ka.localeCompare(kb));
+  const entriesB = Object.entries(b ?? {})
+    .filter(([, v]) => v !== undefined)
+    .sort(([ka], [kb]) => ka.localeCompare(kb));
+  if (entriesA.length !== entriesB.length) return false;
+  for (let i = 0; i < entriesA.length; i += 1) {
+    const [keyA, valA] = entriesA[i];
+    const [keyB, valB] = entriesB[i];
+    if (keyA !== keyB) return false;
+    if (
+      valA.kind !== valB.kind ||
+      (valA.activity || '') !== (valB.activity || '') ||
+      (valA.prepPlanId || '') !== (valB.prepPlanId || '') ||
+      (valA.title || '') !== (valB.title || '') ||
+      (valA.notes || '') !== (valB.notes || '') ||
+      (valA.coachIdOverride || '') !== (valB.coachIdOverride || '')
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function plannedBlocksMatch(a: CoachPlannedBlock, b: CoachPlannedBlock): boolean {
+  return (
+    a.kind === b.kind &&
+    (a.startTime || '') === (b.startTime || '') &&
+    (a.endTime || '') === (b.endTime || '') &&
+    a.minutes === b.minutes &&
+    (a.placeId || '') === (b.placeId || '') &&
+    (a.coachIdOverride || '') === (b.coachIdOverride || '') &&
+    Boolean(a.splitBySubgroup) === Boolean(b.splitBySubgroup) &&
+    (a.activity || '') === (b.activity || '') &&
+    (a.prepPlanId || '') === (b.prepPlanId || '') &&
+    (a.title || '') === (b.title || '') &&
+    (a.notes || '') === (b.notes || '') &&
+    normalizedSubgroupEntriesEqual(a.bySubgroup, b.bySubgroup)
+  );
+}
+
+function plannedSessionsMatch(a: CoachPlannedSession, b: CoachPlannedSession): boolean {
+  if (
+    (a.startTime || '') !== (b.startTime || '') ||
+    (a.endTime || '') !== (b.endTime || '') ||
+    (a.placeId || '') !== (b.placeId || '') ||
+    (a.name || '') !== (b.name || '') ||
+    Boolean(a.isRest) !== Boolean(b.isRest) ||
+    a.blocks.length !== b.blocks.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < a.blocks.length; i += 1) {
+    if (!plannedBlocksMatch(a.blocks[i], b.blocks[i])) return false;
+  }
+  return true;
+}
+
+export function coachWeekTemplateMatchesCurrent(
+  state: Pick<AppState, 'coachRecurringPlans' | 'coachDayPlans'>,
+  group: CoachGroup,
+  weekStart: string,
+  template: CoachPlanTemplate,
+): boolean {
+  for (const date of weekDaysOf(weekStart)) {
+    const weekday = weekdayKeyOf(date);
+    const tplDay =
+      template.days.find((d) => d.weekIndex === 0 && d.weekday === weekday) ??
+      template.days.find((d) => d.weekday === weekday);
+    if (!tplDay) return false;
+    const resolved = resolveEffectiveGroupDay(state, group, date);
+    if (Boolean(resolved.isRest) !== Boolean(tplDay.isRest)) return false;
+    if (resolved.isRest) continue;
+    if (resolved.sessions.length !== tplDay.sessions.length) return false;
+    for (let i = 0; i < resolved.sessions.length; i += 1) {
+      if (!plannedSessionsMatch(resolved.sessions[i], tplDay.sessions[i])) return false;
+    }
+  }
+  return true;
 }
 
 export function applyCoachPlanTemplate(
@@ -569,7 +657,7 @@ export interface MoveCoachBlockParams {
   scope?: 'DAY' | 'RECURRING';
 }
 
-function recalculateSequentialBlocks(
+export function recalculateCoachSessionBlocks(
   blocks: CoachPlannedBlock[],
   anchorStart: number,
 ): CoachPlannedBlock[] {
@@ -752,7 +840,7 @@ export function moveCoachBlockBetweenGroups(
   const remaining = fromSession.blocks.filter((b) => b.id !== blockId);
   const updatedFromBlocks =
     remaining.length > 0
-      ? recalculateSequentialBlocks(
+      ? recalculateCoachSessionBlocks(
           remaining,
           Math.min(...fromSession.blocks.map((b) => parseTimeMinutes(b.startTime))),
         )
@@ -802,7 +890,7 @@ export function moveCoachBlockBetweenGroups(
   toSessions[resolvedTargetIdx] = normalizeSessionBounds({
     ...targetSession,
     isRest: false,
-    blocks: recalculateSequentialBlocks(insertedBlocks, anchorStart),
+    blocks: recalculateCoachSessionBlocks(insertedBlocks, anchorStart),
   });
 
   nextState =
