@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
 import { upsertLivePrepLog } from '../../context/actions';
 import { prepCategoryName } from '../../data/prepCategories';
-import type { DayPlan, PlannedBlock, PrepCategory, PrepLog } from '../../types';
+import type { PlannedBlock, PrepCategory, PrepLog } from '../../types';
 import { cn } from '../../utils/cn';
 import { nowOn } from '../../utils/dates';
 import { useTileExpanded } from '../../utils/expandedStore';
@@ -39,7 +39,6 @@ export function PrepCategoryDayTile({
   date: string;
   plannedBlocks: Array<{ sessionId: string; block: Extract<PlannedBlock, { kind: 'PREP' }> }>;
   logs: PrepLog[];
-  dayPlan?: DayPlan;
   compact?: boolean;
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
@@ -239,6 +238,7 @@ export function PrepCategoryDayTile({
                 },
               })}
               aria-label={t.common.edit}
+              title={t.common.edit}
             >
               <Pencil size={14} />
             </button>
@@ -251,7 +251,7 @@ export function PrepCategoryDayTile({
                 aria-label={isListCollapsed ? t.common.expand : t.common.collapse}
                 title={isListCollapsed ? t.common.expand : t.common.collapse}
               >
-                <ChevronDown size={14} className={cn('opacity-55 transition-transform duration-150', isListCollapsed && '-rotate-90')} />
+                <ChevronDown size={14} className={cn('opacity-55 transition-transform duration-200', !isListCollapsed && 'rotate-180')} />
               </button>
             )}
           </div>

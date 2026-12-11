@@ -14,7 +14,7 @@ import { CollapsibleHistory } from '../common/AttemptParts';
 import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { VaultGroupLabel } from '../common/targetItems';
-import { ExpandRow } from '../common/Tile';
+import { EmptyHint, ExpandRow } from '../common/Tile';
 import { FgiDeductionTags } from '../modals/GoldRoutineParts';
 import { GoldColBadge } from '../modals/GoldSelectorParts';
 import { SilverCompositionChips, SilverDeductionTags } from '../modals/SilverRoutineParts';
@@ -182,7 +182,7 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
                   );
                 })}
               </ol>
-            ) : <p className="rounded-2xl bg-inset px-3 py-3 text-center text-[0.8125rem] font-medium text-muted">{t.routinesTab.noElements}</p>}
+            ) : <EmptyHint variant="inset">{t.routinesTab.noElements}</EmptyHint>}
           </div>
         )}
 

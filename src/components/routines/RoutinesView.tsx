@@ -1,5 +1,5 @@
 import { BookOpen, ListOrdered, Pencil, Plus, RotateCcw, Trash2, TrendingUp } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { changeSkillPhase, deleteSkill, restoreSkillBundle, snapshotSkillDelete } from '../../context/actions';
@@ -8,20 +8,22 @@ import { effectiveDScore } from '../../engine/dscore';
 import type { Apparatus, Routine, Skill } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
-import { formatDay } from '../../utils/dates';
+import { formatDay, todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt, formatScore, matches } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { useInfiniteSlice } from '../../utils/useInfiniteSlice';
 import { ActionDock } from '../common/ActionDock';
 import { SkillStarIcon } from '../common/SkillStarIcon';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { AttemptLine, CollapsibleHistory } from '../common/AttemptParts';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput, Segmented } from '../common/Controls';
+import { DateRangePills } from '../common/DateRangePills';
 import { SkillRowCompact } from '../common/SkillRowCompact';
 import { SwipeTabs } from '../common/SwipeTabs';
 import { VaultGroupLabel } from '../common/targetItems';
-import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
+import { ArchivedDisclosure, EmptyHint, ExpandRow, Tile } from '../common/Tile';
 import { RoutineRow } from './RoutineRow';
 
 const EMPTY_ATTEMPTS: UAttempt[] = [];
@@ -224,15 +226,13 @@ function ApparatusWorkTile({
             )}
             {archived.length > 0 && (
               <div className="mt-2">
-                <button type="button" className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold" data-on-tile="true"
-                  onClick={() => setShowArchived(!showArchived)} aria-expanded={showArchived}>
-                  {fmt(t.routinesTab.showArchived, { n: archived.length })}
-                </button>
-                {showArchived && (
-                  <div className="mt-1.5 space-y-1.5">
-                    {archived.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={byTargetId.get(routine.id) ?? EMPTY_ATTEMPTS} />)}
-                  </div>
-                )}
+                <ArchivedDisclosure
+                  label={fmt(t.routinesTab.showArchived, { n: archived.length })}
+                  open={showArchived}
+                  onToggle={() => setShowArchived(!showArchived)}
+                >
+                  {archived.map((routine) => <RoutineRow key={routine.id} routine={routine} attempts={byTargetId.get(routine.id) ?? EMPTY_ATTEMPTS} />)}
+                </ArchivedDisclosure>
               </div>
             )}
           </div>
@@ -278,15 +278,13 @@ function ApparatusWorkTile({
             )}
             {archivedSkills.length > 0 && (
               <div className="mt-2">
-                <button type="button" className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold" data-on-tile="true"
-                  onClick={() => setShowArchivedSkills(!showArchivedSkills)} aria-expanded={showArchivedSkills}>
-                  {fmt(t.routinesTab.showArchived, { n: archivedSkills.length })}
-                </button>
-                {showArchivedSkills && (
-                  <div className="mt-1.5 space-y-1.5">
-                    {archivedSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={byTargetId.get(skill.id) ?? EMPTY_ATTEMPTS} />)}
-                  </div>
-                )}
+                <ArchivedDisclosure
+                  label={fmt(t.routinesTab.showArchived, { n: archivedSkills.length })}
+                  open={showArchivedSkills}
+                  onToggle={() => setShowArchivedSkills(!showArchivedSkills)}
+                >
+                  {archivedSkills.map((skill) => <SkillRow key={skill.id} skill={skill} attempts={byTargetId.get(skill.id) ?? EMPTY_ATTEMPTS} />)}
+                </ArchivedDisclosure>
               </div>
             )}
           </div>
@@ -302,7 +300,7 @@ interface HistoryTargetGroup {
 }
 
 function HistoryTargetGroupRow({ group }: { group: HistoryTargetGroup }) {
-  const { t, apparatusName } = useApp();
+  const { t } = useApp();
   const [open, setOpen] = useState(false);
   const total = group.items.length;
   const rate = total > 0 ? Math.round((group.nailed / total) * 100) : 0;
@@ -310,9 +308,6 @@ function HistoryTargetGroupRow({ group }: { group: HistoryTargetGroup }) {
   return (
     <ExpandRow open={open} onToggle={() => setOpen(!open)} header={(
       <>
-        <span className="kh-tag flex-none !px-1.5" data-tone={group.apparatus} title={apparatusName(group.apparatus)} aria-label={apparatusName(group.apparatus)}>
-          <ApparatusIcon apparatus={group.apparatus} size={16} />
-        </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="break-words whitespace-normal text-sm font-bold leading-snug">{group.label}</span>
@@ -334,50 +329,65 @@ function HistoryTargetGroupRow({ group }: { group: HistoryTargetGroup }) {
   );
 }
 
-function HistoryDayRow({ day, attempts, resolveTargetName }: {
+function HistoryDaySection({ day, attempts, resolveTargetName }: {
   day: string; attempts: UAttempt[]; resolveTargetName: (a: UAttempt) => string;
 }) {
   const { lang, apparatusList, apparatusName } = useApp();
-  const [open, setOpen] = useState(false);
 
-  const dayApparatus = useMemo(() => {
-    const present = new Set(attempts.map((a) => a.apparatus));
-    return apparatusList.filter((ap) => present.has(ap));
-  }, [attempts, apparatusList]);
-
-  const grouped = useMemo(() => {
-    const map = new Map<string, HistoryTargetGroup>();
+  const apparatusGroups = useMemo(() => {
+    const byAp = new Map<Apparatus, UAttempt[]>();
     for (const a of attempts) {
-      const targetKey = a.targetId || a.id;
-      const key = a.kind === 'routine' ? `${a.apparatus}:routine:${targetKey}:${a.routineType ?? ''}` : `${a.apparatus}:${a.kind}:${targetKey}`;
-      let existing = map.get(key);
-      if (!existing) {
-        existing = { key, label: resolveTargetName(a), apparatus: a.apparatus, kind: a.kind, routineType: a.routineType, items: [], nailed: 0 };
-        map.set(key, existing);
-      }
-      existing.items.push(a);
-      if (a.nailed) existing.nailed += 1;
+      const list = byAp.get(a.apparatus);
+      if (list) list.push(a);
+      else byAp.set(a.apparatus, [a]);
     }
-    return [...map.values()];
-  }, [attempts, resolveTargetName]);
+    const orderedAps = apparatusList.filter((ap) => byAp.has(ap));
+    return orderedAps.map((ap) => {
+      const apAttempts = byAp.get(ap)!;
+      const map = new Map<string, HistoryTargetGroup>();
+      let nailed = 0;
+      for (const a of apAttempts) {
+        if (a.nailed) nailed += 1;
+        const targetKey = a.targetId || a.id;
+        const key = a.kind === 'routine' ? `${a.apparatus}:routine:${targetKey}:${a.routineType ?? ''}` : `${a.apparatus}:${a.kind}:${targetKey}`;
+        let existing = map.get(key);
+        if (!existing) {
+          existing = { key, label: resolveTargetName(a), apparatus: a.apparatus, kind: a.kind, routineType: a.routineType, items: [], nailed: 0 };
+          map.set(key, existing);
+        }
+        existing.items.push(a);
+        if (a.nailed) existing.nailed += 1;
+      }
+      return { apparatus: ap, nailed, total: apAttempts.length, groups: [...map.values()] };
+    });
+  }, [attempts, apparatusList, resolveTargetName]);
 
   return (
-    <ExpandRow open={open} onToggle={() => setOpen(!open)} header={(
-      <>
-        <span className="min-w-0 flex-1 text-sm font-extrabold">{formatDay(day, lang)}</span>
-        <span className="flex flex-none flex-wrap items-center justify-end gap-1">
-          {dayApparatus.map((ap) => (
-            <span key={ap} className="kh-tag !px-1.5" data-tone={ap} title={apparatusName(ap)} aria-label={apparatusName(ap)}>
-              <ApparatusIcon apparatus={ap} size={16} />
-            </span>
-          ))}
-        </span>
-      </>
-    )}>
-      <div className="space-y-2 border-t border-line pt-2.5">
-        {grouped.map((g) => <HistoryTargetGroupRow key={g.key} group={g} />)}
+    <section className="space-y-2">
+      <div className="px-1 text-xs font-extrabold uppercase tracking-wider text-muted">{formatDay(day, lang)}</div>
+      <div className="space-y-2">
+        {apparatusGroups.map((apGroup) => (
+          <div key={apGroup.apparatus} data-tone={apGroup.apparatus} className="kh-tile space-y-1.5 p-2.5">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="flex-none text-tone-ink" data-tone-ink>
+                  <ApparatusIcon apparatus={apGroup.apparatus} size={16} />
+                </span>
+                <span className="truncate text-xs font-extrabold uppercase tracking-wider text-tone-ink" data-tone-ink>
+                  {apparatusName(apGroup.apparatus)}
+                </span>
+              </span>
+              <span className="flex-none text-xs font-extrabold tabular-nums text-tone-ink" data-tone-ink>
+                {apGroup.nailed}/{apGroup.total}
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {apGroup.groups.map((g) => <HistoryTargetGroupRow key={g.key} group={g} />)}
+            </div>
+          </div>
+        ))}
       </div>
-    </ExpandRow>
+    </section>
   );
 }
 
@@ -438,32 +448,7 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
 
   const apparatusKey = [...selectedApparatus].sort().join(',');
   const filterKey = `${query}\u0000${fromDate}\u0000${toDate}\u0000${kindFilter}\u0000${apparatusKey}`;
-  const [seenFilterKey, setSeenFilterKey] = useState(filterKey);
-  const [visibleCount, setVisibleCount] = useState(25);
-  if (seenFilterKey !== filterKey) {
-    setSeenFilterKey(filterKey);
-    setVisibleCount(25);
-  }
-
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const hasMore = visibleCount < days.length;
-  useEffect(() => {
-    if (!hasMore || typeof IntersectionObserver === 'undefined') return;
-    const el = sentinelRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisibleCount((count) => count + 25);
-        }
-      },
-      { rootMargin: '400px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasMore, visibleCount]);
-
-  const visibleDays = days.slice(0, visibleCount);
+  const { visibleItems: visibleDays, hasMore, sentinelRef } = useInfiniteSlice(days, filterKey, 25);
 
   return (
     <div className="space-y-4">
@@ -483,8 +468,8 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
               type="button"
               className="kh-icon-btn pressable flex-none border border-line bg-card"
               onClick={reset}
-              aria-label={t.prep.resetFilters}
-              title={t.prep.resetFilters}
+              aria-label={t.common.resetFilters}
+              title={t.common.resetFilters}
             >
               <RotateCcw size={16} />
             </button>
@@ -502,7 +487,7 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
             <button
               key={ap}
               type="button"
-              className="kh-chip pressable !px-2.5"
+              className="kh-ap-circle pressable"
               data-tone={ap}
               data-toggle-hold-label={apparatusName(ap)}
               aria-pressed={selectedApparatus.has(ap)}
@@ -517,16 +502,16 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
 
         <Collapse open={filtersOpen}>
           <div className="space-y-3 pt-1">
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block">
-                <span className="kh-label">{t.common.from}</span>
-                <input type="date" className="kh-input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
-              </label>
-              <label className="block">
-                <span className="kh-label">{t.common.to}</span>
-                <input type="date" className="kh-input" value={toDate} onChange={(e) => setToDate(e.target.value)} />
-              </label>
-            </div>
+            <DateRangePills
+              from={fromDate}
+              to={toDate}
+              max={todayKey()}
+              fromLabel={t.common.from}
+              toLabel={t.common.to}
+              onFromChange={setFromDate}
+              onToChange={setToDate}
+              clearable
+            />
 
             <div className="flex flex-wrap gap-1.5">
               {([
@@ -550,24 +535,25 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
       </div>
 
       {days.length ? (
-        <div className="space-y-2">
+        <div className="space-y-4">
           {visibleDays.map(([day, list]) => (
-            <HistoryDayRow key={day} day={day} attempts={list} resolveTargetName={resolveTargetName} />
+            <HistoryDaySection key={day} day={day} attempts={list} resolveTargetName={resolveTargetName} />
           ))}
           {hasMore && <div ref={sentinelRef} aria-hidden="true" />}
         </div>
       ) : selectedApparatus.size === 0 ? (
-        <EmptyHint>
-          <div className="flex flex-col items-center gap-2">
-            <span>{t.routinesTab.historyEmpty}</span>
+        <EmptyHint
+          action={(
             <button
               type="button"
               className="kh-chip pressable"
               onClick={() => setApparatusFilter({ key: apparatusListKey, set: new Set(apparatusList) })}
             >
-              <RotateCcw size={13} /> {t.prep.resetFilters}
+              <RotateCcw size={13} /> {t.common.resetFilters}
             </button>
-          </div>
+          )}
+        >
+          {t.routinesTab.historyEmpty}
         </EmptyHint>
       ) : (
         <EmptyHint>{allAttempts.length === 0 ? t.common.noHistory : t.routinesTab.historyEmpty}</EmptyHint>

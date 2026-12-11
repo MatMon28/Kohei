@@ -1,5 +1,5 @@
-import { ArrowRight, ChevronDown, NotebookPen } from 'lucide-react';
-import { useCallback, useMemo } from 'react';
+import { ArrowRight, CalendarDays, ChevronDown, NotebookPen } from 'lucide-react';
+import { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { upsertDayPlan } from '../../context/actions';
@@ -12,10 +12,10 @@ import { formatMinutes } from '../../utils/dates';
 import {
   aggregateWeekPlan, allocateApparatusSessionProgress, summarizeDayPlan, weekDaysOf, weekStartOf,
 } from '../../utils/planning';
+import { createPlanNameResolvers } from '../../utils/planResolvers';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { PlanTabIcon } from '../common/Header';
 import { PrepIcon } from '../common/PrepIcon';
 import { Tile } from '../common/Tile';
 import { DailyLogEditor } from './DailyLogEditor';
@@ -52,13 +52,10 @@ export function TrainingPlanSummaryCard({
     () => weekDaysOf(weekStart).flatMap((d) => byDate.get(d) ?? EMPTY_ATTEMPTS),
     [byDate, weekStart],
   );
-  const routineNames = useMemo(() => new Map(state.routines.map((r) => [r.id, r.name])), [state.routines]);
-  const resolveRoutineName = useCallback((id: string) => routineNames.get(id), [routineNames]);
-  const resolveSkillName = useCallback((id: string) => {
-    const sk = resolveSkill(id);
-    if (!sk) return undefined;
-    return [skillName(sk), sk.nameEn, sk.nameIt].filter((v): v is string => Boolean(v));
-  }, [resolveSkill, skillName]);
+  const { resolveRoutineName, resolveSkillName } = useMemo(
+    () => createPlanNameResolvers(state.routines, resolveSkill, skillName),
+    [state.routines, resolveSkill, skillName],
+  );
 
   const daySummary = useMemo(
     () => summarizeDayPlan(effectiveRest ? { date, isRest: true, sessions: [] } : dayPlan, dayAttempts, apparatusList, resolveRoutineName, resolveSkillName),
@@ -166,38 +163,29 @@ export function TrainingPlanSummaryCard({
         className={cn('flex w-full items-center text-left', isHalf ? 'min-h-[3.75rem] gap-2 px-2.5 py-2.5' : 'min-h-[3.5rem] gap-2.5 px-3.5 py-2.5')}
       >
         <span className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink" data-tone-ink>
-          <PlanTabIcon size={16} />
+          <CalendarDays size={16} />
         </span>
         {isHalf ? (
           <span className="min-w-0 flex-1 truncate text-xs font-extrabold tabular-nums">
-            {effectiveRest
-              ? t.plan.rest
-              : daySummary.tasksTotal > 0
-                ? `${daySummary.tasksDone}/${daySummary.tasksTotal}`
-                : daySummary.repsTarget > 0
-                  ? `${daySummary.repsDone}/${daySummary.repsTarget}`
-                  : t.training.planSummaryTitle}
+            {daySummary.tasksTotal > 0
+              ? `${daySummary.tasksDone}/${daySummary.tasksTotal}`
+              : daySummary.repsTarget > 0
+                ? `${daySummary.repsDone}/${daySummary.repsTarget}`
+                : t.training.planSummaryTitle}
           </span>
         ) : (
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-extrabold">{t.training.planSummaryTitle}</span>
-            <span className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs font-semibold text-muted tabular-nums">
-              {effectiveRest ? (
-                <span>{t.plan.restDay}</span>
-              ) : (
-                <>
-                  {daySummary.repsTarget > 0 && (
-                    <span>{fmt(t.training.todayReps, { done: daySummary.repsDone, target: daySummary.repsTarget })}</span>
-                  )}
-                  {daySummary.tasksTotal > 0 && (
-                    <span>{fmt(t.training.todayTasks, { done: daySummary.tasksDone, total: daySummary.tasksTotal })}</span>
-                  )}
-                </>
-              )}
-              {!effectiveRest && daySummary.repsTarget === 0 && daySummary.tasksTotal === 0 && activeSessions.length === 0 && (
-                <span>{t.training.noPlanSet}</span>
-              )}
-            </span>
+            {(daySummary.repsTarget > 0 || daySummary.tasksTotal > 0) && (
+              <span className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs font-semibold text-muted tabular-nums">
+                {daySummary.repsTarget > 0 && (
+                  <span>{fmt(t.training.todayReps, { done: daySummary.repsDone, target: daySummary.repsTarget })}</span>
+                )}
+                {daySummary.tasksTotal > 0 && (
+                  <span>{fmt(t.training.todayTasks, { done: daySummary.tasksDone, total: daySummary.tasksTotal })}</span>
+                )}
+              </span>
+            )}
           </span>
         )}
         {!isHalf && <ChevronDown size={15} className={cn('flex-none text-muted/60 transition-transform duration-200', open && 'rotate-180')} />}
@@ -205,9 +193,7 @@ export function TrainingPlanSummaryCard({
 
       <Collapse open={open}>
         <div className="space-y-3 border-t border-line px-3.5 pb-3.5 pt-3">
-          {effectiveRest ? (
-            <div className="rounded-2xl bg-inset px-3 py-2.5 text-xs font-semibold text-muted">{t.training.restDayHint}</div>
-          ) : activeSessions.length > 0 ? (
+          {activeSessions.length > 0 && (
             <div className="space-y-2">
               {activeSessions.map((session) => (
                 <div key={session.id} className="space-y-1.5">
@@ -297,8 +283,6 @@ export function TrainingPlanSummaryCard({
                 </div>
               ))}
             </div>
-          ) : (
-            <div className="rounded-2xl bg-inset px-3 py-2.5 text-xs font-semibold text-muted">{t.training.noPlanSet}</div>
           )}
 
           {weeklyAnytimeItems.length > 0 && (
@@ -330,7 +314,7 @@ export function TrainingPlanSummaryCard({
             data-tone="HB"
             onClick={() => openPlanForDate(date)}
           >
-            <PlanTabIcon size={15} /> {t.training.openPlan}
+            <CalendarDays size={15} /> {t.training.openPlan}
           </button>
         </div>
       </Collapse>

@@ -26,7 +26,6 @@ function glyph(children: ReactNode) {
   };
 }
 
-export const PlanTabIcon = glyph(<><rect x="3.5" y="5" width="17" height="15.5" rx="1.5" /><path d="M3.5 9.5h17" /><path d="M8 3v3" /><path d="M16 3v3" /><path d="M8 14h8" /></>);
 export const PrepTabIcon = glyph(<path d="M13 3 5 13.5h6L10 21l9-11h-6L13 3Z" />);
 const CompetitionTabIcon = glyph(<><rect x="9" y="6" width="6" height="13" rx="1" /><rect x="3" y="11" width="6" height="8" rx="1" /><rect x="15" y="13.5" width="6" height="5.5" rx="1" /></>);
 

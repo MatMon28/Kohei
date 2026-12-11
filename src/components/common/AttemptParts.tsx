@@ -9,7 +9,7 @@ import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ChipChoice, Field, Mark, RatingPicker, Segmented } from './Controls';
 import { Collapse } from './Collapse';
-import { ExpandRow } from './Tile';
+import { EmptyHint, ExpandRow } from './Tile';
 
 /** Edit / delete for one logged attempt (instant delete + 2s swipeable Undo toast). */
 function useAttemptActions() {
@@ -170,7 +170,7 @@ function HistoryByDay({ attempts, showLength }: { attempts: UAttempt[]; showLeng
     return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
   }, [attempts]);
 
-  if (!days.length) return <p className="rounded-2xl bg-inset px-3 py-3 text-center text-[0.8125rem] font-medium text-muted">{t.common.noHistory}</p>;
+  if (!days.length) return <EmptyHint variant="inset">{t.common.noHistory}</EmptyHint>;
   const visibleDays = days.slice(0, visibleCount);
   const remaining = days.length - visibleDays.length;
   return (

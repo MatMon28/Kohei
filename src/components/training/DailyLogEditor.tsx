@@ -30,7 +30,7 @@ export function DailyLogEditor({ date }: { date: string }) {
   const [newAreaText, setNewAreaText] = useState('');
   const [scoresOpen, setScoresOpen] = useState(true);
   const [perApparatusOpen, setPerApparatusOpen] = useState(false);
-  const [durationKeypadOpen, setDurationKeypadOpen] = useState(false);
+  const [keypadTarget, setKeypadTarget] = useState<'total' | Apparatus | null>(null);
 
   const availableAreas = useMemo(
     () => state.settings.sorenessAreas ?? [...SORENESS_AREAS],
@@ -144,7 +144,7 @@ export function DailyLogEditor({ date }: { date: string }) {
           </span>
           <ChevronDown
             size={15}
-            className={cn('text-muted/60 transition-transform duration-150', !scoresOpen && '-rotate-90')}
+            className={cn('text-muted/60 transition-transform duration-200', scoresOpen && 'rotate-180')}
           />
         </button>
         <Collapse open={scoresOpen}>
@@ -248,7 +248,7 @@ export function DailyLogEditor({ date }: { date: string }) {
                 <button
                   type="button"
                   className="pressable rounded-lg px-1.5 py-0.5 hover:bg-hover"
-                  onClick={() => setDurationKeypadOpen(true)}
+                  onClick={() => setKeypadTarget('total')}
                   aria-label={t.daily.totalDuration}
                 >
                   {formatMinutes(meta.totalDurationMinutes)}
@@ -278,7 +278,7 @@ export function DailyLogEditor({ date }: { date: string }) {
           </span>
           <ChevronDown
             size={15}
-            className={cn('text-muted/60 transition-transform duration-150', !perApparatusOpen && '-rotate-90')}
+            className={cn('text-muted/60 transition-transform duration-200', perApparatusOpen && 'rotate-180')}
           />
         </button>
         <Collapse open={perApparatusOpen}>
@@ -297,7 +297,24 @@ export function DailyLogEditor({ date }: { date: string }) {
                 {apparatusList.filter((apparatus) => durations[apparatus] !== undefined).map((apparatus) => (
                   <div key={apparatus} className="flex items-center gap-3">
                     <span data-tone={apparatus} className="kh-tag !h-7 w-12 justify-center !text-[0.8125rem] font-extrabold">{code(apparatus)}</span>
-                    <Stepper value={durations[apparatus]!} onChange={(minutes) => setApparatus(apparatus, minutes)} step={5} min={5} max={300} suffix={t.common.min} label={apparatusName(apparatus)} />
+                    <Stepper
+                      value={durations[apparatus]!}
+                      onChange={(minutes) => setApparatus(apparatus, minutes)}
+                      step={5}
+                      min={5}
+                      max={300}
+                      displayValue={(
+                        <button
+                          type="button"
+                          className="pressable rounded-lg px-1.5 py-0.5 hover:bg-hover"
+                          onClick={() => setKeypadTarget(apparatus)}
+                          aria-label={apparatusName(apparatus)}
+                        >
+                          {durations[apparatus]!} {t.common.min}
+                        </button>
+                      )}
+                      label={apparatusName(apparatus)}
+                    />
                   </div>
                 ))}
               </div>
@@ -326,15 +343,22 @@ export function DailyLogEditor({ date }: { date: string }) {
         </button>
       )}
 
-      {durationKeypadOpen && (
+      {keypadTarget !== null && (
         <DurationKeypadModal
-          title={t.daily.totalDuration}
-          initialMinutes={meta.totalDurationMinutes ?? defaultSession}
-          min={0}
-          max={480}
-          tone="DAILY"
-          onSave={(minutes) => patch({ totalDurationMinutes: minutes })}
-          onClose={() => setDurationKeypadOpen(false)}
+          title={keypadTarget === 'total' ? t.daily.totalDuration : apparatusName(keypadTarget)}
+          initialMinutes={
+            keypadTarget === 'total'
+              ? (meta.totalDurationMinutes ?? defaultSession)
+              : (durations[keypadTarget] ?? apparatusMinutes(state.settings, keypadTarget))
+          }
+          min={keypadTarget === 'total' ? 0 : 5}
+          max={keypadTarget === 'total' ? 600 : 300}
+          tone={keypadTarget === 'total' ? 'DAILY' : keypadTarget}
+          onSave={(minutes) => {
+            if (keypadTarget === 'total') patch({ totalDurationMinutes: minutes });
+            else setApparatus(keypadTarget, minutes);
+          }}
+          onClose={() => setKeypadTarget(null)}
         />
       )}
     </div>

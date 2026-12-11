@@ -1,33 +1,30 @@
-import { Archive, ArchiveRestore, ChevronDown, Copy, Crown, Hash, Maximize2, Pencil, Plus, RotateCcw, Trash2, TrendingUp, Trophy } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Archive, ArchiveRestore, ChevronDown, Copy, Hash, Maximize2, Pencil, Plus, RotateCcw, Trash2, TrendingUp, Trophy } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
-  deleteFocusChallengeLog,
-  deleteFocusCounterLog,
   removeById,
-  restoreFocusChallengeLog,
-  restoreFocusCounterLog,
   restorePrepPlan,
   upsert,
 } from '../../context/actions';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type { FocusChallengeLog, FocusCounterLog, PrepCategory, PrepLog, PrepPlan, PrepPlanMode } from '../../types';
-import { formatDay, timeOf } from '../../utils/dates';
+import { formatDay, todayKey } from '../../utils/dates';
 import { useTileExpanded } from '../../utils/expandedStore';
-import { formatTimedSeconds } from '../../utils/focusChallenge';
 import { uid } from '../../utils/ids';
 import { computePrepCompletionPct, computePrepDurationMinutes, formatPrepDurationSeconds, formatPrepSet, PREP_PLAN_MODES } from '../../utils/prep';
 import { fmt, matches } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { useInfiniteSlice } from '../../utils/useInfiniteSlice';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { ActionDock } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput, Segmented } from '../common/Controls';
-import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from '../coach/CoachSpotlightTour';
+import { DateRangePills } from '../common/DateRangePills';
+import { CoachSpotlightTour, useCoachPageTour } from '../coach/CoachSpotlightTour';
 import { PrepIcon } from '../common/PrepIcon';
-import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
+import { ArchivedDisclosure, EmptyHint, ExpandRow, Tile } from '../common/Tile';
 import { PrepFullscreenSheet } from './PrepFullscreenSheet';
-import { PrepLogCard } from './PrepLogCard';
+import { FocusChallengeLogCard, FocusCounterLogCard, PrepLogCard } from './PrepLogCard';
 
 const EMPTY_PREP_LOGS: PrepLog[] = [];
 
@@ -166,12 +163,15 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
           <div>
             <button
               type="button"
-              className="flex w-full items-center justify-between py-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted"
+              className="flex w-full items-center justify-between gap-2 py-1 text-left"
               onClick={() => setHistoryOpen(!historyOpen)}
               aria-expanded={historyOpen}
             >
-              <span>{t.common.history} ({historyItems.length})</span>
-              <ChevronDown size={14} className={`text-muted/60 transition-transform ${historyOpen ? 'rotate-180' : ''}`} />
+              <span className="flex items-center gap-2">
+                <span className="kh-label !mb-0">{t.common.history}</span>
+                <span className="kh-tag tabular-nums">{historyItems.length}</span>
+              </span>
+              <ChevronDown size={14} className={`text-muted/60 transition-transform duration-200 ${historyOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
             <Collapse open={historyOpen}>
               <div className="mt-1 space-y-1">
@@ -191,6 +191,7 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
           </div>
         )}
         <div className="flex items-center justify-between border-t border-line pt-2">
+          <button type="button" className="kh-mini-btn pressable flex-none" onClick={() => setFullscreenOpen(true)} aria-label={t.prep.expandList} title={t.prep.expandList}><Maximize2 size={15} /></button>
           <div className="flex items-center gap-0.5">
             <button type="button" className="kh-mini-btn pressable" onClick={() => openModal({ type: 'prepPlan', planId: plan.id })} aria-label={t.common.edit} title={t.common.edit}><Pencil size={15} /></button>
             <button type="button" className="kh-mini-btn pressable" onClick={duplicate} aria-label={t.common.duplicate} title={t.common.duplicate}><Copy size={15} /></button>
@@ -199,7 +200,6 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
             </button>
             <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>
           </div>
-          <button type="button" className="kh-mini-btn pressable flex-none" onClick={() => setFullscreenOpen(true)} aria-label={t.prep.expandList} title={t.prep.expandList}><Maximize2 size={15} /></button>
         </div>
       </div>
       <PrepFullscreenSheet
@@ -277,22 +277,15 @@ function PrepCategoryTile({ category, selectedGroupIds, logsByPlanId }: { catego
       )}
       {archived.length > 0 && (
         <div className="mt-2">
-          <button
-            type="button"
-            className="kh-seg pressable w-full justify-center !rounded-2xl px-3 py-2 text-[0.8125rem] font-bold"
-            data-on-tile="true"
-            onClick={() => setShowArchived(!showArchived)}
-            aria-expanded={showArchived}
+          <ArchivedDisclosure
+            label={fmt(t.routinesTab.showArchived, { n: archived.length })}
+            open={showArchived}
+            onToggle={() => setShowArchived(!showArchived)}
           >
-            {fmt(t.routinesTab.showArchived, { n: archived.length })}
-          </button>
-          {showArchived && (
-            <div className="mt-1.5 space-y-1.5">
-              {archived.map((plan) => (
-                <PrepPlanRow key={plan.id} plan={plan} category={category} planLogs={logsByPlanId.get(plan.id) ?? EMPTY_PREP_LOGS} />
-              ))}
-            </div>
-          )}
+            {archived.map((plan) => (
+              <PrepPlanRow key={plan.id} plan={plan} category={category} planLogs={logsByPlanId.get(plan.id) ?? EMPTY_PREP_LOGS} />
+            ))}
+          </ArchivedDisclosure>
         </div>
       )}
     </Tile>
@@ -306,116 +299,122 @@ type HistoryEntry =
   | { kind: 'counter'; id: string; date: string; loggedAt: string; log: FocusCounterLog }
   | { kind: 'challenge'; id: string; date: string; loggedAt: string; log: FocusChallengeLog };
 
-function FocusCounterLogCard({ log }: { log: FocusCounterLog }) {
-  const { t, mutate } = useApp();
-  const [open, setOpen] = useState(false);
-  const remove = () => {
-    mutate((s) => deleteFocusCounterLog(s, log.id));
-    offerRemovalUndo(() => mutate((s) => restoreFocusCounterLog(s, log)), { label: t.common.deleted });
-  };
+function PrepHistoryDaySection({
+  day,
+  list,
+  sortedCategories,
+}: {
+  day: string;
+  list: HistoryEntry[];
+  sortedCategories: PrepCategory[];
+}) {
+  const { t, lang } = useApp();
 
-  if (log.mode === 'SUM' && log.entries?.length) {
-    return (
-      <ExpandRow open={open} onToggle={() => setOpen(!open)}
-        header={(
-          <>
-            <span className="kh-tag flex-none font-extrabold tabular-nums" data-tone="DAILY"><Hash size={12} /> {log.count}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[0.9375rem] font-bold leading-snug">{log.note || t.focus.counterTitle}</span>
-              <span className="block text-[0.8125rem] font-semibold leading-snug text-muted tabular-nums">{fmt(t.focus.counterEntriesCount, { n: log.entries.length })}</span>
-            </span>
-            <span className="text-[0.75rem] font-bold text-muted tabular-nums">{timeOf(log.loggedAt)}</span>
-          </>
-        )}
-        trailing={<button type="button" className="kh-mini-btn pressable" onClick={remove} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>}>
-        <div className="flex flex-wrap gap-1.5 border-t border-line pt-2.5">
-          {log.entries.map((entry, idx) => <span key={idx} className="kh-tag tabular-nums" data-tone="DAILY">#{idx + 1} {entry}</span>)}
-        </div>
-      </ExpandRow>
-    );
-  }
-
-  return (
-    <div className="kh-inner flex items-center gap-3 px-3 py-2.5">
-      <span className="kh-tag flex-none font-extrabold tabular-nums" data-tone="DAILY"><Hash size={12} /> {log.count}</span>
-      <div className="min-w-0 flex-1"><div className="truncate text-[0.9375rem] font-bold leading-snug">{log.note || t.focus.counterTitle}</div></div>
-      <span className="text-[0.75rem] font-bold text-muted tabular-nums">{timeOf(log.loggedAt)}</span>
-      <button type="button" className="kh-mini-btn pressable" onClick={remove} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={15} /></button>
-    </div>
-  );
-}
-
-function FocusChallengeLogCard({ log }: { log: FocusChallengeLog }) {
-  const { t, mutate } = useApp();
-  const [open, setOpen] = useState(false);
-
-  const winners = log.results.filter((r) => r.rank === 1 && r.metricValue !== null);
-  const formatVal = (val: number | null) => {
-    if (val === null) return '—';
-    return log.mode === 'TIMED' && log.rankingRule !== 'FEWEST_ATTEMPTS' ? formatTimedSeconds(val) : String(val);
-  };
-  const winnerSummary = winners.length
-    ? `${winners.map((w) => w.name).join(', ')} · ${formatVal(winners[0].metricValue)}`
-    : t.focus.noScore;
-
-  const remove = () => {
-    mutate((s) => deleteFocusChallengeLog(s, log.id));
-    offerRemovalUndo(() => mutate((s) => restoreFocusChallengeLog(s, log)), { label: t.common.deleted });
-  };
+  const { prepGroups, counterLogs, challengeLogs } = useMemo(() => {
+    const byCat = new Map<string, PrepLog[]>();
+    const counters: FocusCounterLog[] = [];
+    const challenges: FocusChallengeLog[] = [];
+    for (const entry of list) {
+      if (entry.kind === 'prep') {
+        const bucket = byCat.get(entry.log.categoryId);
+        if (bucket) bucket.push(entry.log);
+        else byCat.set(entry.log.categoryId, [entry.log]);
+      } else if (entry.kind === 'counter') {
+        counters.push(entry.log);
+      } else {
+        challenges.push(entry.log);
+      }
+    }
+    const groups: { key: string; category?: PrepCategory; logs: PrepLog[] }[] = [];
+    const seenCatIds = new Set<string>();
+    for (const cat of sortedCategories) {
+      const logs = byCat.get(cat.id);
+      if (logs?.length) {
+        groups.push({ key: cat.id, category: cat, logs });
+        seenCatIds.add(cat.id);
+      }
+    }
+    for (const [catId, logs] of byCat) {
+      if (!seenCatIds.has(catId)) {
+        groups.push({ key: catId, logs });
+      }
+    }
+    return { prepGroups: groups, counterLogs: counters, challengeLogs: challenges };
+  }, [list, sortedCategories]);
 
   return (
-    <ExpandRow
-      open={open}
-      onToggle={() => setOpen(!open)}
-      header={(
-        <>
-          <span className="flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-tone text-tone-ink" data-tone="PB">
-            <Trophy size={15} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{log.title}</span>
-            <span className="block break-words whitespace-normal text-[0.8125rem] font-semibold leading-snug text-muted tabular-nums">
-              {winnerSummary} · {t.focus.rankingRules[log.rankingRule]}
-            </span>
-          </span>
-          <span className="text-[0.75rem] font-bold text-muted tabular-nums">{timeOf(log.loggedAt)}</span>
-        </>
-      )}
-    >
-      <div className="space-y-2 border-t border-line pt-2.5">
-        <div className="space-y-1.5">
-          {log.results.map((r) => (
-            <div key={r.participantId} className="flex items-center gap-2 rounded-xl bg-inset px-2.5 py-2">
-              <span className="kh-tag flex-none font-extrabold tabular-nums" data-tone={r.rank === 1 && r.metricValue !== null ? 'PB' : undefined}>
-                #{r.rank}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1">
-                  {r.rank === 1 && r.metricValue !== null && <Crown size={13} className="flex-none text-tone-accent" />}
-                  <span className="truncate text-sm font-bold">{r.name}</span>
-                </div>
-                {r.attempts.length > 0 && (
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {r.attempts.map((a, idx) => (
-                      <span key={idx} className="kh-tag tabular-nums">
-                        {log.mode === 'TIMED' ? formatTimedSeconds(a) : a}
-                      </span>
-                    ))}
-                  </div>
-                )}
+    <section className="space-y-2">
+      <div className="px-1 text-xs font-extrabold uppercase tracking-wider text-muted">{formatDay(day, lang)}</div>
+      <div className="space-y-2">
+        {prepGroups.map(({ key, category, logs }) => {
+          const tone = category?.tone ?? 'COND';
+          const icon = category?.icon ?? 'DUMBBELL';
+          const label = category ? prepCategoryName(category, lang) : t.common.deletedItem;
+          return (
+            <div key={key} data-tone={tone} className="kh-tile space-y-1.5 p-2.5">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="flex-none text-tone-ink" data-tone-ink>
+                    <PrepIcon id={icon} size={16} />
+                  </span>
+                  <span className="truncate text-xs font-extrabold uppercase tracking-wider text-tone-ink" data-tone-ink>
+                    {label}
+                  </span>
+                </span>
+                <span className="flex-none text-xs font-extrabold tabular-nums text-tone-ink" data-tone-ink>
+                  {logs.length}
+                </span>
               </div>
-              <span className="text-sm font-extrabold tabular-nums">{formatVal(r.metricValue)}</span>
+              <div className="space-y-1.5">
+                {logs.map((log) => <PrepLogCard key={log.id} log={log} showCategory={false} />)}
+              </div>
             </div>
-          ))}
-        </div>
-        {log.note && <p className="break-words whitespace-pre-wrap text-[0.8125rem] font-medium text-muted">{log.note}</p>}
-        <div className="flex justify-end">
-          <button type="button" className="kh-btn pressable" data-size="sm" data-variant="danger" onClick={remove} aria-label={t.common.delete} title={t.common.delete}>
-            <Trash2 size={14} />
-          </button>
-        </div>
+          );
+        })}
+
+        {counterLogs.length > 0 && (
+          <div data-tone="DAILY" className="kh-tile space-y-1.5 p-2.5">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="flex-none text-tone-ink" data-tone-ink>
+                  <Hash size={15} />
+                </span>
+                <span className="truncate text-xs font-extrabold uppercase tracking-wider text-tone-ink" data-tone-ink>
+                  {t.focus.historyCounters}
+                </span>
+              </span>
+              <span className="flex-none text-xs font-extrabold tabular-nums text-tone-ink" data-tone-ink>
+                {counterLogs.length}
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {counterLogs.map((log) => <FocusCounterLogCard key={log.id} log={log} />)}
+            </div>
+          </div>
+        )}
+
+        {challengeLogs.length > 0 && (
+          <div data-tone="PB" className="kh-tile space-y-1.5 p-2.5">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="flex-none text-tone-ink" data-tone-ink>
+                  <Trophy size={15} />
+                </span>
+                <span className="truncate text-xs font-extrabold uppercase tracking-wider text-tone-ink" data-tone-ink>
+                  {t.focus.historyChallenges}
+                </span>
+              </span>
+              <span className="flex-none text-xs font-extrabold tabular-nums text-tone-ink" data-tone-ink>
+                {challengeLogs.length}
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {challengeLogs.map((log) => <FocusChallengeLogCard key={log.id} log={log} />)}
+            </div>
+          </div>
+        )}
       </div>
-    </ExpandRow>
+    </section>
   );
 }
 
@@ -505,32 +504,7 @@ function PrepHistorySubview() {
 
   const categoryKey = [...selectedCategories].sort().join(',');
   const filterKey = `${query}\u0000${fromDate}\u0000${toDate}\u0000${typeFilter}\u0000${categoryKey}\u0000${mode}`;
-  const [seenFilterKey, setSeenFilterKey] = useState(filterKey);
-  const [visibleCount, setVisibleCount] = useState(25);
-  if (seenFilterKey !== filterKey) {
-    setSeenFilterKey(filterKey);
-    setVisibleCount(25);
-  }
-
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const hasMore = visibleCount < days.length;
-  useEffect(() => {
-    if (!hasMore || typeof IntersectionObserver === 'undefined') return;
-    const el = sentinelRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisibleCount((count) => count + 25);
-        }
-      },
-      { rootMargin: '400px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasMore, visibleCount]);
-
-  const visibleDays = days.slice(0, visibleCount);
+  const { visibleItems: visibleDays, hasMore, sentinelRef } = useInfiniteSlice(days, filterKey, 25);
 
   return (
     <div className="space-y-4">
@@ -538,7 +512,7 @@ function PrepHistorySubview() {
         <div className="flex items-center gap-2">
           <SearchInput type="text" className="flex-1" value={query} onChange={setQuery} onClear={() => setQuery('')} clearLabel={t.common.clear} placeholder={t.prep.historySearch} />
           {hasFilters && (
-            <button type="button" className="kh-icon-btn pressable flex-none border border-line bg-card" onClick={reset} aria-label={t.prep.resetFilters} title={t.prep.resetFilters}>
+            <button type="button" className="kh-icon-btn pressable flex-none border border-line bg-card" onClick={reset} aria-label={t.common.resetFilters} title={t.common.resetFilters}>
               <RotateCcw size={16} />
             </button>
           )}
@@ -547,7 +521,7 @@ function PrepHistorySubview() {
 
         <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label={t.common.filters}>
           {sortedCategories.map((cat) => (
-            <button key={cat.id} type="button" className="kh-chip pressable !px-2.5" data-tone={cat.tone} aria-pressed={selectedCategories.has(cat.id)} aria-label={prepCategoryName(cat, lang)} title={prepCategoryName(cat, lang)} data-toggle-hold-label={prepCategoryName(cat, lang)} onClick={() => toggleCategory(cat.id)}>
+            <button key={cat.id} type="button" className="kh-ap-circle pressable" data-tone={cat.tone} aria-pressed={selectedCategories.has(cat.id)} aria-label={prepCategoryName(cat, lang)} title={prepCategoryName(cat, lang)} data-toggle-hold-label={prepCategoryName(cat, lang)} onClick={() => toggleCategory(cat.id)}>
               <PrepIcon id={cat.icon} size={16} />
             </button>
           ))}
@@ -568,10 +542,16 @@ function PrepHistorySubview() {
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block"><span className="kh-label">{t.common.from}</span><input type="date" className="kh-input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
-              <label className="block"><span className="kh-label">{t.common.to}</span><input type="date" className="kh-input" value={toDate} onChange={(e) => setToDate(e.target.value)} /></label>
-            </div>
+            <DateRangePills
+              from={fromDate}
+              to={toDate}
+              max={todayKey()}
+              fromLabel={t.common.from}
+              toLabel={t.common.to}
+              onFromChange={setFromDate}
+              onToChange={setToDate}
+              clearable
+            />
 
             {(typeFilter === 'ALL' || typeFilter === 'PREP') && (
               <div className="flex flex-wrap gap-1.5">
@@ -588,31 +568,23 @@ function PrepHistorySubview() {
       {days.length ? (
         <div className="space-y-4">
           {visibleDays.map(([day, list]) => (
-            <section key={day} className="space-y-1.5">
-              <div className="px-1 text-xs font-extrabold uppercase tracking-wider text-muted">{formatDay(day, lang)}</div>
-              <div className="space-y-1.5">
-                {list.map((entry) => {
-                  if (entry.kind === 'prep') return <PrepLogCard key={entry.id} log={entry.log} showCategory />;
-                  if (entry.kind === 'counter') return <FocusCounterLogCard key={entry.id} log={entry.log} />;
-                  return <FocusChallengeLogCard key={entry.id} log={entry.log} />;
-                })}
-              </div>
-            </section>
+            <PrepHistoryDaySection key={day} day={day} list={list} sortedCategories={sortedCategories} />
           ))}
           {hasMore && <div ref={sentinelRef} aria-hidden="true" />}
         </div>
       ) : selectedCategories.size === 0 && typeFilter !== 'COUNTERS' && typeFilter !== 'CHALLENGES' ? (
-        <EmptyHint>
-          <div className="flex flex-col items-center gap-2">
-            <span>{t.prep.historyEmpty}</span>
+        <EmptyHint
+          action={(
             <button
               type="button"
               className="kh-chip pressable"
               onClick={() => setCategoryFilter({ key: categoryListKey, ids: categoryIds, set: new Set(categoryIds) })}
             >
-              <RotateCcw size={13} /> {t.prep.resetFilters}
+              <RotateCcw size={13} /> {t.common.resetFilters}
             </button>
-          </div>
+          )}
+        >
+          {t.prep.historyEmpty}
         </EmptyHint>
       ) : (
         <EmptyHint>{totalAnyLogs === 0 ? t.prep.noLogsYet : t.prep.historyEmpty}</EmptyHint>
@@ -624,7 +596,7 @@ function PrepHistorySubview() {
 /** Dedicated Prep tab: Plans (grouped by category) and History (filterable chronological logs). */
 export function PrepView() {
   const { state, isCoach, t, lang, openModal } = useApp();
-  const { open: tourOpen, startTour, closeTour } = useCoachPageTour('prep', isCoach);
+  const { open: tourOpen, closeTour } = useCoachPageTour('prep', isCoach);
   const [subview, setSubview] = useState<'plans' | 'history'>('plans');
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>(() => {
     if (!isCoach) return [];
@@ -687,25 +659,22 @@ export function PrepView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex flex-1 items-center justify-center gap-2" data-tour-id="coach-prep-header">
-          <Segmented
-            value={subview}
-            onChange={setSubview}
-            label={t.nav.prep}
-            uniform
-            variant="pill"
-            options={[
-              { value: 'plans', label: t.prep.subPlans },
-              { value: 'history', label: t.prep.subHistory },
-            ]}
-          />
-        </div>
-        {isCoach && <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />}
+      <div className="flex justify-center" data-tour-id="coach-prep-header">
+        <Segmented
+          value={subview}
+          onChange={setSubview}
+          label={t.nav.prep}
+          uniform
+          variant="pill"
+          options={[
+            { value: 'plans', label: t.prep.subPlans },
+            { value: 'history', label: t.prep.subHistory },
+          ]}
+        />
       </div>
 
       {subview === 'plans' ? (
-        <div className="space-y-3">
+        <div className="anim-stagger space-y-3">
           {isCoach && state.coachGroups.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5" data-no-swipe>
               <button

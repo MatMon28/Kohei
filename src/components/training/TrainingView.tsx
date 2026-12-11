@@ -7,6 +7,7 @@ import type { Apparatus, DockButton, PlannedBlock, PrepCategory, PrepLog, Traini
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { orderPlannedTrainingTiles } from '../../utils/planning';
+import { createPlanNameResolvers } from '../../utils/planResolvers';
 import { scrollToTileTop } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ActionDock, type DockAction } from '../common/ActionDock';
@@ -63,7 +64,6 @@ export function TrainingView() {
   const effectiveRest = dayPlan ? dayPlan.isRest : isWeekdayDefaultRest(state.settings, selectedDate);
   const hasActivePlan = Boolean(dayPlan && !effectiveRest && dayPlan.sessions.some((s) => s.blocks.length > 0));
 
-  const routineNames = useMemo(() => new Map(state.routines.map((r) => [r.id, r.name])), [state.routines]);
   const validCategoryIds = useMemo(() => new Set(state.prepCategories.map((c) => c.id)), [state.prepCategories]);
   const categoriesById = useMemo(() => new Map(state.prepCategories.map((c) => [c.id, c])), [state.prepCategories]);
 
@@ -85,12 +85,7 @@ export function TrainingView() {
 
   const orderedPlannedTiles = useMemo(() => {
     if (!hasActivePlan || !dayPlan) return [];
-    const resolveRoutineName = (id: string) => routineNames.get(id);
-    const resolveSkillName = (id: string) => {
-      const sk = resolveSkill(id);
-      if (!sk) return undefined;
-      return [skillName(sk), sk.nameEn, sk.nameIt].filter((v): v is string => Boolean(v));
-    };
+    const { resolveRoutineName, resolveSkillName } = createPlanNameResolvers(state.routines, resolveSkill, skillName);
     return orderPlannedTrainingTiles(
       dayPlan,
       dayAttempts,
@@ -99,7 +94,7 @@ export function TrainingView() {
       resolveRoutineName,
       resolveSkillName,
     );
-  }, [hasActivePlan, dayPlan, dayAttempts, disabledApparatusSet, validCategoryIds, routineNames, resolveSkill, skillName]);
+  }, [hasActivePlan, dayPlan, dayAttempts, disabledApparatusSet, validCategoryIds, state.routines, resolveSkill, skillName]);
 
   const plannedPrepCategoryIds = useMemo(
     () => new Set(orderedPlannedTiles.filter((item): item is { kind: 'PREP'; categoryId: string } => item.kind === 'PREP').map((item) => item.categoryId)),
@@ -228,7 +223,7 @@ export function TrainingView() {
         id: button, tone: 'DAILY', label: t.settings.DAILY_LOG, icon: <NotebookPen size={21} />,
         onClick: () => {
           setExpanded('training:daily', true);
-          requestAnimationFrame(() => document.getElementById('daily-log-tile')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+          setPendingScrollId('daily-log-tile');
         },
       }];
     }
@@ -278,7 +273,6 @@ export function TrainingView() {
         date={selectedDate}
         plannedBlocks={plannedPrepBlocksByCategory.get(cat.id) ?? []}
         logs={prepLogsByCategory.get(cat.id) ?? []}
-        dayPlan={dayPlan}
         compact={isGrid}
         expandedOverride={isAllExpanded ? true : undefined}
         onToggleOverride={() => handleToggleTile(key)}

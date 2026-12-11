@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Plus, X } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
 import { addAttempt, rememberLog } from '../../context/actions';
@@ -11,6 +11,7 @@ import { nowOn } from '../../utils/dates';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { uid } from '../../utils/ids';
 import { allocateApparatusSessionProgress, countMatchingRoutineAttempts, countMatchingSkillAttempts } from '../../utils/planning';
+import { createPlanNameResolvers } from '../../utils/planResolvers';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { AttemptLine, MarkStrip } from '../common/AttemptParts';
@@ -19,28 +20,73 @@ import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SwipeTabs } from '../common/SwipeTabs';
 import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 
-/**
- * One grouped row: every attempt of the same routine + length, vault or skill logged that day.
- * Collapsed it hides timestamps and offers the 1-tap ✓ / ✗; expanded it lists each attempt (#1..#N).
- */
-function GroupRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: Apparatus; date: string }) {
-  const { state, mutate, lang, t } = useApp();
-  const { triggerAutoRest } = useFocus();
-  const [open, setOpen] = useState(false);
-  const name = targetLabel(state, group.kind, group.targetId, lang);
+/** Shared 1-tap ✓ / ✗ quick-log verdict buttons for apparatus rows. */
+function QuickVerdictButtons({ label, onQuick }: { label: string; onQuick: (nailed: boolean) => void }) {
+  const { t } = useApp();
+  return (
+    <>
+      <button
+        type="button"
+        className="kh-verdict pressable"
+        data-tone="OK"
+        onClick={() => onQuick(true)}
+        aria-label={`${t.training.quickNailed}: ${label}`}
+        title={t.training.quickNailed}
+      >
+        <Check size={20} strokeWidth={3} />
+      </button>
+      <button
+        type="button"
+        className="kh-verdict pressable"
+        data-tone="FAIL"
+        onClick={() => onQuick(false)}
+        aria-label={`${t.training.quickMissed}: ${label}`}
+        title={t.training.quickMissed}
+      >
+        <X size={20} strokeWidth={3} />
+      </button>
+    </>
+  );
+}
 
-  // Direct 1-tap logging: saves now, inherits the item's last-used environment (never the score or landing).
-  const quick = (nailed: boolean) => {
+/** Direct 1-tap logging for an AttemptGroup, inheriting the item's last-used environment. */
+function useQuickLogGroupAttempt(group: AttemptGroup, apparatus: Apparatus, date: string) {
+  const { state, mutate } = useApp();
+  const { triggerAutoRest } = useFocus();
+  return (nailed: boolean) => {
     const id = uid();
     const loggedAt = nowOn(date);
     const environmentTag = state.settings.lastLogPreferences.byTarget[group.targetId]?.environmentTag
       ?? group.attempts[group.attempts.length - 1]?.environmentTag;
     mutate((s) => rememberLog(
-      addAttempt(s, { id, kind: group.kind, apparatus, targetId: group.targetId, date, loggedAt, nailed, routineType: group.routineType, environmentTag }),
-      apparatus, group.kind === 'skill' ? 'SKILL' : 'ROUTINE', group.targetId,
+      addAttempt(s, {
+        id,
+        kind: group.kind,
+        apparatus,
+        targetId: group.targetId,
+        date,
+        loggedAt,
+        nailed,
+        routineType: group.routineType,
+        environmentTag,
+      }),
+      apparatus,
+      group.kind === 'skill' ? 'SKILL' : 'ROUTINE',
+      group.targetId,
     ));
     triggerAutoRest();
   };
+}
+
+/**
+ * One grouped row: every attempt of the same routine + length, vault or skill logged that day.
+ * Collapsed it hides timestamps and offers the 1-tap ✓ / ✗; expanded it lists each attempt (#1..#N).
+ */
+function GroupRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: Apparatus; date: string }) {
+  const { state, lang, t } = useApp();
+  const [open, setOpen] = useState(false);
+  const name = targetLabel(state, group.kind, group.targetId, lang);
+  const quick = useQuickLogGroupAttempt(group, apparatus, date);
 
   return (
     <ExpandRow open={open} onToggle={() => setOpen(!open)}
@@ -56,16 +102,7 @@ function GroupRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: 
           </span>
         </span>
       )}
-      trailing={name ? (
-        <>
-          <button type="button" className="kh-verdict pressable" data-tone="OK" onClick={() => quick(true)} aria-label={`${t.training.quickNailed}: ${name}`} title={t.training.quickNailed}>
-            <Check size={20} strokeWidth={3} />
-          </button>
-          <button type="button" className="kh-verdict pressable" data-tone="FAIL" onClick={() => quick(false)} aria-label={`${t.training.quickMissed}: ${name}`} title={t.training.quickMissed}>
-            <X size={20} strokeWidth={3} />
-          </button>
-        </>
-      ) : undefined}>
+      trailing={name ? <QuickVerdictButtons label={name} onQuick={quick} /> : undefined}>
       <div className="kh-divide border-t border-line">
         {group.attempts.map((a, index) => <AttemptLine key={a.id} attempt={a} index={index + 1} />)}
       </div>
@@ -75,23 +112,11 @@ function GroupRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: 
 
 /** One suggested target from yesterday with 1-tap ✓ / ✗ quick-log buttons. */
 function SuggestedRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: Apparatus; date: string }) {
-  const { state, mutate, lang, t, resolveSkill } = useApp();
-  const { triggerAutoRest } = useFocus();
+  const { state, lang, t, resolveSkill } = useApp();
   const name = targetLabel(state, group.kind, group.targetId, lang);
   const skill = group.kind === 'skill' ? resolveSkill(group.targetId) : undefined;
+  const quick = useQuickLogGroupAttempt(group, apparatus, date);
   if (!name) return null;
-
-  const quick = (nailed: boolean) => {
-    const id = uid();
-    const loggedAt = nowOn(date);
-    const environmentTag = state.settings.lastLogPreferences.byTarget[group.targetId]?.environmentTag
-      ?? group.attempts[group.attempts.length - 1]?.environmentTag;
-    mutate((s) => rememberLog(
-      addAttempt(s, { id, kind: group.kind, apparatus, targetId: group.targetId, date, loggedAt, nailed, routineType: group.routineType, environmentTag }),
-      apparatus, group.kind === 'skill' ? 'SKILL' : 'ROUTINE', group.targetId,
-    ));
-    triggerAutoRest();
-  };
 
   return (
     <div className="kh-inner flex min-h-[3.5rem] items-center gap-2 pl-3 pr-2">
@@ -100,12 +125,7 @@ function SuggestedRow({ group, apparatus, date }: { group: AttemptGroup; apparat
         <span className="break-words whitespace-normal text-[0.9375rem] font-bold leading-snug">{name}</span>
         {group.routineType && <span className="kh-tag flex-none" data-tone={apparatus}>{t.routineType[group.routineType]}</span>}
       </span>
-      <button type="button" className="kh-verdict pressable" data-tone="OK" onClick={() => quick(true)} aria-label={`${t.training.quickNailed}: ${name}`} title={t.training.quickNailed}>
-        <Check size={20} strokeWidth={3} />
-      </button>
-      <button type="button" className="kh-verdict pressable" data-tone="FAIL" onClick={() => quick(false)} aria-label={`${t.training.quickMissed}: ${name}`} title={t.training.quickMissed}>
-        <X size={20} strokeWidth={3} />
-      </button>
+      <QuickVerdictButtons label={name} onQuick={quick} />
     </div>
   );
 }
@@ -235,16 +255,7 @@ function PlannedTargetRow({
           </span>
         </span>
       )}
-      trailing={(
-        <>
-          <button type="button" className="kh-verdict pressable" data-tone="OK" onClick={() => quick(true)} aria-label={`${t.training.quickNailed}: ${target.label}`} title={t.training.quickNailed}>
-            <Check size={20} strokeWidth={3} />
-          </button>
-          <button type="button" className="kh-verdict pressable" data-tone="FAIL" onClick={() => quick(false)} aria-label={`${t.training.quickMissed}: ${target.label}`} title={t.training.quickMissed}>
-            <X size={20} strokeWidth={3} />
-          </button>
-        </>
-      )}
+      trailing={<QuickVerdictButtons label={target.label} onQuick={quick} />}
     >
       {matchedAttempts.length > 0 && (
         <div className="kh-divide border-t border-line">
@@ -320,13 +331,10 @@ export function ApparatusDayTile({
   const key = `training:${apparatus}`;
   const tileExpanded = useTileExpanded(key);
 
-  const routineNames = useMemo(() => new Map(state.routines.map((r) => [r.id, r.name])), [state.routines]);
-  const resolveRoutineName = useCallback((id: string) => routineNames.get(id), [routineNames]);
-  const resolveSkillName = useCallback((id: string) => {
-    const sk = resolveSkill(id);
-    if (!sk) return undefined;
-    return [skillName(sk), sk.nameEn, sk.nameIt].filter((v): v is string => Boolean(v));
-  }, [resolveSkill, skillName]);
+  const { resolveRoutineName, resolveSkillName } = useMemo(
+    () => createPlanNameResolvers(state.routines, resolveSkill, skillName),
+    [state.routines, resolveSkill, skillName],
+  );
 
   const sessionProgress = useMemo(
     () => allocateApparatusSessionProgress(entries, attempts, apparatus, date, resolveRoutineName, resolveSkillName),
@@ -477,7 +485,7 @@ export function ApparatusDayTile({
                     </span>
                     <ChevronDown
                       size={14}
-                      className={cn('text-muted/60 transition-transform duration-150', !showYesterday && '-rotate-90')}
+                      className={cn('text-muted/60 transition-transform duration-200', showYesterday && 'rotate-180')}
                     />
                   </button>
                   <Collapse open={showYesterday}>
