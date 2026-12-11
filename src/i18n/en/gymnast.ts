@@ -10,8 +10,8 @@ export const enGymnast = {
     plannedToday: 'Planned today',
     extraToday: 'Extra',
     planSummaryTitle: 'Training plan', todayReps: '{done}/{target} today', todayTasks: '{done}/{total} tasks',
-    planThisWeek: 'This week', planLeftCount: '{n} left', noPlanSet: 'No plan set',
-    openPlan: 'Edit plan', restDayHint: 'Recovery day. Tap Show all below if you still log anything.',
+    planThisWeek: 'This week', planLeftCount: '{n} left',
+    openPlan: 'Edit plan',
     hideUnplanned: 'Hide unplanned', showAllApparatus: 'Show all apparatus (+{n})', showAllTiles: 'Show all (+{n})',
   },
   log: {

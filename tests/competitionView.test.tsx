@@ -303,22 +303,23 @@ describe('EventScoreGrid', () => {
     );
 
     const expandedVtBtn = screen.getAllByRole('button')[0];
-    expect(expandedVtBtn.className).toContain('col-span-full');
+    const expandedVtCard = expandedVtBtn.parentElement as HTMLElement;
+    expect(expandedVtCard.className).toContain('col-span-full');
     expect(expandedVtBtn.getAttribute('aria-expanded')).toBe('true');
 
     // 4-column D / E / ND / Final breakdown
-    expect(within(expandedVtBtn).getByText('D')).toBeTruthy();
-    expect(within(expandedVtBtn).getByText('4.600')).toBeTruthy();
-    expect(within(expandedVtBtn).getByText('E')).toBeTruthy();
-    expect(within(expandedVtBtn).getByText('8.700')).toBeTruthy();
-    expect(within(expandedVtBtn).getByText(en.comp.ndShort)).toBeTruthy();
-    expect(within(expandedVtBtn).getByText('0.100')).toBeTruthy();
-    expect(within(expandedVtBtn).getByText(en.comp.finalShort)).toBeTruthy();
-    expect(within(expandedVtBtn).getByText('13.200')).toBeTruthy();
+    expect(within(expandedVtCard).getByText('D')).toBeTruthy();
+    expect(within(expandedVtCard).getByText('4.600')).toBeTruthy();
+    expect(within(expandedVtCard).getByText('E')).toBeTruthy();
+    expect(within(expandedVtCard).getByText('8.700')).toBeTruthy();
+    expect(within(expandedVtCard).getByText(en.comp.ndShort)).toBeTruthy();
+    expect(within(expandedVtCard).getByText('0.100')).toBeTruthy();
+    expect(within(expandedVtCard).getByText(en.comp.finalShort)).toBeTruthy();
+    expect(within(expandedVtCard).getByText('13.200')).toBeTruthy();
 
     // Note block & PB badge visible, fall pill absent for fallCount === 0
-    expect(within(expandedVtBtn).getByText(en.comp.note)).toBeTruthy();
-    expect(within(expandedVtBtn).getByText('Stuck landing')).toBeTruthy();
+    expect(within(expandedVtCard).getByText(en.comp.note)).toBeTruthy();
+    expect(within(expandedVtCard).getByText('Stuck landing')).toBeTruthy();
     expect(within(expandedVtBtn).getByText(en.comp.pb)).toBeTruthy();
     expect(expandedVtBtn.querySelector('svg.lucide-triangle-alert')).toBeNull();
 
@@ -340,11 +341,12 @@ describe('EventScoreGrid', () => {
     );
 
     const [collapsedVtBtn, expandedBbBtn] = screen.getAllByRole('button');
+    const expandedBbCard = expandedBbBtn.parentElement as HTMLElement;
     expect(collapsedVtBtn.getAttribute('aria-expanded')).toBe('false');
     expect(expandedBbBtn.getAttribute('aria-expanded')).toBe('true');
-    expect(expandedBbBtn.className).toContain('col-span-full');
+    expect(expandedBbCard.className).toContain('col-span-full');
     expect(within(expandedBbBtn).getByText('2 falls')).toBeTruthy();
-    expect(within(expandedBbBtn).getByText('Fell on dismount')).toBeTruthy();
+    expect(within(expandedBbCard).getByText('Fell on dismount')).toBeTruthy();
 
     // Collapse on second tap
     fireEvent.click(expandedBbBtn);

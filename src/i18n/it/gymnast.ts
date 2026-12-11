@@ -12,8 +12,8 @@ export const itGymnast: typeof enGymnast = {
     plannedToday: 'Pianificato oggi',
     extraToday: 'Extra',
     planSummaryTitle: 'Piano di allenamento', todayReps: '{done}/{target} oggi', todayTasks: '{done}/{total} attività',
-    planThisWeek: 'Questa settimana', planLeftCount: '{n} da fare', noPlanSet: 'Nessun piano impostato',
-    openPlan: 'Modifica piano', restDayHint: 'Giorno di riposo. Tocca Mostra tutti qui sotto se registri comunque.',
+    planThisWeek: 'Questa settimana', planLeftCount: '{n} da fare',
+    openPlan: 'Modifica piano',
     hideUnplanned: 'Nascondi non pianificati', showAllApparatus: 'Mostra tutti gli attrezzi (+{n})', showAllTiles: 'Mostra tutti (+{n})',
   },
   log: {
