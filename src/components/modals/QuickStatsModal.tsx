@@ -6,7 +6,7 @@ import { prepCategoryName } from '../../data/prepCategories';
 import type { EnvironmentTag, Language, RoutineType } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
-import { formatDay, formatMinutes, formatMonth, parseDay, shiftDay, todayKey } from '../../utils/dates';
+import { formatDay, formatMinutes, shiftDay, todayKey } from '../../utils/dates';
 import {
   computeAttemptQuickStats, computePrepPlanQuickStats,
   type AttemptChartMetric, type PrepChartMetric, type PrepMetricSeries,
@@ -14,27 +14,16 @@ import {
 import { fmt, formatScore } from '../../utils/search';
 import {
   buildTimeBuckets, previousRange, resolveRange, shiftedRange,
-  type BucketGranularity, type TimeBucket, type Timeframe,
+  type Timeframe,
 } from '../../utils/stats';
 import { Collapse } from '../common/Collapse';
 import { DateRangePills, FilterToggleButton, Segmented, Switch } from '../common/Controls';
+import { DatePickerField } from '../common/DateTimeFields';
 import { Modal } from '../common/Modal';
-import { BarRow, InteractiveLineChart, type InteractiveChartBucket, type InteractiveChartSeries } from '../stats/charts';
+import { EmptyHint } from '../common/Tile';
+import { BarRow, formatBucketLabels, InteractiveLineChart, type InteractiveChartSeries } from '../stats/charts';
 
 const EMPTY_ATTEMPTS: UAttempt[] = [];
-
-function formatBucketLabels(bucket: TimeBucket, granularity: BucketGranularity, lang: Language): InteractiveChartBucket {
-  if (granularity === 'daily') {
-    return { key: bucket.key, label: formatDay(bucket.from, lang, 'long'), shortLabel: formatDay(bucket.from, lang, 'tiny') };
-  }
-  if (granularity === 'weekly') {
-    const shortFrom = formatDay(bucket.from, lang, 'tiny');
-    return { key: bucket.key, label: `${shortFrom} – ${formatDay(bucket.to, lang, 'tiny')}`, shortLabel: shortFrom };
-  }
-  const [y, m] = bucket.key.split('-').map(Number);
-  const shortMonth = new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { month: 'short' }).format(parseDay(bucket.from));
-  return { key: bucket.key, label: formatMonth(y || 2026, (m || 1) - 1, lang), shortLabel: shortMonth };
-}
 
 function DeltaTag({ delta, suffix = '', decimals, lang }: { delta: number | null; suffix?: string; decimals?: number; lang: Language }) {
   if (delta === null) return null;
@@ -300,6 +289,7 @@ export function QuickStatsModal({
             <div className="min-w-0 flex-1">
               <Segmented
                 variant="pill"
+                uniform
                 value={timeframe}
                 onChange={setTimeframe}
                 label={t.stats.timeframe}
@@ -310,17 +300,12 @@ export function QuickStatsModal({
                 ]}
               />
             </div>
-            <div className="relative flex-none">
-              <FilterToggleButton
-                open={filterOpen}
-                onToggle={() => setFilterOpen((v) => !v)}
-                activeCount={activeFilterCount}
-                label={t.stats.filters}
-              />
-              {activeFilterCount > 0 && (
-                <span className="pointer-events-none absolute right-1.5 top-1.5 size-1.5 rounded-full bg-tone-accent" aria-hidden="true" />
-              )}
-            </div>
+            <FilterToggleButton
+              open={filterOpen}
+              onToggle={() => setFilterOpen((v) => !v)}
+              activeCount={activeFilterCount}
+              label={t.stats.filters}
+            />
           </div>
 
           {timeframe === 'custom' && (
@@ -392,18 +377,10 @@ export function QuickStatsModal({
                     >
                       {t.stats.previous}
                     </button>
-                    <label className="flex items-center gap-1.5 text-xs font-bold text-muted">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-muted">
                       <span>{t.stats.compareStart}</span>
-                      <span className="kh-date-pill">
-                        <input
-                          type="date"
-                          value={compareStart}
-                          max={today}
-                          onChange={(e) => { if (e.target.value) setCompareStart(e.target.value); }}
-                          aria-label={t.stats.compareStart}
-                        />
-                      </span>
-                    </label>
+                      <DatePickerField value={compareStart} onChange={setCompareStart} max={today} label={t.stats.compareStart} compact />
+                    </div>
                     <span className="text-[11px] font-bold tabular-nums text-muted">→ {compEndLabel}</span>
                   </div>
                 )}
@@ -420,9 +397,7 @@ export function QuickStatsModal({
             <p className="text-sm font-bold text-muted">{t.quickStats.nothingLogged}</p>
           </div>
         ) : !hasDataInRange ? (
-          <p className="rounded-2xl bg-inset px-3 py-6 text-center text-[0.8125rem] font-medium text-muted">
-            {t.stats.noData}
-          </p>
+          <EmptyHint variant="inset">{t.stats.noData}</EmptyHint>
         ) : attemptStats && attemptChartConfig ? (
           <>
             <div className={kpiGridClass}>

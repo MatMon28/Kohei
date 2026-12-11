@@ -13,6 +13,8 @@ import {
 import { fmt } from '../../utils/search';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
+import { TaskCheckBox } from '../common/TaskCheckBox';
+import { EmptyHint } from '../common/Tile';
 import { PrepSetRunner } from './PrepSetRunner';
 
 export interface PrepFullscreenItem extends PrepExerciseItem {
@@ -199,14 +201,8 @@ export function PrepFullscreenSheet({
                           aria-pressed={checked}
                           className="kh-card flex w-full items-start gap-3 px-3.5 py-3 text-left transition-colors hover:bg-hover"
                         >
-                          <span
-                            data-tone={checked ? 'OK' : undefined}
-                            className={cn(
-                              'mt-0.5 grid size-6 flex-none place-items-center rounded-lg border-2 transition-colors',
-                              checked ? 'border-tone-border bg-tone text-tone-ink' : 'border-line bg-inset',
-                            )}
-                          >
-                            {checked && <Check size={14} strokeWidth={3.5} />}
+                          <span className="mt-0.5 flex-none">
+                            <TaskCheckBox checked={checked} />
                           </span>
                           {body}
                         </button>
@@ -219,7 +215,7 @@ export function PrepFullscreenSheet({
               </ul>
             </div>
           ) : (
-            <p className="py-8 text-center text-sm font-medium text-muted">{t.prep.emptyDay}</p>
+            <EmptyHint variant="inset">{t.prep.emptyDay}</EmptyHint>
           )}
 
           {notes && (

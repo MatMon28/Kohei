@@ -1,32 +1,25 @@
 import { Trash2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { deleteAttempt, patchAttempt, restoreAttemptRecord } from '../../context/actions';
+import { patchAttempt } from '../../context/actions';
 import { findAttempt, targetLabel, type AttemptKind } from '../../utils/attempts';
 import { isoAt, timeOf } from '../../utils/dates';
-import { offerRemovalUndo } from '../../utils/undoRemoval';
-import { AttemptFields } from '../common/AttemptParts';
+import { AttemptFields, useDeleteAttemptWithUndo } from '../common/AttemptParts';
 import { Field, Segmented } from '../common/Controls';
+import { DatePickerField, TimePickerField } from '../common/DateTimeFields';
 import { Modal } from '../common/Modal';
 
 /** Edit any logged attempt: result, day, time and the optional details. Changes save immediately. */
 export function AttemptEditModal({ kind, attemptId, onClose }: { kind: AttemptKind; attemptId: string; onClose: () => void }) {
   const { state, mutate, t, lang } = useApp();
+  const deleteAttemptWithUndo = useDeleteAttemptWithUndo();
   const attempt = findAttempt(state, kind, attemptId);
   useEffect(() => { if (!attempt) onClose(); }, [attempt, onClose]);
   if (!attempt) return null;
 
   const patch = (change: Parameters<typeof patchAttempt>[3]) => mutate((s) => patchAttempt(s, kind, attemptId, change));
   const remove = () => {
-    const record = kind === 'routine'
-      ? state.routineAttempts.find((entry) => entry.id === attemptId)
-      : kind === 'vault'
-        ? state.vaultAttempts.find((entry) => entry.id === attemptId)
-        : state.skillAttempts.find((entry) => entry.id === attemptId);
-    mutate((s) => deleteAttempt(s, kind, attemptId));
-    if (record) {
-      offerRemovalUndo(() => mutate((s) => restoreAttemptRecord(s, kind, record)), { label: t.common.deleted });
-    }
+    deleteAttemptWithUndo(kind, attemptId);
     onClose();
   };
 
@@ -45,12 +38,19 @@ export function AttemptEditModal({ kind, attemptId, onClose }: { kind: AttemptKi
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t.common.date}>
-            <input type="date" className="kh-input" value={attempt.date} aria-label={t.common.date}
-              onChange={(event) => { if (event.target.value) patch({ date: event.target.value, loggedAt: isoAt(event.target.value, timeOf(attempt.loggedAt)) }); }} />
+            <DatePickerField
+              value={attempt.date}
+              onChange={(nextDate) => patch({ date: nextDate, loggedAt: isoAt(nextDate, timeOf(attempt.loggedAt)) })}
+              label={t.common.date}
+            />
           </Field>
           <Field label={t.common.time}>
-            <input type="time" className="kh-input" value={timeOf(attempt.loggedAt)} aria-label={t.common.time}
-              onChange={(event) => { if (event.target.value) patch({ loggedAt: isoAt(attempt.date, event.target.value) }); }} />
+            <TimePickerField
+              value={timeOf(attempt.loggedAt)}
+              onChange={(hhmm) => patch({ loggedAt: isoAt(attempt.date, hhmm) })}
+              label={t.common.time}
+              tone={attempt.apparatus}
+            />
           </Field>
         </div>
         <AttemptFields attempt={attempt} onPatch={patch} />

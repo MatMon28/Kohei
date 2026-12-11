@@ -6,6 +6,7 @@ import { cn } from '../../utils/cn';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { Switch } from '../common/Controls';
+import { DatePickerField } from '../common/DateTimeFields';
 import { InteractiveLineChart, type InteractiveChartBucket, type InteractiveChartSeries } from './charts';
 
 export interface VerticalTimeBarItem {
@@ -178,7 +179,6 @@ export function EvolutionChartBlock({
   const { t } = useApp();
   const [filterOpen, setFilterOpen] = useState(false);
   const canCompare = selectedIds.length <= 1;
-  const hasCustomFilter = selectedIds.length > 0 || (canCompare && compareEnabled);
 
   return (
     <div className="mt-3 border-t border-line pt-3.5">
@@ -195,14 +195,13 @@ export function EvolutionChartBlock({
         <button
           type="button" onClick={() => setFilterOpen((v) => !v)} aria-expanded={filterOpen} aria-label={t.stats.filters}
           title={t.stats.filters} data-toggle-hold-label={t.stats.filters}
-          className={cn('kh-mini-btn pressable relative border border-line', filterOpen && 'bg-inset text-ink')}
+          className={cn('kh-mini-btn pressable border border-line', filterOpen && 'bg-inset text-ink')}
         >
           <SlidersHorizontal size={15} />
-          {hasCustomFilter && <span className="absolute right-1 top-1 size-1.5 rounded-full bg-tone-accent" aria-hidden="true" />}
         </button>
       </div>
 
-      {filterOpen && (
+      <Collapse open={filterOpen}>
         <div className="mb-3 space-y-3 rounded-2xl bg-inset p-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <button type="button" className="kh-chip pressable !min-h-9 !px-3 !text-xs" aria-pressed={selectedIds.length === 0} onClick={onSelectAll}>
@@ -244,18 +243,16 @@ export function EvolutionChartBlock({
                 <button type="button" className="kh-chip pressable !min-h-8 !px-2.5 !text-xs" aria-pressed={compareStart === prevStart} onClick={() => onChangeCompareStart(prevStart)}>
                   {t.stats.previous}
                 </button>
-                <label className="flex items-center gap-1.5 text-xs font-bold text-muted">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-muted">
                   <span>{t.stats.compareStart}</span>
-                  <span className="kh-date-pill">
-                    <input type="date" value={compareStart} max={maxDate} onChange={(e) => { if (e.target.value) onChangeCompareStart(e.target.value); }} aria-label={t.stats.compareStart} />
-                  </span>
-                </label>
+                  <DatePickerField value={compareStart} onChange={onChangeCompareStart} max={maxDate} label={t.stats.compareStart} compact />
+                </div>
                 <span className="text-[11px] font-bold tabular-nums text-muted">→ {compareEndLabel}</span>
               </div>
             ) : null}
           </div>
         </div>
-      )}
+      </Collapse>
 
       <InteractiveLineChart label={label} series={series} buckets={buckets} min={min} max={max} yLabels={yLabels} unit={unit} height={148} />
     </div>

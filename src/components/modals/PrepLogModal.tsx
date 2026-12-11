@@ -1,50 +1,27 @@
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, SkipForward, Timer, Trash2, X } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus, useFocusClock } from '../../context/FocusContext';
 import {
-  deleteLivePrepLog,
-  recordPrepMru,
-  rememberPrepLog,
-  restorePrepLog,
-  upsertLivePrepLog,
+  deleteLivePrepLog, recordPrepMru, rememberPrepLog, restorePrepLog, upsertLivePrepLog,
 } from '../../context/actions';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { PlannedBlock, PrepExerciseItem, PrepLog, PrepPlan, PrepPlanMode, PrepSet } from '../../types';
-import { cn } from '../../utils/cn';
-import { formatDay, isoAt, nowOn, timeOf, todayKey } from '../../utils/dates';
+import { isoAt, nowOn, timeOf, todayKey } from '../../utils/dates';
 import { formatCountdownMs, getFlexTabataRemainingMs } from '../../utils/focusTimers';
 import { uid } from '../../utils/ids';
 import {
-  applyPrepSetPatch,
-  buildUnifiedPrepDayEntries,
-  clearPrepSetResult,
-  computePrepCompletionPct,
-  computePrepDurationMinutes,
-  formatPrepDurationSeconds,
-  formatPrepSet,
-  formatPrepSetOutcome,
-  hasPendingTimeOnlySets,
-  isPrepPlanCompleted,
-  isPrepSetMarked,
-  isTimeOnlySet,
-  markAllPrepItemsDone,
-  markPrepSet,
-  nextPendingPrepSet,
-  prepPlanToLog,
-  prepRestAfterSet,
-  prepSetAchieved,
-  prepSetTarget,
-  setPrepSetAchieved,
+  applyPrepSetPatch, buildUnifiedPrepDayEntries, clearPrepSetResult, computePrepDurationMinutes,
+  isPrepPlanCompleted, isPrepSetMarked, markAllPrepItemsDone, markPrepSet,
+  nextPendingPrepSet, prepPlanToLog, prepRestAfterSet,
 } from '../../utils/prep';
-import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
-import { Collapse } from '../common/Collapse';
-import { Field, NumField, Stepper } from '../common/Controls';
+import { Field } from '../common/Controls';
+import { DatePickerField } from '../common/DateTimeFields';
 import { Modal } from '../common/Modal';
-import { PrepIcon } from '../common/PrepIcon';
 import { PrepCategoryPicker, PrepModePicker } from '../prep/PrepCompactPickers';
+import { PrepLogQuickView } from '../prep/PrepLogQuickView';
 import { PrepSetRunner } from '../prep/PrepSetRunner';
 import { KeypadNumField } from './NumericKeypadModal';
 
@@ -65,16 +42,10 @@ export function PrepLogModal({
   dockId?: string;
   onClose: () => void;
 }) {
-  const { state, isCoach, t, lang, mutate, confirm, dayPlanByDate } = useApp();
+  const { state, isCoach, t, lang, mutate, dayPlanByDate } = useApp();
   const {
-    focusActive,
-    session,
-    lastStopEarly,
-    triggerAutoRest,
-    startFlexibleTabata,
-    stopEarlyFlexibleTabata,
-    clearFlexibleTabata,
-    launchTabataInFocus,
+    focusActive, session, lastStopEarly, triggerAutoRest,
+    startFlexibleTabata, stopEarlyFlexibleTabata, clearFlexibleTabata, launchTabataInFocus,
   } = useFocus();
 
   const runnerId = useId();
@@ -205,13 +176,6 @@ export function PrepLogModal({
     setActiveExIdx(lastStopEarly.exerciseIndex);
     setSelectedSetIdx(lastStopEarly.setIndex);
   }
-
-  const stripRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (selectedSetIdx !== null) {
-      stripRef.current?.scrollTo({ left: stripRef.current.scrollWidth, behavior: 'smooth' });
-    }
-  }, [selectedSetIdx, safeExIdx]);
 
   const category = state.prepCategories.find((c) => c.id === initialCategory) ?? state.prepCategories[0];
   const catName = category ? prepCategoryName(category, lang) : t.prep.logTitle;
@@ -452,10 +416,9 @@ export function PrepLogModal({
     handleClose();
   };
 
-  const removeFullForm = async () => {
+  const removeFullForm = () => {
     const target = existingExplicit ?? liveQuickLog;
     if (!target) return;
-    if (!(await confirm({ title: t.confirm.deleteTitle, message: target.title, danger: true }))) return;
     mutate((s) => deleteLivePrepLog(s, target.id));
     offerRemovalUndo(() => mutate((s) => restorePrepLog(s, target)), { label: t.common.deleted });
     handleClose();
@@ -466,484 +429,31 @@ export function PrepLogModal({
 
   // ---- GYMNAST QUICK-LOG MODE ----
   if (!fullForm && !existingExplicit && !isCoach) {
-    const filteredPlans = pickerQuery.trim()
-      ? categoryPlans.filter((p) => p.name.toLowerCase().includes(pickerQuery.trim().toLowerCase()))
-      : categoryPlans;
-
-    if (showPicker) {
-      return (
-        <Modal
-          title={catName}
-          eyebrow={`${t.prep.pickPresetTitle} · ${formatDay(targetDay, lang)}`}
-          onClose={handleClose}
-          tone={tone}
-          dockId={dockId}
-          focusCoexist={focusCoexist}
-          headerAction={<span className="kh-tile-icon" aria-hidden="true"><PrepIcon id={category?.icon ?? 'DUMBBELL'} size={20} /></span>}
-        >
-          <div className="space-y-3">
-            {categoryPlans.length > 4 && (
-              <input
-                type="search"
-                className="kh-input"
-                value={pickerQuery}
-                onChange={(e) => setPickerQuery(e.target.value)}
-                placeholder={t.prep.historySearch}
-              />
-            )}
-            <div className="space-y-2">
-              {filteredPlans.map((plan) => {
-                const dur = plan.durationMinutes ?? computePrepDurationMinutes(plan);
-                const totalSets = plan.mode === 'SETS_REPS'
-                  ? plan.items.reduce((sum, it) => sum + (it.sets?.length ?? 0), 0)
-                  : 0;
-                const summaryParts = [
-                  plan.mode === 'SETS_REPS' && totalSets > 0 ? `${totalSets} ${t.prep.sets.toLowerCase()}` : null,
-                  plan.items.length > 0 && plan.mode !== 'DURATION_FOCUS'
-                    ? (plan.items.length === 1 ? t.prep.oneItem : fmt(t.prep.itemsCount, { n: plan.items.length }))
-                    : null,
-                  dur > 0 ? `${dur} ${t.common.min}` : null,
-                ].filter(Boolean);
-
-                return (
-                  <button
-                    key={plan.id}
-                    type="button"
-                    className="kh-inner pressable flex w-full items-center gap-2.5 p-3 text-left hover:bg-hover"
-                    onClick={() => pickPlanInQuickMode(plan)}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="break-words whitespace-normal text-sm font-extrabold leading-snug">{plan.name}</span>
-                        <span className="kh-tag" data-tone={tone}>{t.prep.modes[plan.mode]}</span>
-                      </div>
-                      {summaryParts.length > 0 && (
-                        <div className="mt-0.5 text-xs font-semibold text-muted tabular-nums">
-                          {summaryParts.join(' · ')}
-                        </div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-              {filteredPlans.length === 0 && (
-                <p className="py-4 text-center text-sm font-medium text-muted">{t.prep.emptyCategory}</p>
-              )}
-            </div>
-
-            <button
-              type="button"
-              className="kh-btn pressable w-full"
-              data-variant="solid"
-              onClick={() => {
-                setSelectedPlanId(undefined);
-                setTitle('');
-                setMode('SIMPLE');
-                setItems([]);
-                setDurationMinutes(undefined);
-                setNotes('');
-                setFullForm(true);
-              }}
-            >
-              <Plus size={16} strokeWidth={2.8} /> {t.prep.createNewOneOff}
-            </button>
-          </div>
-        </Modal>
-      );
-    }
-
-    const totalPlanSets = quickItems.reduce((sum, it) => sum + (it.sets?.length ?? 0), 0);
-    const donePlanSets = quickItems.reduce((sum, it) => sum + (it.sets?.filter(isPrepSetMarked).length ?? 0), 0);
-    const completionPct = computePrepCompletionPct(quickItems);
-    const hasSetTracking = quickMode === 'SETS_REPS' && totalPlanSets > 0;
-    const nextPendingIdx = activeSets.findIndex((s) => !isPrepSetMarked(s));
-    const activeTargetSet = nextPendingIdx !== -1 ? activeSets[nextPendingIdx] : undefined;
-    const selectedSet = selectedSetIdx !== null ? activeSets[selectedSetIdx] : undefined;
-    const activeHasPendingTime = hasPendingTimeOnlySets(quickItems, safeExIdx);
     const flexRunningOnActive = Boolean(flexRunningHere && flexActiveStep?.exerciseIndex === safeExIdx);
+    const flexCountdownLabel = flexRunningOnActive && flex ? formatCountdownMs(getFlexTabataRemainingMs(flex, now)) : undefined;
 
     return (
-      <Modal
-        title={catName}
-        eyebrow={formatDay(targetDay, lang)}
-        onClose={handleClose}
-        tone={tone}
-        dockId={dockId}
-        focusCoexist={focusCoexist}
-        headerAction={<span className="kh-tile-icon" aria-hidden="true"><PrepIcon id={category?.icon ?? 'DUMBBELL'} size={20} /></span>}
-      >
-        <div className="space-y-4">
-          {/* 1. Compact .kh-soft active plan header */}
-          <div className="kh-soft space-y-2.5 p-3">
-            <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="truncate text-base font-extrabold">{quickTitle || catName}</span>
-                  {hasSetTracking ? (
-                    <span className="kh-tag tabular-nums" data-tone={completionPct !== undefined && completionPct >= 80 ? 'OK' : tone}>
-                      {donePlanSets}/{totalPlanSets}
-                    </span>
-                  ) : quickDone ? (
-                    <span className="kh-tag" data-tone="OK">{t.prep.loggedBadge}</span>
-                  ) : null}
-                </div>
-                <div className="truncate text-xs font-semibold opacity-80 tabular-nums">
-                  {t.prep.modes[quickMode]}
-                  {quickDuration ? ` · ${quickDuration} ${t.common.min}` : ''}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="kh-mini-btn pressable"
-                onClick={switchToFullForm}
-                aria-label={t.common.edit}
-                title={t.common.edit}
-              >
-                <Pencil size={15} />
-              </button>
-              <button
-                type="button"
-                className="kh-btn pressable"
-                data-size="sm"
-                onClick={() => setShowPicker(true)}
-              >
-                {t.common.change}
-              </button>
-            </div>
-
-            {hasSetTracking && activeExercise && (
-              <div className="flex items-center gap-2 border-t border-line pt-2">
-                {quickItems.length > 1 && (
-                  <button
-                    type="button"
-                    className="kh-mini-btn pressable"
-                    onClick={() => {
-                      setActiveExIdx((safeExIdx - 1 + quickItems.length) % quickItems.length);
-                      setSelectedSetIdx(null);
-                    }}
-                    aria-label={t.common.back}
-                  >
-                    <ChevronLeft size={16} />
-                  </button>
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-extrabold">
-                    <span className="mr-1 text-xs opacity-75 tabular-nums">{safeExIdx + 1}/{quickItems.length}.</span>
-                    {activeExercise.name}
-                  </div>
-                  <div className="truncate text-xs font-semibold opacity-80 tabular-nums">
-                    {activeTargetSet
-                      ? `${fmt(t.prep.set, { n: nextPendingIdx + 1 })}/${activeSets.length} · ${formatPrepSet(activeTargetSet)}`
-                      : `${activeSets.filter(isPrepSetMarked).length}/${activeSets.length} · ${t.prep.allSetsComplete}`}
-                  </div>
-                </div>
-                {inTrainingFocus && activeHasPendingTime && !flexRunningOnActive && (
-                  <button
-                    type="button"
-                    className="kh-btn pressable flex-none"
-                    data-size="sm"
-                    data-variant="tone"
-                    data-tone={tone}
-                    onClick={launchFlexOnActiveExercise}
-                    aria-label={t.focus.startFlexTabata}
-                    title={t.focus.startFlexTabata}
-                  >
-                    <Timer size={14} /> {t.focus.startFlexTabata}
-                  </button>
-                )}
-                {inTrainingFocus && flexRunningOnActive && flex && (
-                  <button
-                    type="button"
-                    className="kh-btn pressable flex-none"
-                    data-size="sm"
-                    data-variant="tone"
-                    data-tone="FAIL"
-                    onClick={stopEarlyFlexibleTabata}
-                  >
-                    <X size={14} strokeWidth={3} /> {formatCountdownMs(getFlexTabataRemainingMs(flex, now))}
-                  </button>
-                )}
-                {quickItems.length > 1 && (
-                  <button
-                    type="button"
-                    className="kh-mini-btn pressable"
-                    onClick={() => {
-                      setActiveExIdx((safeExIdx + 1) % quickItems.length);
-                      setSelectedSetIdx(null);
-                    }}
-                    aria-label={t.common.next}
-                  >
-                    <ChevronRight size={16} />
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {hasSetTracking ? (
-            <>
-              {/* 2. Big ✓ / ✗ buttons */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  className="kh-verdict-lg pressable"
-                  data-tone="OK"
-                  disabled={!activeTargetSet}
-                  onClick={() => quickLogVerdict('DONE')}
-                >
-                  <Check size={30} strokeWidth={3.2} /> {t.log.success}
-                </button>
-                <button
-                  type="button"
-                  className="kh-verdict-lg pressable"
-                  data-tone="FAIL"
-                  disabled={!activeTargetSet}
-                  onClick={() => quickLogVerdict('FAILED')}
-                >
-                  <X size={30} strokeWidth={3.2} /> {t.log.fail}
-                </button>
-              </div>
-
-              {/* 3. Live horizontal strip of set marks */}
-              {activeSets.length > 0 && (
-                <div>
-                  <div className="mb-1.5 flex items-baseline justify-between">
-                    <span className="kh-label !mb-0">{t.prep.sets}</span>
-                    <span className="text-[0.8125rem] font-extrabold tabular-nums">
-                      {activeSets.filter((s) => s.status === 'DONE').length}/{activeSets.length}
-                    </span>
-                  </div>
-                  <div ref={stripRef} className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1.5" role="group" aria-label={t.prep.sets}>
-                    {activeSets.map((set, idx) => {
-                      const marked = isPrepSetMarked(set);
-                      const isSelected = selectedSetIdx === idx;
-                      const markTone = !marked
-                        ? 'NEUTRAL'
-                        : set.status === 'DONE'
-                          ? 'OK'
-                          : set.status === 'FAILED'
-                            ? 'FAIL'
-                            : 'NEUTRAL';
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          disabled={!marked}
-                          onClick={() => setSelectedSetIdx(idx)}
-                          aria-pressed={isSelected}
-                          aria-label={`${fmt(t.prep.set, { n: idx + 1 })}`}
-                          className="pressable flex-none rounded-full disabled:opacity-45"
-                        >
-                          <span
-                            className={cn('kh-mark', isSelected && 'anim-pop')}
-                            data-size="lg"
-                            data-tone={markTone}
-                            data-selected={isSelected ? 'true' : undefined}
-                          >
-                            {!marked ? (
-                              <span className="text-xs font-extrabold tabular-nums">{idx + 1}</span>
-                            ) : set.status === 'DONE' ? (
-                              <Check size={16} strokeWidth={3.2} />
-                            ) : set.status === 'FAILED' ? (
-                              <X size={16} strokeWidth={3.2} />
-                            ) : (
-                              <SkipForward size={14} />
-                            )}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* 4. Selected set details card */}
-              {selectedSet && selectedSetIdx !== null && isPrepSetMarked(selectedSet) ? (
-                <div className="space-y-3 rounded-[20px] border border-line p-3.5">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="kh-mark"
-                      data-tone={selectedSet.status === 'DONE' ? 'OK' : selectedSet.status === 'FAILED' ? 'FAIL' : 'NEUTRAL'}
-                    >
-                      {selectedSet.status === 'DONE'
-                        ? <Check size={13} strokeWidth={3.2} />
-                        : selectedSet.status === 'FAILED'
-                          ? <X size={13} strokeWidth={3.2} />
-                          : <SkipForward size={12} />}
-                    </span>
-                    <div className="min-w-0 flex-1 text-[0.9375rem] font-extrabold tabular-nums">
-                      {fmt(t.prep.set, { n: selectedSetIdx + 1 })}
-                      {' · '}
-                      <span className="font-semibold text-muted">
-                        {selectedSet.status === 'SKIPPED' ? t.prep.skipped : (formatPrepSetOutcome(selectedSet) || formatPrepSet(selectedSet))}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="kh-mini-btn pressable"
-                      aria-label={t.common.delete}
-                      title={t.common.delete}
-                      onClick={() => clearQuickSet(selectedSetIdx)}
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-
-                  {(() => {
-                    const target = prepSetTarget(selectedSet);
-                    const achieved = prepSetAchieved(selectedSet);
-                    const timeOnly = isTimeOnlySet(selectedSet);
-                    return (
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{t.prep.achieved}</span>
-                        <Stepper
-                          compact
-                          value={achieved ?? target}
-                          min={0}
-                          max={Infinity}
-                          label={t.prep.achieved}
-                          displayValue={(
-                            <>
-                              {selectedSet.status === 'SKIPPED' ? 0 : (achieved ?? target)}
-                              {timeOnly ? t.prep.secShort : ''}
-                              {target > 0 ? <span className="text-xs font-semibold text-muted">/{target}{timeOnly ? t.prep.secShort : ''}</span> : null}
-                            </>
-                          )}
-                          onChange={(next) => patchQuickSet(selectedSetIdx, (s) => setPrepSetAchieved(s, next))}
-                        />
-                      </div>
-                    );
-                  })()}
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      className="kh-chip pressable !h-8 !px-3 !text-xs"
-                      data-tone={selectedSet.status === 'SKIPPED' ? 'NEUTRAL' : undefined}
-                      aria-pressed={selectedSet.status === 'SKIPPED'}
-                      onClick={() => patchQuickSet(selectedSetIdx, (s) => (
-                        s.status === 'SKIPPED' ? markPrepSet(s, 'FAILED') : markPrepSet(s, 'SKIPPED')
-                      ))}
-                    >
-                      <SkipForward size={13} /> {t.prep.skipSet}
-                    </button>
-                    <button
-                      type="button"
-                      className="kh-chip pressable !h-8 !px-2.5 !text-xs"
-                      aria-expanded={moreOptionsOpen}
-                      onClick={() => setMoreOptionsOpen((v) => !v)}
-                    >
-                      <ChevronDown size={13} className={cn('transition-transform duration-150', !moreOptionsOpen && '-rotate-90')} />
-                      {t.prep.moreOptions}
-                    </button>
-                  </div>
-
-                  <Collapse open={moreOptionsOpen}>
-                    <div className="space-y-2 pt-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="whitespace-nowrap text-[0.75rem] font-bold text-muted">{t.prep.weightOverride}</span>
-                        <KeypadNumField
-                          label={t.prep.weightOverride}
-                          value={selectedSet.actualWeightKg ?? selectedSet.weightKg}
-                          onChange={(v) => patchQuickSet(selectedSetIdx, (s) => ({ ...s, actualWeightKg: v }))}
-                          signed
-                          allowDecimal
-                          placeholder="0"
-                          suffix="kg"
-                          max={500}
-                          size="sm"
-                          tone={tone}
-                          className="!w-24"
-                        />
-                      </div>
-                      <input
-                        type="text"
-                        className="kh-input !min-h-8 w-full !py-1 !text-xs"
-                        value={selectedSet.note ?? ''}
-                        onChange={(e) => patchQuickSet(selectedSetIdx, (s) => ({ ...s, note: e.target.value || undefined }))}
-                        placeholder={t.prep.setNotePlaceholder}
-                      />
-                    </div>
-                  </Collapse>
-                </div>
-              ) : activeSets.some(isPrepSetMarked) ? (
-                <p className="text-center text-[0.8125rem] font-medium text-muted">{t.log.detailsHint}</p>
-              ) : null}
-            </>
-          ) : (
-            /* Compact immediate-log view for non-SETS_REPS modes */
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  className="kh-verdict-lg pressable flex-1"
-                  data-tone="OK"
-                  onClick={completeQuickNonSetPlan}
-                >
-                  <Check size={28} strokeWidth={3.2} /> {quickDone ? t.prep.loggedBadge : t.prep.quickLogAction}
-                </button>
-                {inTrainingFocus && quickMode === 'TABATA' && quickTabata && (
-                  <button
-                    type="button"
-                    className="kh-btn pressable"
-                    data-size="lg"
-                    data-variant="tone"
-                    data-tone="COND"
-                    onClick={() =>
-                      launchTabataInFocus({
-                        workSeconds: quickTabata.workSeconds,
-                        restSeconds: quickTabata.restSeconds,
-                        rounds: quickTabata.rounds,
-                        prepSeconds: 10,
-                      })
-                    }
-                  >
-                    <Timer size={18} /> {t.focus.launchTabata}
-                  </button>
-                )}
-              </div>
-
-              {quickItems.length > 0 && (
-                <div className="space-y-1.5">
-                  {quickItems.map((item) => {
-                    const checked = Boolean(item.done || quickDone);
-                    const meta = [
-                      item.reps ? `${item.reps} ${t.prep.repsShort}` : null,
-                      item.durationSeconds ? formatPrepDurationSeconds(item.durationSeconds) : null,
-                      item.restSeconds ? `${t.prep.rest} ${item.restSeconds}${t.prep.secShort}` : null,
-                    ].filter(Boolean).join(' · ');
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => toggleQuickItemDone(item.id)}
-                        aria-pressed={checked}
-                        className="flex w-full items-center gap-2.5 rounded-xl bg-inset px-3 py-2 text-left hover:bg-hover"
-                      >
-                        <span
-                          data-tone={checked ? 'OK' : undefined}
-                          className={cn(
-                            'grid size-6 flex-none place-items-center rounded-lg border-2 transition-colors',
-                            checked ? 'border-tone-border bg-tone text-tone-ink' : 'border-line bg-card',
-                          )}
-                        >
-                          {checked && <Check size={14} strokeWidth={3.5} />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className={cn('block break-words whitespace-normal text-sm font-bold leading-snug', checked && 'line-through opacity-65')}>
-                            {item.name}
-                          </span>
-                          {meta && <span className="text-xs font-semibold text-muted tabular-nums">{meta}</span>}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </Modal>
+      <PrepLogQuickView
+        showPicker={showPicker} setShowPicker={setShowPicker} pickerQuery={pickerQuery} setPickerQuery={setPickerQuery}
+        categoryPlans={categoryPlans} catName={catName} categoryIcon={category?.icon ?? 'DUMBBELL'}
+        tone={tone} targetDay={targetDay} dockId={dockId} focusCoexist={focusCoexist} onClose={handleClose}
+        onPickPlan={pickPlanInQuickMode}
+        onCreateNewOneOff={() => {
+          setSelectedPlanId(undefined); setTitle(''); setMode('SIMPLE'); setItems([]);
+          setDurationMinutes(undefined); setNotes(''); setFullForm(true);
+        }}
+        onSwitchToFullForm={switchToFullForm} quickTitle={quickTitle} quickMode={quickMode}
+        quickDuration={quickDuration} quickItems={quickItems} quickDone={quickDone} quickTabata={quickTabata}
+        activeExIdx={safeExIdx} onSelectExercise={setActiveExIdx} selectedSetIdx={selectedSetIdx} onSelectSet={setSelectedSetIdx}
+        inTrainingFocus={inTrainingFocus} flexRunningOnActive={flexRunningOnActive} flexCountdownLabel={flexCountdownLabel}
+        onLaunchFlexTabata={launchFlexOnActiveExercise} onStopEarlyFlexTabata={stopEarlyFlexibleTabata}
+        onLaunchTabataInFocus={() => quickTabata && launchTabataInFocus({
+          workSeconds: quickTabata.workSeconds, restSeconds: quickTabata.restSeconds, rounds: quickTabata.rounds, prepSeconds: 10,
+        })}
+        onVerdict={quickLogVerdict} onPatchSet={patchQuickSet} onClearSet={clearQuickSet}
+        onToggleItemDone={toggleQuickItemDone} onCompleteNonSetPlan={completeQuickNonSetPlan}
+        moreOptionsOpen={moreOptionsOpen} onToggleMoreOptions={() => setMoreOptionsOpen((v) => !v)}
+      />
     );
   }
 
@@ -961,7 +471,14 @@ export function PrepLogModal({
       footer={(
         <div className="flex gap-2">
           {(existingExplicit || liveQuickLog) && (
-            <button type="button" className="kh-btn pressable" data-variant="danger" onClick={removeFullForm} aria-label={t.common.delete}>
+            <button
+              type="button"
+              className="kh-btn pressable"
+              data-variant="danger"
+              onClick={removeFullForm}
+              aria-label={t.common.delete}
+              title={t.common.delete}
+            >
               <Trash2 size={17} />
             </button>
           )}
@@ -983,10 +500,18 @@ export function PrepLogModal({
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t.common.date}>
-            <input type="date" className="kh-input" value={day} onChange={(e) => setDay(e.target.value)} />
+            <DatePickerField value={day} onChange={setDay} label={t.common.date} />
           </Field>
           <Field label={`${t.prep.durationMinutes} (${t.common.optional})`}>
-            <NumField value={durationMinutes} onChange={setDurationMinutes} placeholder={String(computePrepDurationMinutes({ mode, items, tabata: existingExplicit?.tabata ?? quickTabata, circuit: existingExplicit?.circuit ?? quickCircuit }) || '—')} />
+            <KeypadNumField
+              label={t.prep.durationMinutes}
+              value={durationMinutes}
+              onChange={setDurationMinutes}
+              placeholder={String(computePrepDurationMinutes({ mode, items, tabata: existingExplicit?.tabata ?? quickTabata, circuit: existingExplicit?.circuit ?? quickCircuit }) || '—')}
+              min={0}
+              max={600}
+              tone={fullTone}
+            />
           </Field>
         </div>
 
@@ -1050,19 +575,33 @@ export function PrepLogModal({
                       onChange={(e) => patchItem(item.id, { name: e.target.value })}
                       placeholder={t.prep.exercisePlaceholder}
                     />
-                    <NumField
+                    <KeypadNumField
+                      label={t.prep.repsShort}
                       value={item.reps}
                       onChange={(v) => patchItem(item.id, { reps: v })}
                       placeholder={t.prep.repsShort}
+                      min={0}
+                      max={9999}
+                      tone={fullTone}
                       className="!w-16"
                     />
-                    <NumField
+                    <KeypadNumField
+                      label={t.prep.secShort}
                       value={item.durationSeconds}
                       onChange={(v) => patchItem(item.id, { durationSeconds: v })}
                       placeholder={t.prep.secShort}
+                      min={0}
+                      max={9999}
+                      tone={fullTone}
                       className="!w-16"
                     />
-                    <button type="button" className="kh-icon-btn pressable" onClick={() => removeItem(item.id)} aria-label={t.common.remove}>
+                    <button
+                      type="button"
+                      className="kh-mini-btn pressable"
+                      onClick={() => removeItem(item.id)}
+                      aria-label={t.common.remove}
+                      title={t.common.remove}
+                    >
                       <Trash2 size={14} />
                     </button>
                   </div>

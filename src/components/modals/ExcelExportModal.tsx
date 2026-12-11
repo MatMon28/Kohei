@@ -10,6 +10,7 @@ import {
 } from '../../utils/excelExport';
 import { fmt } from '../../utils/search';
 import { CheckboxRow, Segmented } from '../common/Controls';
+import { DateRangePills } from '../common/DateRangePills';
 import { Modal } from '../common/Modal';
 
 export type ExcelTimeframe = 'week' | 'month' | 'custom';
@@ -106,30 +107,16 @@ export function ExcelExportModal({ onClose, onExport }: ExcelExportModalProps) {
             onChange={setTimeframe}
           />
           {timeframe === 'custom' && (
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <label className="space-y-1 text-[11px] font-bold text-muted">
-                <span>{t.common.from}</span>
-                <input
-                  type="date"
-                  aria-label={t.common.from}
-                  value={customFrom}
-                  onChange={(e) => e.target.value && setCustomFrom(e.target.value)}
-                  className="kh-input"
-                  data-size="sm"
-                />
-              </label>
-              <label className="space-y-1 text-[11px] font-bold text-muted">
-                <span>{t.common.to}</span>
-                <input
-                  type="date"
-                  aria-label={t.common.to}
-                  value={customTo}
-                  onChange={(e) => e.target.value && setCustomTo(e.target.value)}
-                  className="kh-input"
-                  data-size="sm"
-                />
-              </label>
-            </div>
+            <DateRangePills
+              from={customFrom}
+              to={customTo}
+              max={today}
+              fromLabel={t.common.from}
+              toLabel={t.common.to}
+              onFromChange={(v) => v && setCustomFrom(v)}
+              onToChange={(v) => v && setCustomTo(v)}
+              className="pt-1"
+            />
           )}
         </div>
 

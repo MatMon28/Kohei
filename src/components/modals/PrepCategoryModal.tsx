@@ -7,6 +7,7 @@ import type { PrepCategory } from '../../types';
 import { fmt } from '../../utils/search';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
+import { EmptyHint } from '../common/Tile';
 import { PrepCategoryForm } from '../prep/PrepCategoryForm';
 
 export function PrepCategoryModal({ dockId, onClose }: { dockId?: string; onClose: () => void }) {
@@ -74,17 +75,17 @@ export function PrepCategoryModal({ dockId, onClose }: { dockId?: string; onClos
                   <span className="min-w-0 flex-1 break-words whitespace-normal text-sm font-bold leading-snug">
                     {prepCategoryName(cat, lang)}
                   </span>
-                  <button type="button" className="kh-icon-btn pressable" onClick={() => startEdit(cat)} aria-label={t.common.edit}>
+                  <button type="button" className="kh-mini-btn pressable" onClick={() => startEdit(cat)} title={t.common.edit} aria-label={t.common.edit}>
                     <Pencil size={15} />
                   </button>
-                  <button type="button" className="kh-icon-btn pressable" onClick={() => void removeCustom(cat)} aria-label={t.common.delete}>
+                  <button type="button" className="kh-mini-btn pressable" onClick={() => void removeCustom(cat)} title={t.common.delete} aria-label={t.common.delete}>
                     <Trash2 size={15} />
                   </button>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="rounded-xl bg-inset px-3 py-2.5 text-center text-xs font-medium text-muted">—</p>
+            <EmptyHint variant="inset">—</EmptyHint>
           )}
         </div>
 

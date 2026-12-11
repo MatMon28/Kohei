@@ -16,6 +16,7 @@ import type { AppState, GymnastProfile } from '../../types';
 import { shiftDay, todayKey } from '../../utils/dates';
 import { fmt } from '../../utils/search';
 import { CheckboxRow, Segmented } from '../common/Controls';
+import { DateRangePills } from '../common/DateRangePills';
 import { Modal } from '../common/Modal';
 
 const CATEGORY_ORDER: DeleteDataCategory[] = [
@@ -262,30 +263,16 @@ export function DeleteDataModal({
             onChange={setScope}
           />
           {scope === 'RANGE' && (
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <label className="space-y-1 text-[11px] font-bold text-muted">
-                <span>{t.common.from}</span>
-                <input
-                  type="date"
-                  aria-label={t.common.from}
-                  value={fromDate}
-                  onChange={(e) => e.target.value && setFromDate(e.target.value)}
-                  className="kh-input"
-                  data-size="sm"
-                />
-              </label>
-              <label className="space-y-1 text-[11px] font-bold text-muted">
-                <span>{t.common.to}</span>
-                <input
-                  type="date"
-                  aria-label={t.common.to}
-                  value={toDate}
-                  onChange={(e) => e.target.value && setToDate(e.target.value)}
-                  className="kh-input"
-                  data-size="sm"
-                />
-              </label>
-            </div>
+            <DateRangePills
+              from={fromDate}
+              to={toDate}
+              max={today}
+              fromLabel={t.common.from}
+              toLabel={t.common.to}
+              onFromChange={(v) => v && setFromDate(v)}
+              onToChange={(v) => v && setToDate(v)}
+              className="pt-1"
+            />
           )}
         </div>
 

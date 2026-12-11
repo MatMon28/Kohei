@@ -2,16 +2,15 @@ import { Check, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
-import { addAttempt, deleteAttempt, ensureLearningSkill, patchAttempt, rememberLog, restoreAttemptRecord } from '../../context/actions';
+import { addAttempt, ensureLearningSkill, patchAttempt, rememberLog } from '../../context/actions';
 import { patchUiState, readUiState } from '../../storage/uiState';
 import type { Apparatus, LogKind } from '../../types';
 import { getAttemptIndex, type AttemptKind } from '../../utils/attempts';
 import { formatDay, nowOn, shiftDay, timeOf } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
-import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ApparatusIcon } from '../common/ApparatusIcon';
-import { AttemptFields } from '../common/AttemptParts';
+import { AttemptFields, useDeleteAttemptWithUndo } from '../common/AttemptParts';
 import { Mark } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SearchPicker, type PickerItem } from '../common/SearchPicker';
@@ -43,6 +42,7 @@ function prioritizeYesterdayTargets(
  */
 export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatus: Apparatus; date: string; dockId?: string; onClose: () => void }) {
   const { state, mutate, t, lang, code, apparatusName, openModal, resolveSkill } = useApp();
+  const deleteAttemptWithUndo = useDeleteAttemptWithUndo();
   const { focusActive, session, triggerAutoRest } = useFocus();
   const hasOpenTools = session.toolOpen.timer || session.toolOpen.counter || session.toolOpen.challenge;
   const focusCoexist = focusActive && hasOpenTools;
@@ -244,18 +244,8 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
                     </div>
                     <button type="button" className="kh-mini-btn pressable" aria-label={t.log.deleteAttempt} title={t.log.deleteAttempt}
                       onClick={() => {
-                        const targetKind = paneSelected.kind;
-                        const targetAttemptId = paneSelected.id;
-                        const record = targetKind === 'routine'
-                          ? state.routineAttempts.find((entry) => entry.id === targetAttemptId)
-                          : targetKind === 'vault'
-                            ? state.vaultAttempts.find((entry) => entry.id === targetAttemptId)
-                            : state.skillAttempts.find((entry) => entry.id === targetAttemptId);
-                        mutate((s) => deleteAttempt(s, targetKind, targetAttemptId));
+                        deleteAttemptWithUndo(paneSelected.kind, paneSelected.id);
                         setSelectedId(null);
-                        if (record) {
-                          offerRemovalUndo(() => mutate((s) => restoreAttemptRecord(s, targetKind, record)), { label: t.common.deleted });
-                        }
                       }}>
                       <Trash2 size={18} />
                     </button>

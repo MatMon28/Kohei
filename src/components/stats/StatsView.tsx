@@ -4,16 +4,16 @@ import { useApp } from '../../context/AppContext';
 import { ROUTINE_TYPES } from '../../data/apparatus';
 import { prepCategoryName } from '../../data/prepCategories';
 import { patchUiState, readUiState, type StatsSectionId } from '../../storage/uiState';
-import type { Apparatus, Language, PrepCategory, PrepLog, TrainingDayMeta } from '../../types';
+import type { Apparatus, PrepCategory, PrepLog, TrainingDayMeta } from '../../types';
 import { getAttemptIndex, groupAttempts, targetLabel, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
-import { formatDay, formatMinutes, formatMonth, parseDay, shiftDay, todayKey } from '../../utils/dates';
+import { formatDay, formatMinutes, shiftDay, todayKey } from '../../utils/dates';
 import { computePrepCompletionPct } from '../../utils/prep';
 import { fmt, formatScore } from '../../utils/search';
 import {
   bucketRates, buildTimeBuckets, prepBucketSeries, prepStats, previousRange, rate, resolveRange,
   shiftedRange, sorenessAreaLabel, splitAttempts, trainingTimeBars, wellnessBucketed,
-  type BucketGranularity, type Rate, type StatsFilters, type TimeBucket, type TimeDisplayMode, type Timeframe,
+  type Rate, type StatsFilters, type TimeDisplayMode, type Timeframe,
 } from '../../utils/stats';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
@@ -24,7 +24,7 @@ import { SkillStarIcon } from '../common/SkillStarIcon';
 import { SwipeTabs } from '../common/SwipeTabs';
 import { EmptyHint } from '../common/Tile';
 import {
-  InteractiveLineChart, type InteractiveChartBucket, type InteractiveChartSeries,
+  formatBucketLabels, InteractiveLineChart, type InteractiveChartBucket, type InteractiveChartSeries,
 } from './charts';
 import {
   EvolutionChartBlock, ExpandableBreakdownRow, VerticalTimeBarChart,
@@ -38,19 +38,6 @@ const DEFAULT_SECTIONS: Record<StatsSectionId, boolean> = {
   routines: true, skills: true, prep: true, wellness: true, time: true,
 };
 const pctText = (r: Rate) => (r.pct === null ? '–' : `${r.pct}%`);
-
-function formatBucketLabels(bucket: TimeBucket, granularity: BucketGranularity, lang: Language): InteractiveChartBucket {
-  if (granularity === 'daily') {
-    return { key: bucket.key, label: formatDay(bucket.from, lang, 'long'), shortLabel: formatDay(bucket.from, lang, 'tiny') };
-  }
-  if (granularity === 'weekly') {
-    const shortFrom = formatDay(bucket.from, lang, 'tiny');
-    return { key: bucket.key, label: `${shortFrom} – ${formatDay(bucket.to, lang, 'tiny')}`, shortLabel: shortFrom };
-  }
-  const [y, m] = bucket.key.split('-').map(Number);
-  const shortMonth = new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { month: 'short' }).format(parseDay(bucket.from));
-  return { key: bucket.key, label: formatMonth(y || 2026, (m || 1) - 1, lang), shortLabel: shortMonth };
-}
 
 function AttemptStatCard({
   id, tone, icon, title, kind, attempts, hasSelectedApparatus, granularityPctLabel, chartBuckets,

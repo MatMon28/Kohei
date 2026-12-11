@@ -1,4 +1,4 @@
-import { Check, ChevronDown, SkipForward, Timer, Trash2, X } from 'lucide-react';
+import { Check, SkipForward, Timer, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus, useFocusClock } from '../../context/FocusContext';
@@ -13,20 +13,16 @@ import {
   formatPrepSetOutcome,
   hasPendingTimeOnlySets,
   isPrepSetMarked,
-  isTimeOnlySet,
   markPrepSet,
   prepRestAfterSet,
-  prepSetAchieved,
   prepSetTarget,
-  setPrepSetAchieved,
   type PrepRunnerItem,
   type PrepSetRef,
 } from '../../utils/prep';
 import { fmt } from '../../utils/search';
 import { Collapse } from '../common/Collapse';
-import { Stepper } from '../common/Controls';
 import { ExpandRow } from '../common/Tile';
-import { KeypadNumField } from '../modals/NumericKeypadModal';
+import { PrepSetDetailEditor } from './PrepSetDetailEditor';
 
 interface PrepSetRunnerProps {
   items: PrepRunnerItem[];
@@ -346,9 +342,6 @@ export function PrepSetRunner({
                   const setKey = `${exIdx}:${setIdx}`;
                   const drawerOpen = editingKey === setKey;
                   const marked = isPrepSetMarked(set);
-                  const target = prepSetTarget(set);
-                  const achieved = prepSetAchieved(set);
-                  const timeOnly = isTimeOnlySet(set);
                   const outcome = formatPrepSetOutcome(set);
                   const weightText = effectiveWeightLabel(set);
 
@@ -414,96 +407,15 @@ export function PrepSetRunner({
                       </div>
 
                       <Collapse open={drawerOpen}>
-                        <div className="kh-inner mt-1.5 space-y-2 p-2.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
-                              {t.prep.achieved}
-                            </span>
-                            <Stepper
-                              compact
-                              value={achieved ?? target}
-                              min={0}
-                              max={Infinity}
-                              label={t.prep.achieved}
-                              displayValue={(
-                                <>
-                                  {set.status === 'SKIPPED' ? 0 : (achieved ?? target)}
-                                  {timeOnly ? t.prep.secShort : ''}
-                                  {target > 0 ? <span className="text-xs font-semibold text-muted">/{target}{timeOnly ? t.prep.secShort : ''}</span> : null}
-                                </>
-                              )}
-                              onChange={(next) => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, (s) =>
-                                setPrepSetAchieved(s, next))}
-                            />
-                          </div>
-
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <button
-                              type="button"
-                              className="kh-chip pressable !h-8 !px-3 !text-xs"
-                              data-tone={set.status === 'SKIPPED' ? 'NEUTRAL' : undefined}
-                              aria-pressed={set.status === 'SKIPPED'}
-                              onClick={() => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, (s) => (
-                                s.status === 'SKIPPED' ? markPrepSet(s, 'FAILED') : markPrepSet(s, 'SKIPPED')
-                              ))}
-                            >
-                              <SkipForward size={13} /> {t.prep.skipSet}
-                            </button>
-
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                className="kh-chip pressable !h-8 !px-2.5 !text-xs"
-                                aria-expanded={Boolean(moreOptionsMap[setKey])}
-                                onClick={() => setMoreOptionsMap((m) => ({ ...m, [setKey]: !m[setKey] }))}
-                              >
-                                <ChevronDown size={14} className={cn('opacity-55 transition-transform duration-150', !moreOptionsMap[setKey] && '-rotate-90')} />
-                                {t.prep.moreOptions}
-                              </button>
-                              <button
-                                type="button"
-                                className="kh-btn pressable"
-                                data-size="sm"
-                                onClick={() => setEditingKey(null)}
-                              >
-                                {t.common.done}
-                              </button>
-                            </div>
-                          </div>
-
-                          <Collapse open={Boolean(moreOptionsMap[setKey])}>
-                            <div className="space-y-2 pt-1">
-                              <div className="flex items-center gap-1.5">
-                                <span className="whitespace-nowrap text-[0.75rem] font-bold text-muted">{t.prep.weightOverride}</span>
-                                <KeypadNumField
-                                  label={t.prep.weightOverride}
-                                  value={set.actualWeightKg ?? set.weightKg}
-                                  onChange={(v) => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, (s) => ({
-                                    ...s,
-                                    actualWeightKg: v,
-                                  }))}
-                                  signed
-                                  allowDecimal
-                                  placeholder="0"
-                                  suffix="kg"
-                                  max={500}
-                                  size="sm"
-                                  tone={tone}
-                                  className="!w-24"
-                                />
-                              </div>
-                              <input
-                                type="text"
-                                className="kh-input !min-h-8 w-full !py-1 !text-xs"
-                                value={set.note ?? ''}
-                                onChange={(e) => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, (s) => ({
-                                  ...s,
-                                  note: e.target.value || undefined,
-                                }))}
-                                placeholder={t.prep.setNotePlaceholder}
-                              />
-                            </div>
-                          </Collapse>
+                        <div className="kh-inner mt-1.5 p-2.5">
+                          <PrepSetDetailEditor
+                            set={set}
+                            tone={tone}
+                            moreOpen={Boolean(moreOptionsMap[setKey])}
+                            onToggleMore={() => setMoreOptionsMap((m) => ({ ...m, [setKey]: !m[setKey] }))}
+                            onPatchSet={(updater) => patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, updater)}
+                            onDone={() => setEditingKey(null)}
+                          />
                         </div>
                       </Collapse>
                     </div>
