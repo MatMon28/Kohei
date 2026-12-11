@@ -342,4 +342,59 @@ describe('repository invariants', () => {
 
     expect(wipeBody.includes('kohei_coach_widgets')).toBe(true);
   });
+
+  it('forbids src/components/common/ from importing coach/, focus/, or modals/', () => {
+    const ALLOWLIST = new Set<string>([
+      'src/components/common/SelectorActionBar.tsx',
+      'src/components/common/SkillRowCompact.tsx',
+    ]);
+    const forbiddenRe = /(?:from\s+['"]\.\.\/(?:coach|focus|modals)(?:\/|['"])|import\(\s*['"]\.\.\/(?:coach|focus|modals)(?:\/|['"]))/;
+    const offenders: string[] = [];
+    const walkCommon = (relDir: string) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walkCommon(rel);
+        else if (/\.tsx?$/.test(entry.name)) {
+          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+          if (forbiddenRe.test(src)) offenders.push(rel);
+        }
+      }
+    };
+    walkCommon('src/components/common');
+
+    for (const rel of offenders) {
+      expect(ALLOWLIST.has(rel), `Unlisted common layer boundary violation in ${rel}`).toBe(true);
+    }
+    for (const rel of ALLOWLIST) {
+      expect(offenders.includes(rel), `Stale common layer allowlist entry: ${rel}`).toBe(true);
+    }
+  });
+
+  it('ratchets prefers-reduced-motion matchMedia usage to src/utils/spring.ts', () => {
+    const ALLOWLIST = new Set<string>();
+    const matchRe = /matchMedia[^\n]*prefers-reduced-motion/;
+    const offenders: string[] = [];
+    const walkSrc = (relDir: string) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walkSrc(rel);
+        else if (/\.tsx?$/.test(entry.name) && rel !== 'src/utils/spring.ts') {
+          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+          if (matchRe.test(src)) offenders.push(rel);
+        }
+      }
+    };
+    walkSrc('src');
+
+    for (const rel of offenders) {
+      expect(ALLOWLIST.has(rel), `Unlisted prefers-reduced-motion matchMedia usage in ${rel}`).toBe(true);
+    }
+    for (const rel of ALLOWLIST) {
+      expect(offenders.includes(rel), `Stale prefers-reduced-motion allowlist entry: ${rel}`).toBe(true);
+    }
+  });
 });
