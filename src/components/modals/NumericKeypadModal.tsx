@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
 import { Modal } from '../common/Modal';
@@ -50,7 +50,7 @@ function formatStepText(text: string, step: NumericKeypadStep): string {
 }
 
 /**
- * Guided multi-step numeric keypad modal (reusing FocusNumericKeypad and the stepped tab-bar
+ * Guided multi-step numeric keypad modal (reusing NumericKeypad and the stepped tab-bar
  * pattern of TimeKeypadModal) so multi-field groups advance via Next -> Done without closing.
  */
 export function MultiStepKeypadModal({
@@ -59,6 +59,7 @@ export function MultiStepKeypadModal({
   steps,
   initialStepKey,
   doneLabel,
+  renderFooter,
   onSave,
   onClose,
 }: {
@@ -67,6 +68,7 @@ export function MultiStepKeypadModal({
   steps: NumericKeypadStep[];
   initialStepKey?: string;
   doneLabel?: string;
+  renderFooter?: (currentValues: Record<string, number | undefined>) => ReactNode;
   onSave: (values: Record<string, number | undefined>) => void;
   onClose: () => void;
 }) {
@@ -104,12 +106,16 @@ export function MultiStepKeypadModal({
     setReplaceOnNextKey(true);
   };
 
-  const commitAllAndClose = () => {
+  const buildParsedValues = (): Record<string, number | undefined> => {
     const out: Record<string, number | undefined> = {};
     for (const st of steps) {
       out[st.key] = parseKeypadText(texts[st.key] ?? '', st);
     }
-    onSave(out);
+    return out;
+  };
+
+  const commitAllAndClose = () => {
+    onSave(buildParsedValues());
     onClose();
   };
 
@@ -189,6 +195,8 @@ export function MultiStepKeypadModal({
           tone={tone}
           replaceOnNextKey={replaceOnNextKey}
         />
+
+        {renderFooter?.(buildParsedValues())}
       </div>
     </Modal>
   );
@@ -209,7 +217,7 @@ interface NumericKeypadModalProps {
 }
 
 /**
- * Tactile on-screen numeric keypad modal (reusing FocusNumericKeypad) so numeric fields
+ * Tactile on-screen numeric keypad modal (reusing NumericKeypad) so numeric fields
  * never trigger the mobile OS soft keyboard.
  */
 export function NumericKeypadModal({

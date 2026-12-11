@@ -380,6 +380,17 @@ export function applyRemoveCounterEntry(
   };
 }
 
+export function applyInsertCounterEntry(
+  counter: FocusCounterState,
+  entry: FocusCounterEntry,
+  index: number,
+): FocusCounterState {
+  if (counter.entries.some((e) => e.id === entry.id)) return counter;
+  const next = [...counter.entries];
+  next.splice(Math.max(0, Math.min(index, next.length)), 0, entry);
+  return { ...counter, entries: next };
+}
+
 export function buildCounterLogRecord(
   counter: { mode?: FocusCounterMode; count: number; entries?: FocusCounterEntry[]; note: string },
   opts: { id: string; date: string; loggedAt: string; noteOverride?: string },

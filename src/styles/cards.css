@@ -618,6 +618,10 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
 .kh-swipe-tabs-pill > button[aria-pressed="true"] {
   color: var(--text-on-ink);
 }
+.kh-swipe-tabs-pill[data-compact="true"] > button {
+  min-height: 2rem;
+  font-size: 0.8125rem;
+}
 .kh-swipe-tabs-pill[data-on-tile="true"] {
   background: color-mix(in srgb, var(--tone-ink) 10%, transparent);
 }
@@ -649,6 +653,17 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   width: 100%;
   min-width: 0;
   touch-action: pan-y;
+}
+.kh-swipe-tabs-viewport[data-fill="true"] {
+  flex: 1 1 0%;
+  min-height: 0;
+}
+.kh-swipe-tabs-viewport[data-fill="true"] .kh-swipe-tabs-rail {
+  height: 100%;
+  align-items: stretch;
+}
+.kh-swipe-tabs-viewport[data-fill="true"] .kh-swipe-tabs-pane {
+  height: 100%;
 }
 @media (prefers-reduced-motion: reduce) {
   .kh-swipe-tabs-indicator,

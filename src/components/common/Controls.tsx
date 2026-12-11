@@ -74,15 +74,43 @@ export function Segmented<T extends string>({ value, options, onChange, label, o
 
 export { DateRangePills } from './DateRangePills';
 
-/** Single-choice chips where tapping the selected chip clears it (every such field is optional). */
-export function ChipChoice<T extends string>({ value, options, onChange, label, tone }: {
-  value: T | undefined; options: Array<{ value: T; label: string }>; onChange: (value: T | undefined) => void; label: string; tone?: string;
+/** Single-choice chips where tapping the selected chip clears it when `allowDeselect` is true. */
+export function ChipChoice<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  tone,
+  allowDeselect = true,
+  compact = false,
+  className,
+}: {
+  value: T | undefined;
+  options: Array<{ value: T; label: string }>;
+  onChange: (value: T | undefined) => void;
+  label: string;
+  tone?: string;
+  allowDeselect?: boolean;
+  compact?: boolean;
+  className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={label} className={cn('flex flex-wrap gap-1.5', className)}>
       {options.map((option) => (
-        <button key={option.value} type="button" className="kh-chip pressable" data-tone={tone} aria-pressed={option.value === value}
-          onClick={() => onChange(option.value === value ? undefined : option.value)}>
+        <button
+          key={option.value}
+          type="button"
+          className={cn('kh-chip pressable', compact && '!min-h-8 !px-2.5 !text-xs')}
+          data-tone={tone}
+          aria-pressed={option.value === value}
+          onClick={() => {
+            if (option.value === value) {
+              if (allowDeselect) onChange(undefined);
+            } else {
+              onChange(option.value);
+            }
+          }}
+        >
           {option.label}
         </button>
       ))}

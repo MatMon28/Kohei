@@ -24,6 +24,10 @@ export interface SwipeTabsProps<T extends string> {
   onChange: (next: T) => void;
   label: string;
   onTile?: boolean;
+  compactPill?: boolean;
+  fillHeight?: boolean;
+  hidePill?: boolean;
+  pillHiddenVisual?: boolean;
   disabled?: boolean;
   className?: string;
   pillClassName?: string;
@@ -77,6 +81,10 @@ export function SwipeTabs<T extends string>({
   onChange,
   label,
   onTile = false,
+  compactPill = false,
+  fillHeight = false,
+  hidePill = false,
+  pillHiddenVisual = false,
   disabled = false,
   className,
   pillClassName,
@@ -98,9 +106,9 @@ export function SwipeTabs<T extends string>({
   const mountedRef = useRef(false);
   const pendingTransitionRef = useRef<PendingTransition | null>(null);
 
-  const latestRef = useRef({ options, activeIndex, disabled, onChange });
+  const latestRef = useRef({ options, activeIndex, disabled, fillHeight, onChange });
   useLayoutEffect(() => {
-    latestRef.current = { options, activeIndex, disabled, onChange };
+    latestRef.current = { options, activeIndex, disabled, fillHeight, onChange };
   });
 
   const clearSettleTimer = useCallback(() => {
@@ -150,8 +158,9 @@ export function SwipeTabs<T extends string>({
       viewport.style.overflowY = '';
       viewport.style.transition = '';
     }
+    const isFill = latestRef.current.fillHeight;
     paneRefs.current.forEach((pane, idx) => {
-      setPaneHidden(pane, idx !== activeIdx);
+      setPaneHidden(pane, isFill ? false : idx !== activeIdx);
     });
   }, [clearSettleTimer]);
 
@@ -194,6 +203,13 @@ export function SwipeTabs<T extends string>({
       return;
     }
 
+    if (fillHeight) {
+      setDraggingAttrs(false);
+      applyProgress(activeIndex);
+      syncRestingPanes(activeIndex);
+      return;
+    }
+
     const fromIndex = pending ? pending.fromIndex : prevIdx;
     const startHeight = pending ? pending.startHeight : viewport.offsetHeight;
     setPaneHidden(paneRefs.current[fromIndex] ?? null, false);
@@ -223,7 +239,7 @@ export function SwipeTabs<T extends string>({
       viewport.style.height = `${endHeight}px`;
     }
     scheduleSettle(activeIndex);
-  }, [activeIndex, options.length, applyProgress, scheduleSettle, setDraggingAttrs, syncRestingPanes]);
+  }, [activeIndex, options.length, hidePill, fillHeight, applyProgress, scheduleSettle, setDraggingAttrs, syncRestingPanes]);
 
   useEffect(() => () => {
     clearSettleTimer();
@@ -246,6 +262,10 @@ export function SwipeTabs<T extends string>({
     const snapBack = (curIdx: number, fromHeight: number) => {
       setDraggingAttrs(false);
       applyProgress(curIdx);
+      if (latestRef.current.fillHeight) {
+        syncRestingPanes(curIdx);
+        return;
+      }
       const endHeight = paneRefs.current[curIdx]?.offsetHeight || fromHeight;
       if (prefersReducedMotion() || (viewport.offsetHeight === 0 && endHeight === 0)) {
         syncRestingPanes(curIdx);
@@ -279,7 +299,7 @@ export function SwipeTabs<T extends string>({
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
-      const blocker = target.closest('input, textarea, select, [contenteditable="true"], [data-no-tab-swipe]');
+      const blocker = target.closest('input, textarea, select, [contenteditable="true"], [data-no-tab-swipe], [data-no-swipe], [data-preset-strip]');
       if (blocker && viewport.contains(blocker)) return;
 
       dragRef.current = {
@@ -304,7 +324,7 @@ export function SwipeTabs<T extends string>({
       if (!g || g.id !== event.pointerId) return;
       const dx = event.clientX - g.startX;
       const dy = event.clientY - g.startY;
-      const { activeIndex: curIdx, options: opts } = latestRef.current;
+      const { activeIndex: curIdx, options: opts, fillHeight: isFill } = latestRef.current;
       const maxIndex = opts.length - 1;
 
       if (!g.locked) {
@@ -329,8 +349,10 @@ export function SwipeTabs<T extends string>({
         clearSettleTimer();
         g.locked = true;
         blockClickRef.current = true;
-        g.fromHeight = paneRefs.current[curIdx]?.offsetHeight || viewport.offsetHeight;
-        g.toHeight = g.fromHeight;
+        if (!isFill) {
+          g.fromHeight = paneRefs.current[curIdx]?.offsetHeight || viewport.offsetHeight;
+          g.toHeight = g.fromHeight;
+        }
         setDraggingAttrs(true);
         try {
           viewport.setPointerCapture(event.pointerId);
@@ -349,28 +371,30 @@ export function SwipeTabs<T extends string>({
       if (progress < 0) progress *= 0.25;
       else if (progress > maxIndex) progress = maxIndex + (progress - maxIndex) * 0.25;
 
-      const delta = progress - curIdx;
-      const desiredSide = delta > 0.001 && curIdx < maxIndex ? 1 : delta < -0.001 && curIdx > 0 ? -1 : 0;
-      if (desiredSide !== g.revealedSide) {
-        if (g.revealedSide !== 0) {
-          setPaneHidden(paneRefs.current[curIdx + g.revealedSide] ?? null, true);
+      if (!isFill) {
+        const delta = progress - curIdx;
+        const desiredSide = delta > 0.001 && curIdx < maxIndex ? 1 : delta < -0.001 && curIdx > 0 ? -1 : 0;
+        if (desiredSide !== g.revealedSide) {
+          if (g.revealedSide !== 0) {
+            setPaneHidden(paneRefs.current[curIdx + g.revealedSide] ?? null, true);
+          }
+          g.revealedSide = desiredSide;
+          if (desiredSide !== 0) {
+            const targetPane = paneRefs.current[curIdx + desiredSide] ?? null;
+            setPaneHidden(targetPane, false);
+            g.toHeight = targetPane?.offsetHeight || g.fromHeight;
+          } else {
+            g.toHeight = g.fromHeight;
+          }
         }
-        g.revealedSide = desiredSide;
-        if (desiredSide !== 0) {
-          const targetPane = paneRefs.current[curIdx + desiredSide] ?? null;
-          setPaneHidden(targetPane, false);
-          g.toHeight = targetPane?.offsetHeight || g.fromHeight;
-        } else {
-          g.toHeight = g.fromHeight;
-        }
-      }
 
-      if (g.fromHeight > 0 || g.toHeight > 0) {
-        const interp = Math.min(1, Math.abs(delta));
-        const h = g.fromHeight + (g.toHeight - g.fromHeight) * interp;
-        viewport.style.transition = 'none';
-        viewport.style.overflowY = 'hidden';
-        viewport.style.height = `${h}px`;
+        if (g.fromHeight > 0 || g.toHeight > 0) {
+          const interp = Math.min(1, Math.abs(delta));
+          const h = g.fromHeight + (g.toHeight - g.fromHeight) * interp;
+          viewport.style.transition = 'none';
+          viewport.style.overflowY = 'hidden';
+          viewport.style.height = `${h}px`;
+        }
       }
 
       applyProgress(progress);
@@ -424,6 +448,7 @@ export function SwipeTabs<T extends string>({
       if (blockClickRef.current && event.detail !== 0) {
         event.preventDefault();
         event.stopPropagation();
+        blockClickRef.current = false;
       }
     };
 
@@ -459,56 +484,60 @@ export function SwipeTabs<T extends string>({
 
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
-      <div
-        ref={pillRef}
-        role="group"
-        aria-label={label}
-        data-on-tile={onTile ? 'true' : undefined}
-        className={cn('kh-swipe-tabs-pill', pillClassName)}
-      >
+      {!hidePill && (
         <div
-          ref={indicatorRef}
-          className="kh-swipe-tabs-indicator"
-          aria-hidden="true"
-          style={{ width: `calc((100% - 0.5rem) / ${count})` }}
-        />
-        {options.map((opt) => {
-          const selected = opt.value === value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              aria-pressed={selected}
-              aria-label={opt.ariaLabel}
-              title={opt.title}
-              disabled={disabled}
-              onClick={() => {
-                if (!disabled && opt.value !== value) onChange(opt.value);
-              }}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
+          ref={pillRef}
+          role="group"
+          aria-label={label}
+          data-on-tile={onTile ? 'true' : undefined}
+          data-compact={compactPill ? 'true' : undefined}
+          className={cn('kh-swipe-tabs-pill', pillHiddenVisual && 'pointer-events-none opacity-0', pillClassName)}
+        >
+          <div
+            ref={indicatorRef}
+            className="kh-swipe-tabs-indicator"
+            aria-hidden="true"
+            style={{ width: `calc((100% - 0.5rem) / ${count})` }}
+          />
+          {options.map((opt) => {
+            const selected = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={selected}
+                aria-label={opt.ariaLabel}
+                title={opt.title}
+                disabled={disabled}
+                onClick={() => {
+                  if (!disabled && opt.value !== value) onChange(opt.value);
+                }}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {between}
 
       <div
         ref={viewportRef}
-        className={cn('kh-swipe-tabs-viewport overflow-x-hidden touch-pan-y', bodyClassName)}
+        data-fill={fillHeight ? 'true' : undefined}
+        className={cn('kh-swipe-tabs-viewport overflow-x-hidden touch-pan-y', fillHeight && 'min-h-0 flex-1 select-none', bodyClassName)}
         data-swipe-tabs="true"
         data-swipe-can-prev={!disabled && activeIndex > 0 ? 'true' : 'false'}
         data-swipe-can-next={!disabled && activeIndex < options.length - 1 ? 'true' : 'false'}
       >
-        <div ref={railRef} className="kh-swipe-tabs-rail flex w-full items-start">
+        <div ref={railRef} className={cn('kh-swipe-tabs-rail flex w-full', fillHeight ? 'items-stretch h-full' : 'items-start')}>
           {options.map((opt, idx) => {
             const isActive = opt.value === value;
             return (
               <div
                 key={opt.value}
                 ref={(el) => { paneRefs.current[idx] = el; }}
-                className="kh-swipe-tabs-pane w-full min-w-0 shrink-0"
+                className={cn('kh-swipe-tabs-pane w-full min-w-0 shrink-0', fillHeight && 'h-full')}
                 aria-hidden={!isActive}
                 inert={!isActive}
               >

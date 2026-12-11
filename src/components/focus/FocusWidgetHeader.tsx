@@ -39,10 +39,7 @@ export function FocusWidgetHeader({
       <div className="flex flex-none items-center gap-0.5" role="group" aria-label={t.focus.layoutControls}>
         <button
           type="button"
-          className={cn(
-            'kh-tile-btn pressable !size-7',
-            size === 'STRIP' && 'bg-card text-ink ring-1 ring-tone-border',
-          )}
+          className="kh-tile-btn pressable !size-7"
           aria-pressed={size === 'STRIP'}
           onClick={() => onSizeChange('STRIP')}
           aria-label={t.focus.layoutStrip}
@@ -65,17 +62,77 @@ export function FocusWidgetHeader({
         >
           <SquareSplitVertical size={13} />
         </button>
+        {!compact && (
+          <button
+            type="button"
+            className={cn(
+              'kh-tile-btn pressable !size-7',
+              size === 'FULL' && 'bg-card text-ink ring-1 ring-tone-border',
+            )}
+            aria-pressed={size === 'FULL'}
+            onClick={() => onSizeChange('FULL')}
+            aria-label={t.focus.layoutFull}
+            title={t.focus.layoutFull}
+            data-toggle-hold-label={t.focus.layoutFull}
+          >
+            <Maximize2 size={13} />
+          </button>
+        )}
         <button
           type="button"
-          className={cn(
-            'kh-tile-btn pressable !size-7',
-            size === 'FULL' && 'bg-card text-ink ring-1 ring-tone-border',
-          )}
-          aria-pressed={size === 'FULL'}
-          onClick={() => onSizeChange('FULL')}
-          aria-label={t.focus.layoutFull}
-          title={t.focus.layoutFull}
-          data-toggle-hold-label={t.focus.layoutFull}
+          className="kh-tile-btn pressable !size-7"
+          onClick={onClose}
+          aria-label={t.common.close}
+          title={t.common.close}
+        >
+          <X size={14} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Shared compact `STRIP` bar for Focus widgets with tone icon, custom summary children,
+ * optional trailing actions, expand-to-Half button, and Close button.
+ */
+export function FocusWidgetStrip({
+  tone,
+  widgetAttrs,
+  icon,
+  children,
+  actions,
+  onExpandHalf,
+  onClose,
+}: {
+  tone: string;
+  widgetAttrs: Record<string, string>;
+  icon: ReactNode;
+  children: ReactNode;
+  actions?: ReactNode;
+  onExpandHalf: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useApp();
+
+  return (
+    <section
+      data-tone={tone}
+      {...widgetAttrs}
+      className="kh-tile flex items-center gap-2 px-2.5 py-1.5"
+    >
+      <span className="grid size-7 flex-none place-items-center" data-tone-ink aria-hidden="true">
+        {icon}
+      </span>
+      {children}
+      <div className="flex flex-none items-center gap-1">
+        {actions}
+        <button
+          type="button"
+          className="kh-tile-btn pressable !size-7"
+          onClick={onExpandHalf}
+          aria-label={t.focus.layoutHalf}
+          title={t.focus.layoutHalf}
         >
           <Maximize2 size={13} />
         </button>
@@ -89,6 +146,6 @@ export function FocusWidgetHeader({
           <X size={14} />
         </button>
       </div>
-    </div>
+    </section>
   );
 }

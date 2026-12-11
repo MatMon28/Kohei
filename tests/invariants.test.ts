@@ -279,7 +279,6 @@ describe('repository invariants', () => {
     const MAX_LINES = 1000;
     const MAX_TYPES_LINES = 350;
     const CEILINGS: Record<string, number> = {
-      'src/context/FocusContext.tsx': 1300,
       'src/utils/excelExport.ts': 1309,
     };
 
