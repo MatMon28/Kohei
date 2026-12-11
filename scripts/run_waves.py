@@ -23,6 +23,29 @@ WAVE_SCHEMA = {
 }
 
 
+def normalize_verify(raw: Any, default: list[str] | None = None) -> list[str]:
+    if not raw:
+        return list(default) if default is not None else []
+    if isinstance(raw, str):
+        return [raw]
+    return [str(cmd) for cmd in raw if cmd]
+
+
+def resolve_stage_waves(
+    stage: dict[str, Any],
+    waves_by_id: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    resolved: list[dict[str, Any]] = []
+    for entry in stage.get("waves", []):
+        if isinstance(entry, str):
+            if entry not in waves_by_id:
+                raise KeyError(f"Wave id '{entry}' in stage '{stage.get('name')}' not found in manifest['waves']")
+            resolved.append(waves_by_id[entry])
+        else:
+            resolved.append(entry)
+    return resolved
+
+
 def tail_lines(text: str, count: int = 80) -> str:
     lines = text.splitlines()
     if len(lines) <= count:
@@ -116,7 +139,7 @@ def match_relevant_waves(
         for changed in res.get("files_changed", []):
             if changed:
                 needles.append(str(changed).replace("\\", "/"))
-        for cmd in wave.get("verify", []):
+        for cmd in normalize_verify(wave.get("verify")):
             if cmd and cmd in err_output:
                 needles.append(cmd)
 
@@ -128,15 +151,16 @@ def match_relevant_waves(
 
 async def run_sequential_stage(
     stage: dict[str, Any],
+    waves_by_id: dict[str, dict[str, Any]],
     prompts_dir: Path,
     root: Path,
     max_retries: int,
 ) -> None:
-    for w in stage.get("waves", []):
+    for w in resolve_stage_waves(stage, waves_by_id):
         wave_id = w["id"]
         prompt_path = prompts_dir / w["file"]
         prompt_text = prompt_path.read_text(encoding="utf-8")
-        verify_cmds = w.get("verify") or ["npm run typecheck"]
+        verify_cmds = normalize_verify(w.get("verify"), ["npm run typecheck"])
 
         a = agent(
             STANDING_PROMPT,
@@ -173,12 +197,13 @@ async def run_sequential_stage(
 
 async def run_parallel_stage(
     stage: dict[str, Any],
+    waves_by_id: dict[str, dict[str, Any]],
     prompts_dir: Path,
     root: Path,
     max_retries: int,
 ) -> None:
     stage_name = stage["name"]
-    waves = stage.get("waves", [])
+    waves = resolve_stage_waves(stage, waves_by_id)
     wave_agents: list[tuple[dict[str, Any], Any]] = [
         (
             w,
@@ -229,7 +254,7 @@ async def run_parallel_stage(
         verify_cmds: list[str] = []
         seen_cmds: set[str] = set()
         for w in waves:
-            for cmd in w.get("verify") or ["npm run typecheck"]:
+            for cmd in normalize_verify(w.get("verify"), ["npm run typecheck"]):
                 if cmd not in seen_cmds:
                     seen_cmds.add(cmd)
                     verify_cmds.append(cmd)
@@ -289,15 +314,16 @@ async def main() -> None:
 
     manifest = json.loads(waves_json_path.read_text(encoding="utf-8"))
     feature = manifest["feature"]
+    waves_by_id = {w["id"]: w for w in manifest.get("waves", []) if isinstance(w, dict) and "id" in w}
     git_checkout_feature(root, feature)
 
     for stage in manifest.get("stages", []):
         stage_name = stage["name"]
         phase(stage_name)
         if stage.get("parallel", False):
-            await run_parallel_stage(stage, prompts_dir, root, max_retries)
+            await run_parallel_stage(stage, waves_by_id, prompts_dir, root, max_retries)
         else:
-            await run_sequential_stage(stage, prompts_dir, root, max_retries)
+            await run_sequential_stage(stage, waves_by_id, prompts_dir, root, max_retries)
 
     phase("Final Verification")
     final_cmd = "npm run check:quiet" if skip_android else manifest.get("final_verify", "npm run check:android")

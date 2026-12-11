@@ -25,7 +25,16 @@ export interface PersistedStatsUi {
 }
 
 export interface PersistedCoachFilters {
-  schedule?: { scope?: 'MY' | 'ALL'; groupFilterId?: string; placeFilterId?: string };
+  schedule?: {
+    scope?: 'MY' | 'ALL';
+    groupFilterId?: string;
+    placeFilterId?: string;
+    selectedGroupIds?: string[];
+    placeIds?: string[];
+    coachIds?: string[];
+    viewMode?: 'DAY' | 'WEEK';
+    layoutMode?: 'TIMELINE' | 'CARDS';
+  };
   athletes?: { query?: string; groupFilterId?: string };
   prep?: { groupFilterId?: string };
   music?: { query?: string; section?: string; groupFilter?: string; showArchived?: boolean };
@@ -109,7 +118,34 @@ function sanitizeCoachFilters(raw: unknown): PersistedCoachFilters | undefined {
     const scope = src.schedule.scope === 'MY' || src.schedule.scope === 'ALL' ? src.schedule.scope : undefined;
     const groupFilterId = trimStr(src.schedule.groupFilterId);
     const placeFilterId = trimStr(src.schedule.placeFilterId);
-    out.schedule = { ...(scope ? { scope } : {}), ...(groupFilterId !== undefined ? { groupFilterId } : {}), ...(placeFilterId !== undefined ? { placeFilterId } : {}) };
+    const sanitizeStrArray = (v: unknown): string[] | undefined =>
+      Array.isArray(v)
+        ? v
+            .filter((item): item is string => typeof item === 'string')
+            .slice(0, 100)
+            .map((item) => item.slice(0, 200))
+        : undefined;
+    const selectedGroupIds = sanitizeStrArray(src.schedule.selectedGroupIds);
+    const placeIds = sanitizeStrArray(src.schedule.placeIds);
+    const coachIds = sanitizeStrArray(src.schedule.coachIds);
+    const viewMode =
+      src.schedule.viewMode === 'DAY' || src.schedule.viewMode === 'WEEK'
+        ? src.schedule.viewMode
+        : undefined;
+    const layoutMode =
+      src.schedule.layoutMode === 'TIMELINE' || src.schedule.layoutMode === 'CARDS'
+        ? src.schedule.layoutMode
+        : undefined;
+    out.schedule = {
+      ...(scope ? { scope } : {}),
+      ...(groupFilterId !== undefined ? { groupFilterId } : {}),
+      ...(placeFilterId !== undefined ? { placeFilterId } : {}),
+      ...(selectedGroupIds !== undefined ? { selectedGroupIds } : {}),
+      ...(placeIds !== undefined ? { placeIds } : {}),
+      ...(coachIds !== undefined ? { coachIds } : {}),
+      ...(viewMode ? { viewMode } : {}),
+      ...(layoutMode ? { layoutMode } : {}),
+    };
   }
   if (isObj(src.athletes)) {
     const query = trimStr(src.athletes.query);

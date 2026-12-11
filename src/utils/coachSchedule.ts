@@ -577,3 +577,300 @@ export function groupsShareTimeDivisions(
   if (!firstSig) return true;
   return active.every((entry) => signatureOf(entry.sessions) === firstSig);
 }
+
+export interface MoveCoachBlockParams {
+  date: string;
+  fromGroup: CoachGroup;
+  fromSessionId: string;
+  blockId: string;
+  toGroup: CoachGroup;
+  toSessionId?: string;
+  toIndex: number;
+  scope?: 'DAY' | 'RECURRING';
+}
+
+function recalculateSequentialBlocks(
+  blocks: CoachPlannedBlock[],
+  anchorStart: number,
+): CoachPlannedBlock[] {
+  let cursor = anchorStart;
+  return blocks.map((b) => {
+    const dur = Math.max(5, b.minutes || computeBlockMinutes(b.startTime, b.endTime));
+    const startTime = formatTimeMinutes(cursor);
+    const endTime = formatTimeMinutes(cursor + dur);
+    cursor += dur;
+    return {
+      ...b,
+      minutes: dur,
+      startTime,
+      endTime,
+    };
+  });
+}
+
+function adaptBlockForTargetGroup(
+  block: CoachPlannedBlock,
+  fromGroup: CoachGroup,
+  toGroup: CoachGroup,
+): CoachPlannedBlock {
+  const minutes = Math.max(5, block.minutes || computeBlockMinutes(block.startTime, block.endTime));
+  if (!block.splitBySubgroup) {
+    return {
+      ...block,
+      id: uid(),
+      minutes,
+      bySubgroup: block.bySubgroup
+        ? Object.fromEntries(Object.entries(block.bySubgroup).map(([k, v]) => [k, { ...v }]))
+        : undefined,
+    };
+  }
+
+  const sourceLanes = getBlockSubgroupLanes(block, fromGroup);
+  if (toGroup.subgroups.length >= 2) {
+    const nextBySubgroup: NonNullable<CoachPlannedBlock['bySubgroup']> = {};
+    const count = Math.min(sourceLanes.length, toGroup.subgroups.length);
+    for (let i = 0; i < count; i += 1) {
+      const detail = sourceLanes[i]?.detail;
+      if (detail) {
+        nextBySubgroup[toGroup.subgroups[i].id] = { ...detail };
+      }
+    }
+    return {
+      ...block,
+      id: uid(),
+      minutes,
+      splitBySubgroup: true,
+      bySubgroup: nextBySubgroup,
+    };
+  }
+
+  if (toGroup.subgroups.length === 0 && fromGroup.subgroups.length === 0) {
+    return {
+      ...block,
+      id: uid(),
+      minutes,
+      splitBySubgroup: true,
+      bySubgroup: block.bySubgroup
+        ? Object.fromEntries(Object.entries(block.bySubgroup).map(([k, v]) => [k, { ...v }]))
+        : undefined,
+    };
+  }
+
+  const lane0 = sourceLanes[0]?.detail;
+  const { bySubgroup: _omitted, ...rest } = block;
+  return {
+    ...rest,
+    id: uid(),
+    minutes,
+    splitBySubgroup: false,
+    kind: lane0 ? lane0.kind : block.kind,
+    activity: lane0 ? lane0.activity : block.activity,
+    prepPlanId: lane0 ? lane0.prepPlanId : block.prepPlanId,
+    title: lane0 ? lane0.title : block.title,
+    notes: lane0 ? lane0.notes : block.notes,
+    coachIdOverride: lane0 ? lane0.coachIdOverride : block.coachIdOverride,
+  };
+}
+
+export function shiftCoachSessionTimes(
+  state: AppState,
+  group: CoachGroup,
+  date: string,
+  sessionId: string,
+  deltaMinutes: number,
+  scope: 'DAY' | 'RECURRING' = 'DAY',
+): AppState {
+  if (deltaMinutes === 0) return state;
+  const resolved = resolveEffectiveGroupDay(state, group, date);
+  if (resolved.sessions.length === 0) return state;
+
+  const targetIdx = sessionId ? resolved.sessions.findIndex((s) => s.id === sessionId) : 0;
+  const idx = targetIdx >= 0 ? targetIdx : 0;
+  const target = resolved.sessions[idx];
+
+  const minStart = Math.min(
+    parseTimeMinutes(target.startTime),
+    ...target.blocks.map((b) => parseTimeMinutes(b.startTime)),
+  );
+  const maxEnd = Math.max(
+    parseTimeMinutes(target.endTime),
+    ...target.blocks.map((b) => parseTimeMinutes(b.endTime)),
+  );
+  const effectiveDelta =
+    deltaMinutes > 0
+      ? Math.min(deltaMinutes, Math.max(0, 24 * 60 - maxEnd))
+      : Math.max(deltaMinutes, -minStart);
+  if (effectiveDelta === 0) return state;
+
+  const nextSessions = resolved.sessions.map((s, sIdx) =>
+    sIdx !== idx
+      ? s
+      : {
+          ...s,
+          isRest: false,
+          startTime: addMinutesToTime(s.startTime, effectiveDelta),
+          endTime: addMinutesToTime(s.endTime, effectiveDelta),
+          blocks: s.blocks.map((b) => ({
+            ...b,
+            startTime: addMinutesToTime(b.startTime, effectiveDelta),
+            endTime: addMinutesToTime(b.endTime, effectiveDelta),
+          })),
+        },
+  );
+
+  return scope === 'RECURRING'
+    ? saveCoachRecurringDay(state, group.id, weekdayKeyOf(date), false, nextSessions, date)
+    : saveCoachDayOverride(state, group.id, date, false, nextSessions);
+}
+
+export function moveCoachBlockBetweenGroups(
+  state: AppState,
+  params: MoveCoachBlockParams,
+): AppState {
+  const { date, fromGroup, fromSessionId, blockId, toGroup, toSessionId, toIndex } = params;
+  const scope = params.scope ?? 'DAY';
+  const weekday = weekdayKeyOf(date);
+
+  if (fromGroup.id === toGroup.id) {
+    const resolved = resolveEffectiveGroupDay(state, fromGroup, date);
+    let sessionIdx = resolved.sessions.findIndex((s) => s.id === fromSessionId);
+    if (sessionIdx < 0) {
+      sessionIdx = resolved.sessions.findIndex((s) => s.blocks.some((b) => b.id === blockId));
+    }
+    if (sessionIdx < 0) return state;
+    const session = resolved.sessions[sessionIdx];
+    const fromIndex = session.blocks.findIndex((b) => b.id === blockId);
+    if (fromIndex < 0) return state;
+
+    const clampedTo = Math.max(0, Math.min(session.blocks.length - 1, toIndex));
+    if (fromIndex === clampedTo) return state;
+
+    const nextSessions = resolved.sessions.map((s, i) =>
+      i === sessionIdx
+        ? normalizeSessionBounds({
+            ...s,
+            isRest: false,
+            blocks: reorderCoachSessionBlocks(s.blocks, fromIndex, clampedTo),
+          })
+        : s,
+    );
+    return scope === 'RECURRING'
+      ? saveCoachRecurringDay(state, fromGroup.id, weekday, false, nextSessions, date)
+      : saveCoachDayOverride(state, fromGroup.id, date, false, nextSessions);
+  }
+
+  const fromResolved = resolveEffectiveGroupDay(state, fromGroup, date);
+  let fromSessionIdx = fromResolved.sessions.findIndex((s) => s.id === fromSessionId);
+  if (fromSessionIdx < 0) {
+    fromSessionIdx = fromResolved.sessions.findIndex((s) => s.blocks.some((b) => b.id === blockId));
+  }
+  if (fromSessionIdx < 0) return state;
+  const fromSession = fromResolved.sessions[fromSessionIdx];
+  const block = fromSession.blocks.find((b) => b.id === blockId);
+  if (!block) return state;
+
+  const remaining = fromSession.blocks.filter((b) => b.id !== blockId);
+  const updatedFromBlocks =
+    remaining.length > 0
+      ? recalculateSequentialBlocks(
+          remaining,
+          Math.min(...fromSession.blocks.map((b) => parseTimeMinutes(b.startTime))),
+        )
+      : [];
+  const updatedFromSession =
+    updatedFromBlocks.length > 0
+      ? normalizeSessionBounds({ ...fromSession, blocks: updatedFromBlocks })
+      : { ...fromSession, blocks: [] };
+  const nextFromSessions = fromResolved.sessions.map((s, i) =>
+    i === fromSessionIdx ? updatedFromSession : s,
+  );
+
+  const adaptedBlock = adaptBlockForTargetGroup(block, fromGroup, toGroup);
+  let nextState =
+    scope === 'RECURRING'
+      ? saveCoachRecurringDay(state, fromGroup.id, weekday, false, nextFromSessions, date)
+      : saveCoachDayOverride(state, fromGroup.id, date, false, nextFromSessions);
+
+  const toResolved = resolveEffectiveGroupDay(nextState, toGroup, date);
+  const toSessions =
+    toResolved.isRest || toResolved.sessions.length === 0
+      ? [
+          {
+            id: uid(),
+            groupId: toGroup.id,
+            placeId: toGroup.defaultPlaceId,
+            startTime: toGroup.startTime,
+            endTime: toGroup.endTime,
+            name: toGroup.name,
+            isRest: false,
+            blocks: [] as CoachPlannedBlock[],
+          },
+        ]
+      : toResolved.sessions.map((s) => ({ ...s, blocks: [...s.blocks] }));
+
+  const targetIdx = toSessionId ? toSessions.findIndex((s) => s.id === toSessionId) : 0;
+  const resolvedTargetIdx = targetIdx >= 0 ? targetIdx : 0;
+  const targetSession = toSessions[resolvedTargetIdx];
+  const insertIdx = Math.max(0, Math.min(targetSession.blocks.length, toIndex));
+  const anchorStart =
+    targetSession.blocks.length > 0
+      ? Math.min(...targetSession.blocks.map((b) => parseTimeMinutes(b.startTime)))
+      : parseTimeMinutes(targetSession.startTime || toGroup.startTime);
+
+  const insertedBlocks = [...targetSession.blocks];
+  insertedBlocks.splice(insertIdx, 0, adaptedBlock);
+  toSessions[resolvedTargetIdx] = normalizeSessionBounds({
+    ...targetSession,
+    isRest: false,
+    blocks: recalculateSequentialBlocks(insertedBlocks, anchorStart),
+  });
+
+  nextState =
+    scope === 'RECURRING'
+      ? saveCoachRecurringDay(nextState, toGroup.id, weekday, false, toSessions, date)
+      : saveCoachDayOverride(nextState, toGroup.id, date, false, toSessions);
+
+  return nextState;
+}
+
+export function blockMatchesPlaceFilter(
+  block: CoachPlannedBlock,
+  session: CoachPlannedSession,
+  group: CoachGroup,
+  placeIds: string[],
+): boolean {
+  if (placeIds.length === 0) return true;
+  const effectivePlace = block.placeId ?? session.placeId ?? group.defaultPlaceId;
+  return Boolean(effectivePlace && placeIds.includes(effectivePlace));
+}
+
+export function blockMatchesCoachFilter(
+  block: CoachPlannedBlock,
+  group: CoachGroup,
+  coachIds: string[],
+): boolean {
+  if (coachIds.length === 0) return true;
+  let effectiveIds: string[];
+  if (!block.splitBySubgroup) {
+    effectiveIds = block.coachIdOverride ? [block.coachIdOverride] : group.coachIds;
+  } else {
+    const laneCoachIds = getBlockSubgroupLanes(block, group)
+      .map((lane) => lane.detail?.coachIdOverride ?? block.coachIdOverride ?? lane.defaultCoachId)
+      .filter((id): id is string => Boolean(id));
+    effectiveIds = laneCoachIds.length > 0 ? laneCoachIds : group.coachIds;
+  }
+  return effectiveIds.some((id) => coachIds.includes(id));
+}
+
+export function isBlockActiveNow(
+  block: CoachPlannedBlock,
+  date: string,
+  nowMinutes: number,
+  todayDate: string,
+): boolean {
+  return (
+    date === todayDate &&
+    nowMinutes >= parseTimeMinutes(block.startTime) &&
+    nowMinutes < parseTimeMinutes(block.endTime)
+  );
+}
