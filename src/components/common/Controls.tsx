@@ -4,7 +4,6 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  useState,
   type FocusEventHandler,
   type HTMLAttributes,
   type KeyboardEventHandler,
@@ -16,7 +15,6 @@ import {
 } from 'react';
 import type { Rating } from '../../types';
 import { cn } from '../../utils/cn';
-import { parseNum } from '../../utils/search';
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
@@ -139,37 +137,6 @@ export function SwitchRow({ label, hint, checked, onChange, disabled }: { label:
         {hint && <div className="text-xs text-muted mt-0.5 leading-snug">{hint}</div>}
       </div>
       <Switch checked={checked} onChange={onChange} label={label} disabled={disabled} />
-    </div>
-  );
-}
-
-/**
- * Numeric text field that accepts "13,45" and "13.45" (Italian decimal comma). Empty = undefined.
- * It keeps the typed text while the parsed value matches, so "13." is not rewritten under the cursor.
- */
-export function NumField({ value, onChange, placeholder, suffix, size, ariaLabel, signed, className }: {
-  value: number | undefined; onChange: (value: number | undefined) => void; placeholder?: string; suffix?: string;
-  size?: 'sm'; ariaLabel?: string; signed?: boolean; className?: string;
-}) {
-  const [text, setText] = useState(value === undefined ? '' : String(value));
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    // The value changed from outside (auto-calculated final, reset): show it unless it is what was typed.
-    setSeen(value);
-    if (parseNum(text) !== value) setText(value === undefined ? '' : String(value));
-  }
-  return (
-    <div className={cn('relative', className)}>
-      <input type="text" inputMode={signed ? 'text' : 'decimal'} autoComplete="off" className={cn('kh-input tabular-nums', suffix && 'pr-10')} data-size={size}
-        value={text} placeholder={placeholder} aria-label={ariaLabel}
-        onChange={(event) => {
-          const next = event.target.value.replace(signed ? /[^0-9.,+-]/g : /[^0-9.,]/g, '');
-          setText(next);
-          const parsed = parseNum(next);
-          setSeen(parsed);
-          onChange(parsed);
-        }} />
-      {suffix && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted">{suffix}</span>}
     </div>
   );
 }

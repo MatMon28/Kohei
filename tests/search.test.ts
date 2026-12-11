@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState } from '../src/context/appStorage';
-import { canonicalizeSkillTokens, computeAthleteDifficultyProfile, rankSkillCandidates } from '../src/utils/search';
+import { canonicalizeSkillTokens, computeAthleteDifficultyProfile, parseNum, rankSkillCandidates } from '../src/utils/search';
 import type { Skill } from '../src/types';
 
 describe('smart skill search & ranking', () => {
@@ -72,5 +72,14 @@ describe('smart skill search & ranking', () => {
     expect(rankSkillCandidates('dop', candidates).map((c) => c.id)).toEqual(expect.arrayContaining(['2', '3', '4']));
     expect(rankSkillCandidates('dou', candidates).map((c) => c.id)).toEqual(expect.arrayContaining(['2', '3', '4']));
     expect(rankSkillCandidates('racc', candidates).map((c) => c.id)).toEqual(['1']);
+  });
+
+  it('parses decimal comma and dot numbers cleanly', () => {
+    expect(parseNum('13,45')).toBe(13.45);
+    expect(parseNum(' 13.45 ')).toBe(13.45);
+    expect(parseNum('-2,5')).toBe(-2.5);
+    expect(parseNum('')).toBeUndefined();
+    expect(parseNum('-')).toBeUndefined();
+    expect(parseNum('abc')).toBeUndefined();
   });
 });
