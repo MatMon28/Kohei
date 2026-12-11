@@ -263,7 +263,10 @@ async def run_parallel_stage(
 async def main() -> None:
     if not WORKSPACES:
         raise RuntimeError("WORKSPACES is empty; cannot resolve repository root.")
-    root = Path(WORKSPACES[0])
+    raw_root = str(Path(WORKSPACES[0]).resolve())
+    if len(raw_root) >= 2 and raw_root[1] == ":":
+        raw_root = raw_root[0].upper() + raw_root[1:]
+    root = Path(raw_root)
     prompts_dir = root / "prompts"
 
     zip_arg = args.get("zip")
