@@ -1,11 +1,18 @@
-import { ChevronDown, Columns2, Plus, Trash2, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ChevronDown, Clock, Columns2, Plus, Trash2, X } from 'lucide-react';
+import { useMemo, useState, type JSX } from 'react';
 import { useApp } from '../../../context/AppContext';
-import { restoreCoachBlockDelete, snapshotCoachBlockDelete } from '../../../context/coachUndoActions';
 import { normalizeCoachSettings } from '../../../context/appStorage';
+import { restoreCoachBlockDelete, snapshotCoachBlockDelete } from '../../../context/coachUndoActions';
 import { apparatusForCoachDiscipline } from '../../../data/apparatus';
 import { prepCategoryName, sortPrepCategories } from '../../../data/prepCategories';
-import type { Apparatus, CoachGroup, CoachPlannedBlock, CoachSubgroupBlockDetail } from '../../../types';
+import type {
+  Apparatus,
+  CoachGroup,
+  CoachPlannedBlock,
+  CoachSubgroupBlockDetail,
+  PrepCategory,
+  PrepPlan,
+} from '../../../types';
 import { cn } from '../../../utils/cn';
 import {
   addMinutesToTime,
@@ -16,8 +23,8 @@ import {
   upsertCoachBlockInDay,
   upsertCoachBlocksBatchInDay,
 } from '../../../utils/coachSchedule';
-import { uid } from '../../../utils/ids';
 import { formatMinutes } from '../../../utils/dates';
+import { uid } from '../../../utils/ids';
 import { weekdayKeyOf } from '../../../utils/planning';
 import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
@@ -28,9 +35,11 @@ import { Modal } from '../../common/Modal';
 import { PrepIcon } from '../../common/PrepIcon';
 import { DurationKeypadModal, TimeKeypadModal } from '../../common/TimeKeypadModal';
 
+type ActivityKind = 'APPARATUS' | 'PREP';
+
 interface BatchTileChoice {
   key: string;
-  kind: 'APPARATUS' | 'PREP';
+  kind: ActivityKind;
   activity: string;
   tone: string;
 }
@@ -54,6 +63,168 @@ function computeChainedStartTime(
   return groupStartTime ?? '16:00';
 }
 
+function ActivitySectionPicker({
+  section,
+  onSectionChange,
+  sectionLabel,
+  apparatusLabel,
+  prepLabel,
+  apparatusOptions,
+  prepCategories,
+  orderedPrepPlans,
+  prepPlanId,
+  onPrepPlanChange,
+  prepPlanLabel,
+  noneLabel,
+  lang,
+  code,
+  selectedKind,
+  selectedActivity,
+  onSelectSingle,
+  selectedTiles,
+  onToggleBatchTile,
+  compact,
+}: {
+  section: ActivityKind;
+  onSectionChange: (next: ActivityKind) => void;
+  sectionLabel: string;
+  apparatusLabel: string;
+  prepLabel: string;
+  apparatusOptions: Apparatus[];
+  prepCategories: PrepCategory[];
+  orderedPrepPlans: PrepPlan[];
+  prepPlanId: string;
+  onPrepPlanChange: (id: string) => void;
+  prepPlanLabel: string;
+  noneLabel: string;
+  lang: Parameters<typeof prepCategoryName>[1];
+  code: (ap: Apparatus) => string;
+  selectedKind?: ActivityKind;
+  selectedActivity?: string;
+  onSelectSingle?: (kind: ActivityKind, activity: string) => void;
+  selectedTiles?: BatchTileChoice[];
+  onToggleBatchTile?: (tile: BatchTileChoice) => void;
+  compact?: boolean;
+}) {
+  const iconSize = compact ? 18 : 20;
+  const tileMinH = compact ? 'min-h-12 p-1.5' : 'min-h-14 p-2';
+
+  return (
+    <div className="space-y-2.5">
+      <Segmented
+        value={section}
+        onChange={onSectionChange}
+        label={sectionLabel}
+        options={[
+          { value: 'APPARATUS', label: apparatusLabel },
+          { value: 'PREP', label: prepLabel },
+        ]}
+      />
+
+      {section === 'APPARATUS' ? (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {apparatusOptions.map((ap) => {
+            const batchIdx = selectedTiles ? selectedTiles.findIndex((x) => x.key === `APP:${ap}`) : -1;
+            const isSelected = selectedTiles
+              ? batchIdx >= 0
+              : selectedKind === 'APPARATUS' && selectedActivity === ap;
+            return (
+              <button
+                key={ap}
+                type="button"
+                data-tone={ap}
+                aria-pressed={isSelected}
+                onClick={() => {
+                  if (onToggleBatchTile) {
+                    onToggleBatchTile({ key: `APP:${ap}`, kind: 'APPARATUS', activity: ap, tone: ap });
+                  } else {
+                    onSelectSingle?.('APPARATUS', ap);
+                  }
+                }}
+                className={cn(
+                  'kh-tile pressable relative flex flex-col items-center justify-center gap-1 text-center transition-transform',
+                  tileMinH,
+                  isSelected && 'ring-2 ring-tone-border',
+                )}
+              >
+                {batchIdx >= 0 && (
+                  <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-tone-accent text-[11px] font-extrabold text-on-ink">
+                    {batchIdx + 1}
+                  </span>
+                )}
+                <span data-tone-ink>
+                  <ApparatusIcon apparatus={ap} size={iconSize} />
+                </span>
+                <span className="line-clamp-1 text-xs font-extrabold" data-tone-ink>
+                  {code(ap)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {prepCategories.map((cat) => {
+              const batchIdx = selectedTiles ? selectedTiles.findIndex((x) => x.key === `PREP:${cat.id}`) : -1;
+              const isSelected = selectedTiles
+                ? batchIdx >= 0
+                : selectedKind === 'PREP' && selectedActivity === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  data-tone={cat.tone}
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    if (onToggleBatchTile) {
+                      onToggleBatchTile({ key: `PREP:${cat.id}`, kind: 'PREP', activity: cat.id, tone: cat.tone });
+                    } else {
+                      onSelectSingle?.('PREP', cat.id);
+                    }
+                  }}
+                  className={cn(
+                    'kh-tile pressable relative flex flex-col items-center justify-center gap-1 text-center transition-transform',
+                    tileMinH,
+                    isSelected && 'ring-2 ring-tone-border',
+                  )}
+                >
+                  {batchIdx >= 0 && (
+                    <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-tone-accent text-[11px] font-extrabold text-on-ink">
+                      {batchIdx + 1}
+                    </span>
+                  )}
+                  <span data-tone-ink>
+                    <PrepIcon id={cat.icon} size={iconSize} />
+                  </span>
+                  <span className="line-clamp-1 text-xs font-extrabold" data-tone-ink>
+                    {prepCategoryName(cat, lang)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {orderedPrepPlans.length > 0 && (
+            <Field label={prepPlanLabel}>
+              <select
+                className={cn('kh-input', compact && '!min-h-9 !text-xs')}
+                value={prepPlanId}
+                onChange={(e) => onPrepPlanChange(e.target.value)}
+              >
+                <option value="">{noneLabel}</option>
+                {orderedPrepPlans.map((plan) => (
+                  <option key={plan.id} value={plan.id}>{plan.name}</option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CoachBlockModal({
   groupId: initialGroupId,
   date,
@@ -72,7 +243,7 @@ export function CoachBlockModal({
   defaultScope?: 'DAY' | 'RECURRING';
   dockId?: string;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const { state, mutate, confirm, t, lang, code } = useApp();
   const defaultMinutes = normalizeCoachSettings(state.settings.coach).defaultBlockMinutes;
 
@@ -104,8 +275,6 @@ export function CoachBlockModal({
   }, [blockId, resolvedDay, sessionId]);
 
   const isEditMode = Boolean(existingBlock);
-
-  // Auto-chain startTime from the end of the last existing block in that session/day when adding
   const chainedStartTime = computeChainedStartTime(resolvedDay, sessionId, defaultStartTime, group?.startTime, existingBlock?.startTime);
 
   const [scope, setScope] = useState<'DAY' | 'RECURRING'>(
@@ -124,7 +293,8 @@ export function CoachBlockModal({
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const [splitBySubgroup, setSplitBySubgroup] = useState<boolean>(Boolean(existingBlock?.splitBySubgroup));
-  const [kind, setKind] = useState<'APPARATUS' | 'PREP'>(existingBlock?.kind ?? 'APPARATUS');
+  const [addSection, setAddSection] = useState<ActivityKind>('APPARATUS');
+  const [kind, setKind] = useState<ActivityKind>(existingBlock?.kind ?? 'APPARATUS');
   const [activity, setActivity] = useState<string>(() => {
     if (existingBlock?.activity) return existingBlock.activity;
     return group ? apparatusForCoachDiscipline(group.discipline)[0] : 'FX';
@@ -133,6 +303,32 @@ export function CoachBlockModal({
   const [title, setTitle] = useState<string>(existingBlock?.title ?? '');
   const [notes, setNotes] = useState<string>(existingBlock?.notes ?? '');
   const [coachIdOverride, setCoachIdOverride] = useState<string>(existingBlock?.coachIdOverride ?? '');
+  const [selectedTiles, setSelectedTiles] = useState<BatchTileChoice[]>([]);
+
+  const apparatusOptions = useMemo(
+    () => (group ? apparatusForCoachDiscipline(group.discipline) : (['FX', 'PH', 'SR', 'VT', 'PB', 'HB'] as Apparatus[])),
+    [group],
+  );
+  const prepCategories = useMemo(() => sortPrepCategories(state.prepCategories), [state.prepCategories]);
+
+  const [bySubgroup, setBySubgroup] = useState<Record<string, CoachSubgroupBlockDetail>>(() => {
+    const out: Record<string, CoachSubgroupBlockDetail> = {};
+    const aps = group ? apparatusForCoachDiscipline(group.discipline) : (['FX', 'PH'] as Apparatus[]);
+    if (group && group.subgroups.length > 0) {
+      group.subgroups.forEach((sg, idx) => {
+        const prev = existingBlock?.bySubgroup?.[sg.id];
+        out[sg.id] = prev ? { ...prev } : { kind: 'APPARATUS', activity: aps[idx % aps.length] ?? 'FX' };
+      });
+    } else if (existingBlock?.bySubgroup && Object.keys(existingBlock.bySubgroup).length > 0) {
+      for (const [k, v] of Object.entries(existingBlock.bySubgroup)) {
+        out[k] = { ...v };
+      }
+    } else {
+      out['1'] = { kind: 'APPARATUS', activity: aps[0] ?? 'FX' };
+      out['2'] = { kind: 'APPARATUS', activity: aps[1 % aps.length] ?? 'PH' };
+    }
+    return out;
+  });
 
   const handleGroupChange = (nextGroupId: string) => {
     setGroupId(nextGroupId);
@@ -163,35 +359,6 @@ export function CoachBlockModal({
     }
     setBySubgroup(nextBySubgroup);
   };
-
-  // Batch multi-select tiles (ordered)
-  const [selectedTiles, setSelectedTiles] = useState<BatchTileChoice[]>([]);
-
-  const apparatusOptions = useMemo(
-    () => (group ? apparatusForCoachDiscipline(group.discipline) : (['FX', 'PH', 'SR', 'VT', 'PB', 'HB'] as Apparatus[])),
-    [group],
-  );
-  const prepCategories = useMemo(() => sortPrepCategories(state.prepCategories), [state.prepCategories]);
-
-  // Ad-hoc or permanent subgroup lanes
-  const [bySubgroup, setBySubgroup] = useState<Record<string, CoachSubgroupBlockDetail>>(() => {
-    const out: Record<string, CoachSubgroupBlockDetail> = {};
-    const aps = group ? apparatusForCoachDiscipline(group.discipline) : (['FX', 'PH'] as Apparatus[]);
-    if (group && group.subgroups.length > 0) {
-      group.subgroups.forEach((sg, idx) => {
-        const prev = existingBlock?.bySubgroup?.[sg.id];
-        out[sg.id] = prev ? { ...prev } : { kind: 'APPARATUS', activity: aps[idx % aps.length] ?? 'FX' };
-      });
-    } else if (existingBlock?.bySubgroup && Object.keys(existingBlock.bySubgroup).length > 0) {
-      for (const [k, v] of Object.entries(existingBlock.bySubgroup)) {
-        out[k] = { ...v };
-      }
-    } else {
-      out['1'] = { kind: 'APPARATUS', activity: aps[0] ?? 'FX' };
-      out['2'] = { kind: 'APPARATUS', activity: aps[1 % aps.length] ?? 'PH' };
-    }
-    return out;
-  });
 
   const laneEntries = useMemo(() => {
     if (group && group.subgroups.length > 0) {
@@ -224,22 +391,18 @@ export function CoachBlockModal({
     });
   }, [state.prepPlans, group]);
 
-  const allGridTiles: BatchTileChoice[] = useMemo(
-    () => [
-      ...apparatusOptions.map((ap) => ({
-        key: `APP:${ap}`,
-        kind: 'APPARATUS' as const,
-        activity: ap,
-        tone: ap,
-      })),
-      ...prepCategories.map((cat) => ({
-        key: `PREP:${cat.id}`,
-        kind: 'PREP' as const,
-        activity: cat.id,
-        tone: cat.tone,
-      })),
-    ],
-    [apparatusOptions, prepCategories],
+  const queuedPreview = useMemo(
+    () =>
+      selectedTiles.map((tile, idx) => {
+        const st = addMinutesToTime(startTime, idx * durationMinutes);
+        const et = addMinutesToTime(st, durationMinutes);
+        const cat = tile.kind === 'PREP' ? prepCategories.find((c) => c.id === tile.activity) : undefined;
+        const label = tile.kind === 'APPARATUS'
+          ? code(tile.activity as Apparatus)
+          : (cat ? prepCategoryName(cat, lang) : tile.activity);
+        return { tile, startTime: st, endTime: et, cat, label };
+      }),
+    [selectedTiles, startTime, durationMinutes, prepCategories, code, lang],
   );
 
   const toggleBatchTile = (tile: BatchTileChoice) => {
@@ -384,11 +547,10 @@ export function CoachBlockModal({
 
   const remove = async () => {
     if (!group || !existingBlock || !resolvedSessionId) return;
+    const cat = prepCategories.find((c) => c.id === existingBlock.activity);
     const actLabel = existingBlock.kind === 'APPARATUS'
       ? code(existingBlock.activity as Apparatus)
-      : (prepCategories.find((c) => c.id === existingBlock.activity)
-          ? prepCategoryName(prepCategories.find((c) => c.id === existingBlock.activity)!, lang)
-          : existingBlock.activity);
+      : (cat ? prepCategoryName(cat, lang) : existingBlock.activity);
     if (!(await confirm({ title: t.confirm.deleteTitle, message: `${actLabel} (${existingBlock.startTime}–${existingBlock.endTime})`, danger: true }))) {
       return;
     }
@@ -446,263 +608,235 @@ export function CoachBlockModal({
           </Field>
         )}
 
-        {/* Primary Duration + Parallel Split Toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Field label={t.coach.schedule.durationLabel}>
-            <Stepper
-              value={durationMinutes}
-              min={5}
-              max={240}
-              step={5}
-              displayValue={(
-                <button
-                  type="button"
-                  className="pressable rounded-lg px-1.5 py-0.5 hover:bg-hover"
-                  onClick={() => setDurationKeypadOpen(true)}
-                  aria-label={t.coach.schedule.durationLabel}
-                >
-                  {formatMinutes(durationMinutes)}
-                </button>
-              )}
-              label={t.coach.schedule.durationLabel}
-              onChange={updateDuration}
-            />
-          </Field>
+        {/* Always-visible Timing card */}
+        <div className="kh-inner space-y-2.5 p-3">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label={t.coach.schedule.startTime}>
+              <button
+                type="button"
+                onClick={() => setTimeKeypadFor('start')}
+                className="kh-input pressable flex w-full items-center justify-between font-extrabold tabular-nums"
+              >
+                <span>{startTime}</span>
+                <Clock size={15} className="text-muted" />
+              </button>
+            </Field>
+            <Field label={t.coach.schedule.endTime}>
+              <button
+                type="button"
+                onClick={() => setTimeKeypadFor('end')}
+                className="kh-input pressable flex w-full items-center justify-between font-extrabold tabular-nums"
+              >
+                <span>{endTime}</span>
+                <Clock size={15} className="text-muted" />
+              </button>
+            </Field>
+          </div>
 
-          <button
-            type="button"
-            aria-pressed={splitBySubgroup}
-            onClick={() => setSplitBySubgroup((v) => !v)}
-            className="kh-chip pressable !min-h-9 !px-3"
-            data-tone={group?.tone ?? 'PB'}
-            title={t.coach.schedule.splitBySubgroup}
-          >
-            <Columns2 size={15} />
-            <span className="text-xs font-extrabold">{t.coach.schedule.splitBySubgroup}</span>
-          </button>
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <Field label={t.coach.schedule.durationLabel}>
+              <Stepper
+                value={durationMinutes}
+                min={5}
+                max={240}
+                step={5}
+                displayValue={(
+                  <button
+                    type="button"
+                    className="pressable rounded-lg px-1.5 py-0.5 hover:bg-hover"
+                    onClick={() => setDurationKeypadOpen(true)}
+                    aria-label={t.coach.schedule.durationLabel}
+                  >
+                    {formatMinutes(durationMinutes)}
+                  </button>
+                )}
+                label={t.coach.schedule.durationLabel}
+                onChange={updateDuration}
+              />
+            </Field>
+
+            <button
+              type="button"
+              aria-pressed={splitBySubgroup}
+              onClick={() => setSplitBySubgroup((v) => !v)}
+              className="kh-chip pressable !min-h-9 !px-3"
+              data-tone={group?.tone ?? 'PB'}
+              title={t.coach.schedule.splitBySubgroup}
+            >
+              <Columns2 size={15} />
+              <span className="text-xs font-extrabold">{t.coach.schedule.splitBySubgroup}</span>
+            </button>
+          </div>
         </div>
 
-        {/* Batch Add Multi-Select Colored Grid (when adding & not split) */}
+        {/* Single-group Add mode (ordered multi-select batch scheduling) */}
         {!isEditMode && !splitBySubgroup && (
-          <Field label={t.coach.schedule.batchSelectHint}>
-            <div className="grid grid-cols-3 gap-2">
-              {allGridTiles.map((tile) => {
-                const orderIdx = selectedTiles.findIndex((x) => x.key === tile.key);
-                const selected = orderIdx >= 0;
-                const cat = tile.kind === 'PREP' ? prepCategories.find((c) => c.id === tile.activity) : undefined;
-                const label = tile.kind === 'APPARATUS'
-                  ? code(tile.activity as Apparatus)
-                  : (cat ? prepCategoryName(cat, lang) : tile.activity);
-                return (
-                  <button
-                    key={tile.key}
-                    type="button"
-                    data-tone={tile.tone}
-                    aria-pressed={selected}
-                    onClick={() => toggleBatchTile(tile)}
-                    className={cn(
-                      'kh-tile pressable relative flex min-h-14 flex-col items-center justify-center gap-1 p-2 text-center transition-transform',
-                      selected && 'ring-2 ring-tone-border',
-                    )}
-                  >
-                    {selected && (
-                      <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-tone-accent text-[11px] font-extrabold text-on-ink">
-                        {orderIdx + 1}
-                      </span>
-                    )}
-                    <span data-tone-ink>
-                      {tile.kind === 'APPARATUS' ? (
-                        <ApparatusIcon apparatus={tile.activity as Apparatus} size={18} />
-                      ) : cat ? (
-                        <PrepIcon id={cat.icon} size={18} />
-                      ) : null}
-                    </span>
-                    <span className="line-clamp-1 text-xs font-extrabold" data-tone-ink>
-                      {label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </Field>
-        )}
+          <div className="space-y-2.5">
+            <Field label={t.coach.schedule.batchSelectHint}>
+              <ActivitySectionPicker
+                section={addSection}
+                onSectionChange={setAddSection}
+                sectionLabel={t.coach.schedule.activityType}
+                apparatusLabel={t.common.apparatus}
+                prepLabel={t.nav.prep}
+                apparatusOptions={apparatusOptions}
+                prepCategories={prepCategories}
+                orderedPrepPlans={orderedPrepPlans}
+                prepPlanId={prepPlanId}
+                onPrepPlanChange={setPrepPlanId}
+                prepPlanLabel={t.coach.schedule.linkPrepPlan}
+                noneLabel={t.common.none}
+                lang={lang}
+                code={code}
+                selectedTiles={selectedTiles}
+                onToggleBatchTile={toggleBatchTile}
+              />
+            </Field>
 
-        {/* Single-Block Edit Mode Activity Picker */}
-        {isEditMode && !splitBySubgroup && (
-          <>
-            <Segmented
-              value={kind}
-              onChange={(next) => {
-                setKind(next);
-                if (next === 'APPARATUS' && !apparatusOptions.includes(activity as Apparatus)) {
-                  setActivity(apparatusOptions[0] ?? 'FX');
-                }
-                if (next === 'PREP' && !prepCategories.some((c) => c.id === activity)) {
-                  setActivity(prepCategories[0]?.id ?? 'conditioning');
-                }
-              }}
-              label={t.coach.schedule.activityType}
-              options={[
-                { value: 'APPARATUS', label: t.common.apparatus },
-                { value: 'PREP', label: t.nav.prep },
-              ]}
-            />
-
-            {kind === 'APPARATUS' ? (
-              <div className="flex flex-wrap gap-1.5">
-                {apparatusOptions.map((ap) => (
-                  <button
-                    key={ap}
-                    type="button"
-                    data-tone={ap}
-                    aria-pressed={activity === ap}
-                    onClick={() => setActivity(ap)}
-                    className="kh-chip pressable"
-                  >
-                    <ApparatusIcon apparatus={ap} size={15} />
-                    <span>{code(ap)}</span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap gap-1.5">
-                  {prepCategories.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      data-tone={cat.tone}
-                      aria-pressed={activity === cat.id}
-                      onClick={() => setActivity(cat.id)}
-                      className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
+            {queuedPreview.length > 0 && (
+              <div className="kh-inner space-y-1.5 p-2.5">
+                <div className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">
+                  {t.coach.schedule.queuedBlocks}
+                </div>
+                <div className="space-y-1">
+                  {queuedPreview.map(({ tile, startTime: st, endTime: et, cat, label }, idx) => (
+                    <div
+                      key={tile.key}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-line bg-card px-2.5 py-1.5"
                     >
-                      {prepCategoryName(cat, lang)}
-                    </button>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="w-4 text-center text-[11px] font-extrabold tabular-nums text-muted">
+                          {idx + 1}
+                        </span>
+                        <span className="flex-none" data-tone={tile.tone} data-tone-ink>
+                          {tile.kind === 'APPARATUS' ? (
+                            <ApparatusIcon apparatus={tile.activity as Apparatus} size={14} />
+                          ) : cat ? (
+                            <PrepIcon id={cat.icon} size={14} />
+                          ) : null}
+                        </span>
+                        <span className="truncate text-xs font-extrabold text-ink">{label}</span>
+                      </div>
+                      <div className="flex flex-none items-center gap-2">
+                        <span className="text-[11px] font-bold tabular-nums text-muted">
+                          {st}–{et}
+                        </span>
+                        <button
+                          type="button"
+                          className="kh-mini-btn pressable !size-6"
+                          aria-label={t.common.remove}
+                          onClick={() => toggleBatchTile(tile)}
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    </div>
                   ))}
                 </div>
-                {orderedPrepPlans.length > 0 && (
-                  <Field label={t.coach.schedule.linkPrepPlan}>
-                    <select className="kh-input" value={prepPlanId} onChange={(e) => setPrepPlanId(e.target.value)}>
-                      <option value="">{t.common.none}</option>
-                      {orderedPrepPlans.map((plan) => (
-                        <option key={plan.id} value={plan.id}>{plan.name}</option>
-                      ))}
-                    </select>
-                  </Field>
-                )}
               </div>
             )}
-          </>
+          </div>
         )}
 
-        {/* Parallel / Split Editor (works with permanent subgroups OR ad-hoc lanes) */}
+        {/* Single-group Edit mode */}
+        {isEditMode && !splitBySubgroup && (
+          <ActivitySectionPicker
+            section={kind}
+            onSectionChange={(next) => {
+              setKind(next);
+              if (next === 'APPARATUS' && !apparatusOptions.includes(activity as Apparatus)) {
+                setActivity(apparatusOptions[0] ?? 'FX');
+              }
+              if (next === 'PREP' && !prepCategories.some((c) => c.id === activity)) {
+                setActivity(prepCategories[0]?.id ?? 'conditioning');
+              }
+            }}
+            sectionLabel={t.coach.schedule.activityType}
+            apparatusLabel={t.common.apparatus}
+            prepLabel={t.nav.prep}
+            apparatusOptions={apparatusOptions}
+            prepCategories={prepCategories}
+            orderedPrepPlans={orderedPrepPlans}
+            prepPlanId={prepPlanId}
+            onPrepPlanChange={setPrepPlanId}
+            prepPlanLabel={t.coach.schedule.linkPrepPlan}
+            noneLabel={t.common.none}
+            lang={lang}
+            code={code}
+            selectedKind={kind}
+            selectedActivity={activity}
+            onSelectSingle={(nextKind, nextActivity) => {
+              setKind(nextKind);
+              setActivity(nextActivity);
+            }}
+          />
+        )}
+
+        {/* Parallel / Split Editor (permanent subgroups OR ad-hoc lanes) */}
         {splitBySubgroup && (
           <div className="space-y-2.5">
             {laneEntries.map((lane) => {
               const detail = lane.detail;
               return (
-                <div key={lane.id} className="kh-inner space-y-2 p-2.5">
+                <div key={lane.id} className="kh-inner space-y-2.5 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="kh-tag" data-tone={group?.tone ?? 'PB'}>
                       {lane.isPermanent ? lane.label : `${t.coach.schedule.parallelLane} ${lane.label}`}
                     </span>
-                    <div className="flex items-center gap-1.5">
-                      <Segmented
-                        value={detail.kind}
-                        onChange={(nextKind) =>
-                          setBySubgroup((prev) => ({
-                            ...prev,
-                            [lane.id]: {
-                              ...detail,
-                              kind: nextKind,
-                              activity:
-                                nextKind === 'APPARATUS'
-                                  ? apparatusOptions[0] ?? 'FX'
-                                  : prepCategories[0]?.id ?? 'conditioning',
-                            },
-                          }))
-                        }
-                        label={lane.label}
-                        className="!w-auto"
-                        options={[
-                          { value: 'APPARATUS', label: t.common.apparatus },
-                          { value: 'PREP', label: t.nav.prep },
-                        ]}
-                      />
-                      {!lane.isPermanent && laneEntries.length > 2 && (
-                        <button
-                          type="button"
-                          className="kh-mini-btn pressable !size-7"
-                          aria-label={t.common.remove}
-                          onClick={() => removeAdHocLane(lane.id)}
-                        >
-                          <X size={13} />
-                        </button>
-                      )}
-                    </div>
+                    {!lane.isPermanent && laneEntries.length > 2 && (
+                      <button
+                        type="button"
+                        className="kh-mini-btn pressable !size-7"
+                        aria-label={t.common.remove}
+                        onClick={() => removeAdHocLane(lane.id)}
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
                   </div>
 
-                  {detail.kind === 'APPARATUS' ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {apparatusOptions.map((ap) => (
-                        <button
-                          key={ap}
-                          type="button"
-                          data-tone={ap}
-                          aria-pressed={detail.activity === ap}
-                          onClick={() =>
-                            setBySubgroup((prev) => ({
-                              ...prev,
-                              [lane.id]: { ...detail, kind: 'APPARATUS', activity: ap },
-                            }))
-                          }
-                          className="kh-chip pressable !min-h-7 !px-2 !text-xs"
-                        >
-                          <ApparatusIcon apparatus={ap} size={13} />
-                          <span>{code(ap)}</span>
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        {prepCategories.map((cat) => (
-                          <button
-                            key={cat.id}
-                            type="button"
-                            data-tone={cat.tone}
-                            aria-pressed={detail.activity === cat.id}
-                            onClick={() =>
-                              setBySubgroup((prev) => ({
-                                ...prev,
-                                [lane.id]: { ...detail, kind: 'PREP', activity: cat.id },
-                              }))
-                            }
-                            className="kh-chip pressable !min-h-7 !px-2 !text-xs"
-                          >
-                            {prepCategoryName(cat, lang)}
-                          </button>
-                        ))}
-                      </div>
-                      {orderedPrepPlans.length > 0 && (
-                        <select
-                          className="kh-input !min-h-9 !text-xs"
-                          value={detail.prepPlanId ?? ''}
-                          onChange={(e) =>
-                            setBySubgroup((prev) => ({
-                              ...prev,
-                              [lane.id]: { ...detail, prepPlanId: e.target.value || undefined },
-                            }))
-                          }
-                        >
-                          <option value="">{t.coach.schedule.linkPrepPlan}: {t.common.none}</option>
-                          {orderedPrepPlans.map((plan) => (
-                            <option key={plan.id} value={plan.id}>{plan.name}</option>
-                          ))}
-                        </select>
-                      )}
-                    </div>
-                  )}
+                  <ActivitySectionPicker
+                    compact
+                    section={detail.kind}
+                    onSectionChange={(nextKind) =>
+                      setBySubgroup((prev) => ({
+                        ...prev,
+                        [lane.id]: {
+                          ...detail,
+                          kind: nextKind,
+                          activity:
+                            nextKind === 'APPARATUS'
+                              ? apparatusOptions[0] ?? 'FX'
+                              : prepCategories[0]?.id ?? 'conditioning',
+                        },
+                      }))
+                    }
+                    sectionLabel={lane.label}
+                    apparatusLabel={t.common.apparatus}
+                    prepLabel={t.nav.prep}
+                    apparatusOptions={apparatusOptions}
+                    prepCategories={prepCategories}
+                    orderedPrepPlans={orderedPrepPlans}
+                    prepPlanId={detail.prepPlanId ?? ''}
+                    onPrepPlanChange={(id) =>
+                      setBySubgroup((prev) => ({
+                        ...prev,
+                        [lane.id]: { ...detail, prepPlanId: id || undefined },
+                      }))
+                    }
+                    prepPlanLabel={t.coach.schedule.linkPrepPlan}
+                    noneLabel={t.common.none}
+                    lang={lang}
+                    code={code}
+                    selectedKind={detail.kind}
+                    selectedActivity={detail.activity}
+                    onSelectSingle={(nextKind, nextActivity) =>
+                      setBySubgroup((prev) => ({
+                        ...prev,
+                        [lane.id]: { ...detail, kind: nextKind, activity: nextActivity },
+                      }))
+                    }
+                  />
                 </div>
               );
             })}
@@ -728,6 +862,19 @@ export function CoachBlockModal({
           </Field>
         )}
 
+        {/* Scope (Apply to) */}
+        <Field label={t.coach.schedule.applyScope}>
+          <Segmented
+            value={scope}
+            onChange={setScope}
+            label={t.coach.schedule.applyScope}
+            options={[
+              { value: 'DAY', label: t.coach.schedule.thisDayOnly },
+              { value: 'RECURRING', label: t.coach.schedule.everyWeekday.replace('{day}', weekdayLabel) },
+            ]}
+          />
+        </Field>
+
         {/* Collapsible Advanced Options */}
         <div className="rounded-2xl border border-line bg-inset/60">
           <button
@@ -742,40 +889,6 @@ export function CoachBlockModal({
 
           <Collapse open={advancedOpen}>
             <div className="space-y-3 border-t border-line p-3">
-              {/* Start / End Time via TimeKeypadModal */}
-              <div className="grid grid-cols-2 gap-2">
-                <Field label={t.coach.schedule.startTime}>
-                  <button
-                    type="button"
-                    onClick={() => setTimeKeypadFor('start')}
-                    className="kh-input pressable flex w-full items-center justify-between font-extrabold tabular-nums"
-                  >
-                    <span>{startTime}</span>
-                  </button>
-                </Field>
-                <Field label={t.coach.schedule.endTime}>
-                  <button
-                    type="button"
-                    onClick={() => setTimeKeypadFor('end')}
-                    className="kh-input pressable flex w-full items-center justify-between font-extrabold tabular-nums"
-                  >
-                    <span>{endTime}</span>
-                  </button>
-                </Field>
-              </div>
-
-              <Field label={t.coach.schedule.applyScope}>
-                <Segmented
-                  value={scope}
-                  onChange={setScope}
-                  label={t.coach.schedule.applyScope}
-                  options={[
-                    { value: 'DAY', label: t.coach.schedule.thisDayOnly },
-                    { value: 'RECURRING', label: t.coach.schedule.everyWeekday.replace('{day}', weekdayLabel) },
-                  ]}
-                />
-              </Field>
-
               {state.coachPlaces.length > 0 && (
                 <Field label={t.coach.groups.defaultPlace}>
                   <select className="kh-input" value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
@@ -799,27 +912,15 @@ export function CoachBlockModal({
               )}
 
               {!isEditMode && (
-                <>
-                  {orderedPrepPlans.length > 0 && (
-                    <Field label={t.coach.schedule.linkPrepPlan}>
-                      <select className="kh-input" value={prepPlanId} onChange={(e) => setPrepPlanId(e.target.value)}>
-                        <option value="">{t.common.none}</option>
-                        {orderedPrepPlans.map((plan) => (
-                          <option key={plan.id} value={plan.id}>{plan.name}</option>
-                        ))}
-                      </select>
-                    </Field>
-                  )}
-                  <Field label={t.common.notes}>
-                    <input
-                      type="text"
-                      className="kh-input"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder={t.coach.schedule.notesPlaceholder}
-                    />
-                  </Field>
-                </>
+                <Field label={t.common.notes}>
+                  <input
+                    type="text"
+                    className="kh-input"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder={t.coach.schedule.notesPlaceholder}
+                  />
+                </Field>
               )}
 
               {isEditMode && (
