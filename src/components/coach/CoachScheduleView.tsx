@@ -70,11 +70,16 @@ export function CoachScheduleView() {
   const [nowMinutes, setNowMinutes] = useState(() => nowMinutesOf());
   useEffect(() => {
     if (selectedDate !== today) return;
-    setNowMinutes(nowMinutesOf());
+    const tid = window.setTimeout(() => {
+      setNowMinutes(nowMinutesOf());
+    }, 0);
     const id = window.setInterval(() => {
       setNowMinutes(nowMinutesOf());
     }, 30_000);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearTimeout(tid);
+      window.clearInterval(id);
+    };
   }, [selectedDate, today]);
 
   const monday = state.settings.weekStartsOnMonday;
