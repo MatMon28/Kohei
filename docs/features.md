@@ -74,7 +74,9 @@
 - **Meet form:** name, date, location, **Team | Individual** (per meet), the competed events selected at once, and per event: attached routine / vault (search-first, create inline), D, E, neutral deduction, final (auto = D + E − ND, still editable), falls, placement, notes.
 - **VT:** 1 vault or 2 vaults (final = average).
 - **Per-meet skill credit:** Credited / Not recognized / Not executed / Downgraded per element of the attached routine; the saved routine is never changed.
-- **Meet card, compressed:** date, name, Team / Individual badge, All-Around total, placement, event finals. Expanded: scorecards per event, edit / delete.
+- **Meet card, compressed:** date, Team / Individual context, name, optional location, All-Around total, placement, and a pastel apparatus score grid (`EventScoreGrid`: 3-column for 3/5/6 events, 2-column for 2/4 events, 1-column for 1 event) with apparatus icons, expand chevrons, dropped-score tint/strikethrough, and final scores (no `PB` badges or edit/delete buttons while compressed).
+- **Meet card, expanded:** adds the All-Around `PB` badge (when best across discipline meets), switches each apparatus to a full-width row revealing routine name, `PB` badge, and D/E chips (or `V1`/`V2` for 2-vault finals), and reveals event summary metadata plus edit/delete actions in the footer.
+- **Individual apparatus tap (from either state):** expands the tile full-width in place with a dark outline ring, placement/`PB`/`Drop` pills, routine name, conditional fall badge (omitted when 0 falls), 4-column D/E/ND/Final breakdown (or per-vault breakdown + Average · Final for 2 vaults), per-meet skill credit overrides, and Note block.
 
 ## F. Stats
 

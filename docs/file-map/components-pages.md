@@ -38,7 +38,8 @@
 | `focus/FocusChallengeWidget.tsx` | Focus Challenge widget: 2-step setup + Live Scoreboard (fixed order, crown, keypad or zero-drift Timed mode with prev/next & pencil edit) + Results view. |
 | `focus/FocusWidgetHeader.tsx`, `FocusNumericKeypad.tsx` | Shared Focus widget layout bar (`Strip`/`Half`/`Full`/`Close`) and tactile on-screen numeric keypad. |
 | `focus/SwipeModePager.tsx` | Reusable horizontal swipe pager with synced sliding top mode pill for Focus/Coach Timer and Counter widgets. |
-| `competition/CompetitionView.tsx` | `MeetCard` (compressed header + event finals, expandable scorecards), `EventRow`, the circular icon-only dock button. |
+| `competition/CompetitionView.tsx` | `MeetCard` (expandable full-row meet overview, cross-meet PB/best-AA calculation, conditional edit/delete footer) and the circular trophy dock button. |
+| `competition/EventScoreGrid.tsx` | 3-state pastel apparatus score grid (compressed grid tiles, whole-meet full-width rows, in-place expanded event scorecard with 2-vault/skill-override/note details) and `computeDisciplinePersonalBests` helper. |
 | `stats/StatsView.tsx` | Pill timeframe & custom range pills, multi-select apparatus icons, inline filter drawer, and the five Option-1 `StatCard`s (Routines %, Skills %, Physical prep, Wellness, Training time). |
 | `stats/StatCard.tsx` | Shared Option-1 Training-Tile `StatCard` primitive with `defaultOpen`, `headerMeta`, optional `summary`, and `.kh-inner` body used by Gymnast and Coach Stats views. |
 | `stats/charts.tsx` | `LineChart`, `BarRow`, and `InteractiveLineChart` (`indexFromClientX`, multi-series, dashed comparison, tap/drag-to-inspect readout). |
