@@ -19,6 +19,7 @@ import { ChipMulti, Field, Segmented } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 import { SwipeTabs } from '../../common/SwipeTabs';
 import { EmptyHint } from '../../common/Tile';
+import { CoachCategoryPicker } from './CoachCategoryPicker';
 
 type AthleteTab = 'attendance' | 'injuries' | 'skills' | 'notes';
 
@@ -201,23 +202,7 @@ export function AthleteProfileModal({
           </Field>
         </div>
 
-        {state.coachCategories.length > 0 && (
-          <Field label={t.category.title}>
-            <div className="flex flex-wrap gap-1.5">
-              {state.coachCategories.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                  aria-pressed={categoryId === c.id}
-                  onClick={() => setCategoryId(categoryId === c.id ? '' : c.id)}
-                >
-                  {c.name}
-                </button>
-              ))}
-            </div>
-          </Field>
-        )}
+        <CoachCategoryPicker mode="single" value={categoryId} onChange={setCategoryId} />
 
         {state.coachGroups.length > 0 && (
           <Field label={t.coach.nav.groups}>

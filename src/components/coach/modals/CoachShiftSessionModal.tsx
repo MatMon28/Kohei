@@ -20,12 +20,12 @@ export interface CoachShiftSessionModalProps {
 }
 
 const QUICK_SHIFT_STEPS: Array<{ delta: number; label: string }> = [
-  { delta: -60, label: '-1h' },
-  { delta: -30, label: '-30′' },
-  { delta: -15, label: '-15′' },
   { delta: 15, label: '+15′' },
   { delta: 30, label: '+30′' },
   { delta: 60, label: '+1h' },
+  { delta: -15, label: '-15′' },
+  { delta: -30, label: '-30′' },
+  { delta: -60, label: '-1h' },
 ];
 
 function formatDeltaBadge(deltaMinutes: number): string {

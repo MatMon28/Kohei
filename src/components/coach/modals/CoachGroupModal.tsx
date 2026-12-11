@@ -15,6 +15,7 @@ import { ColorSwatchPicker } from '../../common/ColorSwatchPicker';
 import { ChipMulti, Field, Segmented } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 import { TimeKeypadModal } from '../../common/TimeKeypadModal';
+import { CoachCategoryPicker } from './CoachCategoryPicker';
 
 export function CoachGroupModal({
   groupId,
@@ -327,16 +328,7 @@ export function CoachGroupModal({
 
           <Collapse open={advancedOpen}>
             <div className="space-y-4 border-t border-line p-3">
-              {state.coachCategories.length > 0 && (
-                <Field label={t.category.title}>
-                  <ChipMulti
-                    values={categoryIds}
-                    onChange={setCategoryIds}
-                    label={t.category.title}
-                    options={state.coachCategories.map((c) => ({ value: c.id, label: c.name }))}
-                  />
-                </Field>
-              )}
+              <CoachCategoryPicker mode="multi" values={categoryIds} onChange={setCategoryIds} />
 
               {state.coachPlaces.length > 0 && (
                 <Field label={t.coach.groups.defaultPlace}>

@@ -1,5 +1,5 @@
 import {
-  Archive, Copy, Folder, FolderPlus, GripVertical, ListMusic, Music, Pencil, Play, Plus, Star, Trash2, Upload, Users,
+  Archive, Copy, Folder, FolderPlus, GripVertical, ListMusic, Music, Pencil, Play, Plus, RotateCcw, Star, Trash2, Upload, Users,
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -445,6 +445,13 @@ export function CoachMusicView() {
   };
 
   const hasAnyMusic = state.coachMusicTracks.length > 0 || state.coachMusicFolders.length > 0;
+  const hasActiveFilters = Boolean(query.trim() || groupFilter !== 'ALL' || showArchived);
+  const resetFilters = () => {
+    setQuery('');
+    setGroupFilter('ALL');
+    setShowArchived(false);
+    persistMusicFilters({ query: '', groupFilter: 'ALL', showArchived: false });
+  };
 
   const musicTourPreview = useMemo(() => (tourOpen && !hasAnyMusic ? getCoachTourPreview(lang) : null), [tourOpen, hasAnyMusic, lang]);
 
@@ -465,97 +472,125 @@ export function CoachMusicView() {
         onChange={(e) => void handleFilePick(e)}
       />
 
-      {/* Search + Collapsible Filter Panel + Info */}
-      <div className="space-y-2" data-tour-id="coach-music-search">
-        <div className="flex items-center gap-2">
-          <SearchInput
-            className="flex-1"
-            placeholder={t.music.searchPlaceholder}
-            value={query}
-            onChange={(v) => { setQuery(v); persistMusicFilters({ query: v }); }}
-          />
-          <FilterToggleButton
-            open={filtersOpen}
-            onToggle={() => setFiltersOpen((v) => !v)}
-            label={t.common.filters}
-          />
+      <div className="relative" data-tour-id={hasAnyMusic ? 'coach-music-list' : undefined}>
+        <div className="absolute right-0 top-0.5 z-10">
           <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />
         </div>
-
-        {filtersOpen && (
-          <div className="kh-card space-y-2.5 p-3">
-            <select
-              className="kh-input w-full"
-              value={groupFilter}
-              onChange={(e) => { setGroupFilter(e.target.value); persistMusicFilters({ groupFilter: e.target.value }); }}
-            >
-              <option value="ALL">{t.music.allGroups}</option>
-              {state.coachGroups.map((g) => (
-                <option key={g.id} value={g.id}>{g.name}</option>
-              ))}
-              <option value="UNASSIGNED">{t.music.unassignedGroup}</option>
-            </select>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                className="kh-chip pressable"
-                data-tone="NEUTRAL"
-                aria-pressed={showArchived}
-                onClick={() => { const next = !showArchived; setShowArchived(next); persistMusicFilters({ showArchived: next }); }}
-              >
-                <Archive size={12} />
-                <span>{t.music.showArchived}</span>
-              </button>
-              {(groupFilter !== 'ALL' || showArchived) && (
-                <button
-                  type="button"
-                  className="kh-btn pressable"
-                  data-size="sm"
-                  onClick={() => {
-                    setGroupFilter('ALL');
-                    setShowArchived(false);
-                    persistMusicFilters({ groupFilter: 'ALL', showArchived: false });
-                  }}
-                >
-                  {t.common.resetFilters}
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {!hasAnyMusic && (
-        <div className="kh-card space-y-3 p-6 text-center">
-          <Music size={28} className="mx-auto text-tone-accent" data-tone="PH" />
-          <div className="text-sm font-extrabold text-ink">{t.music.noSongsYet}</div>
-          <p className="text-xs font-semibold text-muted">{t.music.dropHint}</p>
-          <button
-            type="button"
-            className="kh-btn pressable"
-            data-variant="tone"
-            data-tone="PH"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload size={15} />
-            <span>{t.music.importAction}</span>
-          </button>
-        </div>
-      )}
-
-      <div data-tour-id={hasAnyMusic ? 'coach-music-list' : undefined}>
         <SwipeTabs
           value={section}
           onChange={(next) => { setSection(next); persistMusicFilters({ section: next }); }}
           label={t.music.title}
-          pillClassName="mb-3"
+          pillClassName="mb-3 mr-10"
           options={[
             { value: 'ALL', label: t.music.sectionAll },
             { value: 'GYMNASTS', label: t.music.sectionGymnasts },
             { value: 'PREP_PLANS', label: t.music.sectionPrepPlans },
             { value: 'FOLDERS', label: t.music.sectionFolders },
           ]}
+          between={
+            <div className="mb-3 space-y-3" data-no-swipe>
+              <div className="space-y-2" data-tour-id="coach-music-search">
+                <div className="flex items-center gap-2">
+                  <SearchInput
+                    className="flex-1"
+                    placeholder={t.music.searchPlaceholder}
+                    value={query}
+                    onChange={(v) => { setQuery(v); persistMusicFilters({ query: v }); }}
+                  />
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      className="kh-icon-btn pressable"
+                      onClick={resetFilters}
+                      aria-label={t.common.resetFilters}
+                      title={t.common.resetFilters}
+                    >
+                      <RotateCcw size={16} />
+                    </button>
+                  )}
+                  <FilterToggleButton
+                    open={filtersOpen}
+                    onToggle={() => setFiltersOpen((v) => !v)}
+                    label={t.common.filters}
+                  />
+                </div>
+
+                <Collapse open={filtersOpen}>
+                  <div className="kh-card space-y-2.5 p-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                        aria-pressed={groupFilter === 'ALL'}
+                        onClick={() => { setGroupFilter('ALL'); persistMusicFilters({ groupFilter: 'ALL' }); }}
+                      >
+                        {t.music.allGroups}
+                      </button>
+                      {state.coachGroups.map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          data-tone={g.tone}
+                          className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                          aria-pressed={groupFilter === g.id}
+                          onClick={() => {
+                            const next = groupFilter === g.id ? 'ALL' : g.id;
+                            setGroupFilter(next);
+                            persistMusicFilters({ groupFilter: next });
+                          }}
+                        >
+                          {g.name}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                        aria-pressed={groupFilter === 'UNASSIGNED'}
+                        onClick={() => {
+                          const next = groupFilter === 'UNASSIGNED' ? 'ALL' : 'UNASSIGNED';
+                          setGroupFilter(next);
+                          persistMusicFilters({ groupFilter: next });
+                        }}
+                      >
+                        {t.music.unassignedGroup}
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        className="kh-chip pressable"
+                        data-tone="PH"
+                        aria-pressed={showArchived}
+                        onClick={() => { const next = !showArchived; setShowArchived(next); persistMusicFilters({ showArchived: next }); }}
+                      >
+                        <Archive size={12} />
+                        <span>{t.music.showArchived}</span>
+                      </button>
+                    </div>
+                  </div>
+                </Collapse>
+              </div>
+
+              {!hasAnyMusic && (
+                <div className="kh-card space-y-3 p-6 text-center">
+                  <Music size={28} className="mx-auto text-tone-accent" data-tone="PH" />
+                  <div className="text-sm font-extrabold text-ink">{t.music.noSongsYet}</div>
+                  <p className="text-xs font-semibold text-muted">{t.music.dropHint}</p>
+                  <button
+                    type="button"
+                    className="kh-btn pressable"
+                    data-variant="tone"
+                    data-tone="PH"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload size={15} />
+                    <span>{t.music.importAction}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          }
           renderPane={(tab) => (
             <div className="space-y-4">
               {/* 1. Gymnasts (subdivided by Group + Unassigned) */}
@@ -645,7 +680,8 @@ export function CoachMusicView() {
                                 <button
                                   type="button"
                                   className="kh-chip pressable"
-                                  data-tone="NEUTRAL"
+                                  data-tone="PH"
+                                  aria-pressed={archOpen}
                                   onClick={() => setOpenArchivedStrip((p) => ({ ...p, [aKey]: !archOpen }))}
                                 >
                                   <Archive size={12} />
@@ -760,7 +796,8 @@ export function CoachMusicView() {
                         <button
                           type="button"
                           className="kh-chip pressable"
-                          data-tone="NEUTRAL"
+                          data-tone="PH"
+                          aria-pressed={archOpen}
                           onClick={() => setOpenArchivedStrip((p) => ({ ...p, [pKey]: !archOpen }))}
                         >
                           <Archive size={12} />

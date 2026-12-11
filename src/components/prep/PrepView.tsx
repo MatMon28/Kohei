@@ -222,7 +222,7 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
   );
 }
 
-function PrepCategoryTile({ category, groupFilterId, logsByPlanId }: { category: PrepCategory; groupFilterId?: string; logsByPlanId: Map<string, PrepLog[]> }) {
+function PrepCategoryTile({ category, selectedGroupIds, logsByPlanId }: { category: PrepCategory; selectedGroupIds?: string[]; logsByPlanId: Map<string, PrepLog[]> }) {
   const { state, isCoach, t, lang, toggleExpanded, openModal } = useApp();
   const [showArchived, setShowArchived] = useState(false);
   const key = `prep:${category.id}`;
@@ -231,9 +231,9 @@ function PrepCategoryTile({ category, groupFilterId, logsByPlanId }: { category:
   const plans = useMemo(
     () => state.prepPlans
       .filter((p) => p.categoryId === category.id)
-      .filter((p) => !isCoach || !groupFilterId || (p.groupIds ?? []).includes(groupFilterId))
+      .filter((p) => !isCoach || !selectedGroupIds || selectedGroupIds.length === 0 || (p.groupIds ?? []).some((gid) => selectedGroupIds.includes(gid)))
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)),
-    [state.prepPlans, category.id, isCoach, groupFilterId],
+    [state.prepPlans, category.id, isCoach, selectedGroupIds],
   );
   const active = plans.filter((p) => !p.isArchived);
   const archived = plans.filter((p) => p.isArchived);
@@ -626,12 +626,27 @@ export function PrepView() {
   const { state, isCoach, t, lang, openModal } = useApp();
   const { open: tourOpen, startTour, closeTour } = useCoachPageTour('prep', isCoach);
   const [subview, setSubview] = useState<'plans' | 'history'>('plans');
-  const [groupFilterId, setGroupFilterId] = useState<string>(() => (isCoach ? readUiState().coachFilters?.prep?.groupFilterId ?? '' : ''));
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>(() => {
+    if (!isCoach) return [];
+    const saved = readUiState().coachFilters?.prep;
+    if (saved?.selectedGroupIds) {
+      const validIds = new Set(state.coachGroups.map((g) => g.id));
+      return saved.selectedGroupIds.filter((id) => validIds.has(id));
+    }
+    return saved?.groupFilterId ? [saved.groupFilterId] : [];
+  });
 
-  const updatePrepGroupFilter = (gid: string) => {
-    setGroupFilterId(gid);
-    if (isCoach) patchCoachFilters('prep', { groupFilterId: gid });
+  const selectAllPrepGroups = () => {
+    setSelectedGroupIds([]);
+    if (isCoach) patchCoachFilters('prep', { selectedGroupIds: [] });
+  };
+
+  const togglePrepGroup = (gid: string) => {
+    const next = selectedGroupIds.includes(gid)
+      ? selectedGroupIds.filter((id) => id !== gid)
+      : [...selectedGroupIds, gid];
+    setSelectedGroupIds(next);
+    if (isCoach) patchCoachFilters('prep', { selectedGroupIds: next });
   };
   const logsByPlanId = useMemo(() => {
     const map = new Map<string, PrepLog[]>();
@@ -685,60 +700,38 @@ export function PrepView() {
               { value: 'history', label: t.prep.subHistory },
             ]}
           />
-          {isCoach && subview === 'plans' && state.coachGroups.length > 0 && (
-            <FilterToggleButton
-              open={filtersOpen}
-              onToggle={() => setFiltersOpen((v) => !v)}
-              activeCount={groupFilterId ? 1 : 0}
-              label={t.common.filters}
-            />
-          )}
         </div>
         {isCoach && <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />}
       </div>
 
       {subview === 'plans' ? (
         <div className="space-y-3">
-          {isCoach && filtersOpen && state.coachGroups.length > 0 && (
-            <div className="kh-card space-y-2 p-2.5" data-no-swipe>
-              <div className="flex flex-wrap gap-1.5">
+          {isCoach && state.coachGroups.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5" data-no-swipe>
+              <button
+                type="button"
+                className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                aria-pressed={selectedGroupIds.length === 0}
+                onClick={selectAllPrepGroups}
+              >
+                {t.common.all}
+              </button>
+              {state.coachGroups.map((g) => (
                 <button
+                  key={g.id}
                   type="button"
+                  data-tone={g.tone}
                   className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                  aria-pressed={!groupFilterId}
-                  onClick={() => updatePrepGroupFilter('')}
+                  aria-pressed={selectedGroupIds.includes(g.id)}
+                  onClick={() => togglePrepGroup(g.id)}
                 >
-                  {t.coach.schedule.allGroupsChip}
+                  {g.name}
                 </button>
-                {state.coachGroups.map((g) => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    data-tone={g.tone}
-                    className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                    aria-pressed={groupFilterId === g.id}
-                    onClick={() => updatePrepGroupFilter(groupFilterId === g.id ? '' : g.id)}
-                  >
-                    {g.name}
-                  </button>
-                ))}
-              </div>
-              {groupFilterId && (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    className="kh-btn pressable"
-                    data-size="sm"
-                    onClick={() => updatePrepGroupFilter('')}
-                  >
-                    {t.common.resetFilters}
-                  </button>
-                </div>
-              )}
+              ))}
             </div>
           )}
           {visibleCategories.map((category) => (
-            <PrepCategoryTile key={category.id} category={category} groupFilterId={groupFilterId || undefined} logsByPlanId={logsByPlanId} />
+            <PrepCategoryTile key={category.id} category={category} selectedGroupIds={selectedGroupIds} logsByPlanId={logsByPlanId} />
           ))}
         </div>
       ) : (

@@ -1,5 +1,5 @@
-import { MapPin, Pencil, Trash2, User } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { MapPin, Maximize2, Pencil, Trash2, User } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { prepCategoryName } from '../../../data/prepCategories';
 import type {
@@ -8,14 +8,20 @@ import type {
   CoachPerson,
   CoachPlannedBlock,
   CoachPlannedSession,
-  PrepExerciseItem,
+  PrepIconId,
   PrepPlan,
 } from '../../../types';
 import { getBlockSubgroupLanes } from '../../../utils/coachSchedule';
 import { formatMinutes } from '../../../utils/dates';
+import {
+  computePrepDurationMinutes,
+  formatPrepDurationSeconds,
+  formatPrepSet,
+} from '../../../utils/prep';
 import { ApparatusIcon } from '../../common/ApparatusIcon';
 import { Modal } from '../../common/Modal';
 import { PrepIcon } from '../../common/PrepIcon';
+import { PrepFullscreenSheet } from '../../prep/PrepFullscreenSheet';
 
 export interface CoachBlockDetailModalProps {
   group: CoachGroup;
@@ -29,25 +35,6 @@ export interface CoachBlockDetailModalProps {
   onClose: () => void;
 }
 
-function formatItemTarget(item: PrepExerciseItem): string {
-  if (item.sets && item.sets.length > 0) {
-    const first = item.sets[0];
-    if (first?.reps !== undefined && item.sets.every((s) => s.reps === first.reps)) {
-      return `${item.sets.length} × ${first.reps}`;
-    }
-    if (first?.holdSeconds !== undefined && item.sets.every((s) => s.holdSeconds === first.holdSeconds)) {
-      return `${item.sets.length} × ${first.holdSeconds}s`;
-    }
-    return `${item.sets.length}×`;
-  }
-  if (item.reps !== undefined && item.durationSeconds !== undefined) {
-    return `${item.reps} × ${item.durationSeconds}s`;
-  }
-  if (item.reps !== undefined) return `${item.reps}`;
-  if (item.durationSeconds !== undefined) return `${item.durationSeconds}s`;
-  return '';
-}
-
 export function CoachBlockDetailModal({
   group,
   session,
@@ -58,6 +45,11 @@ export function CoachBlockDetailModal({
   onClose,
 }: CoachBlockDetailModalProps) {
   const { state, apparatusName, lang, t } = useApp();
+  const [fullscreenPlan, setFullscreenPlan] = useState<{
+    plan: PrepPlan;
+    tone: string;
+    icon: PrepIconId;
+  } | null>(null);
 
   const prepCatMap = useMemo(
     () => new Map(state.prepCategories.map((c) => [c.id, c])),
@@ -88,6 +80,7 @@ export function CoachBlockDetailModal({
     title: string;
     customLabel?: string;
     tone: string;
+    categoryIcon: PrepIconId;
     largeIcon: ReactNode;
     smallIcon: ReactNode;
   } => {
@@ -99,6 +92,7 @@ export function CoachBlockDetailModal({
         title,
         customLabel: trimmed && trimmed !== title ? trimmed : undefined,
         tone: activity,
+        categoryIcon: 'DUMBBELL',
         largeIcon: <ApparatusIcon apparatus={app} size={24} />,
         smallIcon: <ApparatusIcon apparatus={app} size={15} />,
       };
@@ -111,9 +105,30 @@ export function CoachBlockDetailModal({
       title,
       customLabel: trimmed && trimmed !== title ? trimmed : undefined,
       tone: prepCat?.tone ?? group.tone,
+      categoryIcon: iconId,
       largeIcon: <PrepIcon id={iconId} size={24} />,
       smallIcon: <PrepIcon id={iconId} size={15} />,
     };
+  };
+
+  const resolveLinkedPrepPlan = (
+    kind: 'APPARATUS' | 'PREP',
+    prepPlanId?: string,
+    title?: string,
+  ): PrepPlan | undefined => {
+    if (prepPlanId) {
+      const byId = prepPlanMap.get(prepPlanId);
+      if (byId) return byId;
+    }
+    if (kind === 'PREP' && !prepPlanId) {
+      const needle = title?.trim().toLowerCase();
+      if (needle) {
+        return state.prepPlans.find(
+          (p) => !p.isArchived && p.name.trim().toLowerCase() === needle,
+        );
+      }
+    }
+    return undefined;
   };
 
   const resolveCoaches = (overrideIds: Array<string | undefined>): CoachPerson[] => {
@@ -147,34 +162,120 @@ export function CoachBlockDetailModal({
     );
   };
 
-  const renderPrepPlan = (plan: PrepPlan, tone: string) => (
-    <div className="kh-inner p-3 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="text-[11px] font-extrabold uppercase tracking-[0.05em] text-muted">
-            {t.coach.schedule.linkedPrepPlan}
+  const renderPrepPlan = (plan: PrepPlan, tone: string, categoryIcon: PrepIconId) => {
+    const duration = computePrepDurationMinutes(plan);
+    const sheetIcon = prepCatMap.get(plan.categoryId)?.icon ?? categoryIcon;
+
+    return (
+      <div className="kh-inner p-3 space-y-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-extrabold uppercase tracking-[0.05em] text-muted">
+              {t.coach.schedule.linkedPrepPlan}
+            </div>
+            <div className="break-words whitespace-normal text-sm font-extrabold text-ink">
+              {plan.name}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <span className="kh-tag" data-tone={tone}>
+                {t.prep.modes[plan.mode]}
+              </span>
+              {duration > 0 && (
+                <span className="kh-tag tabular-nums" data-tone="NEUTRAL">
+                  {duration} {t.common.min}
+                </span>
+              )}
+            </div>
           </div>
-          <div className="truncate text-sm font-extrabold text-ink">{plan.name}</div>
+          <button
+            type="button"
+            className="kh-mini-btn pressable flex-none"
+            onClick={() => setFullscreenPlan({ plan, tone, icon: sheetIcon })}
+            aria-label={t.prep.expandList}
+            title={t.prep.expandList}
+          >
+            <Maximize2 size={15} />
+          </button>
         </div>
-        <span className="kh-tag flex-none" data-tone={tone}>
-          {t.prep.modes[plan.mode]}
-        </span>
+
+        {plan.mode === 'TABATA' && plan.tabata && (
+          <div className="flex flex-wrap gap-1.5 text-xs font-bold tabular-nums">
+            <span className="kh-tag" data-tone={tone}>
+              {plan.tabata.workSeconds}s / {plan.tabata.restSeconds}s
+            </span>
+            <span className="kh-tag" data-tone={tone}>
+              {plan.tabata.rounds} {t.prep.rounds}
+            </span>
+            {plan.tabata.restBetweenRoundsSeconds ? (
+              <span className="kh-tag" data-tone="NEUTRAL">
+                {plan.tabata.restBetweenRoundsSeconds}s
+              </span>
+            ) : null}
+          </div>
+        )}
+
+        {plan.mode === 'CIRCUIT' && plan.circuit && (
+          <div className="flex flex-wrap gap-1.5 text-xs font-bold tabular-nums">
+            <span className="kh-tag" data-tone={tone}>
+              {plan.circuit.rounds} {t.prep.rounds}
+            </span>
+            {plan.circuit.restBetweenRoundsSeconds ? (
+              <span className="kh-tag" data-tone="NEUTRAL">
+                {plan.circuit.restBetweenRoundsSeconds}s
+              </span>
+            ) : null}
+          </div>
+        )}
+
+        {plan.items.length > 0 && (
+          <ul className="space-y-2 border-t border-line pt-2.5">
+            {plan.items.map((item, idx) => {
+              const meta = [
+                item.reps ? `${item.reps} ${t.prep.repsShort}` : null,
+                item.durationSeconds ? formatPrepDurationSeconds(item.durationSeconds) : null,
+                item.restSeconds ? `${t.prep.rest} ${item.restSeconds}s` : null,
+                item.restAfterExerciseSeconds ? `${t.prep.restAfterExercise} ${item.restAfterExerciseSeconds}s` : null,
+              ].filter(Boolean).join(' · ');
+
+              return (
+                <li key={item.id} className="rounded-xl bg-inset px-2.5 py-2 space-y-1.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                    <span className="min-w-0 flex-1 break-words whitespace-normal font-bold leading-snug text-ink">
+                      <span className="mr-1.5 font-extrabold text-muted tabular-nums">{idx + 1}.</span>
+                      {item.name}
+                    </span>
+                    {meta && (
+                      <span className="flex-none font-semibold tabular-nums text-muted">{meta}</span>
+                    )}
+                  </div>
+                  {item.sets && item.sets.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {item.sets.map((set, sIdx) => (
+                        <span key={sIdx} className="kh-tag tabular-nums" data-tone={tone}>
+                          {formatPrepSet(set)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {item.notes && (
+                    <p className="break-words whitespace-pre-wrap text-xs font-medium text-muted">
+                      {item.notes}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {plan.notes && (
+          <p className="break-words whitespace-pre-wrap border-t border-line pt-2 text-xs font-medium text-muted">
+            {plan.notes}
+          </p>
+        )}
       </div>
-      {plan.items.length > 0 && (
-        <ul className="space-y-1 border-t border-line pt-2">
-          {plan.items.map((item) => {
-            const target = formatItemTarget(item);
-            return (
-              <li key={item.id} className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="font-semibold text-ink">{item.name}</span>
-                {target && <span className="flex-none font-bold tabular-nums text-muted">{target}</span>}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
+    );
+  };
 
   const renderProgramBody = (
     coaches: CoachPerson[],
@@ -182,6 +283,7 @@ export function CoachBlockDetailModal({
     notes: string | undefined,
     prepPlan: PrepPlan | undefined,
     tone: string,
+    categoryIcon: PrepIconId,
   ) => {
     const trimmedNotes = notes?.trim();
     const hasPlanItems = Boolean(prepPlan && (prepPlan.items.length > 0 || prepPlan.name));
@@ -196,7 +298,7 @@ export function CoachBlockDetailModal({
             {trimmedNotes}
           </div>
         )}
-        {prepPlan && renderPrepPlan(prepPlan, tone)}
+        {prepPlan && renderPrepPlan(prepPlan, tone, categoryIcon)}
         {!trimmedNotes && !hasPlanItems && (
           <p className="text-xs font-semibold text-muted">{t.coach.schedule.noProgramNotes}</p>
         )}
@@ -228,6 +330,8 @@ export function CoachBlockDetailModal({
     </div>
   );
 
+  let modalNode: ReactNode;
+
   // Case 1: Single tapped subgroup lane on a split block
   if (block.splitBySubgroup && subgroupId) {
     const lane = getBlockSubgroupLanes(block, group).find((l) => l.id === subgroupId);
@@ -237,9 +341,9 @@ export function CoachBlockDetailModal({
     const coaches = resolveCoaches([
       lane?.detail?.coachIdOverride ?? block.coachIdOverride ?? lane?.defaultCoachId,
     ]);
-    const prepPlan = lane?.detail?.prepPlanId ? prepPlanMap.get(lane.detail.prepPlanId) : undefined;
+    const prepPlan = resolveLinkedPrepPlan(laneKind, lane?.detail?.prepPlanId, lane?.detail?.title);
 
-    return (
+    modalNode = (
       <Modal
         eyebrow={lane ? `${group.name} · ${lane.label}` : group.name}
         title={info.title}
@@ -250,25 +354,24 @@ export function CoachBlockDetailModal({
             {info.largeIcon}
           </span>
         }
-        fitContent
+        wide={Boolean(prepPlan)}
+        fitContent={!prepPlan}
         onClose={onClose}
         footer={footer}
       >
-        {renderProgramBody(coaches, info.customLabel, lane?.detail?.notes, prepPlan, info.tone)}
+        {renderProgramBody(coaches, info.customLabel, lane?.detail?.notes, prepPlan, info.tone, info.categoryIcon)}
       </Modal>
     );
-  }
-
-  // Case 3: Whole split block (e.g. tapped from Week view without a specific subgroup)
-  if (block.splitBySubgroup) {
+  } else if (block.splitBySubgroup) {
+    // Case 3: Whole split block (e.g. tapped from Week view without a specific subgroup)
     const lanes = getBlockSubgroupLanes(block, group);
-    return (
+    modalNode = (
       <Modal
         eyebrow={group.name}
         title={t.coach.schedule.programDetails}
         subtitle={timeSubtitle}
         tone={group.tone}
-        fitContent
+        wide
         onClose={onClose}
         footer={footer}
       >
@@ -288,13 +391,11 @@ export function CoachBlockDetailModal({
             const coaches = resolveCoaches([
               lane.detail?.coachIdOverride ?? block.coachIdOverride ?? lane.defaultCoachId,
             ]);
-            const prepPlan = lane.detail?.prepPlanId
-              ? prepPlanMap.get(lane.detail.prepPlanId)
-              : undefined;
+            const prepPlan = resolveLinkedPrepPlan(laneKind, lane.detail?.prepPlanId, lane.detail?.title);
             const trimmedNotes = lane.detail?.notes?.trim();
 
             return (
-              <div key={lane.id} className="kh-inner p-3 space-y-1.5">
+              <div key={lane.id} className="kh-inner p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="kh-tile-icon !size-7 flex-none" data-tone={info.tone} data-tone-ink>
@@ -325,33 +426,7 @@ export function CoachBlockDetailModal({
                     {trimmedNotes}
                   </div>
                 )}
-                {prepPlan && (
-                  <div className="space-y-1 border-t border-line pt-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-ink">{prepPlan.name}</span>
-                      <span className="kh-tag" data-tone={info.tone}>
-                        {t.prep.modes[prepPlan.mode]}
-                      </span>
-                    </div>
-                    {prepPlan.items.length > 0 && (
-                      <ul className="space-y-0.5">
-                        {prepPlan.items.map((item) => {
-                          const target = formatItemTarget(item);
-                          return (
-                            <li key={item.id} className="flex items-baseline justify-between gap-2 text-xs">
-                              <span className="text-muted">{item.name}</span>
-                              {target && (
-                                <span className="flex-none font-bold tabular-nums text-muted">
-                                  {target}
-                                </span>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                )}
+                {prepPlan && renderPrepPlan(prepPlan, info.tone, info.categoryIcon)}
                 {!trimmedNotes && !prepPlan && (
                   <p className="text-xs text-muted">{t.coach.schedule.noProgramNotes}</p>
                 )}
@@ -361,29 +436,57 @@ export function CoachBlockDetailModal({
         </div>
       </Modal>
     );
+  } else {
+    // Case 2: Shared (non-split) block
+    const info = resolveActivity(block.kind, block.activity, block.title);
+    const coaches = resolveCoaches([block.coachIdOverride]);
+    const prepPlan = resolveLinkedPrepPlan(block.kind, block.prepPlanId, block.title);
+
+    modalNode = (
+      <Modal
+        eyebrow={group.name}
+        title={info.title}
+        subtitle={timeSubtitle}
+        tone={info.tone}
+        headerLeading={
+          <span className="kh-tile-icon" data-tone={info.tone} data-tone-ink>
+            {info.largeIcon}
+          </span>
+        }
+        wide={Boolean(prepPlan)}
+        fitContent={!prepPlan}
+        onClose={onClose}
+        footer={footer}
+      >
+        {renderProgramBody(coaches, info.customLabel, block.notes, prepPlan, info.tone, info.categoryIcon)}
+      </Modal>
+    );
   }
 
-  // Case 2: Shared (non-split) block
-  const info = resolveActivity(block.kind, block.activity, block.title);
-  const coaches = resolveCoaches([block.coachIdOverride]);
-  const prepPlan = block.prepPlanId ? prepPlanMap.get(block.prepPlanId) : undefined;
-
   return (
-    <Modal
-      eyebrow={group.name}
-      title={info.title}
-      subtitle={timeSubtitle}
-      tone={info.tone}
-      headerLeading={
-        <span className="kh-tile-icon" data-tone={info.tone} data-tone-ink>
-          {info.largeIcon}
-        </span>
-      }
-      fitContent
-      onClose={onClose}
-      footer={footer}
-    >
-      {renderProgramBody(coaches, info.customLabel, block.notes, prepPlan, info.tone)}
-    </Modal>
+    <>
+      {modalNode}
+      {fullscreenPlan && (
+        <PrepFullscreenSheet
+          open
+          onClose={() => setFullscreenPlan(null)}
+          title={fullscreenPlan.plan.name}
+          subtitle={(() => {
+            const dur = computePrepDurationMinutes(fullscreenPlan.plan);
+            return [
+              t.prep.modes[fullscreenPlan.plan.mode],
+              dur > 0 ? `${dur} ${t.common.min}` : null,
+            ].filter(Boolean).join(' · ');
+          })()}
+          icon={fullscreenPlan.icon}
+          tone={fullscreenPlan.tone}
+          mode={fullscreenPlan.plan.mode}
+          items={fullscreenPlan.plan.items}
+          tabata={fullscreenPlan.plan.tabata}
+          circuit={fullscreenPlan.plan.circuit}
+          notes={fullscreenPlan.plan.notes}
+        />
+      )}
+    </>
   );
 }

@@ -187,18 +187,6 @@ export function CoachStatsView() {
               </select>
             )}
           </div>
-          {(groupFilterId || athleteFilterId) && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                className="kh-btn pressable"
-                data-size="sm"
-                onClick={() => { setGroupFilterId(''); setAthleteFilterId(''); persistStatsFilters({ groupFilterId: '', athleteFilterId: '' }); }}
-              >
-                {t.common.resetFilters}
-              </button>
-            </div>
-          )}
         </div>
       )}
 

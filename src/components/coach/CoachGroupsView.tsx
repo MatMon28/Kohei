@@ -4,18 +4,15 @@ import {
   MapPin,
   Pencil,
   Plus,
-  Tag,
-  Trash2,
+  RotateCcw,
   UserCheck,
   Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { deleteCoachCategory, upsertCoachCategory } from '../../context/actions';
-import type { Apparatus, CoachAthlete, CoachCategory, CoachGroup } from '../../types';
+import type { Apparatus, CoachAthlete, CoachGroup } from '../../types';
 import { computeCoachRangeHours } from '../../utils/coachHours';
 import { todayKey } from '../../utils/dates';
-import { uid } from '../../utils/ids';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { matches } from '../../utils/search';
 import { ActionDock } from '../common/ActionDock';
@@ -27,10 +24,10 @@ import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { CoachPlacesManager } from './CoachPlacesManager';
 import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
-type GroupsSubtab = 'groups' | 'athletes' | 'coaches' | 'categories';
+type GroupsSubtab = 'groups' | 'athletes' | 'coaches';
 
 export function CoachGroupsView() {
-  const { state, mutate, openModal, confirm, lang, code, t } = useApp();
+  const { state, openModal, lang, code, t } = useApp();
   const { open: tourOpen, startTour, closeTour } = useCoachPageTour('groups');
   const [subtab, setSubtab] = useState<GroupsSubtab>('groups');
   const [athleteQuery, setAthleteQuery] = useState(() => readUiState().coachFilters?.athletes?.query ?? '');
@@ -46,8 +43,6 @@ export function CoachGroupsView() {
     patchCoachFilters('athletes', { query: athleteQuery, groupFilterId: gid });
   };
 
-  // Inline category form
-  const [catName, setCatName] = useState('');
   // Inline place form toggle (driven by Tile header + button)
   const [placeFormOpen, setPlaceFormOpen] = useState(false);
 
@@ -123,21 +118,6 @@ export function CoachGroupsView() {
     [state.coachAthletes, athleteGroupFilter, athleteQuery],
   );
 
-  const addCategory = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!catName.trim()) return;
-    const maxOrder = state.coachCategories.reduce((m, c) => Math.max(m, c.order), 0);
-    const cat: CoachCategory = {
-      id: uid(),
-      name: catName.trim(),
-      isBuiltin: false,
-      order: maxOrder + 1,
-      updatedAt: new Date().toISOString(),
-    };
-    mutate((s) => upsertCoachCategory(s, cat));
-    setCatName('');
-  };
-
   const dockAction = (() => {
     if (subtab === 'groups') {
       return {
@@ -187,7 +167,6 @@ export function CoachGroupsView() {
               { value: 'groups', label: t.coach.nav.groups },
               { value: 'athletes', label: t.coach.groups.athletes },
               { value: 'coaches', label: t.coach.groups.coachesSubtab },
-              { value: 'categories', label: t.coach.groups.categoriesSubtab },
             ]}
             renderPane={(tab) => {
               if (tab === 'groups') {
@@ -304,6 +283,20 @@ export function CoachGroupsView() {
                         onChange={updateAthleteQuery}
                         placeholder={t.coach.athletes.searchPlaceholder}
                       />
+                      {(athleteQuery.trim() || athleteGroupFilter) && (
+                        <button
+                          type="button"
+                          className="kh-icon-btn pressable"
+                          aria-label={t.common.resetFilters}
+                          onClick={() => {
+                            setAthleteQuery('');
+                            setAthleteGroupFilter('');
+                            patchCoachFilters('athletes', { query: '', groupFilterId: '' });
+                          }}
+                        >
+                          <RotateCcw size={16} />
+                        </button>
+                      )}
                       {state.coachGroups.length > 0 && (
                         <FilterToggleButton
                           open={athleteFiltersOpen}
@@ -337,18 +330,6 @@ export function CoachGroupsView() {
                             </button>
                           ))}
                         </div>
-                        {athleteGroupFilter && (
-                          <div className="flex justify-end">
-                            <button
-                              type="button"
-                              className="kh-btn pressable"
-                              data-size="sm"
-                              onClick={() => updateAthleteGroupFilter('')}
-                            >
-                              {t.common.resetFilters}
-                            </button>
-                          </div>
-                        )}
                       </div>
                     )}
 
@@ -400,105 +381,59 @@ export function CoachGroupsView() {
                 );
               }
 
-              if (tab === 'coaches') {
-                return (
-                  <div className="space-y-3">
-                    {state.coachPeople.length > 0 ? (
-                      state.coachPeople.map((person) => {
-                        const weekly = weeklyHoursByCoachId.get(person.id);
-                        if (!weekly) return null;
-                        const assignedGroups = groupsByCoachId.get(person.id) ?? [];
-                        return (
-                          <StoredTile
-                            key={person.id}
-                            tileKey={`coach-per:${person.id}`}
-                            tone={person.tone}
-                            icon={<UserCheck size={20} />}
-                            code={person.name}
-                            label={person.name}
-                            summary={`${person.role} · ${weekly.totalHours}h/${t.coach.coaches.weekShort}`}
-                          >
-                            <div className="space-y-2.5">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="kh-tag tabular-nums" data-tone={person.tone}>
-                                  <Clock size={12} /> {weekly.totalHours}h ({weekly.hasManualOverride ? t.coach.coaches.customTag : t.coach.coaches.autoTag})
-                                </span>
-                                {assignedGroups.map((g) => (
-                                  <span key={g.id} className="kh-tag" data-tone={g.tone}>{g.name}</span>
-                                ))}
-                              </div>
-                              <div className="flex gap-2">
-                                <button
-                                  type="button"
-                                  className="kh-btn pressable flex-1"
-                                  data-size="sm"
-                                  onClick={() => openModal({ type: 'coachHours', personId: person.id })}
-                                >
-                                  <Clock size={14} /> {t.coach.coaches.editHours}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="kh-btn pressable flex-1"
-                                  data-size="sm"
-                                  onClick={() => openModal({ type: 'coachPerson', personId: person.id })}
-                                >
-                                  <Pencil size={14} /> {t.common.edit}
-                                </button>
-                              </div>
-                            </div>
-                          </StoredTile>
-                        );
-                      })
-                    ) : (
-                      <section className="kh-card p-4">
-                        <EmptyHint>{t.coach.coaches.noCoaches}</EmptyHint>
-                      </section>
-                    )}
-                  </div>
-                );
-              }
-
               return (
                 <div className="space-y-3">
-                  <form onSubmit={addCategory} className="kh-card flex gap-2 p-3">
-                    <input
-                      type="text"
-                      className="kh-input flex-1"
-                      data-size="sm"
-                      value={catName}
-                      onChange={(e) => setCatName(e.target.value)}
-                      placeholder={t.coach.groups.categoryPlaceholder}
-                    />
-                    <button type="submit" className="kh-btn pressable" data-size="sm" data-variant="solid" disabled={!catName.trim()}>
-                      <Plus size={14} /> {t.common.add}
-                    </button>
-                  </form>
-
-                  <div className="space-y-1.5">
-                    {state.coachCategories.map((cat) => (
-                      <div key={cat.id} className="kh-card flex items-center justify-between gap-2 px-3 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <Tag size={15} className="text-muted" />
-                          <span className="text-sm font-extrabold">{cat.name}</span>
-                          {cat.isBuiltin && <span className="kh-tag" data-tone="NEUTRAL">{t.coach.groups.builtinTag}</span>}
-                        </div>
-                        {!cat.isBuiltin && (
-                          <button
-                            type="button"
-                            className="kh-mini-btn pressable !size-8"
-                            aria-label={t.common.delete}
-                            onClick={async () => {
-                              if (await confirm({ title: t.confirm.deleteTitle, message: cat.name, danger: true })) {
-                                mutate((s) => deleteCoachCategory(s, cat.id));
-                              }
-                            }}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                  {state.coachPeople.length > 0 ? (
+                    state.coachPeople.map((person) => {
+                      const weekly = weeklyHoursByCoachId.get(person.id);
+                      if (!weekly) return null;
+                      const assignedGroups = groupsByCoachId.get(person.id) ?? [];
+                      return (
+                        <StoredTile
+                          key={person.id}
+                          tileKey={`coach-per:${person.id}`}
+                          tone={person.tone}
+                          icon={<UserCheck size={20} />}
+                          code={person.name}
+                          label={person.name}
+                          summary={`${person.role} · ${weekly.totalHours}h/${t.coach.coaches.weekShort}`}
+                        >
+                          <div className="space-y-2.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="kh-tag tabular-nums" data-tone={person.tone}>
+                                <Clock size={12} /> {weekly.totalHours}h ({weekly.hasManualOverride ? t.coach.coaches.customTag : t.coach.coaches.autoTag})
+                              </span>
+                              {assignedGroups.map((g) => (
+                                <span key={g.id} className="kh-tag" data-tone={g.tone}>{g.name}</span>
+                              ))}
+                            </div>
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                className="kh-btn pressable flex-1"
+                                data-size="sm"
+                                onClick={() => openModal({ type: 'coachHours', personId: person.id })}
+                              >
+                                <Clock size={14} /> {t.coach.coaches.editHours}
+                              </button>
+                              <button
+                                type="button"
+                                className="kh-btn pressable flex-1"
+                                data-size="sm"
+                                onClick={() => openModal({ type: 'coachPerson', personId: person.id })}
+                              >
+                                <Pencil size={14} /> {t.common.edit}
+                              </button>
+                            </div>
+                          </div>
+                        </StoredTile>
+                      );
+                    })
+                  ) : (
+                    <section className="kh-card p-4">
+                      <EmptyHint>{t.coach.coaches.noCoaches}</EmptyHint>
+                    </section>
+                  )}
                 </div>
               );
             }}
