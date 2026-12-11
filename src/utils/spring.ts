@@ -64,3 +64,44 @@ export const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' &&
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Shared swipe tuning: gestures start following after `SWIPE_LOCK_DISTANCE` px,
+ * follow at `SWIPE_FOLLOW`x, and commit on ~14 % width (44–72 px) or a light flick.
+ */
+export const SWIPE_LOCK_DISTANCE = 6;
+export const SWIPE_LOCK_RATIO = 1.1;
+export const SWIPE_FOLLOW = 0.9;
+export const SWIPE_COMMIT_MIN = 44;
+const SWIPE_COMMIT_MAX = 72;
+const SWIPE_COMMIT_RATIO = 0.14;
+export const SWIPE_FLICK_SPEED = 0.22; // px / ms
+export const SWIPE_FLICK_MIN = 24;
+
+export function swipeCommitDistance(width: number): number {
+  return Math.min(SWIPE_COMMIT_MAX, Math.max(SWIPE_COMMIT_MIN, width * SWIPE_COMMIT_RATIO));
+}
+
+/**
+ * Returns true if any ancestor between `origin` and `boundary` (exclusive) can
+ * consume a horizontal drag of `dx` px (scrollable container or inner SwipeTabs).
+ */
+export function hasScrollableHorizontalAncestor(
+  origin: Element,
+  boundary: HTMLElement,
+  dx: number,
+  options?: { yieldToSwipeTabs?: boolean },
+): boolean {
+  const yieldToSwipeTabs = options?.yieldToSwipeTabs ?? false;
+  for (let el: Element | null = origin; el && el !== boundary; el = el.parentElement) {
+    if (!(el instanceof HTMLElement)) continue;
+    if (yieldToSwipeTabs && el.dataset.swipeTabs === 'true') {
+      if (dx < 0 ? el.dataset.swipeCanNext === 'true' : el.dataset.swipeCanPrev === 'true') return true;
+      continue;
+    }
+    if (el.scrollWidth <= el.clientWidth + 1) continue;
+    if (!/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
+    if (dx < 0 ? el.scrollLeft + el.clientWidth < el.scrollWidth - 1 : el.scrollLeft > 1) return true;
+  }
+  return false;
+}

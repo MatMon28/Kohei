@@ -78,17 +78,17 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
   const unsavedRef = useRef(unsaved);
   const dockIdRef = useRef(dockId);
   const swipedRef = useRef(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmIntent, setConfirmIntent] = useState<'close' | 'back' | null>(null);
   const [closeHandler] = useState(() => () => {
     if (unsavedRef.current?.dirty) {
-      setConfirmOpen(true);
+      setConfirmIntent('close');
     } else {
       onCloseRef.current();
     }
   });
   const handleBack = () => {
     if (unsavedRef.current?.dirty) {
-      setConfirmOpen(true);
+      setConfirmIntent('back');
     } else {
       onBackRef.current?.();
     }
@@ -344,19 +344,27 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
           {footer && <footer className="kh-dialog-footer flex-none">{footer}</footer>}
         </div>
       </div>
-      {confirmOpen && unsaved && (
+      {confirmIntent !== null && unsaved && (
         <Modal
           title={t.confirm.discardTitle}
-          onClose={() => setConfirmOpen(false)}
+          onClose={() => setConfirmIntent(null)}
           footer={(
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="kh-btn pressable flex-1" onClick={() => setConfirmOpen(false)}>{t.common.cancel}</button>
+              <button type="button" className="kh-btn pressable flex-1" onClick={() => setConfirmIntent(null)}>{t.common.cancel}</button>
               <button type="button" className="kh-btn pressable flex-1" data-variant="danger"
-                onClick={() => { setConfirmOpen(false); onCloseRef.current(); }}>
+                onClick={() => {
+                  const intent = confirmIntent;
+                  setConfirmIntent(null);
+                  if (intent === 'back' && onBackRef.current) {
+                    onBackRef.current();
+                  } else {
+                    onCloseRef.current();
+                  }
+                }}>
                 {t.confirm.discard}
               </button>
               <button type="button" className="kh-btn pressable flex-1" data-variant="solid" disabled={unsaved.canSave === false}
-                onClick={() => { setConfirmOpen(false); unsaved.onSave(); }}>
+                onClick={() => { setConfirmIntent(null); unsaved.onSave(); }}>
                 {t.common.save}
               </button>
             </div>

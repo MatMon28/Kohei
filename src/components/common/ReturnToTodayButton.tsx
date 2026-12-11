@@ -1,5 +1,7 @@
 import { Undo2 } from 'lucide-react';
 import { useEffect, useState, type RefObject } from 'react';
+import { useAppUi } from '../../context/AppContext';
+import { TAB_TONE } from '../../data/apparatus';
 import { cn } from '../../utils/cn';
 
 /**
@@ -9,18 +11,22 @@ import { cn } from '../../utils/cn';
 export function ReturnToTodayButton({
   label,
   onClick,
+  tone,
   className,
 }: {
   label: string;
   onClick: () => void;
+  tone?: string;
   className?: string;
 }) {
+  const { activeTab } = useAppUi();
+  const resolvedTone = tone ?? TAB_TONE[activeTab] ?? 'FX';
   return (
     <button
       type="button"
       className={cn('kh-btn pressable h-11 w-11 shrink-0 !rounded-full !p-0', className)}
       data-variant="tone"
-      data-tone="FX"
+      data-tone={resolvedTone}
       data-tone-ink
       onClick={onClick}
       aria-label={label}

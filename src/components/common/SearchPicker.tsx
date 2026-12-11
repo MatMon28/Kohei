@@ -74,6 +74,8 @@ export function SearchPicker({ items, onPick, onCreate, placeholder, alwaysOpen,
       <SearchInput
         value={query}
         onChange={setQuery}
+        onClear={() => setQuery('')}
+        clearLabel={t.common.clear}
         placeholder={placeholder}
         ariaLabel={placeholder}
         autoFocus={autoFocus}

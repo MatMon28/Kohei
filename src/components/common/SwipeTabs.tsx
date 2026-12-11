@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cn } from '../../utils/cn';
+import {
+  hasScrollableHorizontalAncestor,
+  prefersReducedMotion,
+  SWIPE_FLICK_MIN,
+  SWIPE_FLICK_SPEED,
+  SWIPE_FOLLOW,
+  SWIPE_LOCK_DISTANCE,
+  SWIPE_LOCK_RATIO,
+  swipeCommitDistance,
+} from '../../utils/spring';
 
 export interface SwipeTabOption<T extends string> {
   value: T;
@@ -44,34 +54,9 @@ interface PendingTransition {
   startHeight: number;
 }
 
-/**
- * Swipe tuning matching PageSwiper and SwipeModePager: starts following the finger after 6 px,
- * follows 0.9x, and commits on ~14 % width (44–72 px) or a light flick.
- */
-const LOCK_DISTANCE = 6;
-const LOCK_RATIO = 1.1;
-const FOLLOW = 0.9;
-const COMMIT_MIN = 44;
-const COMMIT_MAX = 72;
-const COMMIT_RATIO = 0.14;
-const FLICK_SPEED = 0.22; // px / ms
-const FLICK_MIN = 24;
 const TRANSITION_MS = 240;
 const TRANSITION_EASING = 'cubic-bezier(.2,0,0,1)';
 const CLICK_BLOCK_MS = 180;
-
-const commitDistance = (width: number) => Math.min(COMMIT_MAX, Math.max(COMMIT_MIN, width * COMMIT_RATIO));
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-
-/** A horizontally scrollable child inside a pane (e.g. attempt strip) keeps its own gesture. */
-function descendantCanScroll(origin: Element, boundary: HTMLElement, dx: number): boolean {
-  for (let el: Element | null = origin; el && el !== boundary; el = el.parentElement) {
-    if (!(el instanceof HTMLElement) || el.scrollWidth <= el.clientWidth + 1) continue;
-    if (!/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
-    if (dx < 0 ? el.scrollLeft + el.clientWidth < el.scrollWidth - 1 : el.scrollLeft > 1) return true;
-  }
-  return false;
-}
 
 function setPaneHidden(pane: HTMLDivElement | null, hidden: boolean) {
   if (!pane) return;
@@ -130,7 +115,7 @@ export function SwipeTabs<T extends string>({
     if (railRef.current) {
       if (val) railRef.current.setAttribute('data-dragging', val);
       else railRef.current.removeAttribute('data-dragging');
-      railRef.current.style.transition = dragging || reducedMotion()
+      railRef.current.style.transition = dragging || prefersReducedMotion()
         ? 'none'
         : `transform ${TRANSITION_MS}ms ${TRANSITION_EASING}`;
     }
@@ -139,7 +124,7 @@ export function SwipeTabs<T extends string>({
       else pillRef.current.removeAttribute('data-dragging');
     }
     if (indicatorRef.current) {
-      indicatorRef.current.style.transition = dragging || reducedMotion()
+      indicatorRef.current.style.transition = dragging || prefersReducedMotion()
         ? 'none'
         : `transform ${TRANSITION_MS}ms ${TRANSITION_EASING}`;
     }
@@ -221,7 +206,7 @@ export function SwipeTabs<T extends string>({
     setDraggingAttrs(false);
     applyProgress(activeIndex);
 
-    if (reducedMotion() || (startHeight === 0 && endHeight === 0)) {
+    if (prefersReducedMotion() || (startHeight === 0 && endHeight === 0)) {
       syncRestingPanes(activeIndex);
       return;
     }
@@ -262,7 +247,7 @@ export function SwipeTabs<T extends string>({
       setDraggingAttrs(false);
       applyProgress(curIdx);
       const endHeight = paneRefs.current[curIdx]?.offsetHeight || fromHeight;
-      if (reducedMotion() || (viewport.offsetHeight === 0 && endHeight === 0)) {
+      if (prefersReducedMotion() || (viewport.offsetHeight === 0 && endHeight === 0)) {
         syncRestingPanes(curIdx);
         return;
       }
@@ -327,7 +312,7 @@ export function SwipeTabs<T extends string>({
           dragRef.current = null;
           return;
         }
-        if (Math.abs(dx) < LOCK_DISTANCE || Math.abs(dx) < Math.abs(dy) * LOCK_RATIO) return;
+        if (Math.abs(dx) < SWIPE_LOCK_DISTANCE || Math.abs(dx) < Math.abs(dy) * SWIPE_LOCK_RATIO) return;
 
         // Hand off edge swipes seamlessly to PageSwiper when inside a main page viewport.
         const atLeftEdge = curIdx === 0 && dx > 0;
@@ -336,7 +321,7 @@ export function SwipeTabs<T extends string>({
           dragRef.current = null;
           return;
         }
-        if (descendantCanScroll(g.origin, viewport, dx)) {
+        if (hasScrollableHorizontalAncestor(g.origin, viewport, dx)) {
           dragRef.current = null;
           return;
         }
@@ -359,8 +344,8 @@ export function SwipeTabs<T extends string>({
       g.lastX = event.clientX;
       g.lastTime = event.timeStamp;
 
-      const pull = dx - Math.sign(dx) * LOCK_DISTANCE;
-      let progress = curIdx - (pull * FOLLOW) / g.width;
+      const pull = dx - Math.sign(dx) * SWIPE_LOCK_DISTANCE;
+      let progress = curIdx - (pull * SWIPE_FOLLOW) / g.width;
       if (progress < 0) progress *= 0.25;
       else if (progress > maxIndex) progress = maxIndex + (progress - maxIndex) * 0.25;
 
@@ -410,8 +395,8 @@ export function SwipeTabs<T extends string>({
       const averageSpeed = distance / Math.max(1, event.timeStamp - g.startTime);
       const velocity = event.timeStamp - g.lastTime < 120 ? Math.abs(g.velocity) : 0;
       const cross =
-        distance > commitDistance(g.width) ||
-        (distance > Math.max(FLICK_MIN, g.width * 0.06) && (velocity > FLICK_SPEED || averageSpeed > FLICK_SPEED));
+        distance > swipeCommitDistance(g.width) ||
+        (distance > Math.max(SWIPE_FLICK_MIN, g.width * 0.06) && (velocity > SWIPE_FLICK_SPEED || averageSpeed > SWIPE_FLICK_SPEED));
 
       let nextIndex = curIdx;
       if (cross && dx < 0 && curIdx < opts.length - 1) nextIndex = curIdx + 1;

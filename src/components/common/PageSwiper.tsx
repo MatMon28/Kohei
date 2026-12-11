@@ -2,6 +2,16 @@ import { Activity, memo, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { flushSync } from 'react-dom';
 import type { TabId } from '../../types';
 import { setPagePosition } from '../../utils/pagePosition';
+import {
+  hasScrollableHorizontalAncestor,
+  prefersReducedMotion,
+  SWIPE_FLICK_MIN,
+  SWIPE_FLICK_SPEED,
+  SWIPE_FOLLOW,
+  SWIPE_LOCK_DISTANCE,
+  SWIPE_LOCK_RATIO,
+  swipeCommitDistance,
+} from '../../utils/spring';
 import { getOpenModalCount } from './Modal';
 
 interface PageSwiperProps<T extends string = TabId> {
@@ -19,39 +29,10 @@ interface Drag<T extends string = TabId> {
   locked: boolean; side: number; target?: T; offset: number; lastX: number; lastTime: number; velocity: number;
 }
 
-/**
- * Swipe tuning (same feel as kakcal): the page starts following the finger after 6 px, follows it almost 1:1,
- * and a short drag (about 14 % of the width) or a light flick changes the page.
- */
-const LOCK_DISTANCE = 6;
-const LOCK_RATIO = 1.1;
-const FOLLOW = 0.9;
-const COMMIT_MIN = 44;
-const COMMIT_MAX = 72;
-const COMMIT_RATIO = 0.14;
-const FLICK_SPEED = 0.22; // px / ms
-const FLICK_MIN = 24;
 /** Space between the page under the finger and its neighbour. */
 const PAGE_GAP = 16;
 
-const commitDistance = (width: number) => Math.min(COMMIT_MAX, Math.max(COMMIT_MIN, width * COMMIT_RATIO));
 const translate = (px: number) => `translate3d(${px}px,0,0)`;
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-
-/** A horizontally scrollable ancestor (the dock, a chip strip) or an inner SwipeTabs keeps its own gesture. */
-function listCanScroll(origin: Element, surface: HTMLElement, dx: number): boolean {
-  for (let el: Element | null = origin; el && el !== surface; el = el.parentElement) {
-    if (!(el instanceof HTMLElement)) continue;
-    if (el.dataset.swipeTabs === 'true') {
-      if (dx < 0 ? el.dataset.swipeCanNext === 'true' : el.dataset.swipeCanPrev === 'true') return true;
-      continue;
-    }
-    if (el.scrollWidth <= el.clientWidth + 1) continue;
-    if (!/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
-    if (dx < 0 ? el.scrollLeft + el.clientWidth < el.scrollWidth - 1 : el.scrollLeft > 1) return true;
-  }
-  return false;
-}
 
 interface TabPaneProps<T extends string> {
   tab: T;
@@ -117,7 +98,7 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
   /** Animates the rail from `from` px back to rest; the pill indicator follows the same curve. */
   const settle = useCallback((from: number, duration: number) => {
     const el = rail.current;
-    if (!el || reducedMotion() || !el.animate || Math.abs(from) < 0.5) { rest(); return; }
+    if (!el || prefersReducedMotion() || !el.animate || Math.abs(from) < 0.5) { rest(); return; }
     el.style.transform = '';
     const animation = el.animate([{ transform: translate(from) }, { transform: 'none' }], { duration, easing: 'cubic-bezier(.2,0,0,1)' });
     motion.current = animation;
@@ -147,7 +128,7 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
     window.scrollTo({ top: nextScroll, behavior: 'instant' });
     document.dispatchEvent(new Event('kh:scroll-restored'));
     const el = rail.current;
-    if (!el || reducedMotion() || !el.animate) return;
+    if (!el || prefersReducedMotion() || !el.animate) return;
     const tabs = latest.current.tabs;
     const side = tabs.indexOf(active) > tabs.indexOf(old) ? 1 : -1;
     const isSettled = settledRef.current.has(active);
@@ -195,8 +176,8 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
       const dy = event.clientY - g.startY;
       if (!g.locked) {
         if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { drag.current = null; return; }
-        if (Math.abs(dx) < LOCK_DISTANCE || Math.abs(dx) < Math.abs(dy) * LOCK_RATIO) return;
-        if (listCanScroll(g.origin, surface, dx) || getOpenModalCount()) { drag.current = null; return; }
+        if (Math.abs(dx) < SWIPE_LOCK_DISTANCE || Math.abs(dx) < Math.abs(dy) * SWIPE_LOCK_RATIO) return;
+        if (hasScrollableHorizontalAncestor(g.origin, surface, dx, { yieldToSwipeTabs: true }) || getOpenModalCount()) { drag.current = null; return; }
         try { surface.setPointerCapture(event.pointerId); } catch { /* pointer already released */ }
         g.locked = true;
         blockClick = true;
@@ -212,16 +193,16 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
         g.target = index < 0 ? undefined : tabs[index + side];
         const tab = g.target;
         const peerScroll = tab ? (scrollPositions.current.get(tab) ?? 0) : 0;
-        if (!reducedMotion()) flushSync(() => setPeer(tab ? { tab, side, top: g.scrollY - peerScroll } : null));
+        if (!prefersReducedMotion()) flushSync(() => setPeer(tab ? { tab, side, top: g.scrollY - peerScroll } : null));
       }
       const dt = event.timeStamp - g.lastTime;
       if (dt > 0) g.velocity = (event.clientX - g.lastX) / dt;
       g.lastX = event.clientX;
       g.lastTime = event.timeStamp;
-      const pull = dx - Math.sign(dx) * LOCK_DISTANCE;
+      const pull = dx - Math.sign(dx) * SWIPE_LOCK_DISTANCE;
       const travel = g.width + PAGE_GAP;
-      g.offset = g.target ? Math.max(-travel, Math.min(travel, pull * FOLLOW)) : Math.max(-28, Math.min(28, pull * 0.2));
-      if (reducedMotion()) return;
+      g.offset = g.target ? Math.max(-travel, Math.min(travel, pull * SWIPE_FOLLOW)) : Math.max(-28, Math.min(28, pull * 0.2));
+      if (prefersReducedMotion()) return;
       el.style.transform = translate(g.offset);
       if (index >= 0) setPagePosition(index - g.offset / travel);
     };
@@ -235,8 +216,8 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
       const distance = -dx * g.side;
       const averageSpeed = distance / Math.max(1, event.timeStamp - g.startTime);
       const velocity = event.timeStamp - g.lastTime < 120 ? -g.velocity * g.side : 0;
-      const cross = distance > commitDistance(g.width) ||
-        (distance > Math.max(FLICK_MIN, g.width * 0.06) && (velocity > FLICK_SPEED || averageSpeed > FLICK_SPEED));
+      const cross = distance > swipeCommitDistance(g.width) ||
+        (distance > Math.max(SWIPE_FLICK_MIN, g.width * 0.06) && (velocity > SWIPE_FLICK_SPEED || averageSpeed > SWIPE_FLICK_SPEED));
       let from = g.offset;
       if (g.target && cross) {
         // Promote the keyed neighbour to the active page; the page we leave becomes the neighbour on the other side,

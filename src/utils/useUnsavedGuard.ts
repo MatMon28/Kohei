@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 function cloneFallback<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value;
@@ -81,8 +81,13 @@ function deepEqual(a: unknown, b: unknown): boolean {
  */
 export function useUnsavedGuard<T>(current: T): { dirty: boolean; resetBaseline: (next?: T) => void } {
   const [baseline, setBaseline] = useState<T>(() => structuredCloneSafe(current));
-  const resetBaseline = useCallback((next?: T) => {
-    setBaseline(structuredCloneSafe(next as T));
+  const latestRef = useRef(current);
+  useLayoutEffect(() => {
+    latestRef.current = current;
+  });
+  const resetBaseline = useCallback((...args: [next?: T]) => {
+    const target = args.length > 0 ? args[0] : latestRef.current;
+    setBaseline(structuredCloneSafe(target as T));
   }, []);
   return {
     dirty: !deepEqual(current, baseline),

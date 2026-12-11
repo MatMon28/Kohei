@@ -57,7 +57,9 @@ export function Tile({
           ) : (
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[1.0625rem] font-extrabold leading-tight tracking-tight" data-tone-ink>{code}</span>
-              <span className="mt-0.5 block text-[0.8125rem] font-semibold leading-tight tabular-nums">{summary}</span>
+              {summary !== undefined && summary !== null && summary !== '' && (
+                <span className="mt-0.5 block text-[0.8125rem] font-semibold leading-tight tabular-nums">{summary}</span>
+              )}
             </span>
           )}
         </button>
@@ -74,6 +76,7 @@ export function Tile({
         )}
         <button
           type="button"
+          tabIndex={-1}
           onClick={onToggle}
           className={cn('kh-tile-btn kh-tile-chevron pressable', isHalf && '!size-7')}
           aria-label={expanded ? t.common.collapse : t.common.expand}
@@ -118,6 +121,7 @@ export function ExpandRow({ header, trailing, open, onToggle, expandable = true,
         {expandable && (
           <button
             type="button"
+            tabIndex={-1}
             onClick={onToggle}
             className="kh-mini-btn pressable"
             aria-label={open ? t.common.collapse : t.common.expand}

@@ -4,6 +4,14 @@ import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
 import { dayKey, formatDay, formatMonth, parseDay, shiftDay, todayKey, weekdayLabels } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
+import {
+  prefersReducedMotion,
+  SWIPE_COMMIT_MIN,
+  SWIPE_FLICK_MIN,
+  SWIPE_FLICK_SPEED,
+  SWIPE_LOCK_DISTANCE,
+  SWIPE_LOCK_RATIO,
+} from '../../utils/spring';
 import { Modal } from './Modal';
 
 /**
@@ -76,6 +84,7 @@ export function MonthCalendarModal({
   };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.isPrimary === false) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     clearSuppressClick();
     gesture.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startTime: performance.now(), locked: null };
@@ -87,11 +96,11 @@ export function MonthCalendarModal({
     const dx = e.clientX - g.startX;
     const dy = e.clientY - g.startY;
     if (g.locked === null) {
-      if (Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)) {
+      if (Math.abs(dy) > SWIPE_LOCK_DISTANCE && Math.abs(dy) >= Math.abs(dx)) {
         g.locked = 'v';
         return;
       }
-      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+      if (Math.abs(dx) >= SWIPE_LOCK_DISTANCE && Math.abs(dx) >= Math.abs(dy) * SWIPE_LOCK_RATIO) {
         g.locked = 'h';
         setDragging(true);
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
@@ -99,7 +108,9 @@ export function MonthCalendarModal({
         return;
       }
     }
-    setDragX(Math.max(-48, Math.min(48, dx * 0.55)));
+    if (!prefersReducedMotion()) {
+      setDragX(Math.max(-48, Math.min(48, dx * 0.55)));
+    }
   };
 
   const finishGesture = (e: PointerEvent<HTMLDivElement>, commit: boolean) => {
@@ -109,7 +120,7 @@ export function MonthCalendarModal({
       const dx = e.clientX - g.startX;
       const dt = Math.max(1, performance.now() - g.startTime);
       const velocity = Math.abs(dx) / dt;
-      if (commit && (Math.abs(dx) > 40 || (velocity > 0.35 && Math.abs(dx) > 16))) {
+      if (commit && (Math.abs(dx) > SWIPE_COMMIT_MIN || (velocity > SWIPE_FLICK_SPEED && Math.abs(dx) > SWIPE_FLICK_MIN))) {
         step(dx < 0 ? 1 : -1);
       }
       suppressClick.current = true;
@@ -199,12 +210,15 @@ export function MonthCalendarModal({
           style={{
             touchAction: 'pan-y',
             transform: dragX ? `translate3d(${dragX}px, 0, 0)` : undefined,
-            transition: dragging ? 'none' : 'transform 180ms var(--ease-soft)',
+            transition: prefersReducedMotion() ? undefined : dragging ? 'none' : 'transform 180ms var(--ease-soft)',
           }}
         >
           <div
             key={`${cursor.year}-${cursor.month}`}
-            className={cn(dir === 'next' && 'anim-day-next', dir === 'prev' && 'anim-day-prev')}
+            className={cn(
+              !prefersReducedMotion() && dir === 'next' && 'anim-day-next',
+              !prefersReducedMotion() && dir === 'prev' && 'anim-day-prev',
+            )}
           >
             {mode === 'day' ? (
               <div className="grid grid-cols-7 gap-1 text-center">
@@ -265,9 +279,9 @@ export function MonthCalendarModal({
                             type="button"
                             onClick={() => pick(day)}
                             aria-pressed={isSelectedWeek}
-                            aria-label={formatDay(day, lang)}
+                            aria-label={`${formatDay(day, lang)}${hasPlan && markedAriaSuffix ? ` · ${markedAriaSuffix}` : ''}`}
                             className={cn(
-                              'pressable relative mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full text-[0.9375rem] font-bold tabular-nums',
+                              'pressable relative mx-auto grid aspect-square w-full max-w-12 place-items-center rounded-full text-[0.9375rem] font-bold tabular-nums',
                               !isSelectedWeek && 'hover:bg-inset',
                               !inMonth && !isSelectedWeek && 'opacity-40',
                               !inMonth && isSelectedWeek && 'opacity-75',
