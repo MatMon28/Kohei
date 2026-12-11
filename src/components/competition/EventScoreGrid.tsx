@@ -192,59 +192,63 @@ export function EventScoreGrid({
             : 'bg-fail text-fail-ink border border-[color-mix(in_srgb,var(--fail-ink)_20%,transparent)]';
 
           return (
-            <button
+            <div
               key={event.apparatus}
-              type="button"
               data-tone={event.apparatus}
-              aria-expanded={true}
-              onClick={() => onToggleApparatus(event.apparatus)}
               className={baseClasses}
             >
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="flex min-w-0 flex-1 items-center gap-2" title={apparatusTooltip}>
-                  <ApparatusIcon apparatus={event.apparatus} size={18} className="flex-none" />
-                  <span className="min-w-0 truncate text-[11px] font-extrabold uppercase tracking-[0.06em]">
-                    {apparatusLabel}
+              <button
+                type="button"
+                aria-expanded={true}
+                onClick={() => onToggleApparatus(event.apparatus)}
+                className="flex w-full flex-col gap-[10px] text-left"
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="flex min-w-0 flex-1 items-center gap-2" title={apparatusTooltip} data-tone-ink>
+                    <ApparatusIcon apparatus={event.apparatus} size={18} className="flex-none" />
+                    <span className="min-w-0 truncate text-[11px] font-extrabold uppercase tracking-[0.06em]">
+                      {apparatusLabel}
+                    </span>
                   </span>
-                </span>
-                <span className="flex flex-none items-center gap-1.5">
-                  {event.placement !== undefined && (
-                    <StatusPill label={fmt(t.comp.place, { n: event.placement })} />
-                  )}
-                  {statusPill && <StatusPill label={statusPill} />}
-                  <ChevronDown size={14} strokeWidth={2.4} className="rotate-180 opacity-55" aria-hidden="true" />
-                </span>
-              </div>
+                  <span className="flex flex-none items-center gap-1.5">
+                    {event.placement !== undefined && (
+                      <StatusPill label={fmt(t.comp.place, { n: event.placement })} />
+                    )}
+                    {statusPill && <StatusPill label={statusPill} />}
+                    <ChevronDown size={14} strokeWidth={2.4} className="rotate-180 opacity-55" aria-hidden="true" />
+                  </span>
+                </div>
 
-              <div className="flex w-full items-center justify-between gap-2">
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                  <span className="min-w-0 text-[18px] font-extrabold leading-[1.2] tracking-tight">
-                    {title}
-                    {event.routineMode === 'MODIFIED' ? ` · ${t.comp.modified}` : ''}
-                  </span>
-                  {routine?.discipline === 'MAG' && routine.gamGoldLevel && (
-                    <StatusPill label={fmt(t.gamDscore.pinnedGoldBadge, { level: routine.gamGoldLevel })} />
-                  )}
-                  {routine?.discipline === 'MAG' && routine.gamSilverLevel && (
-                    <StatusPill
-                      label={fmt(t.gamDscore.pinnedSilverBadge, {
-                        level: formatGamSilverLevelLabel(routine.gamSilverLevel),
-                      })}
-                    />
+                <div className="flex w-full items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                    <span className="min-w-0 text-[18px] font-extrabold leading-[1.2] tracking-tight" data-tone-ink>
+                      {title}
+                      {event.routineMode === 'MODIFIED' ? ` · ${t.comp.modified}` : ''}
+                    </span>
+                    {routine?.discipline === 'MAG' && routine.gamGoldLevel && (
+                      <StatusPill label={fmt(t.gamDscore.pinnedGoldBadge, { level: routine.gamGoldLevel })} />
+                    )}
+                    {routine?.discipline === 'MAG' && routine.gamSilverLevel && (
+                      <StatusPill
+                        label={fmt(t.gamDscore.pinnedSilverBadge, {
+                          level: formatGamSilverLevelLabel(routine.gamSilverLevel),
+                        })}
+                      />
+                    )}
+                  </div>
+                  {event.fallCount > 0 && (
+                    <span
+                      className={cn(
+                        'inline-flex flex-none items-center gap-1 rounded-full px-2 py-[3px] text-[11px] font-extrabold leading-none',
+                        fallPillClass,
+                      )}
+                    >
+                      <AlertTriangle size={12} strokeWidth={2.6} aria-hidden="true" />
+                      <span>{event.fallCount === 1 ? t.comp.oneFall : fmt(t.comp.fallsN, { n: event.fallCount })}</span>
+                    </span>
                   )}
                 </div>
-                {event.fallCount > 0 && (
-                  <span
-                    className={cn(
-                      'inline-flex flex-none items-center gap-1 rounded-full px-2 py-[3px] text-[11px] font-extrabold leading-none',
-                      fallPillClass,
-                    )}
-                  >
-                    <AlertTriangle size={12} strokeWidth={2.6} aria-hidden="true" />
-                    <span>{event.fallCount === 1 ? t.comp.oneFall : fmt(t.comp.fallsN, { n: event.fallCount })}</span>
-                  </span>
-                )}
-              </div>
+              </button>
 
               {vaults.length === 2 ? (
                 <div className="flex w-full flex-col gap-2">
@@ -324,7 +328,7 @@ export function EventScoreGrid({
                   </p>
                 </div>
               )}
-            </button>
+            </div>
           );
         }
 
@@ -339,13 +343,14 @@ export function EventScoreGrid({
               className={baseClasses}
             >
               <div className="flex w-full items-center justify-between gap-2">
-                <span className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="flex min-w-0 flex-1 items-center gap-2" data-tone-ink>
                   <ApparatusIcon apparatus={event.apparatus} size={18} className="flex-none" />
                   <span className="min-w-0 truncate text-[14px] font-extrabold leading-tight">{title}</span>
                 </span>
                 <span className="flex flex-none items-center gap-1.5">
                   {statusPill && <StatusPill label={statusPill} />}
                   <span
+                    data-tone-ink
                     className={cn(
                       'text-[15px] font-extrabold tabular-nums leading-tight',
                       isDropped && 'line-through opacity-70',
@@ -383,13 +388,16 @@ export function EventScoreGrid({
             className={baseClasses}
           >
             <div className="flex w-full items-center justify-between gap-1">
-              <ApparatusIcon apparatus={event.apparatus} size={18} />
+              <span className="inline-flex flex-none" data-tone-ink>
+                <ApparatusIcon apparatus={event.apparatus} size={18} />
+              </span>
               <span className="flex items-center gap-1">
                 {isDropped && <StatusPill label={t.comp.drop} />}
                 <ChevronDown size={14} strokeWidth={2.4} className="opacity-55" aria-hidden="true" />
               </span>
             </div>
             <span
+              data-tone-ink
               className={cn(
                 'text-[15px] font-extrabold tabular-nums leading-tight',
                 isDropped && 'line-through opacity-70',

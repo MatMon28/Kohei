@@ -1,26 +1,28 @@
 import {
-  ArrowRight, ChevronDown, Copy, GripVertical, Plus, RotateCcw, Trash2, X,
+  ArrowRight, ChevronDown, Copy, GripVertical, Plus, RotateCcw, Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apparatusMinutes } from '../../context/appStorage';
-import { ENVIRONMENTS, ROUTINE_TYPES } from '../../data/apparatus';
+import { APPARATUS, getContextualApparatusAlias } from '../../data/apparatus';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type {
-  Apparatus, EnvironmentTag, PlannedBlock, PlannedRoutineTarget, PlannedSession,
-  PlannedSkillTarget, PrepCategory, TargetCountMode,
+  Apparatus, PlannedBlock, PlannedSession, PrepCategory, TargetCountMode,
 } from '../../types';
 import { cn } from '../../utils/cn';
+import { formatMinutes } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { computeSessionCalculatedMinutes, isPlanBlockModified } from '../../utils/planning';
 import { fmt } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { Segmented, Stepper } from '../common/Controls';
+import { Stepper } from '../common/Controls';
 import { PrepIcon } from '../common/PrepIcon';
-import { SearchPicker } from '../common/SearchPicker';
-import { useTargetItems } from '../common/targetItems';
+import { EmptyHint } from '../common/Tile';
+import { DurationKeypadModal } from '../common/TimeKeypadModal';
+import { PlanApparatusBlockBody } from './PlanApparatusBlockBody';
 import { PlanPrepBlockBody } from './PlanPrepBlockBody';
 
 function blockTone(block: PlannedBlock, categories: PrepCategory[]): string {
@@ -34,242 +36,13 @@ function blockIcon(block: PlannedBlock, categories: PrepCategory[]) {
   return <PrepIcon id={icon} size={18} />;
 }
 
-function ApparatusBlockBody({
-  block,
-  onChange,
-  onDelete,
-  onCopyPastApparatus,
-}: {
-  block: Extract<PlannedBlock, { kind: 'APPARATUS' }>;
-  onChange: (next: Extract<PlannedBlock, { kind: 'APPARATUS' }>) => void;
-  onDelete: () => void;
-  onCopyPastApparatus?: () => void;
-}) {
-  const { state, t, code, apparatusName, resolveSkill, skillName } = useApp();
-  const isVT = block.apparatus === 'VT';
-  const items = useTargetItems(block.apparatus);
-
-  const addSavedRoutine = (id: string) => {
-    const routine = state.routines.find((r) => r.id === id);
-    if (!routine) return;
-    const next: PlannedRoutineTarget = {
-      id: uid(),
-      routineId: routine.id,
-      label: routine.name,
-      length: isVT ? undefined : 'FULL',
-      target: 1,
-      countMode: 'ATTEMPTS',
-      isGeneric: false,
-    };
-    onChange({ ...block, routines: [...block.routines, next] });
-  };
-
-  const addGenericRoutine = (label: string) => {
-    const clean = label.trim();
-    if (!clean) return;
-    const next: PlannedRoutineTarget = {
-      id: uid(),
-      label: clean,
-      length: isVT ? undefined : 'FULL',
-      target: 1,
-      countMode: 'ATTEMPTS',
-      isGeneric: true,
-    };
-    onChange({ ...block, routines: [...block.routines, next] });
-  };
-
-  const addSavedSkill = (id: string) => {
-    const skill = resolveSkill(id);
-    if (!skill) return;
-    const next: PlannedSkillTarget = {
-      id: uid(),
-      skillId: skill.id,
-      label: skillName(skill),
-      target: 3,
-      countMode: 'ATTEMPTS',
-      isGeneric: false,
-    };
-    onChange({ ...block, skills: [...block.skills, next] });
-  };
-
-  const addGenericSkill = (label: string) => {
-    const clean = label.trim();
-    if (!clean) return;
-    const next: PlannedSkillTarget = {
-      id: uid(),
-      label: clean,
-      target: 3,
-      countMode: 'ATTEMPTS',
-      isGeneric: true,
-    };
-    onChange({ ...block, skills: [...block.skills, next] });
-  };
-
-  const patchRoutine = (id: string, patch: Partial<PlannedRoutineTarget>) =>
-    onChange({ ...block, routines: block.routines.map((rt) => (rt.id === id ? { ...rt, ...patch } : rt)) });
-  const removeRoutine = (id: string) =>
-    onChange({ ...block, routines: block.routines.filter((rt) => rt.id !== id) });
-
-  const patchSkill = (id: string, patch: Partial<PlannedSkillTarget>) =>
-    onChange({ ...block, skills: block.skills.map((st) => (st.id === id ? { ...st, ...patch } : st)) });
-  const removeSkill = (id: string) =>
-    onChange({ ...block, skills: block.skills.filter((st) => st.id !== id) });
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-extrabold uppercase tracking-[0.05em] text-muted">{t.plan.plannedMinutes}</span>
-          <Stepper
-            value={block.minutes}
-            onChange={(minutes) => onChange({ ...block, minutes })}
-            step={5}
-            min={5}
-            max={240}
-            suffix={t.common.min}
-            label={`${apparatusName(block.apparatus)} ${t.plan.plannedMinutes}`}
-          />
-        </div>
-        <div className="flex items-center gap-1.5">
-          {onCopyPastApparatus && (
-            <button type="button" className="kh-btn pressable" data-size="sm" onClick={onCopyPastApparatus}>
-              <Copy size={14} /> {fmt(t.plan.copyApFromPast, { code: code(block.apparatus) })}
-            </button>
-          )}
-          <button type="button" className="kh-mini-btn pressable" onClick={onDelete} aria-label={t.common.remove} title={t.common.remove}>
-            <Trash2 size={16} />
-          </button>
-        </div>
-      </div>
-
-      {/* Routines / Vaults */}
-      <div className="space-y-2">
-        <div className="kh-label !mb-0">{isVT ? t.terms.vaults : t.terms.routines}</div>
-        {block.routines.length > 0 && (
-          <div className="space-y-2">
-            {block.routines.map((rt) => (
-              <div key={rt.id} className="space-y-2 rounded-2xl bg-inset p-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{rt.label}</span>
-                  {(rt.isGeneric || !rt.routineId) && <span className="kh-tag flex-none">{t.plan.genericSlot}</span>}
-                  <button type="button" className="kh-mini-btn pressable !size-8" onClick={() => removeRoutine(rt.id)} aria-label={t.common.remove}>
-                    <X size={15} />
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Stepper
-                    value={rt.target}
-                    onChange={(target) => patchRoutine(rt.id, { target })}
-                    min={1}
-                    max={50}
-                    label={`${rt.label} ${t.plan.targetReps}`}
-                  />
-                  {!isVT && (
-                    <div className="flex flex-wrap gap-1" role="group" aria-label={t.routineType.title}>
-                      {ROUTINE_TYPES.map((len) => (
-                        <button
-                          key={len}
-                          type="button"
-                          className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                          data-tone={block.apparatus}
-                          aria-pressed={rt.length === len}
-                          onClick={() => patchRoutine(rt.id, { length: len })}
-                        >
-                          {t.routineType[len]}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <Segmented<TargetCountMode>
-                    value={rt.countMode}
-                    onChange={(countMode) => patchRoutine(rt.id, { countMode })}
-                    label={rt.label}
-                    className="ml-auto !p-0.5 [&>button]:!min-h-8 [&>button]:!px-2.5 [&>button]:!text-xs"
-                    options={[
-                      { value: 'ATTEMPTS', label: t.plan.attemptsMode },
-                      { value: 'NAILED', label: t.plan.nailedMode },
-                    ]}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        <SearchPicker
-          items={isVT ? items.vaults : items.routines}
-          onPick={addSavedRoutine}
-          onCreate={addGenericRoutine}
-          placeholder={isVT ? t.plan.addVaultOrGeneric : t.plan.addRoutineOrGeneric}
-        />
-      </div>
-
-      {/* Skills */}
-      <div className="space-y-2">
-        <div className="kh-label !mb-0">{t.terms.skills}</div>
-        {block.skills.length > 0 && (
-          <div className="space-y-2">
-            {block.skills.map((st) => (
-              <div key={st.id} className="space-y-2 rounded-2xl bg-inset p-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{st.label}</span>
-                  {(st.isGeneric || !st.skillId) && <span className="kh-tag flex-none">{t.plan.genericSlot}</span>}
-                  <button type="button" className="kh-mini-btn pressable !size-8" onClick={() => removeSkill(st.id)} aria-label={t.common.remove}>
-                    <X size={15} />
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Stepper
-                    value={st.target}
-                    onChange={(target) => patchSkill(st.id, { target })}
-                    min={1}
-                    max={50}
-                    label={`${st.label} ${t.plan.targetReps}`}
-                  />
-                  <select
-                    className="kh-input !min-h-8 w-auto min-w-[8.5rem] !rounded-full !px-3 !text-xs"
-                    data-size="sm"
-                    value={st.environmentTag ?? ''}
-                    aria-label={t.env.title}
-                    onChange={(e) => patchSkill(st.id, { environmentTag: (e.target.value || undefined) as EnvironmentTag | undefined })}
-                  >
-                    <option value="">{t.plan.anyEnv}</option>
-                    {ENVIRONMENTS.map((env) => (
-                      <option key={env} value={env}>{t.env[env]}</option>
-                    ))}
-                  </select>
-                  <Segmented<TargetCountMode>
-                    value={st.countMode}
-                    onChange={(countMode) => patchSkill(st.id, { countMode })}
-                    label={st.label}
-                    className="ml-auto !p-0.5 [&>button]:!min-h-8 [&>button]:!px-2.5 [&>button]:!text-xs"
-                    options={[
-                      { value: 'ATTEMPTS', label: t.plan.attemptsMode },
-                      { value: 'NAILED', label: t.plan.nailedMode },
-                    ]}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        <SearchPicker
-          items={items.skills}
-          typicalDV={items.typicalDV}
-          onPick={addSavedSkill}
-          onCreate={addGenericSkill}
-          placeholder={t.plan.addSkillOrGeneric}
-        />
-      </div>
-    </div>
-  );
-}
-
 function SessionBlocks({
   session,
   allBlockIdsInDay,
   expandedBlockId,
   onToggleBlock,
   onUpdateBlocks,
+  onDeleteBlock,
   onCopyPastApparatus,
   onNextBlock,
   onFinishDay,
@@ -280,6 +53,7 @@ function SessionBlocks({
   expandedBlockId: string | null;
   onToggleBlock: (blockId: string) => void;
   onUpdateBlocks: (blocks: PlannedBlock[]) => void;
+  onDeleteBlock: (blockId: string) => void;
   onCopyPastApparatus?: (apparatus: Apparatus, blockId: string) => void;
   onNextBlock?: (nextBlockId: string) => void;
   onFinishDay?: () => void;
@@ -298,7 +72,10 @@ function SessionBlocks({
   const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(session.blocks.length, reorderBlock);
 
   const blockTitle = (block: PlannedBlock): string => {
-    if (block.kind === 'APPARATUS') return apparatusName(block.apparatus);
+    if (block.kind === 'APPARATUS') {
+      const alias = getContextualApparatusAlias(block.apparatus, state.profile, lang);
+      return alias ? APPARATUS[block.apparatus].name[lang] : apparatusName(block.apparatus);
+    }
     const cat = state.prepCategories.find((c) => c.id === block.categoryId);
     return block.title || (cat ? prepCategoryName(cat, lang) : t.nav.prep);
   };
@@ -308,7 +85,7 @@ function SessionBlocks({
       const rSum = block.routines.reduce((s, r) => s + r.target, 0);
       const sSum = block.skills.reduce((s, sk) => s + sk.target, 0);
       const parts = [`${block.minutes} ${t.common.min}`];
-      if (rSum) parts.push(`${rSum} ${block.apparatus === 'VT' ? t.short.R : t.short.R}`);
+      if (rSum) parts.push(`${rSum} ${t.short.R}`);
       if (sSum) parts.push(`${sSum} ${t.short.S}`);
       return parts.join(' · ');
     }
@@ -318,7 +95,7 @@ function SessionBlocks({
   };
 
   if (!session.blocks.length) {
-    return <p className="rounded-2xl bg-inset px-3 py-3 text-center text-xs font-medium text-muted">{t.plan.emptySession}</p>;
+    return <EmptyHint variant="inset">{t.plan.emptySession}</EmptyHint>;
   }
 
   return (
@@ -328,6 +105,7 @@ function SessionBlocks({
         const dragging = dragIndex === index;
         const dayIndex = allBlockIdsInDay.indexOf(block.id);
         const nextBlockId = dayIndex >= 0 && dayIndex < allBlockIdsInDay.length - 1 ? allBlockIdsInDay[dayIndex + 1] : undefined;
+        const alias = block.kind === 'APPARATUS' ? getContextualApparatusAlias(block.apparatus, state.profile, lang) : undefined;
 
         const setRefs = (el: HTMLDivElement | null) => {
           registerRow(index)(el);
@@ -360,12 +138,18 @@ function SessionBlocks({
               >
                 <span className="kh-tile-icon !size-8" data-tone-ink>{blockIcon(block, state.prepCategories)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block break-words whitespace-normal text-[0.9375rem] font-extrabold leading-tight" data-tone-ink>{blockTitle(block)}</span>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span className="break-words whitespace-normal text-[0.9375rem] font-extrabold leading-tight" data-tone-ink>{blockTitle(block)}</span>
+                    {alias && (
+                      <span className="kh-tag !h-5 !px-1.5 !text-[10px] font-extrabold">{alias.name}</span>
+                    )}
+                  </span>
                   <span className="mt-0.5 block break-words whitespace-normal text-xs font-semibold opacity-80">{blockSummary(block)}</span>
                 </span>
               </button>
               <button
                 type="button"
+                tabIndex={-1}
                 className="kh-tile-btn pressable !size-8"
                 onClick={() => onToggleBlock(block.id)}
                 aria-label={open ? t.common.collapse : t.common.expand}
@@ -379,7 +163,7 @@ function SessionBlocks({
               <div className="px-2.5 pb-2.5">
                 <div className="kh-inner space-y-3 p-3">
                   {block.kind === 'APPARATUS' && (
-                    <ApparatusBlockBody
+                    <PlanApparatusBlockBody
                       block={block}
                       onChange={(next) => onUpdateBlocks(session.blocks.map((b) => (b.id === block.id ? next : b)))}
                       onDelete={async () => {
@@ -387,7 +171,7 @@ function SessionBlocks({
                           isPlanBlockModified(block, { apparatusMinutes: apparatusMinutes(state.settings, block.apparatus) }) &&
                           !(await confirm({ title: t.confirm.deleteTitle, message: blockTitle(block), danger: true }))
                         ) return;
-                        onUpdateBlocks(session.blocks.filter((b) => b.id !== block.id));
+                        onDeleteBlock(block.id);
                       }}
                       onCopyPastApparatus={onCopyPastApparatus ? () => onCopyPastApparatus(block.apparatus, block.id) : undefined}
                     />
@@ -407,7 +191,7 @@ function SessionBlocks({
                           }) &&
                           !(await confirm({ title: t.confirm.deleteTitle, message: blockTitle(block), danger: true }))
                         ) return;
-                        onUpdateBlocks(session.blocks.filter((b) => b.id !== block.id));
+                        onDeleteBlock(block.id);
                       }}
                     />
                   )}
@@ -469,6 +253,7 @@ export function PlanDayEditor({
 }) {
   const { state, mutate, t, lang, apparatusList, apparatusName, confirm } = useApp();
   const [firstRenamedManually, setFirstRenamedManually] = useState(false);
+  const [durationKeypadSessionId, setDurationKeypadSessionId] = useState<string | null>(null);
 
   const defaultSingleName = state.settings.sessionNameDefaults?.single || t.plan.trainingSession;
   const [draftSessions, setDraftSessions] = useState<PlannedSession[]>(() => [{
@@ -480,6 +265,10 @@ export function PlanDayEditor({
 
   const isDraft = sessions.length === 0;
   const effectiveSessions: PlannedSession[] = isDraft ? draftSessions : sessions;
+  const latestSessionsRef = useRef(effectiveSessions);
+  useLayoutEffect(() => {
+    latestSessionsRef.current = effectiveSessions;
+  }, [effectiveSessions]);
 
   const commitSessions = (nextSessions: PlannedSession[]) => {
     const hasAnyBlocks = nextSessions.some((s) => s.blocks.length > 0);
@@ -547,11 +336,57 @@ export function PlanDayEditor({
       });
       if (!ok) return;
     }
-    commitSessions(effectiveSessions.filter((s) => s.id !== session.id));
+    const curBefore = latestSessionsRef.current;
+    const removedIdx = curBefore.findIndex((s) => s.id === session.id);
+    const removedSession = removedIdx >= 0 ? curBefore[removedIdx] : session;
+    commitSessions(curBefore.filter((s) => s.id !== session.id));
+    if (removedIdx >= 0) {
+      offerRemovalUndo(() => {
+        const cur = latestSessionsRef.current;
+        if (cur.some((s) => s.id === removedSession.id)) return;
+        const restored = [...cur];
+        restored.splice(Math.min(removedIdx, restored.length), 0, removedSession);
+        onChange(restored);
+      }, { label: t.common.deleted });
+    }
   };
 
   const patchSession = (id: string, patch: Partial<PlannedSession>) =>
     commitSessions(effectiveSessions.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+
+  const deleteBlockWithUndo = (sessionId: string, blockId: string) => {
+    const curBefore = latestSessionsRef.current;
+    const targetSession = curBefore.find((s) => s.id === sessionId);
+    if (!targetSession) return;
+    const index = targetSession.blocks.findIndex((b) => b.id === blockId);
+    if (index < 0) return;
+    const block = targetSession.blocks[index];
+    const nextBlocks = targetSession.blocks.filter((b) => b.id !== blockId);
+    commitSessions(curBefore.map((s) => (
+      s.id === sessionId
+        ? {
+            ...s,
+            blocks: nextBlocks,
+            ...(s.isDurationManual ? {} : { durationMinutes: computeSessionCalculatedMinutes({ ...s, blocks: nextBlocks }) || s.durationMinutes }),
+          }
+        : s
+    )));
+    offerRemovalUndo(() => {
+      const cur = latestSessionsRef.current;
+      const restored = cur.map((s) => {
+        if (s.id !== sessionId) return s;
+        if (s.blocks.some((b) => b.id === block.id)) return s;
+        const next = [...s.blocks];
+        next.splice(Math.min(index, next.length), 0, block);
+        return {
+          ...s,
+          blocks: next,
+          ...(s.isDurationManual ? {} : { durationMinutes: computeSessionCalculatedMinutes({ ...s, blocks: next }) || s.durationMinutes }),
+        };
+      });
+      onChange(restored);
+    }, { label: t.common.deleted });
+  };
 
   const toggleApparatusBlock = async (session: PlannedSession, ap: Apparatus) => {
     const existing = session.blocks.find((b) => b.kind === 'APPARATUS' && b.apparatus === ap);
@@ -563,7 +398,7 @@ export function PlanDayEditor({
         });
         if (!ok) return;
       }
-      patchSession(session.id, { blocks: session.blocks.filter((b) => b.id !== existing.id) });
+      deleteBlockWithUndo(session.id, existing.id);
       return;
     }
     const created: PlannedBlock = {
@@ -638,7 +473,16 @@ export function PlanDayEditor({
                   step={15}
                   min={5}
                   max={480}
-                  suffix={t.common.min}
+                  displayValue={(
+                    <button
+                      type="button"
+                      className="pressable rounded-lg px-1.5 py-0.5 hover:bg-hover"
+                      onClick={() => setDurationKeypadSessionId(session.id)}
+                      aria-label={t.plan.sessionDuration}
+                    >
+                      {formatMinutes(displayedMinutes)}
+                    </button>
+                  )}
                   label={t.plan.sessionDuration}
                 />
                 {session.isDurationManual && (
@@ -715,6 +559,7 @@ export function PlanDayEditor({
                   blocks,
                   ...(session.isDurationManual ? {} : { durationMinutes: computeSessionCalculatedMinutes({ ...session, blocks }) || session.durationMinutes }),
                 })}
+                onDeleteBlock={(blockId) => deleteBlockWithUndo(session.id, blockId)}
                 onCopyPastApparatus={onCopyPastApparatus
                   ? (ap, blockId) => onCopyPastApparatus(ap, session.id, blockId)
                   : undefined}
@@ -726,6 +571,23 @@ export function PlanDayEditor({
           );
         })}
         </div>
+      {(() => {
+        const keypadSession = durationKeypadSessionId ? effectiveSessions.find((s) => s.id === durationKeypadSessionId) : undefined;
+        if (!keypadSession) return null;
+        const calc = computeSessionCalculatedMinutes(keypadSession);
+        const initialMinutes = keypadSession.isDurationManual ? keypadSession.durationMinutes : (calc || keypadSession.durationMinutes);
+        return (
+          <DurationKeypadModal
+            title={t.plan.sessionDuration}
+            min={5}
+            max={480}
+            tone="HB"
+            initialMinutes={initialMinutes}
+            onSave={(durationMinutes) => patchSession(keypadSession.id, { durationMinutes, isDurationManual: true })}
+            onClose={() => setDurationKeypadSessionId(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

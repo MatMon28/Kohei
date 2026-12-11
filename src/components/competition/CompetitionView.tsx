@@ -15,10 +15,14 @@ import { computeDisciplinePersonalBests, EventScoreGrid } from './EventScoreGrid
 /** Full-width meet card: date, name, All-Around total, apparatus score grid, and expanded footer. */
 function MeetCard({
   meet,
+  allAroundTotal,
+  droppedApparatus,
   pbApparatusSet,
   isBestAA,
 }: {
   meet: Competition;
+  allAroundTotal: number;
+  droppedApparatus?: Apparatus;
   pbApparatusSet: ReadonlySet<Apparatus>;
   isBestAA: boolean;
 }) {
@@ -38,13 +42,6 @@ function MeetCard({
   const key = `competition:${meet.id}`;
   const open = useTileExpanded(key);
   const [expandedApparatus, setExpandedApparatus] = useState<Apparatus | null>(null);
-
-  const { allAroundTotal, droppedApparatus } = computeCompetitionAllAround(meet.events, {
-    discipline: meet.discipline,
-    category: meet.category,
-    goldLevel: meet.goldLevel,
-    competitionContext: meet.competitionContext,
-  });
 
   const totalFalls = meet.events.reduce((sum, event) => sum + event.fallCount, 0);
 
@@ -190,7 +187,7 @@ export function CompetitionView() {
         </div>
       )}
       {meets.map((meet) => {
-        const { droppedApparatus } = computeCompetitionAllAround(meet.events, {
+        const { allAroundTotal, droppedApparatus } = computeCompetitionAllAround(meet.events, {
           discipline: meet.discipline,
           category: meet.category,
           goldLevel: meet.goldLevel,
@@ -208,6 +205,8 @@ export function CompetitionView() {
           <MeetCard
             key={meet.id}
             meet={meet}
+            allAroundTotal={allAroundTotal}
+            droppedApparatus={droppedApparatus}
             pbApparatusSet={pbApparatusSet}
             isBestAA={meet.id === bestAAMeetId}
           />

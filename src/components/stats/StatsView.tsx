@@ -16,11 +16,13 @@ import {
   type BucketGranularity, type Rate, type StatsFilters, type TimeBucket, type TimeDisplayMode, type Timeframe,
 } from '../../utils/stats';
 import { ApparatusIcon } from '../common/ApparatusIcon';
+import { Collapse } from '../common/Collapse';
 import { DateRangePills, FilterToggleButton, Segmented } from '../common/Controls';
 import { PrepTabIcon } from '../common/Header';
 import { PrepIcon } from '../common/PrepIcon';
 import { SkillStarIcon } from '../common/SkillStarIcon';
 import { SwipeTabs } from '../common/SwipeTabs';
+import { EmptyHint } from '../common/Tile';
 import {
   InteractiveLineChart, type InteractiveChartBucket, type InteractiveChartSeries,
 } from './charts';
@@ -36,9 +38,6 @@ const DEFAULT_SECTIONS: Record<StatsSectionId, boolean> = {
   routines: true, skills: true, prep: true, wellness: true, time: true,
 };
 const pctText = (r: Rate) => (r.pct === null ? '–' : `${r.pct}%`);
-const emptyBox = (text: string) => (
-  <p className="rounded-2xl bg-inset px-3 py-4 text-center text-[0.8125rem] font-medium text-muted">{text}</p>
-);
 
 function formatBucketLabels(bucket: TimeBucket, granularity: BucketGranularity, lang: Language): InteractiveChartBucket {
   if (granularity === 'daily') {
@@ -75,7 +74,7 @@ function AttemptStatCard({
       id={id} tone={tone} icon={icon} title={title} defaultOpen
       headerMeta={totalRate.total > 0 ? `${pctText(totalRate)} · ${totalRate.nailed}/${totalRate.total}` : '–'}
     >
-      {!hasSelectedApparatus ? emptyBox(t.stats.noApparatusSelected) : attempts.length === 0 ? emptyBox(t.stats.noData) : (
+      {!hasSelectedApparatus ? <EmptyHint variant="inset">{t.stats.noApparatusSelected}</EmptyHint> : attempts.length === 0 ? <EmptyHint variant="inset">{t.stats.noData}</EmptyHint> : (
         <div>
           <div className="divide-y divide-line">
             {shownApsWithData.map((ap) => {
@@ -385,7 +384,7 @@ export function StatsView() {
       <div className="space-y-2.5">
         <div className="flex justify-center">
           <Segmented
-            variant="pill" value={timeframe} onChange={setTimeframe} label={t.stats.timeframe}
+            variant="pill" uniform value={timeframe} onChange={setTimeframe} label={t.stats.timeframe}
             options={[{ value: 'week', label: t.stats.week }, { value: 'month', label: t.stats.month }, { value: 'custom', label: t.stats.custom }]}
           />
         </div>
@@ -419,7 +418,7 @@ export function StatsView() {
         </div>
       </div>
 
-      {filterOpen && (
+      <Collapse open={filterOpen}>
         <div className="kh-card space-y-3.5 p-3.5">
           <div>
             <span className="kh-label">{t.stats.visibleSections}</span>
@@ -464,7 +463,7 @@ export function StatsView() {
           </div>
           <p className="text-[11px] font-medium text-muted">{t.stats.filtersRemembered}</p>
         </div>
-      )}
+      </Collapse>
 
       {visibleSections.routines && (
         <AttemptStatCard
@@ -500,7 +499,7 @@ export function StatsView() {
 
       {visibleSections.prep && (
         <StatCard id="prep" tone="COND" icon={<PrepTabIcon size={18} />} title={t.stats.prepTitle} headerMeta={prepMeta} defaultOpen>
-          {prep.totalSessions === 0 ? emptyBox(t.stats.noData) : (
+          {prep.totalSessions === 0 ? <EmptyHint variant="inset">{t.stats.noData}</EmptyHint> : (
             <div>
               <div className="divide-y divide-line">
                 {prepChartData.activeCats.map(({ category, count, minutes, logs }) => {
@@ -579,7 +578,7 @@ export function StatsView() {
                 <span className="kh-tag">{granularityPlainLabel}</span>
                 <InteractiveLineChart label={t.stats.wellnessTitle} series={wellnessSeries} buckets={chartBuckets} min={1} max={5} yLabels={['5', '3', '1']} unit="" height={170} />
               </div>
-            ) : emptyBox(t.stats.toggleWellnessHint)}
+            ) : <EmptyHint variant="inset">{t.stats.toggleWellnessHint}</EmptyHint>}
             <div className="border-t border-line pt-3.5">
               <SorenessHeatmap
                 title={t.stats.sorenessMap} buckets={chartBuckets} rows={heatmapRows}
@@ -596,7 +595,7 @@ export function StatsView() {
           id="time" tone="DAILY" icon={<Clock size={18} />} title={t.stats.timeTitle}
           headerMeta={fmt(t.stats.trainingDaysCount, { n: timeBarsData.trainingDaysCount })} defaultOpen
         >
-          {selectedApparatus.length === 0 ? emptyBox(t.stats.noApparatusSelected) : (
+          {selectedApparatus.length === 0 ? <EmptyHint variant="inset">{t.stats.noApparatusSelected}</EmptyHint> : (
             <SwipeTabs
               value={effectiveTimeMode}
               onChange={setTimeMode}
@@ -619,7 +618,7 @@ export function StatsView() {
                     )}
                     {paneData.bars.some((b) => b.totalMinutes > 0)
                       ? <VerticalTimeBarChart items={timeChartItemsByMode[paneMode]} label={t.stats.timeTitle} />
-                      : emptyBox(t.stats.noData)}
+                      : <EmptyHint variant="inset">{t.stats.noData}</EmptyHint>}
                   </div>
                 );
               }}
