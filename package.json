@@ -15,6 +15,7 @@
     "check:android": "node scripts/check.mjs --quiet --no-build && node scripts/prepare-android.mjs --quiet --skip-typecheck",
     "preview": "vite preview",
     "android:prepare": "node scripts/prepare-android.mjs",
+    "android:install": "node scripts/install-android.mjs",
     "cop:build": "node scripts/build-cop-catalog.mjs",
     "cop:check": "node scripts/build-cop-catalog.mjs --check",
     "test:browser": "node scripts/smoke.mjs",

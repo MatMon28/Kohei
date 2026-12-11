@@ -10,6 +10,7 @@
 | --- | --- |
 | `scripts/build-cop-catalog.mjs` | Generates and verifies (`--check`) `public/data/cop-{mag,wag}-2025.json` from FIG MAG/WAG documentation. |
 | `scripts/check.mjs` | Runs `typecheck`, `lint`, `test` (`test:quiet` with `--quiet`), and `vite build` (omitted with `--no-build`) concurrently with buffered output and per-step timings. |
+| `scripts/install-android.mjs` | Installs the prepared debug APK onto a connected `adb` device via `installDebug` and launches `app.kohei.diary/.MainActivity` (`--if-connected` skips cleanly when disconnected). |
 | `scripts/prepare-android.mjs` | Clean Android web build + `cap sync android` + checks (`--skip-typecheck`, `--quiet`) ([../android-apk.md](../android-apk.md)). Does not compile the APK. |
 | `scripts/prepare-cop-media.mjs` | Publishes cleaned transparent CoP skill diagrams and shorthands into `public/cop-media/`. |
 | `scripts/run_waves.py` | Reusable Antigravity `run_workflow` Python runner for multi-wave prompt bundles (`prompts/<feature>-prompts.zip` + `waves.json`). |

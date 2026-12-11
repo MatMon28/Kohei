@@ -23,6 +23,7 @@
 | `npm run check:quiet` | `node scripts/check.mjs --quiet` (concurrent `typecheck`, `lint`, `test:quiet`, and `vite build --logLevel=warn`; compact summary + full output on failure). |
 | `npm run check:android` | `node scripts/check.mjs --quiet --no-build && node scripts/prepare-android.mjs --quiet --skip-typecheck` (runs typecheck/lint/tests once, then a single quiet Android Vite build + `cap sync android`). |
 | `npm run android:prepare` | `node scripts/prepare-android.mjs`: type check, clean Android web build, `cap sync android`, asset checks. Needs the Capacitor CLI (below). |
+| `npm run android:install` | `node scripts/install-android.mjs`: checks for a connected `adb` device, runs `installDebug` (using Android Studio's JBR on Windows if present), and launches `app.kohei.diary/.MainActivity` (`--if-connected` skips cleanly when no device is attached). |
 | `npm run cop:build` | `node scripts/build-cop-catalog.mjs`: regenerates `public/data/cop-{mag,wag}-2025.json` from `MAG_documentation/` & `WAG_documentation/`. |
 | `npm run cop:check` | `node scripts/build-cop-catalog.mjs --check`: verifies the generated CoP catalog JSON files are in sync. |
 | `npm run test:browser` | `node scripts/smoke.mjs`. Needs Chromium (`npx playwright install chromium`) and a fresh `npm run build`. |
@@ -42,6 +43,7 @@ Why they are not dependencies: see [known-gaps.md](known-gaps.md).
 
 | Script | Purpose |
 | --- | --- |
+| `node scripts/install-android.mjs` | Installs the prepared debug APK onto a connected device via `adb` + `installDebug` and launches `MainActivity` (`--if-connected` skips with exit 0 if disconnected). |
 | `node scripts/prepare-android.mjs` | See [android-apk.md](android-apk.md). |
 | `node scripts/smoke.mjs` | Browser smoke test of `dist/` ([verification.md](verification.md)). |
 | `node scripts/theme-canary.mjs` | Playwright 7-theme (+ Mono) live DOM canary matrix of `dist/` ([verification.md](verification.md)). |
@@ -61,5 +63,6 @@ Why they are not dependencies: see [known-gaps.md](known-gaps.md).
 npm install
 npm install --no-save @capacitor/cli@^8
 npm run android:prepare
+npm run android:install                    # installs debug APK on a connected device & launches it
 cd android && ./gradlew assembleDebug      # or open android/ in Android Studio
 ```

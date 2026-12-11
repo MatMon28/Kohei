@@ -329,5 +329,23 @@ async def main() -> None:
     cleanup_prompts(prompts_dir)
     log("Workflow complete; prompts/ cleaned up.")
 
+    if not args.get("skip_android", False):
+        try:
+            install_res = subprocess.run(
+                ["node", "scripts/install-android.mjs", "--if-connected"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+            )
+            if install_res.returncode == 0:
+                if "Skipped Android install" in (install_res.stdout or ""):
+                    log("Android install skipped: no connected device.")
+                else:
+                    log("Android APK installed and launched on connected device.")
+            else:
+                log("Warning: Android auto-install failed; run `npm run android:install` manually.")
+        except Exception as exc:
+            log(f"Warning: Android auto-install failed ({exc}); run `npm run android:install` manually.")
+
 
 await main()
