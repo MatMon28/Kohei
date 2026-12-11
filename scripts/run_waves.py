@@ -9,8 +9,11 @@ from typing import Any
 STANDING_PROMPT = (
     "You are executing a wave prompt in `prompts/`. Skip `docs/README.md` routing; "
     "read only the prompt's `Reference Files`. Edit strictly within `Owned files` and "
-    "never touch `Out of Scope` files. Do NOT run git commands or `npm run check`; "
-    "the workflow runner handles verification and commits. Return compact JSON matching the schema."
+    "never touch `Out of Scope` files. Avoid calling `setState` synchronously inside `useEffect` "
+    "(`react-hooks/set-state-in-effect`), and keep temporary backward-compatible optional props "
+    "when changing an existing component's interface before its consumer wave runs. "
+    "Do NOT run git commands or `npm run check`; the workflow runner handles verification and commits. "
+    "Return compact JSON matching the schema."
 )
 
 WAVE_SCHEMA = {
@@ -29,6 +32,32 @@ def normalize_verify(raw: Any, default: list[str] | None = None) -> list[str]:
     if isinstance(raw, str):
         return [raw]
     return [str(cmd) for cmd in raw if cmd]
+
+
+def build_verify_cmds(waves: list[dict[str, Any]], root: Path) -> list[str]:
+    verify_cmds: list[str] = []
+    seen_cmds: set[str] = set()
+    for w in waves:
+        for cmd in normalize_verify(w.get("verify"), ["npm run typecheck"]):
+            if cmd not in seen_cmds:
+                seen_cmds.add(cmd)
+                verify_cmds.append(cmd)
+
+    has_lint = any("eslint" in cmd or "npm run lint" in cmd for cmd in verify_cmds)
+    if not has_lint:
+        ts_files: list[str] = []
+        seen_files: set[str] = set()
+        for w in waves:
+            for pattern in w.get("owned", []):
+                if "*" in pattern:
+                    continue
+                norm = str(pattern).replace("\\", "/")
+                if norm.endswith((".ts", ".tsx")) and norm not in seen_files and (root / norm).is_file():
+                    seen_files.add(norm)
+                    ts_files.append(f'"{norm}"')
+        if ts_files:
+            verify_cmds.append(f"npx eslint {' '.join(ts_files)}")
+    return verify_cmds
 
 
 def resolve_stage_waves(
@@ -160,7 +189,7 @@ async def run_sequential_stage(
         wave_id = w["id"]
         prompt_path = prompts_dir / w["file"]
         prompt_text = prompt_path.read_text(encoding="utf-8")
-        verify_cmds = normalize_verify(w.get("verify"), ["npm run typecheck"])
+        verify_cmds = build_verify_cmds([w], root)
 
         a = agent(
             STANDING_PROMPT,
@@ -251,13 +280,7 @@ async def run_parallel_stage(
             details = "; ".join(f"{r['wave']['id']}: {r['error']}" for r in failed_first)
             raise RuntimeError(f"Parallel stage '{stage_name}' had failed wave(s): {details}")
 
-        verify_cmds: list[str] = []
-        seen_cmds: set[str] = set()
-        for w in waves:
-            for cmd in normalize_verify(w.get("verify"), ["npm run typecheck"]):
-                if cmd not in seen_cmds:
-                    seen_cmds.add(cmd)
-                    verify_cmds.append(cmd)
+        verify_cmds = build_verify_cmds(waves, root)
 
         ok, err_output = run_verify(verify_cmds, root)
         retries = 0
