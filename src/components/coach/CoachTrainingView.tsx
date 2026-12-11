@@ -6,7 +6,6 @@ import {
   Clock,
   GripVertical,
   Hash,
-  MessageSquarePlus,
   Music,
   NotebookPen,
   Pencil,
@@ -29,10 +28,13 @@ import { prepCategoryName } from '../../data/prepCategories';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { patchUiState, readUiState } from '../../storage/uiState';
 import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
-import type { Apparatus, AttendanceStatus, CoachAthlete, CoachGroup, CoachInjury, CoachPlannedBlock } from '../../types';
+import { CoachBlockDetailModal } from './modals/CoachBlockDetailModal';
+import type { Apparatus, AttendanceStatus, CoachAthlete, CoachGroup, CoachInjury, CoachPlannedBlock, PrepCategory } from '../../types';
 import { cn } from '../../utils/cn';
 import {
+  deleteCoachBlockFromDay,
   getBlockSubgroupLanes,
+  isBlockActiveNow,
   nowMinutesOf,
   reorderCoachSessionBlocks,
   resolveEffectiveGroupDay,
@@ -40,14 +42,16 @@ import {
   saveCoachDayOverride,
   saveCoachRecurringDay,
 } from '../../utils/coachSchedule';
+import { restoreCoachBlockDelete, snapshotCoachBlockDelete } from '../../context/coachUndoActions';
 import { weekdayKeyOf } from '../../utils/planning';
 import { usePointerReorder } from '../../utils/usePointerReorder';
-import { timeOf, todayKey } from '../../utils/dates';
+import { formatMinutes, timeOf, todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { scrollToTileTop } from '../../utils/scrollToTile';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
+import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint, StoredTile, Tile } from '../common/Tile';
 import { BackupReminderBanner } from '../modals/BackupReminderBanner';
 import { DayNavigator } from '../training/DayNavigator';
@@ -72,6 +76,30 @@ function blockActivityLabel(
     .join(' / ');
 }
 
+function resolveBlockActivity(
+  kind: 'APPARATUS' | 'PREP',
+  activity: string,
+  title: string | undefined,
+  prepById: Map<string, PrepCategory>,
+  code: (ap: Apparatus) => string,
+  lang: 'en' | 'it',
+  fallbackTone = 'COND',
+) {
+  if (kind === 'APPARATUS') {
+    return {
+      tone: activity,
+      label: code(activity as Apparatus),
+      cat: undefined,
+    };
+  }
+  const cat = prepById.get(activity);
+  return {
+    tone: cat?.tone ?? fallbackTone,
+    label: cat ? prepCategoryName(cat, lang) : title || activity,
+    cat,
+  };
+}
+
 export function CoachTrainingView() {
   const { isPlaying: isMusicPlaying, widgetMode, setWidgetMode } = useCoachMusic();
   const {
@@ -83,6 +111,7 @@ export function CoachTrainingView() {
     selectedDate,
     setExpanded,
     openModal,
+    confirm,
     activeTab,
     setActiveTab,
   } = useApp();
@@ -128,6 +157,12 @@ export function CoachTrainingView() {
   const [noteTargetAthleteId, setNoteTargetAthleteId] = useState<string>('');
   const [noteText, setNoteText] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [detailTarget, setDetailTarget] = useState<{
+    groupId: string;
+    sessionId: string;
+    blockId: string;
+    subgroupId?: string;
+  } | null>(null);
   const [prevActiveTab, setPrevActiveTab] = useState(activeTab);
   if (prevActiveTab !== activeTab) {
     setPrevActiveTab(activeTab);
@@ -238,6 +273,17 @@ export function CoachTrainingView() {
   }, [state.coachAttendance, state.coachNotes, state.coachDayPlans]);
 
   const athleteMap = useMemo(() => new Map(state.coachAthletes.map((a) => [a.id, a])), [state.coachAthletes]);
+
+  const detailEntry = useMemo(() => {
+    if (!detailTarget) return null;
+    const group = state.coachGroups.find((g) => g.id === detailTarget.groupId);
+    if (!group) return null;
+    const resolved = resolveEffectiveGroupDay(state, group, selectedDate);
+    const session = resolved.sessions.find((s) => s.id === detailTarget.sessionId);
+    const block = session?.blocks.find((b) => b.id === detailTarget.blockId);
+    if (!session || !block) return null;
+    return { group, session, block, source: resolved.source };
+  }, [detailTarget, state, selectedDate]);
 
   const submitNote = (e: React.FormEvent) => {
     e.preventDefault();
@@ -460,48 +506,265 @@ export function CoachTrainingView() {
           <div className="space-y-2">
             {liveRotations.map(({ group, session, currentBlock, nextBlock }) => {
               const place = (currentBlock?.placeId ?? session.placeId) ? placeMap.get(currentBlock?.placeId ?? session.placeId ?? '') : undefined;
+              const currentLanes = currentBlock?.splitBySubgroup ? getBlockSubgroupLanes(currentBlock, group) : [];
+              const nextLanes = nextBlock?.splitBySubgroup ? getBlockSubgroupLanes(nextBlock, group) : [];
               return (
-                <div key={session.id} className="kh-inner space-y-1.5 p-2.5">
+                <div key={session.id} className="kh-inner space-y-2 p-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-extrabold text-ink">{group.name}</span>
                     {place && <span className="kh-tag" data-tone={place.tone ?? 'NEUTRAL'}>{place.name}</span>}
                   </div>
                   {currentBlock ? (
-                    <div className="text-xs font-bold">
-                      <span className="kh-tag mr-1.5" data-tone="OK">NOW</span>
-                      <span className="tabular-nums text-muted mr-1.5">{currentBlock.startTime}–{currentBlock.endTime}</span>
-                      {currentBlock.splitBySubgroup ? (
-                        <span className="inline-flex flex-wrap gap-1.5">
-                          {getBlockSubgroupLanes(currentBlock, group).map((lane) => {
+                    !currentBlock.splitBySubgroup || currentLanes.length === 0 ? (() => {
+                      const { tone, label, cat } = resolveBlockActivity(
+                        currentBlock.kind,
+                        currentBlock.activity,
+                        currentBlock.title,
+                        prepCatMap,
+                        code,
+                        lang,
+                        group.tone,
+                      );
+                      const timeRange = `${currentBlock.startTime}–${currentBlock.endTime}`;
+                      return (
+                        <button
+                          type="button"
+                          data-tone={tone}
+                          aria-label={`${label} ${timeRange}`}
+                          onClick={() => setDetailTarget({ groupId: group.id, sessionId: session.id, blockId: currentBlock.id })}
+                          className="kh-tile pressable relative flex min-h-[68px] w-full flex-col items-center justify-center gap-1 px-8 pt-5 pb-2.5 text-center kh-schedule-block-now"
+                        >
+                          <span className="kh-tag absolute left-1.5 top-1.5 !px-1.5 !py-0 text-[10px]" data-tone="OK">
+                            NOW
+                          </span>
+                          <span className="absolute right-2 top-1.5 text-[10px] font-extrabold tabular-nums opacity-80" data-tone-ink>
+                            {formatMinutes(currentBlock.minutes)}
+                          </span>
+                          <span className="flex flex-none items-center justify-center" data-tone-ink>
+                            {currentBlock.kind === 'APPARATUS' ? (
+                              <ApparatusIcon apparatus={currentBlock.activity as Apparatus} size={22} />
+                            ) : (
+                              <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={22} />
+                            )}
+                          </span>
+                          <span className="text-xs font-extrabold tabular-nums leading-none opacity-85" data-tone-ink>
+                            {timeRange}
+                          </span>
+                        </button>
+                      );
+                    })() : (
+                      <div className="space-y-1">
+                        {group.subgroups.length > 0 && (
+                          <div
+                            className="grid gap-1.5"
+                            style={{ gridTemplateColumns: `repeat(${currentLanes.length}, minmax(0, 1fr))` }}
+                          >
+                            {currentLanes.map((lane) => (
+                              <div
+                                key={lane.id}
+                                className="rounded-md bg-inset px-1.5 py-0.5 text-center text-[10px] font-extrabold text-muted"
+                              >
+                                {lane.short}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        <div
+                          className="grid gap-1.5"
+                          style={{ gridTemplateColumns: `repeat(${currentLanes.length}, minmax(0, 1fr))` }}
+                        >
+                          {currentLanes.map((lane, idx) => {
                             const sub = lane.detail;
-                            if (!sub) return null;
-                            const actLabel = sub.kind === 'APPARATUS'
-                              ? code(sub.activity as Apparatus)
-                              : (prepCatMap.get(sub.activity) ? prepCategoryName(prepCatMap.get(sub.activity)!, lang) : sub.activity);
+                            const timeRange = `${currentBlock.startTime}–${currentBlock.endTime}`;
+                            if (!sub) {
+                              return (
+                                <button
+                                  key={lane.id}
+                                  type="button"
+                                  data-tone="NEUTRAL"
+                                  aria-label={`${lane.label} ${timeRange}`}
+                                  onClick={() => setDetailTarget({ groupId: group.id, sessionId: session.id, blockId: currentBlock.id, subgroupId: lane.id })}
+                                  className="kh-tile pressable relative flex min-h-[68px] w-full flex-col items-center justify-center gap-1 px-1.5 pt-5 pb-2 text-center kh-schedule-block-now"
+                                >
+                                  {idx === 0 && (
+                                    <span className="kh-tag absolute left-1.5 top-1.5 !px-1.5 !py-0 text-[10px]" data-tone="OK">
+                                      NOW
+                                    </span>
+                                  )}
+                                  <span className="absolute right-2 top-1.5 text-[10px] font-extrabold tabular-nums opacity-75" data-tone-ink>
+                                    {formatMinutes(currentBlock.minutes)}
+                                  </span>
+                                  <span className="text-xs font-extrabold opacity-60" data-tone-ink>—</span>
+                                  <span className="text-[10px] font-extrabold tabular-nums leading-none opacity-80" data-tone-ink>
+                                    {timeRange}
+                                  </span>
+                                </button>
+                              );
+                            }
+                            const { tone, label, cat } = resolveBlockActivity(
+                              sub.kind,
+                              sub.activity,
+                              sub.title,
+                              prepCatMap,
+                              code,
+                              lang,
+                              group.tone,
+                            );
                             return (
-                              <span key={lane.id} className="kh-tag" data-tone={sub.kind === 'APPARATUS' ? sub.activity : (prepCatMap.get(sub.activity)?.tone ?? 'COND')}>
-                                {lane.short}: {actLabel}
-                              </span>
+                              <button
+                                key={lane.id}
+                                type="button"
+                                data-tone={tone}
+                                aria-label={`${lane.label} ${label} ${timeRange}`}
+                                onClick={() => setDetailTarget({ groupId: group.id, sessionId: session.id, blockId: currentBlock.id, subgroupId: lane.id })}
+                                className="kh-tile pressable relative flex min-h-[68px] w-full flex-col items-center justify-center gap-1 px-1.5 pt-5 pb-2 text-center kh-schedule-block-now"
+                              >
+                                {idx === 0 && (
+                                  <span className="kh-tag absolute left-1.5 top-1.5 !px-1.5 !py-0 text-[10px]" data-tone="OK">
+                                    NOW
+                                  </span>
+                                )}
+                                <span className="absolute right-2 top-1.5 text-[10px] font-extrabold tabular-nums opacity-80" data-tone-ink>
+                                  {formatMinutes(currentBlock.minutes)}
+                                </span>
+                                <span className="flex flex-none items-center justify-center" data-tone-ink>
+                                  {sub.kind === 'APPARATUS' ? (
+                                    <ApparatusIcon apparatus={sub.activity as Apparatus} size={22} />
+                                  ) : (
+                                    <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={22} />
+                                  )}
+                                </span>
+                                <span className="text-[10px] font-extrabold tabular-nums leading-none opacity-85" data-tone-ink>
+                                  {timeRange}
+                                </span>
+                              </button>
                             );
                           })}
-                        </span>
-                      ) : (
-                        <span className="font-extrabold text-ink">
-                          {blockActivityLabel(currentBlock, code, prepCatMap, lang)}
-                        </span>
-                      )}
-                    </div>
+                        </div>
+                      </div>
+                    )
                   ) : (
                     <div className="text-xs font-semibold text-muted tabular-nums">
                       {session.startTime}–{session.endTime}
                     </div>
                   )}
                   {nextBlock && (
-                    <div className="text-xs font-semibold text-muted">
-                      <span className="kh-tag mr-1.5" data-tone="NEUTRAL">NEXT</span>
-                      <span className="tabular-nums mr-1.5">{nextBlock.startTime}–{nextBlock.endTime}</span>
-                      <span>{blockActivityLabel(nextBlock, code, prepCatMap, lang)}</span>
-                    </div>
+                    !nextBlock.splitBySubgroup || nextLanes.length === 0 ? (() => {
+                      const { tone, label, cat } = resolveBlockActivity(
+                        nextBlock.kind,
+                        nextBlock.activity,
+                        nextBlock.title,
+                        prepCatMap,
+                        code,
+                        lang,
+                        group.tone,
+                      );
+                      const timeRange = `${nextBlock.startTime}–${nextBlock.endTime}`;
+                      return (
+                        <button
+                          type="button"
+                          data-tone={tone}
+                          aria-label={`NEXT ${label} ${timeRange}`}
+                          onClick={() => setDetailTarget({ groupId: group.id, sessionId: session.id, blockId: nextBlock.id })}
+                          className="kh-tile pressable relative flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left"
+                        >
+                          <div className="flex min-w-0 items-center gap-1.5" data-tone-ink>
+                            <span className="kh-tag flex-none !px-1.5 !py-0 text-[10px]" data-tone="NEUTRAL">
+                              NEXT
+                            </span>
+                            <span className="flex flex-none items-center justify-center">
+                              {nextBlock.kind === 'APPARATUS' ? (
+                                <ApparatusIcon apparatus={nextBlock.activity as Apparatus} size={16} />
+                              ) : (
+                                <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={16} />
+                              )}
+                            </span>
+                            <span className="flex-none text-xs font-extrabold tabular-nums opacity-85">
+                              {timeRange}
+                            </span>
+                            <span className="truncate text-xs font-extrabold">{label}</span>
+                          </div>
+                          <span className="flex-none text-[10px] font-extrabold tabular-nums opacity-80" data-tone-ink>
+                            {formatMinutes(nextBlock.minutes)}
+                          </span>
+                        </button>
+                      );
+                    })() : (
+                      <div
+                        className="grid gap-1.5"
+                        style={{ gridTemplateColumns: `repeat(${nextLanes.length}, minmax(0, 1fr))` }}
+                      >
+                        {nextLanes.map((lane, idx) => {
+                          const sub = lane.detail;
+                          const timeRange = `${nextBlock.startTime}–${nextBlock.endTime}`;
+                          if (!sub) {
+                            return (
+                              <button
+                                key={lane.id}
+                                type="button"
+                                data-tone="NEUTRAL"
+                                aria-label={`NEXT ${lane.label} ${timeRange}`}
+                                onClick={() => setDetailTarget({ groupId: group.id, sessionId: session.id, blockId: nextBlock.id, subgroupId: lane.id })}
+                                className="kh-tile pressable flex w-full items-center justify-between gap-1 px-2 py-1.5 text-left"
+                              >
+                                <span className="flex min-w-0 items-center gap-1 text-[11px] font-extrabold opacity-75" data-tone-ink>
+                                  {idx === 0 && (
+                                    <span className="kh-tag flex-none !px-1 !py-0 text-[9px]" data-tone="NEUTRAL">
+                                      NEXT
+                                    </span>
+                                  )}
+                                  <span>—</span>
+                                  <span className="tabular-nums">{timeRange}</span>
+                                </span>
+                                <span className="flex-none text-[10px] font-extrabold tabular-nums opacity-75" data-tone-ink>
+                                  {formatMinutes(nextBlock.minutes)}
+                                </span>
+                              </button>
+                            );
+                          }
+                          const { tone, label, cat } = resolveBlockActivity(
+                            sub.kind,
+                            sub.activity,
+                            sub.title,
+                            prepCatMap,
+                            code,
+                            lang,
+                            group.tone,
+                          );
+                          return (
+                            <button
+                              key={lane.id}
+                              type="button"
+                              data-tone={tone}
+                              aria-label={`NEXT ${lane.label} ${label} ${timeRange}`}
+                              onClick={() => setDetailTarget({ groupId: group.id, sessionId: session.id, blockId: nextBlock.id, subgroupId: lane.id })}
+                              className="kh-tile pressable flex w-full items-center justify-between gap-1 px-2 py-1.5 text-left"
+                            >
+                              <span className="flex min-w-0 items-center gap-1" data-tone-ink>
+                                {idx === 0 && (
+                                  <span className="kh-tag flex-none !px-1 !py-0 text-[9px]" data-tone="NEUTRAL">
+                                    NEXT
+                                  </span>
+                                )}
+                                <span className="flex flex-none items-center justify-center">
+                                  {sub.kind === 'APPARATUS' ? (
+                                    <ApparatusIcon apparatus={sub.activity as Apparatus} size={15} />
+                                  ) : (
+                                    <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={15} />
+                                  )}
+                                </span>
+                                <span className="truncate text-[10px] font-extrabold tabular-nums opacity-85">
+                                  {timeRange}
+                                </span>
+                              </span>
+                              <span className="flex-none text-[10px] font-extrabold tabular-nums opacity-80" data-tone-ink>
+                                {formatMinutes(nextBlock.minutes)}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )
                   )}
                 </div>
               );
@@ -624,12 +887,23 @@ export function CoachTrainingView() {
                         key={session.id}
                         blocks={session.blocks}
                         group={activeGroup}
+                        selectedDate={selectedDate}
+                        nowMinutes={nowMinutes}
+                        today={today}
                         prepCatMap={prepCatMap}
                         placeMap={placeMap}
                         code={code}
                         lang={lang}
                         dragLabel={t.common.dragToReorder}
                         editLabel={t.common.edit}
+                        onOpenDetail={(blockId, subgroupId) =>
+                          setDetailTarget({
+                            groupId: activeGroup.id,
+                            sessionId: session.id,
+                            blockId,
+                            subgroupId,
+                          })
+                        }
                         onEdit={(blockId) =>
                           openModal({
                             type: 'coachBlock',
@@ -745,7 +1019,7 @@ export function CoachTrainingView() {
                 id="coach-tile-notes"
                 tileKey="coach-tr:notes"
                 tone="DAILY"
-                icon={<MessageSquarePlus size={20} />}
+                icon={<NotebookPen size={20} />}
                 code={t.coach.training.notesTitle}
                 label={t.coach.training.notesTitle}
                 summary={`${dayNotes.length}`}
@@ -884,6 +1158,42 @@ export function CoachTrainingView() {
       )}
 
       <ActionDock tab="training" label={t.coach.nav.training} actions={dockActions} />
+      {detailEntry && detailTarget && (
+        <CoachBlockDetailModal
+          group={detailEntry.group}
+          date={selectedDate}
+          session={detailEntry.session}
+          block={detailEntry.block}
+          subgroupId={detailTarget.subgroupId}
+          onClose={() => setDetailTarget(null)}
+          onEdit={() => {
+            const { groupId, sessionId, blockId } = detailTarget;
+            setDetailTarget(null);
+            openModal({
+              type: 'coachBlock',
+              groupId,
+              date: selectedDate,
+              sessionId,
+              blockId,
+            });
+          }}
+          onDelete={async () => {
+            const { group, session, block, source } = detailEntry;
+            const actLabel = blockActivityLabel(block, code, prepCatMap, lang);
+            const confirmed = await confirm({
+              title: t.confirm.deleteTitle,
+              message: `${actLabel} (${block.startTime}–${block.endTime})`,
+              danger: true,
+            });
+            if (!confirmed) return;
+            const scope = source === 'OVERRIDE' ? 'DAY' : 'RECURRING';
+            const snap = snapshotCoachBlockDelete(state, group.id, selectedDate, scope);
+            mutate((s) => deleteCoachBlockFromDay(s, group, selectedDate, session.id, block.id, scope));
+            setDetailTarget(null);
+            offerRemovalUndo(() => mutate((s) => restoreCoachBlockDelete(s, snap)), { label: t.common.deleted });
+          }}
+        />
+      )}
       <CoachSpotlightTour
         tab="training"
         open={tourOpen}
@@ -902,110 +1212,278 @@ export function CoachTrainingView() {
 function TrainingSessionBlocksList({
   blocks,
   group,
+  selectedDate,
+  nowMinutes,
+  today,
   prepCatMap,
   placeMap,
   code,
   lang,
   dragLabel,
   editLabel,
+  onOpenDetail,
   onEdit,
   onReorder,
 }: {
   blocks: CoachPlannedBlock[];
   group: CoachGroup;
-  prepCatMap: Map<string, import('../../types').PrepCategory>;
+  selectedDate: string;
+  nowMinutes: number;
+  today: string;
+  prepCatMap: Map<string, PrepCategory>;
   placeMap: Map<string, import('../../types').CoachPlace>;
   code: (ap: Apparatus) => string;
   lang: 'en' | 'it';
   dragLabel: string;
   editLabel: string;
+  onOpenDetail: (blockId: string, subgroupId?: string) => void;
   onEdit: (blockId: string) => void;
   onReorder: (from: number, to: number) => void;
 }) {
   const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(blocks.length, onReorder);
 
   return (
-    <div className="space-y-1.5">
-      {blocks.map((block, index) => {
-        const blockTone = block.splitBySubgroup
-          ? group.tone
-          : block.kind === 'APPARATUS'
-            ? block.activity
-            : (prepCatMap.get(block.activity)?.tone ?? 'COND');
-        const dragging = dragIndex === index;
-        return (
-          <div
-            key={block.id}
-            ref={registerRow(index)}
-            {...getRowDragProps(index)}
-            data-tone={blockTone}
-            className={cn(
-              'kh-tile flex items-center gap-2 p-2 text-left transition-shadow',
-              dragging && 'shadow-lg ring-2 ring-tone-border',
-            )}
-          >
-            {blocks.length > 1 && (
+    <div className="space-y-2">
+      {group.subgroups.length > 0 && (
+        <div
+          className="grid gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${group.subgroups.length}, minmax(0, 1fr))` }}
+        >
+          {group.subgroups.map((sg) => (
+            <div
+              key={sg.id}
+              className="rounded-lg bg-inset px-2 py-0.5 text-center text-[11px] font-extrabold text-muted"
+            >
+              {sg.name}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="space-y-1.5">
+        {blocks.map((block, index) => {
+          const dragging = dragIndex === index;
+          const activeNow = isBlockActiveNow(block, selectedDate, nowMinutes, today);
+          const lanes = block.splitBySubgroup ? getBlockSubgroupLanes(block, group) : [];
+          const timeRange = `${block.startTime}–${block.endTime}`;
+          const place = block.placeId ? placeMap.get(block.placeId) : undefined;
+
+          if (!block.splitBySubgroup || lanes.length === 0) {
+            const { tone, label, cat } = resolveBlockActivity(
+              block.kind,
+              block.activity,
+              block.title,
+              prepCatMap,
+              code,
+              lang,
+              group.tone,
+            );
+            return (
+              <div
+                key={block.id}
+                ref={registerRow(index)}
+                {...getRowDragProps(index)}
+                className={cn(
+                  'relative transition-shadow',
+                  dragging && 'shadow-lg ring-2 ring-tone-border rounded-2xl',
+                )}
+              >
+                {blocks.length > 1 && (
+                  <button
+                    type="button"
+                    data-tone={tone}
+                    className="kh-tile-btn pressable absolute left-1.5 top-1.5 z-10 !size-6 opacity-75 hover:opacity-100 cursor-grab active:cursor-grabbing"
+                    aria-label={dragLabel}
+                    title={dragLabel}
+                    onClick={(e) => e.stopPropagation()}
+                    {...getHandleProps(index)}
+                  >
+                    <GripVertical size={13} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-tone={tone}
+                  aria-label={`${label} ${timeRange}`}
+                  onClick={() => onOpenDetail(block.id)}
+                  className={cn(
+                    'kh-tile pressable relative flex min-h-[68px] w-full flex-col items-center justify-center gap-1 px-8 py-2.5 text-center',
+                    activeNow && 'kh-schedule-block-now',
+                  )}
+                >
+                  <span className="absolute right-2 top-1.5 text-[10px] font-extrabold tabular-nums opacity-80" data-tone-ink>
+                    {formatMinutes(block.minutes)}
+                  </span>
+                  <span className="flex flex-none items-center justify-center" data-tone-ink>
+                    {block.kind === 'APPARATUS' ? (
+                      <ApparatusIcon apparatus={block.activity as Apparatus} size={24} />
+                    ) : (
+                      <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={24} />
+                    )}
+                  </span>
+                  <span className="text-xs font-extrabold tabular-nums leading-none opacity-85" data-tone-ink>
+                    {timeRange}
+                  </span>
+                  {place && (
+                    <span className="kh-tag mt-0.5 !px-1.5 !py-0 text-[10px]" data-tone={place.tone ?? 'NEUTRAL'}>
+                      {place.name}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  data-tone={tone}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit(block.id);
+                  }}
+                  className="kh-tile-btn pressable absolute bottom-1.5 right-1.5 z-10 !size-6"
+                  aria-label={editLabel}
+                  title={editLabel}
+                >
+                  <Pencil size={13} />
+                </button>
+              </div>
+            );
+          }
+
+          const firstTone = lanes[0]?.detail
+            ? resolveBlockActivity(
+                lanes[0].detail.kind,
+                lanes[0].detail.activity,
+                lanes[0].detail.title,
+                prepCatMap,
+                code,
+                lang,
+                group.tone,
+              ).tone
+            : 'NEUTRAL';
+          const lastDetail = lanes[lanes.length - 1]?.detail;
+          const lastTone = lastDetail
+            ? resolveBlockActivity(
+                lastDetail.kind,
+                lastDetail.activity,
+                lastDetail.title,
+                prepCatMap,
+                code,
+                lang,
+                group.tone,
+              ).tone
+            : 'NEUTRAL';
+
+          return (
+            <div
+              key={block.id}
+              ref={registerRow(index)}
+              {...getRowDragProps(index)}
+              className={cn(
+                'relative grid gap-1.5 transition-shadow',
+                dragging && 'shadow-lg ring-2 ring-tone-border rounded-2xl',
+              )}
+              style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))` }}
+            >
+              {blocks.length > 1 && (
+                <button
+                  type="button"
+                  data-tone={firstTone}
+                  className="kh-tile-btn pressable absolute left-1.5 top-1.5 z-10 !size-6 opacity-75 hover:opacity-100 cursor-grab active:cursor-grabbing"
+                  aria-label={dragLabel}
+                  title={dragLabel}
+                  onClick={(e) => e.stopPropagation()}
+                  {...getHandleProps(index)}
+                >
+                  <GripVertical size={13} />
+                </button>
+              )}
+              {lanes.map((lane) => {
+                const sub = lane.detail;
+                if (!sub) {
+                  return (
+                    <button
+                      key={lane.id}
+                      type="button"
+                      data-tone="NEUTRAL"
+                      aria-label={`${lane.label} ${timeRange}`}
+                      onClick={() => onOpenDetail(block.id, lane.id)}
+                      className={cn(
+                        'kh-tile pressable relative flex min-h-[68px] w-full flex-col items-center justify-center gap-1 px-2 pt-5 pb-2.5 text-center',
+                        activeNow && 'kh-schedule-block-now',
+                      )}
+                    >
+                      <span className="absolute right-2 top-1.5 text-[10px] font-extrabold tabular-nums opacity-75" data-tone-ink>
+                        {formatMinutes(block.minutes)}
+                      </span>
+                      {group.subgroups.length === 0 && (
+                        <span className="text-[10px] font-extrabold uppercase opacity-75" data-tone-ink>
+                          {lane.short}
+                        </span>
+                      )}
+                      <span className="text-xs font-extrabold opacity-60" data-tone-ink>—</span>
+                      <span className="text-[10px] font-extrabold tabular-nums leading-none opacity-80" data-tone-ink>
+                        {timeRange}
+                      </span>
+                    </button>
+                  );
+                }
+
+                const { tone, label, cat } = resolveBlockActivity(
+                  sub.kind,
+                  sub.activity,
+                  sub.title,
+                  prepCatMap,
+                  code,
+                  lang,
+                  group.tone,
+                );
+                return (
+                  <button
+                    key={lane.id}
+                    type="button"
+                    data-tone={tone}
+                    aria-label={`${lane.label} ${label} ${timeRange}`}
+                    onClick={() => onOpenDetail(block.id, lane.id)}
+                    className={cn(
+                      'kh-tile pressable relative flex min-h-[68px] w-full flex-col items-center justify-center gap-1 px-2 pt-5 pb-2.5 text-center',
+                      activeNow && 'kh-schedule-block-now',
+                    )}
+                  >
+                    <span className="absolute right-2 top-1.5 text-[10px] font-extrabold tabular-nums opacity-80" data-tone-ink>
+                      {formatMinutes(block.minutes)}
+                    </span>
+                    {group.subgroups.length === 0 && (
+                      <span className="text-[10px] font-extrabold uppercase opacity-80" data-tone-ink>
+                        {lane.short}
+                      </span>
+                    )}
+                    <span className="flex flex-none items-center justify-center" data-tone-ink>
+                      {sub.kind === 'APPARATUS' ? (
+                        <ApparatusIcon apparatus={sub.activity as Apparatus} size={22} />
+                      ) : (
+                        <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={22} />
+                      )}
+                    </span>
+                    <span className="text-[10px] font-extrabold tabular-nums leading-none opacity-85" data-tone-ink>
+                      {timeRange}
+                    </span>
+                  </button>
+                );
+              })}
               <button
                 type="button"
-                className="kh-tile-btn pressable !size-7 flex-none cursor-grab active:cursor-grabbing"
-                aria-label={dragLabel}
-                title={dragLabel}
-                {...getHandleProps(index)}
+                data-tone={lastTone}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(block.id);
+                }}
+                className="kh-tile-btn pressable absolute bottom-1.5 right-1.5 z-10 !size-6"
+                aria-label={editLabel}
+                title={editLabel}
               >
-                <GripVertical size={14} />
+                <Pencil size={13} />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onEdit(block.id)}
-              className="min-w-0 flex-1 text-left"
-            >
-              <div className="text-[11px] font-extrabold tabular-nums opacity-75" data-tone-ink>
-                {block.startTime}–{block.endTime}
-              </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm font-extrabold" data-tone-ink>
-                {!block.splitBySubgroup ? (
-                  <>
-                    {block.kind === 'APPARATUS' && <ApparatusIcon apparatus={block.activity as Apparatus} size={15} />}
-                    <span>{blockActivityLabel(block, code, prepCatMap, lang)}</span>
-                  </>
-                ) : (
-                  getBlockSubgroupLanes(block, group).map((lane) => {
-                    const sub = lane.detail;
-                    if (!sub) return null;
-                    const label = sub.kind === 'APPARATUS'
-                      ? code(sub.activity as Apparatus)
-                      : (prepCatMap.get(sub.activity) ? prepCategoryName(prepCatMap.get(sub.activity)!, lang) : sub.activity);
-                    return (
-                      <span
-                        key={lane.id}
-                        className="kh-tag"
-                        data-tone={sub.kind === 'APPARATUS' ? sub.activity : (prepCatMap.get(sub.activity)?.tone ?? 'COND')}
-                      >
-                        {lane.short}: {label}
-                      </span>
-                    );
-                  })
-                )}
-              </div>
-            </button>
-            {block.placeId && placeMap.get(block.placeId) && (
-              <span className="kh-tag flex-none" data-tone={placeMap.get(block.placeId)!.tone ?? 'NEUTRAL'}>
-                {placeMap.get(block.placeId)!.name}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => onEdit(block.id)}
-              className="kh-tile-btn pressable !size-7 flex-none"
-              aria-label={editLabel}
-              title={editLabel}
-            >
-              <Pencil size={13} />
-            </button>
-          </div>
-        );
-      })}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

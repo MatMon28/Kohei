@@ -1,10 +1,10 @@
-import { BookmarkPlus, Check, Trash2 } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { removeById } from '../../../context/actions';
 import { apparatusForCoachDiscipline } from '../../../data/apparatus';
 import type { CoachGroup, CoachPlanTemplate } from '../../../types';
-import { applyCoachPlanTemplate, saveCoachWeekAsTemplate } from '../../../utils/coachSchedule';
+import { applyCoachPlanTemplate } from '../../../utils/coachSchedule';
 import { fmt } from '../../../utils/search';
 import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { Field, Segmented } from '../../common/Controls';
@@ -79,7 +79,6 @@ export function CoachPlanTemplatesModal({
 }) {
   const { state, mutate, t, confirm } = useApp();
   const group = state.coachGroups.find((g) => g.id === groupId);
-  const [newName, setNewName] = useState('');
   const [applyTarget, setApplyTarget] = useState<'OVERRIDE' | 'RECURRING'>('OVERRIDE');
   const [showAll, setShowAll] = useState(false);
 
@@ -99,35 +98,9 @@ export function CoachPlanTemplatesModal({
   const incompatibleCount = annotatedTemplates.filter((x) => !x.compatible).length;
   const visibleTemplates = showAll ? annotatedTemplates : annotatedTemplates.filter((x) => x.compatible);
 
-  const saveCurrent = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newName.trim()) return;
-    const tpl = saveCoachWeekAsTemplate(state, group, weekStart, newName);
-    mutate((s) => ({ ...s, coachPlanTemplates: [...s.coachPlanTemplates, tpl] }));
-    setNewName('');
-  };
-
   return (
     <Modal title={t.plan.reusablePlans} eyebrow={group.name} onClose={onClose}>
       <div className="space-y-4">
-        <form onSubmit={saveCurrent} className="kh-inner space-y-2.5 p-3">
-          <Field label={t.plan.saveWeekAsPlan}>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                className="kh-input flex-1"
-                data-size="sm"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder={t.coach.plan.templatePlaceholder}
-              />
-              <button type="submit" className="kh-btn pressable" data-size="sm" data-variant="solid" disabled={!newName.trim()}>
-                <BookmarkPlus size={14} /> {t.common.save}
-              </button>
-            </div>
-          </Field>
-        </form>
-
         <Field label={t.coach.plan.applyTargetLabel}>
           <Segmented
             value={applyTarget}

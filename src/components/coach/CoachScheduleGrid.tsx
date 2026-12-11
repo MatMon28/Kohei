@@ -1,5 +1,5 @@
 import { Clock, GripVertical, Plus } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { Apparatus, CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
@@ -13,7 +13,7 @@ import {
   nowMinutesOf,
   parseTimeMinutes,
 } from '../../utils/coachSchedule';
-import { todayKey } from '../../utils/dates';
+import { formatMinutes, todayKey } from '../../utils/dates';
 import type { UseCoachScheduleDragResult } from '../../utils/useCoachScheduleDrag';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { PrepIcon } from '../common/PrepIcon';
@@ -45,6 +45,8 @@ export interface CoachScheduleGridProps {
     session: CoachPlannedSession;
   }) => void;
   onAddBlock?: (groupId: string, sessionId?: string) => void;
+  /** When true (Schedule tab active), auto-scrolls once to 1 tile before the current time on today. */
+  isTabActive?: boolean;
 }
 
 const TIMELINE_PX_PER_MIN = 2.1;
@@ -55,6 +57,11 @@ const NOOP_DRAG: UseCoachScheduleDragResult = {
   getHandleProps: () => ({
     style: { touchAction: 'none' },
     onPointerDown: () => {},
+  }),
+  getTileDragProps: () => ({
+    onPointerDown: () => {},
+    onClickCapture: () => {},
+    onContextMenu: () => {},
   }),
   registerGroupDropZone: () => () => {},
   registerBlockEl: () => () => {},
@@ -73,6 +80,7 @@ export function CoachScheduleGrid({
   onOpenBlockDetail,
   onOpenShiftSession,
   onAddBlock,
+  isTabActive,
 }: CoachScheduleGridProps) {
   const { state, openModal, code, lang, t } = useApp();
 
@@ -129,6 +137,99 @@ export function CoachScheduleGrid({
         .filter((e) => e.sessions.length > 0),
     [entries, effectivePlaceIds, coachIds],
   );
+
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const blockElMapRef = useRef<Map<string, HTMLElement>>(new Map());
+  const lastAutoScrollKeyRef = useRef<string | null>(null);
+
+  const registerBlockRef = (groupId: string, blockId: string) => {
+    const dragRef = drag.registerBlockEl(groupId, blockId);
+    return (el: HTMLDivElement | null) => {
+      dragRef(el);
+      if (el) {
+        blockElMapRef.current.set(blockId, el);
+      } else {
+        blockElMapRef.current.delete(blockId);
+      }
+    };
+  };
+
+  const timelineBounds = useMemo(() => {
+    let minMin = 24 * 60;
+    let maxMin = 0;
+    for (const { sessions } of filteredEntries) {
+      for (const s of sessions) {
+        minMin = Math.min(minMin, parseTimeMinutes(s.startTime));
+        maxMin = Math.max(maxMin, parseTimeMinutes(s.endTime));
+        for (const b of s.blocks) {
+          minMin = Math.min(minMin, parseTimeMinutes(b.startTime));
+          maxMin = Math.max(maxMin, parseTimeMinutes(b.endTime));
+        }
+      }
+    }
+    if (!Number.isFinite(minMin) || minMin >= maxMin) {
+      minMin = 8 * 60;
+      maxMin = 20 * 60;
+    }
+    minMin = Math.floor(minMin / 30) * 30;
+    maxMin = Math.max(minMin + 60, Math.ceil(maxMin / 30) * 30);
+    const totalHeight = (maxMin - minMin) * TIMELINE_PX_PER_MIN;
+    const ticks: number[] = [];
+    for (let m = minMin; m <= maxMin; m += 30) ticks.push(m);
+    return { minMin, maxMin, totalHeight, ticks };
+  }, [filteredEntries]);
+
+  useEffect(() => {
+    if (isTabActive === false) {
+      lastAutoScrollKeyRef.current = null;
+      return;
+    }
+    if (date !== todayDate || filteredEntries.length === 0) return;
+
+    const scrollKey = `${date}:${layoutMode}`;
+    if (lastAutoScrollKeyRef.current === scrollKey) return;
+
+    const allBlocks = filteredEntries
+      .flatMap((e) => e.sessions.flatMap((s) => s.blocks))
+      .sort((a, b) => parseTimeMinutes(a.startTime) - parseTimeMinutes(b.startTime));
+    if (allBlocks.length === 0) return;
+
+    let currentIdx = allBlocks.findIndex((b) => {
+      const start = parseTimeMinutes(b.startTime);
+      const end = parseTimeMinutes(b.endTime);
+      return nowMinutes >= start && nowMinutes < end;
+    });
+    if (currentIdx === -1) {
+      currentIdx = allBlocks.findIndex((b) => parseTimeMinutes(b.startTime) >= nowMinutes);
+    }
+    if (currentIdx === -1) {
+      currentIdx = allBlocks.length - 1;
+    }
+
+    const anchorIdx = Math.max(0, currentIdx - 1);
+    const anchorBlock = allBlocks[anchorIdx];
+    if (!anchorBlock) return;
+
+    lastAutoScrollKeyRef.current = scrollKey;
+
+    const rafId = window.requestAnimationFrame(() => {
+      if (layoutMode === 'TIMELINE') {
+        const container = scrollContainerRef.current;
+        if (!container) return;
+        const anchorTop = (parseTimeMinutes(anchorBlock.startTime) - timelineBounds.minMin) * TIMELINE_PX_PER_MIN;
+        container.scrollTop = Math.max(0, anchorTop - 8);
+      } else {
+        const el = blockElMapRef.current.get(anchorBlock.id);
+        if (!el) return;
+        const nav = document.querySelector<HTMLElement>('.kh-nav-wrap');
+        const headerOffset = (nav ? nav.getBoundingClientRect().bottom : 0) + 12;
+        const elTop = el.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: Math.max(0, elTop - headerOffset), behavior: 'auto' });
+      }
+    });
+
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isTabActive, date, todayDate, layoutMode, filteredEntries, nowMinutes, timelineBounds.minMin]);
 
   const resolveActivity = (kind: 'APPARATUS' | 'PREP', activity: string, title?: string) => {
     if (kind === 'APPARATUS') {
@@ -188,23 +289,26 @@ export function CoachScheduleGrid({
     const lanes = block.splitBySubgroup ? getBlockSubgroupLanes(block, group) : [];
     const timeRange = `${block.startTime}–${block.endTime}`;
 
-    const handleProps = drag.getHandleProps({
+    const dragSource = {
       groupId: group.id,
       sessionId: session.id,
       blockId: block.id,
       index,
-    });
+    };
+    const handleProps = drag.getHandleProps(dragSource);
+    const tileDragProps = drag.getTileDragProps?.(dragSource) ?? {};
 
     const gripHandle = (toneForHandle: string) => (
       <button
         type="button"
         data-no-swipe
+        data-drag-handle="true"
         data-tone={toneForHandle}
         data-tone-ink
         aria-label={t.coach.schedule.dragBlock}
         {...handleProps}
         onClick={(e) => e.stopPropagation()}
-        className="absolute left-1 top-1 z-10 grid size-6 place-items-center rounded-md opacity-55 hover:opacity-100 cursor-grab active:cursor-grabbing"
+        className="kh-tile-btn absolute left-1 top-1 z-10 !size-6 cursor-grab active:cursor-grabbing opacity-75 hover:opacity-100"
       >
         <GripVertical size={13} />
       </button>
@@ -217,7 +321,8 @@ export function CoachScheduleGrid({
       return (
         <div
           key={block.id}
-          ref={drag.registerBlockEl(group.id, block.id)}
+          ref={registerBlockRef(group.id, block.id)}
+          {...tileDragProps}
           className={cn('relative', isTimeline && 'h-full')}
         >
           {gripHandle(tone)}
@@ -227,14 +332,20 @@ export function CoachScheduleGrid({
             aria-label={`${label} ${timeRange}`}
             onClick={() => handleOpenBlockDetail({ group, session, block })}
             className={cn(
-              'kh-tile pressable flex w-full text-center transition-transform',
+              'kh-tile pressable relative flex w-full text-center transition-transform',
               isTimeline ? 'h-full' : 'min-h-[64px]',
               isShort
-                ? 'flex-row items-center justify-center gap-1.5 pl-5 pr-1.5'
+                ? 'flex-row items-center justify-center gap-1.5 px-6'
                 : 'flex-col items-center justify-center gap-1 px-2 py-2.5',
               activeNow && 'kh-schedule-block-now',
             )}
           >
+            <span
+              className="pointer-events-none absolute right-1.5 top-1 text-[10px] font-extrabold tabular-nums leading-none opacity-75"
+              data-tone-ink
+            >
+              {formatMinutes(block.minutes)}
+            </span>
             <span className="flex flex-none items-center justify-center" data-tone-ink>
               {block.kind === 'APPARATUS' ? (
                 <ApparatusIcon apparatus={block.activity as Apparatus} size={iconSize} />
@@ -264,13 +375,26 @@ export function CoachScheduleGrid({
     return (
       <div
         key={block.id}
-        ref={drag.registerBlockEl(group.id, block.id)}
+        ref={registerBlockRef(group.id, block.id)}
+        {...tileDragProps}
         className={cn('relative grid gap-1.5', isTimeline && 'h-full')}
         style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))` }}
       >
         {gripHandle(firstLaneTone)}
         {lanes.map((lane) => {
           const sub = lane.detail;
+          const durationBadge = (
+            <span
+              className={cn(
+                'pointer-events-none absolute right-1.5 top-1 font-extrabold tabular-nums leading-none opacity-75',
+                isShort ? 'text-[9px]' : 'text-[10px]',
+              )}
+              data-tone-ink
+            >
+              {formatMinutes(block.minutes)}
+            </span>
+          );
+
           if (!sub) {
             return (
               <button
@@ -280,14 +404,15 @@ export function CoachScheduleGrid({
                 aria-label={`${lane.label} ${timeRange}`}
                 onClick={() => handleOpenBlockDetail({ group, session, block, subgroupId: lane.id })}
                 className={cn(
-                  'kh-tile pressable flex w-full text-center',
+                  'kh-tile pressable relative flex w-full text-center',
                   isTimeline ? 'h-full' : 'min-h-[64px]',
                   isShort
-                    ? 'flex-row items-center justify-center gap-1 pl-5 pr-1'
+                    ? 'flex-row items-center justify-center gap-1 px-4'
                     : 'flex-col items-center justify-center gap-1 px-1.5 py-2',
                   activeNow && 'kh-schedule-block-now',
                 )}
               >
+                {durationBadge}
                 <span className="text-xs font-extrabold opacity-60" data-tone-ink>—</span>
                 <span className="text-[10px] font-extrabold tabular-nums leading-none opacity-80" data-tone-ink>
                   {timeRange}
@@ -305,14 +430,15 @@ export function CoachScheduleGrid({
               aria-label={`${label} ${timeRange}`}
               onClick={() => handleOpenBlockDetail({ group, session, block, subgroupId: lane.id })}
               className={cn(
-                'kh-tile pressable flex w-full text-center',
+                'kh-tile pressable relative flex w-full text-center',
                 isTimeline ? 'h-full' : 'min-h-[64px]',
                 isShort
-                  ? 'flex-row items-center justify-center gap-1 pl-5 pr-1'
+                  ? 'flex-row items-center justify-center gap-1 px-4'
                   : 'flex-col items-center justify-center gap-1 px-1.5 py-2',
                 activeNow && 'kh-schedule-block-now',
               )}
             >
+              {durationBadge}
               <span className="flex flex-none items-center justify-center" data-tone-ink>
                 {sub.kind === 'APPARATUS' ? (
                   <ApparatusIcon apparatus={sub.activity as Apparatus} size={splitIconSize} />
@@ -419,39 +545,18 @@ export function CoachScheduleGrid({
   }
 
   // TIMELINE: Sticky Side-by-Side Matrix
-  let minMin = 24 * 60;
-  let maxMin = 0;
-  for (const { sessions } of filteredEntries) {
-    for (const s of sessions) {
-      minMin = Math.min(minMin, parseTimeMinutes(s.startTime));
-      maxMin = Math.max(maxMin, parseTimeMinutes(s.endTime));
-      for (const b of s.blocks) {
-        minMin = Math.min(minMin, parseTimeMinutes(b.startTime));
-        maxMin = Math.max(maxMin, parseTimeMinutes(b.endTime));
-      }
-    }
-  }
-  if (!Number.isFinite(minMin) || minMin >= maxMin) {
-    minMin = 8 * 60;
-    maxMin = 20 * 60;
-  }
-  minMin = Math.floor(minMin / 30) * 30;
-  maxMin = Math.max(minMin + 60, Math.ceil(maxMin / 30) * 30);
-
-  const totalHeight = (maxMin - minMin) * TIMELINE_PX_PER_MIN;
-  const ticks: number[] = [];
-  for (let m = minMin; m <= maxMin; m += 30) ticks.push(m);
+  const { minMin, maxMin, totalHeight, ticks } = timelineBounds;
 
   const gridTemplateColumns = `3.5rem repeat(${filteredEntries.length}, minmax(8.5rem, 1fr))`;
   const minMatrixWidth = `calc(3.5rem + ${filteredEntries.length * 8.5}rem)`;
   const showNowPill = date === todayDate && nowMinutes >= minMin && nowMinutes <= maxMin;
 
   return (
-    <div className="kh-card overflow-auto max-h-[72dvh] md:max-h-none p-3" data-no-swipe>
+    <div ref={scrollContainerRef} className="kh-card overflow-auto max-h-[75dvh] px-3 pb-3 pt-0" data-no-swipe>
       <div className="min-w-full" style={{ minWidth: minMatrixWidth }}>
         {/* Sticky Top Header Row */}
         <div
-          className="kh-schedule-sticky-head grid gap-2 pb-2 border-b border-line"
+          className="kh-schedule-sticky-head -mx-3 grid gap-2 border-b border-line px-3 pb-2 pt-3"
           style={{ gridTemplateColumns }}
         >
           <div className="kh-schedule-sticky-corner self-end pb-1 text-[11px] font-extrabold uppercase text-muted">
@@ -491,11 +596,11 @@ export function CoachScheduleGrid({
           }}
         >
           {/* Sticky Left Time Ruler */}
-          <div className="kh-schedule-sticky-time relative h-full">
+          <div className="kh-schedule-sticky-time relative -ml-3 h-full pl-3">
             {ticks.map((m) => (
               <div
                 key={m}
-                className="absolute left-0 right-1 -translate-y-1/2 text-[10px] font-bold tabular-nums text-muted"
+                className="absolute left-3 right-1 -translate-y-1/2 text-[10px] font-bold tabular-nums text-muted"
                 style={{ top: `${(m - minMin) * TIMELINE_PX_PER_MIN}px` }}
               >
                 {formatTimeMinutes(m)}
@@ -503,7 +608,7 @@ export function CoachScheduleGrid({
             ))}
             {showNowPill && (
               <div
-                className="kh-schedule-now-time absolute left-0 z-10 -translate-y-1/2 text-[10px] tabular-nums"
+                className="kh-schedule-now-time absolute left-3 z-10 -translate-y-1/2 text-[10px] tabular-nums"
                 style={{ top: `${(nowMinutes - minMin) * TIMELINE_PX_PER_MIN}px` }}
               >
                 {formatTimeMinutes(nowMinutes)}

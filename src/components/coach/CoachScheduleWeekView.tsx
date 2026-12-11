@@ -8,10 +8,14 @@ import {
   blockMatchesCoachFilter,
   blockMatchesPlaceFilter,
   getBlockSubgroupLanes,
+  isBlockActiveNow,
+  nowMinutesOf,
   resolveEffectiveGroupDay,
 } from '../../utils/coachSchedule';
-import { formatDay, todayKey } from '../../utils/dates';
+import { formatDay, formatMinutes, todayKey } from '../../utils/dates';
 import { weekDaysOf } from '../../utils/planning';
+import { ApparatusIcon } from '../common/ApparatusIcon';
+import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint } from '../common/Tile';
 
 export interface CoachScheduleWeekViewProps {
@@ -20,6 +24,8 @@ export interface CoachScheduleWeekViewProps {
   layoutMode: 'TIMELINE' | 'CARDS';
   placeIds: string[];
   coachIds: string[];
+  nowMinutes?: number;
+  todayDate?: string;
   onSelectDay: (date: string) => void;
   onOpenBlockDetail: (params: {
     group: CoachGroup;
@@ -36,6 +42,8 @@ export function CoachScheduleWeekView({
   layoutMode,
   placeIds,
   coachIds,
+  nowMinutes,
+  todayDate,
   onSelectDay,
   onOpenBlockDetail,
   onAddBlock,
@@ -43,7 +51,8 @@ export function CoachScheduleWeekView({
   const { state, lang, code, t } = useApp();
   const dates = useMemo(() => weekDaysOf(weekStart), [weekStart]);
   const prepCatMap = useMemo(() => new Map(state.prepCategories.map((c) => [c.id, c])), [state.prepCategories]);
-  const today = todayKey();
+  const effectiveToday = todayDate ?? todayKey();
+  const effectiveNow = nowMinutes ?? nowMinutesOf();
   const singleGroupId = groups.length === 1 ? groups[0].id : undefined;
 
   if (groups.length === 0) {
@@ -54,35 +63,20 @@ export function CoachScheduleWeekView({
     );
   }
 
-  const getBlockSummary = (group: CoachGroup, block: CoachPlannedBlock): string => {
-    if (block.splitBySubgroup) {
-      return getBlockSubgroupLanes(block, group)
-        .map((lane) => {
-          const sub = lane.detail;
-          if (!sub) return null;
-          const cat = sub.kind === 'PREP' ? prepCatMap.get(sub.activity) : undefined;
-          const label =
-            sub.kind === 'APPARATUS'
-              ? code(sub.activity as Apparatus)
-              : cat
-                ? prepCategoryName(cat, lang)
-                : sub.title || sub.activity;
-          return `${lane.short}:${label}`;
-        })
-        .filter(Boolean)
-        .join(' ');
+  const resolveActivity = (kind: 'APPARATUS' | 'PREP', activity: string, title?: string) => {
+    if (kind === 'APPARATUS') {
+      return {
+        tone: activity,
+        label: code(activity as Apparatus),
+        cat: undefined,
+      };
     }
-    if (block.kind === 'APPARATUS') {
-      return code(block.activity as Apparatus);
-    }
-    const cat = prepCatMap.get(block.activity);
-    return cat ? prepCategoryName(cat, lang) : block.title || block.activity;
-  };
-
-  const getBlockTone = (group: CoachGroup, block: CoachPlannedBlock): string => {
-    if (block.splitBySubgroup) return group.tone;
-    if (block.kind === 'APPARATUS') return block.activity;
-    return prepCatMap.get(block.activity)?.tone ?? 'COND';
+    const cat = prepCatMap.get(activity);
+    return {
+      tone: cat?.tone ?? 'COND',
+      label: cat ? prepCategoryName(cat, lang) : title || activity,
+      cat,
+    };
   };
 
   const getDayGroupEntries = (date: string) =>
@@ -106,28 +100,137 @@ export function CoachScheduleWeekView({
       })
       .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
 
-  const renderCompactBlock = (date: string, group: CoachGroup, session: CoachPlannedSession, block: CoachPlannedBlock) => (
-    <button
-      key={`${date}:${group.id}:${session.id}:${block.id}`}
-      type="button"
-      data-tone={getBlockTone(group, block)}
-      onClick={() => onOpenBlockDetail({ group, session, block })}
-      className="kh-tile pressable w-full p-1.5 text-left text-[11px]"
-    >
-      <div className="font-bold tabular-nums opacity-75" data-tone-ink>
-        {block.startTime}
+  const renderWeekBlock = (date: string, group: CoachGroup, session: CoachPlannedSession, block: CoachPlannedBlock) => {
+    const activeNow = isBlockActiveNow(block, date, effectiveNow, effectiveToday);
+    const lanes = block.splitBySubgroup ? getBlockSubgroupLanes(block, group) : [];
+    const timeRange = `${block.startTime}–${block.endTime}`;
+
+    if (!block.splitBySubgroup || lanes.length === 0) {
+      const { tone, label, cat } = resolveActivity(block.kind, block.activity, block.title);
+      return (
+        <button
+          key={`${date}:${group.id}:${session.id}:${block.id}`}
+          type="button"
+          data-tone={tone}
+          aria-label={`${label} ${timeRange}`}
+          onClick={() => onOpenBlockDetail({ group, session, block })}
+          className={cn(
+            'kh-tile pressable relative flex min-h-[58px] w-full flex-col items-center justify-center gap-1 px-2 py-2 text-center',
+            activeNow && 'kh-schedule-block-now',
+          )}
+        >
+          <span
+            className="pointer-events-none absolute right-1.5 top-1 text-[10px] font-extrabold tabular-nums leading-none opacity-75"
+            data-tone-ink
+          >
+            {formatMinutes(block.minutes)}
+          </span>
+          <span className="flex flex-none items-center justify-center" data-tone-ink>
+            {block.kind === 'APPARATUS' ? (
+              <ApparatusIcon apparatus={block.activity as Apparatus} size={18} />
+            ) : (
+              <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={18} />
+            )}
+          </span>
+          <span className="text-[10px] font-extrabold tabular-nums leading-none opacity-85" data-tone-ink>
+            {timeRange}
+          </span>
+        </button>
+      );
+    }
+
+    return (
+      <div
+        key={`${date}:${group.id}:${session.id}:${block.id}`}
+        className="grid gap-1"
+        style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))` }}
+      >
+        {lanes.map((lane) => {
+          const sub = lane.detail;
+          const durationBadge = (
+            <span
+              className="pointer-events-none absolute right-1 top-1 text-[9px] font-extrabold tabular-nums leading-none opacity-75"
+              data-tone-ink
+            >
+              {formatMinutes(block.minutes)}
+            </span>
+          );
+
+          if (!sub) {
+            return (
+              <button
+                key={lane.id}
+                type="button"
+                data-tone="NEUTRAL"
+                aria-label={`${lane.label} ${timeRange}`}
+                onClick={() => onOpenBlockDetail({ group, session, block, subgroupId: lane.id })}
+                className={cn(
+                  'kh-tile pressable relative flex min-h-[58px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-center',
+                  activeNow && 'kh-schedule-block-now',
+                )}
+              >
+                {durationBadge}
+                <span className="text-xs font-extrabold opacity-60" data-tone-ink>—</span>
+                <span className="text-[9px] font-extrabold tabular-nums leading-none opacity-80" data-tone-ink>
+                  {timeRange}
+                </span>
+              </button>
+            );
+          }
+
+          const { tone, label, cat } = resolveActivity(sub.kind, sub.activity, sub.title);
+          return (
+            <button
+              key={lane.id}
+              type="button"
+              data-tone={tone}
+              aria-label={`${label} ${timeRange}`}
+              onClick={() => onOpenBlockDetail({ group, session, block, subgroupId: lane.id })}
+              className={cn(
+                'kh-tile pressable relative flex min-h-[58px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-center',
+                activeNow && 'kh-schedule-block-now',
+              )}
+            >
+              {durationBadge}
+              <span className="flex flex-none items-center justify-center" data-tone-ink>
+                {sub.kind === 'APPARATUS' ? (
+                  <ApparatusIcon apparatus={sub.activity as Apparatus} size={16} />
+                ) : (
+                  <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={16} />
+                )}
+              </span>
+              <span className="text-[9px] font-extrabold tabular-nums leading-none opacity-85" data-tone-ink>
+                {timeRange}
+              </span>
+            </button>
+          );
+        })}
       </div>
-      <div className="truncate font-extrabold" data-tone-ink>
-        {getBlockSummary(group, block)}
+    );
+  };
+
+  const renderGroupSubgroupStrip = (group: CoachGroup) =>
+    group.subgroups.length > 0 ? (
+      <div
+        className="grid gap-1"
+        style={{ gridTemplateColumns: `repeat(${group.subgroups.length}, minmax(0, 1fr))` }}
+      >
+        {group.subgroups.map((sg) => (
+          <div
+            key={sg.id}
+            className="rounded-md bg-inset px-1 py-0.5 text-center text-[10px] font-extrabold text-muted"
+          >
+            {sg.short}
+          </div>
+        ))}
       </div>
-    </button>
-  );
+    ) : null;
 
   if (layoutMode === 'CARDS') {
     return (
       <div className="grid gap-2.5 md:grid-cols-2">
         {dates.map((date) => {
-          const isToday = date === today;
+          const isToday = date === effectiveToday;
           const dayGroups = getDayGroupEntries(date);
 
           return (
@@ -166,11 +269,12 @@ export function CoachScheduleWeekView({
               ) : (
                 <div className="space-y-2">
                   {dayGroups.map(({ group, sessions }) => (
-                    <div key={group.id} className="space-y-1">
+                    <div key={group.id} className="space-y-1.5">
                       <div className="truncate px-1 text-[11px] font-extrabold text-muted">{group.name}</div>
+                      {renderGroupSubgroupStrip(group)}
                       <div className="grid gap-1.5 sm:grid-cols-2">
                         {sessions.flatMap(({ session, blocks }) =>
-                          blocks.map((block) => renderCompactBlock(date, group, session, block)),
+                          blocks.map((block) => renderWeekBlock(date, group, session, block)),
                         )}
                       </div>
                     </div>
@@ -186,19 +290,15 @@ export function CoachScheduleWeekView({
 
   // TIMELINE: 7-column Week Grid
   return (
-    <div className="overflow-x-auto" data-no-swipe>
-      <div className="grid min-w-[780px] grid-cols-7 gap-2 lg:min-w-0">
-        {dates.map((date) => {
-          const isToday = date === today;
-          const dayGroups = getDayGroupEntries(date);
-
-          return (
-            <div
-              key={date}
-              data-tone={isToday ? 'SR' : undefined}
-              className={cn('kh-card space-y-2 p-2', isToday && 'border-2')}
-            >
+    <div className="kh-card overflow-auto max-h-[75dvh] px-3 pb-3 pt-0" data-no-swipe>
+      <div className="min-w-[780px] lg:min-w-0">
+        {/* Flush Sticky Day-Header Row */}
+        <div className="kh-schedule-sticky-head -mx-3 grid grid-cols-7 gap-2 border-b border-line px-3 pb-2 pt-3">
+          {dates.map((date) => {
+            const isToday = date === effectiveToday;
+            return (
               <button
+                key={date}
                 type="button"
                 data-tone={isToday ? 'SR' : undefined}
                 onClick={() => onSelectDay(date)}
@@ -209,26 +309,38 @@ export function CoachScheduleWeekView({
               >
                 <span data-tone-ink={isToday || undefined}>{formatDay(date, lang, 'short')}</span>
               </button>
+            );
+          })}
+        </div>
 
-              {dayGroups.map(({ group, sessions }) => (
-                <div key={group.id} className="space-y-1">
-                  <div className="truncate px-1 text-[11px] font-extrabold text-muted">{group.name}</div>
-                  {sessions.flatMap(({ session, blocks }) =>
-                    blocks.map((block) => renderCompactBlock(date, group, session, block)),
-                  )}
-                </div>
-              ))}
+        {/* Per-Day Columns */}
+        <div className="mt-2 grid grid-cols-7 gap-2">
+          {dates.map((date) => {
+            const dayGroups = getDayGroupEntries(date);
 
-              <button
-                type="button"
-                onClick={() => onAddBlock(date, singleGroupId)}
-                className="kh-btn pressable w-full !min-h-7 !text-[11px]"
-              >
-                <Plus size={12} /> {t.common.add}
-              </button>
-            </div>
-          );
-        })}
+            return (
+              <div key={date} className="flex flex-col space-y-2 rounded-xl bg-inset p-1.5">
+                {dayGroups.map(({ group, sessions }) => (
+                  <div key={group.id} className="space-y-1">
+                    <div className="truncate px-1 text-[11px] font-extrabold text-muted">{group.name}</div>
+                    {renderGroupSubgroupStrip(group)}
+                    {sessions.flatMap(({ session, blocks }) =>
+                      blocks.map((block) => renderWeekBlock(date, group, session, block)),
+                    )}
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => onAddBlock(date, singleGroupId)}
+                  className="kh-btn pressable mt-auto w-full !min-h-7 !text-[11px]"
+                >
+                  <Plus size={12} /> {t.common.add}
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

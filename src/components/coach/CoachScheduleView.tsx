@@ -44,7 +44,7 @@ interface ShiftTarget {
 }
 
 export function CoachScheduleView() {
-  const { state, mutate, confirm, selectedDate, setSelectedDate, openModal, lang, code, t } = useApp();
+  const { state, mutate, confirm, activeTab, selectedDate, setSelectedDate, openModal, lang, code, t } = useApp();
   const { open: tourOpen, closeTour } = useCoachPageTour('schedule');
 
   const [scope, setScope] = useState<'MY' | 'ALL'>(() => readUiState().coachFilters?.schedule?.scope ?? 'MY');
@@ -619,6 +619,7 @@ export function CoachScheduleView() {
             nowMinutes={nowMinutes}
             todayDate={today}
             drag={drag}
+            isTabActive={activeTab === 'schedule'}
             onOpenBlockDetail={({ group, session, block, subgroupId }) => {
               const matchedDate =
                 weekDaysOf(weekStart).find((d) =>
@@ -658,6 +659,8 @@ export function CoachScheduleView() {
             layoutMode={layoutMode}
             placeIds={placeIds}
             coachIds={coachIds}
+            nowMinutes={nowMinutes}
+            todayDate={today}
             onSelectDay={(d) => {
               setSelectedDate(d);
               updateViewMode('DAY');
