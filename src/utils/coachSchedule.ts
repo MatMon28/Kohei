@@ -558,26 +558,6 @@ export function resolveLiveCoachRotations(
   return out;
 }
 
-/**
- * Returns true if multiple groups share identical time boundaries and block start/end divisions,
- * allowing the clean Aligned Rotation Matrix; false switches to the Proportional Time-Axis Grid.
- */
-export function groupsShareTimeDivisions(
-  sessionsByGroup: Array<{ group: CoachGroup; sessions: CoachPlannedSession[] }>,
-): boolean {
-  const active = sessionsByGroup.filter((g) => g.sessions.some((s) => !s.isRest && s.blocks.length > 0));
-  if (active.length <= 1) return true;
-
-  const signatureOf = (sessions: CoachPlannedSession[]) => {
-    const blocks = sessions.flatMap((s) => s.blocks).sort((a, b) => parseTimeMinutes(a.startTime) - parseTimeMinutes(b.startTime));
-    return blocks.map((b) => `${b.startTime}-${b.endTime}`).join('|');
-  };
-
-  const firstSig = signatureOf(active[0].sessions);
-  if (!firstSig) return true;
-  return active.every((entry) => signatureOf(entry.sessions) === firstSig);
-}
-
 export interface MoveCoachBlockParams {
   date: string;
   fromGroup: CoachGroup;
