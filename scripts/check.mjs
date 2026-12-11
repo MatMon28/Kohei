@@ -1,9 +1,13 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import { performance } from 'node:perf_hooks';
 
 const quiet = process.argv.includes('--quiet');
 const noBuild = process.argv.includes('--no-build');
 const isWin = process.platform === 'win32';
+// On Windows, Python/cmd subprocesses can inherit a lowercase drive letter (`c:\...`),
+// which causes Vitest's forks pool to load `@vitest/runner` twice under different URL casings.
+const canonicalCwd = isWin ? fs.realpathSync.native(process.cwd()) : process.cwd();
 
 const steps = [
   { name: 'typecheck', command: 'npm', args: ['run', 'typecheck'] },
@@ -18,10 +22,12 @@ function runStep(step) {
     const chunks = [];
     const child = isWin
       ? spawn('cmd.exe', ['/d', '/s', '/c', `${step.command} ${step.args.join(' ')}`], {
+          cwd: canonicalCwd,
           env: process.env,
           stdio: ['ignore', 'pipe', 'pipe'],
         })
       : spawn(step.command, step.args, {
+          cwd: canonicalCwd,
           env: process.env,
           stdio: ['ignore', 'pipe', 'pipe'],
         });
