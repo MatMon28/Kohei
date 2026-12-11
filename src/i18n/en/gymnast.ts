@@ -264,6 +264,13 @@ export const enGymnast = {
     mtJump1: 'Jump 1',
     mtJump2: 'Jump 2',
     mtAvgScore: 'Average score',
+    noDismount: 'No dismount',
+    laDismountOnly: 'LA dismount only',
+    phNoPommelsHintGold: '-2.00 neutral deduction · 0 bonuses allowed',
+    phNoPommelsHintA3: 'A3 option with no penalty',
+    silverVaultSpecLa: 'LA setup: Landing mats H 60 cm (1 vault).',
+    silverVaultSpecLb: 'LB setup: Vaulting block H 100 cm (1 vault).',
+    silverVaultSpecLc: 'LC setup: Vaulting table H {height} (1 vault).',
   },
   silverDscore: {
     pinnedBadge: 'Silver · {level}',

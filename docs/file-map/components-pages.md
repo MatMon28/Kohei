@@ -30,6 +30,8 @@
 | `prep/PrepFullscreenSheet.tsx` | Full-screen (`100dvh`) portal overlay for Prep plans, Prep logs, and interactive planned Prep blocks (delegating `SETS_REPS` execution to `PrepSetRunner`). |
 | `prep/PrepSetRunner.tsx` | Reusable Gymnast Mode apparatus-style flat `ExpandRow` exercise runner (`MarkStrip`-style set badges, inline `✓`/`✗` verdicts with auto-expand on `✗`, `AttemptLine`-style set list with stepper/Skipped/weight override/note/reset, Focus auto-rest, and Training-Mode-only exercise-line Flexible Tabata trigger). |
 | `prep/PrepPlanTimingFields.tsx` | Tabata and Circuit timing configuration cards with multi-step keypad triggers for `PrepPlanModal`. |
+| `prep/PrepExerciseModeFields.tsx` | Shared `SIMPLE` / `TIMED` / `CIRCUIT` / `SETS_REPS` exercise parameter editor for `PrepPlanModal` and `PlanPrepBlockBody`. |
+| `prep/PrepSetDetailEditor.tsx` | Shared set outcome/achieved stepper, skip/more-options controls, weight override, and note editor for `PrepLogModal` and `PrepSetRunner`. |
 | `prep/prepPlanModalHelpers.ts` | Pure record-building helpers (`buildPrepPlanRecord`, `buildTodayPrepLog`) for `PrepPlanModal`. |
 | `focus/FocusWorkspace.tsx` | Option A Focus Mode portal layout engine (`Strip`, `Half`, `Full`, and non-blocking `LogAttemptModal` coexistence). |
 | `focus/FocusTimerWidget.tsx` | Focus Timer widget: Stopwatch (tap-anywhere), Countdown (presets + Auto-rest), and Tabata (4-step keypad, Focus-only saved setups, phase tones). |

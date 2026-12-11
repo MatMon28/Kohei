@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteAttempt, rememberLog, restoreAttemptRecord, type AttemptPatch } from '../../context/actions';
 import { ENVIRONMENTS, LANDINGS, ROUTINE_TYPES, STATUS_TONE } from '../../data/apparatus';
-import type { UAttempt } from '../../utils/attempts';
+import type { AttemptKind, UAttempt } from '../../utils/attempts';
 import { formatDay, timeOf } from '../../utils/dates';
 import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
@@ -11,22 +11,29 @@ import { ChipChoice, Field, Mark, RatingPicker, Segmented } from './Controls';
 import { Collapse } from './Collapse';
 import { EmptyHint, ExpandRow } from './Tile';
 
+/** Instant attempt deletion + 2s swipeable Undo toast, reusable outside `AttemptParts`. */
+export function useDeleteAttemptWithUndo(): (kind: AttemptKind, attemptId: string) => void {
+  const { state, mutate, t } = useApp();
+  return (kind, attemptId) => {
+    const record = kind === 'routine'
+      ? state.routineAttempts.find((entry) => entry.id === attemptId)
+      : kind === 'vault'
+        ? state.vaultAttempts.find((entry) => entry.id === attemptId)
+        : state.skillAttempts.find((entry) => entry.id === attemptId);
+    mutate((s) => deleteAttempt(s, kind, attemptId));
+    if (record) {
+      offerRemovalUndo(() => mutate((s) => restoreAttemptRecord(s, kind, record)), { label: t.common.deleted });
+    }
+  };
+}
+
 /** Edit / delete for one logged attempt (instant delete + 2s swipeable Undo toast). */
 function useAttemptActions() {
-  const { state, mutate, openModal, t } = useApp();
+  const { openModal } = useApp();
+  const removeById = useDeleteAttemptWithUndo();
   return {
     edit: (a: UAttempt) => openModal({ type: 'attempt', kind: a.kind, attemptId: a.id }),
-    remove: (a: UAttempt) => {
-      const record = a.kind === 'routine'
-        ? state.routineAttempts.find((entry) => entry.id === a.id)
-        : a.kind === 'vault'
-          ? state.vaultAttempts.find((entry) => entry.id === a.id)
-          : state.skillAttempts.find((entry) => entry.id === a.id);
-      mutate((s) => deleteAttempt(s, a.kind, a.id));
-      if (record) {
-        offerRemovalUndo(() => mutate((s) => restoreAttemptRecord(s, a.kind, record)), { label: t.common.deleted });
-      }
-    },
+    remove: (a: UAttempt) => removeById(a.kind, a.id),
   };
 }
 

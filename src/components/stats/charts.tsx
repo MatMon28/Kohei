@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Language } from '../../types';
 import { cn } from '../../utils/cn';
+import { formatDay, formatMonth, parseDay } from '../../utils/dates';
+import type { BucketGranularity, TimeBucket } from '../../utils/stats';
 
 const PAD = 8; // % of the plot height kept free above and below the extremes
 
@@ -29,6 +32,24 @@ export interface InteractiveChartBucket {
   key: string;
   label: string;
   shortLabel: string;
+}
+
+/** Formats a time-series bucket into full and compact axis/tooltip labels. */
+export function formatBucketLabels(
+  bucket: TimeBucket,
+  granularity: BucketGranularity,
+  lang: Language,
+): InteractiveChartBucket {
+  if (granularity === 'daily') {
+    return { key: bucket.key, label: formatDay(bucket.from, lang, 'long'), shortLabel: formatDay(bucket.from, lang, 'tiny') };
+  }
+  if (granularity === 'weekly') {
+    const shortFrom = formatDay(bucket.from, lang, 'tiny');
+    return { key: bucket.key, label: `${shortFrom} – ${formatDay(bucket.to, lang, 'tiny')}`, shortLabel: shortFrom };
+  }
+  const [y, m] = bucket.key.split('-').map(Number);
+  const shortMonth = new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', { month: 'short' }).format(parseDay(bucket.from));
+  return { key: bucket.key, label: formatMonth(y || 2026, (m || 1) - 1, lang), shortLabel: shortMonth };
 }
 
 function hitSliceBounds(index: number, count: number): { left: string; width: string } {

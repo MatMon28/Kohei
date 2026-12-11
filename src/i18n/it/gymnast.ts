@@ -266,6 +266,13 @@ export const itGymnast: typeof enGymnast = {
     mtJump1: 'Salto 1',
     mtJump2: 'Salto 2',
     mtAvgScore: 'Media punteggio',
+    noDismount: 'No uscita',
+    laDismountOnly: 'Uscita solo LA',
+    phNoPommelsHintGold: 'Penalità neutra -2,00 · 0 bonus ammessi',
+    phNoPommelsHintA3: 'Opzione A3 senza penalità',
+    silverVaultSpecLa: 'Attrezzo LA: Tappetoni H 60 cm (1 solo salto).',
+    silverVaultSpecLb: 'Attrezzo LB: Cubone H 100 cm (1 solo salto).',
+    silverVaultSpecLc: 'Attrezzo LC: Tavola H {height} (1 solo salto).',
   },
   silverDscore: {
     pinnedBadge: 'Silver · {level}',

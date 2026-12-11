@@ -21,6 +21,7 @@
 | `ImageLightbox.tsx` | Centered portal lightbox (`aria-modal="true"`) displaying a skill's illustration or shorthand at full size, with optional selector add/remove bar. |
 | `Modal.tsx` | `Modal` (sheet / centred card, swipe-down, dock-suck exit, focus trap, Escape, Back), `ConfirmHost`, `PageUndoRemoval`, `getOpenModalCount()`, `closeTopModal()`. |
 | `MonthCalendarModal.tsx` | Shared 7-column month grid modal supporting single-day (`mode="day"`) and whole-week (`mode="week"`) selection, `minDate`/`maxDate` bounds, optional `clear` action, and swipe month navigation using shared helpers from `utils/spring.ts`. |
+| `DateTimeFields.tsx` | App-coherent `DatePickerField` (`mode="day"` / `"week"`, `MonthCalendarModal`) and `TimePickerField` (`TimeKeypadModal`) replacing native date/time inputs. |
 | `DateRangePills.tsx` | Shared single-line two-tile From / To date-range picker opening app-coherent `MonthCalendarModal` (`mode="day"`), with optional `min`/`max` bounds and `clearable` support (re-exported from `Controls.tsx`). |
 | `PeriodNavigator.tsx` | Shared swipeable `< pill >` (`CalendarDays` + `label`/`sublabel`) + responsive `ReturnToTodayButton` period navigator unifying day and week navigation across views. |
 | `dialogExit.ts` | Live-node Web Animations exit pipeline (`createDialogHost`, `armTapRescue`, `finishExitAnimations`). |
@@ -31,11 +32,14 @@
 | `NumericKeypad.tsx` | Shared tactile on-screen numeric keypad base (`NumericKeypad`, `NumericKeypadProps`; re-exported as `FocusNumericKeypad`) used by Focus timers, Challenge entry, and modal numeric/time pickers without opening the OS keyboard. |
 | `TimeKeypadModal.tsx` | Shared guided `h -> min -> Done` numeric keypad modals (`TimeKeypadModal` 24-hour clock and `DurationKeypadModal` schedule durations) built on `NumericKeypad` with `tablist` step tabs, header `Done` button, and dynamic `maxHours`. |
 | `SearchPicker.tsx` | The search-first picker: personal/recent first, natural-language bilingual & difficulty-aware ranking, `+ Create "[name]"`. |
+| `SearchSelectField.tsx` | App-coherent searchable inline-dropdown select field (`SearchSelectField`) replacing native `<select>` controls. |
 | `SkillRowCompact.tsx` | Compact single-row CoP / FGI Silver / custom skill row (`[ShorthandSymbol] + Name + Code · Eponym + DV / Silver pill`). |
+| `SplitColBadge.tsx` | Neutral split-pill badge (`tag` left + optional `value` right, highlighted or muted) matching Silver / Gold column badges. |
+| `TaskCheckBox.tsx` | Shared rounded checkbox indicator (`TaskCheckBox`) with `OK` tone highlight when checked (re-exported from `training/TaskCheckBox.tsx`). |
 | `SilverProfileFields.tsx` | Shared Category + FGI Gold / Silver 2026 program/level controls (`Gold`/`Silver`, Allieve A1/A2/A3–A5, 4/3 apparatus formula, LA–LD Base/Avanzato with Note 7 restrictions) used in `Onboarding` and `ProfileModal` (delegates to `GamProfileFields` for MAG). |
 | `GamProfileFields.tsx` | Shared MAG Category + FGI GAM 2026 Gold (`Allievi A1–A6`) / Silver (`LA`, `LB`, `LC`, `Eccellenza` + age groups `A1–A3`, `J1–J2`, `Senior`) controls used in `Onboarding` and `ProfileModal`. |
 | `targetItems.tsx` | `useTargetItems(apparatus)` -> personal + CoP picker items (skills, routines, saved vaults, CoP vaults) + `typicalDV`; `VaultGroupLabel`. |
-| `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / delete), `MarkStrip`, `AttemptFields` (score, optional collapsible details: landing, length, environment, note), `HistoryByDay`, `CollapsibleHistory`, `useAttemptActions`. |
+| `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / delete), `MarkStrip`, `AttemptFields` (score, optional collapsible details: landing, length, environment, note), `HistoryByDay`, `CollapsibleHistory`, `useDeleteAttemptWithUndo`. |
 | `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`, `IconCornerBadge`, and re-exported `DateRangePills`. |
 | `ApparatusIcon.tsx` | Line glyphs of the ten apparatus (`FX`, `PH`, `SR`, `VT`, `PB`, `HB`, `UB`, `SB`, `BB`, `MT`). |
 | `BodyPartIcon.tsx` | 24×24 anatomical outline SVG icons for soreness body areas (`WRISTS`, `SHOULDERS`, `LOWER_BACK`, `UPPER_BACK`, `KNEES`, `ANKLES`, `ELBOWS`, `HIPS`, `NECK`, `ARMS`, `FEET`) with custom-area fallback. |

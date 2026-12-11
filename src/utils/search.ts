@@ -5,12 +5,25 @@ export function normalize(text: string): string {
   return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
-/** True when every word of the query appears in at least one of the candidate texts. */
+/** True when every word of the query appears in at least one of the candidate texts (with typo tolerance for >=5 chars). */
 export function matches(query: string, ...texts: Array<string | undefined>): boolean {
   const words = normalize(query).split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const hay = texts.filter(Boolean).map((text) => normalize(text!)).join(' \u0000 ');
-  return words.every((word) => hay.includes(word));
+  let hayTokens: string[] | null = null;
+  return words.every((word) => {
+    if (hay.includes(word)) return true;
+    if (word.length < 5) return false;
+    if (!hayTokens) {
+      hayTokens = hay.replaceAll('\u0000', ' ').split(/[\s()[\],.;:/-]+/).filter(Boolean);
+    }
+    const maxDist = word.length >= 8 ? 2 : 1;
+    return hayTokens.some((tok) => {
+      if (tok.length >= 4 && boundedDamerauDistance(word, tok, maxDist) <= maxDist) return true;
+      if (tok.length > word.length && boundedDamerauDistance(word, tok.slice(0, word.length), maxDist) <= maxDist) return true;
+      return false;
+    });
+  });
 }
 
 export function fmt(template: string, vars: Record<string, string | number>): string {
@@ -108,28 +121,54 @@ export function canonicalizeSkillTokens(text: string, includeRaw = false): strin
   return out;
 }
 
-function isEditDistanceAtMost1(a: string, b: string): boolean {
-  if (a === b) return true;
-  if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0;
-  let j = 0;
-  let edits = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      i += 1;
-      j += 1;
-    } else {
-      edits += 1;
-      if (edits > 1) return false;
-      if (a.length > b.length) i += 1;
-      else if (b.length > a.length) j += 1;
-      else {
-        i += 1;
-        j += 1;
+/**
+ * Bounded optimal string alignment (Damerau-Levenshtein) distance.
+ * Adjacent transpositions (`satlo` <-> `salto`) count as 1 edit; returns `maxDist + 1` on early exit.
+ */
+function boundedDamerauDistance(a: string, b: string, maxDist: number): number {
+  if (a === b) return 0;
+  const n = a.length;
+  const m = b.length;
+  if (Math.abs(n - m) > maxDist) return maxDist + 1;
+  if (n === 0) return m <= maxDist ? m : maxDist + 1;
+  if (m === 0) return n <= maxDist ? n : maxDist + 1;
+
+  let prev2 = new Array<number>(m + 1).fill(0);
+  let prev = Array.from({ length: m + 1 }, (_, j) => j);
+  let curr = new Array<number>(m + 1).fill(0);
+
+  for (let i = 1; i <= n; i += 1) {
+    curr[0] = i;
+    let rowMin = i;
+    const ai = a[i - 1];
+    for (let j = 1; j <= m; j += 1) {
+      const bj = b[j - 1];
+      const cost = ai === bj ? 0 : 1;
+      let val = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && ai === b[j - 2] && a[i - 2] === bj) {
+        val = Math.min(val, prev2[j - 2] + 1);
       }
+      curr[j] = val;
+      if (val < rowMin) rowMin = val;
     }
+    if (rowMin > maxDist) return maxDist + 1;
+    const tmp = prev2;
+    prev2 = prev;
+    prev = curr;
+    curr = tmp;
   }
-  return edits + (a.length - i) + (b.length - j) <= 1;
+
+  return prev[m] <= maxDist ? prev[m] : maxDist + 1;
+}
+
+/** True when `query` is an ordered subsequence of `target` sharing the same first character (min 3 chars). */
+function isSubsequenceMatch(query: string, target: string): boolean {
+  if (query.length < 3 || target.length < query.length || query[0] !== target[0]) return false;
+  let qi = 0;
+  for (let ti = 0; ti < target.length && qi < query.length; ti += 1) {
+    if (target[ti] === query[qi]) qi += 1;
+  }
+  return qi === query.length;
 }
 
 /** Computes the athlete's typical difficulty value (median DV) for personalized ranking. */
@@ -229,7 +268,8 @@ export function rankSkillCandidates<T extends SkillSearchCandidate>(
 
   if (!qNorm) return candidates.slice(0, limit);
 
-  const scored: Array<{ item: T; score: number }> = [];
+  const strictScored: Array<{ item: T; score: number }> = [];
+  const partialScored: Array<{ item: T; score: number; matchedCount: number }> = [];
 
   for (const item of candidates) {
     const {
@@ -242,10 +282,12 @@ export function rankSkillCandidates<T extends SkillSearchCandidate>(
     } = getIndexedSkill(item);
 
     let tokenScore = 0;
-    let matchedAll = true;
+    let matchedCount = 0;
+    const maxDist = (len: number) => (len >= 7 ? 2 : len >= 4 ? 1 : 0);
 
     for (const qt of qTokens) {
       let best = 0;
+      const qtMaxDist = maxDist(qt.length);
       for (const it of itemTokens) {
         if (it === qt) {
           best = Math.max(best, 14);
@@ -253,26 +295,48 @@ export function rankSkillCandidates<T extends SkillSearchCandidate>(
           best = Math.max(best, 10);
         } else if (it.includes(qt)) {
           best = Math.max(best, 7);
-        } else if (qt.length >= 4 && it.length >= 4 && isEditDistanceAtMost1(qt, it)) {
-          best = Math.max(best, 6);
+        } else {
+          if (qtMaxDist > 0 && it.length >= 4) {
+            const dist = boundedDamerauDistance(qt, it, qtMaxDist);
+            if (dist <= qtMaxDist) {
+              best = Math.max(best, dist === 1 ? 6 : 4);
+            }
+          }
+          if (qt.length >= 4 && it.length > qt.length) {
+            const pMax = qt.length >= 7 ? 2 : 1;
+            const d1 = boundedDamerauDistance(qt, it.slice(0, qt.length), pMax);
+            const d2 = boundedDamerauDistance(qt, it.slice(0, qt.length + 1), pMax);
+            const pDist = Math.min(d1, d2);
+            if (pDist <= pMax) {
+              best = Math.max(best, pDist === 1 ? 5 : 3);
+            }
+          }
+          if (best < 3 && qt.length >= 3 && isSubsequenceMatch(qt, it)) {
+            best = Math.max(best, 3);
+          }
         }
       }
       if (best < 10 && qt.length >= 3) {
         for (const [key, canonical] of SYNONYM_ENTRIES) {
-          if (key.startsWith(qt) && itemTokens.includes(canonical)) {
+          if (!itemTokens.includes(canonical)) continue;
+          if (key.startsWith(qt)) {
             best = Math.max(best, 10);
             break;
           }
+          if (qt.length >= 4 && boundedDamerauDistance(qt, key, 1) <= 1) {
+            best = Math.max(best, 8);
+          }
         }
       }
-      if (best === 0) {
-        matchedAll = false;
-        break;
+      if (best > 0) {
+        matchedCount += 1;
+        tokenScore += best;
       }
-      tokenScore += best;
     }
 
-    if (!matchedAll) continue;
+    if (qTokens.length > 0 && matchedCount === 0) continue;
+    const matchedAll = matchedCount === qTokens.length;
+    if (!matchedAll && qTokens.length < 2) continue;
 
     let score = tokenScore;
     if (codeNorm && codeNorm === qNorm) score += 60;
@@ -288,14 +352,27 @@ export function rankSkillCandidates<T extends SkillSearchCandidate>(
       score += Math.max(0, 14 - Math.abs(item.difficultyValue - typicalDV) * 24);
     }
 
-    scored.push({ item, score });
+    if (matchedAll) {
+      strictScored.push({ item, score });
+    } else {
+      partialScored.push({ item, score, matchedCount });
+    }
   }
 
-  scored.sort((a, b) => {
+  if (strictScored.length > 0) {
+    strictScored.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (a.item.recency !== b.item.recency) return a.item.recency < b.item.recency ? 1 : -1;
+      return a.item.label.localeCompare(b.item.label);
+    });
+    return strictScored.slice(0, limit).map((entry) => entry.item);
+  }
+
+  partialScored.sort((a, b) => {
+    if (b.matchedCount !== a.matchedCount) return b.matchedCount - a.matchedCount;
     if (b.score !== a.score) return b.score - a.score;
     if (a.item.recency !== b.item.recency) return a.item.recency < b.item.recency ? 1 : -1;
     return a.item.label.localeCompare(b.item.label);
   });
-
-  return scored.slice(0, limit).map((entry) => entry.item);
+  return partialScored.slice(0, limit).map((entry) => entry.item);
 }
