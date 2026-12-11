@@ -8,7 +8,7 @@
 
 | File | Role |
 | --- | --- |
-| `Header.tsx` | Non-sticky top row (Profile, Focus Grip button in Gymnast Mode or injected `coachInfoAction` prop in Coach Mode decoupling Coach tour from `common/`, wordmark, optional quick account-switch button, Settings), sticky scroll-hiding floating tab pill (supports 6 `GYMNAST_TABS` and 7 `COACH_TABS`), and Focus Header (with `IconCornerBadge`). |
+| `Header.tsx` | Non-sticky top row (Profile, Focus Grip button in Gymnast Mode or injected `coachInfoAction` prop in Coach Mode decoupling Coach tour from `common/`, wordmark, optional quick account-switch button, Settings), sticky scroll-hiding floating tab pill (supports 6 `GYMNAST_TABS` and 7 `COACH_TABS`, using `CalendarDays` for Plan without unused `PlanTabIcon`), and Focus Header (with `IconCornerBadge`). |
 | `ErrorBoundary.tsx` | Class `ErrorBoundary` (`scope="root"` around `<App/>` in `main.tsx`, outside `AppProvider`; `scope="tab"` per tab in `App.tsx`, keyed by tab). Context-free EN/IT recovery copy (language from `document.documentElement.lang` / boot cache), Reload / Retry / Go to Home tab, and "Download emergency JSON backup" via `storage/emergencyBackup.ts` + `saveLocalFile()`. |
 | `PageFirstVisitTip.tsx` | Non-blocking first-visit contextual tip card shown once per tab (supporting both Gymnast `tips` and `coachTips`) and persisted in `kohei_ui_state.seenPageTips`. |
 | `SelectorActionBar.tsx` | Shared Add / Added (`+` copy in routine mode) bar used by `ElementSelectorModal`, `SkillDetailModal`, and `ImageLightbox`. |
@@ -20,12 +20,12 @@
 | `ActionDock.tsx` | Floating bottom bar per page (`DockAction`, `getDockTarget`), icon-only buttons with optional `liveDot` / `badge` indicators via shared `IconCornerBadge`, hides on scroll down. |
 | `ImageLightbox.tsx` | Centered portal lightbox (`aria-modal="true"`) displaying a skill's illustration or shorthand at full size, with optional selector add/remove bar. |
 | `Modal.tsx` | `Modal` (sheet / centred card, swipe-down, dock-suck exit, focus trap, Escape, Back), `ConfirmHost`, `PageUndoRemoval`, `getOpenModalCount()`, `closeTopModal()`. |
-| `MonthCalendarModal.tsx` | Shared 7-column month grid modal supporting both single-day (`mode="day"`) and whole-week (`mode="week"`) selection with swipe month navigation using shared helpers from `utils/spring.ts`. |
-| `DateRangePills.tsx` | Shared two-column From / To date-range picker tiles backed by `MonthCalendarModal` (`mode="day"`), with optional `min`/`max` bounds and `clearable` support. |
-| `PeriodNavigator.tsx` | Shared swipeable `< [CalendarDays + label/sublabel] > [ReturnToTodayButton]` period navigator unifying day and week navigation across views. |
+| `MonthCalendarModal.tsx` | Shared 7-column month grid modal supporting single-day (`mode="day"`) and whole-week (`mode="week"`) selection, `minDate`/`maxDate` bounds, optional `clear` action, and swipe month navigation using shared helpers from `utils/spring.ts`. |
+| `DateRangePills.tsx` | Shared single-line two-tile From / To date-range picker opening app-coherent `MonthCalendarModal` (`mode="day"`), with optional `min`/`max` bounds and `clearable` support (re-exported from `Controls.tsx`). |
+| `PeriodNavigator.tsx` | Shared swipeable `< pill >` (`CalendarDays` + `label`/`sublabel`) + responsive `ReturnToTodayButton` period navigator unifying day and week navigation across views. |
 | `dialogExit.ts` | Live-node Web Animations exit pipeline (`createDialogHost`, `armTapRescue`, `finishExitAnimations`). |
 | `UndoRemovalNotice.tsx` | 2-second swipeable Undo toast (`PageUndoRemoval` / inline inside top modal). |
-| `Tile.tsx` | `Tile` (the full-width expandable row with full event/section title, stacked summary, and `+` next to the chevron), `ExpandRow` (expandable inner row), `EmptyHint`. |
+| `Tile.tsx` | `Tile` / `StoredTile` (full-width expandable row with full event/section title, stacked summary, and `+` next to the chevron), `ExpandRow` (expandable inner row), `EmptyHint` (`plain` and `inset` variants), and `ArchivedDisclosure`. |
 | `Collapse.tsx` | Grid-based inline expand / collapse that mounts its children lazily. |
 | `ColorSwatchPicker.tsx` | Visual 12-color + neutral swatch picker with localized color labels and active checkmark. |
 | `NumericKeypad.tsx` | Shared tactile on-screen numeric keypad base (`NumericKeypad`, `NumericKeypadProps`; re-exported as `FocusNumericKeypad`) used by Focus timers, Challenge entry, and modal numeric/time pickers without opening the OS keyboard. |
@@ -36,7 +36,7 @@
 | `GamProfileFields.tsx` | Shared MAG Category + FGI GAM 2026 Gold (`Allievi A1–A6`) / Silver (`LA`, `LB`, `LC`, `Eccellenza` + age groups `A1–A3`, `J1–J2`, `Senior`) controls used in `Onboarding` and `ProfileModal`. |
 | `targetItems.tsx` | `useTargetItems(apparatus)` -> personal + CoP picker items (skills, routines, saved vaults, CoP vaults) + `typicalDV`; `VaultGroupLabel`. |
 | `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / delete), `MarkStrip`, `AttemptFields` (score, optional collapsible details: landing, length, environment, note), `HistoryByDay`, `CollapsibleHistory`, `useAttemptActions`. |
-| `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`, `IconCornerBadge`. |
+| `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`, `IconCornerBadge`, and re-exported `DateRangePills`. |
 | `ApparatusIcon.tsx` | Line glyphs of the ten apparatus (`FX`, `PH`, `SR`, `VT`, `PB`, `HB`, `UB`, `SB`, `BB`, `MT`). |
 | `BodyPartIcon.tsx` | 24×24 anatomical outline SVG icons for soreness body areas (`WRISTS`, `SHOULDERS`, `LOWER_BACK`, `UPPER_BACK`, `KNEES`, `ANKLES`, `ELBOWS`, `HIPS`, `NECK`, `ARMS`, `FEET`) with custom-area fallback. |
 | `GymnasticsGripIcon.tsx` | Custom 2-hole gymnastics palm-guard grip outline icon for Focus Mode. |

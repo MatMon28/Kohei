@@ -15,18 +15,18 @@
 | `training/PrepCategoryDayTile.tsx` | `PrepCategoryDayTile` with live checklist, `PrepSetRunner`, `PrepFullscreenSheet`, and Training-Mode Tabata launch. |
 | `training/TrainingPlanSummaryCard.tsx` | `TrainingPlanSummaryCard` (collapsible daily/weekly plan recap) and `DailyLogTile`. |
 | `training/TaskCheckBox.tsx` | Shared checkbox badge used in `PrepCategoryDayTile` and `TrainingPlanSummaryCard`. |
-| `training/DayNavigator.tsx` | `< Date >` switcher with horizontal swipe-to-step gesture, responsive `ReturnToTodayButton`, and month calendar. |
+| `training/DayNavigator.tsx` | `< Date >` switcher built on shared `PeriodNavigator` (horizontal swipe-to-step gesture, responsive `ReturnToTodayButton`) and `MonthCalendarModal`. |
 | `training/DailyLogEditor.tsx` | Daily log editor (wellness ratings, soreness areas, session duration using weekday defaults, per-apparatus durations, notes, delete). |
 | `routines/RoutinesView.tsx` | Unified Apparatus tab (`Apparatus` / `Attrezzi`): `ApparatusWorkTile` per apparatus including VT with `Routines \| Skills` switcher, `RoutineRow` (archived group), `SkillRow` (active + collapsible `Archived` skills group), and `Browse CoP`; dock (`+ Routine`, `+ Skill`). |
 | `routines/RoutineRow.tsx` | Expandable saved routine row with D-Score breakdown, elements list, notes, history, and edit/duplicate/archive/delete actions. |
-| `plan/PlanView.tsx` | Plan tab: week navigator with responsive `ReturnToTodayButton` and `WeekCalendarModal`, `Day by day \| Weekly` subviews, stacked Mon–Sun day tiles with apparatus icons and silent Rest Day toggle, weekly session & roll-ups. |
-| `plan/PlanDayEditor.tsx` | Shared multi-session & reorderable block editor (`APPARATUS`, `PREP`) with apparatus icon chips and canonical Prep chips. |
-| `plan/PlanApparatusBlockBody.tsx` | Apparatus planned block editor (duration keypad, routine/vault targets, skill targets with `ChipChoice` environments), extracted from `PlanDayEditor.tsx`. |
+| `plan/PlanView.tsx` | Plan tab: shared `PeriodNavigator` week switcher (with responsive `ReturnToTodayButton`) and `MonthCalendarModal` (`mode="week"`), `Day by day \| Weekly` subviews, stacked Mon–Sun day tiles with apparatus icons and silent Rest Day toggle, weekly session & roll-ups. |
+| `plan/PlanDayEditor.tsx` | Shared multi-session & reorderable block editor (`APPARATUS`, `PREP`) with apparatus icon chips, canonical Prep chips, and block/session deletion Undo (delegating block bodies to `PlanApparatusBlockBody` and `PlanPrepBlockBody`). |
+| `plan/PlanApparatusBlockBody.tsx` | Apparatus planned block editor (duration keypad, optional copy-from-past action, routine/vault targets, skill targets with `ChipChoice` environments), extracted from `PlanDayEditor.tsx`. |
 | `plan/PlanPrepBlockBody.tsx` | Mode-specific planned Prep block editor (`SIMPLE`, `TIMED`, `SETS_REPS`, `TABATA`, `CIRCUIT`, `DURATION_FOCUS`) with keypad inputs and template picker, extracted from `PlanDayEditor.tsx`. |
 | `prep/PrepView.tsx` | Prep tab: `Plans \| History` switcher, canonical colour-ordered category tiles (filtered by `hiddenPrepCategories`), always-visible `All` + multi-select Coach group chip strip with icon-only reset, filterable chronological `PrepLog` history, and 6-button category-icon `ActionDock`. |
 | `prep/PrepCategoryForm.tsx` | Shared create/edit form for custom Prep categories (`card` and `compact` variants) reused across `PrepCategoryModal`, `SettingsPrepSection`, and `PrepCompactPickers`. |
 | `prep/PrepCompactPickers.tsx` | Compact last-3-used + `...` `PrepCategoryPicker` (with inline `+ New category`) and `PrepModePicker`. |
-| `prep/PrepLogCard.tsx` | Expandable `PrepLog` card with items/sets, per-set outcomes (`✓`/`✗`/`Skipped`), weight overrides, notes, completion %, duration, full-screen view, edit and delete + Undo. |
+| `prep/PrepLogCard.tsx` | Expandable `PrepLog` card with items/sets, per-set outcomes (`✓`/`✗`/`Skipped`), weight overrides, notes, completion %, duration, full-screen view, edit, and instant delete + 2s Undo. |
 | `prep/PrepFullscreenSheet.tsx` | Full-screen (`100dvh`) portal overlay for Prep plans, Prep logs, and interactive planned Prep blocks (delegating `SETS_REPS` execution to `PrepSetRunner`). |
 | `prep/PrepSetRunner.tsx` | Reusable Gymnast Mode apparatus-style flat `ExpandRow` exercise runner (`MarkStrip`-style set badges, inline `✓`/`✗` verdicts with auto-expand on `✗`, `AttemptLine`-style set list with stepper/Skipped/weight override/note/reset, Focus auto-rest, and Training-Mode-only exercise-line Flexible Tabata trigger). |
 | `prep/PrepPlanTimingFields.tsx` | Tabata and Circuit timing configuration cards with multi-step keypad triggers for `PrepPlanModal`. |
