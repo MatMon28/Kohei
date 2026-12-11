@@ -12,7 +12,7 @@
 | `utils/stats.ts` | `resolveRange`, `previousRange`, `inRange`, `rate`, `dailyRates`, `splitAttempts`, `trainingTime`, `wellness`, `StatsFilters`. |
 | `utils/itemStats.ts` | Item-level Quick Stats aggregations (`filterItemAttempts`, `computeAttemptQuickStats`, `computePrepPlanQuickStats`). |
 | `utils/dates.ts` | Day keys, `shiftDay`, `rangeDays`, `formatDay`, `formatMonth`, `weekdayKeyOf`, `weekdayLabels`, `timeOf`, `isoAt`, `nowOn`, `formatMinutes`. |
-| `utils/search.ts` | `normalize`, `matches`, `canonicalizeSkillTokens`, `computeAthleteDifficultyProfile`, `rankSkillCandidates`, `fmt`, `initialsOf`, `parseNum`, `round3`, `formatScore`. |
+| `utils/search.ts` | `normalize`, `matches` (with bounded Damerau-Levenshtein typo/transposition tolerance and prefix matching), `canonicalizeSkillTokens`, `computeAthleteDifficultyProfile`, `rankSkillCandidates` (Damerau-Levenshtein typo/transposition tolerance, fuzzy prefix/subsequence matching, and relaxed multi-token partial fallback), `fmt`, `initialsOf`, `parseNum`, `round3`, `formatScore`. |
 | `data/copCatalog.ts` | Lazy in-memory cached loader for `cop-mag-2025.json` / `cop-wag-2025.json` (`loadCopCatalog`, `getCachedCopSkill`, `toSkill`). |
 | `data/silverCatalog.ts` | Complete FGI Silver GAF 2026 element catalog (LA–LD × VT/UB/BB/FX) and level/age/vault spec helpers (`SILVER_GAF_2026_SKILLS`, `parseSilverLevel`, `buildSilverLevelId`, `formatSilverLevelLabel`, `isSilverLevelAllowedForAge`, `getSilverVaultSpec`, `getSilverSkillsForApparatus`, `getSilverSkillById`). |
 | `utils/themes.ts` | Theme registry (`THEMES`, `THEME_LIST`), `resolveMode` (`light`/`lite-dark`/`dark`), `applyTheme`. |
