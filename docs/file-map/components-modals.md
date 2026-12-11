@@ -39,7 +39,9 @@
 | `SaveWeekAsPlanModal.tsx` | `{ type: 'saveWeekAsPlan', weekStart }` | Save a week's plan as a reusable template with optional generic slot conversion. |
 | `ApplyPlanModal.tsx` | `{ type: 'applyPlanTemplate', templateId, defaultStartDate? }` | Apply a reusable plan template (`Replace` / `Merge`) and bind generic slots. |
 | `CopyFromPastModal.tsx` | `{ type: 'copyFromPast', targetType, ... }` | Strictly pull-only copy from earlier weeks, days, or apparatus blocks. |
-| `../coach/modals/CoachBlockModal.tsx` | `{ type: 'coachBlock', ... }` | Single-source-of-truth Schedule/Plan block editor (`DAY` vs `RECURRING`, `Shared` vs `Split by Subgroup`, coach overrides, group-prioritized Prep plans). |
+| `../coach/modals/CoachBlockModal.tsx` | `{ type: 'coachBlock', ... }` | Single-source-of-truth Schedule/Plan block editor with always-visible Start/End times, unified `Apparatus \| Prep` selector, `DAY` vs `RECURRING`, `Shared` vs `Split by Subgroup`, coach overrides, and group-prioritized Prep plans. |
+| `../coach/modals/CoachBlockDetailModal.tsx` | (local in Schedule) | Expanded Program modal (single-lane view when tapping a subgroup tile) showing full block details with Edit and Delete + Undo. |
+| `../coach/modals/CoachShiftSessionModal.tsx` | (local in Schedule) | Reworked Shift Group Time modal (`±1h` / `±30m` / `±15m` quick adjustments and `TimeKeypadModal` time input) syncing shifted block times to Schedule/Plan. |
 | `../coach/modals/CoachGroupModal.tsx` | `{ type: 'coachGroup', groupId? }` | Create/edit `CoachGroup` (discipline, categories, days/hours, default Place, Coaches, Subgroups, and athlete membership). |
 | `../coach/modals/AthleteProfileModal.tsx` | `{ type: 'coachAthlete', athleteId? }` | 4-tab Athlete modal (`Attendance`, `Injuries & Limitations`, `Skills to Learn`, `General Notes`). |
 | `../coach/modals/CoachInjuryModal.tsx` | `{ type: 'coachInjury', athleteId, injuryId? }` | Create/edit/archive/unarchive `CoachInjury` (`Archive` auto-sets `toDate = today`). |

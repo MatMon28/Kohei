@@ -25,7 +25,8 @@
 | `utils/scrollToTile.ts` | Smoothly scrolls to a tile/day top below the sticky navigation pill (`scrollToTileTop`). |
 | `utils/useUnsavedGuard.ts` | Draft dirty-state hook used with `Modal`'s 3-action unsaved-changes confirmation. |
 | `utils/planning.ts` | Pure planning helpers: week math, target keys, attempt matching, `summarizeDayPlan`, `aggregateWeekPlan`, cloning, generic slot collection & template application. |
-| `utils/coachSchedule.ts` | Pure Coach Schedule↔Plan single-source-of-truth resolver (`resolveEffectiveGroupDay`), recurring propagation, block upserts/deletes, templates, copy past week, and live rotation matching. |
+| `utils/coachSchedule.ts` | Pure Coach Schedule↔Plan single-source-of-truth resolver (`resolveEffectiveGroupDay`), recurring propagation, block upserts/deletes, session time-shifting (`shiftCoachSessionTimes`), cross-group block moving (`moveCoachBlockBetweenGroups`), multi-select filter/live-now helpers, templates, copy past week, and live rotation matching. |
+| `utils/useCoachScheduleDrag.ts` | Grip-handle pointer drag-and-drop hook for moving Coach Schedule blocks within and across groups (with subgroup split adaptation, defaulting to `DAY` override synced with Plan). |
 | `utils/coachHours.ts` | Auto-calculated Coach gym hours (`computeCoachDayHours`, `computeCoachRangeHours`, `mergeMinuteIntervals`, `parseHourOverride`). |
 | `utils/coachStats.ts` | Coach Stats aggregations (`computeAttendanceStats`, `computeInjuryStats`, `computePlannedHoursStats`, `computeCoachedHoursStats`). |
 | `data/coachDefaults.ts`, `data/coachDemoData.ts`, `data/coachTourPreview.ts` | Built-in Coach categories, default places, Coach settings defaults, deterministic `buildCoachDemoState()`, and pure read-only `getCoachTourPreview()`. |
@@ -53,7 +54,7 @@
 | `storage/bootCache.ts` | `kohei_boot` read / write / clear. |
 | `storage/storeRegistry.ts` | `STORE_REGISTRY` (every persisted `AppState` entity store: `keyField` + `domain`), `ENTITY_STORES`, `recordKey()`, `createEmptyEntityArrays()`. Dependency-free; consumed by `idb.ts`, `repository.ts`, `migrations.ts`, `appStorage.ts` and `utils/backup.ts`. |
 | `storage/emergencyBackup.ts` | `buildEmergencyBackup()`: context-free backup for the ErrorBoundary (`loadState()` -> backup envelope, else raw IndexedDB dump, else raw `kohei_state_fallback`). |
-| `storage/uiState.ts` | `kohei_ui_state` persistence for active tab, expanded tiles, and Stats filters/timeframe/apparatus. |
+| `storage/uiState.ts` | `kohei_ui_state` persistence for active tab, expanded tiles, Stats filters/timeframe/apparatus, and Coach Schedule multi-select & layout filters. |
 | `storage/focusSession.ts` | `kohei_focus_session` persistence for active Focus Mode session across sleep/reloads. |
 | `utils/focusTimers.ts`, `focusTimerRunner.ts`, `focusFlexRunner.ts`, `focusChallenge.ts`, `focusChallengeRunner.ts`, `focusAudio.ts`, `focusWakeLock.ts`, `focusNative.ts` | Pure Focus Timer/Tabata math, shared timer & Flexible Tabata cue/reconciliation runners (`stepTimerCuesAndReconcile`, `stepFlexTabataCuesAndReconcile`, `applyToggle*`), Challenge ranking/navigation + pure Challenge/Counter reducers (`applyStartChallenge`, `applyToggleChallengeTimed`, `applyLogChallengeValue`), Web Audio cues, Screen Wake Lock controller, and Capacitor Android `FocusMode` native bridge. |
 | `engine/dscore/index.ts` | Pure FIG 2025-2028 D-score engine (`calculateDScore`, `effectiveDScore`, `validateTwoVaults`, `DSCORE_ENGINE_VERSION`). |
