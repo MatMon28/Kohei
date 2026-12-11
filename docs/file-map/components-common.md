@@ -21,6 +21,8 @@
 | `ImageLightbox.tsx` | Centered portal lightbox (`aria-modal="true"`) displaying a skill's illustration or shorthand at full size, with optional selector add/remove bar. |
 | `Modal.tsx` | `Modal` (sheet / centred card, swipe-down, dock-suck exit, focus trap, Escape, Back), `ConfirmHost`, `PageUndoRemoval`, `getOpenModalCount()`, `closeTopModal()`. |
 | `MonthCalendarModal.tsx` | Shared 7-column month grid modal supporting both single-day (`mode="day"`) and whole-week (`mode="week"`) selection with swipe month navigation using shared helpers from `utils/spring.ts`. |
+| `DateRangePills.tsx` | Shared two-column From / To date-range picker tiles backed by `MonthCalendarModal` (`mode="day"`), with optional `min`/`max` bounds and `clearable` support. |
+| `PeriodNavigator.tsx` | Shared swipeable `< [CalendarDays + label/sublabel] > [ReturnToTodayButton]` period navigator unifying day and week navigation across views. |
 | `dialogExit.ts` | Live-node Web Animations exit pipeline (`createDialogHost`, `armTapRescue`, `finishExitAnimations`). |
 | `UndoRemovalNotice.tsx` | 2-second swipeable Undo toast (`PageUndoRemoval` / inline inside top modal). |
 | `Tile.tsx` | `Tile` (the full-width expandable row with full event/section title, stacked summary, and `+` next to the chevron), `ExpandRow` (expandable inner row), `EmptyHint`. |

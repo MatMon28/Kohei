@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactElement } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
 import { dayKey, formatDay, formatMonth, parseDay, shiftDay, todayKey, weekdayLabels } from '../../utils/dates';
@@ -14,6 +14,8 @@ import {
 } from '../../utils/spring';
 import { Modal } from './Modal';
 
+const EMPTY_MARKED = new Set<string>();
+
 /**
  * Shared 7-column month grid modal supporting both single-day selection (`mode="day"`)
  * and whole-week selection (`mode="week"`).
@@ -24,12 +26,17 @@ export function MonthCalendarModal({
   anchorDate,
   selectedDate,
   selectedWeekStart,
-  markedDates,
+  markedDates = EMPTY_MARKED,
   markedAriaSuffix,
+  minDate,
+  maxDate,
   prevLabel,
   nextLabel,
   footerLabel,
+  footerDisabled,
   onFooterClick,
+  clearLabel,
+  onClear,
   onSelectDay,
   onClose,
 }: {
@@ -38,15 +45,20 @@ export function MonthCalendarModal({
   anchorDate: string;
   selectedDate?: string;
   selectedWeekStart?: string;
-  markedDates: Set<string>;
+  markedDates?: Set<string>;
   markedAriaSuffix?: string;
+  minDate?: string;
+  maxDate?: string;
   prevLabel: string;
   nextLabel: string;
   footerLabel: string;
+  footerDisabled?: boolean;
   onFooterClick: () => void;
+  clearLabel?: string;
+  onClear?: () => void;
   onSelectDay: (day: string) => void;
   onClose: () => void;
-}) {
+}): ReactElement {
   const { state, lang } = useApp();
   const monday = state.settings.weekStartsOnMonday;
   const [cursor, setCursor] = useState(() => {
@@ -171,11 +183,37 @@ export function MonthCalendarModal({
     <Modal
       title={title}
       onClose={onClose}
-      footer={(
+      footer={onClear && clearLabel ? (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="kh-btn pressable flex-1"
+            onClick={() => {
+              onClear();
+              onClose();
+            }}
+          >
+            {clearLabel}
+          </button>
+          <button
+            type="button"
+            className="kh-btn pressable flex-1"
+            data-variant="solid"
+            disabled={footerDisabled}
+            onClick={() => {
+              onFooterClick();
+              onClose();
+            }}
+          >
+            {footerLabel}
+          </button>
+        </div>
+      ) : (
         <button
           type="button"
           className="kh-btn pressable w-full"
           data-variant="solid"
+          disabled={footerDisabled}
           onClick={() => {
             onFooterClick();
             onClose();
@@ -186,11 +224,11 @@ export function MonthCalendarModal({
       )}
     >
       <div className="mb-3 flex items-center justify-between">
-        <button type="button" className="kh-icon-btn pressable" onClick={() => step(-1)} aria-label={prevLabel}>
+        <button type="button" className="kh-icon-btn pressable" onClick={() => step(-1)} aria-label={prevLabel} title={prevLabel}>
           <ChevronLeft size={20} />
         </button>
         <div className="text-base font-extrabold capitalize">{formatMonth(cursor.year, cursor.month, lang)}</div>
-        <button type="button" className="kh-icon-btn pressable" onClick={() => step(1)} aria-label={nextLabel}>
+        <button type="button" className="kh-icon-btn pressable" onClick={() => step(1)} aria-label={nextLabel} title={nextLabel}>
           <ChevronRight size={20} />
         </button>
       </div>
@@ -225,17 +263,25 @@ export function MonthCalendarModal({
                 {weekdayLabels(lang, monday).map((label, i) => (
                   <div key={i} className="pb-1 text-[0.6875rem] font-extrabold uppercase text-muted">{label}</div>
                 ))}
-                {dayCells.map((day, i) =>
-                  day ? (
+                {dayCells.map((day, i) => {
+                  if (!day) return <span key={`blank-${i}`} />;
+                  const isDisabled = Boolean((minDate && day < minDate) || (maxDate && day > maxDate));
+                  return (
                     <button
                       key={day}
                       type="button"
+                      disabled={isDisabled}
                       onClick={() => pick(day)}
                       aria-pressed={day === selectedDate}
                       aria-label={`${formatDay(day, lang)}${markedDates.has(day) && markedAriaSuffix ? ` · ${markedAriaSuffix}` : ''}`}
                       className={cn(
-                        'pressable relative mx-auto grid aspect-square w-full max-w-12 place-items-center rounded-full text-[0.9375rem] font-bold tabular-nums',
-                        day === selectedDate ? 'bg-ink text-on-ink' : markedDates.has(day) ? 'bg-ok text-ok-ink' : 'hover:bg-inset',
+                        'relative mx-auto grid aspect-square w-full max-w-12 place-items-center rounded-full text-[0.9375rem] font-bold tabular-nums',
+                        isDisabled
+                          ? 'opacity-35 cursor-not-allowed pointer-events-none'
+                          : cn(
+                              'pressable',
+                              day === selectedDate ? 'bg-ink text-on-ink' : markedDates.has(day) ? 'bg-ok text-ok-ink' : 'hover:bg-inset',
+                            ),
                         day === today && day !== selectedDate && 'ring-2 ring-ink ring-inset',
                       )}
                     >
@@ -247,10 +293,8 @@ export function MonthCalendarModal({
                         />
                       )}
                     </button>
-                  ) : (
-                    <span key={`blank-${i}`} />
-                  ),
-                )}
+                  );
+                })}
               </div>
             ) : (
               <div className="space-y-1 text-center">

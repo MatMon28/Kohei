@@ -1,5 +1,5 @@
 import { ChevronDown, Plus } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
 import { toggleTileExpanded, useTileExpanded } from '../../utils/expandedStore';
@@ -140,11 +140,60 @@ export function ExpandRow({ header, trailing, open, onToggle, expandable = true,
   );
 }
 
-export function EmptyHint({ children, action }: { children: ReactNode; action?: ReactNode }) {
+export function EmptyHint({
+  children,
+  action,
+  variant = 'plain',
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  variant?: 'plain' | 'inset';
+}): ReactElement {
+  if (variant === 'inset') {
+    return (
+      <div className="rounded-2xl bg-inset px-3 py-4 text-center">
+        <p className="text-[0.8125rem] font-medium text-muted">{children}</p>
+        {action && <div className="mt-2.5 flex justify-center">{action}</div>}
+      </div>
+    );
+  }
   return (
     <div className="px-3 py-4 text-center">
       <p className="text-sm font-medium opacity-75">{children}</p>
       {action && <div className="mt-2.5 flex justify-center">{action}</div>}
+    </div>
+  );
+}
+
+export function ArchivedDisclosure({
+  label,
+  open,
+  onToggle,
+  children,
+}: {
+  label: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}): ReactElement {
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="pressable flex w-full items-center justify-center gap-1.5 rounded-2xl bg-[color-mix(in_srgb,var(--tone-ink)_10%,transparent)] px-3 py-2 text-[0.8125rem] font-bold text-tone-ink"
+      >
+        <span>{label}</span>
+        <ChevronDown
+          size={14}
+          className={cn('transition-transform duration-200', open && 'rotate-180')}
+          aria-hidden="true"
+        />
+      </button>
+      <Collapse open={open}>
+        <div className="mt-1.5 space-y-1.5">{children}</div>
+      </Collapse>
     </div>
   );
 }

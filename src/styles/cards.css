@@ -706,6 +706,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
 :where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-seg:where(:not([data-variant="pill"]):not([data-on-tile="true"])),
 :where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-swipe-tabs-pill:where(:not([data-on-tile="true"])),
 :where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-rate:where(:not([aria-pressed="true"])),
+:where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-ap-circle:where([aria-pressed="false"]),
 :where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-input {
   background: var(--bg-inset);
 }

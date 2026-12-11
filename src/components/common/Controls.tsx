@@ -74,26 +74,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, o
   );
 }
 
-/** Inline From / To date-picker pills for custom date range selection. */
-export function DateRangePills({
-  from, to, max, fromLabel, toLabel, onFromChange, onToChange, className,
-}: {
-  from: string; to: string; max?: string; fromLabel: string; toLabel: string;
-  onFromChange: (value: string) => void; onToChange: (value: string) => void; className?: string;
-}) {
-  return (
-    <div className={cn('flex flex-wrap items-center justify-center gap-2', className)}>
-      <span className="text-xs font-bold text-muted">{fromLabel}</span>
-      <label className="kh-date-pill">
-        <input type="date" value={from} max={max} onChange={(e) => onFromChange(e.target.value)} aria-label={fromLabel} />
-      </label>
-      <span className="text-xs font-bold text-muted">{toLabel}</span>
-      <label className="kh-date-pill">
-        <input type="date" value={to} max={max} onChange={(e) => onToChange(e.target.value)} aria-label={toLabel} />
-      </label>
-    </div>
-  );
-}
+export { DateRangePills } from './DateRangePills';
 
 /** Single-choice chips where tapping the selected chip clears it (every such field is optional). */
 export function ChipChoice<T extends string>({ value, options, onChange, label, tone }: {
