@@ -5,6 +5,7 @@ import { normalizeFocusModeSettings } from '../../context/appStorage';
 import { useFocus } from '../../context/FocusContext';
 import type { TabId } from '../../types';
 import { useHideOnScroll } from '../../utils/useHideOnScroll';
+import { IconCornerBadge } from './Controls';
 
 export interface DockAction {
   id: string;
@@ -51,23 +52,7 @@ function ActionDockPortal({ tab, label, actions }: { tab: TabId; label: string; 
           <button key={action.id} type="button" data-dock-action={action.id} data-tone={action.tone}
             className="kh-dock-btn pressable relative" onClick={action.onClick} title={action.label} aria-label={action.label} tabIndex={hidden ? -1 : undefined}>
             {action.icon}
-            {action.badge !== undefined && (
-              <span
-                aria-hidden="true"
-                data-tone={action.tone}
-                data-tone-ink
-                className="pointer-events-none absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-tone px-1 text-[10px] font-extrabold leading-4 text-tone-ink ring-2 ring-card tabular-nums"
-              >
-                {action.badge}
-              </span>
-            )}
-            {action.badge === undefined && action.liveDot && (
-              <span
-                aria-hidden="true"
-                data-tone="OK"
-                className="pointer-events-none absolute right-1 top-1 size-2 rounded-full bg-ok-accent ring-2 ring-card"
-              />
-            )}
+            <IconCornerBadge badge={action.badge} dot={action.liveDot} tone={action.tone} />
           </button>
         ))}
       </div>

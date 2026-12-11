@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
 import { Modal } from '../common/Modal';
-import { FocusNumericKeypad } from '../focus/FocusNumericKeypad';
+import { NumericKeypad } from '../common/NumericKeypad';
 
 export interface NumericKeypadStep {
   key: string;
@@ -36,10 +36,17 @@ function parseKeypadText(
   return allowDecimal ? Math.round(clamped * 100) / 100 : Math.round(clamped);
 }
 
-function formatStepText(text: string, step: NumericKeypadStep): string {
-  if (text === '') return step.placeholder ?? '—';
-  if (step.allowSign && text !== '-' && !text.startsWith('-')) return `+${text}`;
+function formatKeypadDisplay(
+  text: string,
+  opts: { placeholder?: string; allowSign?: boolean },
+): string {
+  if (text === '') return opts.placeholder ?? '—';
+  if (opts.allowSign && text !== '-' && !text.startsWith('-')) return `+${text}`;
   return text;
+}
+
+function formatStepText(text: string, step: NumericKeypadStep): string {
+  return formatKeypadDisplay(text, { placeholder: step.placeholder, allowSign: step.allowSign });
 }
 
 /**
@@ -169,7 +176,7 @@ export function MultiStepKeypadModal({
           })}
         </div>
 
-        <FocusNumericKeypad
+        <NumericKeypad
           value={texts[activeStep.key] ?? ''}
           onChange={(next) => {
             setReplaceOnNextKey(false);
@@ -228,35 +235,11 @@ export function NumericKeypadModal({
   };
 
   const commit = () => {
-    const trimmed = text.trim();
-    if (trimmed === '' || trimmed === '-' || trimmed === '.' || trimmed === '-.') {
-      if (allowEmpty) {
-        onSave(undefined);
-        onClose();
-        return;
-      }
-      onSave(Math.max(min, 0));
-      onClose();
-      return;
-    }
-    const raw = allowDecimal ? Number.parseFloat(trimmed) : Number.parseInt(trimmed, 10);
-    if (!Number.isFinite(raw)) {
-      onSave(allowEmpty ? undefined : min);
-      onClose();
-      return;
-    }
-    const low = allowSign ? -Math.abs(max) : min;
-    const clamped = Math.max(low, Math.min(max, raw));
-    const rounded = allowDecimal ? Math.round(clamped * 100) / 100 : Math.round(clamped);
-    onSave(rounded);
+    onSave(parseKeypadText(text, { allowDecimal, allowSign, allowEmpty, min, max }));
     onClose();
   };
 
-  const displayValue = (() => {
-    if (text === '') return '—';
-    if (allowSign && text !== '-' && !text.startsWith('-')) return `+${text}`;
-    return text;
-  })();
+  const displayValue = formatKeypadDisplay(text, { allowSign });
 
   return (
     <Modal title={title} tone={tone} fitContent onClose={onClose}>
@@ -273,7 +256,7 @@ export function NumericKeypadModal({
           )}
         </div>
 
-        <FocusNumericKeypad
+        <NumericKeypad
           value={text}
           onChange={handleChange}
           onSubmit={commit}

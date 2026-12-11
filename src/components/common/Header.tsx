@@ -1,18 +1,17 @@
 import { ArrowLeftRight, CalendarDays, ClipboardCheck, Clock, Hash, LayoutGrid, Music, PencilRuler, Settings, TrendingUp, Trophy, User, Users, Zap } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { DEFAULT_FOCUS_WIDGETS } from '../../context/appStorage';
 import { useFocus } from '../../context/FocusContext';
 import { getVisibleCoachTabs, getVisibleGymnastTabs, TAB_TONE } from '../../data/apparatus';
 import type { TabId } from '../../types';
-import { cn } from '../../utils/cn';
 import { formatDay, todayKey } from '../../utils/dates';
 import { isAnyTimerRunning } from '../../utils/focusTimers';
 import { getPagePosition, subscribePagePosition } from '../../utils/pagePosition';
 import { useHideOnScroll } from '../../utils/useHideOnScroll';
 import { Wordmark } from './Brand';
+import { IconCornerBadge } from './Controls';
 import { GymnasticsGripIcon } from './GymnasticsGripIcon';
-import { CoachInfoButton, triggerCoachTour } from '../coach/CoachSpotlightTour';
 
 type TabGlyphProps = { size?: number; strokeWidth?: number; className?: string };
 
@@ -148,7 +147,7 @@ function Tabs({ hidden }: { hidden: boolean }) {
 }
 
 /** Top shell: non-sticky Profile + Grip · `kohei` wordmark · (Quick Switch +) Settings, or Focus Header when Focus Mode is active. */
-export function Header() {
+export function Header({ coachInfoAction }: { coachInfoAction?: ReactNode } = {}): ReactElement {
   const { state, isCoach, profiles, switchProfile, t, lang, openModal, activeTab, setActiveTab } = useApp();
   const {
     focusActive,
@@ -238,13 +237,7 @@ export function Header() {
                       <Clock size={19} />
                     </span>
                   </button>
-                  {!session.toolOpen.timer && timerRunning && (
-                    <span
-                      aria-hidden="true"
-                      data-tone="OK"
-                      className="pointer-events-none absolute right-1 top-1 size-2 rounded-full bg-ok-accent ring-2 ring-card"
-                    />
-                  )}
+                  <IconCornerBadge dot={!session.toolOpen.timer && timerRunning} tone="COND" dotVariant="ok" />
                 </span>
               )}
 
@@ -265,18 +258,10 @@ export function Header() {
                       <Hash size={19} />
                     </span>
                   </button>
-                  {!session.toolOpen.counter && counterHasValue && (
-                    <span
-                      aria-hidden="true"
-                      data-tone="DAILY"
-                      data-tone-ink
-                      className={cn(
-                        'pointer-events-none absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-tone px-1 text-[10px] font-extrabold leading-4 text-tone-ink ring-2 ring-card tabular-nums',
-                      )}
-                    >
-                      {counterBadgeNum > 99 ? '99+' : counterBadgeNum}
-                    </span>
-                  )}
+                  <IconCornerBadge
+                    badge={!session.toolOpen.counter && counterHasValue ? (counterBadgeNum > 99 ? '99+' : counterBadgeNum) : undefined}
+                    tone="DAILY"
+                  />
                 </span>
               )}
 
@@ -297,13 +282,7 @@ export function Header() {
                       <Trophy size={19} />
                     </span>
                   </button>
-                  {!session.toolOpen.challenge && challengeActive && (
-                    <span
-                      aria-hidden="true"
-                      data-tone="PB"
-                      className="pointer-events-none absolute right-1 top-1 size-2 rounded-full bg-tone-accent ring-2 ring-card"
-                    />
-                  )}
+                  <IconCornerBadge dot={!session.toolOpen.challenge && challengeActive} tone="PB" dotVariant="tone" />
                 </span>
               )}
             </div>
@@ -322,9 +301,7 @@ export function Header() {
               <button type="button" className="kh-icon-btn pressable" onClick={() => openModal({ type: 'profile' })} aria-label={t.nav.profile} title={t.nav.profile}>
                 <User size={21} />
               </button>
-              {isCoach ? (
-                <CoachInfoButton onClick={triggerCoachTour} label={t.coach.tour.infoBtn} />
-              ) : (
+              {isCoach ? coachInfoAction : (
                 <button type="button" className="kh-icon-btn pressable" onClick={enterFocusMode} aria-label={t.focus.enterFocus} title={t.focus.enterFocus}>
                   <GymnasticsGripIcon size={21} />
                 </button>

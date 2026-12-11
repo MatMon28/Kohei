@@ -26,6 +26,7 @@
 | `Tile.tsx` | `Tile` (the full-width expandable row with full event/section title, stacked summary, and `+` next to the chevron), `ExpandRow` (expandable inner row), `EmptyHint`. |
 | `Collapse.tsx` | Grid-based inline expand / collapse that mounts its children lazily. |
 | `ColorSwatchPicker.tsx` | Visual 12-color + neutral swatch picker with localized color labels and active checkmark. |
+| `NumericKeypad.tsx` | Shared tactile on-screen numeric keypad (`NumericKeypad`, `NumericKeypadProps`) used by Focus timers, Challenge entry, and modal numeric/time pickers without opening the OS keyboard. |
 | `TimeKeypadModal.tsx` | Shared guided `h -> min -> Done` numeric keypad modals: `TimeKeypadModal` (24-hour clock) and `DurationKeypadModal` (schedule durations). |
 | `SearchPicker.tsx` | The search-first picker: personal/recent first, natural-language bilingual & difficulty-aware ranking, `+ Create "[name]"`. |
 | `SkillRowCompact.tsx` | Compact single-row CoP / FGI Silver / custom skill row (`[ShorthandSymbol] + Name + Code · Eponym + DV / Silver pill`). |

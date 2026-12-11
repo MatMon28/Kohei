@@ -83,7 +83,7 @@ function renderCoachTab(tab: CoachTabId, mod: CoachTabsModule | null, onHome: ()
 
 /** First launch shows the one-screen setup; afterwards the shell: header, six swipeable pages, dialogs. */
 function Shell() {
-  const { state, isCoach, activeTab, setActiveTab, setSelectedDate } = useApp();
+  const { state, isCoach, activeTab, setActiveTab, setSelectedDate, t } = useApp();
   const { focusActive, session, requestExitFocusMode } = useFocus();
   const tab = useRef(activeTab);
   const focusRef = useRef(focusActive);
@@ -171,7 +171,7 @@ function Shell() {
 
   const shellBody = (
     <>
-      <Header />
+      <Header coachInfoAction={isCoach && coachTabsMod ? <coachTabsMod.CoachInfoButton onClick={coachTabsMod.triggerCoachTour} label={t.coach.tour.infoBtn} /> : undefined} />
       {isCoach && coachTabsMod && <coachTabsMod.CoachMusicStrip />}
       {isCoach && coachTabsMod && <coachTabsMod.CoachWidgetsPane />}
       {!isCoach && <FocusWorkspace />}

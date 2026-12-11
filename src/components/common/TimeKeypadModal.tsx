@@ -1,8 +1,9 @@
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
-import { FocusNumericKeypad } from '../focus/FocusNumericKeypad';
 import { Modal } from './Modal';
+import { NumericKeypad } from './NumericKeypad';
 
 /**
  * Shared two-step `Hours -> Minutes -> Done` numeric keypad modal used by both
@@ -12,6 +13,7 @@ function TwoStepHourMinuteModal({
   title,
   initialHours,
   initialMinutes,
+  initialStep = 'h',
   maxHours,
   hourDigits,
   hourLabel,
@@ -23,6 +25,7 @@ function TwoStepHourMinuteModal({
   title: string;
   initialHours: number;
   initialMinutes: number;
+  initialStep?: 'h' | 'min';
   maxHours: number;
   hourDigits: 1 | 2;
   hourLabel: string;
@@ -32,7 +35,7 @@ function TwoStepHourMinuteModal({
   onClose: () => void;
 }) {
   const { t } = useApp();
-  const [step, setStep] = useState<'h' | 'min'>('h');
+  const [step, setStep] = useState<'h' | 'min'>(initialStep);
   const [hoursText, setHoursText] = useState(() =>
     padHours ? String(initialHours).padStart(2, '0') : String(initialHours),
   );
@@ -81,13 +84,34 @@ function TwoStepHourMinuteModal({
   const displayMins = minsText === '' ? (padHours ? '0' : '00') : minsText;
 
   return (
-    <Modal title={title} tone={tone} fitContent onClose={onClose}>
+    <Modal
+      title={title}
+      tone={tone}
+      fitContent
+      onClose={onClose}
+      headerAction={(
+        <button
+          type="button"
+          className="kh-btn pressable"
+          data-size="sm"
+          data-variant="tone"
+          data-tone={tone}
+          onClick={() => {
+            onComplete(parsedHours, parsedMins);
+            onClose();
+          }}
+        >
+          <Check size={14} strokeWidth={2.8} /> {t.common.done}
+        </button>
+      )}
+    >
       <div className="space-y-3">
-        <div className="grid grid-cols-2 gap-2">
+        <div role="tablist" aria-label={title} className="grid grid-cols-2 gap-2">
           <button
             type="button"
+            role="tab"
             onClick={() => switchStep('h')}
-            aria-pressed={step === 'h'}
+            aria-selected={step === 'h'}
             className={cn(
               'pressable flex flex-col items-center justify-center rounded-2xl border px-3 py-2.5 transition-colors',
               step === 'h'
@@ -103,8 +127,9 @@ function TwoStepHourMinuteModal({
 
           <button
             type="button"
+            role="tab"
             onClick={() => switchStep('min')}
-            aria-pressed={step === 'min'}
+            aria-selected={step === 'min'}
             className={cn(
               'pressable flex flex-col items-center justify-center rounded-2xl border px-3 py-2.5 transition-colors',
               step === 'min'
@@ -119,7 +144,7 @@ function TwoStepHourMinuteModal({
           </button>
         </div>
 
-        <FocusNumericKeypad
+        <NumericKeypad
           value={step === 'h' ? hoursText : minsText}
           onChange={handleDigitChange}
           onSubmit={handleSubmit}
@@ -189,13 +214,16 @@ export function DurationKeypadModal({
   onClose: () => void;
 }) {
   const safeInitial = Math.min(max, Math.max(min, Math.round(initialMinutes)));
+  const maxHours = Math.max(0, Math.floor(max / 60));
+  const hourDigits: 1 | 2 = maxHours >= 10 ? 2 : 1;
   return (
     <TwoStepHourMinuteModal
       title={title}
       initialHours={Math.floor(safeInitial / 60)}
       initialMinutes={safeInitial % 60}
-      maxHours={8}
-      hourDigits={1}
+      initialStep={maxHours === 0 ? 'min' : 'h'}
+      maxHours={maxHours}
+      hourDigits={hourDigits}
       hourLabel="h"
       padHours={false}
       tone={tone}
