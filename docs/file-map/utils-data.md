@@ -16,7 +16,7 @@
 | `data/copCatalog.ts` | Lazy in-memory cached loader for `cop-mag-2025.json` / `cop-wag-2025.json` (`loadCopCatalog`, `getCachedCopSkill`, `toSkill`). |
 | `data/silverCatalog.ts` | Complete FGI Silver GAF 2026 element catalog (LA–LD × VT/UB/BB/FX) and level/age/vault spec helpers (`SILVER_GAF_2026_SKILLS`, `parseSilverLevel`, `buildSilverLevelId`, `formatSilverLevelLabel`, `isSilverLevelAllowedForAge`, `getSilverVaultSpec`, `getSilverSkillsForApparatus`, `getSilverSkillById`). |
 | `utils/themes.ts` | Theme registry (`THEMES`, `THEME_LIST`), `resolveMode` (`light`/`lite-dark`/`dark`), `applyTheme`. |
-| `utils/spring.ts` | Damped spring CSS `linear()` curve generator (`SPRING`, `applyMotionTokens`, `prefersReducedMotion`). |
+| `utils/spring.ts` | Damped spring CSS `linear()` curve generator (`SPRING`, `applyMotionTokens`, `prefersReducedMotion`) plus shared swipe gesture constants and scroll-conflict helpers (`SWIPE_LOCK_DISTANCE`, `SWIPE_LOCK_RATIO`, `SWIPE_FOLLOW`, `SWIPE_COMMIT_MIN`, `SWIPE_FLICK_SPEED`, `SWIPE_FLICK_MIN`, `swipeCommitDistance`, `hasScrollableHorizontalAncestor`). |
 | `utils/undoRemoval.ts` | 2-second `useSyncExternalStore` Undo queue (`offerRemovalUndo`, `undoRemoval`, `dismissRemoval`). |
 | `utils/useHideOnScroll.ts` | Shared `useHideOnScroll()` hook used by `ActionDock` and `Header` floating tab pill. |
 | `utils/toggleIconHold.ts` | Global pointer hold-to-peek (~350 ms) controller for `[data-toggle-hold-label]` icon toggles. |
