@@ -2,9 +2,8 @@ import type { ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { Skill } from '../../types';
 import { fmt, formatScore } from '../../utils/search';
-import { GoldColBadge } from '../modals/GoldSelectorParts';
-import { SilverColBadge } from '../modals/SilverSelectorParts';
 import { ShorthandSymbol } from './ShorthandSymbol';
+import { SplitColBadge } from './SplitColBadge';
 
 /**
  * Compact single-row CoP / custom skill layout (§8.4):
@@ -52,14 +51,17 @@ export function SkillRowCompact({
         )}
       </span>
       {skill.silverMeta ? (
-        <SilverColBadge
-          column={skill.silverMeta.column}
-          value={skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : ''}
-          rowPrefix={showSilverRow ? `R${skill.silverMeta.row}` : undefined}
+        <SplitColBadge
+          tag={skill.silverMeta.column}
+          value={(() => {
+            const val = skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : '';
+            return showSilverRow ? (val ? `R${skill.silverMeta.row} · ${val}` : `R${skill.silverMeta.row}`) : val;
+          })()}
+          highlighted={skill.silverMeta.column === 'B'}
           ariaLabel={fmt(t.selector.silverCol, { col: skill.silverMeta.column })}
         />
       ) : goldMeta ? (
-        <GoldColBadge
+        <SplitColBadge
           tag={skill.goldAvanzatoMeta ? `${showSilverRow ? `R${skill.goldAvanzatoMeta.row}` : ''}${skill.goldAvanzatoMeta.column}` : `R${skill.goldBaseMeta!.row}`}
           value={skill.difficultyValue !== undefined ? formatScore(skill.difficultyValue, lang, 2) : ''}
           highlighted={Boolean(skill.goldAvanzatoMeta?.isGrey || skill.goldAvanzatoMeta?.hasBonusB || skill.goldBaseMeta?.isMandatory)}

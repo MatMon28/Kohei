@@ -343,10 +343,7 @@ describe('repository invariants', () => {
   });
 
   it('forbids src/components/common/ from importing coach/, focus/, or modals/', () => {
-    const ALLOWLIST = new Set<string>([
-      'src/components/common/SelectorActionBar.tsx',
-      'src/components/common/SkillRowCompact.tsx',
-    ]);
+    const ALLOWLIST = new Set<string>();
     const forbiddenRe = /(?:from\s+['"]\.\.\/(?:coach|focus|modals)(?:\/|['"])|import\(\s*['"]\.\.\/(?:coach|focus|modals)(?:\/|['"]))/;
     const offenders: string[] = [];
     const walkCommon = (relDir: string) => {

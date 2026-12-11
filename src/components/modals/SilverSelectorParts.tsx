@@ -6,6 +6,7 @@ import { fmt, formatScore } from '../../utils/search';
 import { Segmented } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SelectorActionBar, type SelectorMode } from '../common/SelectorActionBar';
+import { SplitColBadge } from '../common/SplitColBadge';
 
 export type SilverTier = 'BASE' | 'AVANZATO';
 export type SilverSelectorSource = 'PINNED' | 'OTHER_SILVER' | 'COP' | 'CUSTOM';
@@ -75,37 +76,15 @@ export function SilverColBadge({
   rowPrefix?: string;
   ariaLabel?: string;
 }) {
-  const isB = column === 'B';
   const rightText = rowPrefix ? (value ? `${rowPrefix} · ${value}` : rowPrefix) : value;
 
   return (
-    <span
-      aria-label={ariaLabel}
-      className={`inline-flex flex-none items-stretch overflow-hidden rounded-lg border-[1.5px] text-xs leading-none tabular-nums ${
-        isB ? 'border-ink' : 'border-line'
-      }`}
-    >
-      <span
-        className={
-          isB
-            ? 'grid min-h-6 min-w-6 place-items-center bg-ink px-1.5 font-black text-on-ink'
-            : 'grid min-h-6 min-w-6 place-items-center bg-inset px-1.5 font-black text-muted'
-        }
-      >
-        {column}
-      </span>
-      {rightText && (
-        <span
-          className={
-            isB
-              ? 'grid min-h-6 place-items-center bg-inset px-2 font-black text-ink'
-              : 'grid min-h-6 place-items-center bg-card px-2 font-bold text-muted'
-          }
-        >
-          {rightText}
-        </span>
-      )}
-    </span>
+    <SplitColBadge
+      tag={column}
+      value={rightText}
+      highlighted={column === 'B'}
+      ariaLabel={ariaLabel}
+    />
   );
 }
 

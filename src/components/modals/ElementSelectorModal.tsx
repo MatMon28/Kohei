@@ -10,10 +10,13 @@ import type { DScoreResult } from '../../engine/dscore';
 import type { Apparatus, DifficultyLetter, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel, GoldLevelId, SilverBaseLevel, SilverLevelId, Skill } from '../../types';
 import { cn } from '../../utils/cn';
 import { fmt, rankSkillCandidates } from '../../utils/search';
+import { useInfiniteSlice } from '../../utils/useInfiniteSlice';
+import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput } from '../common/Controls';
 import { ImageLightbox } from '../common/ImageLightbox';
 import { Modal } from '../common/Modal';
-import { CopSkillCard, ElementSelectorFooter } from '../common/SelectorActionBar';
+import { EmptyHint } from '../common/Tile';
+import { CopSkillCard, ElementSelectorFooter } from './ElementSelectorParts';
 import {
   computeGamSelectorMeta,
   GamSkillCard,
@@ -499,23 +502,17 @@ export function ElementSelectorModal({
     return rankSkillCandidates(typed, candidates, { limit: 500 }).map((c) => c.skill);
   }, [apparatusSkills, hasGamContext, gamBonusOnly, gamActiveBonuses, gamHighlightKeys, selectedGroups, selectedLetters, isVT, query, skillName, selectedCounts]);
 
-  const [visibleCount, setVisibleCount] = useState(30);
-  const [seenFilter, setSeenFilter] = useState({ apparatus, query, selectedGroups, selectedLetters });
-  if (seenFilter.apparatus !== apparatus || seenFilter.query !== query || seenFilter.selectedGroups !== selectedGroups || seenFilter.selectedLetters !== selectedLetters) {
-    setSeenFilter({ apparatus, query, selectedGroups, selectedLetters });
-    setVisibleCount(30);
-  }
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  const hasMore = visibleCount < filteredSkills.length;
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!hasMore || !el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) setVisibleCount((c) => Math.min(filteredSkills.length, c + 30));
-    }, { rootMargin: '400px' });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasMore, filteredSkills.length]);
+  const sliceKey = [
+    apparatus,
+    query,
+    [...selectedGroups].sort((a, b) => a - b).join(','),
+    [...selectedLetters].sort().join(','),
+    effectiveGamSource,
+    goldSource,
+    silverSource,
+    colBOnly ? '1' : '0',
+  ].join('|');
+  const { visibleItems: visibleSkills, hasMore, sentinelRef } = useInfiniteSlice(filteredSkills, sliceKey, 30);
 
   const title =
     mode === 'routine'
@@ -593,7 +590,7 @@ export function ElementSelectorModal({
               value={query}
               onChange={(v) => handleQueryChange(v, true)}
               onClear={handleClearQuery}
-              clearLabel={t.common.close}
+              clearLabel={t.common.clear}
               onKeyDown={(e) => { if (e.key === 'Enter') confirmSearch(); }}
               placeholder={t.selector.searchElements}
               ariaLabel={t.selector.searchElements}
@@ -671,7 +668,7 @@ export function ElementSelectorModal({
                 value={query}
                 onChange={(v) => handleQueryChange(v, false)}
                 onClear={handleClearQuery}
-                clearLabel={t.common.close}
+                clearLabel={t.common.clear}
                 onKeyDown={(e) => { if (e.key === 'Enter') confirmSearch(); }}
                 placeholder={t.selector.searchElements}
                 ariaLabel={t.selector.searchElements}
@@ -731,132 +728,134 @@ export function ElementSelectorModal({
                   onClick={() => { confirmSearch(); onCreateCustom(query.trim()); }}
                 >
                   <Plus size={14} strokeWidth={2.8} />
-                  {query.trim() ? `${t.common.add} "${query.trim()}"` : t.selector.createCustom}
+                  {query.trim() ? fmt(t.common.createNamed, { name: query.trim() }) : t.selector.createCustom}
                 </button>
               )}
             </div>
           )}
 
-          {(!(hasSilverContext || hasGoldContext || hasGamContext) || filtersOpen) && (
-            <div className={(hasSilverContext || hasGoldContext || hasGamContext) ? 'space-y-3 rounded-[var(--inner-radius)] border border-line bg-inset p-3' : 'space-y-2.5'}>
-              {hasGoldContext && activeGoldLevelId && (
-                <div role="group" aria-label={t.silverDscore.trackField} className="flex flex-wrap gap-1.5">
-                  {([
-                    ['PINNED', fmt(t.selector.goldSourceProfile, { level: formatGoldLevelLabel(activeGoldLevelId) })],
-                    ['COP', t.selector.silverSourceCop],
-                    ['CUSTOM', t.selector.silverSourceCustom],
-                  ] as const).map(([src, label]) => (
-                    <button
-                      key={src}
-                      type="button"
-                      className="kh-chip pressable !min-h-8 !px-2.5 !text-xs font-extrabold"
-                      data-tone={apparatus}
-                      aria-pressed={goldSource === src}
-                      onClick={() => { confirmSearch(); setGoldSource(src); setSelectedGroups(new Set()); setSelectedLetters(new Set()); }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {hasSilverContext && (
-                <SilverSourceControls
-                  apparatus={apparatus}
-                  pinnedSilverLabel={pinnedSilverLabel}
-                  source={silverSource}
-                  onChangeSource={(src) => {
-                    confirmSearch();
-                    setSilverSource(src);
-                    setColBOnly(false);
-                    setSelectedGroups(new Set());
-                    setSelectedLetters(new Set());
-                  }}
-                />
-              )}
-
-              {hasSilverContext && silverSource === 'OTHER_SILVER' && (
-                <SilverBaseLevelChips
-                  apparatus={apparatus}
-                  baseLevel={otherBaseLevel}
-                  tier={otherTier}
-                  onSelectBase={(lvl) => { confirmSearch(); setOtherBaseLevel(lvl); }}
-                  onSelectTier={(tier) => {
-                    confirmSearch();
-                    setOtherTier(tier);
-                    if (tier !== 'AVANZATO') setColBOnly(false);
-                  }}
-                />
-              )}
-
-              {isAvanzatoView && (
-                <SilverColBFilter
-                  apparatus={apparatus}
-                  colBOnly={colBOnly}
-                  onChange={(next) => { confirmSearch(); setColBOnly(next); }}
-                />
-              )}
-
-              {!showingRowGrouped && (!hasSilverContext || silverSource === 'COP') && (!hasGoldContext || goldSource === 'COP') && (
-                <>
-                  <div>
-                    <div className="kh-label">{isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}</div>
-                    <div
-                      role="group"
-                      aria-label={isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}
-                      className="flex flex-wrap gap-1.5"
-                    >
-                      {groupOptions.map((g) => {
-                        const pressed = selectedGroups.has(g);
-                        const titleText = isVT
-                          ? VAULT_GROUPS.find((vg) => vg.group === g)?.name[lang]
-                          : fmt(t.selector.groupLabel, { g: ROMAN[g] });
-                        return (
-                          <button
-                            key={g}
-                            type="button"
-                            className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                            data-tone={apparatus}
-                            aria-pressed={pressed}
-                            title={titleText}
-                            onClick={() => toggleGroup(g)}
-                          >
-                            {ROMAN[g]}
-                          </button>
-                        );
-                      })}
-                    </div>
+          {(() => {
+            const hasTrackContext = hasSilverContext || hasGoldContext || hasGamContext;
+            const filterPanel = (
+              <div className={hasTrackContext ? 'space-y-3 rounded-[var(--inner-radius)] border border-line bg-inset p-3' : 'space-y-2.5'}>
+                {hasGoldContext && activeGoldLevelId && (
+                  <div role="group" aria-label={t.silverDscore.trackField} className="flex flex-wrap gap-1.5">
+                    {([
+                      ['PINNED', fmt(t.selector.goldSourceProfile, { level: formatGoldLevelLabel(activeGoldLevelId) })],
+                      ['COP', t.selector.silverSourceCop],
+                      ['CUSTOM', t.selector.silverSourceCustom],
+                    ] as const).map(([src, label]) => (
+                      <button
+                        key={src}
+                        type="button"
+                        className="kh-chip pressable !min-h-8 !px-2.5 !text-xs font-extrabold"
+                        data-tone={apparatus}
+                        aria-pressed={goldSource === src}
+                        onClick={() => { confirmSearch(); setGoldSource(src); setSelectedGroups(new Set()); setSelectedLetters(new Set()); }}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
+                )}
 
-                  {!isVT && letterOptions.length > 0 && (
+                {hasSilverContext && (
+                  <SilverSourceControls
+                    apparatus={apparatus}
+                    pinnedSilverLabel={pinnedSilverLabel}
+                    source={silverSource}
+                    onChangeSource={(src) => {
+                      confirmSearch();
+                      setSilverSource(src);
+                      setColBOnly(false);
+                      setSelectedGroups(new Set());
+                      setSelectedLetters(new Set());
+                    }}
+                  />
+                )}
+
+                {hasSilverContext && silverSource === 'OTHER_SILVER' && (
+                  <SilverBaseLevelChips
+                    apparatus={apparatus}
+                    baseLevel={otherBaseLevel}
+                    tier={otherTier}
+                    onSelectBase={(lvl) => { confirmSearch(); setOtherBaseLevel(lvl); }}
+                    onSelectTier={(tier) => {
+                      confirmSearch();
+                      setOtherTier(tier);
+                      if (tier !== 'AVANZATO') setColBOnly(false);
+                    }}
+                  />
+                )}
+
+                {isAvanzatoView && (
+                  <SilverColBFilter
+                    apparatus={apparatus}
+                    colBOnly={colBOnly}
+                    onChange={(next) => { confirmSearch(); setColBOnly(next); }}
+                  />
+                )}
+
+                {!showingRowGrouped && (!hasSilverContext || silverSource === 'COP') && (!hasGoldContext || goldSource === 'COP') && (
+                  <>
                     <div>
-                      <div className="kh-label">{t.selector.difficultyFilter}</div>
-                      <div role="group" aria-label={t.selector.difficultyFilter} className="flex flex-wrap gap-1.5">
-                        {letterOptions.map((letter) => (
-                          <button
-                            key={letter}
-                            type="button"
-                            className="kh-chip pressable !min-h-8 !px-2.5 !text-xs tabular-nums"
-                            data-tone={apparatus}
-                            aria-pressed={selectedLetters.has(letter)}
-                            onClick={() => toggleLetter(letter)}
-                          >
-                            {letter}
-                          </button>
-                        ))}
+                      <div className="kh-label">{isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}</div>
+                      <div
+                        role="group"
+                        aria-label={isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}
+                        className="flex flex-wrap gap-1.5"
+                      >
+                        {groupOptions.map((g) => {
+                          const pressed = selectedGroups.has(g);
+                          const titleText = isVT
+                            ? VAULT_GROUPS.find((vg) => vg.group === g)?.name[lang]
+                            : fmt(t.selector.groupLabel, { g: ROMAN[g] });
+                          return (
+                            <button
+                              key={g}
+                              type="button"
+                              className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
+                              data-tone={apparatus}
+                              aria-pressed={pressed}
+                              title={titleText}
+                              onClick={() => toggleGroup(g)}
+                            >
+                              {ROMAN[g]}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
+
+                    {!isVT && letterOptions.length > 0 && (
+                      <div>
+                        <div className="kh-label">{t.selector.difficultyFilter}</div>
+                        <div role="group" aria-label={t.selector.difficultyFilter} className="flex flex-wrap gap-1.5">
+                          {letterOptions.map((letter) => (
+                            <button
+                              key={letter}
+                              type="button"
+                              className="kh-chip pressable !min-h-8 !px-2.5 !text-xs tabular-nums"
+                              data-tone={apparatus}
+                              aria-pressed={selectedLetters.has(letter)}
+                              onClick={() => toggleLetter(letter)}
+                            >
+                              {letter}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            );
+            return hasTrackContext ? <Collapse open={filtersOpen}>{filterPanel}</Collapse> : filterPanel;
+          })()}
         </div>
 
         {filteredSkills.length === 0 ? (
-          <div className="rounded-[var(--inner-radius)] bg-inset px-4 py-6 text-center text-sm font-semibold text-muted">
-            {t.common.noMatches}
-          </div>
+          <EmptyHint variant="inset">{t.common.noMatches}</EmptyHint>
         ) : showingPureGoldList ? (
           <GoldRowGroupedList
             skills={filteredSkills}
@@ -879,7 +878,7 @@ export function ElementSelectorModal({
           />
         ) : (
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {filteredSkills.slice(0, visibleCount).map((skill) => {
+            {visibleSkills.map((skill) => {
               const count = selectedCounts.get(skill.id) ?? 0;
               if (skill.source === 'FGI_GOLD_BASE_2026' || skill.source === 'FGI_GOLD_AVANZATO_2026') {
                 return (

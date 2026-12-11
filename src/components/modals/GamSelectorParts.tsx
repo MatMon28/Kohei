@@ -338,12 +338,12 @@ export function GamSkillCard({
             )}
             {meta?.noDismount && (
               <span className="kh-tag !h-4 !px-1.5 !text-[10px]">
-                {lang === 'it' ? 'No uscita' : 'No dismount'}
+                {t.gamDscore.noDismount}
               </span>
             )}
             {meta?.noDismountExceptLA && (
               <span className="kh-tag !h-4 !px-1.5 !text-[10px]">
-                {lang === 'it' ? 'Uscita solo LA' : 'LA dismount only'}
+                {t.gamDscore.laDismountOnly}
               </span>
             )}
             {meta?.phVariant && (

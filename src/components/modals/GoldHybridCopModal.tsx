@@ -6,6 +6,7 @@ import { fmt, formatScore, rankSkillCandidates } from '../../utils/search';
 import { SearchInput } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
+import { EmptyHint } from '../common/Tile';
 
 function matchesRequirement(skill: Skill, req: GoldCopSlotRequirement, relaxCategory = false): boolean {
   if (skill.source !== 'COP_2025_2028') return false;
@@ -120,15 +121,15 @@ export function GoldHybridCopModal({
         <SearchInput
           value={query}
           onChange={setQuery}
+          onClear={() => setQuery('')}
+          clearLabel={t.common.clear}
           placeholder={t.selector.searchElements}
           ariaLabel={t.selector.searchElements}
         />
 
         <div className="max-h-72 space-y-1.5 overflow-y-auto pr-0.5">
           {candidates.length === 0 ? (
-            <div className="rounded-xl bg-inset px-3 py-4 text-center text-xs font-semibold text-muted">
-              {t.common.noMatches}
-            </div>
+            <EmptyHint variant="inset">{t.common.noMatches}</EmptyHint>
           ) : (
             candidates.map((cand) => (
               <button

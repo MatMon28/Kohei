@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import type { Apparatus, Skill } from '../../types';
 import { fmt, formatScore } from '../../utils/search';
 import { SelectorActionBar, type SelectorMode } from '../common/SelectorActionBar';
+import { SplitColBadge } from '../common/SplitColBadge';
 
 /** Neutral split badge for FGI Gold Base / Gold Avanzato cells (column or value + flags). */
 export function GoldColBadge({
@@ -14,34 +15,7 @@ export function GoldColBadge({
   value: string;
   highlighted?: boolean;
 }) {
-  return (
-    <span
-      className={`inline-flex flex-none items-stretch overflow-hidden rounded-lg border-[1.5px] text-xs leading-none tabular-nums ${
-        highlighted ? 'border-ink' : 'border-line'
-      }`}
-    >
-      <span
-        className={
-          highlighted
-            ? 'grid min-h-6 min-w-6 place-items-center bg-ink px-1.5 font-black text-on-ink'
-            : 'grid min-h-6 min-w-6 place-items-center bg-inset px-1.5 font-black text-muted'
-        }
-      >
-        {tag}
-      </span>
-      {value && (
-        <span
-          className={
-            highlighted
-              ? 'grid min-h-6 place-items-center bg-inset px-2 font-black text-ink'
-              : 'grid min-h-6 place-items-center bg-card px-2 font-bold text-muted'
-          }
-        >
-          {value}
-        </span>
-      )}
-    </span>
-  );
+  return <SplitColBadge tag={tag} value={value} highlighted={highlighted} />;
 }
 
 /** Card for a Gold Base or Gold Avanzato cell inside ElementSelectorModal. */
