@@ -59,6 +59,7 @@ export function SettingsScheduleSection({
         <Segmented<PlanBlockTapBehavior>
           value={settings.planBlockTapBehavior ?? 'ADD'}
           label={t.plan.tapBehaviorTitle}
+          className="[&>button]:!px-2 [&>button]:!text-xs"
           options={[
             { value: 'ADD', label: t.plan.tapBehaviorAdd },
             { value: 'TOGGLE', label: t.plan.tapBehaviorToggle },

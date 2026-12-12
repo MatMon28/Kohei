@@ -12,6 +12,7 @@ import type {
   PrepPlan,
 } from '../../../types';
 import { getBlockSubgroupLanes } from '../../../utils/coachSchedule';
+import { parseNoteLines } from '../../../utils/coachScheduleSplit';
 import { formatMinutes } from '../../../utils/dates';
 import {
   computePrepDurationMinutes,
@@ -278,6 +279,31 @@ export function CoachBlockDetailModal({
     );
   };
 
+  const renderNoteLines = (notes: string | undefined, compact = false) => {
+    const lines = parseNoteLines(notes);
+    if (lines.length === 0) return null;
+    return (
+      <div className={compact ? 'space-y-1.5' : 'kh-inner space-y-2 p-3'}>
+        {!compact && (
+          <div className="text-[11px] font-extrabold uppercase tracking-[0.05em] text-muted">
+            {t.coach.plan.exercisesNotesLabel}
+          </div>
+        )}
+        <ul className="space-y-1.5">
+          {lines.map((line, idx) => (
+            <li
+              key={idx}
+              className="flex items-baseline gap-2 rounded-xl bg-inset px-2.5 py-2 text-xs font-semibold leading-snug text-ink"
+            >
+              <span className="flex-none font-extrabold text-muted tabular-nums">{idx + 1}.</span>
+              <span className="min-w-0 flex-1 break-words whitespace-normal">{line}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
+
   const renderProgramBody = (
     coaches: CoachPerson[],
     customLabel: string | undefined,
@@ -286,7 +312,7 @@ export function CoachBlockDetailModal({
     tone: string,
     categoryIcon: PrepIconId,
   ) => {
-    const trimmedNotes = notes?.trim();
+    const lines = parseNoteLines(notes);
     const hasPlanItems = Boolean(prepPlan && (prepPlan.items.length > 0 || prepPlan.name));
     return (
       <div className="space-y-3">
@@ -294,13 +320,9 @@ export function CoachBlockDetailModal({
         {customLabel && (
           <div className="text-sm font-bold text-ink">{customLabel}</div>
         )}
-        {trimmedNotes && (
-          <div className="kh-inner p-3 text-sm leading-relaxed text-ink whitespace-pre-wrap">
-            {trimmedNotes}
-          </div>
-        )}
+        {renderNoteLines(notes, false)}
         {prepPlan && renderPrepPlan(prepPlan, tone, categoryIcon)}
-        {!trimmedNotes && !hasPlanItems && (
+        {lines.length === 0 && !hasPlanItems && (
           <EmptyHint variant="inset">{t.coach.schedule.noProgramNotes}</EmptyHint>
         )}
       </div>
@@ -393,7 +415,7 @@ export function CoachBlockDetailModal({
               lane.detail?.coachIdOverride ?? block.coachIdOverride ?? lane.defaultCoachId,
             ]);
             const prepPlan = resolveLinkedPrepPlan(laneKind, lane.detail?.prepPlanId, lane.detail?.title);
-            const trimmedNotes = lane.detail?.notes?.trim();
+            const lines = parseNoteLines(lane.detail?.notes);
 
             return (
               <div key={lane.id} className="kh-inner p-3 space-y-2">
@@ -422,13 +444,9 @@ export function CoachBlockDetailModal({
                 {info.customLabel && (
                   <div className="text-xs font-bold text-ink">{info.customLabel}</div>
                 )}
-                {trimmedNotes && (
-                  <div className="text-xs leading-relaxed text-ink whitespace-pre-wrap">
-                    {trimmedNotes}
-                  </div>
-                )}
+                {renderNoteLines(lane.detail?.notes, true)}
                 {prepPlan && renderPrepPlan(prepPlan, info.tone, info.categoryIcon)}
-                {!trimmedNotes && !prepPlan && (
+                {lines.length === 0 && !prepPlan && (
                   <EmptyHint variant="inset">{t.coach.schedule.noProgramNotes}</EmptyHint>
                 )}
               </div>

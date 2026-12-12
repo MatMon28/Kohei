@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Copy, Plus } from 'lucide-react';
+import { ArrowRight, ChevronDown, Copy, Plus, X } from 'lucide-react';
 import type { JSX } from 'react';
 import { useApp } from '../../context/AppContext';
 import { prepCategoryName } from '../../data/prepCategories';
@@ -8,6 +8,12 @@ import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { PrepIcon } from '../common/PrepIcon';
+
+export interface PlanBuilderAddedItem {
+  id: string;
+  label: string;
+  tone: string;
+}
 
 export interface PlanBlockBuilderProps {
   open: boolean;
@@ -20,6 +26,9 @@ export interface PlanBlockBuilderProps {
   tapBehavior: PlanBlockTapBehavior;
   onTapApparatus: (ap: Apparatus) => void;
   onTapPrep: (cat: PrepCategory) => void;
+  /** Optional ordered list of added rotations rendered as a compact removable pill strip inside the builder. */
+  addedItems?: PlanBuilderAddedItem[];
+  onRemoveItem?: (id: string) => void;
   onAddSession?: () => void;
   onCopyPastDay?: () => void;
   onNext?: () => void;
@@ -37,6 +46,8 @@ export function PlanBlockBuilder({
   tapBehavior,
   onTapApparatus,
   onTapPrep,
+  addedItems,
+  onRemoveItem,
   onAddSession,
   onCopyPastDay,
   onNext,
@@ -46,7 +57,7 @@ export function PlanBlockBuilder({
   const hasFooter = Boolean(onCopyPastDay || onAddSession || (onNext && totalBlocksCount > 0));
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-card/80">
+    <div className="overflow-hidden rounded-2xl border border-line bg-inset/50">
       <button
         type="button"
         onClick={onToggleOpen}
@@ -78,7 +89,7 @@ export function PlanBlockBuilder({
           <p className="text-[11px] font-medium text-muted">{t.plan.addBlocksHint}</p>
 
           {apparatusList.length > 0 && (
-            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
               {apparatusList.map((ap) => {
                 const count = apparatusCounts[ap] ?? 0;
                 const active = count > 0;
@@ -95,7 +106,7 @@ export function PlanBlockBuilder({
                     data-toggle-hold-label={label}
                     onClick={() => onTapApparatus(ap)}
                     className={cn(
-                      'pressable relative flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                      'pressable relative flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
                       active
                         ? 'border-tone-border bg-tone text-tone-ink'
                         : 'border-line bg-inset text-muted hover:bg-hover',
@@ -122,7 +133,12 @@ export function PlanBlockBuilder({
           )}
 
           {prepCategories.length > 0 && (
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            <div
+              className={cn(
+                'grid grid-cols-3 gap-1.5 sm:grid-cols-4',
+                apparatusList.length > 0 && 'border-t border-line/70 pt-2',
+              )}
+            >
               {prepCategories.map((cat) => {
                 const count = prepCounts[cat.id] ?? 0;
                 const active = count > 0;
@@ -139,7 +155,7 @@ export function PlanBlockBuilder({
                     data-toggle-hold-label={label}
                     onClick={() => onTapPrep(cat)}
                     className={cn(
-                      'pressable relative flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                      'pressable relative flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
                       active
                         ? 'border-tone-border bg-tone text-tone-ink'
                         : 'border-line bg-inset text-muted hover:bg-hover',
@@ -151,7 +167,7 @@ export function PlanBlockBuilder({
                       </span>
                     )}
                     <span data-tone-ink={active ? '' : undefined}>
-                      <PrepIcon id={cat.icon} size={17} />
+                      <PrepIcon id={cat.icon} size={18} />
                     </span>
                     <span
                       className="line-clamp-2 text-[11px] font-extrabold leading-tight"
@@ -162,6 +178,33 @@ export function PlanBlockBuilder({
                   </button>
                 );
               })}
+            </div>
+          )}
+
+          {addedItems && addedItems.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {addedItems.map((item) => (
+                <span
+                  key={item.id}
+                  data-tone={item.tone}
+                  className="inline-flex items-center gap-1 rounded-full bg-tone px-2.5 py-1 text-xs font-extrabold text-tone-ink"
+                >
+                  <span className="max-w-[10rem] truncate" data-tone-ink>
+                    {item.label}
+                  </span>
+                  {onRemoveItem && (
+                    <button
+                      type="button"
+                      onClick={() => onRemoveItem(item.id)}
+                      aria-label={`${t.common.remove}: ${item.label}`}
+                      title={t.common.remove}
+                      className="pressable -mr-1 grid size-5 place-items-center rounded-full hover:bg-[color-mix(in_srgb,var(--tone-ink)_14%,transparent)]"
+                    >
+                      <X size={12} strokeWidth={2.6} />
+                    </button>
+                  )}
+                </span>
+              ))}
             </div>
           )}
 
