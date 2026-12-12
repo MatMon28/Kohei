@@ -20,7 +20,7 @@ export const itCoach: typeof enCoach = {
     schedule: {
       addSlot: 'Aggiungi blocco', editBlock: 'Modifica blocco',
       thisDayOnly: 'Solo questo giorno', everyWeekday: 'Ogni {day}', startTime: 'Ora inizio', endTime: 'Ora fine',
-      activityType: 'Tipo attività', apparatus: 'Attrezzo', apparatusShort: 'Attr.',
+      activityType: 'Tipo attività', apparatus: 'Attrezzo',
       scopeFilter: 'Visualizza', myGroups: 'I miei gruppi', allGym: 'Tutta la palestra',
       viewMode: 'Vista',
       allGroupsChip: 'Tutti i gruppi', noSessionsForDay: 'Nessuna sessione in questo giorno.',
@@ -49,11 +49,11 @@ export const itCoach: typeof enCoach = {
       dragBlock: 'Trascina per riordinare o spostare in un altro gruppo',
     },
     plan: {
-      subgroupMode: 'Sottogruppi', shared: 'Condiviso', splitBySubgroup: 'Dividi per sottogruppo', selectPrepPlan: 'Seleziona piano Prep…',
+      shared: 'Condiviso', splitBySubgroup: 'Dividi per sottogruppo', selectPrepPlan: 'Seleziona piano Prep…',
       notesOptional: 'Note / obiettivi', notesPlaceholder: 'Obiettivi, propedeutici o focus…',
       coachOverride: 'Allenatore blocco',
-      customDayTag: 'Giorno modificato', recurringTag: 'Ricorrente',
-      resetToRecurring: 'Ripristina ricorrente', applyToRecurring: 'Salva come ricorrente',
+      recurringTag: 'Ricorrente',
+      resetToRecurring: 'Ripristina ricorrente',
       templatePlaceholder: 'es. Periodo Gare', applyTargetLabel: 'Applica come',
       applyThisWeek: 'Solo questa settimana', applyRecurring: 'Piano ricorrente',
       activeDaysCount: 'giorni attivi',

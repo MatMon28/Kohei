@@ -18,7 +18,7 @@ export const enCoach = {
     schedule: {
       addSlot: 'Add slot', editBlock: 'Edit block',
       thisDayOnly: 'This day only', everyWeekday: 'Every {day}', startTime: 'Start time', endTime: 'End time',
-      activityType: 'Activity type', apparatus: 'Apparatus', apparatusShort: 'App.',
+      activityType: 'Activity type', apparatus: 'Apparatus',
       scopeFilter: 'Scope', myGroups: 'My groups', allGym: 'All gym',
       viewMode: 'View',
       allGroupsChip: 'All groups', noSessionsForDay: 'No sessions scheduled for this day.',
@@ -47,11 +47,11 @@ export const enCoach = {
       dragBlock: 'Drag to reorder or move to another group',
     },
     plan: {
-      subgroupMode: 'Subgroups', shared: 'Shared', splitBySubgroup: 'Split by subgroup', selectPrepPlan: 'Select Prep plan…',
+      shared: 'Shared', splitBySubgroup: 'Split by subgroup', selectPrepPlan: 'Select Prep plan…',
       notesOptional: 'Notes / targets', notesPlaceholder: 'Targets, drills or focus…',
       coachOverride: 'Coach override',
-      customDayTag: 'Custom day', recurringTag: 'Recurring',
-      resetToRecurring: 'Reset to recurring', applyToRecurring: 'Save as recurring',
+      recurringTag: 'Recurring',
+      resetToRecurring: 'Reset to recurring',
       templatePlaceholder: 'e.g. Competition Period', applyTargetLabel: 'Apply as',
       applyThisWeek: 'This week only', applyRecurring: 'Recurring schedule',
       activeDaysCount: 'active days',

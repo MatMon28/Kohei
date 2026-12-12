@@ -6,7 +6,7 @@ import { useApp } from '../../context/AppContext';
 import { toggleRestDay, upsertDayPlan, upsertWeekPlanMeta } from '../../context/actions';
 import { isWeekdayDefaultRest, weekdayDefaultMinutes } from '../../context/appStorage';
 import { APPARATUS, getContextualApparatusAlias } from '../../data/apparatus';
-import type { DayPlan, PlannedRoutineTarget, PlannedSkillTarget, WeekPlanMeta } from '../../types';
+import type { PlannedRoutineTarget, PlannedSkillTarget, WeekPlanMeta } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { formatDay, parseDay, shiftDay, todayKey } from '../../utils/dates';
@@ -14,7 +14,7 @@ import { toggleTileExpanded, useTileExpanded } from '../../utils/expandedStore';
 import { uid } from '../../utils/ids';
 import { aggregateWeekPlan, summarizeDayPlan, weekDaysOf, weekStartOf, type WeeklyApparatusRollup } from '../../utils/planning';
 import { createPlanNameResolvers } from '../../utils/planResolvers';
-import { scrollToTileTop } from '../../utils/scrollToTile';
+import { scrollToBlockFocus, scrollToTileTop } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
@@ -214,7 +214,7 @@ function WeeklyApparatusTile({
                     onChange={(next) => (item.weeklyOnlyId && item.scheduled === 0 ? updateWeeklyOnlyTarget('ROUTINE', item.weeklyOnlyId, next) : setDailyExtra('ROUTINE', item.key, item.scheduled, next))}
                   />
                   {item.weeklyOnlyId && item.scheduled === 0 && (
-                    <button type="button" className="kh-mini-btn pressable" onClick={() => removeWeeklyOnly('ROUTINE', item.weeklyOnlyId!)} aria-label={t.common.remove}><X size={15} /></button>
+                    <button type="button" className="kh-mini-btn pressable" onClick={() => removeWeeklyOnly('ROUTINE', item.weeklyOnlyId!)} aria-label={t.common.remove} title={t.common.remove}><X size={15} /></button>
                   )}
                 </div>
               </div>
@@ -250,7 +250,7 @@ function WeeklyApparatusTile({
                     onChange={(next) => (item.weeklyOnlyId && item.scheduled === 0 ? updateWeeklyOnlyTarget('SKILL', item.weeklyOnlyId, next) : setDailyExtra('SKILL', item.key, item.scheduled, next))}
                   />
                   {item.weeklyOnlyId && item.scheduled === 0 && (
-                    <button type="button" className="kh-mini-btn pressable" onClick={() => removeWeeklyOnly('SKILL', item.weeklyOnlyId!)} aria-label={t.common.remove}><X size={15} /></button>
+                    <button type="button" className="kh-mini-btn pressable" onClick={() => removeWeeklyOnly('SKILL', item.weeklyOnlyId!)} aria-label={t.common.remove} title={t.common.remove}><X size={15} /></button>
                   )}
                 </div>
               </div>
@@ -258,35 +258,20 @@ function WeeklyApparatusTile({
           </div>
         )}
 
-        {addingKind === 'ROUTINE' && (
+        {addingKind && (
           <div className="space-y-2 rounded-2xl bg-inset p-2.5">
             <div className="flex items-center justify-between">
-              <span className="kh-label !mb-0">{isVT ? t.plan.addWeeklyVault : t.plan.addWeeklyRoutine}</span>
-              <button type="button" className="kh-mini-btn pressable !size-7" onClick={() => setAddingKind(null)} aria-label={t.common.close}><X size={14} /></button>
+              <span className="kh-label !mb-0">
+                {addingKind === 'ROUTINE' ? (isVT ? t.plan.addWeeklyVault : t.plan.addWeeklyRoutine) : t.plan.addWeeklySkill}
+              </span>
+              <button type="button" className="kh-mini-btn pressable !size-7" onClick={() => setAddingKind(null)} aria-label={t.common.close} title={t.common.close}><X size={14} /></button>
             </div>
             <SearchPicker
-              items={isVT ? items.vaults : items.routines}
-              onPick={(id) => addWeeklyRoutine(id)}
-              onCreate={(name) => addWeeklyRoutine(undefined, name)}
-              placeholder={isVT ? t.plan.addVaultOrGeneric : t.plan.addRoutineOrGeneric}
-              alwaysOpen
-              autoFocus
-            />
-          </div>
-        )}
-
-        {addingKind === 'SKILL' && (
-          <div className="space-y-2 rounded-2xl bg-inset p-2.5">
-            <div className="flex items-center justify-between">
-              <span className="kh-label !mb-0">{t.plan.addWeeklySkill}</span>
-              <button type="button" className="kh-mini-btn pressable !size-7" onClick={() => setAddingKind(null)} aria-label={t.common.close}><X size={14} /></button>
-            </div>
-            <SearchPicker
-              items={items.skills}
-              typicalDV={items.typicalDV}
-              onPick={(id) => addWeeklySkill(id)}
-              onCreate={(name) => addWeeklySkill(undefined, name)}
-              placeholder={t.plan.addSkillOrGeneric}
+              items={addingKind === 'ROUTINE' ? (isVT ? items.vaults : items.routines) : items.skills}
+              typicalDV={addingKind === 'SKILL' ? items.typicalDV : undefined}
+              onPick={(id) => (addingKind === 'ROUTINE' ? addWeeklyRoutine(id) : addWeeklySkill(id))}
+              onCreate={(name) => (addingKind === 'ROUTINE' ? addWeeklyRoutine(undefined, name) : addWeeklySkill(undefined, name))}
+              placeholder={addingKind === 'ROUTINE' ? (isVT ? t.plan.addVaultOrGeneric : t.plan.addRoutineOrGeneric) : t.plan.addSkillOrGeneric}
               alwaysOpen
               autoFocus
             />
@@ -400,15 +385,23 @@ export function PlanView() {
     return map;
   }, [weekDates, dayPlanByDate, byDate, apparatusList, resolveRoutineName, resolveSkillName]);
 
-  const openDay = (date: string, dp: DayPlan | undefined, isRest: boolean) => {
+  const scrollBlockIntoFocus = (blockId: string) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => scrollToBlockFocus(blockEls.current[blockId])));
+  };
+
+  const expandBlock = (date: string, blockId: string) => {
+    setExpandedBlockByDay((prev) => ({ ...prev, [date]: blockId }));
+    scrollBlockIntoFocus(blockId);
+  };
+
+  const openDay = (date: string, isRest: boolean) => {
     if (isRest) return;
     if (expandedDay === date) {
       setExpandedDay(null);
       return;
     }
     setExpandedDay(date);
-    const firstBlock = dp?.sessions.find((s) => s.blocks.length > 0)?.blocks[0]?.id ?? null;
-    setExpandedBlockByDay((prev) => ({ ...prev, [date]: firstBlock }));
+    setExpandedBlockByDay((prev) => ({ ...prev, [date]: null }));
   };
 
   const handleToggleRest = (date: string) => {
@@ -427,8 +420,12 @@ export function PlanView() {
       if (!isRest) {
         setExpandedDay(candidate);
         const firstBlock = dp?.sessions.find((s) => s.blocks.length > 0)?.blocks[0]?.id ?? null;
-        setExpandedBlockByDay((prev) => ({ ...prev, [candidate]: firstBlock }));
-        requestAnimationFrame(() => requestAnimationFrame(() => scrollToTileTop(dayEls.current[candidate])));
+        if (firstBlock) {
+          expandBlock(candidate, firstBlock);
+        } else {
+          setExpandedBlockByDay((prev) => ({ ...prev, [candidate]: null }));
+          requestAnimationFrame(() => requestAnimationFrame(() => scrollToTileTop(dayEls.current[candidate])));
+        }
         return;
       }
     }
@@ -511,7 +508,7 @@ export function PlanView() {
                       <div className="mt-1 flex flex-wrap items-center gap-1.5"><span className="kh-tag" data-tone="SR">{t.plan.restDay}</span></div>
                     </div>
                   ) : (
-                    <button type="button" onClick={() => openDay(date, dp, false)} aria-expanded={open} className="min-w-0 flex-1 py-1 text-left">
+                    <button type="button" onClick={() => openDay(date, false)} aria-expanded={open} className="min-w-0 flex-1 py-1 text-left">
                       <div className="truncate text-[0.9375rem] font-extrabold capitalize">{isToday ? `${t.common.today} · ` : ''}{formatDay(date, lang)}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {summary.sessionCount > 0 ? (
@@ -543,7 +540,7 @@ export function PlanView() {
                   </button>
 
                   {!isRest && (
-                    <button type="button" tabIndex={-1} className="kh-mini-btn pressable" onClick={() => openDay(date, dp, false)} aria-label={open ? t.common.collapse : t.common.expand} aria-expanded={open}>
+                    <button type="button" tabIndex={-1} className="kh-mini-btn pressable" onClick={() => openDay(date, false)} aria-label={open ? t.common.collapse : t.common.expand} title={open ? t.common.collapse : t.common.expand} aria-expanded={open}>
                       <ChevronDown size={16} className={cn('text-muted/60 transition-transform duration-200', open && 'rotate-180')} />
                     </button>
                   )}
@@ -557,11 +554,14 @@ export function PlanView() {
                         defaultSessionMinutes={weekdayDefaultMinutes(state.settings, date)}
                         onChange={(nextSessions) => mutate((s) => upsertDayPlan(s, { date, isRest: false, sessions: nextSessions }))}
                         expandedBlockId={expandedBlockByDay[date] ?? null}
-                        onToggleBlock={(blockId) => setExpandedBlockByDay((prev) => ({
-                          ...prev,
-                          [date]: prev[date] === blockId ? null : blockId,
-                        }))}
-                        onExpandBlock={(blockId) => setExpandedBlockByDay((prev) => ({ ...prev, [date]: blockId }))}
+                        onToggleBlock={(blockId) => {
+                          if ((expandedBlockByDay[date] ?? null) === blockId) {
+                            setExpandedBlockByDay((prev) => ({ ...prev, [date]: null }));
+                          } else {
+                            expandBlock(date, blockId);
+                          }
+                        }}
+                        onExpandBlock={(blockId) => expandBlock(date, blockId)}
                         onCopyPastDay={() => openModal({ type: 'copyFromPast', targetType: 'day', toDate: date })}
                         onCopyPastApparatus={(apparatus, sessionId, blockId) => openModal({
                           type: 'copyFromPast',
@@ -571,10 +571,7 @@ export function PlanView() {
                           targetSessionId: sessionId,
                           replaceBlockId: blockId,
                         })}
-                        onNextBlock={(nextBlockId) => {
-                          setExpandedBlockByDay((prev) => ({ ...prev, [date]: nextBlockId }));
-                          requestAnimationFrame(() => requestAnimationFrame(() => scrollToTileTop(blockEls.current[nextBlockId])));
-                        }}
+                        onNextBlock={(nextBlockId) => expandBlock(date, nextBlockId)}
                         onFinishDay={() => finishDay(date)}
                         registerBlockEl={(blockId) => (el) => { blockEls.current[blockId] = el; }}
                       />

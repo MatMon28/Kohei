@@ -275,8 +275,8 @@ export function CoachBlockTile({
                 </span>
               )}
               {durationBadge}
-              {showAdHocLaneLabel && group.subgroups.length === 0 && (
-                <span className="text-[10px] font-extrabold uppercase opacity-75" data-tone-ink>
+              {(showAdHocLaneLabel && (group.subgroups.length === 0 || Boolean(lane.detail?.laneName?.trim()) || !lane.isPermanent)) && (
+                <span className="max-w-full truncate text-[10px] font-extrabold uppercase opacity-75" data-tone-ink>
                   {lane.short}
                 </span>
               )}
@@ -326,8 +326,8 @@ export function CoachBlockTile({
               </span>
             )}
             {durationBadge}
-            {showAdHocLaneLabel && group.subgroups.length === 0 && (
-              <span className="text-[10px] font-extrabold uppercase opacity-80" data-tone-ink>
+            {(showAdHocLaneLabel && (group.subgroups.length === 0 || Boolean(lane.detail?.laneName?.trim()) || !lane.isPermanent)) && (
+              <span className="max-w-full truncate text-[10px] font-extrabold uppercase opacity-80" data-tone-ink>
                 {lane.short}
               </span>
             )}

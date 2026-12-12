@@ -1,5 +1,5 @@
 import {
-  ArrowRight, ChevronDown, Copy, GripVertical, Plus, RotateCcw, Trash2,
+  ArrowRight, ChevronDown, Clock, Copy, GripVertical, Plus, RotateCcw, Trash2,
 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -18,11 +18,11 @@ import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { Stepper } from '../common/Controls';
 import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint } from '../common/Tile';
 import { DurationKeypadModal } from '../common/TimeKeypadModal';
 import { PlanApparatusBlockBody } from './PlanApparatusBlockBody';
+import { PlanBlockBuilder } from './PlanBlockBuilder';
 import { PlanPrepBlockBody } from './PlanPrepBlockBody';
 
 function blockTone(block: PlannedBlock, categories: PrepCategory[]): string {
@@ -254,6 +254,9 @@ export function PlanDayEditor({
   const { state, mutate, t, lang, apparatusList, apparatusName, confirm } = useApp();
   const [firstRenamedManually, setFirstRenamedManually] = useState(false);
   const [durationKeypadSessionId, setDurationKeypadSessionId] = useState<string | null>(null);
+  const [builderOpenMap, setBuilderOpenMap] = useState<Record<string, boolean>>({});
+  const tapBehavior = state.settings.planBlockTapBehavior ?? 'ADD';
+  const sortedCategories = sortPrepCategories(state.prepCategories);
 
   const defaultSingleName = state.settings.sessionNameDefaults?.single || t.plan.trainingSession;
   const [draftSessions, setDraftSessions] = useState<PlannedSession[]>(() => [{
@@ -354,6 +357,20 @@ export function PlanDayEditor({
   const patchSession = (id: string, patch: Partial<PlannedSession>) =>
     commitSessions(effectiveSessions.map((s) => (s.id === id ? { ...s, ...patch } : s)));
 
+  const updateSessionBlocks = (sessionId: string, nextBlocks: PlannedBlock[]) => {
+    commitSessions(effectiveSessions.map((s) => (
+      s.id === sessionId
+        ? {
+            ...s,
+            blocks: nextBlocks,
+            ...(s.isDurationManual
+              ? {}
+              : { durationMinutes: computeSessionCalculatedMinutes({ ...s, blocks: nextBlocks }) || s.durationMinutes }),
+          }
+        : s
+    )));
+  };
+
   const deleteBlockWithUndo = (sessionId: string, blockId: string) => {
     const curBefore = latestSessionsRef.current;
     const targetSession = curBefore.find((s) => s.id === sessionId);
@@ -388,18 +405,20 @@ export function PlanDayEditor({
     }, { label: t.common.deleted });
   };
 
-  const toggleApparatusBlock = async (session: PlannedSession, ap: Apparatus) => {
-    const existing = session.blocks.find((b) => b.kind === 'APPARATUS' && b.apparatus === ap);
-    if (existing && existing.kind === 'APPARATUS') {
-      if (isPlanBlockModified(existing, { apparatusMinutes: apparatusMinutes(state.settings, ap) })) {
-        const ok = await confirm({
-          title: t.confirm.deleteTitle,
-          message: fmt(t.plan.removeBlockMsg, { name: apparatusName(ap) }),
-        });
-        if (!ok) return;
+  const handleTapApparatus = async (session: PlannedSession, ap: Apparatus) => {
+    if (tapBehavior === 'TOGGLE') {
+      const existing = [...session.blocks].reverse().find((b) => b.kind === 'APPARATUS' && b.apparatus === ap);
+      if (existing && existing.kind === 'APPARATUS') {
+        if (isPlanBlockModified(existing, { apparatusMinutes: apparatusMinutes(state.settings, ap) })) {
+          const ok = await confirm({
+            title: t.confirm.deleteTitle,
+            message: fmt(t.plan.removeBlockMsg, { name: apparatusName(ap) }),
+          });
+          if (!ok) return;
+        }
+        deleteBlockWithUndo(session.id, existing.id);
+        return;
       }
-      deleteBlockWithUndo(session.id, existing.id);
-      return;
     }
     const created: PlannedBlock = {
       id: uid(),
@@ -409,11 +428,31 @@ export function PlanDayEditor({
       routines: [],
       skills: [],
     };
-    patchSession(session.id, { blocks: [...session.blocks, created] });
-    onExpandBlock(created.id);
+    updateSessionBlocks(session.id, [...session.blocks, created]);
   };
 
-  const addPrepBlock = (session: PlannedSession, cat: PrepCategory) => {
+  const handleTapPrep = async (session: PlannedSession, cat: PrepCategory) => {
+    if (tapBehavior === 'TOGGLE') {
+      const existing = [...session.blocks].reverse().find((b) => b.kind === 'PREP' && b.categoryId === cat.id);
+      if (existing && existing.kind === 'PREP') {
+        const defaultName = prepCategoryName(cat, lang);
+        if (
+          isPlanBlockModified(existing, {
+            apparatusMinutes: 0,
+            prepCategoryName: defaultName,
+            prepDefaultMinutes: 20,
+          })
+        ) {
+          const ok = await confirm({
+            title: t.confirm.deleteTitle,
+            message: fmt(t.plan.removeBlockMsg, { name: defaultName }),
+          });
+          if (!ok) return;
+        }
+        deleteBlockWithUndo(session.id, existing.id);
+        return;
+      }
+    }
     const created: PlannedBlock = {
       id: uid(),
       kind: 'PREP',
@@ -423,154 +462,178 @@ export function PlanDayEditor({
       durationMinutes: 20,
       items: [],
     };
-    const blocks = cat.id === 'warmup' ? [created, ...session.blocks] : [...session.blocks, created];
-    patchSession(session.id, { blocks });
-    onExpandBlock(created.id);
+    const nextBlocks = cat.id === 'warmup' ? [created, ...session.blocks] : [...session.blocks, created];
+    updateSessionBlocks(session.id, nextBlocks);
   };
+
+  const isBuilderOpen = (session: PlannedSession) => builderOpenMap[session.id] ?? (session.blocks.length === 0);
+  const toggleBuilderOpen = (session: PlannedSession) => {
+    setBuilderOpenMap((prev) => ({
+      ...prev,
+      [session.id]: !(prev[session.id] ?? (session.blocks.length === 0)),
+    }));
+  };
+
+  const renderDurationTrigger = (session: PlannedSession, calculatedMinutes: number, displayedMinutes: number) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        className="kh-btn pressable tabular-nums"
+        data-size="sm"
+        onClick={() => setDurationKeypadSessionId(session.id)}
+        aria-label={t.plan.sessionDuration}
+      >
+        <Clock size={14} /> {formatMinutes(displayedMinutes, t.common.min)}
+      </button>
+      {session.isDurationManual && calculatedMinutes > 0 && session.durationMinutes !== calculatedMinutes && (
+        <div className="flex items-center gap-1.5 text-[0.6875rem] font-bold text-muted tabular-nums">
+          <span>{fmt(t.plan.calculatedDuration, { n: calculatedMinutes })}</span>
+          <button
+            type="button"
+            className="inline-flex items-center gap-0.5 text-ink underline-offset-2 hover:underline"
+            onClick={() => patchSession(session.id, { isDurationManual: false, durationMinutes: calculatedMinutes })}
+          >
+            <RotateCcw size={11} /> {t.plan.resetDuration}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderSessionBuilder = (session: PlannedSession, isSingle: boolean) => {
+    const apparatusCounts: Partial<Record<Apparatus, number>> = {};
+    const prepCounts: Record<string, number> = {};
+    for (const b of session.blocks) {
+      if (b.kind === 'APPARATUS') {
+        apparatusCounts[b.apparatus] = (apparatusCounts[b.apparatus] ?? 0) + 1;
+      } else {
+        prepCounts[b.categoryId] = (prepCounts[b.categoryId] ?? 0) + 1;
+      }
+    }
+    return (
+      <PlanBlockBuilder
+        open={isBuilderOpen(session)}
+        onToggleOpen={() => toggleBuilderOpen(session)}
+        apparatusList={apparatusList}
+        prepCategories={sortedCategories}
+        apparatusCounts={apparatusCounts}
+        prepCounts={prepCounts}
+        totalBlocksCount={session.blocks.length}
+        tapBehavior={tapBehavior}
+        onTapApparatus={(ap) => void handleTapApparatus(session, ap)}
+        onTapPrep={(cat) => void handleTapPrep(session, cat)}
+        onAddSession={isSingle ? addSession : undefined}
+        onCopyPastDay={isSingle ? onCopyPastDay : undefined}
+        onNext={session.blocks.length > 0 ? () => {
+          setBuilderOpenMap((prev) => ({ ...prev, [session.id]: false }));
+          onExpandBlock(session.blocks[0].id);
+        } : undefined}
+      />
+    );
+  };
+
+  const renderSessionBlocks = (session: PlannedSession) => (
+    <SessionBlocks
+      session={session}
+      allBlockIdsInDay={allBlockIdsInDay}
+      expandedBlockId={expandedBlockId}
+      onToggleBlock={onToggleBlock}
+      onUpdateBlocks={(blocks) => updateSessionBlocks(session.id, blocks)}
+      onDeleteBlock={(blockId) => deleteBlockWithUndo(session.id, blockId)}
+      onCopyPastApparatus={onCopyPastApparatus
+        ? (ap, blockId) => onCopyPastApparatus(ap, session.id, blockId)
+        : undefined}
+      onNextBlock={onNextBlock}
+      onFinishDay={onFinishDay}
+      registerBlockEl={registerBlockEl}
+    />
+  );
+
+  const isSingleSession = effectiveSessions.length === 1;
+  const singleSession = isSingleSession ? effectiveSessions[0] : null;
+  const singleCalculatedMinutes = singleSession ? computeSessionCalculatedMinutes(singleSession) : 0;
+  const singleDisplayedMinutes = singleSession
+    ? (singleSession.isDurationManual ? singleSession.durationMinutes : (singleCalculatedMinutes || singleSession.durationMinutes))
+    : 0;
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {onCopyPastDay && (
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={onCopyPastDay}>
-            <Copy size={14} /> {t.plan.copyFromPastDay}
+      {!isSingleSession && (
+        <div className="flex flex-wrap items-center gap-2">
+          {onCopyPastDay && (
+            <button type="button" className="kh-btn pressable" data-size="sm" onClick={onCopyPastDay}>
+              <Copy size={14} /> {t.plan.copyFromPastDay}
+            </button>
+          )}
+          <button
+            type="button"
+            className="kh-btn pressable ml-auto"
+            data-size="sm"
+            data-variant="solid"
+            onClick={addSession}
+          >
+            <Plus size={15} strokeWidth={2.8} /> {t.plan.newSession}
           </button>
-        )}
-        <button
-          type="button"
-          className="kh-btn pressable ml-auto"
-          data-size="sm"
-          data-variant="solid"
-          onClick={addSession}
-        >
-          <Plus size={15} strokeWidth={2.8} /> {t.plan.addSession}
-        </button>
-      </div>
-
-      <div className="space-y-3">
-        {effectiveSessions.map((session, sessionIdx) => {
-          const calculatedMinutes = computeSessionCalculatedMinutes(session);
-          const displayedMinutes = session.isDurationManual ? session.durationMinutes : (calculatedMinutes || session.durationMinutes);
-          return (
-          <div key={session.id} className="space-y-3 rounded-2xl border border-line bg-inset/45 p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                className="kh-input min-w-[8rem] flex-1 !bg-card"
-                data-size="sm"
-                value={session.name}
-                onChange={(e) => {
-                  if (sessionIdx === 0 && effectiveSessions.length === 1) setFirstRenamedManually(true);
-                  patchSession(session.id, { name: e.target.value });
-                }}
-                onBlur={(e) => rememberSessionName(sessionIdx, effectiveSessions.length, e.target.value)}
-                aria-label={t.plan.sessionName}
-                maxLength={50}
-              />
-              <div className="flex flex-col items-end">
-                <Stepper
-                  value={displayedMinutes}
-                  onChange={(durationMinutes) => patchSession(session.id, { durationMinutes, isDurationManual: true })}
-                  step={15}
-                  min={5}
-                  max={480}
-                  displayValue={(
-                    <button
-                      type="button"
-                      className="pressable rounded-lg px-1.5 py-0.5 hover:bg-hover"
-                      onClick={() => setDurationKeypadSessionId(session.id)}
-                      aria-label={t.plan.sessionDuration}
-                    >
-                      {formatMinutes(displayedMinutes)}
-                    </button>
-                  )}
-                  label={t.plan.sessionDuration}
-                />
-                {session.isDurationManual && (
-                  <div className="mt-1 flex items-center gap-1.5 text-[0.6875rem] font-bold text-muted tabular-nums">
-                    <span>{fmt(t.plan.calculatedDuration, { n: calculatedMinutes })}</span>
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-0.5 text-ink underline-offset-2 hover:underline"
-                      onClick={() => patchSession(session.id, { isDurationManual: false, durationMinutes: calculatedMinutes })}
-                    >
-                      <RotateCcw size={11} /> {t.plan.resetDuration}
-                    </button>
-                  </div>
-                )}
-              </div>
-              {(effectiveSessions.length > 1 || session.blocks.length > 0) && (
-                <button
-                  type="button"
-                  className="kh-mini-btn pressable"
-                  onClick={() => void removeSession(session)}
-                  aria-label={t.common.delete}
-                >
-                  <Trash2 size={16} />
-                </button>
-              )}
-            </div>
-
-              <div className="space-y-1.5">
-                <div className="kh-label !mb-0">{t.plan.chooseEventsAndBlocks}</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {apparatusList.map((ap) => {
-                    const active = session.blocks.some((b) => b.kind === 'APPARATUS' && b.apparatus === ap);
-                    return (
-                      <button
-                        key={ap}
-                        type="button"
-                        className="kh-chip pressable"
-                        data-tone={ap}
-                        aria-pressed={active}
-                        aria-label={apparatusName(ap)}
-                        title={apparatusName(ap)}
-                        data-toggle-hold-label={apparatusName(ap)}
-                        onClick={() => void toggleApparatusBlock(session, ap)}
-                      >
-                        <ApparatusIcon apparatus={ap} size={15} />
-                      </button>
-                    );
-                  })}
-                  {sortPrepCategories(state.prepCategories).map((cat) => {
-                    const count = session.blocks.filter((b) => b.kind === 'PREP' && b.categoryId === cat.id).length;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        className="kh-chip pressable"
-                        data-tone={cat.tone}
-                        aria-pressed={count > 0}
-                        onClick={() => addPrepBlock(session, cat)}
-                      >
-                        <PrepIcon id={cat.icon} size={14} /> {prepCategoryName(cat, lang)}
-                        {count > 0 && <span className="ml-0.5 opacity-80 tabular-nums">· {count}</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <SessionBlocks
-                session={session}
-                allBlockIdsInDay={allBlockIdsInDay}
-                expandedBlockId={expandedBlockId}
-                onToggleBlock={onToggleBlock}
-                onUpdateBlocks={(blocks) => patchSession(session.id, {
-                  blocks,
-                  ...(session.isDurationManual ? {} : { durationMinutes: computeSessionCalculatedMinutes({ ...session, blocks }) || session.durationMinutes }),
-                })}
-                onDeleteBlock={(blockId) => deleteBlockWithUndo(session.id, blockId)}
-                onCopyPastApparatus={onCopyPastApparatus
-                  ? (ap, blockId) => onCopyPastApparatus(ap, session.id, blockId)
-                  : undefined}
-                onNextBlock={onNextBlock}
-                onFinishDay={onFinishDay}
-                registerBlockEl={registerBlockEl}
-              />
-            </div>
-          );
-        })}
         </div>
+      )}
+
+      {singleSession ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {renderDurationTrigger(singleSession, singleCalculatedMinutes, singleDisplayedMinutes)}
+            {singleSession.blocks.length > 0 && (
+              <button
+                type="button"
+                className="kh-mini-btn pressable"
+                onClick={() => void removeSession(singleSession)}
+                aria-label={t.common.delete}
+                title={t.common.delete}
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
+          </div>
+          {renderSessionBuilder(singleSession, true)}
+          {renderSessionBlocks(singleSession)}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {effectiveSessions.map((session, sessionIdx) => {
+            const calculatedMinutes = computeSessionCalculatedMinutes(session);
+            const displayedMinutes = session.isDurationManual ? session.durationMinutes : (calculatedMinutes || session.durationMinutes);
+            return (
+              <div key={session.id} className="space-y-3 rounded-2xl border border-line bg-inset/45 p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    className="kh-input min-w-[8rem] flex-1 !bg-card"
+                    data-size="sm"
+                    value={session.name}
+                    onChange={(e) => {
+                      if (sessionIdx === 0 && effectiveSessions.length === 1) setFirstRenamedManually(true);
+                      patchSession(session.id, { name: e.target.value });
+                    }}
+                    onBlur={(e) => rememberSessionName(sessionIdx, effectiveSessions.length, e.target.value)}
+                    aria-label={t.plan.sessionName}
+                    maxLength={50}
+                  />
+                  {renderDurationTrigger(session, calculatedMinutes, displayedMinutes)}
+                  <button
+                    type="button"
+                    className="kh-mini-btn pressable"
+                    onClick={() => void removeSession(session)}
+                    aria-label={t.common.delete}
+                    title={t.common.delete}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+                {renderSessionBuilder(session, false)}
+                {renderSessionBlocks(session)}
+              </div>
+            );
+          })}
+        </div>
+      )}
       {(() => {
         const keypadSession = durationKeypadSessionId ? effectiveSessions.find((s) => s.id === durationKeypadSessionId) : undefined;
         if (!keypadSession) return null;

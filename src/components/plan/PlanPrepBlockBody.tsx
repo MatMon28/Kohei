@@ -1,4 +1,4 @@
-import { Plus, Trash2, X } from 'lucide-react';
+import { Clock, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { clonePrepItemParameters, createDefaultPrepItem, recordPrepExerciseDefaults } from '../../context/actions';
@@ -6,7 +6,6 @@ import type { PlannedBlock, PrepExerciseItem, PrepPlanMode, PrepSet } from '../.
 import { formatMinutes } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { arePrepSetsUniform, buildUniformPrepSets, computePrepDurationMinutes } from '../../utils/prep';
-import { Stepper } from '../common/Controls';
 import { SearchPicker } from '../common/SearchPicker';
 import { DurationKeypadModal } from '../common/TimeKeypadModal';
 import { KeypadNumField, MultiStepKeypadModal } from '../modals/NumericKeypadModal';
@@ -203,24 +202,16 @@ export function PlanPrepBlockBody({
       {block.mode === 'DURATION_FOCUS' ? (
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-extrabold uppercase tracking-[0.05em] text-muted">{t.prep.durationMinutes}</span>
-          <Stepper
-            value={block.durationMinutes}
-            onChange={(durationMinutes) => onChange({ ...block, durationMinutes })}
-            step={5}
-            min={5}
-            max={240}
-            displayValue={(
-              <button
-                type="button"
-                className="pressable rounded-lg px-1.5 py-0.5 hover:bg-hover"
-                onClick={() => setDurationKeypadOpen(true)}
-                aria-label={t.prep.durationMinutes}
-              >
-                {formatMinutes(block.durationMinutes)}
-              </button>
-            )}
-            label={t.prep.durationMinutes}
-          />
+          <button
+            type="button"
+            className="kh-btn pressable tabular-nums"
+            data-size="sm"
+            data-tone={tone}
+            onClick={() => setDurationKeypadOpen(true)}
+            aria-label={t.prep.durationMinutes}
+          >
+            <Clock size={14} /> {formatMinutes(block.durationMinutes, t.common.min)}
+          </button>
         </div>
       ) : (
         <div className="flex items-center justify-between gap-2">

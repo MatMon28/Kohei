@@ -1,4 +1,4 @@
-import { Clock, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Clock, RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { normalizeCoachSettings } from '../../context/appStorage';
@@ -18,28 +18,35 @@ import {
   parseTimeMinutes,
   recalculateCoachSessionBlocks,
   reorderCoachSessionBlocks,
+  type EffectiveGroupDay,
 } from '../../utils/coachSchedule';
 import { formatMinutes } from '../../utils/dates';
 import { uid } from '../../utils/ids';
+import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
-import { ApparatusIcon } from '../common/ApparatusIcon';
 import { ChipChoice } from '../common/Controls';
-import { PrepIcon } from '../common/PrepIcon';
-import { TimeKeypadModal } from '../common/TimeKeypadModal';
+import { DurationKeypadModal, TimeKeypadModal } from '../common/TimeKeypadModal';
+import { PlanBlockBuilder } from '../plan/PlanBlockBuilder';
 import { CoachSessionBlocks } from './CoachPlanBlockList';
+import { AdvancedDisclosure } from './modals/CoachModalParts';
 
 export interface CoachPlanDayEditorProps {
   group: CoachGroup;
   date: string;
   sessions: CoachPlannedSession[];
-  isOverride: boolean;
+  daySource?: EffectiveGroupDay['source'];
+  canResetOverride?: boolean;
+  /** @deprecated Use `canResetOverride` + `daySource`. Kept for backward compatibility. */
+  isOverride?: boolean;
   expandedBlockId: string | null;
   onToggleBlock: (blockId: string) => void;
   onExpandBlock: (blockId: string) => void;
   onSaveSessions: (nextSessions: CoachPlannedSession[]) => void;
   onResetToRecurring: () => void;
-  onApplyToRecurring: () => void;
-  onOpenBlockModal: (sessionId: string, blockId: string) => void;
+  /** @deprecated Unused after override-only redesign. */
+  onApplyToRecurring?: () => void;
+  /** @deprecated Unused after inline Split A redesign. */
+  onOpenBlockModal?: (sessionId: string, blockId: string) => void;
   onNextBlock?: (nextBlockId: string) => void;
   onFinishDay?: () => void;
   registerBlockEl?: (blockId: string) => (el: HTMLElement | null) => void;
@@ -48,19 +55,18 @@ export interface CoachPlanDayEditorProps {
 export function CoachPlanDayEditor({
   group,
   sessions,
+  canResetOverride,
   isOverride,
   expandedBlockId,
   onToggleBlock,
   onExpandBlock,
   onSaveSessions,
   onResetToRecurring,
-  onApplyToRecurring,
-  onOpenBlockModal,
   onNextBlock,
   onFinishDay,
   registerBlockEl,
 }: CoachPlanDayEditorProps) {
-  const { state, t, lang, apparatusName } = useApp();
+  const { state, t, lang } = useApp();
   const [draftSessions, setDraftSessions] = useState<CoachPlannedSession[]>(() => [
     {
       id: uid(),
@@ -74,7 +80,10 @@ export function CoachPlanDayEditor({
     },
   ]);
   const [editingTimeSessionId, setEditingTimeSessionId] = useState<string | null>(null);
+  const [editingDurationSessionId, setEditingDurationSessionId] = useState<string | null>(null);
+  const [builderOpenMap, setBuilderOpenMap] = useState<Record<string, boolean>>({});
 
+  const effectiveCanReset = canResetOverride ?? Boolean(isOverride);
   const isDraft = sessions.length === 0;
   const effectiveSessions: CoachPlannedSession[] = isDraft ? draftSessions : sessions;
 
@@ -102,6 +111,7 @@ export function CoachPlanDayEditor({
   }, [state.prepPlans, group.id]);
 
   const defaultBlockMinutes = normalizeCoachSettings(state.settings.coach).defaultBlockMinutes;
+  const tapBehavior = state.settings.planBlockTapBehavior ?? 'ADD';
   const allBlockIdsInDay = effectiveSessions.flatMap((s) => s.blocks.map((b) => b.id));
 
   const addSession = () => {
@@ -113,7 +123,7 @@ export function CoachPlanDayEditor({
         placeId: group.defaultPlaceId,
         startTime: group.startTime,
         endTime: group.endTime,
-        name: group.name,
+        name: '',
         isRest: false,
         blocks: [],
       },
@@ -130,25 +140,65 @@ export function CoachPlanDayEditor({
     commitSessions(effectiveSessions.map((s) => (s.id === sessionId ? { ...s, ...patch } : s)));
   };
 
+  const nextEndTimeForBlocks = (session: CoachPlannedSession, nextBlocks: CoachPlannedBlock[]): string =>
+    session.isDurationManual
+      ? session.endTime
+      : (nextBlocks.length > 0 ? nextBlocks[nextBlocks.length - 1].endTime : session.endTime);
+
   const updateSessionStartTime = (session: CoachPlannedSession, newStartTime: string) => {
     const anchorStart = parseTimeMinutes(newStartTime);
+    const prevSessionMinutes = Math.max(5, computeBlockMinutes(session.startTime, session.endTime));
     if (session.blocks.length > 0) {
       const nextBlocks = recalculateCoachSessionBlocks(session.blocks, anchorStart);
+      const nextEnd = session.isDurationManual
+        ? addMinutesToTime(newStartTime, prevSessionMinutes)
+        : nextBlocks[nextBlocks.length - 1].endTime;
       patchSession(session.id, {
         startTime: newStartTime,
-        endTime: nextBlocks[nextBlocks.length - 1].endTime,
+        endTime: nextEnd,
         blocks: nextBlocks,
       });
     } else {
-      const dur = Math.max(5, computeBlockMinutes(session.startTime, session.endTime));
       patchSession(session.id, {
         startTime: newStartTime,
-        endTime: addMinutesToTime(newStartTime, dur),
+        endTime: addMinutesToTime(newStartTime, prevSessionMinutes),
       });
     }
   };
 
-  const appendApparatusBlock = (session: CoachPlannedSession, ap: Apparatus) => {
+  const removeLastMatchingBlock = (
+    session: CoachPlannedSession,
+    predicate: (b: CoachPlannedBlock) => boolean,
+  ): boolean => {
+    let idx = -1;
+    for (let i = session.blocks.length - 1; i >= 0; i -= 1) {
+      if (predicate(session.blocks[i])) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx < 0) return false;
+    const prevSessions = effectiveSessions;
+    const remaining = session.blocks.filter((_, i) => i !== idx);
+    const nextBlocks = remaining.length > 0
+      ? recalculateCoachSessionBlocks(remaining, parseTimeMinutes(session.startTime))
+      : [];
+    patchSession(session.id, {
+      blocks: nextBlocks,
+      endTime: nextEndTimeForBlocks(session, nextBlocks),
+    });
+    offerRemovalUndo(() => onSaveSessions(prevSessions), { label: t.common.deleted });
+    return true;
+  };
+
+  const handleTapApparatus = (session: CoachPlannedSession, ap: Apparatus) => {
+    if (tapBehavior === 'TOGGLE') {
+      const removed = removeLastMatchingBlock(
+        session,
+        (b) => !b.splitBySubgroup && b.kind === 'APPARATUS' && b.activity === ap,
+      );
+      if (removed) return;
+    }
     const lastEnd = session.blocks.length > 0 ? session.blocks[session.blocks.length - 1].endTime : session.startTime;
     const endTime = formatTimeMinutes(parseTimeMinutes(lastEnd) + defaultBlockMinutes);
     const created: CoachPlannedBlock = {
@@ -163,12 +213,18 @@ export function CoachPlanDayEditor({
     const nextBlocks = [...session.blocks, created];
     patchSession(session.id, {
       blocks: nextBlocks,
-      endTime: nextBlocks[nextBlocks.length - 1].endTime,
+      endTime: nextEndTimeForBlocks(session, nextBlocks),
     });
-    onExpandBlock(created.id);
   };
 
-  const addPrepBlock = (session: CoachPlannedSession, cat: PrepCategory) => {
+  const handleTapPrep = (session: CoachPlannedSession, cat: PrepCategory) => {
+    if (tapBehavior === 'TOGGLE') {
+      const removed = removeLastMatchingBlock(
+        session,
+        (b) => !b.splitBySubgroup && b.kind === 'PREP' && b.activity === cat.id,
+      );
+      if (removed) return;
+    }
     const created: CoachPlannedBlock = {
       id: uid(),
       kind: 'PREP',
@@ -183,9 +239,8 @@ export function CoachPlanDayEditor({
     const nextBlocks = recalculateCoachSessionBlocks(rawBlocks, parseTimeMinutes(session.startTime));
     patchSession(session.id, {
       blocks: nextBlocks,
-      endTime: nextBlocks[nextBlocks.length - 1].endTime,
+      endTime: nextEndTimeForBlocks(session, nextBlocks),
     });
-    onExpandBlock(created.id);
   };
 
   const updateBlockInSession = (session: CoachPlannedSession, nextBlock: CoachPlannedBlock, recalculate = false) => {
@@ -195,53 +250,70 @@ export function CoachPlanDayEditor({
       : mapped;
     patchSession(session.id, {
       blocks: nextBlocks,
-      ...(nextBlocks.length > 0 ? { endTime: nextBlocks[nextBlocks.length - 1].endTime } : {}),
+      endTime: nextEndTimeForBlocks(session, nextBlocks),
     });
   };
 
   const editingTimeSession = editingTimeSessionId
     ? effectiveSessions.find((s) => s.id === editingTimeSessionId)
     : undefined;
+  const editingDurationSession = editingDurationSessionId
+    ? effectiveSessions.find((s) => s.id === editingDurationSessionId)
+    : undefined;
+  const isMultiSession = effectiveSessions.length >= 2;
 
   return (
     <div className="space-y-3">
-      {/* Top bar inside expanded day */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="kh-tag" data-tone={isOverride ? group.tone : undefined}>
-          {isOverride ? t.coach.plan.customDayTag : t.coach.plan.recurringTag}
-        </span>
-        {isOverride && (
-          <>
-            <button type="button" className="kh-btn pressable" data-size="sm" onClick={onResetToRecurring}>
-              <RotateCcw size={13} /> {t.coach.plan.resetToRecurring}
-            </button>
-            <button type="button" className="kh-btn pressable" data-size="sm" onClick={onApplyToRecurring}>
-              {t.coach.plan.applyToRecurring}
-            </button>
-          </>
-        )}
-        <button
-          type="button"
-          className="kh-btn pressable ml-auto"
-          data-size="sm"
-          data-variant="solid"
-          onClick={addSession}
-        >
-          <Plus size={15} strokeWidth={2.8} /> {t.plan.addSession}
-        </button>
-      </div>
+      {/* Slim override bar when day has an explicit this-week override */}
+      {effectiveCanReset && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="kh-tag" data-tone={group.tone}>{t.coach.plan.thisWeekTag}</span>
+          <button type="button" className="kh-btn pressable" data-size="sm" onClick={onResetToRecurring}>
+            <RotateCcw size={13} /> {t.coach.plan.resetToRecurring}
+          </button>
+        </div>
+      )}
 
-      {/* Per-session containers */}
+      {/* Per-session containers: flat for single session, carded for multi-session */}
       <div className="space-y-3">
         {effectiveSessions.map((session) => {
-          const totalMins = session.blocks.length > 0
-            ? session.blocks.reduce((sum, b) => sum + b.minutes, 0)
-            : computeBlockMinutes(session.startTime, session.endTime);
+          const sessionMinutes = Math.max(5, computeBlockMinutes(session.startTime, session.endTime));
+          const blocksSum = session.blocks.reduce((sum, b) => sum + b.minutes, 0);
+          const showDurationSync = Boolean(
+            session.isDurationManual && session.blocks.length > 0 && sessionMinutes !== blocksSum,
+          );
+          const builderOpen = builderOpenMap[session.id] ?? (session.blocks.length === 0);
+
+          const apparatusCounts: Partial<Record<Apparatus, number>> = {};
+          const prepCounts: Record<string, number> = {};
+          for (const b of session.blocks) {
+            if (b.splitBySubgroup) continue;
+            if (b.kind === 'APPARATUS') {
+              const ap = b.activity as Apparatus;
+              apparatusCounts[ap] = (apparatusCounts[ap] ?? 0) + 1;
+            } else {
+              prepCounts[b.activity] = (prepCounts[b.activity] ?? 0) + 1;
+            }
+          }
 
           return (
-            <div key={session.id} className="space-y-3 rounded-2xl border border-line bg-inset/45 p-3">
+            <div
+              key={session.id}
+              className={isMultiSession ? 'space-y-3 rounded-2xl border border-line bg-inset/45 p-3' : 'space-y-3'}
+            >
               {/* Session header row */}
               <div className="flex flex-wrap items-center gap-2">
+                {isMultiSession && (
+                  <input
+                    className="kh-input min-w-[8rem] flex-1 !bg-card"
+                    data-size="sm"
+                    value={session.name ?? ''}
+                    onChange={(e) => patchSession(session.id, { name: e.target.value })}
+                    placeholder={t.coach.plan.sessionNamePlaceholder}
+                    aria-label={t.plan.sessionName}
+                    maxLength={50}
+                  />
+                )}
                 <button
                   type="button"
                   className="kh-chip pressable !bg-card tabular-nums"
@@ -254,9 +326,37 @@ export function CoachPlanDayEditor({
                   <span className="text-muted">–</span>
                   <span>{session.endTime}</span>
                 </button>
-                <span className="kh-tag tabular-nums">{formatMinutes(totalMins)}</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    className="kh-btn pressable tabular-nums"
+                    data-size="sm"
+                    onClick={() => setEditingDurationSessionId(session.id)}
+                    aria-label={t.plan.sessionDuration}
+                    title={t.plan.sessionDuration}
+                  >
+                    <Clock size={14} /> {formatMinutes(sessionMinutes, t.common.min)}
+                  </button>
+                  {showDurationSync && (
+                    <div className="flex items-center gap-1.5 text-[0.6875rem] font-bold text-muted tabular-nums">
+                      <span>{fmt(t.plan.calculatedDuration, { n: blocksSum })}</span>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-0.5 text-ink underline-offset-2 hover:underline"
+                        onClick={() =>
+                          patchSession(session.id, {
+                            isDurationManual: false,
+                            endTime: session.blocks[session.blocks.length - 1].endTime,
+                          })
+                        }
+                      >
+                        <RotateCcw size={11} /> {t.plan.resetDuration}
+                      </button>
+                    </div>
+                  )}
+                </div>
 
-                {(effectiveSessions.length > 1 || session.blocks.length > 0) && (
+                {(isMultiSession || session.blocks.length > 0) && (
                   <button
                     type="button"
                     className="kh-mini-btn pressable ml-auto"
@@ -270,56 +370,39 @@ export function CoachPlanDayEditor({
               </div>
 
               {state.coachPlaces.length > 0 && (
-                <ChipChoice
-                  compact
-                  value={session.placeId}
-                  onChange={(pid) => patchSession(session.id, { placeId: pid })}
-                  label={t.coach.groups.defaultPlace}
-                  options={state.coachPlaces.map((pl) => ({ value: pl.id, label: pl.name, tone: pl.tone ?? 'NEUTRAL' }))}
-                />
+                <AdvancedDisclosure label={t.coach.groups.defaultPlace}>
+                  <ChipChoice
+                    compact
+                    value={session.placeId}
+                    onChange={(pid) => patchSession(session.id, { placeId: pid })}
+                    label={t.coach.groups.defaultPlace}
+                    options={state.coachPlaces.map((pl) => ({ value: pl.id, label: pl.name, tone: pl.tone ?? 'NEUTRAL' }))}
+                  />
+                </AdvancedDisclosure>
               )}
 
-              {/* Quick-add "Choose events & blocks" chip bar */}
-              <div className="space-y-1.5">
-                <div className="kh-label !mb-0">{t.plan.chooseEventsAndBlocks}</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {apparatusList.map((ap) => {
-                    const count = session.blocks.filter((b) => !b.splitBySubgroup && b.kind === 'APPARATUS' && b.activity === ap).length;
-                    return (
-                      <button
-                        key={ap}
-                        type="button"
-                        className="kh-chip pressable"
-                        data-tone={ap}
-                        aria-pressed={count > 0}
-                        aria-label={apparatusName(ap)}
-                        title={apparatusName(ap)}
-                        data-toggle-hold-label={apparatusName(ap)}
-                        onClick={() => appendApparatusBlock(session, ap)}
-                      >
-                        <ApparatusIcon apparatus={ap} size={15} />
-                        {count > 0 && <span className="ml-0.5 opacity-80 tabular-nums">· {count}</span>}
-                      </button>
-                    );
-                  })}
-                  {prepCategories.map((cat) => {
-                    const count = session.blocks.filter((b) => !b.splitBySubgroup && b.kind === 'PREP' && b.activity === cat.id).length;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        className="kh-chip pressable"
-                        data-tone={cat.tone}
-                        aria-pressed={count > 0}
-                        onClick={() => addPrepBlock(session, cat)}
-                      >
-                        <PrepIcon id={cat.icon} size={14} /> {prepCategoryName(cat, lang)}
-                        {count > 0 && <span className="ml-0.5 opacity-80 tabular-nums">· {count}</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <PlanBlockBuilder
+                open={builderOpen}
+                onToggleOpen={() => setBuilderOpenMap((prev) => ({ ...prev, [session.id]: !builderOpen }))}
+                apparatusList={apparatusList}
+                prepCategories={prepCategories}
+                apparatusCounts={apparatusCounts}
+                prepCounts={prepCounts}
+                totalBlocksCount={session.blocks.length}
+                tapBehavior={tapBehavior}
+                onTapApparatus={(ap) => handleTapApparatus(session, ap)}
+                onTapPrep={(cat) => handleTapPrep(session, cat)}
+                onAddSession={addSession}
+                onNext={
+                  session.blocks.length > 0
+                    ? () => {
+                        setBuilderOpenMap((prev) => ({ ...prev, [session.id]: false }));
+                        onExpandBlock(session.blocks[0].id);
+                      }
+                    : undefined
+                }
+                accentTone={group.tone}
+              />
 
               <CoachSessionBlocks
                 group={group}
@@ -341,7 +424,7 @@ export function CoachPlanDayEditor({
                     : [];
                   patchSession(session.id, {
                     blocks: nextBlocks,
-                    ...(nextBlocks.length > 0 ? { endTime: nextBlocks[nextBlocks.length - 1].endTime } : {}),
+                    endTime: nextEndTimeForBlocks(session, nextBlocks),
                   });
                   offerRemovalUndo(() => onSaveSessions(prevSessions), { label: t.common.deleted });
                 }}
@@ -349,10 +432,9 @@ export function CoachPlanDayEditor({
                   const nextBlocks = reorderCoachSessionBlocks(session.blocks, from, to);
                   patchSession(session.id, {
                     blocks: nextBlocks,
-                    ...(nextBlocks.length > 0 ? { endTime: nextBlocks[nextBlocks.length - 1].endTime } : {}),
+                    endTime: nextEndTimeForBlocks(session, nextBlocks),
                   });
                 }}
-                onOpenBlockModal={(blockId) => onOpenBlockModal(session.id, blockId)}
                 onNextBlock={onNextBlock}
                 onFinishDay={onFinishDay}
                 registerBlockEl={registerBlockEl}
@@ -372,6 +454,24 @@ export function CoachPlanDayEditor({
             setEditingTimeSessionId(null);
           }}
           onClose={() => setEditingTimeSessionId(null)}
+        />
+      )}
+
+      {editingDurationSession && (
+        <DurationKeypadModal
+          title={t.plan.sessionDuration}
+          initialMinutes={Math.max(5, computeBlockMinutes(editingDurationSession.startTime, editingDurationSession.endTime))}
+          min={5}
+          max={480}
+          tone={group.tone}
+          onSave={(mins) => {
+            patchSession(editingDurationSession.id, {
+              endTime: addMinutesToTime(editingDurationSession.startTime, mins),
+              isDurationManual: true,
+            });
+            setEditingDurationSessionId(null);
+          }}
+          onClose={() => setEditingDurationSessionId(null)}
         />
       )}
     </div>

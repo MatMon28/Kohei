@@ -257,7 +257,7 @@ describe('Slice 2 Gymnast Pages regression suite', () => {
     unmount();
     cleanup();
 
-    // PlanDayEditor offers Undo toast when deleting an unmodified block via apparatus chip
+    // PlanDayEditor offers Undo toast when deleting an unmodified block
     const sessions: PlannedSession[] = [
       {
         id: 's1',
@@ -281,14 +281,14 @@ describe('Slice 2 Gymnast Pages regression suite', () => {
         sessions={sessions}
         defaultSessionMinutes={90}
         onChange={onSessionsChange}
-        expandedBlockId={null}
+        expandedBlockId="b-unmod"
         onToggleBlock={vi.fn()}
         onExpandBlock={vi.fn()}
       />,
     );
 
-    const fxChip = screen.getByRole('button', { name: 'Floor' });
-    fireEvent.click(fxChip);
+    const removeBtn = screen.getByRole('button', { name: en.common.remove });
+    fireEvent.click(removeBtn);
     expect(onSessionsChange).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: en.common.undo })).toBeTruthy();
   });

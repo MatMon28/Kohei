@@ -1,4 +1,4 @@
-import { Copy, Trash2, X } from 'lucide-react';
+import { Clock, Copy, Trash2, X } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ENVIRONMENTS, ROUTINE_TYPES } from '../../data/apparatus';
@@ -104,24 +104,16 @@ export function PlanApparatusBlockBody({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-xs font-extrabold uppercase tracking-[0.05em] text-muted">{t.plan.plannedMinutes}</span>
-          <Stepper
-            value={block.minutes}
-            onChange={(minutes) => onChange({ ...block, minutes })}
-            step={5}
-            min={5}
-            max={240}
-            displayValue={(
-              <button
-                type="button"
-                className="pressable rounded-lg px-1.5 py-0.5 hover:bg-hover"
-                onClick={() => setDurationKeypadOpen(true)}
-                aria-label={durationLabel}
-              >
-                {formatMinutes(block.minutes)}
-              </button>
-            )}
-            label={durationLabel}
-          />
+          <button
+            type="button"
+            className="kh-btn pressable tabular-nums"
+            data-size="sm"
+            data-tone={block.apparatus}
+            onClick={() => setDurationKeypadOpen(true)}
+            aria-label={durationLabel}
+          >
+            <Clock size={14} /> {formatMinutes(block.minutes, t.common.min)}
+          </button>
         </div>
         <div className="flex items-center gap-1.5">
           {onCopyPastApparatus && (
@@ -145,7 +137,7 @@ export function PlanApparatusBlockBody({
                 <div className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{rt.label}</span>
                   {(rt.isGeneric || !rt.routineId) && <span className="kh-tag flex-none">{t.plan.genericSlot}</span>}
-                  <button type="button" className="kh-mini-btn pressable !size-8" onClick={() => removeRoutine(rt.id)} aria-label={t.common.remove}>
+                  <button type="button" className="kh-mini-btn pressable !size-8" onClick={() => removeRoutine(rt.id)} aria-label={t.common.remove} title={t.common.remove}>
                     <X size={15} />
                   </button>
                 </div>
@@ -206,7 +198,7 @@ export function PlanApparatusBlockBody({
                 <div className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{st.label}</span>
                   {(st.isGeneric || !st.skillId) && <span className="kh-tag flex-none">{t.plan.genericSlot}</span>}
-                  <button type="button" className="kh-mini-btn pressable !size-8" onClick={() => removeSkill(st.id)} aria-label={t.common.remove}>
+                  <button type="button" className="kh-mini-btn pressable !size-8" onClick={() => removeSkill(st.id)} aria-label={t.common.remove} title={t.common.remove}>
                     <X size={15} />
                   </button>
                 </div>
