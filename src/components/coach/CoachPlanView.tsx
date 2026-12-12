@@ -1,7 +1,7 @@
 import {
-  BookmarkCheck, BookmarkPlus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Copy, Moon,
+  BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Moon,
 } from 'lucide-react';
-import { useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { Apparatus, CoachGroup, CoachPlannedSession, PrepCategory } from '../../types';
@@ -20,11 +20,11 @@ import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { MonthCalendarModal } from '../common/MonthCalendarModal';
+import { PeriodNavigator } from '../common/PeriodNavigator';
 import { PrepIcon } from '../common/PrepIcon';
-import { ReturnToTodayButton, useFitsSideButton } from '../common/ReturnToTodayButton';
 import { EmptyHint } from '../common/Tile';
 import { CoachPlanDayEditor } from './CoachPlanDayEditor';
-import { CoachInfoButton, CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
+import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 import { CoachSaveWeekModal } from './modals/CoachSaveWeekModal';
 
 function CoachWeekCalendarModal({
@@ -80,19 +80,13 @@ function CoachWeekCalendarModal({
 
 export function CoachPlanView() {
   const { state, mutate, openModal, t, lang, apparatusName } = useApp();
-  const { open: tourOpen, startTour, closeTour } = useCoachPageTour('plan');
+  const { open: tourOpen, closeTour } = useCoachPageTour('plan');
   const monday = state.settings.weekStartsOnMonday;
   const today = todayKey();
   const currentWeekStart = weekStartOf(today, monday);
 
   const [weekStart, setWeekStart] = useState(currentWeekStart);
   const [weekDir, setWeekDir] = useState<'next' | 'prev' | null>(null);
-  const [dragX, setDragX] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const weekGesture = useRef<{ pointerId: number | null; startX: number; startY: number; startTime: number; locked: 'h' | 'v' | null }>({
-    pointerId: null, startX: 0, startY: 0, startTime: 0, locked: null,
-  });
-  const suppressClick = useRef(false);
 
   const [weekCalendar, setWeekCalendar] = useState(false);
   const [saveWeekOpen, setSaveWeekOpen] = useState(false);
@@ -100,8 +94,6 @@ export function CoachPlanView() {
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
   const [expandedBlockByDay, setExpandedBlockByDay] = useState<Record<string, string | null>>({});
 
-  const weekNavRef = useRef<HTMLDivElement>(null);
-  const fitsSide = useFitsSideButton(weekNavRef);
   const dayEls = useRef<Record<string, HTMLElement | null>>({});
   const blockEls = useRef<Record<string, HTMLElement | null>>({});
 
@@ -143,41 +135,6 @@ export function CoachPlanView() {
     setWeekStart(next);
   };
   const stepWeek = (delta: 1 | -1) => changeWeek(shiftDay(weekStart, delta * 7), delta > 0 ? 'next' : 'prev');
-
-  const onWeekPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    suppressClick.current = false;
-    weekGesture.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startTime: performance.now(), locked: null };
-  };
-  const onWeekPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
-    const g = weekGesture.current;
-    if (g.pointerId !== e.pointerId || g.locked === 'v') return;
-    const dx = e.clientX - g.startX;
-    const dy = e.clientY - g.startY;
-    if (g.locked === null) {
-      if (Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)) { g.locked = 'v'; return; }
-      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.1) {
-        g.locked = 'h';
-        setDragging(true);
-        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-      } else { return; }
-    }
-    setDragX(Math.max(-44, Math.min(44, dx * 0.55)));
-  };
-  const finishWeekGesture = (e: PointerEvent<HTMLButtonElement>, commit: boolean) => {
-    const g = weekGesture.current;
-    if (g.pointerId !== e.pointerId) return;
-    if (g.locked === 'h') {
-      const dx = e.clientX - g.startX;
-      const velocity = Math.abs(dx) / Math.max(1, performance.now() - g.startTime);
-      if (commit && (Math.abs(dx) > 40 || (velocity > 0.35 && Math.abs(dx) > 16))) stepWeek(dx < 0 ? 1 : -1);
-      suppressClick.current = true;
-    }
-    weekGesture.current.pointerId = null;
-    weekGesture.current.locked = null;
-    setDragging(false);
-    setDragX(0);
-  };
 
   const openDay = (date: string, sessions: CoachPlannedSession[], isRest: boolean) => {
     if (isRest) return;
@@ -254,50 +211,22 @@ export function CoachPlanView() {
       {/* Header Card */}
       <section className="kh-card space-y-3 p-3.5">
         {/* 1. Week Navigator */}
-        <div ref={weekNavRef} className="space-y-1.5" data-no-swipe data-tour-id="coach-plan-week">
-          <div className="flex items-center justify-center gap-2">
-            <button type="button" className="kh-icon-btn pressable" onClick={() => stepWeek(-1)} aria-label={t.plan.prevWeek}>
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              type="button"
-              onPointerDown={onWeekPointerDown}
-              onPointerMove={onWeekPointerMove}
-              onPointerUp={(e) => finishWeekGesture(e, true)}
-              onPointerCancel={(e) => finishWeekGesture(e, false)}
-              onClick={(e) => {
-                if (suppressClick.current) { suppressClick.current = false; e.preventDefault(); return; }
-                setWeekDir(null);
-                setWeekCalendar(true);
-              }}
-              aria-label={t.plan.pickWeek}
-              title={t.plan.pickWeek}
-              style={{
-                touchAction: 'pan-y',
-                transform: dragX ? `translate3d(${dragX}px, 0, 0)` : undefined,
-                transition: dragging ? 'none' : 'transform 180ms var(--ease-soft)',
-              }}
-              className="pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full border border-line bg-inset px-3.5 py-1.5 text-center hover:bg-hover"
-            >
-              <CalendarDays size={16} className="shrink-0 text-muted" aria-hidden="true" />
-              <div key={weekStart} className={cn('min-w-0', weekDir === 'next' && 'anim-day-next', weekDir === 'prev' && 'anim-day-prev')}>
-                <div className="truncate text-[0.9375rem] font-extrabold leading-tight">{weekRangeLabel}</div>
-                {weekOffsetLabel && <div className="text-[11px] font-bold leading-tight text-muted">{weekOffsetLabel}</div>}
-              </div>
-            </button>
-            <button type="button" className="kh-icon-btn pressable" onClick={() => stepWeek(1)} aria-label={t.plan.nextWeek}>
-              <ChevronRight size={20} />
-            </button>
-            {weekStart !== currentWeekStart && fitsSide && (
-              <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => changeWeek(currentWeekStart, weekStart < currentWeekStart ? 'next' : 'prev')} />
-            )}
-            <CoachInfoButton onClick={startTour} label={t.coach.tour.infoBtn} />
-          </div>
-          {weekStart !== currentWeekStart && !fitsSide && (
-            <div className="flex justify-center">
-              <ReturnToTodayButton label={t.plan.todaysWeek} onClick={() => changeWeek(currentWeekStart, weekStart < currentWeekStart ? 'next' : 'prev')} />
-            </div>
-          )}
+        <div data-no-swipe data-tour-id="coach-plan-week">
+          <PeriodNavigator
+            periodKey={weekStart}
+            label={<span className="block truncate leading-tight">{weekRangeLabel}</span>}
+            sublabel={weekOffsetLabel ? <span className="block text-[11px] font-bold leading-tight text-muted">{weekOffsetLabel}</span> : undefined}
+            pickLabel={t.plan.pickWeek}
+            prevLabel={t.plan.prevWeek}
+            nextLabel={t.plan.nextWeek}
+            onStep={stepWeek}
+            onPick={() => { setWeekDir(null); setWeekCalendar(true); }}
+            showReturn={weekStart !== currentWeekStart}
+            returnLabel={t.plan.todaysWeek}
+            onReturn={() => changeWeek(currentWeekStart, weekStart < currentWeekStart ? 'next' : 'prev')}
+            externalDir={weekDir}
+            pillClassName="min-w-0 flex-1 bg-inset hover:bg-hover h-auto min-h-11 py-1.5"
+          />
         </div>
 
         {/* 2. Plan Action Chips row */}
@@ -444,6 +373,7 @@ export function CoachPlanView() {
                 {!isRest && (
                   <button
                     type="button"
+                    tabIndex={-1}
                     className="kh-mini-btn pressable"
                     onClick={() => openDay(date, resolved.sessions, false)}
                     aria-label={open ? t.common.collapse : t.common.expand}

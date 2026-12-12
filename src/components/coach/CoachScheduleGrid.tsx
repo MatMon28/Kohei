@@ -1,23 +1,20 @@
 import { Clock, GripVertical, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import { prepCategoryName } from '../../data/prepCategories';
-import type { Apparatus, CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
+import type { CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
 import { cn } from '../../utils/cn';
 import {
   blockMatchesCoachFilter,
   blockMatchesPlaceFilter,
   formatTimeMinutes,
-  getBlockSubgroupLanes,
   isBlockActiveNow,
   nowMinutesOf,
   parseTimeMinutes,
 } from '../../utils/coachSchedule';
-import { formatMinutes, todayKey } from '../../utils/dates';
+import { todayKey } from '../../utils/dates';
 import type { UseCoachScheduleDragResult } from '../../utils/useCoachScheduleDrag';
-import { ApparatusIcon } from '../common/ApparatusIcon';
-import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint } from '../common/Tile';
+import { CoachBlockTile, SubgroupHeaderStrip } from './CoachBlockTile';
 
 export interface ScheduleGroupEntry {
   group: CoachGroup;
@@ -231,22 +228,6 @@ export function CoachScheduleGrid({
     return () => window.cancelAnimationFrame(rafId);
   }, [isTabActive, date, todayDate, layoutMode, filteredEntries, nowMinutes, timelineBounds.minMin]);
 
-  const resolveActivity = (kind: 'APPARATUS' | 'PREP', activity: string, title?: string) => {
-    if (kind === 'APPARATUS') {
-      return {
-        tone: activity,
-        label: code(activity as Apparatus),
-        cat: undefined,
-      };
-    }
-    const cat = prepCatMap.get(activity);
-    return {
-      tone: cat?.tone ?? 'COND',
-      label: cat ? prepCategoryName(cat, lang) : title || activity,
-      cat,
-    };
-  };
-
   const renderGroupActions = (group: CoachGroup, sessions: CoachPlannedSession[]) => {
     const primarySession = sessions[0];
     const shiftSession = sessions.find((s) => s.blocks.length > 0);
@@ -283,12 +264,6 @@ export function CoachScheduleGrid({
     index: number,
     heightPx?: number,
   ) => {
-    const isTimeline = heightPx !== undefined;
-    const isShort = isTimeline && (heightPx < 54 || block.minutes <= 25);
-    const activeNow = isBlockActiveNow(block, date, nowMinutes, todayDate);
-    const lanes = block.splitBySubgroup ? getBlockSubgroupLanes(block, group) : [];
-    const timeRange = `${block.startTime}–${block.endTime}`;
-
     const dragSource = {
       groupId: group.id,
       sessionId: session.id,
@@ -298,161 +273,36 @@ export function CoachScheduleGrid({
     const handleProps = drag.getHandleProps(dragSource);
     const tileDragProps = drag.getTileDragProps?.(dragSource) ?? {};
 
-    const gripHandle = (toneForHandle: string) => (
-      <button
-        type="button"
-        data-no-swipe
-        data-drag-handle="true"
-        data-tone={toneForHandle}
-        data-tone-ink
-        aria-label={t.coach.schedule.dragBlock}
-        {...handleProps}
-        onClick={(e) => e.stopPropagation()}
-        className="kh-tile-btn absolute left-1 top-1 z-10 !size-6 cursor-grab active:cursor-grabbing opacity-75 hover:opacity-100"
-      >
-        <GripVertical size={13} />
-      </button>
-    );
-
-    if (!block.splitBySubgroup || lanes.length === 0) {
-      const { tone, label, cat } = resolveActivity(block.kind, block.activity, block.title);
-      const iconSize = isShort ? 16 : isTimeline ? 22 : 24;
-
-      return (
-        <div
-          key={block.id}
-          ref={registerBlockRef(group.id, block.id)}
-          {...tileDragProps}
-          className={cn('relative', isTimeline && 'h-full')}
-        >
-          {gripHandle(tone)}
+    return (
+      <CoachBlockTile
+        key={block.id}
+        group={group}
+        block={block}
+        prepCatMap={prepCatMap}
+        code={code}
+        lang={lang}
+        activeNow={isBlockActiveNow(block, date, nowMinutes, todayDate)}
+        heightPx={heightPx}
+        wrapperRef={registerBlockRef(group.id, block.id)}
+        wrapperProps={tileDragProps}
+        renderDragHandle={(toneForHandle) => (
           <button
             type="button"
-            data-tone={tone}
-            aria-label={`${label} ${timeRange}`}
-            onClick={() => handleOpenBlockDetail({ group, session, block })}
-            className={cn(
-              'kh-tile pressable relative flex w-full text-center transition-transform',
-              isTimeline ? 'h-full' : 'min-h-[64px]',
-              isShort
-                ? 'flex-row items-center justify-center gap-1.5 px-6'
-                : 'flex-col items-center justify-center gap-1 px-2 py-2.5',
-              activeNow && 'kh-schedule-block-now',
-            )}
+            data-no-swipe
+            data-drag-handle="true"
+            data-tone={toneForHandle}
+            data-tone-ink
+            aria-label={t.coach.schedule.dragBlock}
+            title={t.coach.schedule.dragBlock}
+            {...handleProps}
+            onClick={(e) => e.stopPropagation()}
+            className="kh-tile-btn absolute left-1 top-1 z-10 !size-6 cursor-grab active:cursor-grabbing opacity-75 hover:opacity-100"
           >
-            <span
-              className="pointer-events-none absolute right-1.5 top-1 text-[10px] font-extrabold tabular-nums leading-none opacity-75"
-              data-tone-ink
-            >
-              {formatMinutes(block.minutes)}
-            </span>
-            <span className="flex flex-none items-center justify-center" data-tone-ink>
-              {block.kind === 'APPARATUS' ? (
-                <ApparatusIcon apparatus={block.activity as Apparatus} size={iconSize} />
-              ) : (
-                <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={iconSize} />
-              )}
-            </span>
-            <span
-              className={cn(
-                'font-extrabold tabular-nums leading-none opacity-85',
-                isShort ? 'text-[11px]' : 'text-xs',
-              )}
-              data-tone-ink
-            >
-              {timeRange}
-            </span>
+            <GripVertical size={13} />
           </button>
-        </div>
-      );
-    }
-
-    const firstLaneTone = lanes[0]?.detail
-      ? resolveActivity(lanes[0].detail.kind, lanes[0].detail.activity, lanes[0].detail.title).tone
-      : group.tone;
-    const splitIconSize = isShort ? 14 : 20;
-
-    return (
-      <div
-        key={block.id}
-        ref={registerBlockRef(group.id, block.id)}
-        {...tileDragProps}
-        className={cn('relative grid gap-1.5', isTimeline && 'h-full')}
-        style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))` }}
-      >
-        {gripHandle(firstLaneTone)}
-        {lanes.map((lane) => {
-          const sub = lane.detail;
-          const durationBadge = (
-            <span
-              className={cn(
-                'pointer-events-none absolute right-1.5 top-1 font-extrabold tabular-nums leading-none opacity-75',
-                isShort ? 'text-[9px]' : 'text-[10px]',
-              )}
-              data-tone-ink
-            >
-              {formatMinutes(block.minutes)}
-            </span>
-          );
-
-          if (!sub) {
-            return (
-              <button
-                key={lane.id}
-                type="button"
-                data-tone="NEUTRAL"
-                aria-label={`${lane.label} ${timeRange}`}
-                onClick={() => handleOpenBlockDetail({ group, session, block, subgroupId: lane.id })}
-                className={cn(
-                  'kh-tile pressable relative flex w-full text-center',
-                  isTimeline ? 'h-full' : 'min-h-[64px]',
-                  isShort
-                    ? 'flex-row items-center justify-center gap-1 px-4'
-                    : 'flex-col items-center justify-center gap-1 px-1.5 py-2',
-                  activeNow && 'kh-schedule-block-now',
-                )}
-              >
-                {durationBadge}
-                <span className="text-xs font-extrabold opacity-60" data-tone-ink>—</span>
-                <span className="text-[10px] font-extrabold tabular-nums leading-none opacity-80" data-tone-ink>
-                  {timeRange}
-                </span>
-              </button>
-            );
-          }
-
-          const { tone, label, cat } = resolveActivity(sub.kind, sub.activity, sub.title);
-          return (
-            <button
-              key={lane.id}
-              type="button"
-              data-tone={tone}
-              aria-label={`${label} ${timeRange}`}
-              onClick={() => handleOpenBlockDetail({ group, session, block, subgroupId: lane.id })}
-              className={cn(
-                'kh-tile pressable relative flex w-full text-center',
-                isTimeline ? 'h-full' : 'min-h-[64px]',
-                isShort
-                  ? 'flex-row items-center justify-center gap-1 px-4'
-                  : 'flex-col items-center justify-center gap-1 px-1.5 py-2',
-                activeNow && 'kh-schedule-block-now',
-              )}
-            >
-              {durationBadge}
-              <span className="flex flex-none items-center justify-center" data-tone-ink>
-                {sub.kind === 'APPARATUS' ? (
-                  <ApparatusIcon apparatus={sub.activity as Apparatus} size={splitIconSize} />
-                ) : (
-                  <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={splitIconSize} />
-                )}
-              </span>
-              <span className="text-[10px] font-extrabold tabular-nums leading-none opacity-85" data-tone-ink>
-                {timeRange}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+        )}
+        onSelect={(subgroupId) => handleOpenBlockDetail({ group, session, block, subgroupId })}
+      />
     );
   };
 
@@ -483,21 +333,7 @@ export function CoachScheduleGrid({
                   <div className="truncate text-sm font-extrabold text-ink">{group.name}</div>
                   {renderGroupActions(group, sessions)}
                 </div>
-                {group.subgroups.length > 0 && (
-                  <div
-                    className="grid gap-1.5"
-                    style={{ gridTemplateColumns: `repeat(${group.subgroups.length}, minmax(0, 1fr))` }}
-                  >
-                    {group.subgroups.map((sg) => (
-                      <div
-                        key={sg.id}
-                        className="rounded-lg bg-inset px-2 py-0.5 text-center text-[11px] font-extrabold text-muted"
-                      >
-                        {sg.name}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <SubgroupHeaderStrip subgroups={group.subgroups} />
               </div>
 
               <div className="space-y-2">
@@ -568,21 +404,7 @@ export function CoachScheduleGrid({
                 <span className="truncate text-xs font-extrabold text-ink">{group.name}</span>
                 {renderGroupActions(group, sessions)}
               </div>
-              {group.subgroups.length > 0 && (
-                <div
-                  className="grid gap-1"
-                  style={{ gridTemplateColumns: `repeat(${group.subgroups.length}, minmax(0, 1fr))` }}
-                >
-                  {group.subgroups.map((sg) => (
-                    <div
-                      key={sg.id}
-                      className="rounded-md bg-inset px-1.5 py-0.5 text-center text-[10px] font-extrabold text-muted"
-                    >
-                      {sg.short}
-                    </div>
-                  ))}
-                </div>
-              )}
+              <SubgroupHeaderStrip subgroups={group.subgroups} useShort compact />
             </div>
           ))}
         </div>

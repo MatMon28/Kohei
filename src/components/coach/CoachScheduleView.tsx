@@ -1,26 +1,26 @@
-import { ChevronLeft, ChevronRight, LayoutGrid, MapPin, Plus, RotateCcw, Rows3, User } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { LayoutGrid, MapPin, Plus, RotateCcw, Rows3, User } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { restoreCoachBlockDelete, snapshotCoachBlockDelete } from '../../context/coachUndoActions';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { prepCategoryName } from '../../data/prepCategories';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import type { Apparatus } from '../../types';
-import { cn } from '../../utils/cn';
+import { useNowMinutes } from '../../utils/coachClock';
 import {
   deleteCoachBlockFromDay,
   moveCoachBlockBetweenGroups,
-  nowMinutesOf,
   resolveEffectiveGroupDay,
 } from '../../utils/coachSchedule';
 import { formatDay, shiftDay, todayKey } from '../../utils/dates';
-import { weekDaysOf, weekStartOf } from '../../utils/planning';
+import { weekStartOf } from '../../utils/planning';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useCoachScheduleDrag } from '../../utils/useCoachScheduleDrag';
 import { ActionDock } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
-import { FilterToggleButton, Segmented } from '../common/Controls';
-import { ReturnToTodayButton, useFitsSideButton } from '../common/ReturnToTodayButton';
+import { ChipMulti, FilterToggleButton, Segmented } from '../common/Controls';
+import { MonthCalendarModal } from '../common/MonthCalendarModal';
+import { PeriodNavigator } from '../common/PeriodNavigator';
 import { EmptyHint } from '../common/Tile';
 import { DayNavigator } from '../training/DayNavigator';
 import { CoachScheduleGrid, type ScheduleGroupEntry } from './CoachScheduleGrid';
@@ -67,97 +67,17 @@ export function CoachScheduleView() {
   const [shiftTarget, setShiftTarget] = useState<ShiftTarget | null>(null);
 
   const today = todayKey();
-  const [nowMinutes, setNowMinutes] = useState(() => nowMinutesOf());
-  useEffect(() => {
-    if (selectedDate !== today) return;
-    const tid = window.setTimeout(() => {
-      setNowMinutes(nowMinutesOf());
-    }, 0);
-    const id = window.setInterval(() => {
-      setNowMinutes(nowMinutesOf());
-    }, 30_000);
-    return () => {
-      window.clearTimeout(tid);
-      window.clearInterval(id);
-    };
-  }, [selectedDate, today]);
+  const nowMinutes = useNowMinutes(activeTab === 'schedule' && selectedDate === today);
 
   const monday = state.settings.weekStartsOnMonday;
   const weekStart = weekStartOf(selectedDate, monday);
   const currentWeekStart = weekStartOf(today, monday);
-  const weekNavRef = useRef<HTMLDivElement>(null);
-  const fitsSide = useFitsSideButton(weekNavRef);
-  const [weekDir, setWeekDir] = useState<'next' | 'prev' | null>(null);
-  const [dragX, setDragX] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const weekGesture = useRef<{
-    pointerId: number | null;
-    startX: number;
-    startY: number;
-    startTime: number;
-    locked: 'h' | 'v' | null;
-  }>({
-    pointerId: null,
-    startX: 0,
-    startY: 0,
-    startTime: 0,
-    locked: null,
-  });
+  const [weekCalendarOpen, setWeekCalendarOpen] = useState(false);
+  const [externalWeekDir, setExternalWeekDir] = useState<'next' | 'prev' | null>(null);
 
   const stepWeek = (delta: 1 | -1) => {
-    setWeekDir(delta > 0 ? 'next' : 'prev');
+    setExternalWeekDir(null);
     setSelectedDate(shiftDay(selectedDate, delta * 7));
-  };
-  const onWeekPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    weekGesture.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      startTime: performance.now(),
-      locked: null,
-    };
-  };
-  const onWeekPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const g = weekGesture.current;
-    if (g.pointerId !== e.pointerId || g.locked === 'v') return;
-    const dx = e.clientX - g.startX;
-    const dy = e.clientY - g.startY;
-    if (g.locked === null) {
-      if (Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)) {
-        g.locked = 'v';
-        return;
-      }
-      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.1) {
-        g.locked = 'h';
-        setDragging(true);
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {
-          /* ignore */
-        }
-      } else {
-        return;
-      }
-    }
-    setDragX(Math.max(-44, Math.min(44, dx * 0.55)));
-  };
-  const finishWeekGesture = (e: PointerEvent<HTMLDivElement>, commit: boolean) => {
-    const g = weekGesture.current;
-    if (g.pointerId !== e.pointerId) return;
-    if (g.locked === 'h') {
-      const dx = e.clientX - g.startX;
-      if (
-        commit &&
-        (Math.abs(dx) > 40 || (Math.abs(dx) / Math.max(1, performance.now() - g.startTime) > 0.35 && Math.abs(dx) > 16))
-      ) {
-        stepWeek(dx < 0 ? 1 : -1);
-      }
-    }
-    weekGesture.current.pointerId = null;
-    weekGesture.current.locked = null;
-    setDragging(false);
-    setDragX(0);
   };
 
   const persistScheduleFilters = useCallback(
@@ -197,14 +117,12 @@ export function CoachScheduleView() {
     persistScheduleFilters({ scope: next, selectedGroupIds: undefined });
   };
 
-  const togglePlace = (id: string) => {
-    const next = placeIds.includes(id) ? placeIds.filter((p) => p !== id) : [...placeIds, id];
+  const updatePlaceIds = (next: string[]) => {
     setPlaceIds(next);
     persistScheduleFilters({ placeIds: next });
   };
 
-  const toggleCoach = (id: string) => {
-    const next = coachIds.includes(id) ? coachIds.filter((c) => c !== id) : [...coachIds, id];
+  const updateCoachIds = (next: string[]) => {
     setCoachIds(next);
     persistScheduleFilters({ coachIds: next });
   };
@@ -389,64 +307,30 @@ export function CoachScheduleView() {
         {viewMode === 'DAY' ? (
           <DayNavigator ignoreFocus />
         ) : (
-          <div ref={weekNavRef} className="space-y-1.5" data-no-swipe>
-            <div className="flex items-center justify-center gap-2">
-              <button
-                type="button"
-                className="kh-icon-btn pressable"
-                onClick={() => stepWeek(-1)}
-                aria-label={t.plan.prevWeek}
-              >
-                <ChevronLeft size={20} />
-              </button>
-              <div
-                onPointerDown={onWeekPointerDown}
-                onPointerMove={onWeekPointerMove}
-                onPointerUp={(e) => finishWeekGesture(e, true)}
-                onPointerCancel={(e) => finishWeekGesture(e, false)}
-                style={{
-                  touchAction: 'pan-y',
-                  transform: dragX ? `translate3d(${dragX}px, 0, 0)` : undefined,
-                  transition: dragging ? 'none' : 'transform 180ms var(--ease-soft)',
-                }}
-                className="flex h-11 min-w-[12.5rem] items-center justify-center overflow-hidden rounded-full border border-line bg-card px-4 text-sm font-extrabold capitalize"
-              >
-                <span
-                  key={weekStart}
-                  className={cn(weekDir === 'next' && 'anim-day-next', weekDir === 'prev' && 'anim-day-prev')}
-                >
+          <div className="space-y-1.5" data-no-swipe>
+            <PeriodNavigator
+              periodKey={weekStart}
+              label={
+                <span className="capitalize">
                   {formatDay(weekStart, lang, 'short')} – {formatDay(shiftDay(weekStart, 6), lang, 'short')}
                 </span>
-              </div>
-              <button
-                type="button"
-                className="kh-icon-btn pressable"
-                onClick={() => stepWeek(1)}
-                aria-label={t.plan.nextWeek}
-              >
-                <ChevronRight size={20} />
-              </button>
-              {weekStart !== currentWeekStart && fitsSide && (
-                <ReturnToTodayButton
-                  label={t.plan.todaysWeek}
-                  onClick={() => {
-                    setWeekDir(weekStart < currentWeekStart ? 'next' : 'prev');
-                    setSelectedDate(today);
-                  }}
-                />
-              )}
-            </div>
-            {weekStart !== currentWeekStart && !fitsSide && (
-              <div className="flex justify-center">
-                <ReturnToTodayButton
-                  label={t.plan.todaysWeek}
-                  onClick={() => {
-                    setWeekDir(weekStart < currentWeekStart ? 'next' : 'prev');
-                    setSelectedDate(today);
-                  }}
-                />
-              </div>
-            )}
+              }
+              pickLabel={t.plan.pickWeek}
+              prevLabel={t.plan.prevWeek}
+              nextLabel={t.plan.nextWeek}
+              onStep={stepWeek}
+              onPick={() => {
+                setExternalWeekDir(null);
+                setWeekCalendarOpen(true);
+              }}
+              showReturn={weekStart !== currentWeekStart}
+              returnLabel={t.plan.todaysWeek}
+              onReturn={() => {
+                setExternalWeekDir(weekStart < currentWeekStart ? 'next' : 'prev');
+                setSelectedDate(today);
+              }}
+              externalDir={externalWeekDir}
+            />
           </div>
         )}
       </div>
@@ -462,6 +346,7 @@ export function CoachScheduleView() {
           value={viewMode}
           onChange={updateViewMode}
           label={t.coach.schedule.viewMode}
+          uniform
           variant="pill"
           className="!w-auto"
           options={[
@@ -513,20 +398,20 @@ export function CoachScheduleView() {
               <div className="text-[11px] font-extrabold uppercase tracking-wide text-muted">
                 {t.coach.schedule.placesFilter}
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {state.coachPlaces.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    data-tone={p.tone ?? 'NEUTRAL'}
-                    className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                    aria-pressed={placeIds.includes(p.id)}
-                    onClick={() => togglePlace(p.id)}
-                  >
-                    <MapPin size={12} /> {p.name}
-                  </button>
-                ))}
-              </div>
+              <ChipMulti
+                values={placeIds}
+                onChange={updatePlaceIds}
+                label={t.coach.schedule.placesFilter}
+                options={state.coachPlaces.map((p) => ({
+                  value: p.id,
+                  tone: p.tone ?? 'NEUTRAL',
+                  label: (
+                    <>
+                      <MapPin size={12} /> {p.name}
+                    </>
+                  ),
+                }))}
+              />
             </div>
           )}
 
@@ -535,20 +420,20 @@ export function CoachScheduleView() {
               <div className="text-[11px] font-extrabold uppercase tracking-wide text-muted">
                 {t.coach.schedule.coachesFilter}
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {state.coachPeople.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    data-tone={c.tone}
-                    className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                    aria-pressed={coachIds.includes(c.id)}
-                    onClick={() => toggleCoach(c.id)}
-                  >
-                    <User size={12} /> {c.name}
-                  </button>
-                ))}
-              </div>
+              <ChipMulti
+                values={coachIds}
+                onChange={updateCoachIds}
+                label={t.coach.schedule.coachesFilter}
+                options={state.coachPeople.map((c) => ({
+                  value: c.id,
+                  tone: c.tone,
+                  label: (
+                    <>
+                      <User size={12} /> {c.name}
+                    </>
+                  ),
+                }))}
+              />
             </div>
           )}
         </div>
@@ -620,21 +505,15 @@ export function CoachScheduleView() {
             todayDate={today}
             drag={drag}
             isTabActive={activeTab === 'schedule'}
-            onOpenBlockDetail={({ group, session, block, subgroupId }) => {
-              const matchedDate =
-                weekDaysOf(weekStart).find((d) =>
-                  resolveEffectiveGroupDay(state, group, d).sessions.some(
-                    (s) => s.id === session.id && s.blocks.some((b) => b.id === block.id),
-                  ),
-                ) ?? selectedDate;
+            onOpenBlockDetail={({ group, session, block, subgroupId }) =>
               setDetailTarget({
                 groupId: group.id,
-                date: matchedDate,
+                date: selectedDate,
                 sessionId: session.id,
                 blockId: block.id,
                 subgroupId,
-              });
-            }}
+              })
+            }
             onOpenShiftSession={({ group, session }) =>
               setShiftTarget({
                 groupId: group.id,
@@ -665,21 +544,15 @@ export function CoachScheduleView() {
               setSelectedDate(d);
               updateViewMode('DAY');
             }}
-            onOpenBlockDetail={({ group, session, block, subgroupId }) => {
-              const matchedDate =
-                weekDaysOf(weekStart).find((d) =>
-                  resolveEffectiveGroupDay(state, group, d).sessions.some(
-                    (s) => s.id === session.id && s.blocks.some((b) => b.id === block.id),
-                  ),
-                ) ?? selectedDate;
+            onOpenBlockDetail={({ date, group, session, block, subgroupId }) =>
               setDetailTarget({
                 groupId: group.id,
-                date: matchedDate,
+                date,
                 sessionId: session.id,
                 blockId: block.id,
                 subgroupId,
-              });
-            }}
+              })
+            }
             onAddBlock={(date, groupId) =>
               openModal({
                 type: 'coachBlock',
@@ -723,6 +596,28 @@ export function CoachScheduleView() {
           date={shiftTarget.date}
           session={resolvedShift.session}
           onClose={() => setShiftTarget(null)}
+        />
+      )}
+
+      {weekCalendarOpen && (
+        <MonthCalendarModal
+          mode="week"
+          title={t.plan.pickWeek}
+          anchorDate={weekStart}
+          selectedWeekStart={weekStart}
+          prevLabel={t.plan.prevWeek}
+          nextLabel={t.plan.nextWeek}
+          footerLabel={t.plan.todaysWeek}
+          onFooterClick={() => {
+            setExternalWeekDir(weekStart < currentWeekStart ? 'next' : 'prev');
+            setSelectedDate(today);
+          }}
+          onSelectDay={(day) => {
+            const pickedWeekStart = weekStartOf(day, monday);
+            setExternalWeekDir(pickedWeekStart === weekStart ? null : pickedWeekStart > weekStart ? 'next' : 'prev');
+            setSelectedDate(day);
+          }}
+          onClose={() => setWeekCalendarOpen(false)}
         />
       )}
 

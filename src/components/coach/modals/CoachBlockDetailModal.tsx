@@ -21,6 +21,7 @@ import {
 import { ApparatusIcon } from '../../common/ApparatusIcon';
 import { Modal } from '../../common/Modal';
 import { PrepIcon } from '../../common/PrepIcon';
+import { EmptyHint } from '../../common/Tile';
 import { PrepFullscreenSheet } from '../../prep/PrepFullscreenSheet';
 
 export interface CoachBlockDetailModalProps {
@@ -300,7 +301,7 @@ export function CoachBlockDetailModal({
         )}
         {prepPlan && renderPrepPlan(prepPlan, tone, categoryIcon)}
         {!trimmedNotes && !hasPlanItems && (
-          <p className="text-xs font-semibold text-muted">{t.coach.schedule.noProgramNotes}</p>
+          <EmptyHint variant="inset">{t.coach.schedule.noProgramNotes}</EmptyHint>
         )}
       </div>
     );
@@ -428,7 +429,7 @@ export function CoachBlockDetailModal({
                 )}
                 {prepPlan && renderPrepPlan(prepPlan, info.tone, info.categoryIcon)}
                 {!trimmedNotes && !prepPlan && (
-                  <p className="text-xs text-muted">{t.coach.schedule.noProgramNotes}</p>
+                  <EmptyHint variant="inset">{t.coach.schedule.noProgramNotes}</EmptyHint>
                 )}
               </div>
             );

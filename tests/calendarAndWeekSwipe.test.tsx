@@ -179,12 +179,12 @@ describe('MonthCalendarModal & CoachPlanView swipe parity', () => {
       dispatchPointer(pill, 'pointerdown', 1, 200, 50);
       dispatchPointer(pill, 'pointermove', 1, 180, 51);
     });
-    expect(pill.style.transform).toContain('translate3d(-11px');
+    expect(pill.style.transform).toContain('translate3d(-9px');
 
     act(() => {
       dispatchPointer(pill, 'pointermove', 1, 0, 51);
     });
-    expect(pill.style.transform).toContain('translate3d(-44px');
+    expect(pill.style.transform).toContain('translate3d(-36px');
 
     act(() => {
       dispatchPointer(pill, 'pointerup', 1, 0, 51);

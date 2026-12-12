@@ -25,7 +25,7 @@ export function CoachCopyWeekModal({
   if (!group) return null;
 
   return (
-    <Modal title={t.plan.copyPastWeek} eyebrow={group.name} onClose={onClose}>
+    <Modal title={t.plan.copyPastWeek} eyebrow={group.name} tone={group.tone} fitContent onClose={onClose}>
       <div className="space-y-2">
         {pastWeeks.map((fromWs) => (
           <button

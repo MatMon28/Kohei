@@ -1,4 +1,4 @@
-import { ArrowRight, Clock } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import type { CoachGroup, CoachPlannedSession } from '../../../types';
@@ -8,9 +8,10 @@ import {
   shiftCoachSessionTimes,
 } from '../../../utils/coachSchedule';
 import { weekdayKeyOf } from '../../../utils/planning';
+import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
 import { Field, Segmented } from '../../common/Controls';
+import { TimePickerField } from '../../common/DateTimeFields';
 import { Modal } from '../../common/Modal';
-import { TimeKeypadModal } from '../../common/TimeKeypadModal';
 
 export interface CoachShiftSessionModalProps {
   group: CoachGroup;
@@ -66,7 +67,7 @@ export function CoachShiftSessionModal({
 
   const [deltaMinutes, setDeltaMinutes] = useState(0);
   const [scope, setScope] = useState<'DAY' | 'RECURRING'>('DAY');
-  const [keypadOpen, setKeypadOpen] = useState(false);
+  const { dirty } = useUnsavedGuard(deltaMinutes !== 0);
 
   const minDelta = -baseStartMin;
   const maxDelta = 24 * 60 - baseEndMin;
@@ -91,6 +92,7 @@ export function CoachShiftSessionModal({
         eyebrow={group.name}
         tone={group.tone}
         fitContent
+        unsaved={{ dirty, onSave: handleSave, canSave: deltaMinutes !== 0 }}
         onClose={onClose}
         footer={
           <div className="flex w-full items-center gap-2">
@@ -100,7 +102,8 @@ export function CoachShiftSessionModal({
             <button
               type="button"
               className="kh-btn pressable flex-1"
-              data-variant="solid"
+              data-variant="tone"
+              data-tone={group.tone}
               disabled={deltaMinutes === 0}
               onClick={handleSave}
             >
@@ -158,14 +161,12 @@ export function CoachShiftSessionModal({
           </Field>
 
           <Field label={t.coach.schedule.newStartTime}>
-            <button
-              type="button"
-              className="kh-input pressable flex w-full items-center justify-between font-extrabold tabular-nums"
-              onClick={() => setKeypadOpen(true)}
-            >
-              <span>{shiftedStart}</span>
-              <Clock size={16} className="text-muted" aria-hidden="true" />
-            </button>
+            <TimePickerField
+              value={shiftedStart}
+              onChange={(hhmm) => setDeltaMinutes(clampDelta(parseTimeMinutes(hhmm) - baseStartMin))}
+              label={t.coach.schedule.newStartTime}
+              tone={group.tone}
+            />
           </Field>
 
           <Field label={t.coach.schedule.applyScope}>
@@ -184,16 +185,6 @@ export function CoachShiftSessionModal({
           </Field>
         </div>
       </Modal>
-
-      {keypadOpen && (
-        <TimeKeypadModal
-          title={t.coach.schedule.newStartTime}
-          value={shiftedStart}
-          tone={group.tone}
-          onSave={(hhmm) => setDeltaMinutes(clampDelta(parseTimeMinutes(hhmm) - baseStartMin))}
-          onClose={() => setKeypadOpen(false)}
-        />
-      )}
     </>
   );
 }

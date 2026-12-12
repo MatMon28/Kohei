@@ -2,8 +2,10 @@ import { Check, Pencil, Plus, X } from 'lucide-react';
 import { type JSX, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { deleteCoachCategory, upsertCoachCategory } from '../../../context/actions';
+import { restoreCoachCategoryBundle, snapshotCoachCategoryDelete } from '../../../context/coachUndoActions';
 import type { CoachCategory } from '../../../types';
 import { uid } from '../../../utils/ids';
+import { offerRemovalUndo } from '../../../utils/undoRemoval';
 
 export type CoachCategoryPickerProps =
   | {
@@ -59,7 +61,9 @@ export function CoachCategoryPicker(props: CoachCategoryPickerProps): JSX.Elemen
   const handleDelete = async (cat: CoachCategory) => {
     if (cat.isBuiltin) return;
     if (!(await confirm({ title: t.confirm.deleteTitle, message: cat.name, danger: true }))) return;
+    const snap = snapshotCoachCategoryDelete(state, cat.id);
     mutate((s) => deleteCoachCategory(s, cat.id));
+    if (snap) offerRemovalUndo(() => mutate((s) => restoreCoachCategoryBundle(s, snap)), { label: t.common.deleted });
     if (props.mode === 'single') {
       if (props.value === cat.id) props.onChange('');
     } else if (props.values.includes(cat.id)) {
@@ -77,6 +81,7 @@ export function CoachCategoryPicker(props: CoachCategoryPickerProps): JSX.Elemen
           type="button"
           className="kh-mini-btn pressable !size-7"
           aria-label={editing ? t.coach.groups.doneEditingCategories : t.coach.groups.editCategories}
+          title={editing ? t.coach.groups.doneEditingCategories : t.coach.groups.editCategories}
           onClick={handleToggleEdit}
         >
           {editing ? <Check size={14} /> : <Pencil size={13} />}
@@ -114,6 +119,7 @@ export function CoachCategoryPicker(props: CoachCategoryPickerProps): JSX.Elemen
               type="button"
               className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
               aria-label={t.coach.groups.addCategory}
+              title={t.coach.groups.addCategory}
               onClick={() => {
                 setEditing(true);
                 setAdding(true);
@@ -137,6 +143,7 @@ export function CoachCategoryPicker(props: CoachCategoryPickerProps): JSX.Elemen
                     type="button"
                     className="pressable -mr-1 inline-flex items-center justify-center rounded-full p-0.5 hover:bg-black/10"
                     aria-label={t.common.delete}
+                    title={t.common.delete}
                     onClick={() => void handleDelete(c)}
                   >
                     <X size={12} />
@@ -148,6 +155,7 @@ export function CoachCategoryPicker(props: CoachCategoryPickerProps): JSX.Elemen
               type="button"
               className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
               aria-label={t.coach.groups.addCategory}
+              title={t.coach.groups.addCategory}
               aria-pressed={adding}
               onClick={() => setAdding((v) => !v)}
             >

@@ -103,6 +103,7 @@ export function CoachHoursModal({
                   type="button"
                   className="kh-mini-btn pressable !size-8"
                   aria-label={t.coach.coaches.resetAuto}
+                  title={t.coach.coaches.resetAuto}
                   onClick={() => mutate((s) => setCoachHourOverride(s, personId, activeKey, undefined))}
                 >
                   <RotateCcw size={13} />

@@ -1,21 +1,20 @@
-import { ChevronDown, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { deleteCoachGroup, upsertCoachAthlete, upsertCoachGroup } from '../../../context/actions';
 import { restoreCoachGroupBundle, snapshotCoachGroupDelete } from '../../../context/coachUndoActions';
 import { COACH_TONES } from '../../../data/coachDefaults';
 import type { CoachAthlete, CoachDiscipline, CoachGroup, CoachSubgroup, PrepTone, WeekdayKey } from '../../../types';
-import { cn } from '../../../utils/cn';
 import { uid } from '../../../utils/ids';
 import { WEEKDAYS_MON_FIRST } from '../../../utils/planning';
 import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
-import { Collapse } from '../../common/Collapse';
 import { ColorSwatchPicker } from '../../common/ColorSwatchPicker';
-import { ChipMulti, Field, Segmented } from '../../common/Controls';
+import { ChipChoice, ChipMulti, Field, Segmented } from '../../common/Controls';
+import { TimePickerField } from '../../common/DateTimeFields';
 import { Modal } from '../../common/Modal';
-import { TimeKeypadModal } from '../../common/TimeKeypadModal';
 import { CoachCategoryPicker } from './CoachCategoryPicker';
+import { AdvancedDisclosure } from './CoachModalParts';
 
 export function CoachGroupModal({
   groupId,
@@ -57,8 +56,6 @@ export function CoachGroupModal({
   const [newSubName, setNewSubName] = useState('');
   const [newAthleteName, setNewAthleteName] = useState('');
   const [pendingAthletes, setPendingAthletes] = useState<Array<{ id: string; name: string }>>([]);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [timeKeypadFor, setTimeKeypadFor] = useState<'start' | 'end' | null>(null);
 
   const addInlineAthlete = () => {
     const trimmed = newAthleteName.trim();
@@ -176,11 +173,11 @@ export function CoachGroupModal({
       footer={(
         <div className="flex gap-2">
           {existing && (
-            <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete}>
+            <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
               <Trash2 size={16} />
             </button>
           )}
-          <button type="button" className="kh-btn pressable flex-1" data-variant="solid" disabled={!name.trim()} onClick={save}>
+          <button type="button" className="kh-btn pressable flex-1" data-variant="tone" data-tone={tone} disabled={!name.trim()} onClick={save}>
             {t.common.save}
           </button>
         </div>
@@ -220,28 +217,16 @@ export function CoachGroupModal({
             values={trainingDays}
             onChange={setTrainingDays}
             label={t.coach.groups.trainingDays}
-            options={WEEKDAYS_MON_FIRST.map((wd) => ({ value: wd, label: t.plan.weekdays[wd].slice(0, 3) }))}
+            options={WEEKDAYS_MON_FIRST.map((wd) => ({ value: wd, label: t.plan.weekdaysShort[wd] }))}
           />
         </Field>
 
         <div className="grid grid-cols-2 gap-2.5">
           <Field label={t.coach.schedule.startTime}>
-            <button
-              type="button"
-              onClick={() => setTimeKeypadFor('start')}
-              className="kh-input pressable flex w-full items-center justify-between font-extrabold tabular-nums"
-            >
-              <span>{startTime}</span>
-            </button>
+            <TimePickerField value={startTime} onChange={setStartTime} label={t.coach.schedule.startTime} tone={tone} />
           </Field>
           <Field label={t.coach.schedule.endTime}>
-            <button
-              type="button"
-              onClick={() => setTimeKeypadFor('end')}
-              className="kh-input pressable flex w-full items-center justify-between font-extrabold tabular-nums"
-            >
-              <span>{endTime}</span>
-            </button>
+            <TimePickerField value={endTime} onChange={setEndTime} label={t.coach.schedule.endTime} tone={tone} />
           </Field>
         </div>
 
@@ -293,18 +278,14 @@ export function CoachGroupModal({
                         <span className="truncate text-xs font-extrabold">{ath.name}</span>
                       </button>
                       {isMember && subgroups.length > 0 && (
-                        <select
-                          className="kh-input !min-h-7 w-28 !text-[11px]"
-                          value={memberSubgroup[ath.id] ?? ''}
-                          onChange={(e) =>
-                            setMemberSubgroup((prev) => ({ ...prev, [ath.id]: e.target.value || undefined }))
-                          }
-                        >
-                          <option value="">{t.coach.groups.unassignedSubgroup}</option>
-                          {subgroups.map((sg) => (
-                            <option key={sg.id} value={sg.id}>{sg.name}</option>
-                          ))}
-                        </select>
+                        <ChipChoice
+                          compact
+                          value={memberSubgroup[ath.id]}
+                          onChange={(sgId) => setMemberSubgroup((prev) => ({ ...prev, [ath.id]: sgId }))}
+                          label={t.coach.groups.subgroupsTitle}
+                          tone={tone}
+                          options={subgroups.map((sg) => ({ value: sg.id, label: sg.short || sg.name }))}
+                        />
                       )}
                     </div>
                   );
@@ -315,132 +296,101 @@ export function CoachGroupModal({
         </Field>
 
         {/* Collapsible Advanced Options */}
-        <div className="rounded-2xl border border-line bg-inset/60">
-          <button
-            type="button"
-            aria-expanded={advancedOpen}
-            onClick={() => setAdvancedOpen((v) => !v)}
-            className="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs font-extrabold uppercase tracking-[0.06em] text-muted"
-          >
-            <span>{t.common.advancedOptions}</span>
-            <ChevronDown size={15} className={cn('opacity-55 transition-transform', advancedOpen && 'rotate-180')} />
-          </button>
+        <AdvancedDisclosure label={t.common.advancedOptions}>
+          <CoachCategoryPicker mode="multi" values={categoryIds} onChange={setCategoryIds} />
 
-          <Collapse open={advancedOpen}>
-            <div className="space-y-4 border-t border-line p-3">
-              <CoachCategoryPicker mode="multi" values={categoryIds} onChange={setCategoryIds} />
+          {state.coachPlaces.length > 0 && (
+            <Field label={t.coach.groups.defaultPlace}>
+              <div className="flex flex-wrap gap-1.5">
+                {state.coachPlaces.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    data-tone={p.tone ?? 'NEUTRAL'}
+                    aria-pressed={defaultPlaceId === p.id}
+                    onClick={() => setDefaultPlaceId(defaultPlaceId === p.id ? '' : p.id)}
+                    className="kh-chip pressable"
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          )}
 
-              {state.coachPlaces.length > 0 && (
-                <Field label={t.coach.groups.defaultPlace}>
-                  <div className="flex flex-wrap gap-1.5">
-                    {state.coachPlaces.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        data-tone={p.tone ?? 'NEUTRAL'}
-                        aria-pressed={defaultPlaceId === p.id}
-                        onClick={() => setDefaultPlaceId(defaultPlaceId === p.id ? '' : p.id)}
-                        className="kh-chip pressable"
-                      >
-                        {p.name}
-                      </button>
-                    ))}
-                  </div>
-                </Field>
-              )}
+          {state.coachPeople.length > 0 && (
+            <Field label={t.coach.groups.coachesSubtab}>
+              <ChipMulti
+                values={coachIds}
+                onChange={setCoachIds}
+                label={t.coach.groups.coachesSubtab}
+                options={state.coachPeople.map((p) => ({ value: p.id, label: p.name, tone: p.tone }))}
+              />
+            </Field>
+          )}
 
-              {state.coachPeople.length > 0 && (
-                <Field label={t.coach.groups.coachesSubtab}>
-                  <ChipMulti
-                    values={coachIds}
-                    onChange={setCoachIds}
-                    label={t.coach.groups.coachesSubtab}
-                    options={state.coachPeople.map((p) => ({ value: p.id, label: p.name, tone: p.tone }))}
+          <Field label={t.coach.groups.subgroupsTitle} hint={t.coach.groups.subgroupsHint}>
+            <div className="space-y-2">
+              {subgroups.map((sg, idx) => (
+                <div key={sg.id} className="kh-inner flex flex-wrap items-center gap-2 p-2">
+                  <input
+                    type="text"
+                    className="kh-input !min-h-8 flex-1 !text-xs"
+                    value={sg.name}
+                    onChange={(e) =>
+                      setSubgroups((list) => list.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item)))
+                    }
+                    placeholder={t.coach.groups.subgroupNamePlaceholder}
                   />
-                </Field>
-              )}
-
-              <Field label={t.coach.groups.subgroupsTitle} hint={t.coach.groups.subgroupsHint}>
-                <div className="space-y-2">
-                  {subgroups.map((sg, idx) => (
-                    <div key={sg.id} className="kh-inner flex flex-wrap items-center gap-2 p-2">
-                      <input
-                        type="text"
-                        className="kh-input !min-h-8 flex-1 !text-xs"
-                        value={sg.name}
-                        onChange={(e) =>
-                          setSubgroups((list) => list.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item)))
-                        }
-                        placeholder={t.coach.groups.subgroupNamePlaceholder}
-                      />
-                      <input
-                        type="text"
-                        className="kh-input !min-h-8 w-14 text-center !text-xs"
-                        value={sg.short}
-                        maxLength={4}
-                        onChange={(e) =>
-                          setSubgroups((list) => list.map((item, i) => (i === idx ? { ...item, short: e.target.value } : item)))
-                        }
-                        aria-label="Short"
-                      />
-                      {state.coachPeople.length > 0 && (
-                        <select
-                          className="kh-input !min-h-8 w-32 !text-xs"
-                          value={sg.defaultCoachId ?? ''}
-                          onChange={(e) =>
-                            setSubgroups((list) =>
-                              list.map((item, i) => (i === idx ? { ...item, defaultCoachId: e.target.value || undefined } : item)),
-                            )
-                          }
-                        >
-                          <option value="">{t.coach.plan.defaultCoach}</option>
-                          {state.coachPeople.map((p) => (
-                            <option key={p.id} value={p.id}>{p.name}</option>
-                          ))}
-                        </select>
-                      )}
-                      <button
-                        type="button"
-                        className="kh-mini-btn pressable !size-7"
-                        onClick={() => setSubgroups((list) => list.filter((_, i) => i !== idx))}
-                        aria-label={t.common.remove}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  ))}
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      className="kh-input !min-h-9 flex-1 !text-xs"
-                      value={newSubName}
-                      onChange={(e) => setNewSubName(e.target.value)}
-                      placeholder={t.coach.groups.subgroupNamePlaceholder}
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSubgroup(); } }}
+                  <input
+                    type="text"
+                    className="kh-input !min-h-8 w-14 text-center !text-xs"
+                    value={sg.short}
+                    maxLength={4}
+                    onChange={(e) =>
+                      setSubgroups((list) => list.map((item, i) => (i === idx ? { ...item, short: e.target.value } : item)))
+                    }
+                    aria-label={t.coach.groups.shortCodeLabel}
+                  />
+                  {state.coachPeople.length > 0 && (
+                    <ChipChoice
+                      compact
+                      value={sg.defaultCoachId}
+                      onChange={(cid) =>
+                        setSubgroups((list) => list.map((item, i) => (i === idx ? { ...item, defaultCoachId: cid } : item)))
+                      }
+                      label={t.coach.plan.coachOverride}
+                      options={state.coachPeople.map((p) => ({ value: p.id, label: p.name, tone: p.tone }))}
                     />
-                    <button type="button" className="kh-btn pressable" data-size="sm" onClick={addSubgroup} disabled={!newSubName.trim()}>
-                      <Plus size={14} /> {t.common.add}
-                    </button>
-                  </div>
+                  )}
+                  <button
+                    type="button"
+                    className="kh-mini-btn pressable !size-7"
+                    onClick={() => setSubgroups((list) => list.filter((_, i) => i !== idx))}
+                    aria-label={t.common.remove}
+                    title={t.common.remove}
+                  >
+                    <Trash2 size={13} />
+                  </button>
                 </div>
-              </Field>
+              ))}
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  className="kh-input !min-h-9 flex-1 !text-xs"
+                  value={newSubName}
+                  onChange={(e) => setNewSubName(e.target.value)}
+                  placeholder={t.coach.groups.subgroupNamePlaceholder}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSubgroup(); } }}
+                />
+                <button type="button" className="kh-btn pressable" data-size="sm" onClick={addSubgroup} disabled={!newSubName.trim()}>
+                  <Plus size={14} /> {t.common.add}
+                </button>
+              </div>
             </div>
-          </Collapse>
-        </div>
+          </Field>
+        </AdvancedDisclosure>
       </div>
-
-      {timeKeypadFor && (
-        <TimeKeypadModal
-          title={timeKeypadFor === 'start' ? t.coach.schedule.startTime : t.coach.schedule.endTime}
-          value={timeKeypadFor === 'start' ? startTime : endTime}
-          tone={tone}
-          onSave={(hhmm) => {
-            if (timeKeypadFor === 'start') setStartTime(hhmm);
-            else setEndTime(hhmm);
-          }}
-          onClose={() => setTimeKeypadFor(null)}
-        />
-      )}
     </Modal>
   );
 }

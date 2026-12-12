@@ -15,7 +15,7 @@ import { formatDay, shiftDay, timeOf, todayKey } from '../../../utils/dates';
 import { uid } from '../../../utils/ids';
 import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
-import { ChipMulti, Field, Segmented } from '../../common/Controls';
+import { ChipChoice, ChipMulti, Field, Segmented } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 import { SwipeTabs } from '../../common/SwipeTabs';
 import { EmptyHint } from '../../common/Tile';
@@ -164,11 +164,11 @@ export function AthleteProfileModal({
       footer={(
         <div className="flex gap-2">
           {existing && (
-            <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void removeAthlete()} aria-label={t.common.delete}>
+            <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void removeAthlete()} aria-label={t.common.delete} title={t.common.delete}>
               <Trash2 size={16} />
             </button>
           )}
-          <button type="button" className="kh-btn pressable flex-1" data-variant="solid" disabled={!name.trim()} onClick={save}>
+          <button type="button" className="kh-btn pressable flex-1" data-variant="tone" data-tone="FX" disabled={!name.trim()} onClick={save}>
             {t.common.save}
           </button>
         </div>
@@ -217,20 +217,16 @@ export function AthleteProfileModal({
                 const grp = state.coachGroups.find((g) => g.id === gid);
                 if (!grp || grp.subgroups.length === 0) return null;
                 return (
-                  <div key={gid} className="kh-inner flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
+                  <div key={gid} className="kh-inner flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs">
                     <span className="font-extrabold">{grp.name}</span>
-                    <select
-                      className="kh-input !min-h-7 w-36 !text-xs"
-                      value={subgroupByGroup[gid] ?? ''}
-                      onChange={(e) =>
-                        setSubgroupByGroup((prev) => ({ ...prev, [gid]: e.target.value || undefined }))
-                      }
-                    >
-                      <option value="">{t.coach.groups.unassignedSubgroup}</option>
-                      {grp.subgroups.map((sg) => (
-                        <option key={sg.id} value={sg.id}>{sg.name}</option>
-                      ))}
-                    </select>
+                    <ChipChoice
+                      compact
+                      value={subgroupByGroup[gid]}
+                      onChange={(sgId) => setSubgroupByGroup((prev) => ({ ...prev, [gid]: sgId }))}
+                      label={grp.name}
+                      tone={grp.tone}
+                      options={grp.subgroups.map((sg) => ({ value: sg.id, label: sg.name }))}
+                    />
                   </div>
                 );
               })}
@@ -321,6 +317,7 @@ export function AthleteProfileModal({
                                   type="button"
                                   className="kh-mini-btn pressable !size-8"
                                   aria-label={t.common.edit}
+                                  title={t.common.edit}
                                   onClick={() => openModal({ type: 'coachInjury', athleteId: existing.id, injuryId: inj.id })}
                                 >
                                   <Pencil size={14} />
@@ -329,6 +326,7 @@ export function AthleteProfileModal({
                                   type="button"
                                   className="kh-mini-btn pressable !size-8"
                                   aria-label={t.common.archive}
+                                  title={t.common.archive}
                                   onClick={() => mutate((s) => archiveCoachInjury(s, inj.id, todayKey()))}
                                 >
                                   <Archive size={14} />
@@ -357,6 +355,7 @@ export function AthleteProfileModal({
                                   type="button"
                                   className="kh-mini-btn pressable !size-8"
                                   aria-label={t.common.edit}
+                                  title={t.common.edit}
                                   onClick={() => openModal({ type: 'coachInjury', athleteId: existing.id, injuryId: inj.id })}
                                 >
                                   <Pencil size={14} />
@@ -365,6 +364,7 @@ export function AthleteProfileModal({
                                   type="button"
                                   className="kh-mini-btn pressable !size-8"
                                   aria-label={t.common.unarchive}
+                                  title={t.common.unarchive}
                                   onClick={() => mutate((s) => unarchiveCoachInjury(s, inj.id))}
                                 >
                                   <ArchiveRestore size={14} />
@@ -452,6 +452,7 @@ export function AthleteProfileModal({
                             className="kh-mini-btn pressable !size-7"
                             onClick={() => setSkillsToLearn((list) => list.filter((item) => item.id !== sk.id))}
                             aria-label={t.common.delete}
+                            title={t.common.delete}
                           >
                             <Trash2 size={13} />
                           </button>

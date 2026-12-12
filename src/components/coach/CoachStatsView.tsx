@@ -11,7 +11,9 @@ import {
 import { formatDay, rangeDays, shiftDay, todayKey } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { ApparatusIcon } from '../common/ApparatusIcon';
+import { Collapse } from '../common/Collapse';
 import { DateRangePills, FilterToggleButton, Segmented } from '../common/Controls';
+import { SearchSelectField } from '../common/SearchSelectField';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { EmptyHint } from '../common/Tile';
 import { BarRow, InteractiveLineChart, type InteractiveChartBucket } from '../stats/charts';
@@ -101,8 +103,10 @@ export function CoachStatsView() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-center gap-2" data-no-swipe data-tour-id="coach-stats-controls">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2" data-no-swipe data-tour-id="coach-stats-controls">
+        <div />
         <Segmented
+          uniform
           value={timeframe}
           onChange={(val) => { setTimeframe(val); persistStatsFilters({ timeframe: val }); }}
           label={t.stats.timeframe}
@@ -113,24 +117,26 @@ export function CoachStatsView() {
             { value: 'CUSTOM', label: t.stats.custom },
           ]}
         />
-        {isDirty && (
-          <button
-            type="button"
-            className="kh-icon-btn pressable border border-line bg-card"
-            aria-label={t.stats.reset}
-            title={t.stats.reset}
-            onClick={handleReset}
-          >
-            <RotateCcw size={15} />
-          </button>
-        )}
-        {state.coachGroups.length > 0 && (
-          <FilterToggleButton
-            open={filtersOpen}
-            onToggle={() => setFiltersOpen((v) => !v)}
-            label={t.common.filters}
-          />
-        )}
+        <div className="flex items-center justify-end gap-1.5">
+          {isDirty && (
+            <button
+              type="button"
+              className="kh-icon-btn pressable border border-line bg-card"
+              aria-label={t.stats.reset}
+              title={t.stats.reset}
+              onClick={handleReset}
+            >
+              <RotateCcw size={15} />
+            </button>
+          )}
+          {state.coachGroups.length > 0 && (
+            <FilterToggleButton
+              open={filtersOpen}
+              onToggle={() => setFiltersOpen((v) => !v)}
+              label={t.common.filters}
+            />
+          )}
+        </div>
       </div>
 
       {timeframe === 'CUSTOM' && (
@@ -145,49 +151,53 @@ export function CoachStatsView() {
       )}
 
       {/* Group & Athlete Filter Panel */}
-      {filtersOpen && state.coachGroups.length > 0 && (
-        <div className="kh-card space-y-2 p-3" data-no-swipe>
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-              aria-pressed={!groupFilterId}
-              onClick={() => { setGroupFilterId(''); setAthleteFilterId(''); persistStatsFilters({ groupFilterId: '', athleteFilterId: '' }); }}
-            >
-              {t.coach.schedule.allGroupsChip}
-            </button>
-            {state.coachGroups.map((g) => (
+      {state.coachGroups.length > 0 && (
+        <Collapse open={filtersOpen}>
+          <div className="kh-card space-y-2 p-3" data-no-swipe>
+            <div className="flex flex-wrap gap-1.5">
               <button
-                key={g.id}
                 type="button"
-                data-tone={g.tone}
                 className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                aria-pressed={groupFilterId === g.id}
-                onClick={() => {
-                  const next = groupFilterId === g.id ? '' : g.id;
-                  setGroupFilterId(next);
-                  setAthleteFilterId('');
-                  persistStatsFilters({ groupFilterId: next, athleteFilterId: '' });
-                }}
+                aria-pressed={!groupFilterId}
+                onClick={() => { setGroupFilterId(''); setAthleteFilterId(''); persistStatsFilters({ groupFilterId: '', athleteFilterId: '' }); }}
               >
-                {g.name}
+                {t.coach.schedule.allGroupsChip}
               </button>
-            ))}
+              {state.coachGroups.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  data-tone={g.tone}
+                  className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                  aria-pressed={groupFilterId === g.id}
+                  onClick={() => {
+                    const next = groupFilterId === g.id ? '' : g.id;
+                    setGroupFilterId(next);
+                    setAthleteFilterId('');
+                    persistStatsFilters({ groupFilterId: next, athleteFilterId: '' });
+                  }}
+                >
+                  {g.name}
+                </button>
+              ))}
+            </div>
             {filterAthletes.length > 0 && (
-              <select
-                className="kh-input !min-h-7 w-auto !px-2.5 !py-0 !text-xs"
-                value={athleteFilterId}
-                onChange={(e) => { setAthleteFilterId(e.target.value); persistStatsFilters({ athleteFilterId: e.target.value }); }}
-                aria-label={t.coach.groups.athletes}
-              >
-                <option value="">{t.coach.stats.allAthletes}</option>
-                {filterAthletes.map((a) => (
-                  <option key={a.id} value={a.id}>{a.name}</option>
-                ))}
-              </select>
+              <SearchSelectField
+                size="sm"
+                value={athleteFilterId || undefined}
+                onChange={(id) => {
+                  const next = id ?? '';
+                  setAthleteFilterId(next);
+                  persistStatsFilters({ athleteFilterId: next });
+                }}
+                placeholder={t.coach.stats.allAthletes}
+                emptyOptionLabel={t.coach.stats.allAthletes}
+                ariaLabel={t.coach.groups.athletes}
+                options={filterAthletes.map((a) => ({ id: a.id, label: a.name }))}
+              />
             )}
           </div>
-        </div>
+        </Collapse>
       )}
 
       {/* 1. Attendance % */}

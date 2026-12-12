@@ -4,6 +4,7 @@ import { useApp } from '../../../context/AppContext';
 import type { CoachGroup } from '../../../types';
 import { coachWeekTemplateMatchesCurrent, saveCoachWeekAsTemplate } from '../../../utils/coachSchedule';
 import { fmt } from '../../../utils/search';
+import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
 import { Field } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 
@@ -31,6 +32,7 @@ export function CoachSaveWeekModal({ group, weekStart, onClose }: CoachSaveWeekM
 
   const [mode, setMode] = useState<'choose' | 'create'>(() => (existing ? 'choose' : 'create'));
   const [name, setName] = useState('');
+  const { dirty } = useUnsavedGuard(mode === 'create' ? name.trim() : '');
 
   const handleReplace = () => {
     if (!existing) return;
@@ -42,8 +44,7 @@ export function CoachSaveWeekModal({ group, weekStart, onClose }: CoachSaveWeekM
     onClose();
   };
 
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveCreate = () => {
     if (!name.trim()) return;
     const created = saveCoachWeekAsTemplate(state, group, weekStart, name);
     mutate((s) => ({
@@ -53,8 +54,19 @@ export function CoachSaveWeekModal({ group, weekStart, onClose }: CoachSaveWeekM
     onClose();
   };
 
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveCreate();
+  };
+
   return (
-    <Modal title={t.plan.saveWeekAsPlan} eyebrow={group.name} onClose={onClose}>
+    <Modal
+      title={t.plan.saveWeekAsPlan}
+      eyebrow={group.name}
+      tone={group.tone}
+      unsaved={{ dirty, onSave: saveCreate, canSave: mode === 'create' && Boolean(name.trim()) }}
+      onClose={onClose}
+    >
       {existing && mode === 'choose' ? (
         <div className="space-y-4">
           <div className="kh-inner space-y-1.5 p-3">
@@ -111,7 +123,13 @@ export function CoachSaveWeekModal({ group, weekStart, onClose }: CoachSaveWeekM
             <button type="button" className="kh-btn pressable" onClick={onClose}>
               {t.common.cancel}
             </button>
-            <button type="submit" className="kh-btn pressable" data-variant="solid" disabled={!name.trim()}>
+            <button
+              type="submit"
+              className="kh-btn pressable"
+              data-variant="tone"
+              data-tone={group.tone}
+              disabled={!name.trim()}
+            >
               <BookmarkPlus size={15} /> {t.common.save}
             </button>
           </div>

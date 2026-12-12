@@ -99,7 +99,7 @@ export function CoachPlanTemplatesModal({
   const visibleTemplates = showAll ? annotatedTemplates : annotatedTemplates.filter((x) => x.compatible);
 
   return (
-    <Modal title={t.plan.reusablePlans} eyebrow={group.name} onClose={onClose}>
+    <Modal title={t.plan.reusablePlans} eyebrow={group.name} tone={group.tone} onClose={onClose}>
       <div className="space-y-4">
         <Field label={t.coach.plan.applyTargetLabel}>
           <Segmented
@@ -173,6 +173,7 @@ export function CoachPlanTemplatesModal({
                       type="button"
                       className="kh-mini-btn pressable !size-8"
                       aria-label={t.common.delete}
+                      title={t.common.delete}
                       onClick={async () => {
                         if (await confirm({ title: t.confirm.deleteTitle, message: tpl.name, danger: true })) {
                           mutate((s) => ({ ...s, coachPlanTemplates: removeById(s.coachPlanTemplates, tpl.id) }));

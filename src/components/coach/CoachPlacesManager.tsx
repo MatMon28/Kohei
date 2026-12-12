@@ -1,10 +1,12 @@
 import { MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteCoachPlace, upsertCoachPlace } from '../../context/actions';
+import { restoreCoachPlaceBundle, snapshotCoachPlaceDelete } from '../../context/coachUndoActions';
 import { COACH_TONES } from '../../data/coachDefaults';
 import type { CoachPlace, PrepTone } from '../../types';
 import { uid } from '../../utils/ids';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
 
 /**
@@ -29,24 +31,22 @@ export function CoachPlacesManager({
   const [placeName, setPlaceName] = useState('');
   const [placeTone, setPlaceTone] = useState<PrepTone>('FX');
 
-  const prevControlledOpenRef = useRef(controlledOpen);
-  const startedEditRef = useRef(false);
-
-  useEffect(() => {
-    const wasOpen = prevControlledOpenRef.current;
-    prevControlledOpenRef.current = controlledOpen;
-    if (!wasOpen && controlledOpen) {
-      if (startedEditRef.current) {
-        startedEditRef.current = false;
-      } else {
-        setEditingPlaceId(null);
-        setPlaceName('');
-        setPlaceTone('FX');
-      }
-    } else if (wasOpen && !controlledOpen) {
-      startedEditRef.current = false;
+  const [prevFormOpen, setPrevFormOpen] = useState(formOpen);
+  if (formOpen !== prevFormOpen) {
+    setPrevFormOpen(formOpen);
+    if (!formOpen) {
+      setEditingPlaceId(null);
+      setPlaceName('');
+      setPlaceTone('FX');
     }
-  }, [controlledOpen]);
+  }
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditingPlaceId(null);
+    setPlaceName('');
+    setPlaceTone('FX');
+  };
 
   const savePlace = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -62,14 +62,10 @@ export function CoachPlacesManager({
       updatedAt: new Date().toISOString(),
     };
     mutate((s) => upsertCoachPlace(s, nextPlace));
-    setFormOpen(false);
-    setEditingPlaceId(null);
-    setPlaceName('');
-    setPlaceTone('FX');
+    closeForm();
   };
 
   const startEdit = (place: CoachPlace) => {
-    if (!formOpen) startedEditRef.current = true;
     setEditingPlaceId(place.id);
     setPlaceName(place.name);
     setPlaceTone(place.tone ?? 'FX');
@@ -78,7 +74,11 @@ export function CoachPlacesManager({
 
   const removePlace = async (place: CoachPlace) => {
     if (await confirm({ title: t.confirm.deleteTitle, message: place.name, danger: true })) {
+      const snap = snapshotCoachPlaceDelete(state, place.id);
       mutate((s) => deleteCoachPlace(s, place.id));
+      if (snap) {
+        offerRemovalUndo(() => mutate((s) => restoreCoachPlaceBundle(s, snap)), { label: t.common.deleted });
+      }
     }
   };
 
@@ -98,6 +98,7 @@ export function CoachPlacesManager({
             type="button"
             className="kh-mini-btn pressable !size-7"
             aria-label={t.common.edit}
+            title={t.common.edit}
             onClick={() => startEdit(place)}
           >
             <Pencil size={13} />
@@ -106,6 +107,7 @@ export function CoachPlacesManager({
             type="button"
             className="kh-mini-btn pressable !size-7"
             aria-label={t.common.delete}
+            title={t.common.delete}
             onClick={() => removePlace(place)}
           >
             <Trash2 size={13} />
@@ -132,12 +134,7 @@ export function CoachPlacesManager({
           type="button"
           className="kh-btn pressable"
           data-size="sm"
-          onClick={() => {
-            setFormOpen(false);
-            setEditingPlaceId(null);
-            setPlaceName('');
-            setPlaceTone('FX');
-          }}
+          onClick={closeForm}
         >
           {t.common.cancel}
         </button>
@@ -145,7 +142,8 @@ export function CoachPlacesManager({
           type="submit"
           className="kh-btn pressable"
           data-size="sm"
-          data-variant="solid"
+          data-variant="tone"
+          data-tone={placeTone}
           disabled={!placeName.trim()}
         >
           {t.common.save}
