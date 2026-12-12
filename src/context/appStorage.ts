@@ -128,6 +128,7 @@ export function defaultSettings(discipline: Discipline, showStrapBar = false, sh
     theme: 'classic',
     monoHue: DEFAULT_MONO_HUE,
     colorMode: 'light',
+    animationStyle: 'normal',
     weekStartsOnMonday: true,
     trainingDockButtons: defaultDock(discipline, showMiniTrampoline),
     prepDockButtons: defaultPrepDock(),
@@ -218,6 +219,7 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     theme: normalizeTheme(stored.theme),
     monoHue: normalizeMonoHue(stored.monoHue),
     colorMode,
+    animationStyle: stored.animationStyle === 'fast' ? 'fast' : 'normal',
     trainingDockButtons: normalizeDock(stored.trainingDockButtons, discipline, validCategoryIds),
     prepDockButtons,
     hiddenPrepCategories,
@@ -290,6 +292,9 @@ export function emptyState(boot: BootCache = {}): AppState {
   }
   if (boot.theme) settings.theme = normalizeTheme(boot.theme);
   if (boot.monoHue) settings.monoHue = normalizeMonoHue(boot.monoHue);
+  if (boot.animationStyle === 'fast' || boot.animationStyle === 'normal') {
+    settings.animationStyle = boot.animationStyle;
+  }
   return {
     schemaVersion: SCHEMA_VERSION,
     profile: null,

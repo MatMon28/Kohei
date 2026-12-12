@@ -1,4 +1,4 @@
-import { prefersReducedMotion, SPRING } from './spring';
+import { getMotionConfig, prefersReducedMotion } from './spring';
 
 const SNAP_OVERDRAG_PX = 36;
 const SNAP_FLICK_TRAVEL_PX = 24;
@@ -140,11 +140,13 @@ export function resolveWidgetResizeSnap({
 export function computeWidgetSnapDurationMs(
   distancePx: number,
   velocityPxPerMs = 0,
-  baseDurationMs = SPRING.soft.duration,
+  baseDurationMs = getMotionConfig().soft.duration,
 ): number {
-  const speedBoost = Math.min(90, Math.abs(velocityPxPerMs) * 65);
+  const minMs = Math.min(190, Math.round(baseDurationMs * 0.72));
+  const maxMs = Math.max(minMs, Math.min(360, Math.round(baseDurationMs * 1.3)));
+  const speedBoost = Math.min(Math.round(baseDurationMs * 0.34), Math.abs(velocityPxPerMs) * 65);
   const distanceScale = Math.min(1.15, Math.max(0.82, 0.82 + distancePx / 1200));
-  return Math.round(Math.max(190, Math.min(360, baseDurationMs * distanceScale - speedBoost)));
+  return Math.round(Math.max(minMs, Math.min(maxMs, baseDurationMs * distanceScale - speedBoost)));
 }
 
 const activeHeightAnims = new WeakMap<HTMLElement, { anim: Animation; prevOverflow: string }>();
@@ -192,10 +194,11 @@ export function animateMainOffsetShift(
   }
 
   cancelMainOffsetShift(el);
+  const cfg = getMotionConfig();
   const duration = computeWidgetSnapDurationMs(
     distancePx,
     options?.velocityPxPerMs ?? 0,
-    SPRING.soft.duration,
+    cfg.soft.duration,
   );
   const anim = el.animate(
     [
@@ -204,7 +207,7 @@ export function animateMainOffsetShift(
     ],
     {
       duration,
-      easing: SPRING.soft.easing,
+      easing: cfg.soft.easing,
     },
   );
   activeShiftAnims.set(el, anim);
@@ -241,10 +244,11 @@ export function animateWidgetHeightTransition(
     prev.anim.cancel();
   }
 
+  const cfg = getMotionConfig();
   const duration = computeWidgetSnapDurationMs(
     Math.abs(toHeight - fromHeight),
     options?.velocityPxPerMs ?? 0,
-    SPRING.soft.duration,
+    cfg.soft.duration,
   );
 
   el.style.overflow = 'hidden';
@@ -257,7 +261,7 @@ export function animateWidgetHeightTransition(
 
   const anim = el.animate([fromFrame, toFrame], {
     duration,
-    easing: SPRING.soft.easing,
+    easing: cfg.soft.easing,
   });
   activeHeightAnims.set(el, { anim, prevOverflow });
 

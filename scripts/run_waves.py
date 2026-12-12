@@ -107,6 +107,13 @@ def git_checkout_feature(cwd: Path, feature: str) -> None:
     log(f"Active branch: {branch}")
 
 
+def git_merge_to_main(cwd: Path, feature: str) -> None:
+    branch = f"feat/{feature}"
+    subprocess.run(["git", "checkout", "main"], cwd=cwd, check=True)
+    subprocess.run(["git", "merge", "--no-ff", branch, "-m", f"chore(wave): merge {branch} into main"], cwd=cwd, check=True)
+    log(f"Merged {branch} into main")
+
+
 def git_commit(cwd: Path, message: str) -> None:
     subprocess.run(["git", "add", "-A"], cwd=cwd, check=True)
     # Keep temporary waves.json out of checkpoint commits so final cleanup leaves git clean.
@@ -318,20 +325,25 @@ async def main() -> None:
     prompts_dir = root / "prompts"
 
     zip_arg = args.get("zip")
-    if not zip_arg:
-        raise ValueError("Missing required workflow arg 'zip' (e.g. 'prompts/<feature>-prompts.zip').")
-    zip_path = Path(zip_arg)
-    if not zip_path.is_absolute():
-        zip_path = root / zip_path
-    if not zip_path.is_file():
-        raise FileNotFoundError(f"Prompts archive not found: {zip_path}")
-
+    start_stage = int(args.get("start_stage", 1))
     max_retries = int(args.get("max_retries", 2))
     skip_android = bool(args.get("skip_android", False))
+    merge_to_main = bool(args.get("merge_to_main", True))
 
     phase("Step 0: Setup")
-    extract_zip(zip_path, prompts_dir)
     waves_json_path = prompts_dir / "waves.json"
+    if start_stage <= 1 or not waves_json_path.is_file():
+        if not zip_arg:
+            raise ValueError("Missing required workflow arg 'zip' (e.g. 'prompts/<feature>-prompts.zip').")
+        zip_path = Path(zip_arg)
+        if not zip_path.is_absolute():
+            zip_path = root / zip_path
+        if not zip_path.is_file():
+            raise FileNotFoundError(f"Prompts archive not found: {zip_path}")
+        extract_zip(zip_path, prompts_dir)
+    else:
+        log(f"Resuming from start_stage={start_stage} using existing {waves_json_path}")
+
     if not waves_json_path.is_file():
         raise FileNotFoundError(f"Expected waves manifest at {waves_json_path}")
 
@@ -342,6 +354,9 @@ async def main() -> None:
 
     for idx, stage in enumerate(manifest.get("stages", []), start=1):
         stage_name = stage.get("name") or f"Stage {idx}"
+        if idx < start_stage:
+            log(f"Skipping {stage_name} (start_stage={start_stage})")
+            continue
         phase(stage_name)
         if stage.get("parallel", False):
             await run_parallel_stage(stage, waves_by_id, prompts_dir, root, max_retries)
@@ -380,6 +395,8 @@ async def main() -> None:
     git_commit(root, "chore(wave): final verification")
     cleanup_prompts(prompts_dir)
     log("Workflow complete; prompts/ cleaned up.")
+    if merge_to_main:
+        git_merge_to_main(root, feature)
 
     if not args.get("skip_android", False):
         try:

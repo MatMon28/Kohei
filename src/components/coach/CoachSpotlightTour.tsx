@@ -178,7 +178,7 @@ export function CoachSpotlightTour({
       {rect && (
         <div
           data-tone={tone}
-          className="pointer-events-none fixed rounded-2xl border-2 border-tone-border transition-all duration-200"
+          className="pointer-events-none fixed rounded-2xl border-2 border-tone-border transition-[top,left,width,height,opacity] duration-200"
           style={{
             top: rect.top,
             left: rect.left,
@@ -192,7 +192,7 @@ export function CoachSpotlightTour({
       {/* Floating Callout Card */}
       <div
         data-tone={tone}
-        className="kh-card fixed z-10 space-y-3 p-4 shadow-xl transition-all duration-200"
+        className="kh-card fixed z-10 space-y-3 p-4 shadow-xl transition-[top,left,width,height,opacity] duration-200"
         style={{ top: cardTop, left: cardLeft, width: cardWidth }}
       >
         <div className="flex items-center justify-between gap-2">

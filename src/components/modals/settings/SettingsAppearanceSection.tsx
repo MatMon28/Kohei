@@ -1,6 +1,6 @@
 import { Check, Globe, Moon, Palette, Sun, SunMoon } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
-import type { ColorMode, Settings } from '../../../types';
+import type { AnimationStyle, ColorMode, Settings } from '../../../types';
 import { MONO_HUES, THEME_LIST } from '../../../utils/themes';
 import { Segmented } from '../../common/Controls';
 import { SettingsSection, SubSection } from './SettingsParts';
@@ -105,6 +105,19 @@ export function SettingsAppearanceSection({
             </div>
           </SubSection>
         )}
+
+        <SubSection title={t.settings.animations} hint={t.settings.animationsHint}>
+          <Segmented<AnimationStyle>
+            value={settings.animationStyle ?? 'normal'}
+            label={t.settings.animations}
+            uniform
+            options={[
+              { value: 'normal', label: t.settings.animationsNormal },
+              { value: 'fast', label: t.settings.animationsFast },
+            ]}
+            onChange={(animationStyle) => patch({ animationStyle })}
+          />
+        </SubSection>
       </SettingsSection>
     </>
   );

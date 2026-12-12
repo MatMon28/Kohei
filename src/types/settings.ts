@@ -1,5 +1,6 @@
 import type { CoachSettings } from './coach';
 import type {
+  AnimationStyle,
   Apparatus,
   ColorMode,
   DockButton,
@@ -39,6 +40,7 @@ export interface Settings {
   /** Base hue (`#rrggbb`) of the Mono style; ignored by every other style. */
   monoHue: string;
   colorMode: ColorMode;
+  animationStyle: AnimationStyle;
   weekStartsOnMonday: boolean;
   /** Ordered, max length 6. */
   trainingDockButtons: DockButton[];

@@ -14,6 +14,7 @@ export const enSettingsData = {
   settings: {
     title: 'Settings', language: 'Language', appearance: 'Appearance', mode: 'Color mode', light: 'Light', liteDark: 'Lite Dark', dark: 'Dark',
     theme: 'Style', monoHue: 'Mono hue', monoHueHint: 'The single hue Mono builds all of its tones from.', themeSelected: 'Selected',
+    animations: 'Animations', animationsHint: 'Normal feels smooth and fluid; Fast keeps transitions brisk.', animationsNormal: 'Normal', animationsFast: 'Fast',
     dock: 'Quick add buttons', dockHint: 'Up to 6. Drag the grip to reorder.',
     dockCount: '{n} / 6', DAILY_LOG: 'Daily log', dockFull: 'The dock is full (6). Remove a button first.',
     trainingTiles: 'Visible tiles', trainingTilesHint: 'Planned or logged blocks always appear on Training.',

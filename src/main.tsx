@@ -11,7 +11,7 @@ import { isAndroidApp } from './utils/android';
 import { initPwaInstall } from './utils/pwaInstall';
 import { applyMotionTokens } from './utils/spring';
 
-applyMotionTokens();
+applyMotionTokens(readBootCache().animationStyle);
 initPwaInstall();
 
 // Browser builds cache the app shell for offline reloads. The Android build uses its bundled assets instead.
@@ -34,7 +34,7 @@ function dismissSplash(): void {
     splash.remove();
   };
   splash.addEventListener('transitionend', cleanup, { once: true });
-  setTimeout(cleanup, 240);
+  setTimeout(cleanup, readBootCache().animationStyle === 'fast' ? 140 : 220);
   splash.style.opacity = '0';
 }
 

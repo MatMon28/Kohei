@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { prefersReducedMotion } from './spring';
+import { getMotionConfig, prefersReducedMotion } from './spring';
 
 interface DragState {
   pointerId: number;
@@ -96,18 +96,25 @@ function resetRowOrderStyle(el: HTMLElement): void {
   el.style.position = '';
 }
 
+const activeFlipCleanups = new WeakMap<HTMLElement, () => void>();
+
 function animateFlipRow(el: HTMLElement, oldTop: number): void {
+  activeFlipCleanups.get(el)?.();
   el.style.transition = '';
   el.style.transform = '';
   const newTop = el.getBoundingClientRect().top;
   const deltaY = oldTop - newTop;
   if (Math.abs(deltaY) < 0.5) return;
+  const stepMs = getMotionConfig().durations.step;
   el.style.transition = 'none';
   el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
   void el.offsetHeight;
-  el.style.transition = 'transform 180ms var(--ease-soft)';
+  el.style.transition = `transform ${stepMs}ms var(--ease-soft)`;
   el.style.transform = 'translate3d(0, 0, 0)';
+  let timer = 0;
   const cleanup = () => {
+    window.clearTimeout(timer);
+    if (activeFlipCleanups.get(el) === cleanup) activeFlipCleanups.delete(el);
     el.style.transition = '';
     el.style.transform = '';
     el.removeEventListener('transitionend', onEnd);
@@ -115,8 +122,9 @@ function animateFlipRow(el: HTMLElement, oldTop: number): void {
   const onEnd = (e: TransitionEvent) => {
     if (e.target === el && e.propertyName === 'transform') cleanup();
   };
+  activeFlipCleanups.set(el, cleanup);
   el.addEventListener('transitionend', onEnd);
-  window.setTimeout(cleanup, 220);
+  timer = window.setTimeout(cleanup, stepMs + 50);
 }
 
 /**

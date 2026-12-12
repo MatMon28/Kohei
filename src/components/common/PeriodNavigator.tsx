@@ -190,7 +190,7 @@ export function PeriodNavigator({
           style={{
             touchAction: 'pan-y',
             transform: dragX ? `translate3d(${dragX}px, 0, 0)` : undefined,
-            transition: reduced ? undefined : dragging ? 'none' : 'transform 180ms var(--ease-soft)',
+            transition: reduced ? undefined : dragging ? 'none' : 'transform var(--dur-step) var(--ease-soft)',
           }}
           className={cn(
             'pressable flex h-11 min-w-[12.5rem] items-center justify-center gap-2 overflow-hidden rounded-full border border-line bg-card px-4 text-[0.9375rem] font-extrabold',

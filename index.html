@@ -24,7 +24,7 @@
         display: grid; place-items: center;
         background-color: var(--bg-canvas, #EFE9DD);
         pointer-events: none;
-        transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+        transition: opacity var(--dur-micro, 180ms) cubic-bezier(0.22, 1, 0.36, 1);
       }
       #kh-splash img { width: min(72vw, 320px); height: auto; }
       html[data-mode="light"] #kh-splash .kh-splash-dark,
@@ -53,9 +53,11 @@
           var pref = boot.colorMode;
           var mode = pref === 'lite-dark' ? 'lite-dark' : pref === 'dark' ? 'dark' : 'light';
           var theme = BG_MAP[boot.theme] ? boot.theme : 'classic';
+          var motion = boot.animationStyle === 'fast' ? 'fast' : 'normal';
           var root = document.documentElement;
           root.setAttribute('data-theme', theme);
           root.setAttribute('data-mode', mode);
+          root.setAttribute('data-motion', motion);
           if (boot.language) root.setAttribute('lang', boot.language);
           var bg = (boot.theme === theme && boot.colorMode === mode && typeof boot.canvas === 'string' && /^#[0-9a-fA-F]{6}$/.test(boot.canvas))
             ? boot.canvas

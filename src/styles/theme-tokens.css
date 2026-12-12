@@ -201,7 +201,7 @@ html[data-theme] {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     -webkit-tap-highlight-color: transparent;
-    transition: background-color 180ms ease, color 180ms ease;
+    transition: background-color var(--dur-micro) ease, color var(--dur-micro) ease;
     min-height: 100dvh;
   }
   button, [role="button"], a, input, select, textarea, label { touch-action: manipulation; }

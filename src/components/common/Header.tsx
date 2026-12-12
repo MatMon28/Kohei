@@ -136,7 +136,7 @@ function Tabs({ hidden }: { hidden: boolean }) {
           >
             <Icon size={19} strokeWidth={2.2} className="flex-none" />
             {isActive && (
-              <span className="min-w-0 truncate text-xs font-extrabold leading-none">{t.nav[tab]}</span>
+              <span className="kh-tab-label min-w-0 truncate text-xs font-extrabold leading-none">{t.nav[tab]}</span>
             )}
           </button>
         );

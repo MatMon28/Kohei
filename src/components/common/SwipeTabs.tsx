@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cn } from '../../utils/cn';
 import {
+  getMotionConfig,
   hasScrollableHorizontalAncestor,
   prefersReducedMotion,
   SWIPE_FLICK_MIN,
@@ -48,6 +49,7 @@ interface DragState {
   lastTime: number;
   velocity: number;
   locked: boolean;
+  startProgress: number;
   fromHeight: number;
   revealedSide: number;
   toHeight: number;
@@ -58,8 +60,6 @@ interface PendingTransition {
   startHeight: number;
 }
 
-const TRANSITION_MS = 240;
-const TRANSITION_EASING = 'cubic-bezier(.2,0,0,1)';
 const CLICK_BLOCK_MS = 180;
 
 function setPaneHidden(pane: HTMLDivElement | null, hidden: boolean) {
@@ -105,6 +105,7 @@ export function SwipeTabs<T extends string>({
   const prevIndexRef = useRef<number>(activeIndex);
   const mountedRef = useRef(false);
   const pendingTransitionRef = useRef<PendingTransition | null>(null);
+  const inFlightPanesRef = useRef<Set<number>>(new Set());
 
   const latestRef = useRef({ options, activeIndex, disabled, fillHeight, onChange });
   useLayoutEffect(() => {
@@ -123,18 +124,14 @@ export function SwipeTabs<T extends string>({
     if (railRef.current) {
       if (val) railRef.current.setAttribute('data-dragging', val);
       else railRef.current.removeAttribute('data-dragging');
-      railRef.current.style.transition = dragging || prefersReducedMotion()
-        ? 'none'
-        : `transform ${TRANSITION_MS}ms ${TRANSITION_EASING}`;
+      railRef.current.style.transition = dragging || prefersReducedMotion() ? 'none' : '';
     }
     if (pillRef.current) {
       if (val) pillRef.current.setAttribute('data-dragging', val);
       else pillRef.current.removeAttribute('data-dragging');
     }
     if (indicatorRef.current) {
-      indicatorRef.current.style.transition = dragging || prefersReducedMotion()
-        ? 'none'
-        : `transform ${TRANSITION_MS}ms ${TRANSITION_EASING}`;
+      indicatorRef.current.style.transition = dragging || prefersReducedMotion() ? 'none' : '';
     }
     if (viewportRef.current) {
       viewportRef.current.style.userSelect = dragging ? 'none' : '';
@@ -152,6 +149,7 @@ export function SwipeTabs<T extends string>({
 
   const syncRestingPanes = useCallback((activeIdx: number) => {
     clearSettleTimer();
+    inFlightPanesRef.current.clear();
     const viewport = viewportRef.current;
     if (viewport) {
       viewport.style.height = '';
@@ -166,12 +164,13 @@ export function SwipeTabs<T extends string>({
 
   const scheduleSettle = useCallback((activeIdx: number) => {
     clearSettleTimer();
+    const surfaceMs = getMotionConfig().durations.surface;
     settleTimerRef.current = window.setTimeout(() => {
       settleTimerRef.current = null;
       if (!dragRef.current) {
         syncRestingPanes(latestRef.current.activeIndex);
       }
-    }, TRANSITION_MS + 40);
+    }, surfaceMs + 40);
     // Avoid unused parameter lint while keeping explicit intent clear
     void activeIdx;
   }, [clearSettleTimer, syncRestingPanes]);
@@ -210,12 +209,15 @@ export function SwipeTabs<T extends string>({
       return;
     }
 
+    const interrupting = settleTimerRef.current !== null;
     const fromIndex = pending ? pending.fromIndex : prevIdx;
-    const startHeight = pending ? pending.startHeight : viewport.offsetHeight;
-    setPaneHidden(paneRefs.current[fromIndex] ?? null, false);
-    setPaneHidden(paneRefs.current[activeIndex] ?? null, false);
+    const startHeight = pending
+      ? pending.startHeight
+      : (interrupting ? Math.round(viewport.getBoundingClientRect().height) : viewport.offsetHeight);
+    inFlightPanesRef.current.add(fromIndex);
+    inFlightPanesRef.current.add(activeIndex);
     paneRefs.current.forEach((pane, idx) => {
-      if (idx !== fromIndex && idx !== activeIndex) setPaneHidden(pane, true);
+      setPaneHidden(pane, !inFlightPanesRef.current.has(idx));
     });
 
     const endHeight = paneRefs.current[activeIndex]?.offsetHeight || 0;
@@ -227,12 +229,13 @@ export function SwipeTabs<T extends string>({
       return;
     }
 
+    const surfaceMs = getMotionConfig().durations.surface;
     viewport.style.overflowY = 'hidden';
     if (Math.abs(startHeight - endHeight) > 1) {
       viewport.style.transition = 'none';
       viewport.style.height = `${startHeight}px`;
       void viewport.offsetHeight;
-      viewport.style.transition = `height ${TRANSITION_MS}ms ${TRANSITION_EASING}`;
+      viewport.style.transition = `height ${surfaceMs}ms var(--ease-soft)`;
       viewport.style.height = `${endHeight}px`;
     } else if (endHeight > 0) {
       viewport.style.transition = '';
@@ -272,7 +275,7 @@ export function SwipeTabs<T extends string>({
         return;
       }
       viewport.style.overflowY = 'hidden';
-      viewport.style.transition = `height ${TRANSITION_MS}ms ${TRANSITION_EASING}`;
+      viewport.style.transition = `height ${getMotionConfig().durations.surface}ms var(--ease-soft)`;
       viewport.style.height = `${endHeight}px`;
       scheduleSettle(curIdx);
     };
@@ -313,6 +316,7 @@ export function SwipeTabs<T extends string>({
         lastTime: event.timeStamp,
         velocity: 0,
         locked: false,
+        startProgress: latestRef.current.activeIndex,
         fromHeight: 0,
         revealedSide: 0,
         toHeight: 0,
@@ -346,14 +350,28 @@ export function SwipeTabs<T extends string>({
           return;
         }
 
+        const wasSettling = settleTimerRef.current !== null;
         clearSettleTimer();
         g.locked = true;
         blockClickRef.current = true;
+        g.startProgress = curIdx;
+        if (wasSettling && railRef.current && typeof DOMMatrixReadOnly !== 'undefined') {
+          const tx = getComputedStyle(railRef.current).transform;
+          if (tx && tx !== 'none') {
+            const m41 = new DOMMatrixReadOnly(tx).m41;
+            if (Number.isFinite(m41) && g.width > 0) {
+              g.startProgress = Math.max(0, Math.min(maxIndex, -m41 / g.width));
+            }
+          }
+        }
         if (!isFill) {
-          g.fromHeight = paneRefs.current[curIdx]?.offsetHeight || viewport.offsetHeight;
+          g.fromHeight = wasSettling
+            ? Math.round(viewport.getBoundingClientRect().height)
+            : (paneRefs.current[curIdx]?.offsetHeight || viewport.offsetHeight);
           g.toHeight = g.fromHeight;
         }
         setDraggingAttrs(true);
+        if (wasSettling) applyProgress(g.startProgress);
         try {
           viewport.setPointerCapture(event.pointerId);
         } catch { /* pointer capture not supported or already released */ }
@@ -367,7 +385,7 @@ export function SwipeTabs<T extends string>({
       g.lastTime = event.timeStamp;
 
       const pull = dx - Math.sign(dx) * SWIPE_LOCK_DISTANCE;
-      let progress = curIdx - (pull * SWIPE_FOLLOW) / g.width;
+      let progress = g.startProgress - (pull * SWIPE_FOLLOW) / g.width;
       if (progress < 0) progress *= 0.25;
       else if (progress > maxIndex) progress = maxIndex + (progress - maxIndex) * 0.25;
 

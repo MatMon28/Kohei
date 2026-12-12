@@ -49,7 +49,9 @@ export function UndoRemovalNotice({ floating = false }: { floating?: boolean }) 
   const resetVisual = (animate: boolean) => {
     const el = pillRef.current;
     if (!el) return;
-    el.style.transition = animate && !prefersReducedMotion() ? 'transform 160ms ease, opacity 160ms ease' : '';
+    el.style.transition = animate && !prefersReducedMotion()
+      ? 'transform var(--dur-step) var(--ease-soft), opacity var(--dur-step) ease'
+      : '';
     el.style.transform = '';
     el.style.opacity = '';
   };
@@ -91,7 +93,7 @@ export function UndoRemovalNotice({ floating = false }: { floating?: boolean }) 
           if (!event.isPrimary || event.button !== 0) return;
           if ((event.target as Element | null)?.closest('button')) return;
           const el = pillRef.current;
-          if (el) el.style.transition = '';
+          if (el) el.style.transition = 'none';
           dragRef.current = {
             id: event.pointerId,
             startX: event.clientX,
@@ -138,7 +140,7 @@ export function UndoRemovalNotice({ floating = false }: { floating?: boolean }) 
         onLostPointerCapture={(event) => {
           if (event.target === event.currentTarget) finishDrag(event, true);
         }}
-        className="kh-toast select-none flex items-center justify-between gap-3 rounded-2xl border border-line bg-card px-3.5 py-2 shadow-lg text-ink cursor-grab active:cursor-grabbing"
+        className="kh-toast anim-toast select-none flex items-center justify-between gap-3 rounded-2xl border border-line bg-card px-3.5 py-2 shadow-lg text-ink cursor-grab active:cursor-grabbing"
       >
         <span role="status" className="text-xs font-bold" key={removal.id}>
           {label}

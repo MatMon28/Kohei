@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from '../../utils/spring';
+import { getMotionConfig, prefersReducedMotion } from '../../utils/spring';
 import { getDockTarget } from './ActionDock';
 
 /**
@@ -98,25 +98,35 @@ function playExit(overlay: HTMLElement, context: ExitContext, done: () => void):
   panel.style.animation = 'none';
   scrim.style.animation = 'none';
 
+  const isDesktopCentered = window.innerWidth >= 640 && overlay.dataset.focusCoexist !== 'true';
+  const cfg = getMotionConfig();
+
   let end: string;
   if (target) {
     const dx = target.x - (left + width / 2);
     const dy = target.y - (top + height / 2);
     end = `translate3d(${dx}px,${dy}px,0) scale(${Math.max(0.04, target.width / width)},${Math.max(0.04, target.height / height)})`;
+  } else if (isDesktopCentered && !swiped) {
+    end = 'translate3d(0,12px,0) scale(0.97)';
   } else {
-    end = `translate3d(0,${visibleBottom - top + 8}px,0)`;
+    const travel = swiped
+      ? visibleBottom - top + 8
+      : Math.min(visibleBottom - top + 8, Math.max(140, Math.round(height * 0.48)));
+    end = `translate3d(0,${travel}px,0)`;
   }
 
-  const duration = target ? (swiped ? 70 : 90) : swiped ? 60 : 80;
-  const easing = swiped ? 'cubic-bezier(.2,.25,.6,.5)' : target ? 'cubic-bezier(.45,.05,.7,.45)' : 'cubic-bezier(.4,0,.9,.6)';
+  const duration = target
+    ? (swiped ? Math.round(cfg.durations.exit * 0.72) : cfg.durations.exit)
+    : (swiped ? Math.round(cfg.durations.exit * 0.72) : Math.round(cfg.durations.exit * (isDesktopCentered ? 0.88 : 1)));
+  const easing = swiped ? 'cubic-bezier(.2,.25,.6,.5)' : cfg.exitEasing;
   const options: KeyframeAnimationOptions = { duration, easing, fill: 'forwards' };
   const running: Animation[] = [
     panel.animate([
       { transform: startTransform, opacity: startOpacity },
-      { opacity: startOpacity, offset: target ? 0.7 : 0.55 },
+      { opacity: startOpacity, offset: target ? 0.65 : 0.45 },
       { transform: end, opacity: 0 },
     ], options),
-    scrim.animate([{ opacity: startScrim }, { opacity: 0 }], { duration, easing: 'linear', fill: 'forwards' }),
+    scrim.animate([{ opacity: startScrim }, { opacity: 0 }], { duration, easing: 'ease-out', fill: 'forwards' }),
   ];
 
   let finished = false;
@@ -138,8 +148,8 @@ function playExit(overlay: HTMLElement, context: ExitContext, done: () => void):
   if (target && typeof target.pulse.animate === 'function') {
     const isBar = target.pulse.hasAttribute('data-dock');
     running.push(target.pulse.animate(
-      [{ transform: 'scale(1)' }, { transform: `scale(${isBar ? 1.05 : 1.2})`, offset: 0.4 }, { transform: 'scale(1)' }],
-      { duration: 110, delay: duration * 0.7, easing: 'ease-out' },
+      [{ transform: 'scale(1)' }, { transform: `scale(${isBar ? 1.03 : 1.09})`, offset: 0.4 }, { transform: 'scale(1)' }],
+      { duration: cfg.durations.micro, delay: Math.round(duration * 0.65), easing: cfg.bounce.easing },
     ));
   }
   return true;

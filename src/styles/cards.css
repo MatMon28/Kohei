@@ -147,6 +147,7 @@ html[data-theme="classic"][data-mode="light"] .kh-tile {
   font-size: 0.8125rem;
   white-space: nowrap;
   box-shadow: inset 0 0 0 1px var(--border-default);
+  transition: background-color var(--dur-micro) ease, color var(--dur-micro) ease;
 }
 .kh-chip:not([aria-pressed="true"]):hover:not(:disabled) { color: var(--text-primary); }
 .kh-chip[aria-pressed="true"] { background: var(--tone-bg); color: var(--tone-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 18%, transparent); }
@@ -186,6 +187,7 @@ html[data-theme="classic"][data-mode="light"] .kh-tile {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: background-color var(--dur-micro) ease, color var(--dur-micro) ease;
 }
 .kh-seg > button[aria-pressed="true"] { background: var(--text-primary); color: var(--text-on-ink); }
 .kh-seg[data-variant="pill"] {
@@ -326,7 +328,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   height: 1.75rem;
   border-radius: 999px;
   background: var(--bg-hover);
-  transition: background-color 160ms ease;
+  transition: background-color var(--dur-micro) ease;
 }
 .kh-switch::after {
   content: "";
@@ -338,7 +340,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   border-radius: 999px;
   background: var(--bg-card);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-  transition: transform 200ms var(--ease-bounce);
+  transition: transform var(--dur-surface) var(--ease-bounce);
 }
 .kh-switch[aria-checked="true"], .kh-switch[data-checked="true"] { background: var(--ok-accent); }
 .kh-switch[aria-checked="true"]::after, .kh-switch[data-checked="true"]::after { transform: translateX(1.25rem); }
@@ -346,7 +348,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
 
 /* Stats: lightweight bars, lines and soreness severity cells */
 .kh-bar-track { height: 0.625rem; border-radius: var(--bar-radius); background: var(--bg-inset); overflow: hidden; }
-.kh-bar-fill { height: 100%; border-radius: var(--bar-radius); background: var(--tone-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 16%, transparent); min-width: 2px; transition: width 420ms var(--ease-soft); }
+.kh-bar-fill { height: 100%; border-radius: var(--bar-radius); background: var(--tone-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 16%, transparent); min-width: 2px; transition: width var(--dur-bar) var(--ease-soft); }
 .kh-time-bar { background: var(--tone-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 14%, transparent); }
 .kh-chart line.grid { stroke: var(--border-default); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .kh-chart polyline, .kh-chart path { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -496,10 +498,10 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   border-radius: var(--pill-radius);
   background: var(--text-primary);
   pointer-events: none;
-  will-change: transform;
-  transition: transform 240ms var(--ease-soft);
+  transition: transform var(--dur-surface) var(--ease-soft);
 }
 .kh-swipe-tabs-pill[data-dragging="true"] .kh-swipe-tabs-indicator {
+  will-change: transform;
   transition: none;
 }
 .kh-swipe-tabs-pill > button {
@@ -515,7 +517,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color 180ms var(--ease-soft);
+  transition: color var(--dur-micro) ease;
 }
 .kh-swipe-tabs-pill > button[aria-pressed="true"] {
   color: var(--text-on-ink);
@@ -544,10 +546,10 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   display: flex;
   align-items: flex-start;
   width: 100%;
-  will-change: transform;
-  transition: transform 240ms var(--ease-soft);
+  transition: transform var(--dur-surface) var(--ease-soft);
 }
 .kh-swipe-tabs-rail[data-dragging="true"] {
+  will-change: transform;
   transition: none;
 }
 .kh-swipe-tabs-pane {
@@ -678,8 +680,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   pointer-events: none;
 }
 .kh-schedule-tile-shift {
-  transition: transform 180ms var(--ease-soft);
-  will-change: transform;
+  transition: transform var(--dur-step) var(--ease-soft);
 }
 .kh-schedule-drop-zone-active {
   box-shadow: inset 0 0 0 2px var(--border-default);

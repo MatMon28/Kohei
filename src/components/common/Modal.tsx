@@ -3,7 +3,7 @@ import type React from 'react';
 import { useEffect, useLayoutEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp, useAppState, useAppUi } from '../../context/AppContext';
-import { prefersReducedMotion, SPRING } from '../../utils/spring';
+import { getMotionConfig, prefersReducedMotion } from '../../utils/spring';
 import { armTapRescue, createDialogHost, finishExitAnimations, type ExitContext } from './dialogExit';
 import { UndoRemovalNotice } from './UndoRemovalNotice';
 
@@ -231,7 +231,11 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
     panel.style.transform = '';
     scrim.style.opacity = '';
     if (prefersReducedMotion() || typeof panel.animate !== 'function' || from < 0.5) return;
-    const options = { duration: 220, easing: SPRING.soft.easing };
+    const cfg = getMotionConfig();
+    const duration = Math.round(
+      Math.max(cfg.durations.micro, Math.min(cfg.durations.surface, cfg.durations.micro + from * 0.35)),
+    );
+    const options = { duration, easing: cfg.soft.easing };
     animations.current = [
       panel.animate([{ transform: `translate3d(0,${from}px,0)` }, { transform: 'translate3d(0,0,0)' }], options),
       scrim.animate([{ opacity }, { opacity: 1 }], options),

@@ -21,6 +21,7 @@ export type NailedRule = 'NO_FALL' | 'SCORE_4' | 'STUCK';
 export type ThemeId = 'classic' | 'angular' | 'aurora' | 'pop' | 'playful' | 'minimal' | 'mono' | 'glass' | 'material';
 export type ColorMode = 'light' | 'lite-dark' | 'dark';
 export type ResolvedMode = 'light' | 'lite-dark' | 'dark';
+export type AnimationStyle = 'normal' | 'fast';
 export type TrainingTileLayout = 'GRID' | 'LIST' | 'EXPANDED';
 export type DockButton = Apparatus | 'DAILY_LOG' | `PREP:${string}`;
 export type FocusWidgetId = 'timer' | 'counter' | 'challenge';

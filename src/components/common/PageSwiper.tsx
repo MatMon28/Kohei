@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import type { TabId } from '../../types';
 import { setPagePosition } from '../../utils/pagePosition';
 import {
+  getMotionConfig,
   hasScrollableHorizontalAncestor,
   prefersReducedMotion,
   SWIPE_FLICK_MIN,
@@ -26,13 +27,21 @@ interface PageSwiperProps<T extends string = TabId> {
 type Peer<T extends string = TabId> = { tab: T; side: number; top: number };
 interface Drag<T extends string = TabId> {
   id: number; origin: Element; startX: number; startY: number; startTime: number; scrollY: number; width: number;
-  locked: boolean; side: number; target?: T; offset: number; lastX: number; lastTime: number; velocity: number;
+  locked: boolean; side: number; target?: T; offset: number; initialOffset: number; lastX: number; lastTime: number; velocity: number;
 }
 
 /** Space between the page under the finger and its neighbour. */
 const PAGE_GAP = 16;
 
 const translate = (px: number) => `translate3d(${px}px,0,0)`;
+
+function readRailOffsetX(el: HTMLElement): number {
+  if (typeof DOMMatrixReadOnly === 'undefined') return 0;
+  const tx = getComputedStyle(el).transform;
+  if (!tx || tx === 'none') return 0;
+  const x = new DOMMatrixReadOnly(tx).m41;
+  return Number.isFinite(x) ? x : 0;
+}
 
 interface TabPaneProps<T extends string> {
   tab: T;
@@ -60,6 +69,7 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
   const rail = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag<T> | null>(null);
   const motion = useRef<Animation | null>(null);
+  const motionKind = useRef<'settle' | 'tap' | null>(null);
   const frame = useRef(0);
   const previous = useRef<T>(active);
   const swipeDestination = useRef<T | null>(null);
@@ -88,6 +98,7 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
     cancelAnimationFrame(frame.current);
     const animation = motion.current;
     motion.current = null;
+    motionKind.current = null;
     if (animation) { animation.onfinish = null; animation.cancel(); }
     if (rail.current) { rail.current.style.transform = ''; rail.current.style.willChange = ''; }
     document.documentElement.classList.remove('kh-page-dragging');
@@ -96,12 +107,20 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
   }, []);
 
   /** Animates the rail from `from` px back to rest; the pill indicator follows the same curve. */
-  const settle = useCallback((from: number, duration: number) => {
+  const settle = useCallback((from: number, duration?: number) => {
     const el = rail.current;
     if (!el || prefersReducedMotion() || !el.animate || Math.abs(from) < 0.5) { rest(); return; }
+    const cfg = getMotionConfig();
+    const resolvedDuration = duration ?? Math.round(
+      Math.min(cfg.durations.surface * 1.08, cfg.durations.surface * 0.55 + Math.abs(from) * 0.22),
+    );
     el.style.transform = '';
-    const animation = el.animate([{ transform: translate(from) }, { transform: 'none' }], { duration, easing: 'cubic-bezier(.2,0,0,1)' });
+    const animation = el.animate([{ transform: translate(from) }, { transform: 'none' }], {
+      duration: resolvedDuration,
+      easing: cfg.soft.easing,
+    });
     motion.current = animation;
+    motionKind.current = 'settle';
     const index = latest.current.tabs.indexOf(latest.current.active);
     const width = (el.parentElement?.clientWidth || 1) + PAGE_GAP;
     const follow = () => {
@@ -129,14 +148,23 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
     document.dispatchEvent(new Event('kh:scroll-restored'));
     const el = rail.current;
     if (!el || prefersReducedMotion() || !el.animate) return;
+    const cfg = getMotionConfig();
     const tabs = latest.current.tabs;
     const side = tabs.indexOf(active) > tabs.indexOf(old) ? 1 : -1;
     const isSettled = settledRef.current.has(active);
     const keyframes = isSettled
       ? [{ transform: translate(side * 12) }, { transform: 'none' }]
       : [{ opacity: 0, transform: translate(side * 16) }, { opacity: 1, transform: 'none' }];
-    const anim = el.animate(keyframes, { duration: isSettled ? 160 : 220, easing: 'cubic-bezier(.2,0,0,1)' });
+    const anim = el.animate(keyframes, {
+      duration: isSettled ? Math.round(cfg.durations.surface * 0.78) : cfg.durations.surface,
+      easing: cfg.soft.easing,
+    });
+    motion.current = anim;
+    motionKind.current = 'tap';
     anim.onfinish = () => {
+      if (motion.current !== anim) return;
+      motion.current = null;
+      motionKind.current = null;
       // Force Chromium/Blink to refresh hit-test regions inside overflow-x-clip after WAAPI de-promotion.
       el.style.transform = 'translateZ(0)';
       void el.offsetHeight;
@@ -155,17 +183,38 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
       const g = drag.current;
       drag.current = null;
       document.documentElement.classList.remove('kh-page-dragging');
-      if (g?.locked) settle(g.offset, 140);
+      if (g?.locked) settle(g.offset, getMotionConfig().durations.step);
+      else if (g && Math.abs(g.initialOffset) >= 1) settle(g.initialOffset, getMotionConfig().durations.step);
     };
     const down = (event: PointerEvent) => {
       blockClick = false;
       if (latest.current.disabled || !event.isPrimary || event.button !== 0 || getOpenModalCount()) return;
       const origin = event.target;
       if (!(origin instanceof Element) || origin.closest('[data-no-swipe], [role="dialog"], input, textarea, select, [contenteditable="true"]')) return;
-      if (motion.current) rest();
+      let initialOffset = 0;
+      if (motion.current) {
+        if (motionKind.current === 'tap') {
+          rest();
+        } else {
+          cancelAnimationFrame(frame.current);
+          const caught = readRailOffsetX(el);
+          const anim = motion.current;
+          motion.current = null;
+          motionKind.current = null;
+          anim.onfinish = null;
+          anim.cancel();
+          if (Math.abs(caught) < 1) {
+            rest();
+          } else {
+            initialOffset = caught;
+            el.style.transform = translate(caught);
+            el.style.willChange = 'transform';
+          }
+        }
+      }
       drag.current = {
         id: event.pointerId, origin, startX: event.clientX, startY: event.clientY, startTime: event.timeStamp,
-        scrollY: window.scrollY, width: viewport.clientWidth, locked: false, side: 0, offset: 0,
+        scrollY: window.scrollY, width: viewport.clientWidth, locked: false, side: 0, offset: initialOffset, initialOffset,
         lastX: event.clientX, lastTime: event.timeStamp, velocity: 0,
       };
     };
@@ -175,9 +224,17 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
       const dx = event.clientX - g.startX;
       const dy = event.clientY - g.startY;
       if (!g.locked) {
-        if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { drag.current = null; return; }
+        if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+          drag.current = null;
+          if (Math.abs(g.initialOffset) >= 1) settle(g.initialOffset, getMotionConfig().durations.step);
+          return;
+        }
         if (Math.abs(dx) < SWIPE_LOCK_DISTANCE || Math.abs(dx) < Math.abs(dy) * SWIPE_LOCK_RATIO) return;
-        if (hasScrollableHorizontalAncestor(g.origin, surface, dx, { yieldToSwipeTabs: true }) || getOpenModalCount()) { drag.current = null; return; }
+        if (hasScrollableHorizontalAncestor(g.origin, surface, dx, { yieldToSwipeTabs: true }) || getOpenModalCount()) {
+          drag.current = null;
+          if (Math.abs(g.initialOffset) >= 1) settle(g.initialOffset, getMotionConfig().durations.step);
+          return;
+        }
         try { surface.setPointerCapture(event.pointerId); } catch { /* pointer already released */ }
         g.locked = true;
         blockClick = true;
@@ -201,7 +258,9 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
       g.lastTime = event.timeStamp;
       const pull = dx - Math.sign(dx) * SWIPE_LOCK_DISTANCE;
       const travel = g.width + PAGE_GAP;
-      g.offset = g.target ? Math.max(-travel, Math.min(travel, pull * SWIPE_FOLLOW)) : Math.max(-28, Math.min(28, pull * 0.2));
+      g.offset = g.target
+        ? Math.max(-travel, Math.min(travel, g.initialOffset + pull * SWIPE_FOLLOW))
+        : Math.max(-28, Math.min(28, g.initialOffset * 0.2 + pull * 0.2));
       if (prefersReducedMotion()) return;
       el.style.transform = translate(g.offset);
       if (index >= 0) setPagePosition(index - g.offset / travel);
@@ -211,7 +270,10 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
       if (!g || g.id !== event.pointerId) return;
       drag.current = null;
       document.documentElement.classList.remove('kh-page-dragging');
-      if (!g.locked) return;
+      if (!g.locked) {
+        if (Math.abs(g.initialOffset) >= 1) settle(g.initialOffset, getMotionConfig().durations.step);
+        return;
+      }
       const dx = event.clientX - g.startX;
       const distance = -dx * g.side;
       const averageSpeed = distance / Math.max(1, event.timeStamp - g.startTime);
@@ -236,7 +298,7 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
         window.scrollTo({ top: targetScroll, behavior: 'instant' });
         document.dispatchEvent(new Event('kh:scroll-restored'));
       }
-      settle(from, Math.min(260, 120 + Math.abs(from) * 0.3));
+      settle(from);
     };
     const lost = (event: PointerEvent) => {
       if (event.type === 'lostpointercapture' && event.target !== surface) return;

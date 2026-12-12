@@ -1,4 +1,4 @@
-import type { AppState, ColorMode, Discipline, DockButton, Language, ProfileRole, ThemeId } from '../types';
+import type { AnimationStyle, AppState, ColorMode, Discipline, DockButton, Language, ProfileRole, ThemeId } from '../types';
 import { canvasFor, resolveMode } from '../utils/themes';
 
 /**
@@ -14,6 +14,7 @@ export interface BootCache {
   theme?: ThemeId;
   monoHue?: string;
   colorMode?: ColorMode;
+  animationStyle?: AnimationStyle;
   canvas?: string;
   language?: Language;
   trainingDockButtons?: DockButton[];
@@ -34,6 +35,7 @@ export function writeBootCache(state: AppState): void {
       theme: state.settings.theme,
       monoHue: state.settings.monoHue,
       colorMode: state.settings.colorMode,
+      animationStyle: state.settings.animationStyle,
       canvas: canvasFor(state.settings.theme, resolveMode(state.settings.colorMode), state.settings.monoHue),
       language: state.profile?.language,
       trainingDockButtons: state.settings.trainingDockButtons,

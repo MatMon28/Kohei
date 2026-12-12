@@ -16,6 +16,7 @@ export const itSettingsData: typeof enSettingsData = {
   settings: {
     title: 'Impostazioni', language: 'Lingua', appearance: 'Aspetto', mode: 'Modalità colore', light: 'Chiaro', liteDark: 'Scuro soft', dark: 'Scuro',
     theme: 'Stile', monoHue: 'Tonalità Mono', monoHueHint: 'L’unica tonalità da cui Mono costruisce tutti i suoi toni.', themeSelected: 'Selezionato',
+    animations: 'Animazioni', animationsHint: 'Normale è fluida e curata; Veloce rende le transizioni più rapide.', animationsNormal: 'Normale', animationsFast: 'Veloce',
     dock: 'Pulsanti aggiunta rapida', dockHint: 'Massimo 6. Trascina l’impugnatura per riordinare.',
     dockCount: '{n} / 6', DAILY_LOG: 'Diario del giorno', dockFull: 'La barra è piena (6). Rimuovi prima un pulsante.',
     trainingTiles: 'Riquadri visibili', trainingTilesHint: 'I blocchi pianificati o registrati compaiono sempre in Allenamento.',

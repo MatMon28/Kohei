@@ -1,7 +1,9 @@
+import type { AnimationStyle } from '../types';
+
 /**
  * Real spring physics for kohei's motion. A damped spring is sampled into a CSS `linear()`
  * easing, so CSS transitions, keyframes and Web Animations all follow the same curve (including
- * the overshoot). Browsers without `linear()` get a cubic-bezier that approximates it.
+ * subtle overshoot where appropriate). Browsers without `linear()` get a cubic-bezier that approximates it.
  */
 
 export interface SpringEase {
@@ -11,7 +13,28 @@ export interface SpringEase {
   duration: number;
 }
 
+export interface MotionDurations {
+  press: number;
+  micro: number;
+  step: number;
+  exit: number;
+  surface: number;
+  dialog: number;
+  reveal: number;
+  staggerStep: number;
+  bar: number;
+}
+
+export interface MotionConfig {
+  style: AnimationStyle;
+  soft: SpringEase;
+  bounce: SpringEase;
+  exitEasing: string;
+  durations: MotionDurations;
+}
+
 const SAMPLES = 40;
+const EXIT_EASING = 'cubic-bezier(0.4, 0, 0.8, 0.6)';
 
 /** Position of a unit-mass damped spring released from 0 towards 1, after `t` seconds. */
 function response(t: number, stiffness: number, damping: number): number {
@@ -35,29 +58,85 @@ function makeSpring(stiffness: number, damping: number): SpringEase {
   return { easing: `linear(${values.join(', ')})`, duration: Math.round(seconds * 1000) };
 }
 
-const EXACT = {
-  soft: makeSpring(520, 34),
-  bounce: makeSpring(950, 31),
-};
-
-const FALLBACK = {
-  soft: { easing: 'cubic-bezier(0.22, 1, 0.36, 1)', duration: 260 },
-  bounce: { easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)', duration: 300 },
-};
-
 const supportsLinear = (): boolean =>
   typeof CSS !== 'undefined' && typeof CSS.supports === 'function' &&
   CSS.supports('transition-timing-function', 'linear(0, 1)');
 
-export const SPRING: { soft: SpringEase; bounce: SpringEase } = supportsLinear() ? EXACT : FALLBACK;
+const PRESETS: Record<AnimationStyle, Omit<MotionConfig, 'style'>> = supportsLinear()
+  ? {
+      normal: {
+        soft: makeSpring(480, 38),
+        bounce: makeSpring(780, 38),
+        exitEasing: EXIT_EASING,
+        durations: { press: 130, micro: 160, step: 180, exit: 180, surface: 240, dialog: 260, reveal: 240, staggerStep: 24, bar: 320 },
+      },
+      fast: {
+        soft: makeSpring(1100, 58),
+        bounce: makeSpring(1500, 56),
+        exitEasing: EXIT_EASING,
+        durations: { press: 80, micro: 95, step: 110, exit: 110, surface: 145, dialog: 155, reveal: 140, staggerStep: 10, bar: 170 },
+      },
+    }
+  : {
+      normal: {
+        soft: { easing: 'cubic-bezier(0.22, 1, 0.36, 1)', duration: 240 },
+        bounce: { easing: 'cubic-bezier(0.32, 1.22, 0.6, 1)', duration: 220 },
+        exitEasing: EXIT_EASING,
+        durations: { press: 130, micro: 160, step: 180, exit: 180, surface: 240, dialog: 260, reveal: 240, staggerStep: 24, bar: 320 },
+      },
+      fast: {
+        soft: { easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)', duration: 150 },
+        bounce: { easing: 'cubic-bezier(0.3, 1.15, 0.6, 1)', duration: 145 },
+        exitEasing: EXIT_EASING,
+        durations: { press: 80, micro: 95, step: 110, exit: 110, surface: 145, dialog: 155, reveal: 140, staggerStep: 10, bar: 170 },
+      },
+    };
 
-/** Publishes the spring curves as CSS variables (`--ease-soft`, `--dur-soft`, `--ease-bounce`, `--dur-bounce`). */
-export function applyMotionTokens(): void {
-  const style = document.documentElement.style;
-  style.setProperty('--ease-soft', SPRING.soft.easing);
-  style.setProperty('--dur-soft', `${SPRING.soft.duration}ms`);
-  style.setProperty('--ease-bounce', SPRING.bounce.easing);
-  style.setProperty('--dur-bounce', `${SPRING.bounce.duration}ms`);
+let activeStyle: AnimationStyle = 'normal';
+
+export const SPRING: { soft: SpringEase; bounce: SpringEase } = {
+  soft: PRESETS.normal.soft,
+  bounce: PRESETS.normal.bounce,
+};
+
+/** Returns the active (or requested) motion configuration: spring easings and coherent duration scale. */
+export function getMotionConfig(style: AnimationStyle = activeStyle): MotionConfig {
+  const resolved: AnimationStyle = style === 'fast' ? 'fast' : 'normal';
+  const preset = PRESETS[resolved];
+  return {
+    style: resolved,
+    soft: preset.soft,
+    bounce: preset.bounce,
+    exitEasing: preset.exitEasing,
+    durations: preset.durations,
+  };
+}
+
+/** Publishes the active motion preset's spring curves and duration tokens on `<html>`. */
+export function applyMotionTokens(style: AnimationStyle = activeStyle): void {
+  activeStyle = style === 'fast' ? 'fast' : 'normal';
+  const cfg = PRESETS[activeStyle];
+  SPRING.soft = cfg.soft;
+  SPRING.bounce = cfg.bounce;
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.setAttribute('data-motion', activeStyle);
+  const { style: rootStyle } = root;
+  const { durations } = cfg;
+  rootStyle.setProperty('--ease-soft', cfg.soft.easing);
+  rootStyle.setProperty('--dur-soft', `${cfg.soft.duration}ms`);
+  rootStyle.setProperty('--ease-bounce', cfg.bounce.easing);
+  rootStyle.setProperty('--dur-bounce', `${cfg.bounce.duration}ms`);
+  rootStyle.setProperty('--ease-exit', cfg.exitEasing);
+  rootStyle.setProperty('--dur-press', `${durations.press}ms`);
+  rootStyle.setProperty('--dur-micro', `${durations.micro}ms`);
+  rootStyle.setProperty('--dur-step', `${durations.step}ms`);
+  rootStyle.setProperty('--dur-exit', `${durations.exit}ms`);
+  rootStyle.setProperty('--dur-surface', `${durations.surface}ms`);
+  rootStyle.setProperty('--dur-dialog', `${durations.dialog}ms`);
+  rootStyle.setProperty('--dur-reveal', `${durations.reveal}ms`);
+  rootStyle.setProperty('--dur-stagger-step', `${durations.staggerStep}ms`);
+  rootStyle.setProperty('--dur-bar', `${durations.bar}ms`);
 }
 
 export const prefersReducedMotion = (): boolean =>

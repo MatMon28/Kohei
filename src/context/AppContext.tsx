@@ -27,6 +27,7 @@ import type { DraftImportFile } from '../utils/musicImportLogic';
 import { todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
 import { disableFocusDnd, stopFocusPinning } from '../utils/focusNative';
+import { applyMotionTokens } from '../utils/spring';
 import { applyTheme } from '../utils/themes';
 import { emptyState } from './appStorage';
 
@@ -189,6 +190,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     theme: initial.settings.theme,
     monoHue: initial.settings.monoHue,
     colorMode: initial.settings.colorMode,
+    animationStyle: initial.settings.animationStyle,
     trainingDockButtons: initial.settings.trainingDockButtons,
   });
 
@@ -203,6 +205,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       prevBoot.theme !== state.settings.theme ||
       prevBoot.monoHue !== state.settings.monoHue ||
       prevBoot.colorMode !== state.settings.colorMode ||
+      prevBoot.animationStyle !== state.settings.animationStyle ||
       prevBoot.trainingDockButtons !== state.settings.trainingDockButtons
     ) {
       prevBootRef.current = {
@@ -210,6 +213,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
         theme: state.settings.theme,
         monoHue: state.settings.monoHue,
         colorMode: state.settings.colorMode,
+        animationStyle: state.settings.animationStyle,
         trainingDockButtons: state.settings.trainingDockButtons,
       };
       writeBootCache(state);
@@ -284,10 +288,12 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       theme: loaded.settings.theme,
       monoHue: loaded.settings.monoHue,
       colorMode: loaded.settings.colorMode,
+      animationStyle: loaded.settings.animationStyle,
       trainingDockButtons: loaded.settings.trainingDockButtons,
     };
     writeBootCache(loaded);
     applyTheme(loaded.settings.theme, loaded.settings.colorMode, loaded.settings.monoHue);
+    applyMotionTokens(loaded.settings.animationStyle);
     setModals([]);
     setTrainingPlanSummaryOpen(true);
     const targetTabs = loaded.profile?.role === 'COACH'
@@ -312,10 +318,12 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       theme: nextState.settings.theme,
       monoHue: nextState.settings.monoHue,
       colorMode: nextState.settings.colorMode,
+      animationStyle: nextState.settings.animationStyle,
       trainingDockButtons: nextState.settings.trainingDockButtons,
     };
     writeBootCache(nextState);
     applyTheme(nextState.settings.theme, nextState.settings.colorMode, nextState.settings.monoHue);
+    applyMotionTokens(nextState.settings.animationStyle);
     setModals([]);
     setTrainingPlanSummaryOpen(true);
     const targetTabs = nextState.profile.role === 'COACH'
@@ -340,9 +348,11 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       theme: fresh.settings.theme,
       monoHue: fresh.settings.monoHue,
       colorMode: fresh.settings.colorMode,
+      animationStyle: fresh.settings.animationStyle,
       trainingDockButtons: fresh.settings.trainingDockButtons,
     };
     applyTheme(fresh.settings.theme, fresh.settings.colorMode, fresh.settings.monoHue);
+    applyMotionTokens(fresh.settings.animationStyle);
     setModals([]);
     resetExpandedTiles();
     setSeenPageTips([]);
@@ -374,10 +384,13 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     await refreshProfiles();
   }, [profiles, state.profile?.id, resetAll, switchProfile, refreshProfiles]);
 
-  const { theme, colorMode, monoHue } = state.settings;
+  const { theme, colorMode, monoHue, animationStyle } = state.settings;
   useEffect(() => {
     applyTheme(theme, colorMode, monoHue);
   }, [theme, colorMode, monoHue]);
+  useEffect(() => {
+    applyMotionTokens(animationStyle);
+  }, [animationStyle]);
 
   const lang: Language = state.profile?.language ?? 'en';
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
