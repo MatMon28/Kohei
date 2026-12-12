@@ -86,7 +86,7 @@ export const MODULES = [
       'src/utils/focus*.ts',
       'src/utils/coach*.ts',
       'src/utils/{music*,zipStore}.ts',
-      'src/utils/{backup,excelExport,fileExport}.ts',
+      'src/utils/{backup,excelExport,xlsxWriter,fileExport}.ts',
     ],
   },
   {
@@ -170,11 +170,11 @@ export const MODULES = [
     id: 'settings-backup',
     title: 'Settings, Profile & Backup/Export',
     description: 'SettingsModal and sections, ProfileModal, backup/restore/delete/Excel export modals, and backup/export utilities.',
-    keyPaths: 'src/components/modals/{SettingsModal,settings/**,...}, src/utils/{backup,excelExport,fileExport}.ts',
+    keyPaths: 'src/components/modals/{SettingsModal,settings/**,...}, src/utils/{backup,excelExport,xlsxWriter,fileExport}.ts',
     include: [
       'src/components/modals/{SettingsModal,ProfileModal,BackupReminderBanner,DeleteDataModal,ExcelExportModal,RestorePreviewModal,SaveOrShareModal}.tsx',
       'src/components/modals/settings/**',
-      'src/utils/{backup,excelExport,fileExport}.ts',
+      'src/utils/{backup,excelExport,xlsxWriter,fileExport}.ts',
     ],
   },
   {

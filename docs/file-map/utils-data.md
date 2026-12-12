@@ -11,7 +11,7 @@
 | `utils/attempts.ts` | `UAttempt`, `AttemptIndex`, `getAttemptIndex`, `unifiedAttempts`, `findAttempt`, `groupKey`, `groupAttempts`, `NailedFilter`, `filterFromRule`, `countsAsNailed`, `hitRate`, `targetLabel`, `skillLabel`, `lastLoggedByTarget`, `yesterdaySuggestions`. |
 | `utils/stats.ts` | `resolveRange`, `previousRange`, `inRange`, `rate`, `dailyRates`, `splitAttempts`, `trainingTime`, `wellness`, `StatsFilters`. |
 | `utils/itemStats.ts` | Item-level Quick Stats aggregations (`filterItemAttempts`, `computeAttemptQuickStats`, `computePrepPlanQuickStats`). |
-| `utils/dates.ts` | Day keys, `shiftDay`, `rangeDays`, `formatDay`, `formatMonth`, `weekdayKeyOf`, `weekdayLabels`, `timeOf`, `isoAt`, `nowOn`, `formatMinutes`. |
+| `utils/dates.ts` | Day keys, `DateRange`, `normalizeDateRange`, `isDateInRange`, `shiftDay`, `rangeDays`, `formatDay`, `formatMonth`, `weekdayKeyOf`, `weekdayLabels`, `timeOf`, `formatDateTime`, `isoAt`, `nowOn`, `formatMinutes`. |
 | `utils/search.ts` | `normalize`, `matches` (with bounded Damerau-Levenshtein typo/transposition tolerance and prefix matching), `canonicalizeSkillTokens`, `computeAthleteDifficultyProfile`, `rankSkillCandidates` (Damerau-Levenshtein typo/transposition tolerance, fuzzy prefix/subsequence matching, and relaxed multi-token partial fallback), `fmt`, `initialsOf`, `parseNum`, `round3`, `formatScore`. |
 | `data/copCatalog.ts` | Lazy in-memory cached loader for `cop-mag-2025.json` / `cop-wag-2025.json` (`loadCopCatalog`, `getCachedCopSkill`, `toSkill`). |
 | `data/silverCatalog.ts` | Complete FGI Silver GAF 2026 element catalog (LA–LD × VT/UB/BB/FX) and level/age/vault spec helpers (`SILVER_GAF_2026_SKILLS`, `parseSilverLevel`, `buildSilverLevelId`, `formatSilverLevelLabel`, `isSilverLevelAllowedForAge`, `getSilverVaultSpec`, `getSilverSkillsForApparatus`, `getSilverSkillById`). |
@@ -40,9 +40,9 @@
 | `utils/pagePosition.ts` | Tiny store of the fractional page position during a swipe. |
 | `utils/ids.ts`, `utils/cn.ts`, `utils/android.ts` | UUIDs, class-name join, `isAndroidApp()`. |
 | `utils/fileExport.ts` | Cross-platform `saveLocalFile`, `shareLocalFile`, `canShareFile`, `formatBytes`, `formatStorageBytes`, `withSize`, `arrayBufferToBase64`, `blobToBase64`, and Android `KoheiExport` recovery helpers. |
-| `utils/backup.ts` | Versioned `kohei-backup` envelope (with `accounts?: { gymnast?, coach? }`), `parseBackupJson` + migration, `detectBackupConflicts`, `mergeAppStates`, UI pref whitelist, `shouldShowBackupReminder`. |
+| `utils/backup.ts` | Versioned `kohei-backup` envelope (with `accounts?: { gymnast?, coach? }`), `parseBackupJson` + migration, `detectBackupConflicts`, `mergeAppStates`, `formatProfileSummary`, `mergeConflictSummaries`, `buildScopedBackupPayload`, UI pref whitelist, `shouldShowBackupReminder`. |
 | `utils/mediaPath.ts` | `sanitizeLocalMediaPath()` restricts dynamic skill SVG paths to local relative `./cop-media/*.svg` paths. |
-| `utils/xlsxWriter.ts` | Zero-dependency OOXML `.xlsx` workbook writer (uses `buildZip` from `utils/zipStore.ts`), `buildWorkbook`, `sanitizeSheetName`, `quoteSheet`. |
+| `utils/xlsxWriter.ts` | Zero-dependency OOXML `.xlsx` workbook writer (uses `buildZip` from `utils/zipStore.ts`): `Cell`, `Row`, `Sheet`, `quoteSheet`, `sanitizeSheetName`, `buildWorkbook`. |
 | `utils/excelExport.ts` | Kohei dataset `.xlsx` exporter (uses `utils/xlsxWriter.ts`), `buildExcelExport`, `countExcelRecords`. |
 | `utils/prep.ts` | `PREP_PLAN_MODES`, `computePrepDurationMinutes`, per-set execution helpers, `extractNextFlexibleTabataRun(items, startExerciseIndex?)`, `isPrepPlanCompleted`, and `buildUnifiedPrepDayEntries`. |
 | `utils/pwaInstall.ts` | `beforeinstallprompt` capture, `isStandaloneApp()`, `isIosDevice()`, `detectInstallTarget()`, `promptInstall()`, `usePwaInstallState()`. |
@@ -60,8 +60,8 @@
 | `storage/bootCache.ts` | `kohei_boot` read / write / clear. |
 | `storage/storeRegistry.ts` | `STORE_REGISTRY` (every persisted `AppState` entity store: `keyField` + `domain`), `ENTITY_STORES`, `recordKey()`, `createEmptyEntityArrays()`. Dependency-free; consumed by `idb.ts`, `repository.ts`, `migrations.ts`, `appStorage.ts` and `utils/backup.ts`. |
 | `storage/emergencyBackup.ts` | `buildEmergencyBackup()`: context-free backup for the ErrorBoundary (`loadState()` -> backup envelope, else raw IndexedDB dump, else raw `kohei_state_fallback`). |
-| `storage/uiState.ts` | `kohei_ui_state` persistence for active tab, expanded tiles, Stats filters/timeframe/apparatus, and Coach Schedule multi-select & layout filters. |
-| `storage/focusSession.ts` | `kohei_focus_session` persistence for active Focus Mode session across sleep/reloads. |
+| `storage/uiState.ts` | `kohei_ui_state` persistence for active tab, expanded tiles, `stats` (Stats filters/timeframe/apparatus), and `coachFilters` (Coach Schedule multi-select & layout filters); both `stats` and `coachFilters` persist in `kohei_ui_state` and JSON backups. |
+| `storage/focusSession.ts` | `kohei_focus_session` persistence for active Focus Mode session across sleep/reloads, plus `kohei_coach_widgets` (`readPersistedCoachWidgets`, `writePersistedCoachWidgets`, `clearPersistedCoachWidgets`, `normalizeTabataConfig`). |
 | `utils/focusTimers.ts`, `focusTimerRunner.ts`, `focusFlexRunner.ts`, `focusChallenge.ts`, `focusChallengeRunner.ts`, `focusAudio.ts`, `focusWakeLock.ts`, `focusNative.ts` | Pure Focus Timer/Tabata math, shared timer & Flexible Tabata cue/reconciliation runners (`stepTimerCuesAndReconcile`, `stepFlexTabataCuesAndReconcile`, `applyToggle*`), Challenge ranking/navigation + pure Challenge/Counter reducers (`applyStartChallenge`, `applyToggleChallengeTimed`, `applyLogChallengeValue`), Web Audio cues, Screen Wake Lock controller, and Capacitor Android `FocusMode` native bridge. |
 | `utils/focusClock.ts` | Shared live clock `useSyncExternalStore` factory (`createLiveClockStore`) for Focus timers and Challenge clocks. |
 | `utils/focusPresetActions.ts` | Pure Countdown/Tabata preset mutators and 2s Undo removal helpers (`addCountdownPresetState`, `removeCountdownPresetWithUndo`, `saveTabataPresetState`, `deleteTabataPresetWithUndo`). |
