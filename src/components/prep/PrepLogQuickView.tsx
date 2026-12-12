@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import type { PrepExerciseItem, PrepIconId, PrepPlan, PrepPlanMode, PrepSet, PrepTabataConfig } from '../../types';
 import { cn } from '../../utils/cn';
 import { formatDay } from '../../utils/dates';
+import { haptic } from '../../utils/haptics';
 import {
   computePrepCompletionPct,
   computePrepDurationMinutes,
@@ -259,10 +260,10 @@ export function PrepLogQuickView(props: PrepLogQuickViewProps): ReactElement {
           <>
             {/* 2. Big ✓ / ✗ buttons */}
             <div className="grid grid-cols-2 gap-2.5">
-              <button type="button" className="kh-verdict-lg pressable" data-tone="OK" disabled={!activeTargetSet} onClick={() => onVerdict('DONE')}>
+              <button type="button" className="kh-verdict-lg pressable" data-tone="OK" disabled={!activeTargetSet} onClick={() => { haptic('success'); onVerdict('DONE'); }}>
                 <Check size={30} strokeWidth={3.2} /> {t.log.success}
               </button>
-              <button type="button" className="kh-verdict-lg pressable" data-tone="FAIL" disabled={!activeTargetSet} onClick={() => onVerdict('FAILED')}>
+              <button type="button" className="kh-verdict-lg pressable" data-tone="FAIL" disabled={!activeTargetSet} onClick={() => { haptic('light'); onVerdict('FAILED'); }}>
                 <X size={30} strokeWidth={3.2} /> {t.log.fail}
               </button>
             </div>
@@ -362,7 +363,7 @@ export function PrepLogQuickView(props: PrepLogQuickViewProps): ReactElement {
           /* Compact immediate-log view for non-SETS_REPS modes */
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className="kh-verdict-lg pressable flex-1" data-tone="OK" onClick={onCompleteNonSetPlan}>
+              <button type="button" className="kh-verdict-lg pressable flex-1" data-tone="OK" onClick={() => { haptic('success'); onCompleteNonSetPlan(); }}>
                 <Check size={28} strokeWidth={3.2} /> {quickDone ? t.prep.loggedBadge : t.prep.quickLogAction}
               </button>
               {inTrainingFocus && quickMode === 'TABATA' && quickTabata && (

@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { haptic } from './haptics';
 import { prefersReducedMotion } from './spring';
 
 export interface ScheduleDragSource {
@@ -641,7 +642,7 @@ export function useCoachScheduleDrag(
         if (!lp || lp.pointerId !== pointerId) return;
         longPressRef.current = null;
         lp.cleanup();
-        try { navigator.vibrate?.(10); } catch { /* unsupported */ }
+        haptic('medium');
         suppressClickRef.current = true;
         startDrag(pointerId, source, lp.currentX, lp.currentY, lp.tileEl);
       }, LONG_PRESS_MS);

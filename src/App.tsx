@@ -40,6 +40,10 @@ function loadCoachTabs(): Promise<CoachTabsModule> {
   return coachTabsPromise;
 }
 
+function detectInitialLanguage(): Language {
+  return typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en';
+}
+
 function shouldShowInstallGate(onboardingCompleted: boolean): boolean {
   if (onboardingCompleted || isStandaloneApp() || isAndroidApp() || import.meta.env.VITE_ANDROID_RELEASE === 'true') {
     return false;
@@ -100,7 +104,7 @@ function Shell() {
   }, [focusActive, isCoach, activeTab, setActiveTab, session.lockedDate, setSelectedDate]);
 
   const [installGateOpen, setInstallGateOpen] = useState(() => shouldShowInstallGate(Boolean(state.profile?.onboardingCompleted)));
-  const [bootLang, setBootLang] = useState<Language>('it');
+  const [bootLang, setBootLang] = useState<Language>(detectInitialLanguage);
 
   const visibleTabs: TabId[] = isCoach
     ? getVisibleCoachTabs(state.settings)

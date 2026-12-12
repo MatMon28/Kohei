@@ -114,7 +114,7 @@ try {
   const widgetTogglesVisible = await widgetTimerSwitch.isVisible();
   const androidTogglesHidden = !(await page.getByRole('switch', { name: 'Pin app on screen' }).isVisible().catch(() => false));
   await widgetTimerSwitch.click(); // disable Timer widget
-  await page.getByRole('button', { name: 'Theme' }).first().click();
+  await page.getByRole('button', { name: 'Appearance' }).first().click();
   await page.getByRole('button', { name: 'Lite Dark' }).click();
   await page.getByRole('button', { name: 'Language' }).click();
   await page.getByRole('button', { name: 'Italiano' }).click();
@@ -201,7 +201,7 @@ try {
   // Expand Attendance, cycle first athlete Present -> Absent, reload, and verify persistence.
   const attendanceTile = coachPage.locator('#coach-tile-attendance');
   await attendanceTile.waitFor();
-  const firstPresentBtn = attendanceTile.locator('button').filter({ has: coachPage.locator('.kh-tag', { hasText: /^Present$/ }) }).first();
+  const firstPresentBtn = attendanceTile.locator('button.kh-tag', { hasText: /^Present$/ }).first();
   if (!(await firstPresentBtn.isVisible().catch(() => false))) {
     await attendanceTile.locator('button').first().click();
   }
@@ -242,7 +242,7 @@ try {
   const filtersBtn = coachPage.getByRole('button', { name: 'Filters' });
   const filtersVisible = await filtersBtn.isVisible();
   await filtersBtn.click();
-  const filtersExpanded = await coachPage.locator('select').first().isVisible();
+  const filtersExpanded = await coachPage.getByRole('button', { name: 'Show archived' }).isVisible();
   check('Coach Music search input and collapsible Filters work cleanly', musicSearchVisible && filtersVisible && filtersExpanded);
 
   await coachContext.close();

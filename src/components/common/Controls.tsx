@@ -15,6 +15,7 @@ import {
 } from 'react';
 import type { Rating } from '../../types';
 import { cn } from '../../utils/cn';
+import { haptic } from '../../utils/haptics';
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
@@ -153,7 +154,7 @@ export function SwitchVisual({ on }: { on: boolean }) {
 }
 
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean }) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} className="kh-switch" onClick={() => onChange(!checked)} />;
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} className="kh-switch" onClick={() => { haptic('light'); onChange(!checked); }} />;
 }
 
 /** Row with a label on the left and a switch on the right. */

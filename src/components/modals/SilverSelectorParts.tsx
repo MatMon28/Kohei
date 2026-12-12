@@ -115,7 +115,7 @@ export function SilverSkillCard({
   return (
     <div
       data-tone={apparatus}
-      className={`flex flex-col overflow-hidden rounded-[var(--inner-radius)] border-2 bg-card transition-colors ${
+      className={`kh-cv-card flex flex-col overflow-hidden rounded-[var(--inner-radius)] border-2 bg-card transition-colors ${
         count > 0 ? 'border-tone-border' : 'border-line'
       }`}
     >

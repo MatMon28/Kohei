@@ -121,11 +121,39 @@ describe('Theme registry', () => {
     expect(boot.canvas).toBe(canvasFor('mono', 'dark', '#2563eb'));
   });
 
-  it('normalizes legacy "system" colorMode to "light"', () => {
-    expect(resolveMode('system')).toBe('light');
-    const normalized = normalizeSettings({ colorMode: 'system' as never }, 'MAG');
-    expect(normalized.colorMode).toBe('light');
-    expect(emptyState({ colorMode: 'system' as never }).settings.colorMode).toBe('light');
+  it('preserves "system" colorMode and resolves it from prefers-color-scheme', () => {
+    const normalized = normalizeSettings({ colorMode: 'system' }, 'MAG');
+    expect(normalized.colorMode).toBe('system');
+    expect(emptyState({ colorMode: 'system' }).settings.colorMode).toBe('system');
+
+    const origMatchMedia = window.matchMedia;
+    try {
+      window.matchMedia = ((query: string) => ({
+        matches: query.includes('dark') && false,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      })) as typeof window.matchMedia;
+      expect(resolveMode('system')).toBe('light');
+
+      window.matchMedia = ((query: string) => ({
+        matches: query.includes('dark'),
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      })) as typeof window.matchMedia;
+      expect(resolveMode('system')).toBe('dark');
+    } finally {
+      window.matchMedia = origMatchMedia;
+    }
   });
 });
 

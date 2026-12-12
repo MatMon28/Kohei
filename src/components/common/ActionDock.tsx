@@ -4,6 +4,7 @@ import { useAppState, useAppUi } from '../../context/AppContext';
 import { normalizeFocusModeSettings } from '../../context/appStorage';
 import { useFocus } from '../../context/FocusContext';
 import type { TabId } from '../../types';
+import { haptic } from '../../utils/haptics';
 import { useHideOnScroll } from '../../utils/useHideOnScroll';
 import { IconCornerBadge } from './Controls';
 
@@ -50,7 +51,7 @@ function ActionDockPortal({ tab, label, actions }: { tab: TabId; label: string; 
         className="kh-dock anim-dock no-scrollbar pointer-events-auto" key={tab}>
         {actions.map((action) => (
           <button key={action.id} type="button" data-dock-action={action.id} data-tone={action.tone}
-            className="kh-dock-btn pressable relative" onClick={action.onClick} title={action.label} aria-label={action.label} tabIndex={hidden ? -1 : undefined}>
+            className="kh-dock-btn pressable relative" onClick={() => { haptic('light'); action.onClick(); }} title={action.label} aria-label={action.label} tabIndex={hidden ? -1 : undefined}>
             {action.icon}
             <IconCornerBadge badge={action.badge} dot={action.liveDot} tone={action.tone} />
           </button>

@@ -1,3 +1,5 @@
+import { haptic } from './haptics';
+
 /** Session-only inverse operations. Capture only the removed record, never a whole live state. */
 export const UNDO_REMOVAL_MS = 2000;
 
@@ -28,12 +30,16 @@ export function offerRemovalUndo(undo: () => void, options: Options = {}): numbe
   const id = ++sequence;
   const timer = setTimeout(() => take(id)?.onExpire?.(), UNDO_REMOVAL_MS);
   pending = [{ ...options, id, undo, timer }, ...pending];
+  haptic('warning');
   emit();
   return id;
 }
 
 export function undoRemoval(id: number) {
-  take(id)?.undo();
+  const item = take(id);
+  if (!item) return;
+  haptic('success');
+  item.undo();
 }
 
 /** Dismisses the undo window immediately without undoing; runs `onExpire`. */

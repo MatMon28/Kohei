@@ -6,6 +6,7 @@ import type { FocusCounterEntry, FocusToolSize } from '../../storage/focusSessio
 import type { FocusCounterMode } from '../../types';
 import { cn } from '../../utils/cn';
 import { sumCounterEntries } from '../../utils/focusChallengeRunner';
+import { haptic } from '../../utils/haptics';
 import { fmt } from '../../utils/search';
 import { SwipeTabs } from '../common/SwipeTabs';
 import { EmptyHint } from '../common/Tile';
@@ -46,7 +47,11 @@ export function FocusCounterWidget({
   const note = controller ? controller.note : focus.session.counter.note;
   const onSizeChange = controller ? controller.onSizeChange : (next: FocusToolSize) => focus.setToolSize('counter', next);
   const onClose = controller ? controller.onClose : () => focus.closeTool('counter');
-  const incrementCounter = controller ? controller.incrementCounter : focus.incrementCounter;
+  const rawIncrementCounter = controller ? controller.incrementCounter : focus.incrementCounter;
+  const incrementCounter = (delta: number) => {
+    haptic('light');
+    rawIncrementCounter(delta);
+  };
   const setCounterMode = controller?.setCounterMode ?? focus.setCounterMode;
   const addCounterEntry = controller?.addCounterEntry ?? focus.addCounterEntry;
   const removeCounterEntry = controller?.removeCounterEntry ?? focus.removeCounterEntry;

@@ -27,8 +27,9 @@ import type { DraftImportFile } from '../utils/musicImportLogic';
 import { todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
 import { disableFocusDnd, stopFocusPinning } from '../utils/focusNative';
+import { setHapticsEnabled } from '../utils/haptics';
 import { applyMotionTokens } from '../utils/spring';
-import { applyTheme } from '../utils/themes';
+import { applyTheme, subscribeSystemColorMode } from '../utils/themes';
 import { emptyState } from './appStorage';
 
 /** Dialogs that can be opened from anywhere (and stacked: picker -> new skill -> back). */
@@ -294,6 +295,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     writeBootCache(loaded);
     applyTheme(loaded.settings.theme, loaded.settings.colorMode, loaded.settings.monoHue);
     applyMotionTokens(loaded.settings.animationStyle);
+    setHapticsEnabled(loaded.settings.hapticsEnabled);
     setModals([]);
     setTrainingPlanSummaryOpen(true);
     const targetTabs = loaded.profile?.role === 'COACH'
@@ -324,6 +326,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     writeBootCache(nextState);
     applyTheme(nextState.settings.theme, nextState.settings.colorMode, nextState.settings.monoHue);
     applyMotionTokens(nextState.settings.animationStyle);
+    setHapticsEnabled(nextState.settings.hapticsEnabled);
     setModals([]);
     setTrainingPlanSummaryOpen(true);
     const targetTabs = nextState.profile.role === 'COACH'
@@ -353,6 +356,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     };
     applyTheme(fresh.settings.theme, fresh.settings.colorMode, fresh.settings.monoHue);
     applyMotionTokens(fresh.settings.animationStyle);
+    setHapticsEnabled(fresh.settings.hapticsEnabled);
     setModals([]);
     resetExpandedTiles();
     setSeenPageTips([]);
@@ -384,13 +388,19 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     await refreshProfiles();
   }, [profiles, state.profile?.id, resetAll, switchProfile, refreshProfiles]);
 
-  const { theme, colorMode, monoHue, animationStyle } = state.settings;
+  const { theme, colorMode, monoHue, animationStyle, hapticsEnabled } = state.settings;
   useEffect(() => {
     applyTheme(theme, colorMode, monoHue);
+    if (colorMode === 'system') {
+      return subscribeSystemColorMode(() => applyTheme(theme, 'system', monoHue));
+    }
   }, [theme, colorMode, monoHue]);
   useEffect(() => {
     applyMotionTokens(animationStyle);
   }, [animationStyle]);
+  useEffect(() => {
+    setHapticsEnabled(hapticsEnabled);
+  }, [hapticsEnabled]);
 
   const lang: Language = state.profile?.language ?? 'en';
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);

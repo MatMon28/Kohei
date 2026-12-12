@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import type { Apparatus, PlanTemplate, PlanTemplateDay, WeekdayKey } from '../../types';
 import { cn } from '../../utils/cn';
 import { formatDay, todayKey } from '../../utils/dates';
+import { haptic } from '../../utils/haptics';
 import {
   applyPlanTemplateToDays, collectGenericSlots, orderedWeekdays, weekDaysOf, weekdayKeyOf, weekStartOf,
   type ApplyPlanDayAssignment,
@@ -276,7 +277,7 @@ export function ApplyPlanModal({
       dragging = true;
       currentHover = detectHover(clientX, clientY);
       document.body.style.userSelect = 'none';
-      try { navigator.vibrate?.(10); } catch { /* unsupported */ }
+      haptic('medium');
       setActiveDrag({ ...source, pointerId, clientX, clientY, hoverWeekday: currentHover });
     };
 

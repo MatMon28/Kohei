@@ -5,6 +5,7 @@ import { createDialogHost } from '../src/components/common/dialogExit';
 import { PageSwiper } from '../src/components/common/PageSwiper';
 import { SwipeTabs } from '../src/components/common/SwipeTabs';
 import { normalizeSettings } from '../src/context/appStorage';
+import { haptic, setHapticsEnabled } from '../src/utils/haptics';
 import { applyMotionTokens, getMotionConfig, SPRING } from '../src/utils/spring';
 
 interface MockAnimRecord {
@@ -109,12 +110,32 @@ describe('motion tokens and presets', () => {
     }
   });
 
-  it('normalizes animationStyle safely in normalizeSettings', () => {
+  it('normalizes animationStyle and hapticsEnabled safely in normalizeSettings', () => {
     expect(normalizeSettings({}, 'MAG').animationStyle).toBe('normal');
     expect(normalizeSettings({ animationStyle: 'fast' }, 'MAG').animationStyle).toBe('fast');
     expect(
       normalizeSettings({ animationStyle: 'invalid' as unknown as 'normal' }, 'MAG').animationStyle,
     ).toBe('normal');
+    expect(normalizeSettings({}, 'MAG').hapticsEnabled).toBe(true);
+    expect(normalizeSettings({ hapticsEnabled: false }, 'MAG').hapticsEnabled).toBe(false);
+  });
+
+  it('triggers navigator.vibrate only when haptics are enabled', () => {
+    const origVibrate = navigator.vibrate;
+    const vibrateSpy = vi.fn(() => true);
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrateSpy });
+    try {
+      setHapticsEnabled(true);
+      haptic('light');
+      expect(vibrateSpy).toHaveBeenCalledTimes(1);
+
+      setHapticsEnabled(false);
+      haptic('success');
+      expect(vibrateSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      setHapticsEnabled(true);
+      Object.defineProperty(navigator, 'vibrate', { configurable: true, value: origVibrate });
+    }
   });
 });
 

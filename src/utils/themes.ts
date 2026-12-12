@@ -221,9 +221,28 @@ export function getMonoVariables(baseHex: string, mode: ResolvedMode): Record<st
   return vars;
 }
 
-export function resolveMode(mode: ColorMode | 'system' | string | undefined): ResolvedMode {
+export function resolveMode(mode: ColorMode | string | undefined): ResolvedMode {
   if (mode === 'lite-dark' || mode === 'dark') return mode;
+  if (mode === 'system') {
+    return typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
+  }
   return 'light';
+}
+
+/** Subscribes to OS `prefers-color-scheme` changes when `colorMode === 'system'`. */
+export function subscribeSystemColorMode(onChange: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+  const mql = window.matchMedia('(prefers-color-scheme: dark)');
+  if (typeof mql.addEventListener === 'function') {
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }
+  mql.addListener(onChange);
+  return () => mql.removeListener(onChange);
 }
 
 /** Inline custom properties written by the Mono style; removed again when another style is applied. */

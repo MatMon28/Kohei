@@ -67,12 +67,12 @@ describe('frozen historical backup fixtures', () => {
     expect(state.coachGroups).toEqual([]);
   });
 
-  it('v5: legacy plan blocks are stripped, builtin Prep categories seeded, "system" colour mode normalised', () => {
+  it('v5: legacy plan blocks are stripped, builtin Prep categories seeded, "system" colour mode preserved', () => {
     const { state } = parseOk('backup-v5.json');
     expect(state.dayPlans[0].sessions[0].blocks.map((b) => b.kind)).toEqual(['APPARATUS']);
     expect(state.planTemplates[0].days[0].sessions[0].blocks.map((b) => b.kind)).toEqual(['APPARATUS']);
     expect(state.prepCategories.some((c) => c.isBuiltin)).toBe(true);
-    expect(state.settings.colorMode).toBe('light');
+    expect(state.settings.colorMode).toBe('system');
   });
 
   it('v8: keeps Prep data and initialises Coach and Music stores', () => {

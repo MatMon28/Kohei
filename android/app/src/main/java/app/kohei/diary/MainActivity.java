@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(FocusModePlugin.class);
+        registerPlugin(HapticsPlugin.class);
         registerPlugin(ExportPlugin.class);
         registerPlugin(MusicImportPlugin.class);
         registerPlugin(MusicPlayerPlugin.class);

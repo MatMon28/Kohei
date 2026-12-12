@@ -129,6 +129,7 @@ export function defaultSettings(discipline: Discipline, showStrapBar = false, sh
     monoHue: DEFAULT_MONO_HUE,
     colorMode: 'light',
     animationStyle: 'normal',
+    hapticsEnabled: true,
     weekStartsOnMonday: true,
     trainingDockButtons: defaultDock(discipline, showMiniTrampoline),
     prepDockButtons: defaultPrepDock(),
@@ -174,7 +175,7 @@ export function normalizeDock(buttons: Array<DockButton | 'CONDITIONING'> | unde
 export function normalizeSettings(stored: Partial<Settings>, discipline: Discipline, validCategoryIds?: string[]): Settings {
   const base = defaultSettings(discipline);
   const colorMode =
-    stored.colorMode === 'lite-dark' || stored.colorMode === 'dark'
+    stored.colorMode === 'lite-dark' || stored.colorMode === 'dark' || stored.colorMode === 'system'
       ? stored.colorMode
       : 'light';
   const allowedApparatus = new Set<string>(DISCIPLINE_APPARATUS[discipline]);
@@ -220,6 +221,7 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     monoHue: normalizeMonoHue(stored.monoHue),
     colorMode,
     animationStyle: stored.animationStyle === 'fast' ? 'fast' : 'normal',
+    hapticsEnabled: stored.hapticsEnabled !== false,
     trainingDockButtons: normalizeDock(stored.trainingDockButtons, discipline, validCategoryIds),
     prepDockButtons,
     hiddenPrepCategories,
@@ -287,7 +289,7 @@ export const apparatusMinutes = (settings: Settings, apparatus: Apparatus): numb
 /** State before onboarding. The bootstrap cache only pre-selects the style, the Mono hue and the colour mode. */
 export function emptyState(boot: BootCache = {}): AppState {
   const settings = defaultSettings('MAG');
-  if (boot.colorMode === 'light' || boot.colorMode === 'lite-dark' || boot.colorMode === 'dark') {
+  if (boot.colorMode === 'light' || boot.colorMode === 'lite-dark' || boot.colorMode === 'dark' || boot.colorMode === 'system') {
     settings.colorMode = boot.colorMode;
   }
   if (boot.theme) settings.theme = normalizeTheme(boot.theme);

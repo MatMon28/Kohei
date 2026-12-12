@@ -14,9 +14,10 @@
 | `android/build.gradle`, `variables.gradle`, `gradle.properties`, `gradlew*`, `gradle/` | Root build, SDK / library versions, Gradle wrapper (copied from kakcal's scaffold). |
 | `android/app/build.gradle` | Application id `app.kohei.diary`, version, R8 for release. |
 | `android/app/proguard-rules.pro` | Keeps `MainActivity`. |
-| `app/src/main/AndroidManifest.xml` | One activity, `MusicPlaybackService`, FileProvider, 4 permissions (`INTERNET`, `ACCESS_NOTIFICATION_POLICY`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`), `android:allowBackup="true"`. |
-| `app/src/main/java/app/kohei/diary/MainActivity.java` | `BridgeActivity`; registers `FocusModePlugin`, `ExportPlugin`, `MusicImportPlugin`, and `MusicPlayerPlugin`, owns `"kohei-export-picker"`, runs `ExportStore.recover()`, and paints the WebView in the canvas colour. |
+| `app/src/main/AndroidManifest.xml` | One activity, `MusicPlaybackService`, FileProvider, 5 permissions (`INTERNET`, `VIBRATE`, `ACCESS_NOTIFICATION_POLICY`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`), `android:allowBackup="true"`. |
+| `app/src/main/java/app/kohei/diary/MainActivity.java` | `BridgeActivity`; registers `FocusModePlugin`, `HapticsPlugin`, `ExportPlugin`, `MusicImportPlugin`, and `MusicPlayerPlugin`, owns `"kohei-export-picker"`, runs `ExportStore.recover()`, and paints the WebView in the canvas colour. |
 | `app/src/main/java/app/kohei/diary/FocusModePlugin.java` | Local Capacitor plugin (`FocusMode`) implementing Screen Pinning (`startLockTask`/`stopLockTask`) and Priority Do Not Disturb with prior-filter restore. |
+| `app/src/main/java/app/kohei/diary/HapticsPlugin.java` | Local Capacitor plugin (`KoheiHaptics`) triggering Android `View.performHapticFeedback` patterns (`light`, `medium`, `success`, `warning`). |
 | `app/src/main/java/app/kohei/diary/ExportPlugin.java` | Local Capacitor plugin (`KoheiExport`) for SAF document export (`exportBackup`, `exportFile`, `takeLastExport`) and `FileProvider` sharing (`shareFile`). |
 | `app/src/main/java/app/kohei/diary/ExportStore.java` | Crash-safe export staging in `filesDir/exports`, 64 KB chunked SAF write + read-back verification, orphan cleanup, and boot recovery. |
 | `app/src/main/java/app/kohei/diary/MusicImportPlugin.java` | Local Capacitor plugin (`KoheiMusicImport`) staging `ACTION_SEND`/`ACTION_SEND_MULTIPLE` audio shares into `filesDir/audio/`, managing audio files, and streaming `.zip` Music Bundles. |

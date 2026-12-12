@@ -7,6 +7,7 @@ import { patchUiState, readUiState } from '../../storage/uiState';
 import type { Apparatus, LogKind } from '../../types';
 import { getAttemptIndex, type AttemptKind } from '../../utils/attempts';
 import { formatDay, nowOn, shiftDay, timeOf } from '../../utils/dates';
+import { haptic } from '../../utils/haptics';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
@@ -146,6 +147,7 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
       apparatus, mode, target.id,
     ));
     setSelectedId(id);
+    haptic(nailed ? 'success' : 'light');
     triggerAutoRest();
   };
 

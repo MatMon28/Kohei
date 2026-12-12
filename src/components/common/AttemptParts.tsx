@@ -59,7 +59,7 @@ export function AttemptLine({ attempt, index, showLength }: { attempt: UAttempt;
     ? attempt.learningStatus
     : undefined;
   return (
-    <div className="flex items-start gap-2 py-2">
+    <div className="kh-cv-row flex items-start gap-2 py-2">
       <span className="w-6 flex-none pt-0.5 text-right text-xs font-bold tabular-nums text-muted">#{index}</span>
       <Mark ok={attempt.nailed} className="mt-px" />
       <div className="min-w-0 flex-1">

@@ -41,6 +41,7 @@ export interface Settings {
   monoHue: string;
   colorMode: ColorMode;
   animationStyle: AnimationStyle;
+  hapticsEnabled: boolean;
   weekStartsOnMonday: boolean;
   /** Ordered, max length 6. */
   trainingDockButtons: DockButton[];

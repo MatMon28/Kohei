@@ -7,6 +7,7 @@ import { getVisibleCoachTabs, getVisibleGymnastTabs, TAB_TONE } from '../../data
 import type { TabId } from '../../types';
 import { formatDay, todayKey } from '../../utils/dates';
 import { isAnyTimerRunning } from '../../utils/focusTimers';
+import { haptic } from '../../utils/haptics';
 import { getPagePosition, subscribePagePosition } from '../../utils/pagePosition';
 import { useHideOnScroll } from '../../utils/useHideOnScroll';
 import { Wordmark } from './Brand';
@@ -132,7 +133,7 @@ function Tabs({ hidden }: { hidden: boolean }) {
             title={t.nav[tab]}
             aria-current={isActive ? 'page' : undefined}
             tabIndex={hidden ? -1 : undefined}
-            onClick={() => { if (isActive) window.scrollTo({ top: 0, behavior: 'smooth' }); else setActiveTab(tab); }}
+            onClick={() => { if (isActive) window.scrollTo({ top: 0, behavior: 'smooth' }); else { haptic('light'); setActiveTab(tab); } }}
           >
             <Icon size={19} strokeWidth={2.2} className="flex-none" />
             {isActive && (

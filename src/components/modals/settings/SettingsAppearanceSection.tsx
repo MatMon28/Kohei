@@ -1,9 +1,10 @@
-import { Check, Globe, Moon, Palette, Sun, SunMoon } from 'lucide-react';
+import { Check, Globe, Monitor, Moon, Palette, Sun, SunMoon, Vibrate } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import type { AnimationStyle, ColorMode, Settings } from '../../../types';
+import { haptic, setHapticsEnabled } from '../../../utils/haptics';
 import { MONO_HUES, THEME_LIST } from '../../../utils/themes';
 import { Segmented } from '../../common/Controls';
-import { SettingsSection, SubSection } from './SettingsParts';
+import { SettingsSection, SubSection, ToggleRow } from './SettingsParts';
 
 export function SettingsAppearanceSection({
   patch,
@@ -17,6 +18,7 @@ export function SettingsAppearanceSection({
     { value: 'light', label: t.settings.light, icon: <Sun size={14} /> },
     { value: 'lite-dark', label: t.settings.liteDark, icon: <SunMoon size={14} /> },
     { value: 'dark', label: t.settings.dark, icon: <Moon size={14} /> },
+    { value: 'system', label: t.settings.system, icon: <Monitor size={14} /> },
   ];
 
   return (
@@ -34,7 +36,7 @@ export function SettingsAppearanceSection({
       {/* 2. Theme */}
       <SettingsSection icon={<Palette size={17} />} tone="HB" title={t.settings.appearance} defaultOpen={false}>
         <SubSection title={t.settings.mode}>
-          <div role="group" aria-label={t.settings.mode} className="flex gap-1.5">
+          <div role="group" aria-label={t.settings.mode} className="grid grid-cols-4 gap-1.5">
             {modes.map((m) => {
               const active = settings.colorMode === m.value;
               return (
@@ -118,6 +120,20 @@ export function SettingsAppearanceSection({
             onChange={(animationStyle) => patch({ animationStyle })}
           />
         </SubSection>
+
+        <ToggleRow
+          icon={<Vibrate size={16} />}
+          tone="HB"
+          title={t.settings.hapticsTitle}
+          description={t.settings.hapticsDesc}
+          on={settings.hapticsEnabled !== false}
+          onToggle={() => {
+            const next = settings.hapticsEnabled === false;
+            setHapticsEnabled(next);
+            if (next) haptic('medium');
+            patch({ hapticsEnabled: next });
+          }}
+        />
       </SettingsSection>
     </>
   );

@@ -91,12 +91,12 @@ try {
     const errorsBefore = errors.length;
 
     await page.getByRole('button', { name: 'Settings' }).click();
-    const themeToggle = page.getByRole('button', { name: 'Theme' }).first();
+    const themeToggle = page.getByRole('button', { name: 'Appearance' }).first();
     if ((await themeToggle.getAttribute('aria-expanded')) === 'false') {
       await themeToggle.click();
     }
 
-    await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: canary.modeLabel, exact: true }).click();
+    await page.getByRole('group', { name: 'Color mode' }).getByRole('button', { name: canary.modeLabel, exact: true }).click();
     await page.getByRole('group', { name: 'Style' }).getByRole('button', { name: canary.themeLabel, exact: false }).click();
     if (canary.monoHue) {
       await page.getByRole('group', { name: 'Mono hue' }).getByRole('button', { name: canary.monoHue, exact: true }).click();
@@ -186,7 +186,7 @@ try {
 
   // Verify switching back from Mono to Classic clears inline --bg-canvas.
   await page.getByRole('button', { name: 'Settings' }).click();
-  const resetThemeToggle = page.getByRole('button', { name: 'Theme' }).first();
+  const resetThemeToggle = page.getByRole('button', { name: 'Appearance' }).first();
   if ((await resetThemeToggle.getAttribute('aria-expanded')) === 'false') {
     await resetThemeToggle.click();
   }

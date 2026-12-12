@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { haptic } from './haptics';
 import { getMotionConfig, prefersReducedMotion } from './spring';
 
 interface DragState {
@@ -432,7 +433,7 @@ export function usePointerReorder(count: number, onReorder: (from: number, to: n
         if (!lp || lp.pointerId !== pointerId) return;
         longPressRef.current = null;
         lp.cleanup();
-        try { navigator.vibrate?.(10); } catch { /* unsupported */ }
+        haptic('medium');
         beginDrag(pointerId, index, lp.currentY, lp.rowEl);
       }, LONG_PRESS_MS);
 
