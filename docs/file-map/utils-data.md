@@ -22,7 +22,7 @@
 | `utils/toggleIconHold.ts` | Global pointer hold-to-peek (~350 ms) controller for `[data-toggle-hold-label]` icon toggles. |
 | `utils/usePointerReorder.ts` | Touch-friendly Pointer Events drag-and-drop reordering hook for grip handles (multi-step, edge auto-scroll, two-finger scroll). |
 | `utils/widgetResizeSnap.ts` | Half-mode widget resize drag tracking and STRIP/HALF/FULL snap velocity resolution (`createWidgetResizeDrag`, `stepWidgetResizeDrag`, `resolveWidgetResizeSnap`). |
-| `utils/useWidgetPaneResize.ts` | Pointer-drag resize hook for widget side-pane split (`useWidgetPaneResize`). |
+| `utils/useWidgetPaneResize.ts` | Shared pointer drag-resize controller (`useWidgetPaneResize`) for Half-mode floating widget panes (`FocusWorkspace` and `CoachWidgetsPane`), handling snap hints, GPU `<main>` shift, and spring settle animations. |
 | `utils/scrollToTile.ts` | Smoothly scrolls to a tile/day top below the sticky navigation pill (`scrollToTileTop`). |
 | `utils/useUnsavedGuard.ts` | Draft dirty-state hook used with `Modal`'s 3-action unsaved-changes confirmation. |
 | `utils/useInfiniteSlice.ts` | Shared `IntersectionObserver` infinite-slice pagination hook (`useInfiniteSlice`) with render-time reset key. |
@@ -30,6 +30,7 @@
 | `utils/planning.ts` | Pure planning helpers: week math, target keys, attempt matching, `summarizeDayPlan`, `aggregateWeekPlan`, cloning, generic slot collection & template application. |
 | `utils/coachSchedule.ts` | Pure Coach Schedule↔Plan single-source-of-truth resolver (`resolveEffectiveGroupDay`), recurring propagation, block upserts/deletes, session time-shifting (`shiftCoachSessionTimes`), cross-group block moving (`moveCoachBlockBetweenGroups`), multi-select filter/live-now helpers, templates, copy past week, and live rotation matching. |
 | `utils/coachClock.ts` | Live time-of-day minutes hook (`useNowMinutes`) polling every 30s while active. |
+| `../context/coachUndoActions.ts` | Targeted record-level snapshots & pure inverse Undo bundles for Coach deletions (Injury, Athlete, Group, Person, Music Assignment/Folder, Schedule Block, Place via `snapshotCoachPlaceDelete`/`restoreCoachPlaceBundle`, and Category via `snapshotCoachCategoryDelete`/`restoreCoachCategoryBundle`; also in [app-shell.md](app-shell.md)). |
 | `utils/useCoachScheduleDrag.ts` | Grip-handle pointer drag-and-drop hook for moving Coach Schedule blocks within and across groups (with subgroup split adaptation, defaulting to `DAY` override synced with Plan). |
 | `utils/coachHours.ts` | Auto-calculated Coach gym hours (`computeCoachDayHours`, `computeCoachRangeHours`, `mergeMinuteIntervals`, `parseHourOverride`). |
 | `utils/coachStats.ts` | Coach Stats aggregations (`computeAttendanceStats`, `computeInjuryStats`, `computePlannedHoursStats`, `computeCoachedHoursStats`). |

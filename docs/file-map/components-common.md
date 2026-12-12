@@ -33,7 +33,7 @@
 | `NumericKeypad.tsx` | Shared tactile on-screen numeric keypad base (`NumericKeypad`, `NumericKeypadProps`) used by Focus timers, Challenge entry, and modal numeric/time pickers without opening the OS keyboard. |
 | `TimeKeypadModal.tsx` | Shared guided `h -> min -> Done` numeric keypad modals (`TimeKeypadModal` 24-hour clock and `DurationKeypadModal` schedule durations) built on `NumericKeypad` with `tablist` step tabs, header `Done` button, and dynamic `maxHours`. |
 | `SearchPicker.tsx` | The search-first picker: personal/recent first, natural-language bilingual & difficulty-aware ranking, `+ Create "[name]"`. |
-| `SearchSelectField.tsx` | App-coherent searchable inline-dropdown select field (`SearchSelectField`) replacing native `<select>` controls. |
+| `SearchSelectField.tsx` | App-coherent searchable inline-dropdown select field (`SearchSelectField`, with optional `disabled` state) replacing native `<select>` controls. |
 | `SkillRowCompact.tsx` | Compact single-row CoP / FGI Silver / custom skill row (`[ShorthandSymbol] + Name + Code · Eponym + DV / Silver pill` using `SplitColBadge`). |
 | `SplitColBadge.tsx` | Neutral split-pill badge (`tag` left + optional `value` right, highlighted or muted) matching Silver / Gold column badges. |
 | `TaskCheckBox.tsx` | Shared rounded checkbox indicator (`TaskCheckBox`) with `OK` tone highlight when checked (re-exported from `training/TaskCheckBox.tsx`). |
@@ -41,7 +41,7 @@
 | `GamProfileFields.tsx` | Shared MAG Category + FGI GAM 2026 Gold (`Allievi A1–A6`) / Silver (`LA`, `LB`, `LC`, `Eccellenza` + age groups `A1–A3`, `J1–J2`, `Senior`) controls used in `Onboarding` and `ProfileModal`. |
 | `targetItems.tsx` | `useTargetItems(apparatus)` -> personal + CoP picker items (skills, routines, saved vaults, CoP vaults) + `typicalDV`; `VaultGroupLabel`. |
 | `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / instant delete), `MarkStrip`, `AttemptFields` (score, optional collapsible details: landing, length, environment, note), `HistoryByDay`, `CollapsibleHistory`, and exported `useDeleteAttemptWithUndo` hook (2s Undo). |
-| `Controls.tsx` | `Field`, `Segmented`, `ChipChoice` (`allowDeselect`/`compact`), `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`, `IconCornerBadge`, and re-exported `DateRangePills`. |
+| `Controls.tsx` | `Field`, `Segmented`, `ChipChoice` (`allowDeselect`/`compact`/per-option `tone`), `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`, `IconCornerBadge`, and re-exported `DateRangePills`. |
 | `ApparatusIcon.tsx` | Line glyphs of the ten apparatus (`FX`, `PH`, `SR`, `VT`, `PB`, `HB`, `UB`, `SB`, `BB`, `MT`). |
 | `BodyPartIcon.tsx` | 24×24 anatomical outline SVG icons for soreness body areas (`WRISTS`, `SHOULDERS`, `LOWER_BACK`, `UPPER_BACK`, `KNEES`, `ANKLES`, `ELBOWS`, `HIPS`, `NECK`, `ARMS`, `FEET`) with custom-area fallback. |
 | `GymnasticsGripIcon.tsx` | Custom 2-hole gymnastics palm-guard grip outline icon for Focus Mode. |
