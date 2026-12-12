@@ -49,8 +49,8 @@ export const itCoach: typeof enCoach = {
       dragBlock: 'Trascina per riordinare o spostare in un altro gruppo',
     },
     plan: {
-      shared: 'Condiviso', splitBySubgroup: 'Dividi per sottogruppo', selectPrepPlan: 'Seleziona piano Prep…',
-      notesOptional: 'Note / obiettivi', notesPlaceholder: 'Obiettivi, propedeutici o focus…',
+      selectPrepPlan: 'Seleziona piano Prep…',
+      notesOptional: 'Note / obiettivi',
       coachOverride: 'Allenatore rotazione',
       setAsRecurring: 'Imposta come ricorrente',
       deleteAllSplit: 'Elimina rotazione',

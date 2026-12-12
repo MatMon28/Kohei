@@ -10,7 +10,7 @@ export function scrollToTileTop(el: HTMLElement | null) {
 }
 
 /** Smoothly scrolls so a newly added or focused block sits slightly above the vertical midpoint. */
-export function scrollToBlockFocus(el: HTMLElement | null): void {
+function scrollToBlockFocus(el: HTMLElement | null): void {
   if (!el) return;
   const nav = document.querySelector<HTMLElement>('.kh-nav-wrap');
   const navHeight = nav ? nav.getBoundingClientRect().height : 64;

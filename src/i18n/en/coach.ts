@@ -47,8 +47,8 @@ export const enCoach = {
       dragBlock: 'Drag to reorder or move to another group',
     },
     plan: {
-      shared: 'Shared', splitBySubgroup: 'Split by subgroup', selectPrepPlan: 'Select Prep plan…',
-      notesOptional: 'Notes / targets', notesPlaceholder: 'Targets, drills or focus…',
+      selectPrepPlan: 'Select Prep plan…',
+      notesOptional: 'Notes / targets',
       coachOverride: 'Rotation coach',
       setAsRecurring: 'Set as recurring',
       deleteAllSplit: 'Delete rotation',

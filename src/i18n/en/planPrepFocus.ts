@@ -7,7 +7,6 @@ export const enPlanPrepFocus = {
     restDay: 'Rest day', rest: 'Rest', toggleRestDay: 'Toggle rest day',
     unplannedDay: 'No sessions planned', plannedTag: 'Planned',
     emptyDay: 'No sessions planned for this day. Tap + Add session or copy from a past day.',
-    emptySession: 'Add apparatus or prep rotations above.',
     trainingSession: 'Training', trainingSessionN: 'Training {n}',
     sessionName: 'Session name', sessionDuration: 'Session duration',
     calculatedDuration: 'Calculated: {n} min', resetDuration: 'Sync',

@@ -9,7 +9,6 @@ export const itPlanPrepFocus: typeof enPlanPrepFocus = {
     restDay: 'Giorno di riposo', rest: 'Riposo', toggleRestDay: 'Attiva/disattiva giorno di riposo',
     unplannedDay: 'Nessuna sessione pianificata', plannedTag: 'Pianificato',
     emptyDay: 'Nessuna sessione pianificata per questo giorno. Tocca + Aggiungi sessione o copia da un giorno passato.',
-    emptySession: 'Aggiungi rotazioni attrezzo o preparazione qui sopra.',
     trainingSession: 'Allenamento', trainingSessionN: 'Allenamento {n}',
     sessionName: 'Nome sessione', sessionDuration: 'Durata sessione',
     calculatedDuration: 'Calcolato: {n} min', resetDuration: 'Sincr.',

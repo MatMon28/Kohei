@@ -67,10 +67,6 @@ function cloneCoachSessionWithNewIds(session: CoachPlannedSession): CoachPlanned
   };
 }
 
-export function cloneCoachSessionsForNewDate(sessions: CoachPlannedSession[]): CoachPlannedSession[] {
-  return sessions.map(cloneCoachSessionWithNewIds);
-}
-
 export function computeCoachSessionEndTime(
   session: Pick<CoachPlannedSession, 'startTime' | 'endTime' | 'isDurationManual' | 'blocks'>,
 ): string {
