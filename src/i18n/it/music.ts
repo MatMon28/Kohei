@@ -74,5 +74,9 @@ export const itMusic: typeof enMusic = {
     bundleEmpty: 'Nessun brano audio da esportare.',
     bundleError: 'Impossibile leggere questo pacchetto musica.',
     emptyQueue: 'Nessun brano caricato. Scegli un ginnasta, piano prep o cartella da riprodurre.',
+    play: 'Riproduci',
+    pause: 'Pausa',
+    importedFolder: 'Importati',
+    importedBundleFolder: 'Pacchetto importato',
   },
 };

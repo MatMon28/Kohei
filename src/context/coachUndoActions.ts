@@ -2,6 +2,7 @@ import type {
   AppState,
   CoachAthlete,
   CoachAttendanceRecord,
+  CoachCategory,
   CoachDayPlan,
   CoachGroup,
   CoachInjury,
@@ -10,6 +11,7 @@ import type {
   CoachMusicTrack,
   CoachNote,
   CoachPerson,
+  CoachPlace,
   CoachRecurringPlan,
   WeekdayKey,
 } from '../types';
@@ -272,4 +274,65 @@ export function restoreCoachBlockDelete(state: AppState, snap: CoachBlockDeleteS
   );
   const nextRecPlans = snap.prevRecurringPlan ? [...restRec, snap.prevRecurringPlan] : restRec;
   return { ...state, coachDayPlans: nextDayPlans, coachRecurringPlans: nextRecPlans };
+}
+
+export interface CoachPlaceDeleteSnapshot {
+  place: CoachPlace;
+  groupIdsWithDefault: string[];
+}
+
+export function snapshotCoachPlaceDelete(state: AppState, placeId: string): CoachPlaceDeleteSnapshot | null {
+  const place = state.coachPlaces.find((p) => p.id === placeId);
+  if (!place) return null;
+  return {
+    place,
+    groupIdsWithDefault: state.coachGroups
+      .filter((g) => g.defaultPlaceId === placeId)
+      .map((g) => g.id),
+  };
+}
+
+export function restoreCoachPlaceBundle(state: AppState, snap: CoachPlaceDeleteSnapshot): AppState {
+  const groupSet = new Set(snap.groupIdsWithDefault);
+  return {
+    ...state,
+    coachPlaces: appendIfMissing(state.coachPlaces, snap.place).sort((a, b) => a.order - b.order),
+    coachGroups: state.coachGroups.map((g) =>
+      groupSet.has(g.id) && !g.defaultPlaceId ? { ...g, defaultPlaceId: snap.place.id } : g,
+    ),
+  };
+}
+
+export interface CoachCategoryDeleteSnapshot {
+  category: CoachCategory;
+  groupIds: string[];
+  athleteIds: string[];
+}
+
+export function snapshotCoachCategoryDelete(state: AppState, categoryId: string): CoachCategoryDeleteSnapshot | null {
+  const category = state.coachCategories.find((c) => c.id === categoryId && !c.isBuiltin);
+  if (!category) return null;
+  return {
+    category,
+    groupIds: state.coachGroups.filter((g) => g.categoryIds.includes(categoryId)).map((g) => g.id),
+    athleteIds: state.coachAthletes.filter((a) => a.categoryId === categoryId).map((a) => a.id),
+  };
+}
+
+export function restoreCoachCategoryBundle(state: AppState, snap: CoachCategoryDeleteSnapshot): AppState {
+  const catId = snap.category.id;
+  const groupSet = new Set(snap.groupIds);
+  const athleteSet = new Set(snap.athleteIds);
+  return {
+    ...state,
+    coachCategories: appendIfMissing(state.coachCategories, snap.category).sort((a, b) => a.order - b.order),
+    coachGroups: state.coachGroups.map((g) =>
+      groupSet.has(g.id) && !g.categoryIds.includes(catId)
+        ? { ...g, categoryIds: [...g.categoryIds, catId] }
+        : g,
+    ),
+    coachAthletes: state.coachAthletes.map((a) =>
+      athleteSet.has(a.id) && !a.categoryId ? { ...a, categoryId: catId } : a,
+    ),
+  };
 }

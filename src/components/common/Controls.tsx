@@ -86,14 +86,14 @@ export function ChipChoice<T extends string>({
   className,
 }: {
   value: T | undefined;
-  options: Array<{ value: T; label: string }>;
+  options: Array<{ value: T; label: ReactNode; tone?: string }>;
   onChange: (value: T | undefined) => void;
   label: string;
   tone?: string;
   allowDeselect?: boolean;
   compact?: boolean;
   className?: string;
-}) {
+}): ReactElement {
   return (
     <div role="group" aria-label={label} className={cn('flex flex-wrap gap-1.5', className)}>
       {options.map((option) => (
@@ -101,7 +101,7 @@ export function ChipChoice<T extends string>({
           key={option.value}
           type="button"
           className={cn('kh-chip pressable', compact && '!min-h-8 !px-2.5 !text-xs')}
-          data-tone={tone}
+          data-tone={option.tone ?? tone}
           aria-pressed={option.value === value}
           onClick={() => {
             if (option.value === value) {

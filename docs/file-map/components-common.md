@@ -16,6 +16,7 @@
 | `PageSwiper.tsx` | Generic horizontal swipe between tabs (`PageSwiper<T>`); keeps visited tabs mounted via `<Activity>` with per-tab scroll save/restore; shows the neighbour page during a drag; publishes the fractional position; uses shared swipe helpers from `utils/spring.ts` to yield inner gestures to `[data-swipe-tabs]` until edge handoff. |
 | `SwipeTabs.tsx` | Reusable swipeable sub-tabs (`SwipeTabs<T>`) with sliding indicator pill, `fillHeight`/`compactPill`/`hidePill`/`pillHiddenVisual` options for on-tile Focus/Coach widgets, body-only drag, dynamic active-pane auto-height, tap-vs-swipe isolation, shared swipe helpers (`utils/spring.ts`), and `PageSwiper` edge handoff. |
 | `ToggleIconTooltip.tsx` | Floating hold-to-peek pill tooltip portal for `[data-toggle-hold-label]` icon toggles. |
+| `WidgetResizeHandle.tsx` | Shared drag-resize separator bar (`WidgetResizeHandle`) with snap-hint indicator for floating Focus and Coach widget panes. |
 | `PrepIcon.tsx` | Mapped Lucide icons for built-in and custom Prep categories (`DUMBBELL`, `FLAME`, `HEART_PULSE`, `SHIELD`, etc.). |
 | `ActionDock.tsx` | Floating bottom bar per page (`DockAction`, `getDockTarget`), icon-only buttons with optional `liveDot` / `badge` indicators via shared `IconCornerBadge`, hides on scroll down. |
 | `ImageLightbox.tsx` | Centered portal lightbox (`aria-modal="true"`) displaying a skill's illustration or shorthand at full size, with optional selector add/remove bar. |

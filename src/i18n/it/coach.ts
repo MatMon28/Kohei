@@ -6,6 +6,7 @@ export const itCoach: typeof enCoach = {
     attendance: { PRESENT: 'Presente', ABSENT: 'Assente', LATE: 'In ritardo' },
     training: {
       liveNow: 'Rotazione in corso', rotationsTitle: 'Rotazioni di oggi', blocksCount: 'blocchi',
+      nowBadge: 'ORA', nextBadge: 'DOPO',
       noBlocksToday: 'Nessun blocco pianificato per questo giorno.', attendanceTitle: 'Presenze e limitazioni',
       presentShort: 'presenti', lateShort: 'ritardo', absentShort: 'assenti',
       addLimitation: 'Limitazione', noAthletesInGroup: 'Nessun atleta in questo gruppo.',
@@ -65,6 +66,7 @@ export const itCoach: typeof enCoach = {
     groups: {
       groupLabel: 'Gruppo', createGroup: 'Crea gruppo', editGroup: 'Modifica gruppo',
       groupName: 'Nome gruppo', groupNamePlaceholder: 'es. GAM Agonistica', bothDisciplines: 'GAM + GAF',
+      shortCodeLabel: 'Sigla',
       toneLabel: 'Colore', trainingDays: 'Giorni di allenamento', defaultPlace: 'Luogo predefinito',
       subgroupsTitle: 'Sottogruppi', subgroupsHint: 'Creabili anche senza atleti assegnati.',
       subgroupNamePlaceholder: 'es. Gruppo A', unassignedSubgroup: 'Non assegnato',
@@ -94,7 +96,7 @@ export const itCoach: typeof enCoach = {
       addCoach: 'Aggiungi allenatore', editCoach: 'Modifica allenatore', initials: 'Iniziali',
       roleLabel: 'Ruolo', rolePlaceholder: 'es. Allenatore Capo', isMeLabel: 'Sono io (coach attivo)',
       editHours: 'Modifica ore', resetAuto: 'Ripristina Auto',
-      hoursOverrideHint: 'Inserisci ore decimali (es. 3.5) o fascia oraria (es. 16:00-19:30). Lascia vuoto per Auto.',
+      hoursOverrideHint: 'Inserisci le ore decimali (es. 3.5). Lascia vuoto per Auto.',
       autoTag: 'Auto', customTag: 'Manuale', weekShort: 'sett', noCoaches: 'Nessun allenatore inserito.',
     },
     stats: {

@@ -43,6 +43,8 @@
 | `ApplyPlanModal.tsx` | `{ type: 'applyPlanTemplate', templateId, defaultStartDate? }` | Apply a reusable plan template (`Replace` / `Merge`) with `DatePickerField`, `SearchSelectField` generic slot binding, and `data-variant="tone"` Apply footer. |
 | `CopyFromPastModal.tsx` | `{ type: 'copyFromPast', targetType, ... }` | Strictly pull-only copy from earlier weeks, days, or apparatus blocks. |
 | `../coach/modals/CoachBlockModal.tsx` | `{ type: 'coachBlock', ... }` | Single-source-of-truth Schedule/Plan block editor with always-visible Start/End times, unified `Apparatus \| Prep` selector, `DAY` vs `RECURRING`, `Shared` vs `Split by Subgroup`, coach overrides, and group-prioritized Prep plans. |
+| `../coach/modals/CoachBlockModalParts.tsx` | (shared in `CoachBlockModal`) | Extracted activity pickers, subgroup lane editors, and time-range subparts for `CoachBlockModal`. |
+| `../coach/modals/CoachModalParts.tsx` | (shared in Coach modals) | Shared Coach modal UI primitives including `AdvancedDisclosure`. |
 | `../coach/modals/CoachBlockDetailModal.tsx` | (local in Schedule / Training) | Full-plan block detail modal (single-lane view when tapping a subgroup tile) showing full linked Prep plan details with `PrepFullscreenSheet` launch, Edit, and Delete + Undo. |
 | `../coach/modals/CoachShiftSessionModal.tsx` | (local in Schedule) | Shift Group Time modal with vertically paired `±x` quick shift buttons (`±1h` / `±30m` / `±15m`) and `TimeKeypadModal` time input syncing shifted block times to Schedule/Plan. |
 | `../coach/modals/CoachGroupModal.tsx` | `{ type: 'coachGroup', groupId? }` | Create/edit `CoachGroup` (discipline, inline category management via `CoachCategoryPicker`, days/hours, default Place, Coaches, Subgroups, and athlete membership). |

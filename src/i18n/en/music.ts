@@ -72,5 +72,9 @@ export const enMusic = {
     bundleEmpty: 'No audio tracks to export yet.',
     bundleError: 'Could not read this music bundle.',
     emptyQueue: 'No track loaded. Pick a gymnast, prep plan, or folder to play.',
+    play: 'Play',
+    pause: 'Pause',
+    importedFolder: 'Imported',
+    importedBundleFolder: 'Imported Bundle',
   },
 };

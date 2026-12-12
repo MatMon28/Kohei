@@ -44,6 +44,7 @@ function PageFirstVisitTipCard({ tab, isCoach, onDismiss }: { tab: TabId; isCoac
         type="button"
         className="kh-mini-btn pressable -mr-1 -mt-1 !size-7"
         aria-label={t.common.close}
+        title={t.common.close}
         onClick={onDismiss}
       >
         <X size={15} />

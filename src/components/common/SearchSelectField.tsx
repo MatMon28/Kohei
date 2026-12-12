@@ -30,6 +30,7 @@ export function SearchSelectField({
   ariaLabel,
   tone,
   size,
+  disabled = false,
   className,
 }: {
   value: string | undefined;
@@ -40,6 +41,7 @@ export function SearchSelectField({
   ariaLabel?: string;
   tone?: string;
   size?: 'sm';
+  disabled?: boolean;
   className?: string;
 }): ReactElement {
   const { t } = useApp();
@@ -72,13 +74,17 @@ export function SearchSelectField({
     <div className={className}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) setOpen((v) => !v);
+        }}
+        aria-expanded={open && !disabled}
         aria-label={ariaLabel ?? placeholder}
         data-tone={tone}
         className={cn(
           'kh-input pressable flex w-full items-center justify-between gap-2 text-left',
           size === 'sm' && '!min-h-9 !py-1 !text-sm',
+          disabled && 'opacity-50',
         )}
       >
         <span className={cn('min-w-0 flex-1 truncate', !activeOption && 'text-muted')}>
@@ -91,7 +97,7 @@ export function SearchSelectField({
         />
       </button>
 
-      <Collapse open={open}>
+      <Collapse open={open && !disabled}>
         <div className="mt-1.5 space-y-1.5 rounded-2xl border border-line bg-card p-2">
           <SearchInput
             size="sm"

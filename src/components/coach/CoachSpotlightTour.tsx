@@ -5,6 +5,7 @@ import { useApp, useAppUi } from '../../context/AppContext';
 import { TAB_TONE } from '../../data/apparatus';
 import { patchUiState, readUiState } from '../../storage/uiState';
 import type { CoachTabId } from '../../types';
+import { prefersReducedMotion } from '../../utils/spring';
 
 export interface CoachTourStep {
   targetId: string;
@@ -123,7 +124,7 @@ export function CoachSpotlightTour({
     if (!isActive) return;
     const el = current ? document.querySelector(`[data-tour-id="${current.targetId}"]`) : null;
     if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
     }
     const raf = window.requestAnimationFrame(measure);
     const timer = window.setTimeout(measure, 120);
@@ -203,6 +204,7 @@ export function CoachSpotlightTour({
             onClick={handleClose}
             className="kh-mini-btn pressable !size-7"
             aria-label={t.common.close}
+            title={t.common.close}
           >
             <X size={14} />
           </button>

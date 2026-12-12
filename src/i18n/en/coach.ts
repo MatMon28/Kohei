@@ -4,6 +4,7 @@ export const enCoach = {
     attendance: { PRESENT: 'Present', ABSENT: 'Absent', LATE: 'Late' },
     training: {
       liveNow: 'Live rotation', rotationsTitle: 'Today’s rotations', blocksCount: 'blocks',
+      nowBadge: 'NOW', nextBadge: 'NEXT',
       noBlocksToday: 'No blocks scheduled for this day.', attendanceTitle: 'Attendance & limitations',
       presentShort: 'present', lateShort: 'late', absentShort: 'absent',
       addLimitation: 'Limitation', noAthletesInGroup: 'No athletes in this group yet.',
@@ -63,6 +64,7 @@ export const enCoach = {
     groups: {
       groupLabel: 'Group', createGroup: 'Create group', editGroup: 'Edit group',
       groupName: 'Group name', groupNamePlaceholder: 'e.g. Senior MAG', bothDisciplines: 'MAG + WAG',
+      shortCodeLabel: 'Short code',
       toneLabel: 'Colour tone', trainingDays: 'Training days', defaultPlace: 'Default place',
       subgroupsTitle: 'Subgroups', subgroupsHint: 'Can be created with or without assigned athletes.',
       subgroupNamePlaceholder: 'e.g. Subgroup A', unassignedSubgroup: 'Unassigned',
@@ -92,7 +94,7 @@ export const enCoach = {
       addCoach: 'Add coach', editCoach: 'Edit coach', initials: 'Initials',
       roleLabel: 'Role', rolePlaceholder: 'e.g. Head Coach', isMeLabel: 'This is me (logged-in coach)',
       editHours: 'Edit hours', resetAuto: 'Reset to Auto',
-      hoursOverrideHint: 'Enter decimal hours (e.g. 3.5) or time range (e.g. 16:00-19:30). Leave blank for Auto.',
+      hoursOverrideHint: 'Enter decimal hours (e.g. 3.5). Leave blank for Auto.',
       autoTag: 'Auto', customTag: 'Custom', weekShort: 'wk', noCoaches: 'No coaches added yet.',
     },
     stats: {
