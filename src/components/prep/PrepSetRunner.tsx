@@ -1,4 +1,4 @@
-import { Check, SkipForward, Timer, Trash2, X } from 'lucide-react';
+import { Check, Pause, Play, SkipForward, Timer, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus, useFocusClock } from '../../context/FocusContext';
@@ -20,8 +20,10 @@ import {
   type PrepSetRef,
 } from '../../utils/prep';
 import { fmt } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { Collapse } from '../common/Collapse';
 import { ExpandRow } from '../common/Tile';
+import { useRemovalScope } from '../common/UndoRemovalNotice';
 import { PrepSetDetailEditor } from './PrepSetDetailEditor';
 
 interface PrepSetRunnerProps {
@@ -74,8 +76,11 @@ export function PrepSetRunner({
     registerFlexRunner,
     startFlexibleTabata,
     syncFlexibleTabataAfterItemsChange,
+    toggleFlexibleTabata,
+    skipFlexibleTabataPhase,
     stopEarlyFlexibleTabata,
   } = useFocus();
+  const removalScope = useRemovalScope();
 
   const timerEnabled = (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer');
   const inTrainingFocus = focusActive && !isCoach && timerEnabled;
@@ -198,6 +203,7 @@ export function PrepSetRunner({
               className="kh-chip pressable !h-7 !px-2.5 !text-xs"
               data-tone={session.timer.autoRest ? 'OK' : undefined}
               aria-pressed={session.timer.autoRest}
+              title={t.focus.autoRestTitle}
               onClick={toggleAutoRest}
             >
               <Timer size={12} /> {t.focus.autoRestTitle}
@@ -213,6 +219,24 @@ export function PrepSetRunner({
                 {' · '}
                 {formatCountdownMs(getFlexTabataRemainingMs(flex, now))}
               </span>
+              <button
+                type="button"
+                className="kh-mini-btn pressable !size-7"
+                onClick={toggleFlexibleTabata}
+                aria-label={flex.endAt !== null ? t.focus.pause : t.focus.start}
+                title={flex.endAt !== null ? t.focus.pause : t.focus.start}
+              >
+                {flex.endAt !== null ? <Pause size={14} /> : <Play size={14} />}
+              </button>
+              <button
+                type="button"
+                className="kh-mini-btn pressable !size-7"
+                onClick={skipFlexibleTabataPhase}
+                aria-label={t.focus.skip}
+                title={t.focus.skip}
+              >
+                <SkipForward size={14} />
+              </button>
               {flex.phase === 'WORK' && (
                 <button
                   type="button"
@@ -395,8 +419,18 @@ export function PrepSetRunner({
                             type="button"
                             className="kh-mini-btn pressable"
                             onClick={() => {
+                              const prevSet = { ...set };
                               patchOneSet({ exerciseIndex: exIdx, setIndex: setIdx }, clearPrepSetResult);
                               if (editingKey === setKey) setEditingKey(null);
+                              offerRemovalUndo(() => {
+                                const restored = applyPrepSetPatch(
+                                  itemsRef.current,
+                                  { exerciseIndex: exIdx, setIndex: setIdx },
+                                  () => prevSet,
+                                );
+                                itemsRef.current = restored;
+                                onChangeRef.current(restored);
+                              }, !logId && !blockTarget ? { scope: removalScope } : undefined);
                             }}
                             aria-label={t.common.delete}
                             title={t.common.delete}

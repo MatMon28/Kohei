@@ -14,7 +14,7 @@
 | `SelectorActionBar.tsx` | Pure `SelectorActionBar` + `SelectorMode` (zero modal imports): shared Add / Added (`+` copy in routine mode) bar used by `ElementSelectorModal`, `SkillDetailModal`, and `ImageLightbox`. |
 | `Brand.tsx` | `Wordmark`: lowercase `kohei`, the "o" drawn as a ring on straps. |
 | `PageSwiper.tsx` | Generic horizontal swipe between tabs (`PageSwiper<T>`); keeps visited tabs mounted via `<Activity>` with per-tab scroll save/restore; shows the neighbour page during a drag; publishes the fractional position; uses shared swipe helpers from `utils/spring.ts` to yield inner gestures to `[data-swipe-tabs]` until edge handoff. |
-| `SwipeTabs.tsx` | Reusable swipeable sub-tabs (`SwipeTabs<T>`) with sliding indicator pill, body-only drag, dynamic active-pane auto-height, tap-vs-swipe isolation, shared swipe helpers (`utils/spring.ts`), and `PageSwiper` edge handoff. |
+| `SwipeTabs.tsx` | Reusable swipeable sub-tabs (`SwipeTabs<T>`) with sliding indicator pill, `fillHeight`/`compactPill`/`hidePill`/`pillHiddenVisual` options for on-tile Focus/Coach widgets, body-only drag, dynamic active-pane auto-height, tap-vs-swipe isolation, shared swipe helpers (`utils/spring.ts`), and `PageSwiper` edge handoff. |
 | `ToggleIconTooltip.tsx` | Floating hold-to-peek pill tooltip portal for `[data-toggle-hold-label]` icon toggles. |
 | `PrepIcon.tsx` | Mapped Lucide icons for built-in and custom Prep categories (`DUMBBELL`, `FLAME`, `HEART_PULSE`, `SHIELD`, etc.). |
 | `ActionDock.tsx` | Floating bottom bar per page (`DockAction`, `getDockTarget`), icon-only buttons with optional `liveDot` / `badge` indicators via shared `IconCornerBadge`, hides on scroll down. |
@@ -29,7 +29,7 @@
 | `Tile.tsx` | `Tile` / `StoredTile` (full-width expandable row with full event/section title, stacked summary, and `+` next to the chevron), `ExpandRow` (expandable inner row), `EmptyHint` (`plain` and `inset` variants), and `ArchivedDisclosure`. |
 | `Collapse.tsx` | Grid-based inline expand / collapse that mounts its children lazily. |
 | `ColorSwatchPicker.tsx` | Visual 12-color + neutral swatch picker with localized color labels and active checkmark. |
-| `NumericKeypad.tsx` | Shared tactile on-screen numeric keypad base (`NumericKeypad`, `NumericKeypadProps`; re-exported as `FocusNumericKeypad`) used by Focus timers, Challenge entry, and modal numeric/time pickers without opening the OS keyboard. |
+| `NumericKeypad.tsx` | Shared tactile on-screen numeric keypad base (`NumericKeypad`, `NumericKeypadProps`) used by Focus timers, Challenge entry, and modal numeric/time pickers without opening the OS keyboard. |
 | `TimeKeypadModal.tsx` | Shared guided `h -> min -> Done` numeric keypad modals (`TimeKeypadModal` 24-hour clock and `DurationKeypadModal` schedule durations) built on `NumericKeypad` with `tablist` step tabs, header `Done` button, and dynamic `maxHours`. |
 | `SearchPicker.tsx` | The search-first picker: personal/recent first, natural-language bilingual & difficulty-aware ranking, `+ Create "[name]"`. |
 | `SearchSelectField.tsx` | App-coherent searchable inline-dropdown select field (`SearchSelectField`) replacing native `<select>` controls. |
@@ -40,7 +40,7 @@
 | `GamProfileFields.tsx` | Shared MAG Category + FGI GAM 2026 Gold (`Allievi A1–A6`) / Silver (`LA`, `LB`, `LC`, `Eccellenza` + age groups `A1–A3`, `J1–J2`, `Senior`) controls used in `Onboarding` and `ProfileModal`. |
 | `targetItems.tsx` | `useTargetItems(apparatus)` -> personal + CoP picker items (skills, routines, saved vaults, CoP vaults) + `typicalDV`; `VaultGroupLabel`. |
 | `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / instant delete), `MarkStrip`, `AttemptFields` (score, optional collapsible details: landing, length, environment, note), `HistoryByDay`, `CollapsibleHistory`, and exported `useDeleteAttemptWithUndo` hook (2s Undo). |
-| `Controls.tsx` | `Field`, `Segmented`, `ChipChoice`, `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`, `IconCornerBadge`, and re-exported `DateRangePills`. |
+| `Controls.tsx` | `Field`, `Segmented`, `ChipChoice` (`allowDeselect`/`compact`), `ChipMulti`, `RatingPicker`, `Switch`, `SwitchRow`, `NumField` (comma or dot decimals), `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`, `IconCornerBadge`, and re-exported `DateRangePills`. |
 | `ApparatusIcon.tsx` | Line glyphs of the ten apparatus (`FX`, `PH`, `SR`, `VT`, `PB`, `HB`, `UB`, `SB`, `BB`, `MT`). |
 | `BodyPartIcon.tsx` | 24×24 anatomical outline SVG icons for soreness body areas (`WRISTS`, `SHOULDERS`, `LOWER_BACK`, `UPPER_BACK`, `KNEES`, `ANKLES`, `ELBOWS`, `HIPS`, `NECK`, `ARMS`, `FEET`) with custom-area fallback. |
 | `GymnasticsGripIcon.tsx` | Custom 2-hole gymnastics palm-guard grip outline icon for Focus Mode. |

@@ -131,8 +131,6 @@ interface FocusContextValue {
   clearFlexibleTabata: () => void;
 
   setTabataConfig: (config: FocusTabataConfig) => void;
-  tabataSetupOpen: boolean;
-  setTabataSetupOpen: (open: boolean) => void;
   toggleTabata: () => void;
   resetTabata: () => void;
   skipTabataPhase: () => void;
@@ -201,7 +199,6 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       setSession(createDefaultFocusSession(todayKey()));
     }
   }
-  const [tabataSetupOpen, setTabataSetupOpen] = useState(false);
   const profileKey = `${state.profile?.id ?? ''}:${isCoach ? 'C' : 'G'}`;
   const [seenProfileKey, setSeenProfileKey] = useState(profileKey);
   if (seenProfileKey !== profileKey) {
@@ -210,7 +207,6 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       void stopFocusPinning();
       void disableFocusDnd();
       clearFocusSession();
-      setTabataSetupOpen(false);
       setSession(createDefaultFocusSession(todayKey()));
     }
   }
@@ -299,7 +295,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     profileName: state.profile?.name,
     mutate,
     upsertLivePrepLog,
-    setTabataSetupOpen,
+    setTabataSetupOpen: () => undefined,
     setActiveTab,
     setSelectedDate,
     activateNativeDistractionBlocking,
@@ -409,7 +405,6 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     const { focusLastChallengeSetup, focusLastTabataConfig } = state.settings;
     setActiveTab('training');
     setSelectedDate(day);
-    setTabataSetupOpen(false);
     activateNativeDistractionBlocking();
     setSession((prev) => {
       const defaults = createDefaultFocusSession(day, focusLastChallengeSetup, state.profile?.name, focusLastTabataConfig);
@@ -440,7 +435,6 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   const launchTimerInFocus = useCallback(
     (patchTimer: (base: FocusSessionState['timer']) => FocusSessionState['timer']) => {
       const day = selectedDate || todayKey();
-      setTabataSetupOpen(false);
       setActiveTab('training');
       setSelectedDate(day);
       activateNativeDistractionBlocking();
@@ -519,7 +513,6 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       danger: false,
     });
     if (!ok) return false;
-    setTabataSetupOpen(false);
     void stopFocusPinning();
     void disableFocusDnd();
     clearFocusSession();
@@ -564,7 +557,6 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   }, [enabledWidgets]);
 
   const closeTool = useCallback((tool: FocusToolId) => {
-    if (tool === 'timer') setTabataSetupOpen(false);
     setSession((prev) => ({ ...prev, toolOpen: { ...prev.toolOpen, [tool]: false } }));
   }, []);
 
@@ -595,7 +587,6 @@ export function FocusProvider({ children }: { children: ReactNode }) {
 
   // ---- Timer actions ----
   const setTimerMode = useCallback((mode: FocusTimerMode) => {
-    setTabataSetupOpen(false);
     setSession((prev) => ({ ...prev, timer: { ...prev.timer, mode } }));
   }, []);
 
@@ -696,7 +687,6 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   }, [mutate]);
 
   const toggleTabata = useCallback(() => {
-    setTabataSetupOpen(false);
     unlockFocusAudio();
     const now = Date.now();
     focusClock.emit(now);
@@ -710,7 +700,6 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetTabata = useCallback(() => {
-    setTabataSetupOpen(false);
     resetTabataCueTracker(cuesRef.current);
     setSession((prev) => ({ ...prev, timer: applyResetTabata(prev.timer) }));
   }, []);
@@ -789,7 +778,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown, addCountdownPreset,
     removeCountdownPreset, triggerAutoRest, lastStopEarly, registerFlexRunner, startFlexibleTabata,
     syncFlexibleTabataAfterItemsChange, toggleFlexibleTabata, skipFlexibleTabataPhase, stopEarlyFlexibleTabata,
-    clearFlexibleTabata, setTabataConfig, tabataSetupOpen, setTabataSetupOpen, toggleTabata, resetTabata,
+    clearFlexibleTabata, setTabataConfig, toggleTabata, resetTabata,
     skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, incrementCounter, setCounterMode,
     addCounterEntry, removeCounterEntry, resetCounter, setCounterNote, saveAndNewCounter, updateChallengeSetup,
     startChallenge, selectChallengeParticipant, logChallengeValue, undoLastChallengeAttempt, toggleChallengeTimed,
@@ -801,7 +790,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown, addCountdownPreset, removeCountdownPreset,
     triggerAutoRest, lastStopEarly, registerFlexRunner, startFlexibleTabata, syncFlexibleTabataAfterItemsChange,
     toggleFlexibleTabata, skipFlexibleTabataPhase, stopEarlyFlexibleTabata, clearFlexibleTabata, setTabataConfig,
-    tabataSetupOpen, setTabataSetupOpen, toggleTabata, resetTabata, skipTabataPhase, saveTabataPreset,
+    toggleTabata, resetTabata, skipTabataPhase, saveTabataPreset,
     deleteTabataPreset, applyTabataPreset, incrementCounter, setCounterMode, addCounterEntry, removeCounterEntry,
     resetCounter, setCounterNote, saveAndNewCounter, updateChallengeSetup, startChallenge, selectChallengeParticipant,
     logChallengeValue, undoLastChallengeAttempt, toggleChallengeTimed, resetChallengeTimedClock,

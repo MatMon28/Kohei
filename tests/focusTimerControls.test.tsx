@@ -1,15 +1,19 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoachTimerCard } from '../src/components/coach/widgets/CoachTimerCard';
+import { FocusChallengeWidget } from '../src/components/focus/FocusChallengeWidget';
 import { FocusCounterWidget } from '../src/components/focus/FocusCounterWidget';
 import { FocusTimerWidget } from '../src/components/focus/FocusTimerWidget';
+import { UndoRemovalNotice } from '../src/components/common/UndoRemovalNotice';
+import { PrepSetRunner } from '../src/components/prep/PrepSetRunner';
 import { AppProvider, useApp } from '../src/context/AppContext';
 import { emptyState } from '../src/context/appStorage';
 import { CoachMusicProvider } from '../src/context/CoachMusicContext';
 import { CoachWidgetsProvider, useCoachWidgets } from '../src/context/CoachWidgetsContext';
 import { FocusProvider, useFocus } from '../src/context/FocusContext';
 import type { AppState } from '../src/types';
+import type { PrepRunnerItem } from '../src/utils/prep';
 
 function makeAthleteState(): AppState {
   const base = emptyState();
@@ -270,8 +274,8 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
 
     const tapZone = screen.getByRole('button', { name: 'Add 1 (0)' });
     const viewport = tapZone.closest('.overflow-x-hidden') as HTMLElement;
-    const rail = container.querySelector('.kh-swipe-rail') as HTMLElement;
-    const indicator = container.querySelector('.kh-mode-pill-indicator') as HTMLElement;
+    const rail = container.querySelector('.kh-swipe-tabs-rail') as HTMLElement;
+    const indicator = container.querySelector('.kh-swipe-tabs-indicator') as HTMLElement;
     Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 360 });
 
     // Horizontal swipe starting directly on the +1 button drags rail & indicator live and ignores bubbling child lostpointercapture
@@ -347,5 +351,216 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
     });
 
     expect(screen.getByRole('button', { name: 'Timer' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('marks inactive SwipeTabs panes inert and aria-hidden in FocusCounterWidget and FocusTimerWidget', () => {
+    const { container: counterContainer } = render(<FocusCounterWidget size="HALF" />, { wrapper: AthleteWrapper });
+    const counterPanes = counterContainer.querySelectorAll('.kh-swipe-tabs-pane');
+    expect(counterPanes.length).toBe(2);
+    expect(counterPanes[0].hasAttribute('inert')).toBe(false);
+    expect(counterPanes[0].getAttribute('aria-hidden')).toBe('false');
+    expect(counterPanes[1].hasAttribute('inert')).toBe(true);
+    expect(counterPanes[1].getAttribute('aria-hidden')).toBe('true');
+
+    cleanup();
+
+    const { container: timerContainer } = render(<FocusTimerWidget size="HALF" />, { wrapper: AthleteWrapper });
+    const timerPanes = timerContainer.querySelectorAll('.kh-swipe-tabs-pane');
+    expect(timerPanes.length).toBe(3);
+    expect(timerPanes[0].hasAttribute('inert')).toBe(false);
+    expect(timerPanes[1].hasAttribute('inert')).toBe(true);
+    expect(timerPanes[2].hasAttribute('inert')).toBe(true);
+  });
+
+  it('opens TabataSetupModal from HALF size without expanding to FULL, updates Early-start bell, and saves config', () => {
+    function HalfSizeProbe() {
+      const { session } = useFocus();
+      return (
+        <div>
+          <div data-testid="timer-size">{session.toolSize.timer}</div>
+          <div data-testid="early-start">{String(session.timer.tabataConfig.earlyStartSeconds ?? 0)}</div>
+          <FocusTimerWidget size={session.toolSize.timer} />
+        </div>
+      );
+    }
+
+    render(<HalfSizeProbe />, { wrapper: AthleteWrapper });
+    expect(screen.getByTestId('timer-size').textContent).toBe('HALF');
+
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Tabata' }));
+    });
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Tabata setup' }));
+    });
+
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByTestId('timer-size').textContent).toBe('HALF');
+
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: '3s' }));
+    });
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('early-start').textContent).toBe('3');
+    expect(screen.getByTestId('timer-size').textContent).toBe('HALF');
+  });
+
+  it('hides Full view button in FocusWidgetHeader when coexistCompact is true', () => {
+    const { rerender } = render(<FocusTimerWidget size="HALF" coexistCompact />, { wrapper: AthleteWrapper });
+    expect(screen.queryByRole('button', { name: 'Full screen' })).toBeNull();
+
+    rerender(<FocusChallengeWidget size="HALF" coexistCompact />);
+    expect(screen.queryByRole('button', { name: 'Full screen' })).toBeNull();
+  });
+
+  it('opens NumericKeypadModal on Edit time in TIMED Challenge mode and labels Strip Play/Pause button', () => {
+    function TimedChallengeProbe() {
+      const focus = useFocus();
+      return (
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              focus.updateChallengeSetup((prev) => ({ ...prev, mode: 'TIMED' }));
+            }}
+          >
+            Set Timed
+          </button>
+          <button type="button" onClick={() => focus.startChallenge()}>
+            Launch Challenge Probe
+          </button>
+          <FocusChallengeWidget size="HALF" />
+          <FocusChallengeWidget size="STRIP" />
+        </div>
+      );
+    }
+
+    render(<TimedChallengeProbe />, { wrapper: AthleteWrapper });
+    act(() => {
+      fireEvent.click(screen.getByText('Set Timed'));
+    });
+    act(() => {
+      fireEvent.click(screen.getByText('Launch Challenge Probe'));
+    });
+
+    // Strip Play/Pause button has accessible name 'Start'
+    const startButtons = screen.getAllByRole('button', { name: 'Start' });
+    expect(startButtons.length).toBeGreaterThanOrEqual(2);
+
+    // Tapping Edit time opens NumericKeypadModal
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Edit time' }));
+    });
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('shows UndoRemovalNotice and restores removed Countdown preset, Tabata preset, and SUM Counter entry', () => {
+    render(
+      <div>
+        <FocusTimerWidget size="HALF" />
+        <FocusCounterWidget size="HALF" />
+        <UndoRemovalNotice floating />
+      </div>,
+      { wrapper: AthleteWrapper },
+    );
+
+    // 1. Countdown preset removal + Undo
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Timer' }));
+    });
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'More presets' }));
+    });
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove 30s' }));
+    });
+    expect(screen.queryByRole('button', { name: '30s' })).toBeNull();
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    });
+    expect(screen.getByRole('button', { name: '30s' })).toBeTruthy();
+
+    // 2. Tabata preset deletion + Undo
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Tabata' }));
+    });
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'More presets' }));
+    });
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Core 40/20' }));
+    });
+    expect(screen.queryByText('Core 40/20')).toBeNull();
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    });
+    expect(screen.getByText('Core 40/20')).toBeTruthy();
+
+    // 3. SUM Counter entry removal + Undo
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sum' }));
+    });
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add value (0)' }));
+    });
+    const dialog = screen.getByRole('dialog');
+    act(() => {
+      fireEvent.click(dialog.querySelector('button[aria-label="1"]') ?? screen.getByRole('button', { name: '1' }));
+      fireEvent.click(dialog.querySelector('button[aria-label="5"]') ?? screen.getByRole('button', { name: '5' }));
+    });
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    });
+    expect(screen.getByRole('button', { name: 'Remove #1' })).toBeTruthy();
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove #1' }));
+    });
+    expect(screen.queryByRole('button', { name: 'Remove #1' })).toBeNull();
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    });
+    expect(screen.getByRole('button', { name: 'Remove #1' })).toBeTruthy();
+  });
+
+  it('restores a cleared marked set in PrepSetRunner when clicking Undo', () => {
+    const initialItems: PrepRunnerItem[] = [
+      {
+        id: 'ex1',
+        name: 'Hollow hold',
+        sets: [{ targetType: 'TIME', seconds: 30, status: 'DONE' }],
+      },
+    ];
+
+    function RunnerProbe() {
+      const [items, setItems] = useState<PrepRunnerItem[]>(initialItems);
+      return (
+        <div>
+          <div data-testid="set-status">{items[0].sets[0].status ?? 'UNMARKED'}</div>
+          <PrepSetRunner items={items} onChange={setItems} tone="PB" sourceKey="test-runner" />
+          <UndoRemovalNotice floating />
+        </div>
+      );
+    }
+
+    render(<RunnerProbe />, { wrapper: AthleteWrapper });
+    expect(screen.getByTestId('set-status').textContent).toBe('DONE');
+
+    // Expand exercise row to reveal the Trash2 clear button for set #1
+    act(() => {
+      fireEvent.click(screen.getByText('Hollow hold'));
+    });
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    });
+    expect(screen.getByTestId('set-status').textContent).toBe('UNMARKED');
+
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    });
+    expect(screen.getByTestId('set-status').textContent).toBe('DONE');
   });
 });

@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import type { CoachAthlete, CoachWidgetId, FocusChallengeSetup, FocusCounterMode, FocusTabataPreset } from '../types';
@@ -31,6 +30,7 @@ import {
   applyEndChallenge,
   applyEditChallengeTimedSlot,
   applyIncrementCounter,
+  applyInsertCounterEntry,
   applyLogChallengeValue,
   applyRematchChallenge,
   applyRemoveCounterEntry,
@@ -66,29 +66,26 @@ import {
   type FocusTimerMode,
   type FocusTimerState,
 } from '../utils/focusTimers';
+import { createLiveClockStore } from '../utils/focusClock';
+import {
+  addCountdownPresetState,
+  deleteTabataPresetWithUndo,
+  removeCountdownPresetWithUndo,
+  saveTabataPresetState,
+} from '../utils/focusPresetActions';
 import { createWakeLockController, type WakeLockController } from '../utils/focusWakeLock';
 import { uid } from '../utils/ids';
 import { fmt } from '../utils/search';
+import { offerRemovalUndo } from '../utils/undoRemoval';
 import { addFocusChallengeLog, addFocusCounterLog } from './actions';
 import { useApp } from './AppContext';
-import { DEFAULT_FOCUS_TIMER_PRESETS, normalizeCoachSettings } from './appStorage';
+import { normalizeCoachSettings } from './appStorage';
 
-const clockListeners = new Set<() => void>();
-let coachNowMs = Date.now();
-const subscribeClock = (listener: () => void) => {
-  clockListeners.add(listener);
-  return () => {
-    clockListeners.delete(listener);
-  };
-};
-const getClockSnapshot = () => coachNowMs;
-const emitClock = (now: number) => {
-  coachNowMs = now;
-  clockListeners.forEach((l) => l());
-};
+const coachClock = createLiveClockStore();
+const emitClock = coachClock.emit;
 
 export function useCoachWidgetsClock(): number {
-  return useSyncExternalStore(subscribeClock, getClockSnapshot, getClockSnapshot);
+  return coachClock.useClock();
 }
 
 export type CoachTimerSlot = 'timer1' | 'timer2';
@@ -248,8 +245,10 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     wakeRef.current?.setActive(anyRunning);
   }, [anyRunning]);
 
+  const stateRef = useRef(state);
   const widgetsRef = useRef(widgets);
   useLayoutEffect(() => {
+    stateRef.current = state;
     widgetsRef.current = widgets;
   });
 
@@ -390,19 +389,11 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   }, [updateTimer]);
 
   const addCountdownPreset = useCallback((seconds: number) => {
-    const clean = Math.max(1, Math.round(seconds));
-    mutate((s) => {
-      const current = s.settings.focusTimerPresets ?? DEFAULT_FOCUS_TIMER_PRESETS;
-      if (current.includes(clean)) return s;
-      return { ...s, settings: { ...s.settings, focusTimerPresets: [...current, clean].sort((a, b) => a - b) } };
-    });
+    mutate((s) => addCountdownPresetState(s, seconds));
   }, [mutate]);
 
   const removeCountdownPreset = useCallback((seconds: number) => {
-    mutate((s) => {
-      const current = s.settings.focusTimerPresets ?? DEFAULT_FOCUS_TIMER_PRESETS;
-      return { ...s, settings: { ...s.settings, focusTimerPresets: current.filter((v) => v !== seconds) } };
-    });
+    removeCountdownPresetWithUndo(stateRef, mutate, seconds);
   }, [mutate]);
 
   const setTabataConfig = useCallback((slot: CoachTimerSlot, config: FocusTabataConfig) => {
@@ -421,20 +412,12 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   }, [mutate]);
 
   const saveTabataPreset = useCallback((name: string, config: FocusTabataConfig) => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    const preset: FocusTabataPreset = { id: uid(), name: trimmed, ...sanitizeTabataConfig(config) };
-    mutate((s) => ({
-      ...s,
-      settings: { ...s.settings, focusTabataPresets: [...(s.settings.focusTabataPresets ?? []), preset] },
-    }));
+    const id = uid();
+    mutate((s) => saveTabataPresetState(s, name, config, id));
   }, [mutate]);
 
   const deleteTabataPreset = useCallback((id: string) => {
-    mutate((s) => ({
-      ...s,
-      settings: { ...s.settings, focusTabataPresets: (s.settings.focusTabataPresets ?? []).filter((p) => p.id !== id) },
-    }));
+    deleteTabataPresetWithUndo(stateRef, mutate, id);
   }, [mutate]);
 
   const applyTabataPreset = useCallback((slot: CoachTimerSlot, preset: FocusTabataPreset) => {
@@ -484,7 +467,14 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     setWidgets((prev) => ({ ...prev, counter: applyAddCounterEntry(prev.counter, value, id) }));
   }, []);
   const removeCounterEntry = useCallback((entryId: string) => {
+    const entries = widgetsRef.current.counter.entries;
+    const idx = entries.findIndex((e) => e.id === entryId);
+    if (idx < 0) return;
+    const removed = entries[idx];
     setWidgets((prev) => ({ ...prev, counter: applyRemoveCounterEntry(prev.counter, entryId) }));
+    offerRemovalUndo(() => {
+      setWidgets((prev) => ({ ...prev, counter: applyInsertCounterEntry(prev.counter, removed, idx) }));
+    });
   }, []);
   const resetCounter = useCallback(() => {
     setWidgets((prev) => ({

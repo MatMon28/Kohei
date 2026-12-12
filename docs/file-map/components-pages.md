@@ -38,12 +38,11 @@
 | `focus/FocusTimerWidget.tsx` | Focus Timer widget: Stopwatch (tap-anywhere), Countdown (presets + Auto-rest), and Tabata (4-step keypad, Focus-only saved setups, phase tones). |
 | `focus/FocusTimerPanes.tsx` | Stopwatch, Countdown, and Tabata panes extracted for `FocusTimerWidget`. |
 | `focus/FocusTimerPresetStrips.tsx` | Single-line overflow preset strips (`...` expand to horizontal scroll, auto-compress on Start/Reset) for `FocusTimerWidget`. |
-| `focus/FocusTimerSubparts.tsx` | Extracted Tabata setup keypad panel and numeric keypad modals for `FocusTimerWidget`. |
-| `focus/FocusCounterWidget.tsx` | Focus Counter widget: big `+1` tap zone, `-1`, `Reset`, and `Save & New` with note to Prep > History. |
+| `focus/FocusTimerSubparts.tsx` | Extracted `TabataSetupModal` and `FocusTimerModals` for `FocusTimerWidget`. |
+| `focus/FocusCounterWidget.tsx` | Focus Counter widget: `SwipeTabs`, `FocusWidgetStrip`, `EmptyHint`, big `+1` tap zone, `-1`, `Reset`, and `Save & New` with 2s Undo to Prep > History. |
 | `focus/FocusChallengeWidget.tsx` | Focus Challenge widget: 2-step setup + Live Scoreboard (fixed order, crown, keypad or zero-drift Timed mode with prev/next & pencil edit) + Results view. |
 | `focus/FocusChallengeSubparts.tsx` | Challenge setup and results/scoreboard subparts extracted for `FocusChallengeWidget`. |
-| `focus/FocusWidgetHeader.tsx`, `FocusNumericKeypad.tsx` | Shared Focus widget layout bar (`Strip`/`Half`/`Full`/`Close`) and tactile on-screen numeric keypad. |
-| `focus/SwipeModePager.tsx` | Reusable horizontal swipe pager with synced sliding top mode pill for Focus/Coach Timer and Counter widgets. |
+| `focus/FocusWidgetHeader.tsx` | Shared Focus widget layout bar (`FocusWidgetHeader` for `Strip`/`Half`/`Full`/`Close` and `FocusWidgetStrip` compact strip shell). |
 | `competition/CompetitionView.tsx` | `MeetCard` (expandable full-row meet overview, cross-meet PB/best-AA calculation, conditional edit/delete footer) and the circular trophy dock button. |
 | `competition/EventScoreGrid.tsx` | 3-state pastel apparatus score grid (compressed grid tiles, whole-meet full-width rows, in-place expanded event scorecard with 2-vault/skill-override/note details) and `computeDisciplinePersonalBests` helper. |
 | `stats/StatsView.tsx` | Pill timeframe & custom range pills, multi-select apparatus icons, inline filter drawer, and the five Option-1 `StatCard`s (Routines %, Skills %, Physical prep, Wellness, Training time). |

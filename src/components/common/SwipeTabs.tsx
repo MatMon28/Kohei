@@ -448,7 +448,6 @@ export function SwipeTabs<T extends string>({
       if (blockClickRef.current && event.detail !== 0) {
         event.preventDefault();
         event.stopPropagation();
-        blockClickRef.current = false;
       }
     };
 
