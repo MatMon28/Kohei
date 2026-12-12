@@ -24,7 +24,7 @@ export const enMusic = {
     mainBadge: 'Main',
     copyLink: 'Copy',
     archive: 'Archive',
-    unarchive: 'Unarchive',
+    unarchive: 'Restore',
     deleteTrack: 'Delete',
     addSong: 'Add song',
     songsCount: '{n} songs',

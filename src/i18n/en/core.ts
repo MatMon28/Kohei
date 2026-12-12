@@ -10,6 +10,7 @@ export const enCore = {
     attempts: 'attempts', location: 'Location', placement: 'Placement', from: 'From', to: 'To',
     dragToReorder: 'Drag to reorder', next: 'Next', showMoreLeft: 'Show more ({n} left)',
     filters: 'Filters', resetFilters: 'Reset', advancedOptions: 'Advanced options',
+    selectAll: 'Select all', clearAll: 'Clear all',
   },
   nav: {
     primary: 'Pages', training: 'Training', routines: 'Apparatus', schedule: 'Schedule', plan: 'Plan', prep: 'Prep',

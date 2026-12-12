@@ -213,5 +213,4 @@ html[data-theme] {
     outline-offset: 2px;
   }
   ::selection { background: var(--pal-green-bg); color: var(--pal-green-ink); }
-  input[type="date"], input[type="time"] { color-scheme: inherit; }
 }

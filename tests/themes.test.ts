@@ -53,6 +53,7 @@ describe('Theme registry', () => {
   it('registers the nine styles and normalises unknown ids to classic', () => {
     expect(THEME_IDS).toEqual(['classic', 'angular', 'aurora', 'pop', 'playful', 'minimal', 'mono', 'glass', 'material']);
     expect(THEME_LIST).toHaveLength(9);
+    expect(THEMES.glass.name.it).toBe('Glass');
     expect(normalizeTheme('glass')).toBe('glass');
     expect(normalizeTheme('nonsense')).toBe('classic');
     expect(normalizeMonoHue('#ABCDEF')).toBe('#abcdef');
@@ -301,5 +302,14 @@ describe('Component CSS parts', () => {
   it('keeps the pre-paint BG_MAP in index.html aligned with THEMES canvas colours', () => {
     const html = read('index.html');
     for (const id of THEME_IDS) for (const mode of MODES) expect(html, `${id} ${mode}`).toContain(THEMES[id].canvas[mode]);
+  });
+
+  it('consolidates reduced-motion transition overrides in motion.css', () => {
+    const motion = styles('motion.css');
+    const reducedBlock = motion.slice(motion.indexOf('@media (prefers-reduced-motion: reduce)'));
+    for (const sel of ['.kh-switch', '.kh-bar-fill', '.kh-swipe-tabs-rail', '.kh-schedule-tile-shift']) {
+      expect(reducedBlock, sel).toContain(sel);
+    }
+    expect(reducedBlock).toContain('transition: none !important;');
   });
 });

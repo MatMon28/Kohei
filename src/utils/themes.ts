@@ -69,7 +69,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
     canvas: { light: '#e3e7ec', 'lite-dark': '#2a3241', dark: '#181d29' },
   },
   glass: {
-    id: 'glass', label: 'Glass', name: { en: 'Glass', it: 'Vetro' },
+    id: 'glass', label: 'Glass', name: { en: 'Glass', it: 'Glass' },
     tag: { en: 'Frosted · Pearl White Blur', it: 'Smerigliato · Bianco Perla' },
     swatches: ['#eef2fa', '#8fdcc2', '#f4a6bd'],
     canvas: { light: '#eef2fa', 'lite-dark': '#2a2652', dark: '#14102b' },
@@ -166,7 +166,7 @@ const PALETTE_IDS = ['green', 'rose', 'sky', 'peach', 'gold', 'lavender', 'teal'
 
 /**
  * Mono style: one hue, stepped tonal washes. Returns every Kohei token the active mode needs
- * (surfaces, inks, border and the eight `--pal-*` families), all `#rrggbb` literals except the shadow / scrim.
+ * (surfaces, inks, border and the twelve `--pal-*` families), all `#rrggbb` literals except the shadow / scrim.
  */
 export function getMonoVariables(baseHex: string, mode: ResolvedMode): Record<string, string> {
   const hue = normalizeMonoHue(baseHex);

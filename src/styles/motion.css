@@ -89,6 +89,18 @@ html.kh-sheet-open, .kh-sheet-open body { overscroll-behavior: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .anim-backdrop, .anim-dialog, .anim-dock, .anim-pop, .anim-day-next, .anim-day-prev, .anim-stagger > * { animation: none !important; }
-  .pressable, .kh-collapse, .kh-dock-wrap, .kh-nav-wrap, .kh-tab-indicator { transition: none !important; }
+  .pressable,
+  .kh-collapse,
+  .kh-dock-wrap,
+  .kh-nav-wrap,
+  .kh-tab-indicator,
+  .kh-swipe-tabs-indicator,
+  .kh-swipe-tabs-pill > button,
+  .kh-swipe-tabs-rail,
+  .kh-schedule-tile-shift,
+  .kh-switch,
+  .kh-switch::after,
+  .kh-bar-fill,
+  .kh-music-progress-fill { transition: none !important; }
   body { transition: none; }
 }

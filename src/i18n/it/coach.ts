@@ -94,7 +94,7 @@ export const itCoach: typeof enCoach = {
     },
     coaches: {
       addCoach: 'Aggiungi allenatore', editCoach: 'Modifica allenatore', initials: 'Iniziali',
-      roleLabel: 'Ruolo', rolePlaceholder: 'es. Allenatore Capo', isMeLabel: 'Sono io (coach attivo)',
+      roleLabel: 'Ruolo', rolePlaceholder: 'es. Allenatore Capo', isMeLabel: 'Sono io (allenatore attivo)',
       editHours: 'Modifica ore', resetAuto: 'Ripristina Auto',
       hoursOverrideHint: 'Inserisci le ore decimali (es. 3.5). Lascia vuoto per Auto.',
       autoTag: 'Auto', customTag: 'Manuale', weekShort: 'sett', noCoaches: 'Nessun allenatore inserito.',
@@ -166,7 +166,7 @@ export const itCoach: typeof enCoach = {
         searchBody: 'Cerca per brano, ginnasta o gruppo e filtra per sezione o brani archiviati.',
       },
       stats: {
-        controlsTitle: 'Statistiche Coach',
+        controlsTitle: 'Statistiche Allenatore',
         controlsBody: 'Monitora % presenze, infortuni attivi, ore per attrezzo e ore allenate.',
       },
     },

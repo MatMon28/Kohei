@@ -23,12 +23,10 @@ html[data-theme="pop"] .kh-seg:not([data-variant="pill"]),
 html[data-theme="pop"] .kh-swipe-tabs-pill,
 html[data-theme] :where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-seg:not([data-variant="pill"]),
 html[data-theme] :where(.kh-card, .kh-inner, .kh-dialog, .kh-tile) .kh-swipe-tabs-pill { border: var(--pill-border); }
-html[data-theme="pop"] .kh-date-pill,
 html[data-theme="pop"] .kh-ap-circle { border: var(--pill-border); }
 html[data-theme="pop"] .kh-ap-circle[aria-pressed="true"][data-tone] { border-color: var(--tone-border); }
 html[data-theme="pop"] .kh-btn:not([data-variant="solid"]),
 html[data-theme="pop"] .kh-chip,
-html[data-theme="pop"] .kh-date-pill,
 html[data-theme="pop"] .kh-ap-circle { box-shadow: 2px 2px 0 var(--border-default); }
 html[data-theme="pop"] .kh-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
 html[data-theme="pop"] .kh-seg > button[aria-pressed="true"],
