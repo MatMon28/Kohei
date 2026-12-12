@@ -1,0 +1,208 @@
+import { ArrowRight, ChevronDown, Copy, Plus } from 'lucide-react';
+import type { JSX } from 'react';
+import { useApp } from '../../context/AppContext';
+import { prepCategoryName } from '../../data/prepCategories';
+import type { Apparatus, PlanBlockTapBehavior, PrepCategory } from '../../types';
+import { cn } from '../../utils/cn';
+import { fmt } from '../../utils/search';
+import { ApparatusIcon } from '../common/ApparatusIcon';
+import { Collapse } from '../common/Collapse';
+import { PrepIcon } from '../common/PrepIcon';
+
+export interface PlanBlockBuilderProps {
+  open: boolean;
+  onToggleOpen: () => void;
+  apparatusList: Apparatus[];
+  prepCategories: PrepCategory[];
+  apparatusCounts: Partial<Record<Apparatus, number>>;
+  prepCounts: Record<string, number>;
+  totalBlocksCount: number;
+  tapBehavior: PlanBlockTapBehavior;
+  onTapApparatus: (ap: Apparatus) => void;
+  onTapPrep: (cat: PrepCategory) => void;
+  onAddSession?: () => void;
+  onCopyPastDay?: () => void;
+  onNext?: () => void;
+  accentTone?: string;
+}
+
+export function PlanBlockBuilder({
+  open,
+  onToggleOpen,
+  apparatusList,
+  prepCategories,
+  apparatusCounts,
+  prepCounts,
+  totalBlocksCount,
+  tapBehavior,
+  onTapApparatus,
+  onTapPrep,
+  onAddSession,
+  onCopyPastDay,
+  onNext,
+  accentTone,
+}: PlanBlockBuilderProps): JSX.Element {
+  const { t, lang, apparatusName, code } = useApp();
+  const hasFooter = Boolean(onCopyPastDay || onAddSession || (onNext && totalBlocksCount > 0));
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-line bg-card/80">
+      <button
+        type="button"
+        onClick={onToggleOpen}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-hover"
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <Plus size={15} className="flex-none text-muted" aria-hidden="true" />
+          <span className="truncate text-xs font-extrabold uppercase tracking-wider text-ink">
+            {t.plan.addBlocksTitle}
+          </span>
+          {totalBlocksCount > 0 && (
+            <span className="kh-tag tabular-nums">
+              {totalBlocksCount === 1
+                ? t.plan.oneBlockAdded
+                : fmt(t.plan.blocksAddedCount, { n: totalBlocksCount })}
+            </span>
+          )}
+        </span>
+        <ChevronDown
+          size={15}
+          className={cn('flex-none text-muted transition-transform duration-200', open && 'rotate-180')}
+          aria-hidden="true"
+        />
+      </button>
+
+      <Collapse open={open}>
+        <div className="space-y-2.5 border-t border-line px-3.5 pb-3.5 pt-2.5">
+          <p className="text-[11px] font-medium text-muted">{t.plan.addBlocksHint}</p>
+
+          {apparatusList.length > 0 && (
+            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+              {apparatusList.map((ap) => {
+                const count = apparatusCounts[ap] ?? 0;
+                const active = count > 0;
+                const showCount = active && (tapBehavior === 'ADD' || count > 1);
+                const label = apparatusName(ap);
+                return (
+                  <button
+                    key={ap}
+                    type="button"
+                    data-tone={active ? ap : undefined}
+                    aria-pressed={active}
+                    aria-label={label}
+                    title={label}
+                    data-toggle-hold-label={label}
+                    onClick={() => onTapApparatus(ap)}
+                    className={cn(
+                      'pressable relative flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                      active
+                        ? 'border-tone-border bg-tone text-tone-ink'
+                        : 'border-line bg-inset text-muted hover:bg-hover',
+                    )}
+                  >
+                    {showCount && (
+                      <span className="absolute right-1 top-1 min-w-4 rounded-full bg-tone-accent px-1 text-[10px] font-extrabold leading-4 text-on-ink tabular-nums">
+                        {count}
+                      </span>
+                    )}
+                    <span data-tone-ink={active ? '' : undefined}>
+                      <ApparatusIcon apparatus={ap} size={18} />
+                    </span>
+                    <span
+                      className="line-clamp-1 text-[11px] font-extrabold leading-tight"
+                      data-tone-ink={active ? '' : undefined}
+                    >
+                      {code(ap)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {prepCategories.length > 0 && (
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {prepCategories.map((cat) => {
+                const count = prepCounts[cat.id] ?? 0;
+                const active = count > 0;
+                const showCount = active && (tapBehavior === 'ADD' || count > 1);
+                const label = prepCategoryName(cat, lang);
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    data-tone={active ? cat.tone : undefined}
+                    aria-pressed={active}
+                    aria-label={label}
+                    title={label}
+                    data-toggle-hold-label={label}
+                    onClick={() => onTapPrep(cat)}
+                    className={cn(
+                      'pressable relative flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                      active
+                        ? 'border-tone-border bg-tone text-tone-ink'
+                        : 'border-line bg-inset text-muted hover:bg-hover',
+                    )}
+                  >
+                    {showCount && (
+                      <span className="absolute right-1 top-1 min-w-4 rounded-full bg-tone-accent px-1 text-[10px] font-extrabold leading-4 text-on-ink tabular-nums">
+                        {count}
+                      </span>
+                    )}
+                    <span data-tone-ink={active ? '' : undefined}>
+                      <PrepIcon id={cat.icon} size={17} />
+                    </span>
+                    <span
+                      className="line-clamp-2 text-[11px] font-extrabold leading-tight"
+                      data-tone-ink={active ? '' : undefined}
+                    >
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {hasFooter && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {onCopyPastDay && (
+                <button
+                  type="button"
+                  className="kh-btn pressable"
+                  data-size="sm"
+                  onClick={onCopyPastDay}
+                >
+                  <Copy size={14} /> {t.plan.copyFromPastDay}
+                </button>
+              )}
+              {onAddSession && (
+                <button
+                  type="button"
+                  className="kh-btn pressable"
+                  data-size="sm"
+                  onClick={onAddSession}
+                >
+                  <Plus size={14} strokeWidth={2.6} /> {t.plan.newSession}
+                </button>
+              )}
+              {onNext && totalBlocksCount > 0 && (
+                <button
+                  type="button"
+                  className="kh-btn pressable ml-auto"
+                  data-size="sm"
+                  data-variant={accentTone ? 'tone' : 'solid'}
+                  data-tone={accentTone}
+                  onClick={onNext}
+                >
+                  {t.common.next} <ArrowRight size={14} />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </Collapse>
+    </div>
+  );
+}
