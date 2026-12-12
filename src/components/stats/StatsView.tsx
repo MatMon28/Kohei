@@ -350,17 +350,17 @@ export function StatsView() {
   const timeChartItemsByMode = useMemo(() => {
     const buildItems = (mode: TimeDisplayMode): VerticalTimeBarItem[] => timeBarsByMode[mode].bars.map((bar) => ({
       apparatus: bar.apparatus, name: apparatusName(bar.apparatus),
-      valueLabel: bar.displayMinutes > 0 ? formatMinutes(bar.displayMinutes) : '0′', minutes: bar.displayMinutes,
+      valueLabel: bar.displayMinutes > 0 ? formatMinutes(bar.displayMinutes) : formatMinutes(0, t.common.min), minutes: bar.displayMinutes,
       detailText: mode === 'total'
         ? fmt(t.stats.trainingDaysCount, { n: bar.daysLoggedOnApparatus })
-        : `${t.stats.timeTotalMode}: ${bar.totalMinutes > 0 ? formatMinutes(bar.totalMinutes) : '0′'} · ${fmt(t.stats.trainingDaysCount, { n: bar.daysLoggedOnApparatus })}`,
+        : `${t.stats.timeTotalMode}: ${bar.totalMinutes > 0 ? formatMinutes(bar.totalMinutes) : formatMinutes(0, t.common.min)} · ${fmt(t.stats.trainingDaysCount, { n: bar.daysLoggedOnApparatus })}`,
     }));
     return {
       total: buildItems('total'),
       avgDay: buildItems('avgDay'),
       avgWeek: buildItems('avgWeek'),
     };
-  }, [timeBarsByMode, apparatusName, t.stats.trainingDaysCount, t.stats.timeTotalMode]);
+  }, [timeBarsByMode, apparatusName, t.common.min, t.stats.trainingDaysCount, t.stats.timeTotalMode]);
 
   const prepMeta = prep.totalSessions === 0 ? '–' : prep.avgCompletionPct !== null
     ? `${prep.avgCompletionPct}% · ${fmt(t.stats.prepCategorySummary, { n: prep.totalSessions })}`

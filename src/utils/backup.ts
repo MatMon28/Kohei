@@ -1,17 +1,19 @@
 import { ensureBuiltinCoachCategories } from '../data/coachDefaults';
 import { ensureBuiltinPrepCategories } from '../data/prepCategories';
-import { GOLD_LEVEL_IDS } from '../data/goldBaseCatalog';
-import { SILVER_LEVEL_IDS } from '../data/silverCatalog';
+import { formatGoldLevelLabel, GOLD_LEVEL_IDS } from '../data/goldBaseCatalog';
+import { formatSilverLevelLabel, SILVER_LEVEL_IDS } from '../data/silverCatalog';
 import { normalizeSettings } from '../context/appStorage';
+import type { Translations } from '../i18n/translations';
 import { migrate, SCHEMA_VERSION } from '../storage/migrations';
 import { ENTITY_STORES, type EntityStore, recordKey, STORE_REGISTRY } from '../storage/storeRegistry';
 import { applyUiPreferences, collectUiPreferences, type PersistedUiState } from '../storage/uiState';
 import type {
   AppState, Category, CompetitionTrack, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel,
-  GoldLevelId, GoldProgram, ProfileRole, Settings, SilverAgeGroup, SilverLevelId,
+  GoldLevelId, GoldProgram, GymnastProfile, ProfileRole, Settings, SilverAgeGroup, SilverLevelId,
 } from '../types';
 import { parseDay, todayKey } from './dates';
 import { sanitizeLocalMediaPath } from './mediaPath';
+import { fmt } from './search';
 
 export { applyUiPreferences, collectUiPreferences };
 
@@ -48,6 +50,7 @@ export interface BackupSummary {
   exportedAt: string;
   role: ProfileRole;
   athleteName: string;
+  coachName?: string;
   discipline: 'MAG' | 'WAG';
   category: Category;
   track?: CompetitionTrack;
@@ -57,6 +60,8 @@ export interface BackupSummary {
   gamGoldLevel?: GamGoldLevel;
   gamSilverLevel?: GamSilverLevel;
   gamSilverAgeGroup?: GamSilverAgeGroup;
+  gymnastProfile?: GymnastProfile;
+  coachProfile?: GymnastProfile;
   counts: {
     routines: number;
     skills: number;
@@ -336,37 +341,132 @@ function summarizeCoachBackup(state: AppState): CoachBackupCounts {
 export function summarizeBackup(envelope: KoheiBackupEnvelope): BackupSummary {
   const { state, accounts } = envelope;
   const role: ProfileRole = state.profile?.role === 'COACH' ? 'COACH' : 'GYMNAST';
-  const uniqueSkills = new Set<string>([
-    ...state.skills.map((s) => s.id),
-    ...state.learningSkills.map((ls) => ls.skillId),
-  ]);
   const coachState = accounts?.coach ?? (role === 'COACH' ? state : undefined);
   const gymnastState = accounts?.gymnast ?? (role === 'GYMNAST' ? state : undefined);
+  const gym = gymnastState ?? state;
+  const uniqueSkills = new Set<string>([
+    ...gym.skills.map((s) => s.id),
+    ...gym.learningSkills.map((ls) => ls.skillId),
+  ]);
   return {
     exportedAt: envelope.exportedAt,
     role,
-    athleteName: state.profile?.name ?? 'Kohei',
-    discipline: state.profile?.discipline ?? 'MAG',
-    category: state.profile?.category ?? 'SENIOR',
-    track: state.profile?.track,
-    silverLevel: state.profile?.silverLevel,
-    goldProgram: state.profile?.goldProgram,
-    goldLevel: state.profile?.goldLevel,
-    gamGoldLevel: state.profile?.gamGoldLevel,
-    gamSilverLevel: state.profile?.gamSilverLevel,
-    gamSilverAgeGroup: state.profile?.gamSilverAgeGroup,
+    athleteName: gymnastState?.profile?.name ?? state.profile?.name ?? 'Kohei',
+    coachName: coachState?.profile?.name,
+    discipline: gym.profile?.discipline ?? 'MAG',
+    category: gym.profile?.category ?? 'SENIOR',
+    track: gym.profile?.track,
+    silverLevel: gym.profile?.silverLevel,
+    goldProgram: gym.profile?.goldProgram,
+    goldLevel: gym.profile?.goldLevel,
+    gamGoldLevel: gym.profile?.gamGoldLevel,
+    gamSilverLevel: gym.profile?.gamSilverLevel,
+    gamSilverAgeGroup: gym.profile?.gamSilverAgeGroup,
+    gymnastProfile: gymnastState?.profile ?? undefined,
+    coachProfile: coachState?.profile ?? undefined,
     counts: {
-      routines: state.routines.length,
+      routines: gym.routines.length,
       skills: uniqueSkills.size,
-      attempts: state.routineAttempts.length + state.vaultAttempts.length + state.skillAttempts.length,
-      prepLogs: state.prepLogs.length,
-      plans: state.dayPlans.length + state.weekPlans.length + state.planTemplates.length,
-      competitions: state.competitions.length,
+      attempts: gym.routineAttempts.length + gym.vaultAttempts.length + gym.skillAttempts.length,
+      prepLogs: gym.prepLogs.length,
+      plans: gym.dayPlans.length + gym.weekPlans.length + gym.planTemplates.length,
+      competitions: gym.competitions.length,
     },
     coachCounts: coachState ? summarizeCoachBackup(coachState) : undefined,
     hasGymnast: Boolean(gymnastState),
     hasCoach: Boolean(coachState),
   };
+}
+
+export function formatProfileSummary(
+  profile: Pick<
+    GymnastProfile,
+    | 'name'
+    | 'role'
+    | 'discipline'
+    | 'category'
+    | 'track'
+    | 'silverLevel'
+    | 'goldProgram'
+    | 'goldLevel'
+    | 'gamGoldLevel'
+    | 'gamSilverLevel'
+    | 'gamSilverAgeGroup'
+  >,
+  t: Translations,
+  options?: { includeName?: boolean },
+): string {
+  const includeName = options?.includeName ?? false;
+  if (profile.role === 'COACH') {
+    return includeName ? `${profile.name} · ${t.onboarding.roleCoach}` : t.onboarding.roleCoach;
+  }
+  const { discipline, category, track, silverLevel, goldLevel, gamGoldLevel, gamSilverLevel, gamSilverAgeGroup } = profile;
+  let summary: string;
+  if (discipline === 'MAG' && track === 'SILVER' && gamSilverLevel) {
+    summary = `${t.discipline.MAG} · ${fmt(t.profile.gamSilverSummary, {
+      level: t.gam.silverLevels[gamSilverLevel],
+      age: gamSilverAgeGroup ? t.gam.ageGroups[gamSilverAgeGroup] : t.category[category],
+    })}`;
+  } else if (discipline === 'MAG' && category === 'ALLIEVE' && gamGoldLevel) {
+    summary = `${t.discipline.MAG} · ${fmt(t.profile.gamGoldSummary, { level: gamGoldLevel })}`;
+  } else if (track === 'SILVER' && silverLevel) {
+    summary = `${t.discipline[discipline]} · ${fmt(t.profile.silverSummary, { level: formatSilverLevelLabel(silverLevel) })}`;
+  } else if (discipline === 'WAG' && (track ?? 'GOLD') === 'GOLD' && category === 'ALLIEVE' && goldLevel) {
+    summary = `${t.discipline.WAG} · ${fmt(t.profile.goldAllieveSummary, { level: formatGoldLevelLabel(goldLevel) })}`;
+  } else {
+    const catLabel = discipline === 'MAG' && category === 'ALLIEVE' ? t.category.ALLIEVI : t.category[category];
+    summary = `${t.discipline[discipline]} · ${catLabel}`;
+  }
+  return includeName ? `${profile.name} · ${summary}` : summary;
+}
+
+export function mergeConflictSummaries(summaries: BackupConflictSummary[]): BackupConflictSummary {
+  let totalConflicts = 0;
+  let profileConflict = false;
+  let settingsConflict = false;
+  let recordConflicts = 0;
+  for (const s of summaries) {
+    totalConflicts += s.totalConflicts;
+    if (s.profileConflict) profileConflict = true;
+    if (s.settingsConflict) settingsConflict = true;
+    recordConflicts += s.recordConflicts;
+  }
+  return {
+    hasConflicts: totalConflicts > 0,
+    totalConflicts,
+    profileConflict,
+    settingsConflict,
+    recordConflicts,
+  };
+}
+
+export async function buildScopedBackupPayload(options: {
+  activeState: AppState;
+  profiles: GymnastProfile[];
+  isCoach: boolean;
+  scope: BackupAccountScope;
+  loadProfileState: (profileId: string) => Promise<AppState | null>;
+}): Promise<string> {
+  const { activeState, profiles, isCoach, scope, loadProfileState } = options;
+  const activeRole: ProfileRole = isCoach ? 'COACH' : 'GYMNAST';
+  if (scope === activeRole) {
+    return createBackupJson(activeState);
+  }
+  const gymnastProfile = profiles.find((p) => (p.role ?? 'GYMNAST') !== 'COACH');
+  const coachProfile = profiles.find((p) => p.role === 'COACH');
+  let gymnast: AppState | undefined;
+  let coach: AppState | undefined;
+  if (scope === 'GYMNAST' || scope === 'BOTH') {
+    gymnast = activeRole === 'GYMNAST'
+      ? activeState
+      : gymnastProfile ? (await loadProfileState(gymnastProfile.id)) ?? undefined : undefined;
+  }
+  if (scope === 'COACH' || scope === 'BOTH') {
+    coach = activeRole === 'COACH'
+      ? activeState
+      : coachProfile ? (await loadProfileState(coachProfile.id)) ?? undefined : undefined;
+  }
+  return createMultiAccountBackupJson({ gymnast, coach }, scope, activeRole);
 }
 
 function stableStringify(value: unknown): string {

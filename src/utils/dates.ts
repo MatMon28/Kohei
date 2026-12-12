@@ -75,9 +75,39 @@ export function nowOn(day: string): string {
   return d.toISOString();
 }
 
-export function formatMinutes(total: number): string {
-  const h = Math.floor(total / 60);
-  const m = Math.round(total % 60);
-  if (!h) return `${m}′`;
-  return m ? `${h}h ${pad(m)}′` : `${h}h`;
+export interface DateRange {
+  from?: string;
+  to?: string;
+}
+
+export function normalizeDateRange(range?: DateRange): DateRange | undefined {
+  if (!range) return undefined;
+  const from = range.from?.trim() || undefined;
+  const to = range.to?.trim() || undefined;
+  if (!from && !to) return undefined;
+  if (from && to && from > to) return { from: to, to: from };
+  return { ...(from ? { from } : {}), ...(to ? { to } : {}) };
+}
+
+export function isDateInRange(date: string, range?: DateRange): boolean {
+  const norm = normalizeDateRange(range);
+  if (!norm) return true;
+  if (norm.from && date < norm.from) return false;
+  if (norm.to && date > norm.to) return false;
+  return true;
+}
+
+export function formatDateTime(iso: string, lang: Language): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat(locale(lang), { dateStyle: 'medium', timeStyle: 'short' }).format(parsed);
+}
+
+export function formatMinutes(total: number, minLabel = 'min'): string {
+  const safe = Math.max(0, Math.round(total));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  if (!h) return `${m} ${minLabel}`;
+  return m > 0 ? `${h}h ${pad(m)} ${minLabel}` : `${h}h`;
 }

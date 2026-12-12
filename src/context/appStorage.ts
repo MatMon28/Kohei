@@ -2,13 +2,13 @@ import { DISCIPLINE_APPARATUS } from '../data/apparatus';
 import { ALL_COACH_WIDGETS, BUILTIN_COACH_CATEGORIES, DEFAULT_COACH_SETTINGS } from '../data/coachDefaults';
 import { BUILTIN_PREP_CATEGORIES, sortPrepCategories } from '../data/prepCategories';
 import { SCHEMA_VERSION } from '../storage/migrations';
+import { normalizeTabataConfig } from '../storage/focusSession';
 import { createEmptyEntityArrays } from '../storage/storeRegistry';
 import type { BootCache } from '../storage/bootCache';
 import { weekdayKeyOf } from '../utils/dates';
 import { PREP_PLAN_MODES } from '../utils/prep';
-import { clampEarlyStartSeconds } from '../utils/focusTimers';
 import { DEFAULT_MONO_HUE, normalizeMonoHue, normalizeTheme } from '../utils/themes';
-import type { Apparatus, AppState, CoachSettings, CoachWidgetId, Discipline, DockButton, FocusModeSettings, FocusTabataConfig, FocusWidgetId, GymnastProfile, PrepPlanMode, Settings } from '../types';
+import type { Apparatus, AppState, CoachSettings, CoachWidgetId, Discipline, DockButton, FocusModeSettings, FocusWidgetId, GymnastProfile, PrepPlanMode, Settings } from '../types';
 
 export const MAX_DOCK_BUTTONS = 6;
 const DEFAULT_SESSION_MINUTES = 120;
@@ -99,21 +99,6 @@ function normalizePrepDock(buttons: string[] | undefined, validCategoryIds?: str
   const validCats = new Set<string>(validCategoryIds ?? BUILTIN_PREP_CATEGORIES.map((c) => c.id));
   const clean = [...new Set((buttons ?? []).filter((id) => validCats.has(id)))].slice(0, MAX_DOCK_BUTTONS);
   return clean.length ? clean : defaultPrepDock(validCategoryIds);
-}
-
-function normalizeTabataConfig(raw: unknown): FocusTabataConfig | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
-  const r = raw as Partial<FocusTabataConfig>;
-  if (typeof r.workSeconds !== 'number' || !Number.isFinite(r.workSeconds) || typeof r.rounds !== 'number' || !Number.isFinite(r.rounds)) {
-    return undefined;
-  }
-  return {
-    workSeconds: Math.max(1, Math.round(r.workSeconds)),
-    restSeconds: typeof r.restSeconds === 'number' && Number.isFinite(r.restSeconds) ? Math.max(0, Math.round(r.restSeconds)) : 20,
-    rounds: Math.max(1, Math.round(r.rounds)),
-    prepSeconds: typeof r.prepSeconds === 'number' && Number.isFinite(r.prepSeconds) ? Math.max(0, Math.round(r.prepSeconds)) : 10,
-    earlyStartSeconds: clampEarlyStartSeconds(typeof r.earlyStartSeconds === 'number' ? r.earlyStartSeconds : 0),
-  };
 }
 
 const VALID_COACH_WIDGETS = new Set<CoachWidgetId>(ALL_COACH_WIDGETS);

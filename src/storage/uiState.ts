@@ -1,12 +1,8 @@
-import { COACH_TABS, GYMNAST_TABS } from '../data/apparatus';
-import type { Apparatus, CoachTabId, TabId } from '../types';
+import { ALL_APPARATUS, COACH_TABS, GYMNAST_TABS } from '../data/apparatus';
+import type { Apparatus, CoachTabId, RoutineType, TabId } from '../types';
 import type { StatsFilters, Timeframe } from '../utils/stats';
 
 export const UI_STATE_KEY = 'kohei_ui_state';
-
-// Session-only filter state: reset whenever the app is closed and reopened.
-let sessionStatsUi: PersistedStatsUi | undefined;
-let sessionCoachFilters: PersistedCoachFilters | undefined;
 
 export type StatsSectionId = 'routines' | 'skills' | 'prep' | 'wellness' | 'time';
 
@@ -58,29 +54,27 @@ export function readUiState(): PersistedUiState {
   try {
     const raw = localStorage.getItem(UI_STATE_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : null;
-    const state: PersistedUiState = parsed && typeof parsed === 'object' ? { ...(parsed as PersistedUiState) } : {};
-    delete state.stats;
-    delete state.coachFilters;
+    const state: PersistedUiState = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? { ...(parsed as PersistedUiState) }
+      : {};
     const legacyTab = (state as { activeTab?: string }).activeTab;
     if (legacyTab === 'skills') state.activeTab = 'routines';
     if (legacyTab === 'conditioning') state.activeTab = 'prep';
-    if (sessionStatsUi) state.stats = sessionStatsUi;
-    if (sessionCoachFilters) state.coachFilters = sessionCoachFilters;
+    const stats = sanitizeStatsUi(state.stats);
+    if (stats) state.stats = stats;
+    else delete state.stats;
+    const coachFilters = sanitizeCoachFilters(state.coachFilters);
+    if (coachFilters) state.coachFilters = coachFilters;
+    else delete state.coachFilters;
     return state;
   } catch {
-    return {
-      ...(sessionStatsUi ? { stats: sessionStatsUi } : {}),
-      ...(sessionCoachFilters ? { coachFilters: sessionCoachFilters } : {}),
-    };
+    return {};
   }
 }
 
 export function writeUiState(next: PersistedUiState): void {
-  sessionStatsUi = next.stats;
-  sessionCoachFilters = next.coachFilters;
-  const { stats: _stats, coachFilters: _coachFilters, ...persisted } = next;
   try {
-    localStorage.setItem(UI_STATE_KEY, JSON.stringify(persisted));
+    localStorage.setItem(UI_STATE_KEY, JSON.stringify(next));
   } catch { /* storage full or blocked */ }
 }
 
@@ -92,16 +86,82 @@ export function patchCoachFilters<K extends keyof PersistedCoachFilters>(
   slice: K,
   value: PersistedCoachFilters[K],
 ): void {
-  const sanitized = sanitizeCoachFilters({ ...(sessionCoachFilters ?? {}), [slice]: value });
-  sessionCoachFilters = sanitized;
+  const current = readUiState();
+  const coachFilters = sanitizeCoachFilters({ ...(current.coachFilters ?? {}), [slice]: value });
+  writeUiState({ ...current, coachFilters });
 }
 
 export function clearUiState(): void {
-  sessionStatsUi = undefined;
-  sessionCoachFilters = undefined;
   try {
     localStorage.removeItem(UI_STATE_KEY);
   } catch { /* nothing to clear */ }
+}
+
+const VALID_APPARATUS = new Set<string>(ALL_APPARATUS);
+const STATS_SECTION_IDS: readonly StatsSectionId[] = ['routines', 'skills', 'prep', 'wellness', 'time'];
+const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function sanitizeApparatusArray(v: unknown): Apparatus[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  return [...new Set(v.filter((item): item is Apparatus => typeof item === 'string' && VALID_APPARATUS.has(item)))];
+}
+
+/** Validates and whitelists `PersistedStatsUi` from untrusted backup JSON or storage. */
+export function sanitizeStatsUi(raw: unknown): PersistedStatsUi | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const src = raw as Record<string, unknown>;
+  const timeframe: Timeframe =
+    src.timeframe === 'month' || src.timeframe === 'custom' ? src.timeframe : 'week';
+  const rawCustom = src.custom && typeof src.custom === 'object' && !Array.isArray(src.custom)
+    ? (src.custom as Record<string, unknown>)
+    : undefined;
+  const custom = {
+    from: typeof rawCustom?.from === 'string' && ISO_DAY_RE.test(rawCustom.from) ? rawCustom.from : '',
+    to: typeof rawCustom?.to === 'string' && ISO_DAY_RE.test(rawCustom.to) ? rawCustom.to : '',
+  };
+  const apparatus =
+    src.apparatus === 'ALL' || (typeof src.apparatus === 'string' && VALID_APPARATUS.has(src.apparatus))
+      ? (src.apparatus as Apparatus | 'ALL')
+      : undefined;
+  const selectedApparatus = sanitizeApparatusArray(src.selectedApparatus);
+  const includedHiddenApparatus = sanitizeApparatusArray(src.includedHiddenApparatus);
+
+  let visibleSections: Record<StatsSectionId, boolean> | undefined;
+  if (src.visibleSections && typeof src.visibleSections === 'object' && !Array.isArray(src.visibleSections)) {
+    const rawSec = src.visibleSections as Record<string, unknown>;
+    const hasAny = STATS_SECTION_IDS.some((id) => typeof rawSec[id] === 'boolean');
+    if (hasAny) {
+      visibleSections = {
+        routines: typeof rawSec.routines === 'boolean' ? rawSec.routines : true,
+        skills: typeof rawSec.skills === 'boolean' ? rawSec.skills : true,
+        prep: typeof rawSec.prep === 'boolean' ? rawSec.prep : true,
+        wellness: typeof rawSec.wellness === 'boolean' ? rawSec.wellness : true,
+        time: typeof rawSec.time === 'boolean' ? rawSec.time : true,
+      };
+    }
+  }
+
+  const rawFilters = src.filters && typeof src.filters === 'object' && !Array.isArray(src.filters)
+    ? (src.filters as Record<string, unknown>)
+    : undefined;
+  const lengths: RoutineType[] = Array.isArray(rawFilters?.lengths)
+    ? [...new Set(rawFilters.lengths.filter((l): l is RoutineType => l === 'FULL' || l === 'HALF' || l === 'LONG'))]
+    : [];
+  const skillIds = Array.isArray(rawFilters?.skillIds)
+    ? [...new Set(rawFilters.skillIds.filter((s): s is string => typeof s === 'string').slice(0, 200).map((s) => s.slice(0, 200)))]
+    : [];
+  const context: StatsFilters['context'] =
+    rawFilters?.context === 'INDIVIDUAL' || rawFilters?.context === 'TEAM' ? rawFilters.context : 'ALL';
+
+  return {
+    timeframe,
+    custom,
+    ...(apparatus !== undefined ? { apparatus } : {}),
+    ...(selectedApparatus !== undefined ? { selectedApparatus } : {}),
+    ...(includedHiddenApparatus !== undefined ? { includedHiddenApparatus } : {}),
+    ...(visibleSections !== undefined ? { visibleSections } : {}),
+    filters: { lengths, skillIds, context },
+  };
 }
 
 const trimStr = (v: unknown, max = 200): string | undefined =>
@@ -186,37 +246,44 @@ const VALID_TABS = new Set<string>([...GYMNAST_TABS, ...COACH_TABS]);
 const COACH_TAB_SET = new Set<string>(COACH_TABS);
 const MAX_UI_PREF_CHARS = 20_000;
 
-/** Reads whitelisted UI preference keys from `kohei_ui_state`. */
-export function collectUiPreferences(): PersistedUiState {
-  const raw = readUiState();
+function sanitizeUiPreferences(raw: unknown): PersistedUiState {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const src = raw as Partial<PersistedUiState>;
   const out: PersistedUiState = {};
-  if (typeof raw.activeTab === 'string' && VALID_TABS.has(raw.activeTab)) {
-    out.activeTab = raw.activeTab as TabId;
+  if (typeof src.activeTab === 'string' && VALID_TABS.has(src.activeTab)) {
+    out.activeTab = src.activeTab as TabId;
   }
-  if (Array.isArray(raw.expandedTiles)) {
-    out.expandedTiles = raw.expandedTiles.filter((item): item is string => typeof item === 'string').slice(0, 200);
+  if (Array.isArray(src.expandedTiles)) {
+    out.expandedTiles = src.expandedTiles.filter((item): item is string => typeof item === 'string').slice(0, 200);
   }
-  const coachFilters = sanitizeCoachFilters(raw.coachFilters);
+  const stats = sanitizeStatsUi(src.stats);
+  if (stats) out.stats = stats;
+  const coachFilters = sanitizeCoachFilters(src.coachFilters);
   if (coachFilters) out.coachFilters = coachFilters;
-  if (typeof raw.coachQuickStartDismissed === 'boolean') {
-    out.coachQuickStartDismissed = raw.coachQuickStartDismissed;
+  if (typeof src.coachQuickStartDismissed === 'boolean') {
+    out.coachQuickStartDismissed = src.coachQuickStartDismissed;
   }
-  if (Array.isArray(raw.seenCoachTours)) {
-    out.seenCoachTours = raw.seenCoachTours.filter((t): t is CoachTabId => typeof t === 'string' && COACH_TAB_SET.has(t));
+  if (Array.isArray(src.seenCoachTours)) {
+    out.seenCoachTours = src.seenCoachTours.filter((t): t is CoachTabId => typeof t === 'string' && COACH_TAB_SET.has(t));
   }
-  if (typeof raw.logDetailsExpanded === 'boolean') {
-    out.logDetailsExpanded = raw.logDetailsExpanded;
+  if (typeof src.logDetailsExpanded === 'boolean') {
+    out.logDetailsExpanded = src.logDetailsExpanded;
   }
-  if (Array.isArray(raw.seenPageTips)) {
-    out.seenPageTips = raw.seenPageTips.filter(
+  if (Array.isArray(src.seenPageTips)) {
+    out.seenPageTips = src.seenPageTips.filter(
       (tab): tab is string =>
         typeof tab === 'string' && (VALID_TABS.has(tab) || (tab.startsWith('coach:') && VALID_TABS.has(tab.slice(6)))),
     );
   }
-  if (typeof raw.installGuideSeen === 'boolean') {
-    out.installGuideSeen = raw.installGuideSeen;
+  if (typeof src.installGuideSeen === 'boolean') {
+    out.installGuideSeen = src.installGuideSeen;
   }
   return out;
+}
+
+/** Reads whitelisted UI preference keys from `kohei_ui_state`. */
+export function collectUiPreferences(): PersistedUiState {
+  return sanitizeUiPreferences(readUiState());
 }
 
 /** Validates and writes whitelisted UI preference keys to `kohei_ui_state`. */
@@ -227,34 +294,6 @@ export function applyUiPreferences(raw: unknown): boolean {
   } catch {
     return false;
   }
-  const src = raw as Partial<PersistedUiState>;
-  const next: PersistedUiState = {};
-  if (typeof src.activeTab === 'string' && VALID_TABS.has(src.activeTab)) {
-    next.activeTab = src.activeTab;
-  }
-  if (Array.isArray(src.expandedTiles)) {
-    next.expandedTiles = src.expandedTiles.filter((item): item is string => typeof item === 'string').slice(0, 200);
-  }
-  const coachFilters = sanitizeCoachFilters(src.coachFilters);
-  if (coachFilters) next.coachFilters = coachFilters;
-  if (typeof src.coachQuickStartDismissed === 'boolean') {
-    next.coachQuickStartDismissed = src.coachQuickStartDismissed;
-  }
-  if (Array.isArray(src.seenCoachTours)) {
-    next.seenCoachTours = src.seenCoachTours.filter((t): t is CoachTabId => typeof t === 'string' && COACH_TAB_SET.has(t));
-  }
-  if (typeof src.logDetailsExpanded === 'boolean') {
-    next.logDetailsExpanded = src.logDetailsExpanded;
-  }
-  if (Array.isArray(src.seenPageTips)) {
-    next.seenPageTips = src.seenPageTips.filter(
-      (tab): tab is string =>
-        typeof tab === 'string' && (VALID_TABS.has(tab) || (tab.startsWith('coach:') && VALID_TABS.has(tab.slice(6)))),
-    );
-  }
-  if (typeof src.installGuideSeen === 'boolean') {
-    next.installGuideSeen = src.installGuideSeen;
-  }
-  writeUiState(next);
+  writeUiState(sanitizeUiPreferences(raw));
   return true;
 }

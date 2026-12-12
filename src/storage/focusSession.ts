@@ -19,6 +19,46 @@ export function sanitizeTabataConfig(config: FocusTabataConfig): FocusTabataConf
   };
 }
 
+export function normalizeTabataConfig(raw: unknown): FocusTabataConfig | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Partial<FocusTabataConfig>;
+  if (
+    typeof r.workSeconds !== 'number' ||
+    !Number.isFinite(r.workSeconds) ||
+    typeof r.rounds !== 'number' ||
+    !Number.isFinite(r.rounds)
+  ) {
+    return undefined;
+  }
+  return sanitizeTabataConfig({
+    workSeconds: r.workSeconds,
+    restSeconds: typeof r.restSeconds === 'number' && Number.isFinite(r.restSeconds) ? r.restSeconds : 20,
+    rounds: r.rounds,
+    prepSeconds: typeof r.prepSeconds === 'number' && Number.isFinite(r.prepSeconds) ? r.prepSeconds : 10,
+    earlyStartSeconds: typeof r.earlyStartSeconds === 'number' ? r.earlyStartSeconds : 0,
+  });
+}
+
+function sanitizeChallengeState(raw: unknown, defaults: FocusChallengeSessionState): FocusChallengeSessionState {
+  if (!raw || typeof raw !== 'object') return defaults;
+  const c = raw as Partial<FocusChallengeSessionState>;
+  return {
+    ...defaults,
+    ...c,
+    setup: {
+      ...defaults.setup,
+      ...(c.setup ?? {}),
+      participants:
+        Array.isArray(c.setup?.participants) && c.setup.participants.length
+          ? c.setup.participants
+          : defaults.setup.participants,
+    },
+    attemptsByParticipant: c.attemptsByParticipant ?? defaults.attemptsByParticipant,
+    timedEntries: Array.isArray(c.timedEntries) ? c.timedEntries : [],
+    timedCursor: typeof c.timedCursor === 'number' ? c.timedCursor : 0,
+  };
+}
+
 export const FOCUS_SESSION_KEY = 'kohei_focus_session';
 
 export type FocusToolId = 'timer' | 'counter' | 'challenge';
@@ -147,22 +187,7 @@ export function readFocusSession(
       coexistHeightPx: typeof parsed.coexistHeightPx === 'number' && Number.isFinite(parsed.coexistHeightPx) ? parsed.coexistHeightPx : undefined,
       timer: reconciled,
       counter: sanitizeCounterState(parsed.counter),
-      challenge: parsed.challenge
-        ? {
-            ...defaults.challenge,
-            ...parsed.challenge,
-            setup: {
-              ...defaults.challenge.setup,
-              ...(parsed.challenge.setup ?? {}),
-              participants: Array.isArray(parsed.challenge.setup?.participants) && parsed.challenge.setup.participants.length
-                ? parsed.challenge.setup.participants
-                : defaults.challenge.setup.participants,
-            },
-            attemptsByParticipant: parsed.challenge.attemptsByParticipant ?? defaults.challenge.attemptsByParticipant,
-            timedEntries: Array.isArray(parsed.challenge.timedEntries) ? parsed.challenge.timedEntries : [],
-            timedCursor: typeof parsed.challenge.timedCursor === 'number' ? parsed.challenge.timedCursor : 0,
-          }
-        : defaults.challenge,
+      challenge: sanitizeChallengeState(parsed.challenge, defaults.challenge),
     };
   } catch {
     return null;
@@ -274,25 +299,21 @@ export function readPersistedCoachWidgets(
       timer1: mergeTimer(defaults.timer1, parsed.timer1),
       timer2: mergeTimer(defaults.timer2, parsed.timer2),
       counter: sanitizeCounterState(parsed.counter),
-      challenge: parsed.challenge
-        ? {
-            ...defaults.challenge,
-            ...parsed.challenge,
-            setup: {
-              ...defaults.challenge.setup,
-              ...(parsed.challenge.setup ?? {}),
-              participants:
-                Array.isArray(parsed.challenge.setup?.participants) && parsed.challenge.setup.participants.length
-                  ? parsed.challenge.setup.participants
-                  : defaults.challenge.setup.participants,
-            },
-            attemptsByParticipant: parsed.challenge.attemptsByParticipant ?? defaults.challenge.attemptsByParticipant,
-            timedEntries: Array.isArray(parsed.challenge.timedEntries) ? parsed.challenge.timedEntries : [],
-            timedCursor: typeof parsed.challenge.timedCursor === 'number' ? parsed.challenge.timedCursor : 0,
-          }
-        : defaults.challenge,
+      challenge: sanitizeChallengeState(parsed.challenge, defaults.challenge),
     };
   } catch {
     return defaults;
   }
+}
+
+export function writePersistedCoachWidgets(state: CoachWidgetsPersistedState): void {
+  try {
+    localStorage.setItem(COACH_WIDGETS_KEY, JSON.stringify(state));
+  } catch { /* storage full or blocked */ }
+}
+
+export function clearPersistedCoachWidgets(): void {
+  try {
+    localStorage.removeItem(COACH_WIDGETS_KEY);
+  } catch { /* nothing to clear */ }
 }

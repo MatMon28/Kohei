@@ -1,4 +1,5 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { translations } from '../i18n/translations';
 import type { Language } from '../types';
 import { isAndroidApp } from './android';
 
@@ -55,7 +56,7 @@ export const withSize = (text: string, bytes: number): string => `${text} (${for
 function checkedResult(result: ExportResult | undefined | null): ExportResult {
   if (result?.cancelled) return { cancelled: true };
   if (typeof result?.bytes !== 'number' || !Number.isFinite(result.bytes) || result.bytes <= 0) {
-    throw new Error('The export finished without a byte count.');
+    throw new Error(translations[currentLanguage()].backup.exportErrorNoBytes);
   }
   return { bytes: result.bytes };
 }
@@ -87,7 +88,7 @@ export async function blobToBase64(blob: Blob): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error ?? new Error('Could not encode file.'));
+    reader.onerror = () => reject(reader.error ?? new Error(translations[currentLanguage()].backup.exportErrorEncode));
     reader.readAsDataURL(blob);
   });
 }
@@ -124,7 +125,7 @@ export function canShareFile(content: Blob | string, filename: string): boolean 
  */
 export async function saveLocalFile(content: Blob | string, filename: string): Promise<ExportResult> {
   const blob = typeof content === 'string' ? new Blob([content], { type: 'application/json' }) : content;
-  if (blob.size === 0) throw new Error('Nothing to export: the file would be empty.');
+  if (blob.size === 0) throw new Error(translations[currentLanguage()].backup.exportErrorEmpty);
   if (!isAndroidApp()) {
     downloadBlob(blob, filename);
     return { bytes: blob.size };
@@ -148,7 +149,7 @@ export async function saveLocalFile(content: Blob | string, filename: string): P
  */
 export async function shareLocalFile(content: Blob | string, filename: string, title = 'Kohei'): Promise<ExportResult> {
   const size = typeof content === 'string' ? new Blob([content]).size : content.size;
-  if (size === 0) throw new Error('Nothing to share: the file would be empty.');
+  if (size === 0) throw new Error(translations[currentLanguage()].backup.shareErrorEmpty);
   if (!isAndroidApp()) {
     try {
       await navigator.share({ files: [toShareFile(content, filename)], title });

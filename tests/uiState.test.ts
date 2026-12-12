@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearUiState, patchUiState, readUiState, UI_STATE_KEY, writeUiState } from '../src/storage/uiState';
+import {
+  applyUiPreferences,
+  clearUiState,
+  collectUiPreferences,
+  patchCoachFilters,
+  patchUiState,
+  readUiState,
+  UI_STATE_KEY,
+  writeUiState,
+} from '../src/storage/uiState';
 import { dismissRemoval, getRemovals, offerRemovalUndo, UNDO_REMOVAL_MS, undoRemoval } from '../src/utils/undoRemoval';
 
 describe('uiState persistence', () => {
@@ -17,13 +26,27 @@ describe('uiState persistence', () => {
         timeframe: 'month',
         custom: { from: '2026-10-01', to: '2026-10-31' },
         apparatus: 'FX',
-        filters: { scoreMin4: true, stuckOnly: false, lengths: ['FULL'], skillIds: [], context: 'ALL' },
+        filters: { lengths: ['FULL'], skillIds: [], context: 'ALL' },
       },
     });
     const loaded = readUiState();
     expect(loaded.activeTab).toBe('stats');
     expect(loaded.stats?.timeframe).toBe('month');
     expect(loaded.stats?.apparatus).toBe('FX');
+
+    patchCoachFilters('athletes', { query: 'Marco', groupFilterId: 'g1' });
+    const withCoach = readUiState();
+    expect(withCoach.coachFilters?.athletes).toEqual({ query: 'Marco', groupFilterId: 'g1' });
+
+    const prefs = collectUiPreferences();
+    expect(prefs.stats?.timeframe).toBe('month');
+    expect(prefs.coachFilters?.athletes).toEqual({ query: 'Marco', groupFilterId: 'g1' });
+
+    localStorage.clear();
+    expect(applyUiPreferences({ ...prefs, stats: { ...prefs.stats, apparatus: 'INVALID' } })).toBe(true);
+    const restored = readUiState();
+    expect(restored.stats?.apparatus).toBeUndefined();
+    expect(restored.coachFilters?.athletes).toEqual({ query: 'Marco', groupFilterId: 'g1' });
 
     clearUiState();
     expect(readUiState()).toEqual({});

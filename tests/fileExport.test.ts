@@ -51,6 +51,10 @@ describe('fileExport cross-platform helper', () => {
     await expect(saveLocalFile('', 'empty.json')).rejects.toThrow(/empty/i);
     await expect(saveLocalFile(new Blob([]), 'empty.xlsx')).rejects.toThrow(/empty/i);
     await expect(shareLocalFile('', 'empty.json', 'Kohei')).rejects.toThrow(/empty/i);
+
+    document.documentElement.lang = 'it';
+    await expect(saveLocalFile('', 'empty.json')).rejects.toThrow(/vuoto/i);
+    document.documentElement.lang = 'en';
   });
 
   it('downloads Blob on browser and handles navigator.share + AbortError', async () => {
