@@ -18,7 +18,10 @@ import {
   type DraftImportFile,
   type ImportAssignMode,
 } from '../../utils/musicImportLogic';
+import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
+import { ChipChoice } from '../common/Controls';
 import { Modal } from '../common/Modal';
+import { SearchSelectField } from '../common/SearchSelectField';
 
 export function MusicImportModal({
   initialItems,
@@ -36,6 +39,7 @@ export function MusicImportModal({
   );
   const [saving, setSaving] = useState(false);
 
+  const { dirty } = useUnsavedGuard({ items, batchFolderName });
   const isMulti = items.length > 1;
   const iosTip = isIosBrowser();
 
@@ -179,14 +183,14 @@ export function MusicImportModal({
         } else if (!batchFolderId) {
           // Single track with "Folder only" -> create or reuse an "Imported" folder
           const existingImported = state.coachMusicFolders.find(
-            (f) => f.name.toLowerCase() === (lang === 'it' ? 'importati' : 'imported'),
+            (f) => f.name.toLowerCase() === t.music.importedFolder.toLowerCase(),
           );
           let singleFolderId = existingImported?.id;
           if (!singleFolderId) {
             singleFolderId = uid();
             newFolders.push({
               id: singleFolderId,
-              name: lang === 'it' ? 'Importati' : 'Imported',
+              name: t.music.importedFolder,
               tone: 'PH',
               createdAt: nowIso,
               updatedAt: nowIso,
@@ -221,6 +225,7 @@ export function MusicImportModal({
       tone="PH"
       wide
       onClose={onClose}
+      unsaved={{ dirty, onSave: () => void handleSave(), canSave }}
       footer={
         <div className="flex items-center justify-end gap-2">
           <button type="button" className="kh-btn pressable" onClick={onClose}>
@@ -286,9 +291,9 @@ export function MusicImportModal({
                   {items.length > 1 && (
                     <button
                       type="button"
-                      className="kh-btn pressable !px-2"
-                      data-size="sm"
+                      className="kh-mini-btn pressable !size-8"
                       aria-label={t.common.delete}
+                      title={t.common.delete}
                       onClick={() => removeItem(idx)}
                     >
                       <Trash2 size={14} />
@@ -315,46 +320,38 @@ export function MusicImportModal({
                 </div>
 
                 {item.assignMode === 'gymnast' && (
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <select
-                      className="kh-input"
-                      aria-label={t.music.pickGroup}
-                      value={item.groupId}
-                      onChange={(e) => handleGroupChange(idx, e.target.value)}
-                    >
-                      <option value="">{t.music.pickGroup}…</option>
-                      {state.coachGroups.map((g) => (
-                        <option key={g.id} value={g.id}>{g.name}</option>
-                      ))}
-                      <option value="UNASSIGNED">{t.music.unassignedGroup}</option>
-                    </select>
-                    <select
-                      className="kh-input"
-                      aria-label={t.music.pickGymnast}
-                      value={item.athleteId}
+                  <div className="space-y-2">
+                    <ChipChoice
+                      compact
+                      value={item.groupId || undefined}
+                      onChange={(id) => handleGroupChange(idx, id ?? '')}
+                      label={t.music.pickGroup}
+                      options={[
+                        ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
+                        { value: 'UNASSIGNED', label: t.music.unassignedGroup },
+                      ]}
+                    />
+                    <SearchSelectField
+                      size="sm"
+                      value={item.athleteId || undefined}
+                      onChange={(id) => updateItem(idx, { athleteId: id ?? '' })}
+                      placeholder={t.music.pickGymnast}
+                      ariaLabel={t.music.pickGymnast}
                       disabled={!item.groupId}
-                      onChange={(e) => updateItem(idx, { athleteId: e.target.value })}
-                    >
-                      <option value="">{t.music.pickGymnast}…</option>
-                      {groupAthletes.map((a) => (
-                        <option key={a.id} value={a.id}>{a.name}</option>
-                      ))}
-                    </select>
+                      options={groupAthletes.map((a) => ({ id: a.id, label: a.name }))}
+                    />
                   </div>
                 )}
 
                 {item.assignMode === 'prepPlan' && (
-                  <select
-                    className="kh-input w-full"
-                    aria-label={t.music.pickPrepPlan}
-                    value={item.prepPlanId}
-                    onChange={(e) => updateItem(idx, { prepPlanId: e.target.value })}
-                  >
-                    <option value="">{t.music.pickPrepPlan}…</option>
-                    {state.prepPlans.filter((p) => !p.isArchived).map((p) => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
+                  <SearchSelectField
+                    size="sm"
+                    value={item.prepPlanId || undefined}
+                    onChange={(id) => updateItem(idx, { prepPlanId: id ?? '' })}
+                    placeholder={t.music.pickPrepPlan}
+                    ariaLabel={t.music.pickPrepPlan}
+                    options={state.prepPlans.filter((p) => !p.isArchived).map((p) => ({ id: p.id, label: p.name }))}
+                  />
                 )}
               </div>
             );

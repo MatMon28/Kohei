@@ -6,6 +6,7 @@ import { useCoachMusic } from '../../context/CoachMusicContext';
 import { getAudioBlob, getNativeAudioFileUri } from '../../storage/audioStore';
 import { isAndroidApp } from '../../utils/android';
 import { formatAudioTenths } from '../../utils/musicQueue';
+import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { Modal } from '../common/Modal';
 
 export function TrimSilenceModal({
@@ -31,6 +32,8 @@ export function TrimSilenceModal({
   const [trimEnd, setTrimEnd] = useState(assignment?.trimEndSec && assignment.trimEndSec > 0 ? assignment.trimEndSec : initialMaxDur);
   const [previewPlaying, setPreviewPlaying] = useState(false);
   const [playheadSec, setPlayheadSec] = useState(0); // effective preview position (0..effectiveDur)
+
+  const { dirty } = useUnsavedGuard({ title, archived, leadIn, trimStart, trimEnd });
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const urlRef = useRef<string | null>(null);
@@ -220,6 +223,7 @@ export function TrimSilenceModal({
       tone="PH"
       wide
       onClose={() => { stopPreview(); onClose(); }}
+      unsaved={{ dirty, onSave: handleSave, canSave: true }}
       footer={
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold tabular-nums text-muted">

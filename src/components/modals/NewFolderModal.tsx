@@ -1,10 +1,14 @@
-import { Check, ChevronDown, ChevronRight, Star } from 'lucide-react';
+import { Check, ChevronDown, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { CoachMusicAssignment, CoachMusicFolder, PrepTone } from '../../types';
+import { cn } from '../../utils/cn';
 import { uid } from '../../utils/ids';
+import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { COACH_TONES } from '../../data/coachDefaults';
+import { Collapse } from '../common/Collapse';
 import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
+import { ChipChoice } from '../common/Controls';
 import { Modal } from '../common/Modal';
 
 const FOLDER_TONES: PrepTone[] = ['PH', ...COACH_TONES.filter((tn) => tn !== 'PH')];
@@ -24,6 +28,13 @@ export function NewFolderModal({
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [selectedAssignmentIds, setSelectedAssignmentIds] = useState<Set<string>>(() => new Set());
   const [expandedAthletes, setExpandedAthletes] = useState<Set<string>>(() => new Set());
+
+  const { dirty } = useUnsavedGuard({
+    name,
+    tone,
+    selectedCount: selectedAssignmentIds.size,
+    selectedList: [...selectedAssignmentIds].sort(),
+  });
 
   const trackById = useMemo(
     () => new Map(state.coachMusicTracks.map((tr) => [tr.id, tr])),
@@ -148,6 +159,7 @@ export function NewFolderModal({
       title={existing ? t.music.editFolderTitle : t.music.newFolderTitle}
       tone={tone}
       onClose={onClose}
+      unsaved={{ dirty, onSave: handleSave, canSave: Boolean(name.trim()) }}
       footer={
         <div className="flex items-center justify-end gap-2">
           <button type="button" className="kh-btn pressable" onClick={onClose}>
@@ -213,17 +225,16 @@ export function NewFolderModal({
             )}
           </div>
 
-          <select
-            className="kh-input w-full"
-            value={selectedGroupId}
-            onChange={(e) => setSelectedGroupId(e.target.value)}
-          >
-            <option value="">{t.music.pickGroup}…</option>
-            {state.coachGroups.map((g) => (
-              <option key={g.id} value={g.id}>{g.name}</option>
-            ))}
-            <option value="UNASSIGNED">{t.music.unassignedGroup}</option>
-          </select>
+          <ChipChoice
+            compact
+            value={selectedGroupId || undefined}
+            onChange={(id) => setSelectedGroupId(id ?? '')}
+            label={t.music.pickGroup}
+            options={[
+              ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
+              { value: 'UNASSIGNED', label: t.music.unassignedGroup },
+            ]}
+          />
 
           {groupGymnastsWithSongs.length > 0 && (
             <div className="max-h-56 space-y-1.5 overflow-y-auto pt-1">
@@ -257,8 +268,10 @@ export function NewFolderModal({
                       {multiSong && (
                         <button
                           type="button"
-                          className="kh-btn pressable !px-1.5"
-                          data-size="sm"
+                          className="kh-mini-btn pressable !size-7"
+                          aria-expanded={isExpanded}
+                          aria-label={isExpanded ? t.common.collapse : t.common.expand}
+                          title={isExpanded ? t.common.collapse : t.common.expand}
                           onClick={() =>
                             setExpandedAthletes((prev) => {
                               const next = new Set(prev);
@@ -268,33 +281,39 @@ export function NewFolderModal({
                             })
                           }
                         >
-                          {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          <ChevronDown
+                            size={14}
+                            className={cn('transition-transform duration-200', isExpanded && 'rotate-180')}
+                            aria-hidden="true"
+                          />
                         </button>
                       )}
                     </div>
 
-                    {multiSong && isExpanded && (
-                      <div className="mt-2 space-y-1 border-t border-line pt-2 pl-6">
-                        {songs.map((s) => {
-                          const tr = trackById.get(s.trackId);
-                          if (!tr) return null;
-                          const checked = selectedAssignmentIds.has(s.id);
-                          return (
-                            <button
-                              key={s.id}
-                              type="button"
-                              className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs font-semibold hover:bg-hover"
-                              onClick={() => toggleSingleSong(s.id)}
-                            >
-                              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-line bg-inset">
-                                {checked && <Check size={11} strokeWidth={2.6} />}
-                              </span>
-                              <span className="min-w-0 flex-1 truncate text-ink">{tr.title}</span>
-                              {s.isPrimary && <Star size={12} className="shrink-0 text-tone-accent" data-tone="PH" data-tone-ink />}
-                            </button>
-                          );
-                        })}
-                      </div>
+                    {multiSong && (
+                      <Collapse open={isExpanded}>
+                        <div className="mt-2 space-y-1 border-t border-line pt-2 pl-6">
+                          {songs.map((s) => {
+                            const tr = trackById.get(s.trackId);
+                            if (!tr) return null;
+                            const checked = selectedAssignmentIds.has(s.id);
+                            return (
+                              <button
+                                key={s.id}
+                                type="button"
+                                className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs font-semibold hover:bg-hover"
+                                onClick={() => toggleSingleSong(s.id)}
+                              >
+                                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-line bg-inset">
+                                  {checked && <Check size={11} strokeWidth={2.6} />}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-ink">{tr.title}</span>
+                                {s.isPrimary && <Star size={12} className="shrink-0 text-tone-accent" data-tone="PH" data-tone-ink />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </Collapse>
                     )}
                   </div>
                 );

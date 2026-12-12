@@ -49,8 +49,7 @@ export function MusicBundleModal({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setNotice(null);
     try {
-      const fallbackName = lang === 'it' ? 'Pacchetto importato' : 'Imported Bundle';
-      const plan = await importMusicBundleZip(file, state, fallbackName);
+      const plan = await importMusicBundleZip(file, state, t.music.importedBundleFolder);
       mutate((prev) => ({
         ...prev,
         coachMusicTracks: plan.tracks,

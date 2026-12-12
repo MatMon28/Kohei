@@ -3,7 +3,9 @@ import { useApp } from '../../context/AppContext';
 import { copyMusicAssignment } from '../../context/actions';
 import type { CoachMusicTargetType } from '../../types';
 import { uid } from '../../utils/ids';
+import { ChipChoice } from '../common/Controls';
 import { Modal } from '../common/Modal';
+import { SearchSelectField } from '../common/SearchSelectField';
 
 export function CopyMusicModal({
   sourceAssignmentId,
@@ -62,79 +64,69 @@ export function CopyMusicModal({
           <div className="kh-inner px-3 py-2 text-sm font-bold text-ink">{track.title}</div>
         )}
 
-        <div className="flex flex-wrap gap-1.5">
-          {(
-            [
-              { id: 'GYMNAST', label: t.music.sectionGymnasts },
-              { id: 'PREP_PLAN', label: t.music.sectionPrepPlans },
-              { id: 'FOLDER', label: t.music.sectionFolders },
-            ] as Array<{ id: CoachMusicTargetType; label: string }>
-          ).map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              className="kh-chip pressable"
-              data-tone="PH"
-              aria-pressed={targetType === chip.id}
-              onClick={() => { setTargetType(chip.id); setTargetId(''); }}
-            >
-              {chip.label}
-            </button>
-          ))}
-        </div>
+        <ChipChoice
+          allowDeselect={false}
+          tone="PH"
+          label={t.music.copyModalTitle}
+          value={targetType}
+          onChange={(id) => {
+            if (id) {
+              setTargetType(id);
+              setTargetId('');
+            }
+          }}
+          options={[
+            { value: 'GYMNAST', label: t.music.sectionGymnasts },
+            { value: 'PREP_PLAN', label: t.music.sectionPrepPlans },
+            { value: 'FOLDER', label: t.music.sectionFolders },
+          ]}
+        />
 
         {targetType === 'GYMNAST' && (
           <div className="space-y-2">
-            <select
-              className="kh-input w-full"
-              value={groupId}
-              onChange={(e) => { setGroupId(e.target.value); setTargetId(''); }}
-            >
-              <option value="">{t.music.pickGroup}…</option>
-              {state.coachGroups.map((g) => (
-                <option key={g.id} value={g.id}>{g.name}</option>
-              ))}
-              <option value="UNASSIGNED">{t.music.unassignedGroup}</option>
-            </select>
+            <ChipChoice
+              compact
+              value={groupId || undefined}
+              onChange={(id) => {
+                setGroupId(id ?? '');
+                setTargetId('');
+              }}
+              label={t.music.pickGroup}
+              options={[
+                ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
+                { value: 'UNASSIGNED', label: t.music.unassignedGroup },
+              ]}
+            />
 
-            <select
-              className="kh-input w-full"
-              value={targetId}
+            <SearchSelectField
+              value={targetId || undefined}
+              onChange={(id) => setTargetId(id ?? '')}
+              placeholder={t.music.pickGymnast}
+              ariaLabel={t.music.pickGymnast}
               disabled={!groupId}
-              onChange={(e) => setTargetId(e.target.value)}
-            >
-              <option value="">{t.music.pickGymnast}…</option>
-              {groupAthletes.map((a) => (
-                <option key={a.id} value={a.id}>{a.name}</option>
-              ))}
-            </select>
+              options={groupAthletes.map((a) => ({ id: a.id, label: a.name }))}
+            />
           </div>
         )}
 
         {targetType === 'PREP_PLAN' && (
-          <select
-            className="kh-input w-full"
-            value={targetId}
-            onChange={(e) => setTargetId(e.target.value)}
-          >
-            <option value="">{t.music.pickPrepPlan}…</option>
-            {state.prepPlans.filter((p) => !p.isArchived).map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
+          <SearchSelectField
+            value={targetId || undefined}
+            onChange={(id) => setTargetId(id ?? '')}
+            placeholder={t.music.pickPrepPlan}
+            ariaLabel={t.music.pickPrepPlan}
+            options={state.prepPlans.filter((p) => !p.isArchived).map((p) => ({ id: p.id, label: p.name }))}
+          />
         )}
 
         {targetType === 'FOLDER' && (
-          <select
-            className="kh-input w-full"
-            value={targetId}
-            onChange={(e) => setTargetId(e.target.value)}
-          >
-            <option value="">{t.music.sectionFolders}…</option>
-            {state.coachMusicFolders.map((f) => (
-              <option key={f.id} value={f.id}>{f.name}</option>
-            ))}
-          </select>
+          <SearchSelectField
+            value={targetId || undefined}
+            onChange={(id) => setTargetId(id ?? '')}
+            placeholder={t.music.sectionFolders}
+            ariaLabel={t.music.sectionFolders}
+            options={state.coachMusicFolders.map((f) => ({ id: f.id, label: f.name }))}
+          />
         )}
       </div>
     </Modal>

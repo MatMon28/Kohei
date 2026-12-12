@@ -1,14 +1,17 @@
 import {
-  ArrowLeftRight, Copy, GripVertical, Maximize2, Music, Pause, Pencil, Play,
+  ArrowLeftRight, Copy, Maximize2, Music, Pause, Pencil, Play,
   RectangleHorizontal, SkipBack, SkipForward, SquareSplitVertical, Timer, X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useCoachMusic, type DelayedStartSec } from '../../context/CoachMusicContext';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
-import { effectiveDurationOf, formatAudioPlayhead } from '../../utils/musicQueue';
-import { usePointerReorder } from '../../utils/usePointerReorder';
+import { formatAudioPlayhead } from '../../utils/musicQueue';
+import { matches } from '../../utils/search';
+import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput, Switch } from '../common/Controls';
+import { EmptyHint } from '../common/Tile';
+import { MusicGroupChips, MusicQueueList } from './CoachMusicParts';
 
 /** Maps a horizontal pointer coordinate onto a timeline timestamp in seconds `[0, durationSec]`. */
 export function timelineSecFromClientX(
@@ -54,7 +57,6 @@ export function CoachMusicStrip() {
   };
 
   const items = queue?.items ?? [];
-  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(items.length, reorderQueue);
 
   const isTraining = activeTab === 'training';
   const wideCoachMain = activeTab === 'schedule' || activeTab === 'training';
@@ -76,7 +78,7 @@ export function CoachMusicStrip() {
 
   const quickResults = useMemo(() => {
     if (!showHalf) return [];
-    const q = query.trim().toLowerCase();
+    const hasQuery = Boolean(query.trim());
     const rows: Array<{
       id: string;
       title: string;
@@ -101,8 +103,7 @@ export function CoachMusicStrip() {
           }
         }
         const gNames = ath.groupIds.map((gid) => groupById.get(gid)?.name ?? '').filter(Boolean);
-        const hay = `${track.title} ${ath.name} ${gNames.join(' ')}`.toLowerCase();
-        if (q && !hay.includes(q)) continue;
+        if (hasQuery && !matches(query, track.title, ath.name, ...gNames)) continue;
         const primaryGroupId = groupFilter !== 'ALL' ? groupFilter : (ath.groupIds[0] ?? 'UNASSIGNED');
         rows.push({
           id: a.id,
@@ -114,8 +115,7 @@ export function CoachMusicStrip() {
         if (groupFilter !== 'ALL') continue;
         const plan = planById.get(a.targetId);
         if (!plan) continue;
-        const hay = `${track.title} ${plan.name}`.toLowerCase();
-        if (q && !hay.includes(q)) continue;
+        if (hasQuery && !matches(query, track.title, plan.name)) continue;
         rows.push({
           id: a.id,
           title: plan.name,
@@ -126,8 +126,7 @@ export function CoachMusicStrip() {
         if (groupFilter !== 'ALL') continue;
         const folder = folderById.get(a.targetId);
         if (!folder) continue;
-        const hay = `${track.title} ${folder.name}`.toLowerCase();
-        if (q && !hay.includes(q)) continue;
+        if (hasQuery && !matches(query, track.title, folder.name)) continue;
         rows.push({
           id: a.id,
           title: folder.name,
@@ -268,7 +267,8 @@ export function CoachMusicStrip() {
                 data-size="sm"
                 data-variant="tone"
                 data-tone="PH"
-                aria-label={isPlaying ? 'Pause' : 'Play'}
+                aria-label={isPlaying ? t.music.pause : t.music.play}
+                title={isPlaying ? t.music.pause : t.music.play}
                 onClick={togglePlayPause}
               >
                 {isPlaying ? <Pause size={15} /> : <Play size={15} />}
@@ -280,6 +280,7 @@ export function CoachMusicStrip() {
                 className="kh-btn pressable !px-2"
                 data-size="sm"
                 aria-label={t.common.next}
+                title={t.common.next}
                 onClick={next}
               >
                 <SkipForward size={14} />
@@ -305,6 +306,8 @@ export function CoachMusicStrip() {
                 placeholder={t.music.searchPlaceholder}
                 value={query}
                 onChange={(v) => { setQuery(v); persistStripFilters({ query: v }); }}
+                onClear={() => { setQuery(''); persistStripFilters({ query: '' }); }}
+                clearLabel={t.common.clear}
               />
               <FilterToggleButton
                 open={filtersOpen}
@@ -313,19 +316,15 @@ export function CoachMusicStrip() {
               />
             </div>
 
-            {filtersOpen && (
+            <Collapse open={filtersOpen}>
               <div className="kh-inner space-y-2 p-2.5">
-                <select
-                  className="kh-input w-full text-xs"
+                <MusicGroupChips
+                  groups={state.coachGroups}
                   value={groupFilter}
-                  onChange={(e) => { setGroupFilter(e.target.value); persistStripFilters({ groupFilter: e.target.value }); }}
-                >
-                  <option value="ALL">{t.music.allGroups}</option>
-                  {state.coachGroups.map((g) => (
-                    <option key={g.id} value={g.id}>{g.name}</option>
-                  ))}
-                  <option value="UNASSIGNED">{t.music.unassignedGroup}</option>
-                </select>
+                  onChange={(nextGroup) => { setGroupFilter(nextGroup); persistStripFilters({ groupFilter: nextGroup }); }}
+                  allLabel={t.music.allGroups}
+                  unassignedLabel={t.music.unassignedGroup}
+                />
                 <div className="flex flex-wrap gap-1.5">
                   {(
                     [
@@ -364,11 +363,11 @@ export function CoachMusicStrip() {
                   </div>
                 )}
               </div>
-            )}
+            </Collapse>
 
             <div className="max-h-48 space-y-1 overflow-y-auto">
               {quickResults.length === 0 ? (
-                <p className="py-4 text-center text-xs font-semibold text-muted">{t.music.noSongsYet}</p>
+                <EmptyHint variant="plain">{t.music.noSongsYet}</EmptyHint>
               ) : (
                 quickResults.map((row) => (
                   <button
@@ -393,7 +392,7 @@ export function CoachMusicStrip() {
         {showFull && (
           <div className="mt-3 space-y-3 border-t border-line pt-3">
             {!currentItem || !queue ? (
-              <div className="py-6 text-center text-sm font-semibold text-muted">{t.music.emptyQueue}</div>
+              <EmptyHint variant="plain">{t.music.emptyQueue}</EmptyHint>
             ) : (
               <>
                 {queue.contextLabel && (
@@ -466,6 +465,7 @@ export function CoachMusicStrip() {
                     disabled={queue.currentIndex <= 0}
                     onClick={prev}
                     aria-label={t.common.back}
+                    title={t.common.back}
                   >
                     <SkipBack size={18} />
                   </button>
@@ -475,7 +475,8 @@ export function CoachMusicStrip() {
                     data-variant="tone"
                     data-tone="PH"
                     onClick={togglePlayPause}
-                    aria-label={isPlaying ? 'Pause' : 'Play'}
+                    aria-label={isPlaying ? t.music.pause : t.music.play}
+                    title={isPlaying ? t.music.pause : t.music.play}
                   >
                     {isPlaying ? <Pause size={20} /> : <Play size={20} />}
                   </button>
@@ -485,6 +486,7 @@ export function CoachMusicStrip() {
                     disabled={queue.currentIndex + 1 >= items.length}
                     onClick={next}
                     aria-label={t.common.next}
+                    title={t.common.next}
                   >
                     <SkipForward size={18} />
                   </button>
@@ -501,8 +503,7 @@ export function CoachMusicStrip() {
                     )}
                     <button
                       type="button"
-                      className="kh-btn pressable"
-                      data-size="sm"
+                      className="kh-mini-btn pressable !size-8"
                       onClick={() => openModal({ type: 'musicTrim', assignmentId: currentItem.assignmentId })}
                       aria-label={t.common.edit}
                       title={t.common.edit}
@@ -511,8 +512,7 @@ export function CoachMusicStrip() {
                     </button>
                     <button
                       type="button"
-                      className="kh-btn pressable"
-                      data-size="sm"
+                      className="kh-mini-btn pressable !size-8"
                       onClick={() => openModal({ type: 'musicCopy', sourceAssignmentId: currentItem.assignmentId })}
                       aria-label={t.music.copyLink}
                       title={t.music.copyLink}
@@ -549,63 +549,13 @@ export function CoachMusicStrip() {
                 </div>
 
                 {/* Up Next Queue (reorderable) */}
-                <div className="space-y-1.5">
-                  <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
-                    {t.music.upNext} ({items.length})
-                  </div>
-                  <div className="max-h-56 space-y-1 overflow-y-auto">
-                    {items.map((item, idx) => {
-                      const isCurrent = idx === queue.currentIndex;
-                      const canSwapRow = Boolean(item.alternateAssignmentIds && item.alternateAssignmentIds.length > 1);
-                      return (
-                        <div
-                          key={`${item.assignmentId}-${idx}`}
-                          ref={registerRow(idx)}
-                          {...getRowDragProps(idx)}
-                          className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 ${
-                            isCurrent
-                              ? 'border-tone-border bg-inset text-ink ring-1 ring-tone-border'
-                              : 'border-line bg-inset text-ink'
-                          } ${dragIndex === idx ? 'opacity-70' : ''}`}
-                          data-tone={isCurrent ? 'PH' : undefined}
-                        >
-                          {items.length > 1 && (
-                            <button
-                              type="button"
-                              className="cursor-grab touch-none text-muted"
-                              aria-label={t.common.dragToReorder}
-                              {...getHandleProps(idx)}
-                            >
-                              <GripVertical size={15} />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="min-w-0 flex-1 text-left"
-                            onClick={() => jumpToQueueIndex(idx)}
-                          >
-                            <div className="truncate text-sm font-bold text-ink">{item.targetLabel}</div>
-                            <div className="truncate text-[11px] font-semibold text-muted">
-                              {item.title} · {formatAudioPlayhead(effectiveDurationOf(item))}
-                            </div>
-                          </button>
-                          {canSwapRow && (
-                            <button
-                              type="button"
-                              className="kh-btn pressable !px-2"
-                              data-size="sm"
-                              title={t.music.swapSong}
-                              aria-label={t.music.swapSong}
-                              onClick={() => swapQueueGymnastSong(idx)}
-                            >
-                              <ArrowLeftRight size={14} />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                <MusicQueueList
+                  items={items}
+                  currentIndex={queue.currentIndex}
+                  onReorder={reorderQueue}
+                  onJumpToIndex={jumpToQueueIndex}
+                  onSwapSong={swapQueueGymnastSong}
+                />
               </>
             )}
           </div>

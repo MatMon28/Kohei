@@ -4,8 +4,11 @@ import { useApp } from '../../context/AppContext';
 import { copyMusicAssignment } from '../../context/actions';
 import type { CoachMusicTargetType } from '../../types';
 import { uid } from '../../utils/ids';
-import { SearchInput } from '../common/Controls';
+import { matches } from '../../utils/search';
+import { ChipChoice, SearchInput } from '../common/Controls';
 import { Modal } from '../common/Modal';
+import { SearchSelectField } from '../common/SearchSelectField';
+import { EmptyHint } from '../common/Tile';
 
 export function AddSongToFolderModal({
   targetType,
@@ -45,7 +48,6 @@ export function AddSongToFolderModal({
 
   // Deduplicated candidate assignments: one representative assignment per track, or all matching assignments
   const candidates = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const seenTrackIds = new Set<string>();
     const results: Array<{
       assignmentId: string;
@@ -76,23 +78,19 @@ export function AddSongToFolderModal({
       }
 
       let subtitle = '';
-      let searchHaystack = track.title.toLowerCase();
       if (a.targetType === 'GYMNAST') {
         const ath = athleteById.get(a.targetId);
         const gNames = (ath?.groupIds ?? []).map((gid) => groupById.get(gid)?.name ?? '').filter(Boolean);
         subtitle = [ath?.name, ...gNames].filter(Boolean).join(' · ');
-        searchHaystack += ` ${subtitle.toLowerCase()}`;
       } else if (a.targetType === 'PREP_PLAN') {
         const pl = planById.get(a.targetId);
         subtitle = pl?.name ?? '';
-        searchHaystack += ` ${subtitle.toLowerCase()}`;
       } else {
         const fl = folderById.get(a.targetId);
         subtitle = fl?.name ?? '';
-        searchHaystack += ` ${subtitle.toLowerCase()}`;
       }
 
-      if (q && !searchHaystack.includes(q)) continue;
+      if (!matches(query, track.title, subtitle)) continue;
       if (seenTrackIds.has(track.id) && groupFilter === 'ALL' && prepFilter === 'ALL' && folderFilter === 'ALL') {
         continue;
       }
@@ -130,52 +128,62 @@ export function AddSongToFolderModal({
         <SearchInput
           value={query}
           onChange={setQuery}
+          onClear={() => setQuery('')}
+          clearLabel={t.common.clear}
           placeholder={t.music.searchPlaceholder}
           autoFocus
         />
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <select
-            className="kh-input"
-            aria-label={t.music.filterByGroup}
-            value={groupFilter}
-            onChange={(e) => { setGroupFilter(e.target.value); setPrepFilter('ALL'); setFolderFilter('ALL'); }}
-          >
-            <option value="ALL">{t.music.allGroups}</option>
-            {state.coachGroups.map((g) => (
-              <option key={g.id} value={g.id}>{g.name}</option>
-            ))}
-            <option value="UNASSIGNED">{t.music.unassignedGroup}</option>
-          </select>
+        <div className="space-y-2">
+          <ChipChoice
+            compact
+            value={groupFilter === 'ALL' ? undefined : groupFilter}
+            onChange={(id) => {
+              setGroupFilter(id ?? 'ALL');
+              setPrepFilter('ALL');
+              setFolderFilter('ALL');
+            }}
+            label={t.music.filterByGroup}
+            options={[
+              ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
+              { value: 'UNASSIGNED', label: t.music.unassignedGroup },
+            ]}
+          />
 
-          <select
-            className="kh-input"
-            aria-label={t.music.filterByPrep}
-            value={prepFilter}
-            onChange={(e) => { setPrepFilter(e.target.value); setGroupFilter('ALL'); setFolderFilter('ALL'); }}
-          >
-            <option value="ALL">{t.music.sectionPrepPlans}</option>
-            {state.prepPlans.filter((p) => !p.isArchived).map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <SearchSelectField
+              size="sm"
+              value={prepFilter === 'ALL' ? undefined : prepFilter}
+              onChange={(id) => {
+                setPrepFilter(id ?? 'ALL');
+                setGroupFilter('ALL');
+                setFolderFilter('ALL');
+              }}
+              placeholder={t.music.sectionPrepPlans}
+              emptyOptionLabel={t.music.sectionPrepPlans}
+              ariaLabel={t.music.filterByPrep}
+              options={state.prepPlans.filter((p) => !p.isArchived).map((p) => ({ id: p.id, label: p.name }))}
+            />
 
-          <select
-            className="kh-input"
-            aria-label={t.music.filterByFolder}
-            value={folderFilter}
-            onChange={(e) => { setFolderFilter(e.target.value); setGroupFilter('ALL'); setPrepFilter('ALL'); }}
-          >
-            <option value="ALL">{t.music.sectionFolders}</option>
-            {state.coachMusicFolders.map((f) => (
-              <option key={f.id} value={f.id}>{f.name}</option>
-            ))}
-          </select>
+            <SearchSelectField
+              size="sm"
+              value={folderFilter === 'ALL' ? undefined : folderFilter}
+              onChange={(id) => {
+                setFolderFilter(id ?? 'ALL');
+                setGroupFilter('ALL');
+                setPrepFilter('ALL');
+              }}
+              placeholder={t.music.sectionFolders}
+              emptyOptionLabel={t.music.sectionFolders}
+              ariaLabel={t.music.filterByFolder}
+              options={state.coachMusicFolders.map((f) => ({ id: f.id, label: f.name }))}
+            />
+          </div>
         </div>
 
         <div className="max-h-72 space-y-1.5 overflow-y-auto">
           {candidates.length === 0 ? (
-            <p className="py-6 text-center text-xs font-semibold text-muted">{t.music.noSongsYet}</p>
+            <EmptyHint variant="inset">{t.music.noSongsYet}</EmptyHint>
           ) : (
             candidates.map((c) => (
               <button
