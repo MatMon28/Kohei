@@ -49,7 +49,7 @@ export const enCoach = {
     plan: {
       subgroupMode: 'Subgroups', shared: 'Shared', splitBySubgroup: 'Split by subgroup', selectPrepPlan: 'Select Prep plan…',
       notesOptional: 'Notes / targets', notesPlaceholder: 'Targets, drills or focus…',
-      coachOverride: 'Coach override', defaultCoach: 'Group default',
+      coachOverride: 'Coach override',
       customDayTag: 'Custom day', recurringTag: 'Recurring',
       resetToRecurring: 'Reset to recurring', applyToRecurring: 'Save as recurring',
       templatePlaceholder: 'e.g. Competition Period', applyTargetLabel: 'Apply as',

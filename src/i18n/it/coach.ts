@@ -51,7 +51,7 @@ export const itCoach: typeof enCoach = {
     plan: {
       subgroupMode: 'Sottogruppi', shared: 'Condiviso', splitBySubgroup: 'Dividi per sottogruppo', selectPrepPlan: 'Seleziona piano Prep…',
       notesOptional: 'Note / obiettivi', notesPlaceholder: 'Obiettivi, propedeutici o focus…',
-      coachOverride: 'Allenatore blocco', defaultCoach: 'Predefinito gruppo',
+      coachOverride: 'Allenatore blocco',
       customDayTag: 'Giorno modificato', recurringTag: 'Ricorrente',
       resetToRecurring: 'Ripristina ricorrente', applyToRecurring: 'Salva come ricorrente',
       templatePlaceholder: 'es. Periodo Gare', applyTargetLabel: 'Applica come',

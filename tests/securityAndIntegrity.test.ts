@@ -5,24 +5,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyState } from '../src/context/appStorage';
 import {
   deleteCoachAthlete,
+  deleteCoachCategory,
   deleteCoachGroup,
   deleteCoachInjury,
   deleteCoachPerson,
+  deleteCoachPlace,
   deleteMusicAssignment,
   deleteMusicFolder,
 } from '../src/context/actions';
 import {
   restoreCoachAthleteBundle,
   restoreCoachBlockDelete,
+  restoreCoachCategoryBundle,
   restoreCoachGroupBundle,
   restoreCoachInjury,
   restoreCoachPersonBundle,
+  restoreCoachPlaceBundle,
   restoreMusicAssignmentBundle,
   restoreMusicFolderBundle,
   snapshotCoachAthleteDelete,
   snapshotCoachBlockDelete,
+  snapshotCoachCategoryDelete,
   snapshotCoachGroupDelete,
   snapshotCoachPersonDelete,
+  snapshotCoachPlaceDelete,
   snapshotMusicAssignmentDelete,
   snapshotMusicFolderDelete,
 } from '../src/context/coachUndoActions';
@@ -433,5 +439,50 @@ describe('targeted coach Undo inverse transitions preserve concurrent edits', ()
     const undoneFolder = restoreMusicFolderBundle(afterFolder, folderSnap);
     expect(undoneFolder.coachMusicFolders).toHaveLength(1);
     expect(undoneFolder.coachMusicAssignments.some((a) => a.id === 'ma2')).toBe(true);
+
+    // 7. Place delete + concurrent note added + undo
+    const withPlace = {
+      ...base,
+      coachPlaces: [{ id: 'pl1', name: 'Main Gym', tone: 'FX' as const, order: 0, updatedAt: '2026-01-01T00:00:00Z' }],
+      coachGroups: [{ ...group, defaultPlaceId: 'pl1' }],
+    };
+    const placeSnap = snapshotCoachPlaceDelete(withPlace, 'pl1')!;
+    const afterPlace = deleteCoachPlace(withPlace, 'pl1');
+    expect(afterPlace.coachPlaces).toHaveLength(0);
+    expect(afterPlace.coachGroups[0].defaultPlaceId).toBeUndefined();
+    const withConcurrentPlaceNote = {
+      ...afterPlace,
+      coachNotes: [{ id: 'n-place', date: '2026-01-05', text: 'Keep place note', createdAt: '2026-01-05T00:00:00Z' }],
+    };
+    const undonePlace = restoreCoachPlaceBundle(withConcurrentPlaceNote, placeSnap);
+    expect(undonePlace.coachPlaces).toHaveLength(1);
+    expect(undonePlace.coachPlaces[0].id).toBe('pl1');
+    expect(undonePlace.coachGroups[0].defaultPlaceId).toBe('pl1');
+    expect(undonePlace.coachNotes.some((n) => n.id === 'n-place')).toBe(true);
+
+    // 8. Category delete + concurrent note added + undo
+    const withCat = {
+      ...base,
+      coachCategories: [
+        { id: 'cat-custom', name: 'Junior Elite', order: 0, isBuiltin: false, updatedAt: '2026-01-01T00:00:00Z' },
+      ],
+      coachGroups: [{ ...group, categoryIds: ['cat-custom'] }],
+      coachAthletes: [{ ...base.coachAthletes[0], categoryId: 'cat-custom' }],
+    };
+    const catSnap = snapshotCoachCategoryDelete(withCat, 'cat-custom')!;
+    const afterCat = deleteCoachCategory(withCat, 'cat-custom');
+    expect(afterCat.coachCategories).toHaveLength(0);
+    expect(afterCat.coachGroups[0].categoryIds).toEqual([]);
+    expect(afterCat.coachAthletes[0].categoryId).toBeUndefined();
+    const withConcurrentCatNote = {
+      ...afterCat,
+      coachNotes: [{ id: 'n-cat', date: '2026-01-05', text: 'Keep cat note', createdAt: '2026-01-05T00:00:00Z' }],
+    };
+    const undoneCat = restoreCoachCategoryBundle(withConcurrentCatNote, catSnap);
+    expect(undoneCat.coachCategories).toHaveLength(1);
+    expect(undoneCat.coachCategories[0].id).toBe('cat-custom');
+    expect(undoneCat.coachGroups[0].categoryIds).toContain('cat-custom');
+    expect(undoneCat.coachAthletes[0].categoryId).toBe('cat-custom');
+    expect(undoneCat.coachNotes.some((n) => n.id === 'n-cat')).toBe(true);
   });
 });
