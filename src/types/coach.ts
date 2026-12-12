@@ -116,6 +116,8 @@ export interface CoachSubgroupBlockDetail {
   title?: string;
   notes?: string;
   coachIdOverride?: string;
+  /** Optional custom display name for this split lane (overrides permanent subgroup name or #N). */
+  laneName?: string;
 }
 
 export interface CoachPlannedBlock {
@@ -143,6 +145,8 @@ export interface CoachPlannedSession {
   endTime: string;
   name: string;
   isRest: boolean;
+  /** True when user set a custom session duration independent of block sum; endTime reflects startTime + custom duration. */
+  isDurationManual?: boolean;
   blocks: CoachPlannedBlock[];
 }
 
@@ -187,6 +191,8 @@ export interface CoachPlanTemplate {
 export interface CoachSettings {
   enabledWidgets: CoachWidgetId[];
   defaultBlockMinutes: number;
+  /** Last-used split lane count (>= 2) when splitting blocks on Coach Plan. */
+  lastSplitCount?: number;
 }
 
 export type CoachMusicTargetType = 'GYMNAST' | 'PREP_PLAN' | 'FOLDER';

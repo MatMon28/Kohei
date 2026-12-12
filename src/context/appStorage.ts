@@ -111,7 +111,13 @@ export function normalizeCoachSettings(stored?: Partial<CoachSettings>): CoachSe
     typeof stored?.defaultBlockMinutes === 'number' && Number.isFinite(stored.defaultBlockMinutes) && stored.defaultBlockMinutes >= 5
       ? Math.round(stored.defaultBlockMinutes)
       : DEFAULT_COACH_SETTINGS.defaultBlockMinutes;
-  return { enabledWidgets, defaultBlockMinutes };
+  const lastSplitCount =
+    typeof stored?.lastSplitCount === 'number' && Number.isFinite(stored.lastSplitCount) && stored.lastSplitCount >= 2
+      ? Math.round(stored.lastSplitCount)
+      : undefined;
+  return lastSplitCount !== undefined
+    ? { enabledWidgets, defaultBlockMinutes, lastSplitCount }
+    : { enabledWidgets, defaultBlockMinutes };
 }
 
 export function defaultSettings(discipline: Discipline, showStrapBar = false, showMiniTrampoline = false): Settings {
@@ -141,6 +147,7 @@ export function defaultSettings(discipline: Discipline, showStrapBar = false, sh
     coach: normalizeCoachSettings(),
     coachMusicPageEnabled: true,
     coachGymnastMusicOrder: {},
+    planBlockTapBehavior: 'ADD',
   };
 }
 
@@ -239,6 +246,7 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
         : undefined,
     focusMode: normalizeFocusModeSettings(stored.focusMode),
     coach: normalizeCoachSettings(stored.coach),
+    planBlockTapBehavior: stored.planBlockTapBehavior === 'TOGGLE' ? 'TOGGLE' : 'ADD',
     coachMusicPageEnabled: stored.coachMusicPageEnabled ?? true,
     pageOrder: Array.isArray(stored.pageOrder) ? stored.pageOrder : undefined,
     hiddenPages: (() => {

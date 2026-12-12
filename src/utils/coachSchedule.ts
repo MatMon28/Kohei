@@ -11,6 +11,9 @@ import type {
 import { shiftDay } from './dates';
 import { uid } from './ids';
 import { weekDaysOf, weekdayKeyOf } from './planning';
+import { getBlockSubgroupLanes } from './coachScheduleSplit';
+
+export { getBlockSubgroupLanes };
 
 export function parseTimeMinutes(hhmm: string): number {
   const [hStr, mStr] = (hhmm || '').split(':');
@@ -41,7 +44,7 @@ export function nowMinutesOf(date: Date = new Date()): number {
 }
 
 export interface EffectiveGroupDay {
-  source: 'OVERRIDE' | 'RECURRING' | 'GROUP_DEFAULT' | 'NONE';
+  source: 'OVERRIDE' | 'RECURRING' | 'PREVIOUS_WEEK' | 'GROUP_DEFAULT' | 'NONE';
   isRest: boolean;
   sessions: CoachPlannedSession[];
 }
@@ -64,9 +67,27 @@ function cloneCoachSessionWithNewIds(session: CoachPlannedSession): CoachPlanned
   };
 }
 
+export function cloneCoachSessionsForNewDate(sessions: CoachPlannedSession[]): CoachPlannedSession[] {
+  return sessions.map(cloneCoachSessionWithNewIds);
+}
+
+export function computeCoachSessionEndTime(
+  session: Pick<CoachPlannedSession, 'startTime' | 'endTime' | 'isDurationManual' | 'blocks'>,
+): string {
+  if (session.isDurationManual) {
+    return addMinutesToTime(session.startTime, computeBlockMinutes(session.startTime, session.endTime));
+  }
+  if (session.blocks.length > 0) {
+    return session.blocks[session.blocks.length - 1].endTime;
+  }
+  return session.endTime;
+}
+
 interface CoachScheduleIndex {
   dayPlanMap: Map<string, CoachDayPlan>;
   recurringPlanMap: Map<string, CoachRecurringPlan>;
+  groupsWithRecurring: Set<string>;
+  dayPlansByGroupWeekday: Map<string, CoachDayPlan[]>;
 }
 
 interface CachedCoachScheduleIndex {
@@ -89,6 +110,7 @@ function getCoachScheduleIndex(
   }
 
   const dayPlanMap = new Map<string, CoachDayPlan>();
+  const dayPlansByGroupWeekday = new Map<string, CoachDayPlan[]>();
   for (const dp of state.coachDayPlans) {
     const compositeKey = `${dp.date}:${dp.groupId}`;
     if (!dayPlanMap.has(compositeKey)) {
@@ -97,10 +119,22 @@ function getCoachScheduleIndex(
     if (dp.id && dp.id !== compositeKey && !dayPlanMap.has(dp.id)) {
       dayPlanMap.set(dp.id, dp);
     }
+    const gwKey = `${dp.groupId}:${weekdayKeyOf(dp.date)}`;
+    const list = dayPlansByGroupWeekday.get(gwKey);
+    if (list) {
+      list.push(dp);
+    } else {
+      dayPlansByGroupWeekday.set(gwKey, [dp]);
+    }
+  }
+  for (const list of dayPlansByGroupWeekday.values()) {
+    list.sort((a, b) => a.date.localeCompare(b.date));
   }
 
   const recurringPlanMap = new Map<string, CoachRecurringPlan>();
+  const groupsWithRecurring = new Set<string>();
   for (const rp of state.coachRecurringPlans) {
+    groupsWithRecurring.add(rp.groupId);
     const compositeKey = `${rp.groupId}:${rp.weekday}`;
     if (!recurringPlanMap.has(compositeKey)) {
       recurringPlanMap.set(compositeKey, rp);
@@ -110,7 +144,12 @@ function getCoachScheduleIndex(
     }
   }
 
-  const index: CoachScheduleIndex = { dayPlanMap, recurringPlanMap };
+  const index: CoachScheduleIndex = {
+    dayPlanMap,
+    recurringPlanMap,
+    groupsWithRecurring,
+    dayPlansByGroupWeekday,
+  };
   lastScheduleIndex = {
     coachDayPlans: state.coachDayPlans,
     coachRecurringPlans: state.coachRecurringPlans,
@@ -130,7 +169,12 @@ export function resolveEffectiveGroupDay(
   group: CoachGroup,
   date: string,
 ): EffectiveGroupDay {
-  const { dayPlanMap, recurringPlanMap } = getCoachScheduleIndex(state);
+  const {
+    dayPlanMap,
+    recurringPlanMap,
+    groupsWithRecurring,
+    dayPlansByGroupWeekday,
+  } = getCoachScheduleIndex(state);
   const dayId = `${date}:${group.id}`;
   const override = dayPlanMap.get(dayId);
   if (override) {
@@ -150,6 +194,22 @@ export function resolveEffectiveGroupDay(
       isRest: recurring.isRest,
       sessions: recurring.isRest ? [] : recurring.sessions,
     };
+  }
+
+  if (!groupsWithRecurring.has(group.id)) {
+    const candidates = dayPlansByGroupWeekday.get(`${group.id}:${weekday}`);
+    if (candidates) {
+      for (let i = candidates.length - 1; i >= 0; i -= 1) {
+        const prev = candidates[i];
+        if (prev.date < date) {
+          return {
+            source: 'PREVIOUS_WEEK',
+            isRest: prev.isRest,
+            sessions: prev.isRest ? [] : prev.sessions,
+          };
+        }
+      }
+    }
   }
 
   if (group.trainingDays.includes(weekday)) {
@@ -237,6 +297,12 @@ function normalizeSessionBounds(session: CoachPlannedSession): CoachPlannedSessi
     const be = parseTimeMinutes(b.endTime);
     if (bs < minStart) minStart = bs;
     if (be > maxEnd) maxEnd = be;
+  }
+  if (session.isDurationManual) {
+    const manualEnd = parseTimeMinutes(session.endTime);
+    if (manualEnd >= maxEnd) {
+      maxEnd = manualEnd;
+    }
   }
   return {
     ...session,
@@ -386,41 +452,6 @@ export function reorderCoachSessionBlocks(
   });
 }
 
-/**
- * Resolves parallel lanes for a split block — using permanent `group.subgroups` when defined,
- * or falling back to ad-hoc lane keys in `block.bySubgroup` when `group.subgroups` is empty.
- */
-export function getBlockSubgroupLanes(
-  block: CoachPlannedBlock,
-  group: CoachGroup,
-): Array<{
-  id: string;
-  label: string;
-  short: string;
-  defaultCoachId?: string;
-  detail: CoachPlannedBlock['bySubgroup'] extends Record<string, infer V> | undefined ? V | undefined : never;
-}> {
-  if (group.subgroups.length > 0) {
-    return group.subgroups.map((sg) => ({
-      id: sg.id,
-      label: sg.name,
-      short: sg.short,
-      defaultCoachId: sg.defaultCoachId,
-      detail: block.bySubgroup?.[sg.id],
-    }));
-  }
-  const entries = Object.entries(block.bySubgroup ?? {}).sort(([a], [b]) =>
-    a.localeCompare(b, undefined, { numeric: true }),
-  );
-  return entries.map(([id, detail], idx) => ({
-    id,
-    label: id.match(/^\d+$/) ? `#${id}` : id,
-    short: id.match(/^\d+$/) ? id : String(idx + 1),
-    defaultCoachId: undefined,
-    detail,
-  }));
-}
-
 export function deleteCoachBlockFromDay(
   state: AppState,
   group: CoachGroup,
@@ -488,7 +519,8 @@ function normalizedSubgroupEntriesEqual(
       (valA.prepPlanId || '') !== (valB.prepPlanId || '') ||
       (valA.title || '') !== (valB.title || '') ||
       (valA.notes || '') !== (valB.notes || '') ||
-      (valA.coachIdOverride || '') !== (valB.coachIdOverride || '')
+      (valA.coachIdOverride || '') !== (valB.coachIdOverride || '') ||
+      (valA.laneName || '') !== (valB.laneName || '')
     ) {
       return false;
     }
@@ -520,6 +552,7 @@ function plannedSessionsMatch(a: CoachPlannedSession, b: CoachPlannedSession): b
     (a.placeId || '') !== (b.placeId || '') ||
     (a.name || '') !== (b.name || '') ||
     Boolean(a.isRest) !== Boolean(b.isRest) ||
+    Boolean(a.isDurationManual) !== Boolean(b.isDurationManual) ||
     a.blocks.length !== b.blocks.length
   ) {
     return false;

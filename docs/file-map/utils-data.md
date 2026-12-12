@@ -29,6 +29,7 @@
 | `utils/planResolvers.ts` | Shared plan routine/skill name resolver builder (`createPlanNameResolvers`, `PlanNameResolvers`). |
 | `utils/planning.ts` | Pure planning helpers: week math, target keys, attempt matching, `summarizeDayPlan`, `aggregateWeekPlan`, cloning, generic slot collection & template application. |
 | `utils/coachSchedule.ts` | Pure Coach Schedule↔Plan single-source-of-truth resolver (`resolveEffectiveGroupDay`), recurring propagation, block upserts/deletes, session time-shifting (`shiftCoachSessionTimes`), cross-group block moving (`moveCoachBlockBetweenGroups`), multi-select filter/live-now helpers, templates, copy past week, and live rotation matching. |
+| `utils/coachScheduleSplit.ts` | Unlimited-lane Coach split helpers (`getBlockSubgroupLanes`, `createSplitBlock`, `addSplitLane`, `updateSplitLane`, `removeSplitLane`). |
 | `utils/coachClock.ts` | Live time-of-day minutes hook (`useNowMinutes`) polling every 30s while active. |
 | `../context/coachUndoActions.ts` | Targeted record-level snapshots & pure inverse Undo bundles for Coach deletions (Injury, Athlete, Group, Person, Music Assignment/Folder, Schedule Block, Place via `snapshotCoachPlaceDelete`/`restoreCoachPlaceBundle`, and Category via `snapshotCoachCategoryDelete`/`restoreCoachCategoryBundle`; also in [app-shell.md](app-shell.md)). |
 | `utils/useCoachScheduleDrag.ts` | Grip-handle pointer drag-and-drop hook for moving Coach Schedule blocks within and across groups (with subgroup split adaptation, defaulting to `DAY` override synced with Plan). |

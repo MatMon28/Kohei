@@ -14,6 +14,7 @@ import type { FocusChallengeSetup, FocusModeSettings, FocusTabataConfig, FocusTa
 import type { PrepPlanMode } from './prep';
 
 export type LogKind = 'ROUTINE' | 'SKILL';
+export type PlanBlockTapBehavior = 'ADD' | 'TOGGLE';
 export interface LastLogPreferences {
   byApparatus: Partial<Record<Apparatus, { kind: LogKind; targetId?: string }>>;
   byTarget: Record<string, { routineType?: RoutineType; environmentTag?: EnvironmentTag }>;
@@ -92,4 +93,6 @@ export interface Settings {
   sorenessAreas?: string[];
   /** MRU list of recently used soreness body parts (most recent first). */
   recentSorenessAreas?: string[];
+  /** Tap behavior in Plan Top Builder tiles: 'ADD' appends another block (default), 'TOGGLE' removes existing match. */
+  planBlockTapBehavior?: PlanBlockTapBehavior;
 }
