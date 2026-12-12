@@ -126,8 +126,6 @@ export const enSettingsData = {
     allDates: 'All dates',
     dateRange: 'Date range',
     categoriesLabel: 'Categories to delete',
-    selectAll: 'Select all',
-    clearAll: 'Clear all',
     allDatesOnly: 'All dates only',
     deleteSelected: 'Delete selected ({n})',
     confirmSelectedTitle: 'Delete selected data?',

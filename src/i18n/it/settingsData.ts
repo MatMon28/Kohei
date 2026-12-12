@@ -128,8 +128,6 @@ export const itSettingsData: typeof enSettingsData = {
     allDates: 'Tutte le date',
     dateRange: 'Intervallo date',
     categoriesLabel: 'Categorie da eliminare',
-    selectAll: 'Seleziona tutto',
-    clearAll: 'Deseleziona tutto',
     allDatesOnly: 'Solo tutte le date',
     deleteSelected: 'Elimina selezionati ({n})',
     confirmSelectedTitle: 'Eliminare i dati selezionati?',

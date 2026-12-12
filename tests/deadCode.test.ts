@@ -161,6 +161,7 @@ describe('dead code & orphaned i18n checks', () => {
       'src/storage/audioStore.ts#deleteAudioBlob',
       'src/storage/audioStore.ts#clearAllAudioBlobs',
       'src/storage/audioStore.ts#listAudioBlobIds',
+      'src/storage/uiState.ts#sanitizeStatsUi',
       'src/utils/focusNative.ts#isFocusPinned',
     ]);
 

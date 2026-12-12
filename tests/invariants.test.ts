@@ -335,7 +335,11 @@ describe('repository invariants', () => {
       focusSrc.includes('localStorage.removeItem(FOCUS_SESSION_KEY)');
     expect(clearsViaFocusHelper || wipeBody.includes('kohei_focus_session')).toBe(true);
 
-    expect(wipeBody.includes('kohei_coach_widgets')).toBe(true);
+    const clearsViaCoachWidgetsHelper =
+      wipeBody.includes('clearPersistedCoachWidgets()') &&
+      focusSrc.includes("'kohei_coach_widgets'") &&
+      focusSrc.includes('localStorage.removeItem(COACH_WIDGETS_KEY)');
+    expect(clearsViaCoachWidgetsHelper || wipeBody.includes('kohei_coach_widgets')).toBe(true);
   });
 
   it('forbids src/components/common/ from importing coach/, focus/, or modals/', () => {

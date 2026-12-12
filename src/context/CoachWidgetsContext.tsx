@@ -11,9 +11,9 @@ import {
 } from 'react';
 import type { CoachAthlete, CoachWidgetId, FocusChallengeSetup, FocusCounterMode, FocusTabataPreset } from '../types';
 import {
-  COACH_WIDGETS_KEY,
   readPersistedCoachWidgets,
   sanitizeTabataConfig,
+  writePersistedCoachWidgets,
   type CoachWidgetsPersistedState,
   type FocusCounterState,
   type FocusToolSize,
@@ -194,9 +194,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
       didMountRef.current = true;
       return;
     }
-    try {
-      localStorage.setItem(COACH_WIDGETS_KEY, JSON.stringify(widgets));
-    } catch { /* ignore */ }
+    writePersistedCoachWidgets(widgets);
   }, [widgets]);
 
   const enabledWidgets = useMemo(

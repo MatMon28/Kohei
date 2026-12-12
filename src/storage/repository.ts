@@ -3,7 +3,7 @@ import { emptyState } from '../context/appStorage';
 import { clearAllAudioBinaries, clearShareInboxDb } from './audioStore';
 export { clearAllAudioBinaries, clearShareInboxDb };
 import { clearBootCache, FALLBACK_KEY, readBootCache } from './bootCache';
-import { clearFocusSession } from './focusSession';
+import { clearFocusSession, clearPersistedCoachWidgets } from './focusSession';
 import { clearUiState } from './uiState';
 import {
   deleteDatabase, ENTITY_STORES, openDb, requestResult, STORE_META, STORE_PROFILES, STORE_SETTINGS, withStores,
@@ -301,7 +301,7 @@ export async function wipeStorage(): Promise<void> {
   clearBootCache();
   clearUiState();
   clearFocusSession();
-  try { localStorage.removeItem('kohei_coach_widgets'); } catch { /* ignore */ }
+  clearPersistedCoachWidgets();
   await clearAllAudioBinaries();
   await clearShareInboxDb();
   await deleteDatabase();
