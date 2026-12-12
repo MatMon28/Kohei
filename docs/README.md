@@ -20,6 +20,7 @@
 | Run tests, smoke checks, theme canary, or pre-release checks | [verification.md](verification.md) |
 | See known gaps, deferred items, or unverified surfaces | [known-gaps.md](known-gaps.md) |
 | Find which file implements X | [file-map/README.md](file-map/README.md) |
+| Check canonical UI controls, disclosures, modals, formatting, or Delete/Undo rules | [ui-patterns.md](ui-patterns.md) |
 | Read FGI 2026 GAF normative rulebooks (only when explicitly needed) | `../FGI_documentation/` (`fgi-2026-eccellenza-gaf.md`, `fgi-2026-gold-base-gaf.md`, `fgi-2026-gold-avanzato-gaf.md`) |
 
 ## Keeping the docs current
@@ -36,6 +37,7 @@ After **every** new feature or new / renamed / deleted file, update the matching
 | `src/styles/*`, `src/utils/themes.ts`, a new tone or theme | [styles-guide.md](styles-guide.md) |
 | `src/i18n/*`, `src/data/apparatus.ts` codes or names | [i18n.md](i18n.md) |
 | `Header`, `PageSwiper`, `ActionDock`, `Modal` | [navigation-gestures.md](navigation-gestures.md) |
+| Canonical shared UI patterns or Delete/Undo policy | [ui-patterns.md](ui-patterns.md) |
 | `package.json` scripts, requirements, build flow | [setup-build.md](setup-build.md), [known-gaps.md](known-gaps.md) |
 | Manifest, icons, `offline-worker.js`, PWA tags in `index.html` | [pwa.md](pwa.md), [file-map/scripts-public.md](file-map/scripts-public.md) |
 | Anything under `android/`, `capacitor.config.json`, `prepare-android.mjs` | [android-apk.md](android-apk.md), [file-map/android-native.md](file-map/android-native.md) |

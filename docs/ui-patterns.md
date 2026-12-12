@@ -1,0 +1,83 @@
+# Canonical UI & UX Patterns
+
+> **Scope:** canonical shared controls, navigation, filters, disclosures, row actions, modals, formatting, and Delete/Undo rules across Gymnast, Focus, Coach, Music, and Settings.
+>
+> **Read when:** you add or edit any page, modal, form, list, filter drawer, or delete flow.
+>
+> **Related:** [styles-guide.md](styles-guide.md), [navigation-gestures.md](navigation-gestures.md), [i18n.md](i18n.md), [file-map/components-common.md](file-map/components-common.md)
+
+## Controls & Inputs
+
+Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS numeric inputs are banned across all modes.
+
+| Need | Canonical component / helper | Notes |
+| --- | --- | --- |
+| Date range | `DateRangePills` (`components/common/DateRangePills.tsx`) | Backed by `MonthCalendarModal` |
+| Single date / week | `DatePickerField` (`components/common/DateTimeFields.tsx`) | Use `mode="day" \| "week"` |
+| Clock time | `TimePickerField` + `TimeKeypadModal` (`components/common/TimeKeypadModal.tsx`) | Replaces native time inputs |
+| Durations | `DurationKeypadModal` | Never `<Stepper>` for block or session durations |
+| Numeric values | `NumericKeypad`, `KeypadNumField`, `NumericKeypadModal`, `MultiStepKeypadModal` | Accepts `.` and `,` decimal separators |
+| Large pickers | `SearchSelectField` / `SearchPicker` | Smart fuzzy `matches()` / `rankSkillCandidates()` in `src/utils/search.ts` (athletes, prep plans, folders, skills) |
+| Short choice lists | `ChipChoice`, `ChipMulti`, `Segmented` | Places, coaches, groups, subgroups |
+| Search boxes | `SearchInput` | Always pass `onClear` + `clearLabel` |
+
+## Navigation, Subviews & Period Controls
+
+| Surface | Canonical pattern | Notes |
+| --- | --- | --- |
+| Static canvas subviews | `<Segmented uniform variant="pill" />` | Centered; use `grid-cols-[1fr_auto_1fr]` when paired with trailing Reset/Filter buttons |
+| Swipeable subtabs & widget modes | `SwipeTabs` (`components/common/SwipeTabs.tsx`) | Supports `onTile`, `compactPill`, `fillHeight`, `hidePill`, `pillHiddenVisual`, `inert` on inactive panes, `spring.ts` physics |
+| Day / week stepping | `PeriodNavigator` + `MonthCalendarModal` | Shared across `DayNavigator` and `PlanView` (`mode="day" \| "week"`) |
+| Return to today | `ReturnToTodayButton` | Defaults to `TAB_TONE[activeTab]` |
+| Widget pane split | `useWidgetPaneResize` + `WidgetResizeHandle` | Shared across Focus and Coach widgets |
+
+## Filters, Lists, Disclosures & Empty States
+
+| Pattern | Canonical rule |
+| --- | --- |
+| Filter toggles | Use `FilterToggleButton`; stays visually identical regardless of active filters (no dot, badge, or tint). |
+| Filter panels | Animate open/closed with `<Collapse>`. |
+| History subviews (Apparatus & Prep) | Always-expanded day headings + always-expanded tinted apparatus/category groups with collapsible rows, `.kh-ap-circle` icon filters, and `useInfiniteSlice` pagination. |
+| Empty states | Use `<EmptyHint variant="plain" \| "inset" />`; pass interactive CTAs via `action` prop and never nest `<div>` inside children. |
+| Archived sections | Use `ArchivedDisclosure` (`Tile.tsx`) for archived entity lists. |
+| Collapsible modal options | Use `AdvancedDisclosure` (`CoachModalParts.tsx`) for optional/advanced form fields. |
+| Chevrons | Use `<ChevronDown>` rotating `0deg` (collapsed) to `180deg` (`rotate-180`, expanded) everywhere; never `-rotate-90` or `<ChevronRight>` swaps. |
+| Duplicate trailing chevrons | Add `tabIndex={-1}` on redundant trailing chevrons when the row header button already receives focus. |
+
+## Row Actions, Modals, Formatting & Onboarding
+
+| Area | Canonical rule |
+| --- | --- |
+| Inner-row actions | Use `.kh-mini-btn` for inner-row icon-only actions (never `.kh-icon-btn` or `.kh-btn` inside inner rows). |
+| Expanded row footers | Place `Maximize2` on the left and right-aligned icon-only actions under `border-t border-line`. |
+| Icon-only accessibility | Every icon-only button requires both `aria-label` and `title`. |
+| Minimal theme tinting | Tinted glyphs and titles inside `data-tone` surfaces carry `data-tone-ink`. |
+| Modal footer variants | Use `data-variant="tone"` for primary Save/Apply/Export/Restore actions and `data-variant="solid"` for Done. |
+| Unsaved changes guard | Editable modals wire `useUnsavedGuard` via `Modal`'s `unsaved={{ dirty, onSave, canSave }}` prop. |
+| Date & range formatting | Route all date, date-time, and date-range checks through `src/utils/dates.ts` (`formatDay`, `formatDateTime`, `normalizeDateRange`, `isDateInRange`). |
+| Duration formatting | Format durations with `formatMinutes(..., t.common.min)` (`min`, never `′`). |
+| Coach onboarding | `CoachSpotlightTour` auto-opens on first visit (honouring `prefersReducedMotion()` from `src/utils/spring.ts`) with a single `?` `CoachInfoButton` trigger in `Header.tsx` (no inline `?` buttons). |
+
+## Delete & Undo Policy
+
+All deletions use **inverse-only** state transitions (`offerRemovalUndo`); never snapshot whole `AppState`.
+
+| Tier | Scope | Covered flows & entities |
+| --- | --- | --- |
+| **Instant delete + 2s Undo** | Individual logs | `AttemptLine`, `PrepLogCard`, `FocusCounterLogCard`, `FocusChallengeLogCard` |
+| **Instant delete + 2s Undo** | Focus, Coach & sets | Countdown/Tabata presets, Focus + Coach Counter SUM entries, `PrepSetRunner` set clears |
+| **Instant delete + 2s Undo** | Plan day items | `PlanDayEditor` and `CoachPlanDayEditor` block & session deletes |
+| **Confirm + 2s Undo** | Gymnast & Prep entities | `Routine`, `Skill`, `PrepPlan`, `PrepCategory`, `Meet`, `DailyLog`, `PlanTemplate` |
+| **Confirm + 2s Undo** | Coach & Music entities | `CoachGroup`, `CoachAthlete`, `CoachPerson`, `CoachInjury`, `CoachPlace`, `CoachCategory`, Music assignments & folders |
+
+## Mechanical Guardrails
+
+`tests/invariants.test.ts` mechanically enforces:
+- No native `<select>`, `type="date"`, or `type="time"` inputs in `src/`.
+- `src/styles/motion.css` is the sole allowed home for `@media (prefers-reduced-motion: reduce)`.
+- Legacy CSS classes/patterns are banned across `src/`.
+- `src/components/common/` never imports from `coach/`, `focus/`, or `modals/`.
+- Swipe and spring physics constants stay centralized in `src/utils/spring.ts`.
+- Only one `CoachInfoButton` (`?` tour trigger) exists across the codebase.
+- `-rotate-90` chevron classes are disallowed.
+- `offerRemovalUndo` remains inverse-only without whole-state snapshots.

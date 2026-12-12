@@ -4,7 +4,7 @@
 >
 > **Read when:** you add a page, a dialog, a store or a new module and want it to fit.
 >
-> **Related:** [data-model.md](data-model.md), [storage-and-privacy.md](storage-and-privacy.md), [file-map/README.md](file-map/README.md), [known-gaps.md](known-gaps.md)
+> **Related:** [data-model.md](data-model.md), [storage-and-privacy.md](storage-and-privacy.md), [ui-patterns.md](ui-patterns.md), [file-map/README.md](file-map/README.md), [known-gaps.md](known-gaps.md)
 
 ## Stack
 
@@ -44,7 +44,7 @@ UI-only chrome (`ModalHost`, `ConfirmHost`, `PageFirstVisitTip`, `ActionDock`) r
 
 ## Layer boundaries and crash recovery
 
-`eslint.config.js` enforces the import layers with `no-restricted-imports` (`npm run lint`): `src/types` is dependency-free; `src/engine` is pure domain logic; `src/utils` and `src/storage` never import components, React contexts or `actions` (`context/appStorage` normalizers are allowed for now); Gymnast-only views (`training`, `routines`, `plan`, `competition`, `stats`) never import `coach/` or `Coach*` contexts (`prep/` is shared); components never import `storage/idb` directly.
+`eslint.config.js` enforces the import layers with `no-restricted-imports` (`npm run lint`): `src/types` is dependency-free; `src/engine` is pure domain logic; `src/utils` and `src/storage` never import components, React contexts or `actions` (`context/appStorage` normalizers are allowed for now); Gymnast-only views (`training`, `routines`, `plan`, `competition`, `stats`) never import `coach/` or `Coach*` contexts (`prep/` is shared); `src/components/common/` never imports from `coach/`, `focus/`, or `modals/` (also enforced by `tests/invariants.test.ts`); components never import `storage/idb` directly.
 
 `ErrorBoundary` (`components/common/ErrorBoundary.tsx`) wraps `<App/>` in `main.tsx` (outside `AppProvider`, so it uses no context or i18n) and each tab in `App.tsx` (keyed by tab, so switching tabs resets it). Both scopes offer an emergency JSON backup (`storage/emergencyBackup.ts`), so a render crash never traps the athlete's data.
 

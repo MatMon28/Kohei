@@ -4,7 +4,7 @@
 >
 > **Read when:** you style a component, change tokens or CSS, add a theme or tone, or check style parity against Classic.
 >
-> **Related:** [architecture.md](architecture.md), [file-map/app-shell.md](file-map/app-shell.md), [verification.md](verification.md)
+> **Related:** [architecture.md](architecture.md), [ui-patterns.md](ui-patterns.md), [file-map/app-shell.md](file-map/app-shell.md), [verification.md](verification.md)
 
 The attribute scheme is `data-theme="<style>"` and `data-mode="light|lite-dark|dark"` on `<html>`.
 
@@ -23,7 +23,7 @@ The attribute scheme is `data-theme="<style>"` and `data-mode="light|lite-dark|d
 | `fonts.css` | Bundled `@font-face` rules: Nunito (400–900), Space Grotesk Variable, Chakra Petch (500/600/700), Roboto (400/500/700). |
 | `theme-tokens.css` | `@theme inline` mapping, shape defaults, Classic Light / Lite Dark / Dark blocks, apparatus/section/verdict mappings, `data-tone` switches, base rules. |
 | `theme-angular.css`, `theme-aurora.css`, `theme-pop.css`, `theme-playful.css`, `theme-minimal-mono.css`, `theme-glass.css`, `theme-material.css` | **Tokens only** for the other 8 styles (Minimal + Mono share `theme-minimal-mono.css`). One shape block + three mode blocks each (Aurora and Glass include `@media (prefers-reduced-transparency: reduce)` fallbacks). |
-| `motion.css` | Easing variables, entrance animations, `.pressable`, `.kh-collapse`, swipe and dock classes, reduced-motion overrides. |
+| `motion.css` | Easing variables, entrance animations, `.pressable`, `.kh-collapse`, swipe and dock classes, and `@media (prefers-reduced-motion: reduce)` overrides (sole allowed home across `src/styles/`, enforced by `tests/invariants.test.ts`). |
 | `chrome.css` | Header surface, wordmark, tab pill, dock, dialogs. |
 | `cards.css` | Tiles, cards, buttons, chips, fields, stats bars and chart strokes. |
 | `themed-cards.css` | Shared non-Classic rules: elevation, nested-card outlines, control outlines, Pop shadows and verdict outlines. |
