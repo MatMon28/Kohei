@@ -14,7 +14,6 @@
 | `training/ApparatusDayTile.tsx` | `ApparatusDayTile`, `GroupRow`, `SuggestedRow`, `PlannedTargetRow`, and `PlannedApparatusSessionEntry`. |
 | `training/PrepCategoryDayTile.tsx` | `PrepCategoryDayTile` with live checklist, `PrepSetRunner`, `PrepFullscreenSheet`, and Training-Mode Tabata launch. |
 | `training/TrainingPlanSummaryCard.tsx` | `TrainingPlanSummaryCard` (collapsible daily/weekly plan recap) and `DailyLogTile`. |
-| `training/TaskCheckBox.tsx` | Barrel re-export of `common/TaskCheckBox.tsx` used in `PrepCategoryDayTile` and `TrainingPlanSummaryCard`. |
 | `training/DayNavigator.tsx` | `< Date >` switcher built on shared `PeriodNavigator` (horizontal swipe-to-step gesture, responsive `ReturnToTodayButton`) and `MonthCalendarModal`. |
 | `training/DailyLogEditor.tsx` | Daily log editor (wellness ratings, soreness areas, session duration using weekday defaults, per-apparatus durations, notes, delete). |
 | `routines/RoutinesView.tsx` | Unified Apparatus tab (`Apparatus` / `Attrezzi`): `ApparatusWorkTile` per apparatus including VT with `Routines \| Skills` switcher, `RoutineRow` (archived group), `SkillRow` (active + collapsible `Archived` skills group), and `Browse CoP`; dock (`+ Routine`, `+ Skill`). |

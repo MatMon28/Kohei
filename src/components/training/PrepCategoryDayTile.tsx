@@ -24,7 +24,7 @@ import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint, Tile } from '../common/Tile';
 import { PrepFullscreenSheet } from '../prep/PrepFullscreenSheet';
 import { PrepSetRunner } from '../prep/PrepSetRunner';
-import { TaskCheckBox } from './TaskCheckBox';
+import { TaskCheckBox } from '../common/TaskCheckBox';
 
 export function PrepCategoryDayTile({
   category,

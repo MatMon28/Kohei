@@ -393,4 +393,191 @@ describe('repository invariants', () => {
       expect(offenders.includes(rel), `Stale prefers-reduced-motion allowlist entry: ${rel}`).toBe(true);
     }
   });
+
+  it('forbids native <select>, type="date", and type="time" controls in src/components/', () => {
+    const ALLOWLIST = new Set<string>();
+    const forbiddenRe = /<select\b|type\s*=\s*["'](?:date|time)["']/;
+    const offenders: string[] = [];
+    const walkComponents = (relDir: string) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walkComponents(rel);
+        else if (entry.name.endsWith('.tsx')) {
+          const src = fs
+            .readFileSync(path.join(ROOT, rel), 'utf8')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/(?:^|\s)\/\/.*$/gm, '');
+          if (forbiddenRe.test(src)) offenders.push(rel);
+        }
+      }
+    };
+    walkComponents('src/components');
+
+    for (const rel of offenders) {
+      expect(ALLOWLIST.has(rel), `Unlisted native <select>/date/time control in ${rel}`).toBe(true);
+    }
+    for (const rel of ALLOWLIST) {
+      expect(offenders.includes(rel), `Stale native control allowlist entry: ${rel}`).toBe(true);
+    }
+  });
+
+  it('restricts @media (prefers-reduced-motion: reduce) CSS rules to src/styles/motion.css', () => {
+    const ALLOWLIST = new Set<string>();
+    const offenders: string[] = [];
+    const walkStyles = (relDir: string) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walkStyles(rel);
+        else if (entry.name.endsWith('.css') && rel !== 'src/styles/motion.css') {
+          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+          if (/prefers-reduced-motion/.test(src)) offenders.push(rel);
+        }
+      }
+    };
+    walkStyles('src/styles');
+
+    for (const rel of offenders) {
+      expect(ALLOWLIST.has(rel), `Unlisted prefers-reduced-motion CSS rule in ${rel}`).toBe(true);
+    }
+    for (const rel of ALLOWLIST) {
+      expect(offenders.includes(rel), `Stale prefers-reduced-motion CSS allowlist entry: ${rel}`).toBe(true);
+    }
+  });
+
+  it('forbids deleted legacy CSS classes and native date/time selectors', () => {
+    const ALLOWLIST = new Set<string>();
+    const legacyRe = /\bkh-mode-pill\b|\bkh-swipe-rail\b|\bkh-swipe-pane\b|input\[type=["'](?:date|time)["']\]/;
+    const offenders: string[] = [];
+    const walk = (relDir: string, extRe: RegExp) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walk(rel, extRe);
+        else if (extRe.test(entry.name)) {
+          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+          if (legacyRe.test(src)) offenders.push(rel);
+        }
+      }
+    };
+    walk('src/styles', /\.css$/);
+    walk('src/components', /\.tsx$/);
+
+    for (const rel of offenders) {
+      expect(ALLOWLIST.has(rel), `Unlisted legacy CSS class or native selector in ${rel}`).toBe(true);
+    }
+    for (const rel of ALLOWLIST) {
+      expect(offenders.includes(rel), `Stale legacy CSS allowlist entry: ${rel}`).toBe(true);
+    }
+  });
+
+  it('enforces a single Coach ? tour trigger (CoachInfoButton)', () => {
+    const ALLOWED = new Set<string>([
+      'src/components/common/Header.tsx',
+      'src/components/coach/CoachSpotlightTour.tsx',
+      'src/components/coach/coachTabs.ts',
+      'src/App.tsx',
+    ]);
+    const offenders: string[] = [];
+    const checkFile = (rel: string) => {
+      const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+      if (/<CoachInfoButton\b/.test(src) && !ALLOWED.has(rel)) offenders.push(rel);
+    };
+    checkFile('src/App.tsx');
+    const walkComponents = (relDir: string) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walkComponents(rel);
+        else if (entry.name.endsWith('.tsx')) checkFile(rel);
+      }
+    };
+    walkComponents('src/components');
+
+    expect(offenders, 'Unexpected <CoachInfoButton rendering outside allowed files').toEqual([]);
+  });
+
+  it('forbids -rotate-90 disclosure chevron anti-pattern in src/components/', () => {
+    const ALLOWLIST = new Set<string>();
+    const offenders: string[] = [];
+    const walkComponents = (relDir: string) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walkComponents(rel);
+        else if (entry.name.endsWith('.tsx')) {
+          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+          if (/-rotate-90\b/.test(src)) offenders.push(rel);
+        }
+      }
+    };
+    walkComponents('src/components');
+
+    for (const rel of offenders) {
+      expect(ALLOWLIST.has(rel), `Unlisted -rotate-90 disclosure chevron in ${rel}`).toBe(true);
+    }
+    for (const rel of ALLOWLIST) {
+      expect(offenders.includes(rel), `Stale -rotate-90 allowlist entry: ${rel}`).toBe(true);
+    }
+  });
+
+  it('centralizes swipe physics in src/utils/spring.ts and forbids resurrected Focus keypad/pager duplicates', () => {
+    const ALLOWLIST = new Set<string>();
+    const swipeRe = /(?:function|const)\s+(?:hasScrollableHorizontalAncestor|SWIPE_LOCK_DISTANCE|swipeCommitDistance)\b/;
+    const offenders: string[] = [];
+    const walkSrc = (relDir: string) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walkSrc(rel);
+        else if (/\.tsx?$/.test(entry.name) && rel !== 'src/utils/spring.ts') {
+          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+          if (swipeRe.test(src)) offenders.push(rel);
+        }
+      }
+    };
+    walkSrc('src');
+
+    for (const rel of offenders) {
+      expect(ALLOWLIST.has(rel), `Unlisted swipe physics duplicate in ${rel}`).toBe(true);
+    }
+    for (const rel of ALLOWLIST) {
+      expect(offenders.includes(rel), `Stale swipe physics allowlist entry: ${rel}`).toBe(true);
+    }
+
+    expect(fs.existsSync(path.join(ROOT, 'src/components/focus/FocusNumericKeypad.tsx'))).toBe(false);
+    expect(fs.existsSync(path.join(ROOT, 'src/components/focus/SwipeModePager.tsx'))).toBe(false);
+  });
+
+  it('ratchets Intl.DateTimeFormat out of src/components/ into src/utils/dates.ts', () => {
+    const ALLOWLIST = new Set<string>(['src/components/stats/charts.tsx']);
+    const offenders: string[] = [];
+    const walkComponents = (relDir: string) => {
+      const abs = path.join(ROOT, relDir);
+      if (!fs.existsSync(abs)) return;
+      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`;
+        if (entry.isDirectory()) walkComponents(rel);
+        else if (/\.tsx?$/.test(entry.name)) {
+          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+          if (/Intl\.DateTimeFormat/.test(src)) offenders.push(rel);
+        }
+      }
+    };
+    walkComponents('src/components');
+
+    for (const rel of offenders) {
+      expect(ALLOWLIST.has(rel), `Unlisted Intl.DateTimeFormat usage in ${rel}`).toBe(true);
+    }
+    for (const rel of ALLOWLIST) {
+      expect(offenders.includes(rel), `Stale Intl.DateTimeFormat allowlist entry: ${rel}`).toBe(true);
+    }
+  });
 });

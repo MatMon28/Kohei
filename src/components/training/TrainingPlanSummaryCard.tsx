@@ -19,7 +19,7 @@ import { Collapse } from '../common/Collapse';
 import { PrepIcon } from '../common/PrepIcon';
 import { Tile } from '../common/Tile';
 import { DailyLogEditor } from './DailyLogEditor';
-import { TaskCheckBox } from './TaskCheckBox';
+import { TaskCheckBox } from '../common/TaskCheckBox';
 
 const EMPTY_ATTEMPTS: UAttempt[] = [];
 
