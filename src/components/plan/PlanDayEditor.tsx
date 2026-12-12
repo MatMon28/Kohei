@@ -19,10 +19,9 @@ import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { PrepIcon } from '../common/PrepIcon';
-import { EmptyHint } from '../common/Tile';
 import { DurationKeypadModal } from '../common/TimeKeypadModal';
 import { PlanApparatusBlockBody } from './PlanApparatusBlockBody';
-import { PlanBlockBuilder } from './PlanBlockBuilder';
+import { PlanBlockBuilder, type PlanBuilderAddedItem } from './PlanBlockBuilder';
 import { PlanPrepBlockBody } from './PlanPrepBlockBody';
 
 function blockTone(block: PlannedBlock, categories: PrepCategory[]): string {
@@ -95,7 +94,7 @@ function SessionBlocks({
   };
 
   if (!session.blocks.length) {
-    return <EmptyHint variant="inset">{t.plan.emptySession}</EmptyHint>;
+    return null;
   }
 
   return (
@@ -251,7 +250,7 @@ export function PlanDayEditor({
   onFinishDay?: () => void;
   registerBlockEl?: (blockId: string) => (el: HTMLElement | null) => void;
 }) {
-  const { state, mutate, t, lang, apparatusList, apparatusName, confirm } = useApp();
+  const { state, mutate, t, lang, apparatusList, apparatusName, code, confirm } = useApp();
   const [firstRenamedManually, setFirstRenamedManually] = useState(false);
   const [durationKeypadSessionId, setDurationKeypadSessionId] = useState<string | null>(null);
   const [builderOpenMap, setBuilderOpenMap] = useState<Record<string, boolean>>({});
@@ -428,6 +427,7 @@ export function PlanDayEditor({
       routines: [],
       skills: [],
     };
+    setBuilderOpenMap((prev) => ({ ...prev, [session.id]: true }));
     updateSessionBlocks(session.id, [...session.blocks, created]);
   };
 
@@ -463,6 +463,7 @@ export function PlanDayEditor({
       items: [],
     };
     const nextBlocks = cat.id === 'warmup' ? [created, ...session.blocks] : [...session.blocks, created];
+    setBuilderOpenMap((prev) => ({ ...prev, [session.id]: true }));
     updateSessionBlocks(session.id, nextBlocks);
   };
 
@@ -510,6 +511,17 @@ export function PlanDayEditor({
         prepCounts[b.categoryId] = (prepCounts[b.categoryId] ?? 0) + 1;
       }
     }
+    const addedItems: PlanBuilderAddedItem[] = session.blocks.map((b) => {
+      if (b.kind === 'APPARATUS') {
+        return { id: b.id, label: code(b.apparatus), tone: b.apparatus };
+      }
+      const cat = sortedCategories.find((c) => c.id === b.categoryId);
+      return {
+        id: b.id,
+        label: b.title || (cat ? prepCategoryName(cat, lang) : t.nav.prep),
+        tone: cat?.tone ?? 'COND',
+      };
+    });
     return (
       <PlanBlockBuilder
         open={isBuilderOpen(session)}
@@ -522,6 +534,8 @@ export function PlanDayEditor({
         tapBehavior={tapBehavior}
         onTapApparatus={(ap) => void handleTapApparatus(session, ap)}
         onTapPrep={(cat) => void handleTapPrep(session, cat)}
+        addedItems={addedItems}
+        onRemoveItem={(blockId) => deleteBlockWithUndo(session.id, blockId)}
         onAddSession={isSingle ? addSession : undefined}
         onCopyPastDay={isSingle ? onCopyPastDay : undefined}
         onNext={session.blocks.length > 0 ? () => {

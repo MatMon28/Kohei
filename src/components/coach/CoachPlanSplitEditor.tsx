@@ -15,9 +15,10 @@ import { getBlockSubgroupLanes } from '../../utils/coachScheduleSplit';
 import { formatMinutes } from '../../utils/dates';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { ChipChoice } from '../common/Controls';
+import { ChipChoice, Field } from '../common/Controls';
 import { PrepIcon } from '../common/PrepIcon';
 import { SearchSelectField } from '../common/SearchSelectField';
+import { CoachNoteLinesEditor } from './CoachNoteLinesEditor';
 import { AdvancedDisclosure } from './modals/CoachModalParts';
 
 export interface CoachPlanSplitEditorProps {
@@ -40,6 +41,7 @@ export interface CoachPlanSplitEditorProps {
   onDeleteLane: (laneId: string) => void;
   onUpdateBlock: (next: CoachPlannedBlock) => void;
   onDeleteBlock: () => void;
+  onNextLane?: () => void;
   nextAction?: ReactNode;
 }
 
@@ -115,28 +117,31 @@ export function CoachPlanSplitEditor({
 
   return (
     <div>
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          className="kh-tile-btn !size-8 flex-none cursor-grab active:cursor-grabbing"
-          aria-label={t.common.dragToReorder}
-          title={t.common.dragToReorder}
-          {...dragHandleProps}
-        >
-          <GripVertical size={15} />
-        </button>
-
-        <div className={cn('grid flex-1 gap-1.5', laneGridCols)}>
-          {lanes.map((lane) => {
-            const sub: CoachSubgroupBlockDetail = lane.detail ?? {
-              kind: block.kind,
-              activity: block.activity,
-            };
-            const isSelected = open && activeLane?.id === lane.id;
-            const tone = detailTone(sub);
-            return (
+      <div className={cn('grid gap-1.5', laneGridCols)}>
+        {lanes.map((lane, idx) => {
+          const sub: CoachSubgroupBlockDetail = lane.detail ?? {
+            kind: block.kind,
+            activity: block.activity,
+          };
+          const isSelected = open && activeLane?.id === lane.id;
+          const tone = detailTone(sub);
+          return (
+            <div key={lane.id} className="relative min-w-0">
+              {idx === 0 && (
+                <button
+                  type="button"
+                  data-tone={tone}
+                  data-tone-ink
+                  className="kh-tile-btn absolute left-1 top-1 z-10 !size-6 cursor-grab active:cursor-grabbing opacity-75 hover:opacity-100"
+                  aria-label={t.common.dragToReorder}
+                  title={t.common.dragToReorder}
+                  {...dragHandleProps}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <GripVertical size={13} />
+                </button>
+              )}
               <button
-                key={lane.id}
                 type="button"
                 data-tone={tone}
                 aria-expanded={isSelected}
@@ -148,72 +153,89 @@ export function CoachPlanSplitEditor({
                   }
                 }}
                 className={cn(
-                  'kh-tile pressable flex min-w-0 flex-col items-center justify-between gap-1 p-2 text-center transition-shadow',
+                  'kh-tile pressable relative flex min-h-[4.5rem] w-full min-w-0 flex-col items-center justify-center gap-1 px-2 pt-5 pb-2 text-center transition-shadow',
                   isSelected && 'ring-2 ring-tone-border',
                 )}
               >
-                <span className="w-full truncate text-[11px] font-extrabold leading-tight" data-tone-ink>
+                <ChevronDown
+                  size={13}
+                  className={cn(
+                    'pointer-events-none absolute right-1.5 top-1.5 opacity-60 transition-transform duration-200',
+                    isSelected && 'rotate-180',
+                  )}
+                  aria-hidden="true"
+                />
+                <span className="w-full truncate px-4 text-[11px] font-extrabold leading-tight" data-tone-ink>
                   {lane.label}
                 </span>
-                <span className="flex flex-col items-center gap-0.5" data-tone-ink>
-                  {detailIcon(sub, 18)}
-                  <span className="line-clamp-1 text-xs font-extrabold leading-tight">
+                <span className="flex items-center justify-center gap-1" data-tone-ink>
+                  {detailIcon(sub, 16)}
+                  <span className="truncate text-xs font-extrabold leading-tight">
                     {detailShortLabel(sub)}
                   </span>
                 </span>
-                <span className="line-clamp-1 text-[10px] font-semibold opacity-75 tabular-nums">
-                  {block.startTime}–{block.endTime} · {formatMinutes(block.minutes, t.common.min)}
+                <span className="max-w-full truncate text-[10px] font-semibold opacity-75 tabular-nums" data-tone-ink>
+                  {block.startTime}–{block.endTime}
                 </span>
               </button>
-            );
-          })}
-        </div>
+            </div>
+          );
+        })}
       </div>
 
       <Collapse open={open}>
-        <div className="pt-2">
-          <div className="kh-inner space-y-3 p-3">
-            {/* Top bar: Duration, + Split, Whole-block delete */}
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                className="kh-btn pressable tabular-nums"
-                data-size="sm"
-                onClick={onOpenDuration}
-                aria-label={t.coach.schedule.durationLabel}
-                title={t.coach.schedule.durationLabel}
-              >
-                <Clock size={14} /> {formatMinutes(block.minutes, t.common.min)}
-              </button>
-              <button
-                type="button"
-                className="kh-btn pressable"
-                data-size="sm"
-                onClick={onAddLane}
-              >
-                <Plus size={14} /> {t.coach.plan.addSplitLane}
-              </button>
-              <button
-                type="button"
-                className="kh-mini-btn pressable ml-auto"
-                onClick={onDeleteBlock}
-                aria-label={t.common.delete}
-                title={t.common.delete}
-              >
-                <Trash2 size={15} />
-              </button>
-            </div>
+        <div className="pt-1.5">
+          <div data-tone={activeTone} className="kh-tile p-2.5">
+            <div className="kh-inner space-y-3 p-3">
+              {/* Top bar: Duration, + Split, Active-lane delete */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="kh-btn pressable tabular-nums"
+                  data-size="sm"
+                  onClick={onOpenDuration}
+                  aria-label={t.coach.schedule.durationLabel}
+                  title={t.coach.schedule.durationLabel}
+                >
+                  <Clock size={14} /> {formatMinutes(block.minutes, t.common.min)}
+                </button>
+                <button
+                  type="button"
+                  className="kh-btn pressable"
+                  data-size="sm"
+                  onClick={onAddLane}
+                >
+                  <Plus size={14} /> {t.coach.plan.addSplitLane}
+                </button>
+                {activeLane && (
+                  <button
+                    type="button"
+                    className="kh-mini-btn pressable ml-auto"
+                    onClick={() => onDeleteLane(activeLane.id)}
+                    aria-label={t.coach.plan.deleteLane}
+                    title={t.coach.plan.deleteLane}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                )}
+              </div>
 
-            {activeLane && (
-              <div className="space-y-2.5">
-                <input
-                  type="text"
-                  className="kh-input !min-h-9 !text-xs"
-                  value={activeDetail.laneName ?? ''}
-                  onChange={(e) => onUpdateLane(activeLane.id, { laneName: e.target.value })}
-                  placeholder={t.coach.plan.laneNamePlaceholder}
-                  aria-label={t.coach.plan.laneNamePlaceholder}
-                />
+              {activeLane && (
+                <div className="space-y-2.5">
+                  <input
+                    type="text"
+                    className="kh-input !min-h-9 !text-xs"
+                    value={activeDetail.laneName ?? ''}
+                    onChange={(e) => onUpdateLane(activeLane.id, { laneName: e.target.value })}
+                    onBlur={() => {
+                      const trimmed = (activeDetail.laneName ?? '').trim();
+                      if (trimmed !== (activeDetail.laneName ?? '')) {
+                        onUpdateLane(activeLane.id, { laneName: trimmed });
+                      }
+                    }}
+                    placeholder={t.coach.plan.laneNamePlaceholder}
+                    aria-label={t.coach.plan.laneNamePlaceholder}
+                  />
 
                 {/* Collapsible Change activity */}
                 <div className="overflow-hidden rounded-2xl border border-line bg-card/70">
@@ -237,7 +259,7 @@ export function CoachPlanSplitEditor({
                   <Collapse open={activityOpen}>
                     <div className="space-y-2 border-t border-line p-2.5">
                       {apparatusList.length > 0 && (
-                        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+                        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
                           {apparatusList.map((ap) => {
                             const active = activeDetail.kind === 'APPARATUS' && activeDetail.activity === ap;
                             const label = apparatusName(ap);
@@ -259,14 +281,14 @@ export function CoachPlanSplitEditor({
                                   setActivityOpen(false);
                                 }}
                                 className={cn(
-                                  'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                                  'pressable flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
                                   active
                                     ? 'border-tone-border bg-tone text-tone-ink'
                                     : 'border-line bg-inset text-muted hover:bg-hover',
                                 )}
                               >
                                 <span data-tone-ink={active ? '' : undefined}>
-                                  <ApparatusIcon apparatus={ap} size={17} />
+                                  <ApparatusIcon apparatus={ap} size={18} />
                                 </span>
                                 <span
                                   className="line-clamp-1 text-[11px] font-extrabold leading-tight"
@@ -281,7 +303,7 @@ export function CoachPlanSplitEditor({
                       )}
 
                       {prepCategories.length > 0 && (
-                        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
                           {prepCategories.map((cat) => {
                             const active = activeDetail.kind === 'PREP' && activeDetail.activity === cat.id;
                             const label = prepCategoryName(cat, lang);
@@ -303,14 +325,14 @@ export function CoachPlanSplitEditor({
                                   setActivityOpen(false);
                                 }}
                                 className={cn(
-                                  'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                                  'pressable flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
                                   active
                                     ? 'border-tone-border bg-tone text-tone-ink'
                                     : 'border-line bg-inset text-muted hover:bg-hover',
                                 )}
                               >
                                 <span data-tone-ink={active ? '' : undefined}>
-                                  <PrepIcon id={cat.icon} size={16} />
+                                  <PrepIcon id={cat.icon} size={18} />
                                 </span>
                                 <span
                                   className="line-clamp-2 text-[11px] font-extrabold leading-tight"
@@ -347,50 +369,53 @@ export function CoachPlanSplitEditor({
                   />
                 )}
 
-                <input
-                  type="text"
-                  className="kh-input !min-h-9 !text-xs"
-                  value={activeDetail.notes ?? ''}
-                  onChange={(e) => onUpdateLane(activeLane.id, { notes: e.target.value })}
-                  placeholder={t.coach.plan.notesPlaceholder}
-                />
+                  <CoachNoteLinesEditor
+                    notes={activeDetail.notes}
+                    onChange={(notes) => onUpdateLane(activeLane.id, { notes })}
+                    label={t.coach.plan.exercisesNotesLabel}
+                  />
 
-                {(coachOptions.length > 0 || placeOptions.length > 0) && (
-                  <AdvancedDisclosure label={t.common.advancedOptions}>
-                    {coachOptions.length > 0 && (
-                      <ChipChoice
-                        compact
-                        value={activeDetail.coachIdOverride}
-                        onChange={(id) => onUpdateLane(activeLane.id, { coachIdOverride: id })}
-                        label={t.coach.plan.coachOverride}
-                        options={coachOptions}
-                      />
-                    )}
-                    {placeOptions.length > 0 && (
-                      <ChipChoice
-                        compact
-                        value={block.placeId}
-                        onChange={(id) => onUpdateBlock({ ...block, placeId: id })}
-                        label={t.coach.groups.defaultPlace}
-                        options={placeOptions}
-                      />
-                    )}
-                  </AdvancedDisclosure>
-                )}
+                  {(coachOptions.length > 0 || placeOptions.length > 0) && (
+                    <AdvancedDisclosure label={t.common.advancedOptions}>
+                      {coachOptions.length > 0 && (
+                        <Field label={t.coach.plan.coachOverride}>
+                          <ChipChoice
+                            compact
+                            value={activeDetail.coachIdOverride}
+                            onChange={(id) => onUpdateLane(activeLane.id, { coachIdOverride: id })}
+                            label={t.coach.plan.coachOverride}
+                            options={coachOptions}
+                          />
+                        </Field>
+                      )}
+                      {placeOptions.length > 0 && (
+                        <Field label={t.coach.groups.defaultPlace}>
+                          <ChipChoice
+                            compact
+                            value={block.placeId}
+                            onChange={(id) => onUpdateBlock({ ...block, placeId: id })}
+                            label={t.coach.groups.defaultPlace}
+                            options={placeOptions}
+                          />
+                        </Field>
+                      )}
+                    </AdvancedDisclosure>
+                  )}
+                </div>
+              )}
 
-                <button
-                  type="button"
-                  className="kh-btn pressable"
-                  data-variant="danger"
-                  data-size="sm"
-                  onClick={() => onDeleteLane(activeLane.id)}
-                >
-                  <Trash2 size={14} /> {t.coach.plan.deleteLane}
-                </button>
-              </div>
-            )}
+              <button
+                type="button"
+                className="kh-btn pressable w-full"
+                data-variant="danger"
+                data-size="sm"
+                onClick={onDeleteBlock}
+              >
+                <Trash2 size={14} /> {t.coach.plan.deleteAllSplit}
+              </button>
 
-            {nextAction}
+              {nextAction}
+            </div>
           </div>
         </div>
       </Collapse>

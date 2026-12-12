@@ -19,6 +19,7 @@ import {
   addSplitLane,
   createSplitBlock,
   getBlockSubgroupLanes,
+  parseNoteLines,
   removeSplitLane,
   updateSplitLane,
 } from '../../utils/coachScheduleSplit';
@@ -27,11 +28,11 @@ import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { ChipChoice } from '../common/Controls';
+import { ChipChoice, Field } from '../common/Controls';
 import { PrepIcon } from '../common/PrepIcon';
 import { SearchSelectField } from '../common/SearchSelectField';
-import { EmptyHint } from '../common/Tile';
 import { DurationKeypadModal } from '../common/TimeKeypadModal';
+import { CoachNoteLinesEditor } from './CoachNoteLinesEditor';
 import { CoachPlanSplitEditor } from './CoachPlanSplitEditor';
 import { AdvancedDisclosure } from './modals/CoachModalParts';
 
@@ -122,12 +123,15 @@ export function CoachSessionBlocks({
     const parts = [`${block.startTime}–${block.endTime} · ${formatMinutes(block.minutes, t.common.min)}`];
     const coach = block.coachIdOverride ? personMap.get(block.coachIdOverride) : undefined;
     if (coach) parts.push(coach.name);
-    if (!block.splitBySubgroup && block.notes?.trim()) parts.push(block.notes.trim());
+    if (!block.splitBySubgroup) {
+      const noteLines = parseNoteLines(block.notes);
+      if (noteLines.length > 0) parts.push(noteLines.join(' · '));
+    }
     return parts.join(' · ');
   };
 
   if (!session.blocks.length) {
-    return <EmptyHint variant="inset">{t.plan.emptySession}</EmptyHint>;
+    return null;
   }
 
   const durationBlock = durationBlockId ? session.blocks.find((b) => b.id === durationBlockId) : undefined;
@@ -177,6 +181,25 @@ export function CoachSessionBlocks({
         if (block.splitBySubgroup) {
           const lanes = getBlockSubgroupLanes(block, group);
           const selectedLaneId = selectedLaneByBlock[block.id] ?? lanes[0]?.id ?? null;
+          const activeLaneIdx = lanes.findIndex((l) => l.id === selectedLaneId);
+          const nextLane = activeLaneIdx >= 0 && activeLaneIdx < lanes.length - 1 ? lanes[activeLaneIdx + 1] : undefined;
+          const activeLane = activeLaneIdx >= 0 ? lanes[activeLaneIdx] : undefined;
+          const activeLaneTone = activeLane?.detail
+            ? (activeLane.detail.kind === 'APPARATUS'
+              ? activeLane.detail.activity
+              : (prepCatMap.get(activeLane.detail.activity)?.tone ?? 'COND'))
+            : (block.kind === 'APPARATUS' ? block.activity : (prepCatMap.get(block.activity)?.tone ?? 'COND'));
+          const splitNextAction = nextLane ? (
+            <button
+              type="button"
+              className="kh-btn pressable w-full"
+              data-variant="tone"
+              data-tone={activeLaneTone}
+              onClick={() => setSelectedLaneByBlock((prev) => ({ ...prev, [block.id]: nextLane.id }))}
+            >
+              {t.common.next} <ArrowRight size={16} />
+            </button>
+          ) : null;
 
           return (
             <div
@@ -204,8 +227,8 @@ export function CoachSessionBlocks({
                 onCollapse={() => onToggleBlock(block.id)}
                 onOpenDuration={() => setDurationBlockId(block.id)}
                 onAddLane={() => {
-                  const activeLane = lanes.find((l) => l.id === selectedLaneId) ?? lanes[0];
-                  const res = addSplitLane(block, group, activeLane?.detail);
+                  const currentLane = lanes.find((l) => l.id === selectedLaneId) ?? lanes[0];
+                  const res = addSplitLane(block, group, currentLane?.detail);
                   saveLastSplitCount(res.laneCount);
                   setSelectedLaneByBlock((prev) => ({ ...prev, [block.id]: res.laneId }));
                   onUpdateBlock(res.block);
@@ -224,7 +247,8 @@ export function CoachSessionBlocks({
                 }}
                 onUpdateBlock={(next) => onUpdateBlock(next)}
                 onDeleteBlock={() => onDeleteBlock(block)}
-                nextAction={nextAction}
+                onNextLane={nextLane ? () => setSelectedLaneByBlock((prev) => ({ ...prev, [block.id]: nextLane.id })) : undefined}
+                nextAction={splitNextAction ?? nextAction}
               />
             </div>
           );
@@ -348,7 +372,7 @@ export function CoachSessionBlocks({
                     <Collapse open={activityOpen}>
                       <div className="space-y-2 border-t border-line p-2.5">
                         {apparatusList.length > 0 && (
-                          <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+                          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
                             {apparatusList.map((ap) => {
                               const active = block.kind === 'APPARATUS' && block.activity === ap;
                               const label = apparatusName(ap);
@@ -371,14 +395,14 @@ export function CoachSessionBlocks({
                                     setActivityOpenByBlock((prev) => ({ ...prev, [block.id]: false }));
                                   }}
                                   className={cn(
-                                    'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                                    'pressable flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
                                     active
                                       ? 'border-tone-border bg-tone text-tone-ink'
                                       : 'border-line bg-inset text-muted hover:bg-hover',
                                   )}
                                 >
                                   <span data-tone-ink={active ? '' : undefined}>
-                                    <ApparatusIcon apparatus={ap} size={17} />
+                                    <ApparatusIcon apparatus={ap} size={18} />
                                   </span>
                                   <span
                                     className="line-clamp-1 text-[11px] font-extrabold leading-tight"
@@ -393,7 +417,7 @@ export function CoachSessionBlocks({
                         )}
 
                         {prepCategories.length > 0 && (
-                          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
                             {prepCategories.map((cat) => {
                               const active = block.kind === 'PREP' && block.activity === cat.id;
                               const label = prepCategoryName(cat, lang);
@@ -416,14 +440,14 @@ export function CoachSessionBlocks({
                                     setActivityOpenByBlock((prev) => ({ ...prev, [block.id]: false }));
                                   }}
                                   className={cn(
-                                    'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                                    'pressable flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
                                     active
                                       ? 'border-tone-border bg-tone text-tone-ink'
                                       : 'border-line bg-inset text-muted hover:bg-hover',
                                   )}
                                 >
                                   <span data-tone-ink={active ? '' : undefined}>
-                                    <PrepIcon id={cat.icon} size={16} />
+                                    <PrepIcon id={cat.icon} size={18} />
                                   </span>
                                   <span
                                     className="line-clamp-2 text-[11px] font-extrabold leading-tight"
@@ -461,33 +485,35 @@ export function CoachSessionBlocks({
                     />
                   )}
 
-                  <input
-                    type="text"
-                    className="kh-input !min-h-9 !text-xs"
-                    value={block.notes ?? ''}
-                    onChange={(e) => onUpdateBlock({ ...block, notes: e.target.value })}
-                    placeholder={t.coach.plan.notesPlaceholder}
+                  <CoachNoteLinesEditor
+                    notes={block.notes}
+                    onChange={(notes) => onUpdateBlock({ ...block, notes })}
+                    label={t.coach.plan.exercisesNotesLabel}
                   />
 
                   {(coachOptions.length > 0 || placeOptions.length > 0) && (
                     <AdvancedDisclosure label={t.common.advancedOptions}>
                       {coachOptions.length > 0 && (
-                        <ChipChoice
-                          compact
-                          value={block.coachIdOverride}
-                          onChange={(id) => onUpdateBlock({ ...block, coachIdOverride: id })}
-                          label={t.coach.plan.coachOverride}
-                          options={coachOptions}
-                        />
+                        <Field label={t.coach.plan.coachOverride}>
+                          <ChipChoice
+                            compact
+                            value={block.coachIdOverride}
+                            onChange={(id) => onUpdateBlock({ ...block, coachIdOverride: id })}
+                            label={t.coach.plan.coachOverride}
+                            options={coachOptions}
+                          />
+                        </Field>
                       )}
                       {placeOptions.length > 0 && (
-                        <ChipChoice
-                          compact
-                          value={block.placeId}
-                          onChange={(id) => onUpdateBlock({ ...block, placeId: id })}
-                          label={t.coach.groups.defaultPlace}
-                          options={placeOptions}
-                        />
+                        <Field label={t.coach.groups.defaultPlace}>
+                          <ChipChoice
+                            compact
+                            value={block.placeId}
+                            onChange={(id) => onUpdateBlock({ ...block, placeId: id })}
+                            label={t.coach.groups.defaultPlace}
+                            options={placeOptions}
+                          />
+                        </Field>
                       )}
                     </AdvancedDisclosure>
                   )}

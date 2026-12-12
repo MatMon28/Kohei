@@ -21,6 +21,7 @@ import { ChipChoice, Field, Segmented } from '../../common/Controls';
 import { TimePickerField } from '../../common/DateTimeFields';
 import { PrepIcon } from '../../common/PrepIcon';
 import { SearchSelectField } from '../../common/SearchSelectField';
+import { CoachNoteLinesEditor } from '../CoachNoteLinesEditor';
 import { AdvancedDisclosure } from './CoachModalParts';
 
 export function computeChainedStartTime(
@@ -350,6 +351,12 @@ export function ParallelLanesEditor({
                 onUpdateLane(lane.id, { ...detail, kind: nextKind, activity: nextActivity })
               }
             />
+
+            <CoachNoteLinesEditor
+              notes={detail.notes}
+              onChange={(next) => onUpdateLane(lane.id, { ...detail, notes: next })}
+              label={t.coach.plan.exercisesNotesLabel}
+            />
           </div>
         );
       })}
@@ -482,15 +489,11 @@ export function CoachBlockAdvancedSection({
       )}
 
       {!isEditMode && (
-        <Field label={t.common.notes}>
-          <input
-            type="text"
-            className="kh-input"
-            value={notes}
-            onChange={(e) => onNotesChange(e.target.value)}
-            placeholder={t.coach.schedule.notesPlaceholder}
-          />
-        </Field>
+        <CoachNoteLinesEditor
+          notes={notes}
+          onChange={(next) => onNotesChange(next ?? '')}
+          label={t.coach.plan.exercisesNotesLabel}
+        />
       )}
 
       {isEditMode && (

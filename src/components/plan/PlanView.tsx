@@ -9,12 +9,12 @@ import { APPARATUS, getContextualApparatusAlias } from '../../data/apparatus';
 import type { PlannedRoutineTarget, PlannedSkillTarget, WeekPlanMeta } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
-import { formatDay, parseDay, shiftDay, todayKey } from '../../utils/dates';
+import { formatDay, formatMinutes, parseDay, shiftDay, todayKey } from '../../utils/dates';
 import { toggleTileExpanded, useTileExpanded } from '../../utils/expandedStore';
 import { uid } from '../../utils/ids';
-import { aggregateWeekPlan, summarizeDayPlan, weekDaysOf, weekStartOf, type WeeklyApparatusRollup } from '../../utils/planning';
+import { aggregateWeekPlan, computeSessionCalculatedMinutes, summarizeDayPlan, weekDaysOf, weekStartOf, type WeeklyApparatusRollup } from '../../utils/planning';
 import { createPlanNameResolvers } from '../../utils/planResolvers';
-import { scrollToBlockFocus, scrollToTileTop } from '../../utils/scrollToTile';
+import { scheduleScrollToBlockFocus, scrollToTileTop } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
@@ -385,8 +385,12 @@ export function PlanView() {
     return map;
   }, [weekDates, dayPlanByDate, byDate, apparatusList, resolveRoutineName, resolveSkillName]);
 
+  const cancelScrollRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelScrollRef.current?.(), []);
+
   const scrollBlockIntoFocus = (blockId: string) => {
-    requestAnimationFrame(() => requestAnimationFrame(() => scrollToBlockFocus(blockEls.current[blockId])));
+    cancelScrollRef.current?.();
+    cancelScrollRef.current = scheduleScrollToBlockFocus(() => blockEls.current[blockId] ?? null);
   };
 
   const expandBlock = (date: string, blockId: string) => {
@@ -498,6 +502,7 @@ export function PlanView() {
             const summary = daySummariesByDate.get(date) ?? summarizeDayPlan(dp, byDate.get(date) ?? EMPTY_ATTEMPTS, apparatusList, resolveRoutineName, resolveSkillName);
             const isToday = date === today;
             const sessions = dp?.sessions ?? [];
+            const activeSessions = sessions.filter((s) => s.blocks.length > 0);
 
             return (
               <section key={date} ref={(el) => { dayEls.current[date] = el; }} data-tone={isRest ? 'SR' : undefined} className={cn('kh-card overflow-hidden', isRest && 'border-tone-border bg-tone-soft text-tone-ink')} aria-label={formatDay(date, lang)}>
@@ -511,8 +516,14 @@ export function PlanView() {
                     <button type="button" onClick={() => openDay(date, false)} aria-expanded={open} className="min-w-0 flex-1 py-1 text-left">
                       <div className="truncate text-[0.9375rem] font-extrabold capitalize">{isToday ? `${t.common.today} · ` : ''}{formatDay(date, lang)}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        {summary.sessionCount > 0 ? (
-                          <span className="kh-tag">{summary.sessionCount === 1 ? t.training.session : fmt(t.training.sessions, { n: summary.sessionCount })}</span>
+                        {activeSessions.length > 0 ? (
+                          <span className="kh-tag tabular-nums">
+                            {activeSessions.map((s) => {
+                              const calc = computeSessionCalculatedMinutes(s);
+                              const mins = s.isDurationManual ? s.durationMinutes : (calc || s.durationMinutes);
+                              return formatMinutes(mins, t.common.min);
+                            }).join(' · ')}
+                          </span>
                         ) : (
                           <span className="text-xs font-medium text-muted">{t.plan.unplannedDay}</span>
                         )}

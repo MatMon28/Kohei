@@ -20,12 +20,14 @@ import {
   upsertCoachBlocksBatchInDay,
 } from '../../../utils/coachSchedule';
 import { uid } from '../../../utils/ids';
+import { joinNoteLines, parseNoteLines } from '../../../utils/coachScheduleSplit';
 import { weekdayKeyOf } from '../../../utils/planning';
 import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
 import { Field, Segmented } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 import { DurationKeypadModal } from '../../common/TimeKeypadModal';
+import { CoachNoteLinesEditor } from '../CoachNoteLinesEditor';
 import {
   ActivitySectionPicker,
   buildInitialBySubgroup,
@@ -226,10 +228,11 @@ export function CoachBlockModal({
   const save = () => {
     if (!group) return;
     const selectedPlan = prepPlanId ? orderedPrepPlans.find((p) => p.id === prepPlanId) : undefined;
+    const normalizedNotes = joinNoteLines(parseNoteLines(notes));
     const sharedExtras = {
       ...(placeId ? { placeId } : {}),
       ...(coachIdOverride ? { coachIdOverride } : {}),
-      ...(notes.trim() ? { notes: notes.trim() } : {}),
+      ...(normalizedNotes ? { notes: normalizedNotes } : {}),
     };
     if (isEditMode || splitBySubgroup) {
       const prevPlan = existingBlock?.prepPlanId ? state.prepPlans.find((p) => p.id === existingBlock.prepPlanId) : undefined;
@@ -238,6 +241,13 @@ export function CoachBlockModal({
         isEditMode && !splitBySubgroup && kind === 'PREP' && selectedPlan && (!trimmedTitle || (prevPlan && trimmedTitle === prevPlan.name))
           ? selectedPlan.name
           : trimmedTitle;
+      const normalizedBySubgroup = Object.fromEntries(
+        Object.entries(bySubgroup).map(([k, d]) => {
+          const cleanNotes = joinNoteLines(parseNoteLines(d.notes));
+          const { notes: _omit, ...rest } = d;
+          return [k, cleanNotes ? { ...rest, notes: cleanNotes } : rest];
+        }),
+      );
       const block: CoachPlannedBlock = {
         id: existingBlock?.id ?? uid(),
         kind: splitBySubgroup ? 'APPARATUS' : kind,
@@ -249,7 +259,7 @@ export function CoachBlockModal({
         activity,
         ...(kind === 'PREP' && prepPlanId ? { prepPlanId } : {}),
         ...(resolvedTitle ? { title: resolvedTitle } : {}),
-        ...(splitBySubgroup ? { bySubgroup } : {}),
+        ...(splitBySubgroup ? { bySubgroup: normalizedBySubgroup } : {}),
       };
       mutate((s) => upsertCoachBlockInDay(s, group, date, resolvedSessionId, block, scope));
       onClose();
@@ -453,16 +463,12 @@ export function CoachBlockModal({
         )}
 
         {/* Notes (in Edit mode) */}
-        {isEditMode && (
-          <Field label={t.common.notes}>
-            <input
-              type="text"
-              className="kh-input"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={t.coach.schedule.notesPlaceholder}
-            />
-          </Field>
+        {isEditMode && !splitBySubgroup && (
+          <CoachNoteLinesEditor
+            notes={notes}
+            onChange={(next) => setNotes(next ?? '')}
+            label={t.coach.plan.exercisesNotesLabel}
+          />
         )}
 
         {/* Scope (Apply to) */}
