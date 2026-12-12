@@ -18,6 +18,8 @@ import {
   addSplitLane,
   createSplitBlock,
   getBlockSubgroupLanes,
+  joinNoteLines,
+  parseNoteLines,
   removeSplitLane,
   updateSplitLane,
 } from '../src/utils/coachScheduleSplit';
@@ -137,6 +139,40 @@ describe('coachScheduleSplit', () => {
     expect(removed2to1.block.splitBySubgroup).toBe(false);
     expect(removed2to1.block.bySubgroup).toBeUndefined();
     expect(removed2to1.block.activity).toBe('PH');
+  });
+
+  it('updateSplitLane preserves trailing and internal spaces while typing and deletes laneName when empty', () => {
+    const group = makeGroup({ subgroups: [] });
+    const initial = createSplitBlock(makeBlock({ activity: 'FX' }), group, 2);
+
+    const typingSpace = updateSplitLane(initial, '1', { laneName: 'Sub ' });
+    expect(typingSpace.bySubgroup?.['1']?.laneName).toBe('Sub ');
+
+    const completed = updateSplitLane(typingSpace, '1', { laneName: 'Sub A' });
+    expect(completed.bySubgroup?.['1']?.laneName).toBe('Sub A');
+    expect(getBlockSubgroupLanes(completed, group)[0].label).toBe('Sub A');
+
+    const cleared = updateSplitLane(completed, '1', { laneName: '' });
+    expect('laneName' in (cleared.bySubgroup?.['1'] ?? {})).toBe(false);
+    expect(cleared.bySubgroup?.['1']?.laneName).toBeUndefined();
+  });
+
+  it('parseNoteLines and joinNoteLines round-trip multi-line notes, ignore blank lines, and return undefined when empty', () => {
+    expect(parseNoteLines(undefined)).toEqual([]);
+    expect(parseNoteLines('  \n\r\n  ')).toEqual([]);
+    expect(parseNoteLines('Warmup 10m\r\n  \n  Stick landings  \n')).toEqual([
+      'Warmup 10m',
+      'Stick landings',
+    ]);
+
+    expect(joinNoteLines([])).toBeUndefined();
+    expect(joinNoteLines(['   ', '\t'])).toBeUndefined();
+    expect(joinNoteLines(['  Warmup 10m ', '', '  Stick landings  '])).toBe(
+      'Warmup 10m\nStick landings',
+    );
+
+    const raw = 'Line 1\nLine 2\nLine 3';
+    expect(joinNoteLines(parseNoteLines(raw))).toBe(raw);
   });
 });
 

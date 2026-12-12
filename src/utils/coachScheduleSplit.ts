@@ -168,7 +168,7 @@ export function addSplitLane(
   };
 }
 
-/** Updates a single split lane's detail, clearing `laneName` when trimmed empty. */
+/** Updates a single split lane's detail, deleting `laneName` when empty. */
 export function updateSplitLane(
   block: CoachPlannedBlock,
   laneId: string,
@@ -181,11 +181,10 @@ export function updateSplitLane(
     ...patch,
   };
   if ('laneName' in patch) {
-    const trimmed = patch.laneName?.trim();
-    if (trimmed) {
-      merged.laneName = trimmed;
-    } else {
+    if (patch.laneName === undefined || patch.laneName === '') {
       delete merged.laneName;
+    } else {
+      merged.laneName = patch.laneName;
     }
   }
   return {
@@ -243,4 +242,18 @@ export function removeSplitLane(
     },
     remainingCount: remaining.length,
   };
+}
+
+/** Splits a multi-line notes string into trimmed non-empty lines. */
+export function parseNoteLines(notes?: string): string[] {
+  return (notes ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+}
+
+/** Joins note lines into a single newline-delimited string, or `undefined` if all lines are blank. */
+export function joinNoteLines(lines: readonly string[]): string | undefined {
+  const cleaned = lines.map((line) => line.trim()).filter((line) => line.length > 0);
+  return cleaned.length > 0 ? cleaned.join('\n') : undefined;
 }
