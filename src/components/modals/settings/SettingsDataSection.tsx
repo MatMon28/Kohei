@@ -5,20 +5,19 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { buildCoachDemoState } from '../../../data/coachDemoData';
 import { buildDemoState } from '../../../data/demoData';
-import { formatSilverLevelLabel } from '../../../data/silverCatalog';
-import { formatGamSilverLevelLabel } from '../../common/GamProfileFields';
 import { deleteProfileData, getStorageInfo, loadStateForProfile, saveProfileState, type StorageInfo } from '../../../storage/repository';
 import {
   applyUiPreferences,
   backupFilename,
-  createBackupJson,
-  createMultiAccountBackupJson,
+  buildScopedBackupPayload,
+  formatProfileSummary,
   mergeAppStates,
   parseBackupJson,
   type BackupAccountScope,
   type KoheiBackupEnvelope,
 } from '../../../utils/backup';
 import { cn } from '../../../utils/cn';
+import { formatDateTime } from '../../../utils/dates';
 import {
   canShareFile,
   formatStorageBytes,
@@ -29,6 +28,7 @@ import {
   type NativeExportRecord,
 } from '../../../utils/fileExport';
 import { fmt } from '../../../utils/search';
+import { Collapse } from '../../common/Collapse';
 import { DeleteDataModal } from '../DeleteDataModal';
 import type { ExcelExportSelection } from '../ExcelExportModal';
 import { RestorePreviewModal, type MergePriority, type RestoreMode } from '../RestorePreviewModal';
@@ -82,9 +82,11 @@ export function SettingsDataSection({
   const otherProfile = profiles.find((p) => p.id !== state.profile?.id);
 
   const records = isCoach
-    ? state.coachPeople.length + state.coachGroups.length + state.coachAthletes.length + state.coachInjuries.length +
-      state.coachAttendance.length + state.coachNotes.length + state.coachRecurringPlans.length +
-      state.coachDayPlans.length + state.coachPlanTemplates.length + state.prepPlans.length + state.prepLogs.length +
+    ? state.coachPeople.length + state.coachGroups.length + state.coachAthletes.length + state.coachPlaces.length +
+      state.coachInjuries.length + state.coachAttendance.length + state.coachNotes.length +
+      state.coachRecurringPlans.length + state.coachDayPlans.length + state.coachPlanTemplates.length +
+      state.prepPlans.length + state.prepLogs.length +
+      state.focusCounterLogs.length + state.focusChallengeLogs.length +
       state.coachMusicTracks.length + state.coachMusicFolders.length + state.coachMusicAssignments.length
     : state.skills.length + state.routines.length + state.routineAttempts.length + state.vaultAttempts.length + state.skillAttempts.length +
       state.prepPlans.length + state.prepLogs.length + state.dayMeta.length + state.competitions.length +
@@ -165,35 +167,40 @@ export function SettingsDataSection({
     );
   };
 
-  const markLastBackup = () => {
+  const markLastBackup = async (scope: BackupAccountScope) => {
     const now = new Date().toISOString();
-    mutate((s) => ({ ...s, settings: { ...s.settings, lastBackupAt: now } }));
+    const activeRole = isCoach ? 'COACH' : 'GYMNAST';
+    if (scope === 'BOTH' || scope === activeRole) {
+      mutate((s) => ({ ...s, settings: { ...s.settings, lastBackupAt: now } }));
+    }
+    if (otherProfile) {
+      const otherRole = otherProfile.role === 'COACH' ? 'COACH' : 'GYMNAST';
+      if (scope === 'BOTH' || scope === otherRole) {
+        const otherState = await loadStateForProfile(otherProfile.id);
+        if (otherState) {
+          await saveProfileState(
+            { ...otherState, settings: { ...otherState.settings, lastBackupAt: now } },
+            { setActive: false },
+          );
+        }
+      }
+    }
   };
 
   const runScopedJsonBackup = async (scope: BackupAccountScope) => {
     setExportScopeOpen(false);
     await offerFile(
-      async () => {
-        if (scope === 'GYMNAST' && !isCoach) return createBackupJson(state);
-        if (scope === 'COACH' && isCoach) return createBackupJson(state);
-        const gymProf = profiles.find((p) => p.role !== 'COACH');
-        const coachProf = profiles.find((p) => p.role === 'COACH');
-        const gymnastState = isCoach
-          ? (gymProf ? await loadStateForProfile(gymProf.id) : null) ?? undefined
-          : state;
-        const coachState = isCoach
-          ? state
-          : (coachProf ? await loadStateForProfile(coachProf.id) : null) ?? undefined;
-        return createMultiAccountBackupJson(
-          { gymnast: gymnastState, coach: coachState },
-          scope,
-          isCoach ? 'COACH' : 'GYMNAST',
-        );
-      },
+      () => buildScopedBackupPayload({
+        activeState: state,
+        profiles,
+        isCoach,
+        scope,
+        loadProfileState: loadStateForProfile,
+      }),
       backupFilename(),
       (bytes) => withSize(t.backup.backupSaved, bytes),
       t.backup.exportError,
-      markLastBackup,
+      () => void markLastBackup(scope),
     );
   };
 
@@ -311,14 +318,8 @@ export function SettingsDataSection({
   const activeBackupNotice = backupNotice ?? recoveredNotice;
 
   const lastBackupText = (() => {
-    if (!settings.lastBackupAt) return t.backup.lastBackupNever;
-    const parsed = new Date(settings.lastBackupAt);
-    if (Number.isNaN(parsed.getTime())) return t.backup.lastBackupNever;
-    const formatted = new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(parsed);
-    return fmt(t.backup.lastBackup, { date: formatted });
+    const formatted = settings.lastBackupAt ? formatDateTime(settings.lastBackupAt, lang) : null;
+    return formatted ? fmt(t.backup.lastBackup, { date: formatted }) : t.backup.lastBackupNever;
   })();
 
   return (
@@ -335,19 +336,7 @@ export function SettingsDataSection({
             icon={<User size={16} />}
             tone="SR"
             title={t.settings.openProfile}
-            description={
-              state.profile
-                ? isCoach
-                  ? `${state.profile.name} · ${t.onboarding.roleCoach}`
-                  : state.profile.discipline === 'MAG' && state.profile.track === 'SILVER' && state.profile.gamSilverLevel
-                    ? `${state.profile.name} · ${t.discipline.MAG} · ${fmt(t.profile.gamSilverSummary, { level: formatGamSilverLevelLabel(state.profile.gamSilverLevel), age: state.profile.gamSilverAgeGroup ? t.gam.ageGroups[state.profile.gamSilverAgeGroup] : t.category[state.profile.category] })}`
-                    : state.profile.discipline === 'MAG' && state.profile.category === 'ALLIEVE' && state.profile.gamGoldLevel
-                      ? `${state.profile.name} · ${t.discipline.MAG} · ${fmt(t.profile.gamGoldSummary, { level: state.profile.gamGoldLevel })}`
-                      : state.profile.track === 'SILVER' && state.profile.silverLevel
-                        ? `${state.profile.name} · ${t.discipline[state.profile.discipline]} · ${fmt(t.profile.silverSummary, { level: formatSilverLevelLabel(state.profile.silverLevel) })}`
-                        : `${state.profile.name} · ${t.discipline[state.profile.discipline]} · ${state.profile.discipline === 'MAG' && state.profile.category === 'ALLIEVE' ? t.category.ALLIEVI : t.category[state.profile.category]}`
-                : undefined
-            }
+            description={state.profile ? formatProfileSummary(state.profile, t, { includeName: true }) : undefined}
             onClick={() => openModal({ type: 'profile' })}
           />
           {otherProfile ? (
@@ -436,11 +425,11 @@ export function SettingsDataSection({
             />
           </div>
 
-          {exportScopeOpen && otherProfile && (
+          <Collapse open={exportScopeOpen && Boolean(otherProfile)}>
             <div className="kh-inner space-y-2 p-2.5">
               <div className="text-xs font-extrabold text-ink">{t.backup.accountScope}</div>
               <div className="flex flex-wrap gap-1.5">
-                <button type="button" className="kh-btn pressable flex-1" data-size="sm" data-variant="solid" onClick={() => void runScopedJsonBackup('BOTH')}>
+                <button type="button" className="kh-btn pressable flex-1" data-size="sm" data-variant="tone" data-tone="FX" onClick={() => void runScopedJsonBackup('BOTH')}>
                   {t.backup.scopeBoth}
                 </button>
                 <button type="button" className="kh-btn pressable flex-1" data-size="sm" onClick={() => void runScopedJsonBackup('GYMNAST')}>
@@ -451,7 +440,7 @@ export function SettingsDataSection({
                 </button>
               </div>
             </div>
-          )}
+          </Collapse>
 
           {!isCoach && (
             <ActionRow

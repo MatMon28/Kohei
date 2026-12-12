@@ -1,6 +1,7 @@
-import { ChevronDown } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { ChevronDown, GripVertical, Plus, X } from 'lucide-react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { cn } from '../../../utils/cn';
+import { usePointerReorder } from '../../../utils/usePointerReorder';
 import { Collapse } from '../../common/Collapse';
 import { SwitchVisual } from '../../common/Controls';
 
@@ -175,6 +176,153 @@ export function ActionRow({
         </span>
       </span>
       {trailing}
+    </button>
+  );
+}
+
+export interface DockEditorItem<T extends string> {
+  id: T;
+  label: string;
+  tone: string;
+  icon: ReactNode;
+  chipIcon?: ReactNode;
+}
+
+export function DockReorderEditor<T extends string>({
+  items,
+  available,
+  maxItems,
+  dragLabel,
+  removeLabel,
+  fullLabel,
+  resetLabel,
+  onReorder,
+  onRemove,
+  onAdd,
+  onReset,
+}: {
+  items: DockEditorItem<T>[];
+  available: DockEditorItem<T>[];
+  maxItems: number;
+  dragLabel: string;
+  removeLabel: string;
+  fullLabel: string;
+  resetLabel: string;
+  onReorder: (from: number, to: number) => void;
+  onRemove: (id: T) => void;
+  onAdd: (id: T) => void;
+  onReset: () => void;
+}): ReactElement {
+  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(items.length, onReorder);
+
+  return (
+    <>
+      <ol className="space-y-1.5">
+        {items.map((item, index) => {
+          const dragging = dragIndex === index;
+          return (
+            <li
+              key={item.id}
+              ref={registerRow(index)}
+              {...getRowDragProps(index)}
+              className={cn(
+                'flex items-center gap-1.5 rounded-2xl bg-inset p-1.5 transition-shadow',
+                dragging && 'shadow-lg ring-2 ring-tone-border',
+              )}
+            >
+              <button
+                type="button"
+                className="kh-mini-btn !size-8 cursor-grab active:cursor-grabbing text-muted"
+                aria-label={`${dragLabel}: ${item.label}`}
+                title={dragLabel}
+                {...getHandleProps(index)}
+              >
+                <GripVertical size={15} />
+              </button>
+              <span
+                data-tone={item.tone}
+                data-tone-ink
+                className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink shadow-[inset_0_0_0_var(--tile-border-width)_var(--tone-border)]"
+              >
+                {item.icon}
+              </span>
+              <span className="min-w-0 flex-1 break-words whitespace-normal text-xs font-extrabold leading-snug">
+                {item.label}
+              </span>
+              <button
+                type="button"
+                className="kh-mini-btn pressable !size-8"
+                disabled={items.length <= 1}
+                onClick={() => onRemove(item.id)}
+                aria-label={`${removeLabel}: ${item.label}`}
+                title={removeLabel}
+              >
+                <X size={15} />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {available.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          {available.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="kh-chip pressable"
+              data-tone={item.tone}
+              disabled={items.length >= maxItems}
+              title={items.length >= maxItems ? fullLabel : undefined}
+              onClick={() => {
+                if (items.length < maxItems) onAdd(item.id);
+              }}
+            >
+              <Plus size={13} strokeWidth={2.8} /> {item.chipIcon ?? item.icon} {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {items.length >= maxItems && available.length > 0 && (
+        <p className="text-xs font-medium text-muted">{fullLabel}</p>
+      )}
+
+      <button type="button" className="kh-btn pressable" data-size="sm" onClick={onReset}>
+        {resetLabel}
+      </button>
+    </>
+  );
+}
+
+export function VisibilityTileButton({
+  active,
+  tone,
+  icon,
+  label,
+  onToggle,
+}: {
+  active: boolean;
+  tone: string;
+  icon: ReactNode;
+  label: string;
+  onToggle: () => void;
+}): ReactElement {
+  return (
+    <button
+      type="button"
+      data-tone={active ? tone : undefined}
+      aria-pressed={active}
+      onClick={onToggle}
+      className={cn(
+        'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+        active
+          ? 'border-tone-border bg-tone text-tone-ink'
+          : 'border-line bg-inset text-muted opacity-65 hover:bg-hover',
+      )}
+    >
+      <span data-tone-ink={active ? '' : undefined}>{icon}</span>
+      <span className="line-clamp-2 text-[11px] font-extrabold leading-tight">{label}</span>
     </button>
   );
 }

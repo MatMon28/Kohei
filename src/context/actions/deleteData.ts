@@ -1,5 +1,6 @@
 import { BUILTIN_PREP_CATEGORIES } from '../../data/prepCategories';
 import type { AppState } from '../../types';
+import { isDateInRange, normalizeDateRange, type DateRange } from '../../utils/dates';
 import { defaultSettings } from '../appStorage';
 
 export type DeleteDataCategory =
@@ -69,51 +70,34 @@ export const DATED_DELETE_CATEGORIES: ReadonlySet<DeleteDataCategory> = new Set(
   'coachNotes',
 ]);
 
-export interface DeleteDateRange {
-  from?: string;
-  to?: string;
-}
-
-function normalizeDeleteRange(dateRange?: DeleteDateRange): DeleteDateRange | undefined {
-  if (!dateRange || (!dateRange.from && !dateRange.to)) return undefined;
-  const { from, to } = dateRange;
-  if (from && to && from > to) return { from: to, to: from };
-  return { from, to };
-}
-
-function inDeleteRange(date: string, range?: DeleteDateRange): boolean {
-  if (!range) return true;
-  if (range.from && date < range.from) return false;
-  if (range.to && date > range.to) return false;
-  return true;
-}
+export type DeleteDateRange = DateRange;
 
 export function countDeletableRecords(
   state: AppState,
   dateRange?: DeleteDateRange,
 ): Record<DeleteDataCategory, number> {
-  const range = normalizeDeleteRange(dateRange);
+  const range = normalizeDateRange(dateRange);
   return {
     attempts:
-      state.routineAttempts.filter((a) => inDeleteRange(a.date, range)).length +
-      state.vaultAttempts.filter((a) => inDeleteRange(a.date, range)).length +
-      state.skillAttempts.filter((a) => inDeleteRange(a.date, range)).length,
-    dayMeta: state.dayMeta.filter((m) => inDeleteRange(m.date, range)).length,
+      state.routineAttempts.filter((a) => isDateInRange(a.date, range)).length +
+      state.vaultAttempts.filter((a) => isDateInRange(a.date, range)).length +
+      state.skillAttempts.filter((a) => isDateInRange(a.date, range)).length,
+    dayMeta: state.dayMeta.filter((m) => isDateInRange(m.date, range)).length,
     routines: range ? 0 : state.routines.length,
     skills: range ? 0 : new Set([...state.skills.map((s) => s.id), ...state.learningSkills.map((ls) => ls.skillId)]).size,
     plans:
-      state.dayPlans.filter((dp) => inDeleteRange(dp.date, range)).length +
-      state.weekPlans.filter((wp) => inDeleteRange(wp.weekStart, range)).length +
-      state.coachDayPlans.filter((dp) => inDeleteRange(dp.date, range)).length +
+      state.dayPlans.filter((dp) => isDateInRange(dp.date, range)).length +
+      state.weekPlans.filter((wp) => isDateInRange(wp.weekStart, range)).length +
+      state.coachDayPlans.filter((dp) => isDateInRange(dp.date, range)).length +
       (range ? 0 : state.planTemplates.length + state.coachRecurringPlans.length + state.coachPlanTemplates.length),
-    prepLogs: state.prepLogs.filter((l) => inDeleteRange(l.date, range)).length,
+    prepLogs: state.prepLogs.filter((l) => isDateInRange(l.date, range)).length,
     prepPlansAndCategories: range
       ? 0
       : state.prepPlans.length + state.prepCategories.filter((c) => !c.isBuiltin).length,
     focusHistory:
-      state.focusCounterLogs.filter((l) => inDeleteRange(l.date, range)).length +
-      state.focusChallengeLogs.filter((l) => inDeleteRange(l.date, range)).length,
-    competitions: state.competitions.filter((c) => inDeleteRange(c.date, range)).length,
+      state.focusCounterLogs.filter((l) => isDateInRange(l.date, range)).length +
+      state.focusChallengeLogs.filter((l) => isDateInRange(l.date, range)).length,
+    competitions: state.competitions.filter((c) => isDateInRange(c.date, range)).length,
     coachRoster: range
       ? 0
       : state.coachGroups.length +
@@ -121,9 +105,9 @@ export function countDeletableRecords(
         state.coachPeople.length +
         state.coachPlaces.length +
         state.coachCategories.filter((c) => !c.isBuiltin).length,
-    coachAttendance: state.coachAttendance.filter((r) => inDeleteRange(r.date, range)).length,
-    coachInjuries: state.coachInjuries.filter((i) => inDeleteRange(i.fromDate, range)).length,
-    coachNotes: state.coachNotes.filter((n) => inDeleteRange(n.date, range)).length,
+    coachAttendance: state.coachAttendance.filter((r) => isDateInRange(r.date, range)).length,
+    coachInjuries: state.coachInjuries.filter((i) => isDateInRange(i.fromDate, range)).length,
+    coachNotes: state.coachNotes.filter((n) => isDateInRange(n.date, range)).length,
     music: range
       ? 0
       : state.coachMusicTracks.length + state.coachMusicFolders.length + state.coachMusicAssignments.length,
@@ -141,9 +125,9 @@ export function deleteDataSubsections(
   selection: Partial<Record<DeleteDataCategory, boolean>>,
   dateRange?: DeleteDateRange,
 ): AppState {
-  const range = normalizeDeleteRange(dateRange);
+  const range = normalizeDateRange(dateRange);
   const keepOutside = <T>(list: T[], getDate: (item: T) => string): T[] =>
-    (range ? list.filter((item) => !inDeleteRange(getDate(item), range)) : []);
+    (range ? list.filter((item) => !isDateInRange(getDate(item), range)) : []);
 
   let next: AppState = { ...state };
 

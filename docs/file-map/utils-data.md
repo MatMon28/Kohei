@@ -42,7 +42,8 @@
 | `utils/fileExport.ts` | Cross-platform `saveLocalFile`, `shareLocalFile`, `canShareFile`, `formatBytes`, `formatStorageBytes`, `withSize`, `arrayBufferToBase64`, `blobToBase64`, and Android `KoheiExport` recovery helpers. |
 | `utils/backup.ts` | Versioned `kohei-backup` envelope (with `accounts?: { gymnast?, coach? }`), `parseBackupJson` + migration, `detectBackupConflicts`, `mergeAppStates`, UI pref whitelist, `shouldShowBackupReminder`. |
 | `utils/mediaPath.ts` | `sanitizeLocalMediaPath()` restricts dynamic skill SVG paths to local relative `./cop-media/*.svg` paths. |
-| `utils/excelExport.ts` | Zero-dependency OOXML `.xlsx` workbook builder (uses `buildZip` from `utils/zipStore.ts`), `buildExcelExport`, `countExcelRecords`. |
+| `utils/xlsxWriter.ts` | Zero-dependency OOXML `.xlsx` workbook writer (uses `buildZip` from `utils/zipStore.ts`), `buildWorkbook`, `sanitizeSheetName`, `quoteSheet`. |
+| `utils/excelExport.ts` | Kohei dataset `.xlsx` exporter (uses `utils/xlsxWriter.ts`), `buildExcelExport`, `countExcelRecords`. |
 | `utils/prep.ts` | `PREP_PLAN_MODES`, `computePrepDurationMinutes`, per-set execution helpers, `extractNextFlexibleTabataRun(items, startExerciseIndex?)`, `isPrepPlanCompleted`, and `buildUnifiedPrepDayEntries`. |
 | `utils/pwaInstall.ts` | `beforeinstallprompt` capture, `isStandaloneApp()`, `isIosDevice()`, `detectInstallTarget()`, `promptInstall()`, `usePwaInstallState()`. |
 | `data/apparatus.ts` | `APPARATUS` (codes and names per language), `DISCIPLINE_APPARATUS`, `apparatusForCoachDiscipline`, `getContextualApparatusAlias`, `VAULT_GROUPS`, `ROMAN`, the enumerations as arrays, `STATUS_TONE`, `GYMNAST_TABS`, `COACH_TABS`, `TABS`, `TAB_TONE`. |

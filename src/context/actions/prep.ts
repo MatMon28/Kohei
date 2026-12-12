@@ -1,4 +1,4 @@
-import type { AppState, LastPrepExerciseDefaults, PlannedBlock, PrepCategory, PrepExerciseItem, PrepLog, PrepPlan, PrepPlanMode, PrepSet, Settings } from '../../types';
+import type { AppState, DockButton, LastPrepExerciseDefaults, PlannedBlock, PrepCategory, PrepExerciseItem, PrepLog, PrepPlan, PrepPlanMode, PrepSet, Settings } from '../../types';
 import { buildUniformPrepSets, stripPrepSetExecution } from '../../utils/prep';
 import { appendIfMissing, removeById, upsert } from './shared';
 
@@ -304,6 +304,83 @@ export function deletePrepCategory(state: AppState, categoryId: string): AppStat
       prepDockButtons: (state.settings.prepDockButtons ?? []).filter((id) => id !== categoryId),
       hiddenPrepCategories: (state.settings.hiddenPrepCategories ?? []).filter((id) => id !== categoryId),
       recentPrepCategories: (state.settings.recentPrepCategories ?? []).filter((id) => id !== categoryId),
+    },
+  };
+}
+
+export interface PrepCategoryDeleteSnapshot {
+  category: PrepCategory;
+  planIds: string[];
+  logIds: string[];
+  visibleInTraining: boolean;
+  trainingDockIndex: number;
+  prepDockIndex: number;
+  hiddenInPrep: boolean;
+  recentIndex: number;
+}
+
+export function snapshotPrepCategoryDelete(state: AppState, categoryId: string): PrepCategoryDeleteSnapshot | null {
+  const category = state.prepCategories.find((c) => c.id === categoryId && !c.isBuiltin);
+  if (!category) return null;
+  return {
+    category,
+    planIds: state.prepPlans.filter((p) => p.categoryId === categoryId).map((p) => p.id),
+    logIds: state.prepLogs.filter((l) => l.categoryId === categoryId).map((l) => l.id),
+    visibleInTraining: state.settings.visiblePrepCategories.includes(categoryId),
+    trainingDockIndex: state.settings.trainingDockButtons.indexOf(`PREP:${categoryId}`),
+    prepDockIndex: (state.settings.prepDockButtons ?? []).indexOf(categoryId),
+    hiddenInPrep: (state.settings.hiddenPrepCategories ?? []).includes(categoryId),
+    recentIndex: (state.settings.recentPrepCategories ?? []).indexOf(categoryId),
+  };
+}
+
+const insertAtIfMissing = <T>(list: T[], item: T, index: number): T[] => {
+  if (index < 0 || list.includes(item)) return list;
+  const next = [...list];
+  next.splice(Math.min(index, next.length), 0, item);
+  return next;
+};
+
+export function restorePrepCategoryBundle(state: AppState, snapshot: PrepCategoryDeleteSnapshot): AppState {
+  const catId = snapshot.category.id;
+  const planSet = new Set(snapshot.planIds);
+  const logSet = new Set(snapshot.logIds);
+  const { settings } = state;
+
+  const visiblePrepCategories =
+    snapshot.visibleInTraining && !settings.visiblePrepCategories.includes(catId)
+      ? [...settings.visiblePrepCategories, catId]
+      : settings.visiblePrepCategories;
+  const trainingDockButtons = insertAtIfMissing(
+    settings.trainingDockButtons,
+    `PREP:${catId}` as DockButton,
+    snapshot.trainingDockIndex,
+  );
+  const prepDockButtons =
+    snapshot.prepDockIndex >= 0
+      ? insertAtIfMissing(settings.prepDockButtons ?? [], catId, snapshot.prepDockIndex)
+      : settings.prepDockButtons;
+  const hiddenPrepCategories =
+    snapshot.hiddenInPrep && !(settings.hiddenPrepCategories ?? []).includes(catId)
+      ? [...(settings.hiddenPrepCategories ?? []), catId]
+      : settings.hiddenPrepCategories;
+  const recentPrepCategories =
+    snapshot.recentIndex >= 0
+      ? insertAtIfMissing(settings.recentPrepCategories ?? [], catId, snapshot.recentIndex)
+      : settings.recentPrepCategories;
+
+  return {
+    ...state,
+    prepCategories: appendIfMissing(state.prepCategories, snapshot.category).sort((a, b) => a.order - b.order),
+    prepPlans: state.prepPlans.map((p) => (planSet.has(p.id) && p.categoryId === 'other' ? { ...p, categoryId: catId } : p)),
+    prepLogs: state.prepLogs.map((l) => (logSet.has(l.id) && l.categoryId === 'other' ? { ...l, categoryId: catId } : l)),
+    settings: {
+      ...settings,
+      visiblePrepCategories,
+      trainingDockButtons,
+      prepDockButtons,
+      hiddenPrepCategories,
+      recentPrepCategories,
     },
   };
 }

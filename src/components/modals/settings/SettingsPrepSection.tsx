@@ -1,17 +1,17 @@
-import { GripVertical, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
-import { deletePrepCategory } from '../../../context/actions';
+import { deletePrepCategory, restorePrepCategoryBundle, snapshotPrepCategoryDelete } from '../../../context/actions';
 import { defaultPrepDock, MAX_DOCK_BUTTONS } from '../../../context/appStorage';
 import { prepCategoryName, sortPrepCategories } from '../../../data/prepCategories';
 import type { PrepCategory, Settings } from '../../../types';
-import { cn } from '../../../utils/cn';
 import { fmt } from '../../../utils/search';
-import { usePointerReorder } from '../../../utils/usePointerReorder';
+import { offerRemovalUndo } from '../../../utils/undoRemoval';
+import { Collapse } from '../../common/Collapse';
 import { PrepTabIcon } from '../../common/Header';
 import { PrepIcon } from '../../common/PrepIcon';
 import { PrepCategoryForm } from '../../prep/PrepCategoryForm';
-import { SettingsSection, SubSection } from './SettingsParts';
+import { DockReorderEditor, SettingsSection, SubSection, VisibilityTileButton, type DockEditorItem } from './SettingsParts';
 
 export function SettingsPrepSection({
   patch,
@@ -42,7 +42,20 @@ export function SettingsPrepSection({
     next.splice(to, 0, item);
     patch({ prepDockButtons: next });
   };
-  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(prepDock.length, reorderPrepDock);
+
+  const toDockItem = (cat: PrepCategory): DockEditorItem<string> => ({
+    id: cat.id,
+    label: prepCategoryName(cat, lang),
+    tone: cat.tone,
+    icon: <PrepIcon id={cat.icon} size={16} />,
+    chipIcon: <PrepIcon id={cat.icon} size={14} />,
+  });
+
+  const dockItems = prepDock
+    .map((id) => categoriesById.get(id))
+    .filter((c): c is PrepCategory => Boolean(c))
+    .map(toDockItem);
+  const availableItems = available.map(toDockItem);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<PrepCategory | undefined>(undefined);
@@ -64,7 +77,12 @@ export function SettingsPrepSection({
       message: fmt(t.prep.deleteCategoryMsg, { name: prepCategoryName(cat, lang) }),
       danger: true,
     });
-    if (ok) mutate((s) => deletePrepCategory(s, cat.id));
+    if (!ok) return;
+    const snap = snapshotPrepCategoryDelete(state, cat.id);
+    mutate((s) => deletePrepCategory(s, cat.id));
+    if (snap) {
+      offerRemovalUndo(() => mutate((s) => restorePrepCategoryBundle(s, snap)));
+    }
   };
 
   const customCategories = sortedCategories.filter((c) => !c.isBuiltin);
@@ -72,115 +90,43 @@ export function SettingsPrepSection({
   return (
     <SettingsSection icon={<PrepTabIcon size={17} />} tone="HB" title={t.settings.prepPage} defaultOpen={false}>
       <SubSection title={t.settings.dock} hint={`${t.settings.dockHint} (${fmt(t.settings.dockCount, { n: prepDock.length })})`}>
-        <ol className="space-y-1.5">
-          {prepDock.map((catId, index) => {
-            const cat = categoriesById.get(catId);
-            if (!cat) return null;
-            const label = prepCategoryName(cat, lang);
-            const dragging = dragIndex === index;
-            return (
-              <li
-                key={cat.id}
-                ref={registerRow(index)}
-                {...getRowDragProps(index)}
-                className={cn('flex items-center gap-1.5 rounded-2xl bg-inset p-1.5 transition-shadow', dragging && 'shadow-lg ring-2 ring-tone-border')}
-              >
-                <button
-                  type="button"
-                  className="kh-mini-btn !size-8 cursor-grab active:cursor-grabbing text-muted"
-                  aria-label={`${t.common.dragToReorder}: ${label}`}
-                  title={t.common.dragToReorder}
-                  {...getHandleProps(index)}
-                >
-                  <GripVertical size={15} />
-                </button>
-                <span
-                  data-tone={cat.tone}
-                  data-tone-ink
-                  className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink shadow-[inset_0_0_0_var(--tile-border-width)_var(--tone-border)]"
-                >
-                  <PrepIcon id={cat.icon} size={16} />
-                </span>
-                <span className="min-w-0 flex-1 break-words whitespace-normal text-xs font-extrabold leading-snug">
-                  {label}
-                </span>
-                <button
-                  type="button"
-                  className="kh-mini-btn pressable !size-8"
-                  disabled={prepDock.length <= 1}
-                  onClick={() => patch({ prepDockButtons: prepDock.filter((id) => id !== cat.id) })}
-                  aria-label={`${t.common.remove}: ${label}`}
-                >
-                  <X size={15} />
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-
-        {available.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {available.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className="kh-chip pressable"
-                data-tone={cat.tone}
-                disabled={prepDock.length >= MAX_DOCK_BUTTONS}
-                title={prepDock.length >= MAX_DOCK_BUTTONS ? t.settings.dockFull : undefined}
-                onClick={() => {
-                  if (prepDock.length < MAX_DOCK_BUTTONS) {
-                    patch({ prepDockButtons: [...prepDock, cat.id] });
-                  }
-                }}
-              >
-                <Plus size={13} strokeWidth={2.8} /> <PrepIcon id={cat.icon} size={14} /> {prepCategoryName(cat, lang)}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {prepDock.length >= MAX_DOCK_BUTTONS && available.length > 0 && (
-          <p className="text-xs font-medium text-muted">{t.settings.dockFull}</p>
-        )}
-
-        <button
-          type="button"
-          className="kh-btn pressable"
-          data-size="sm"
-          onClick={() => patch({ prepDockButtons: defaultIds })}
-        >
-          {t.settings.resetDock}
-        </button>
+        <DockReorderEditor
+          items={dockItems}
+          available={availableItems}
+          maxItems={MAX_DOCK_BUTTONS}
+          dragLabel={t.common.dragToReorder}
+          removeLabel={t.common.remove}
+          fullLabel={t.settings.dockFull}
+          resetLabel={t.settings.resetDock}
+          onReorder={reorderPrepDock}
+          onRemove={(id) => patch({ prepDockButtons: prepDock.filter((entry) => entry !== id) })}
+          onAdd={(id) => {
+            if (prepDock.length < MAX_DOCK_BUTTONS) {
+              patch({ prepDockButtons: [...prepDock, id] });
+            }
+          }}
+          onReset={() => patch({ prepDockButtons: defaultIds })}
+        />
       </SubSection>
 
       <SubSection title={t.settings.prepCategoriesTitle} hint={t.settings.prepCategoriesHint}>
         <div className="grid grid-cols-3 gap-1.5">
           {sortedCategories.map((cat) => {
             const active = !hiddenSet.has(cat.id);
-            const label = prepCategoryName(cat, lang);
             return (
-              <button
+              <VisibilityTileButton
                 key={cat.id}
-                type="button"
-                data-tone={active ? cat.tone : undefined}
-                aria-pressed={active}
-                onClick={() => {
+                active={active}
+                tone={cat.tone}
+                icon={<PrepIcon id={cat.icon} size={18} />}
+                label={prepCategoryName(cat, lang)}
+                onToggle={() => {
                   const next = active
                     ? [...(settings.hiddenPrepCategories ?? []), cat.id]
                     : (settings.hiddenPrepCategories ?? []).filter((id) => id !== cat.id);
                   patch({ hiddenPrepCategories: next });
                 }}
-                className={cn(
-                  'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
-                  active
-                    ? 'border-tone-border bg-tone text-tone-ink'
-                    : 'border-line bg-inset text-muted opacity-65 hover:bg-hover',
-                )}
-              >
-                <span data-tone-ink={active ? '' : undefined}><PrepIcon id={cat.icon} size={18} /></span>
-                <span className="line-clamp-2 text-[11px] font-extrabold leading-tight">{label}</span>
-              </button>
+              />
             );
           })}
         </div>
@@ -196,7 +142,7 @@ export function SettingsPrepSection({
           </button>
         </div>
 
-        {formOpen && (
+        <Collapse open={formOpen}>
           <PrepCategoryForm
             key={editingCategory?.id ?? 'new'}
             variant="compact"
@@ -207,7 +153,7 @@ export function SettingsPrepSection({
             }}
             onCancel={() => setFormOpen(false)}
           />
-        )}
+        </Collapse>
 
         {customCategories.length > 0 && (
           <div className="space-y-1.5 pt-1">
@@ -222,6 +168,7 @@ export function SettingsPrepSection({
                   className="kh-mini-btn pressable !size-7"
                   onClick={() => openEditForm(cat)}
                   aria-label={t.common.edit}
+                  title={t.common.edit}
                 >
                   <Pencil size={13} />
                 </button>
@@ -230,6 +177,7 @@ export function SettingsPrepSection({
                   className="kh-mini-btn pressable !size-7"
                   onClick={() => void removeCustomCategory(cat)}
                   aria-label={t.common.delete}
+                  title={t.common.delete}
                 >
                   <Trash2 size={13} />
                 </button>

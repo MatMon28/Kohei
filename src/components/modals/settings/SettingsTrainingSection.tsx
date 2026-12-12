@@ -1,5 +1,5 @@
 import {
-  BellOff, GripVertical, Hash, LayoutGrid, Lock, NotebookPen, PanelBottomClose, Plus, ShieldAlert, Timer, Trophy, X,
+  BellOff, Hash, LayoutGrid, Lock, NotebookPen, PanelBottomClose, ShieldAlert, Timer, Trophy,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
@@ -7,14 +7,12 @@ import { defaultDock, MAX_DOCK_BUTTONS, normalizeCoachSettings, normalizeFocusMo
 import { prepCategoryName, sortPrepCategories } from '../../../data/prepCategories';
 import type { Apparatus, CoachSettings, CoachWidgetId, DockButton, FocusModeSettings, FocusWidgetId, Settings } from '../../../types';
 import { isAndroidApp } from '../../../utils/android';
-import { cn } from '../../../utils/cn';
 import { hasFocusDndAccess, requestFocusDndAccess } from '../../../utils/focusNative';
 import { fmt } from '../../../utils/search';
-import { usePointerReorder } from '../../../utils/usePointerReorder';
 import { ApparatusIcon } from '../../common/ApparatusIcon';
 import { GymnasticsGripIcon } from '../../common/GymnasticsGripIcon';
 import { PrepIcon } from '../../common/PrepIcon';
-import { ActionRow, SettingsSection, SubSection, ToggleRow } from './SettingsParts';
+import { ActionRow, DockReorderEditor, SettingsSection, SubSection, ToggleRow, VisibilityTileButton, type DockEditorItem } from './SettingsParts';
 
 export function SettingsTrainingSection({
   patch,
@@ -105,7 +103,15 @@ export function SettingsTrainingSection({
     next.splice(to, 0, button);
     patch({ trainingDockButtons: next });
   };
-  const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(dock.length, reorderDock);
+  const toDockItem = (button: DockButton): DockEditorItem<DockButton> => ({
+    id: button,
+    label: dockLabel(button),
+    tone: dockTone(button),
+    icon: dockIcon(button),
+    chipIcon: dockIcon(button, 14),
+  });
+  const dockItems = dock.map(toDockItem);
+  const availableItems = available.map(toDockItem);
 
   const hiddenApparatusSet = new Set(settings.hiddenApparatus ?? []);
   const showDailyLog = settings.showDailyLog ?? true;
@@ -148,46 +154,23 @@ export function SettingsTrainingSection({
     <>
       <SettingsSection icon={<LayoutGrid size={17} />} tone="COND" title={t.settings.trainingPage} defaultOpen={false}>
         <SubSection title={t.settings.dock} hint={`${t.settings.dockHint} (${fmt(t.settings.dockCount, { n: dock.length })})`}>
-          <ol className="space-y-1.5">
-            {dock.map((button, index) => {
-              const dragging = dragIndex === index;
-              return (
-                <li
-                  key={button}
-                  ref={registerRow(index)}
-                  {...getRowDragProps(index)}
-                  className={`flex items-center gap-1.5 rounded-2xl bg-inset p-1.5 transition-shadow ${dragging ? 'shadow-lg ring-2 ring-tone-border' : ''}`}
-                >
-                  <button
-                    type="button"
-                    className="kh-mini-btn !size-8 cursor-grab active:cursor-grabbing text-muted"
-                    aria-label={`${t.common.dragToReorder}: ${dockLabel(button)}`}
-                    title={t.common.dragToReorder}
-                    {...getHandleProps(index)}
-                  >
-                    <GripVertical size={15} />
-                  </button>
-                  <span data-tone={dockTone(button)} className="grid size-8 flex-none place-items-center rounded-full bg-tone text-tone-ink shadow-[inset_0_0_0_var(--tile-border-width)_var(--tone-border)]">{dockIcon(button)}</span>
-                  <span className="min-w-0 flex-1 break-words whitespace-normal text-xs font-extrabold leading-snug">
-                    {dockLabel(button)}
-                  </span>
-                  <button type="button" className="kh-mini-btn pressable !size-8" disabled={dock.length === 1} onClick={() => patch({ trainingDockButtons: dock.filter((entry) => entry !== button) })} aria-label={`${t.common.remove}: ${dockLabel(button)}`}><X size={15} /></button>
-                </li>
-              );
-            })}
-          </ol>
-          {available.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {available.map((button) => (
-                <button key={button} type="button" className="kh-chip pressable" data-tone={dockTone(button)} disabled={dock.length >= MAX_DOCK_BUTTONS} title={dock.length >= MAX_DOCK_BUTTONS ? t.settings.dockFull : undefined}
-                  onClick={() => { if (dock.length < MAX_DOCK_BUTTONS) patch({ trainingDockButtons: [...dock, button] }); }}>
-                  <Plus size={13} strokeWidth={2.8} /> {dockIcon(button, 14)} {dockLabel(button)}
-                </button>
-              ))}
-            </div>
-          )}
-          {dock.length >= MAX_DOCK_BUTTONS && available.length > 0 && <p className="text-xs font-medium text-muted">{t.settings.dockFull}</p>}
-          <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => patch({ trainingDockButtons: defaultDock(state.profile?.discipline ?? 'MAG', shouldShowMiniTrampoline(state.profile)) })}>{t.settings.resetDock}</button>
+          <DockReorderEditor
+            items={dockItems}
+            available={availableItems}
+            maxItems={MAX_DOCK_BUTTONS}
+            dragLabel={t.common.dragToReorder}
+            removeLabel={t.common.remove}
+            fullLabel={t.settings.dockFull}
+            resetLabel={t.settings.resetDock}
+            onReorder={reorderDock}
+            onRemove={(button) => patch({ trainingDockButtons: dock.filter((entry) => entry !== button) })}
+            onAdd={(button) => {
+              if (dock.length < MAX_DOCK_BUTTONS) patch({ trainingDockButtons: [...dock, button] });
+            }}
+            onReset={() =>
+              patch({ trainingDockButtons: defaultDock(state.profile?.discipline ?? 'MAG', shouldShowMiniTrampoline(state.profile)) })
+            }
+          />
         </SubSection>
 
         <SubSection title={t.settings.trainingTiles} hint={t.settings.trainingTilesHint}>
@@ -195,73 +178,48 @@ export function SettingsTrainingSection({
             {apparatusList.map((ap) => {
               const active = !hiddenApparatusSet.has(ap);
               return (
-                <button
+                <VisibilityTileButton
                   key={ap}
-                  type="button"
-                  data-tone={active ? ap : undefined}
-                  aria-pressed={active}
-                  onClick={() => {
+                  active={active}
+                  tone={ap}
+                  icon={<ApparatusIcon apparatus={ap} size={18} />}
+                  label={apparatusName(ap)}
+                  onToggle={() => {
                     const next = active
                       ? [...(settings.hiddenApparatus ?? []), ap]
                       : (settings.hiddenApparatus ?? []).filter((item) => item !== ap);
                     patch({ hiddenApparatus: next });
                   }}
-                  className={cn(
-                    'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
-                    active
-                      ? 'border-tone-border bg-tone text-tone-ink'
-                      : 'border-line bg-inset text-muted opacity-65 hover:bg-hover',
-                  )}
-                >
-                  <span data-tone-ink={active ? '' : undefined}><ApparatusIcon apparatus={ap} size={18} /></span>
-                  <span className="line-clamp-2 text-[11px] font-extrabold leading-tight">{apparatusName(ap)}</span>
-                </button>
+                />
               );
             })}
 
             {sortPrepCategories(state.prepCategories).map((cat) => {
               const active = settings.visiblePrepCategories.includes(cat.id);
-              const label = prepCategoryName(cat, lang);
               return (
-                <button
+                <VisibilityTileButton
                   key={cat.id}
-                  type="button"
-                  data-tone={active ? cat.tone : undefined}
-                  aria-pressed={active}
-                  onClick={() => {
+                  active={active}
+                  tone={cat.tone}
+                  icon={<PrepIcon id={cat.icon} size={18} />}
+                  label={prepCategoryName(cat, lang)}
+                  onToggle={() => {
                     const next = active
                       ? settings.visiblePrepCategories.filter((id) => id !== cat.id)
                       : [...settings.visiblePrepCategories, cat.id];
                     patch({ visiblePrepCategories: next });
                   }}
-                  className={cn(
-                    'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
-                    active
-                      ? 'border-tone-border bg-tone text-tone-ink'
-                      : 'border-line bg-inset text-muted opacity-65 hover:bg-hover',
-                  )}
-                >
-                  <span data-tone-ink={active ? '' : undefined}><PrepIcon id={cat.icon} size={18} /></span>
-                  <span className="line-clamp-2 text-[11px] font-extrabold leading-tight">{label}</span>
-                </button>
+                />
               );
             })}
 
-            <button
-              type="button"
-              data-tone={showDailyLog ? 'DAILY' : undefined}
-              aria-pressed={showDailyLog}
-              onClick={() => patch({ showDailyLog: !showDailyLog })}
-              className={cn(
-                'pressable flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
-                showDailyLog
-                  ? 'border-tone-border bg-tone text-tone-ink'
-                  : 'border-line bg-inset text-muted opacity-65 hover:bg-hover',
-              )}
-            >
-              <span data-tone-ink={showDailyLog ? '' : undefined}><NotebookPen size={18} /></span>
-              <span className="line-clamp-2 text-[11px] font-extrabold leading-tight">{t.daily.title}</span>
-            </button>
+            <VisibilityTileButton
+              active={showDailyLog}
+              tone="DAILY"
+              icon={<NotebookPen size={18} />}
+              label={t.daily.title}
+              onToggle={() => patch({ showDailyLog: !showDailyLog })}
+            />
           </div>
         </SubSection>
       </SettingsSection>

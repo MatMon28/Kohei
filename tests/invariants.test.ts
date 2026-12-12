@@ -143,7 +143,6 @@ describe('repository invariants', () => {
   it('enforces the anti-cheating suppression ratchet across src, vite.config.ts, and tests', () => {
     const ALLOWLIST: Record<string, number> = {
       'src/components/modals/TrimSilenceModal.tsx': 1,
-      'src/utils/excelExport.ts': 2,
       'vite.config.ts': 2,
     };
 
@@ -278,9 +277,7 @@ describe('repository invariants', () => {
   it('enforces the file-size ceiling ratchet across src/ (soft target 650, hard ceiling 1000; 350 on src/types/)', () => {
     const MAX_LINES = 1000;
     const MAX_TYPES_LINES = 350;
-    const CEILINGS: Record<string, number> = {
-      'src/utils/excelExport.ts': 1309,
-    };
+    const CEILINGS: Record<string, number> = {};
 
     const lineCounts: Record<string, number> = {};
     const walkSrc = (relDir: string) => {

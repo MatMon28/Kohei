@@ -1,7 +1,7 @@
 import { Download, FileSpreadsheet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAppState } from '../../context/AppContext';
-import { shiftDay, todayKey } from '../../utils/dates';
+import { normalizeDateRange, shiftDay, todayKey } from '../../utils/dates';
 import {
   ALL_EXCEL_SHEETS,
   countExcelRecords,
@@ -41,7 +41,8 @@ export function ExcelExportModal({ onClose, onExport }: ExcelExportModalProps) {
     if (timeframe === 'month') {
       return { from: shiftDay(today, -29), to: today };
     }
-    return customFrom <= customTo ? { from: customFrom, to: customTo } : { from: customTo, to: customFrom };
+    const norm = normalizeDateRange({ from: customFrom, to: customTo });
+    return { from: norm?.from ?? customFrom, to: norm?.to ?? customTo };
   }, [timeframe, customFrom, customTo, today]);
 
   const counts = useMemo(() => countExcelRecords(state, dateRange), [state, dateRange]);
@@ -79,7 +80,8 @@ export function ExcelExportModal({ onClose, onExport }: ExcelExportModalProps) {
           type="button"
           disabled={selectedCount === 0}
           className="kh-btn pressable w-full"
-          data-variant="solid"
+          data-variant="tone"
+          data-tone="COND"
           onClick={() => onExport({
             dateRange,
             sheets: selected,
@@ -128,7 +130,7 @@ export function ExcelExportModal({ onClose, onExport }: ExcelExportModalProps) {
               onClick={toggleAll}
               className="kh-btn pressable !min-h-0 !py-1 !px-2.5 text-[11px]"
             >
-              {allSelected ? t.deleteData.clearAll : t.deleteData.selectAll}
+              {allSelected ? t.common.clearAll : t.common.selectAll}
             </button>
           </div>
           <div className="space-y-1.5">

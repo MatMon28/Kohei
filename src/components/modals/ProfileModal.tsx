@@ -82,7 +82,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
     const nextProfile: GymnastProfile = {
       id: uid(),
       role: targetRole,
-      name: newName.trim() || (targetRole === 'COACH' ? 'Coach' : 'Athlete'),
+      name: newName.trim() || (targetRole === 'COACH' ? t.profile.defaultCoachName : t.profile.defaultAthleteName),
       discipline: newDisc,
       category: newIsGamSilver ? gamAgeGroupToCategory(newGamSilverAge) : newCat,
       language: lang,
@@ -117,7 +117,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
           id: 'coach_me',
           name: nextProfile.name,
           initials: initialsOf(nextProfile.name),
-          role: lang === 'it' ? 'Allenatore Capo' : 'Head Coach',
+          role: t.profile.defaultHeadCoachRole,
           tone: 'FX',
           isMe: true,
           updatedAt: new Date().toISOString(),
@@ -327,7 +327,8 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                   type="button"
                   className="kh-btn pressable flex-1"
                   data-size="sm"
-                  data-variant="solid"
+                  data-variant="tone"
+                  data-tone="FX"
                   onClick={() => void handleCreateOther(false)}
                 >
                   {t.common.create}

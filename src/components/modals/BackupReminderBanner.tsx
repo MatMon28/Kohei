@@ -2,8 +2,8 @@ import { DatabaseBackup, Download, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAppState } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
-import { loadStateForProfile } from '../../storage/repository';
-import { backupFilename, createBackupJson, createMultiAccountBackupJson, shouldShowBackupReminder } from '../../utils/backup';
+import { loadStateForProfile, saveProfileState } from '../../storage/repository';
+import { backupFilename, buildScopedBackupPayload, shouldShowBackupReminder } from '../../utils/backup';
 import { canShareFile, saveLocalFile, shareLocalFile } from '../../utils/fileExport';
 import { SaveOrShareModal } from './SaveOrShareModal';
 
@@ -17,9 +17,21 @@ export function BackupReminderBanner() {
 
   if (!shouldShowBackupReminder(state, focusActive) && !pendingBackup) return null;
 
-  const markBackedUp = () => {
+  const markBackedUp = async () => {
     const now = new Date().toISOString();
     mutate((s) => ({ ...s, settings: { ...s.settings, lastBackupAt: now } }));
+    if (profiles.length > 1) {
+      const otherProfile = profiles.find((p) => p.id !== state.profile?.id);
+      if (otherProfile) {
+        const otherState = await loadStateForProfile(otherProfile.id);
+        if (otherState) {
+          await saveProfileState(
+            { ...otherState, settings: { ...otherState.settings, lastBackupAt: now } },
+            { setActive: false },
+          );
+        }
+      }
+    }
   };
 
   const dismiss = () => {
@@ -28,16 +40,14 @@ export function BackupReminderBanner() {
   };
 
   const handleBackupNow = async () => {
-    let content: string;
-    if (profiles.length > 1) {
-      const otherProfile = profiles.find((p) => p.id !== state.profile?.id);
-      const otherState = otherProfile ? await loadStateForProfile(otherProfile.id) : null;
-      const gymnast = isCoach ? (otherState ?? undefined) : state;
-      const coach = isCoach ? state : (otherState ?? undefined);
-      content = createMultiAccountBackupJson({ gymnast, coach }, 'BOTH', isCoach ? 'COACH' : 'GYMNAST');
-    } else {
-      content = createBackupJson(state);
-    }
+    const scope = profiles.length > 1 ? 'BOTH' : isCoach ? 'COACH' : 'GYMNAST';
+    const content = await buildScopedBackupPayload({
+      activeState: state,
+      profiles,
+      isCoach,
+      scope,
+      loadProfileState: loadStateForProfile,
+    });
     const name = backupFilename();
     const bytes = new Blob([content]).size;
     if (canShareFile(content, name)) {
@@ -46,7 +56,7 @@ export function BackupReminderBanner() {
     }
     void saveLocalFile(content, name)
       .then((res) => {
-        if (!res.cancelled && res.bytes) markBackedUp();
+        if (!res.cancelled && res.bytes) void markBackedUp();
       })
       .catch(() => undefined);
   };
@@ -57,7 +67,7 @@ export function BackupReminderBanner() {
     setPendingBackup(null);
     void saveLocalFile(content, name)
       .then((res) => {
-        if (!res.cancelled && res.bytes) markBackedUp();
+        if (!res.cancelled && res.bytes) void markBackedUp();
       })
       .catch(() => undefined);
   };
@@ -68,7 +78,7 @@ export function BackupReminderBanner() {
     setPendingBackup(null);
     void shareLocalFile(content, name, 'Kohei')
       .then((res) => {
-        if (!res.cancelled && res.bytes) markBackedUp();
+        if (!res.cancelled && res.bytes) void markBackedUp();
       })
       .catch(() => undefined);
   };
@@ -117,6 +127,7 @@ export function BackupReminderBanner() {
             type="button"
             className="kh-mini-btn pressable -mr-1 -mt-1 !size-7"
             aria-label={t.backup.dismiss}
+            title={t.backup.dismiss}
             onClick={dismiss}
           >
             <X size={15} />

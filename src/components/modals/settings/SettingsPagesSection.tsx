@@ -3,7 +3,7 @@ import { useApp } from '../../../context/AppContext';
 import { getOrderedCoachTabs, getOrderedGymnastTabs, getVisibleCoachTabs, getVisibleGymnastTabs, TAB_TONE } from '../../../data/apparatus';
 import type { Settings, TabId } from '../../../types';
 import { usePointerReorder } from '../../../utils/usePointerReorder';
-import { SwitchVisual } from '../../common/Controls';
+import { Switch } from '../../common/Controls';
 import { TAB_ICON } from '../../common/Header';
 import { SettingsSection } from './SettingsParts';
 
@@ -92,17 +92,7 @@ export function SettingsPagesSection({
                   <span className="block truncate text-[11px] text-muted">{lockHint}</span>
                 )}
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isVisible}
-                aria-label={t.nav[tab]}
-                disabled={locked}
-                onClick={() => toggleTab(tab)}
-                className="pressable disabled:opacity-50"
-              >
-                <SwitchVisual on={isVisible} />
-              </button>
+              <Switch checked={isVisible} disabled={locked} label={t.nav[tab]} onChange={() => toggleTab(tab)} />
             </li>
           );
         })}

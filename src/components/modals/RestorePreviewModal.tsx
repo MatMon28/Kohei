@@ -1,15 +1,18 @@
 import { AlertTriangle, CheckCircle2, Info, Layers, RefreshCw } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAppState } from '../../context/AppContext';
-import { formatSilverLevelLabel } from '../../data/silverCatalog';
-import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
+import { loadStateForProfile } from '../../storage/repository';
+import type { AppState } from '../../types';
 import {
   detectBackupConflicts,
+  formatProfileSummary,
+  mergeConflictSummaries,
   summarizeBackup,
   type BackupAccountScope,
   type KoheiBackupEnvelope,
 } from '../../utils/backup';
 import { cn } from '../../utils/cn';
+import { formatDateTime } from '../../utils/dates';
 import { fmt } from '../../utils/search';
 import { Segmented } from '../common/Controls';
 import { Modal } from '../common/Modal';
@@ -24,9 +27,23 @@ interface RestorePreviewModalProps {
 }
 
 export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePreviewModalProps) {
-  const { state, isCoach, t, lang } = useAppState();
+  const { state, isCoach, profiles, t, lang } = useAppState();
   const [mode, setMode] = useState<RestoreMode>('REPLACE');
   const [priority, setPriority] = useState<MergePriority | null>(null);
+
+  const otherProfile = profiles.find((p) => p.id !== state.profile?.id);
+  const [loadedOther, setLoadedOther] = useState<{ profileId: string; state: AppState | null } | null>(null);
+
+  useEffect(() => {
+    if (!otherProfile) return;
+    let active = true;
+    void loadStateForProfile(otherProfile.id).then((loaded) => {
+      if (active) setLoadedOther({ profileId: otherProfile.id, state: loaded });
+    });
+    return () => { active = false; };
+  }, [otherProfile]);
+
+  const otherState = otherProfile && loadedOther?.profileId === otherProfile.id ? loadedOther.state : null;
 
   const summary = useMemo(() => summarizeBackup(envelope), [envelope]);
   const hasBoth = summary.hasGymnast && summary.hasCoach;
@@ -34,29 +51,26 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
     hasBoth ? 'BOTH' : summary.hasCoach ? 'COACH' : 'GYMNAST',
   );
 
-  const targetIncomingForConflict = useMemo(() => {
-    if (scope === 'COACH' && envelope.accounts?.coach) return envelope.accounts.coach;
-    if (scope === 'GYMNAST' && envelope.accounts?.gymnast) return envelope.accounts.gymnast;
-    return isCoach && envelope.accounts?.coach
-      ? envelope.accounts.coach
-      : !isCoach && envelope.accounts?.gymnast
-        ? envelope.accounts.gymnast
-        : envelope.state;
-  }, [scope, envelope, isCoach]);
+  const localGymnast = !isCoach ? state : (otherProfile?.role !== 'COACH' ? otherState : null);
+  const localCoach = isCoach ? state : (otherProfile?.role === 'COACH' ? otherState : null);
+  const incomingGymnast = envelope.accounts?.gymnast ?? (envelope.state.profile?.role !== 'COACH' ? envelope.state : undefined);
+  const incomingCoach = envelope.accounts?.coach ?? (envelope.state.profile?.role === 'COACH' ? envelope.state : undefined);
 
-  const conflicts = useMemo(
-    () => detectBackupConflicts(state, targetIncomingForConflict),
-    [state, targetIncomingForConflict],
+  const conflicts = useMemo(() => {
+    const parts = [];
+    if ((scope === 'GYMNAST' || scope === 'BOTH') && localGymnast && incomingGymnast) {
+      parts.push(detectBackupConflicts(localGymnast, incomingGymnast));
+    }
+    if ((scope === 'COACH' || scope === 'BOTH') && localCoach && incomingCoach) {
+      parts.push(detectBackupConflicts(localCoach, incomingCoach));
+    }
+    return mergeConflictSummaries(parts);
+  }, [scope, localGymnast, localCoach, incomingGymnast, incomingCoach]);
+
+  const exportedFormatted = useMemo(
+    () => formatDateTime(summary.exportedAt, lang) ?? summary.exportedAt,
+    [summary.exportedAt, lang],
   );
-
-  const exportedFormatted = useMemo(() => {
-    const parsed = new Date(summary.exportedAt);
-    if (Number.isNaN(parsed.getTime())) return summary.exportedAt;
-    return new Intl.DateTimeFormat(lang === 'it' ? 'it-IT' : 'en-GB', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(parsed);
-  }, [summary.exportedAt, lang]);
 
   const needsConflictChoice = mode === 'MERGE' && conflicts.hasConflicts;
   const canApply = !needsConflictChoice || priority !== null;
@@ -101,7 +115,8 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
             type="button"
             disabled={!canApply}
             className="kh-btn pressable flex-1"
-            data-variant="solid"
+            data-variant="tone"
+            data-tone="SR"
             onClick={() => onApply(mode, priority ?? 'device', scope)}
           >
             {t.backup.applyRestore}
@@ -127,21 +142,22 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
         )}
 
         <div className="kh-inner space-y-2.5 p-3">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-muted">{summary.role === 'COACH' ? t.onboarding.roleCoach : t.backup.athlete}</span>
-            <span className="font-extrabold text-ink truncate">
-              {summary.athleteName}
-              {summary.role === 'GYMNAST'
-                ? summary.discipline === 'MAG' && summary.track === 'SILVER' && summary.gamSilverLevel
-                  ? ` · ${t.discipline.MAG} · ${fmt(t.profile.gamSilverSummary, { level: formatGamSilverLevelLabel(summary.gamSilverLevel), age: summary.gamSilverAgeGroup ? t.gam.ageGroups[summary.gamSilverAgeGroup] : t.category[summary.category] })}`
-                  : summary.discipline === 'MAG' && summary.category === 'ALLIEVE' && summary.gamGoldLevel
-                    ? ` · ${t.discipline.MAG} · ${fmt(t.profile.gamGoldSummary, { level: summary.gamGoldLevel })}`
-                    : summary.track === 'SILVER' && summary.silverLevel
-                      ? ` · ${t.discipline[summary.discipline]} · ${fmt(t.profile.silverSummary, { level: formatSilverLevelLabel(summary.silverLevel) })}`
-                      : ` · ${t.discipline[summary.discipline]} · ${summary.discipline === 'MAG' && summary.category === 'ALLIEVE' ? t.category.ALLIEVI : t.category[summary.category]}`
-                : ''}
-            </span>
-          </div>
+          {showGymnastCounts && summary.gymnastProfile && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-muted">{t.backup.athlete}</span>
+              <span className="font-extrabold text-ink truncate">
+                {formatProfileSummary(summary.gymnastProfile, t, { includeName: true })}
+              </span>
+            </div>
+          )}
+          {showCoachCounts && summary.coachProfile && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-muted">{t.onboarding.roleCoach}</span>
+              <span className="font-extrabold text-ink truncate">
+                {formatProfileSummary(summary.coachProfile, t, { includeName: true })}
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-bold text-muted">{t.backup.exportedOn}</span>
             <span className="font-extrabold tabular-nums text-ink">{exportedFormatted}</span>

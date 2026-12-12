@@ -13,7 +13,7 @@ import {
 } from '../../context/actions';
 import { clearAllAudioBinaries, loadStateForProfile, saveProfileState } from '../../storage/repository';
 import type { AppState, GymnastProfile } from '../../types';
-import { shiftDay, todayKey } from '../../utils/dates';
+import { normalizeDateRange, shiftDay, todayKey } from '../../utils/dates';
 import { fmt } from '../../utils/search';
 import { CheckboxRow, Segmented } from '../common/Controls';
 import { DateRangePills } from '../common/DateRangePills';
@@ -102,10 +102,10 @@ export function DeleteDataModal({
   const activeInScope = isCoach ? coachInScope : gymnastInScope;
   const otherInScope = otherProfile ? (otherProfile.role === 'COACH' ? coachInScope : gymnastInScope) : false;
 
-  const activeRange: DeleteDateRange | undefined = useMemo(() => {
-    if (scope === 'ALL') return undefined;
-    return fromDate <= toDate ? { from: fromDate, to: toDate } : { from: toDate, to: fromDate };
-  }, [scope, fromDate, toDate]);
+  const activeRange: DeleteDateRange | undefined = useMemo(
+    () => (scope === 'ALL' ? undefined : normalizeDateRange({ from: fromDate, to: toDate })),
+    [scope, fromDate, toDate],
+  );
 
   const counts = useMemo(() => {
     const emptyCounts: Record<DeleteDataCategory, number> = {
@@ -174,13 +174,14 @@ export function DeleteDataModal({
   };
 
   const handleDeleteSelected = async () => {
-    if (selectedActiveCategories.length === 0) return;
+    if (selectedActiveCategories.length === 0 || selectedTotalCount === 0) return;
     const selection: Partial<Record<DeleteDataCategory, boolean>> = {};
     for (const cat of selectedActiveCategories) selection[cat] = true;
     const ok = await confirm({
       title: t.deleteData.confirmSelectedTitle,
       message: fmt(t.deleteData.confirmSelectedMsg, { n: selectedTotalCount }),
       confirmLabel: t.common.delete,
+      danger: true,
     });
     if (!ok) return;
     if (activeInScope) {
@@ -210,7 +211,7 @@ export function DeleteDataModal({
   };
 
   const handleFullReset = async () => {
-    if (await confirm({ title: t.confirm.resetTitle, message: t.confirm.resetMsg, confirmLabel: t.confirm.resetConfirm })) {
+    if (await confirm({ title: t.confirm.resetTitle, message: t.confirm.resetMsg, confirmLabel: t.confirm.resetConfirm, danger: true })) {
       onClose();
       await onResetAll();
     }
@@ -225,7 +226,7 @@ export function DeleteDataModal({
       footer={(
         <button
           type="button"
-          disabled={selectedActiveCategories.length === 0}
+          disabled={selectedActiveCategories.length === 0 || selectedTotalCount === 0}
           className="kh-btn pressable w-full"
           data-variant="danger"
           onClick={() => void handleDeleteSelected()}
@@ -284,7 +285,7 @@ export function DeleteDataModal({
               onClick={toggleAll}
               className="kh-btn pressable !min-h-0 !py-1 !px-2.5 text-[11px]"
             >
-              {allSelected ? t.deleteData.clearAll : t.deleteData.selectAll}
+              {allSelected ? t.common.clearAll : t.common.selectAll}
             </button>
           </div>
 

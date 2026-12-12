@@ -15,7 +15,7 @@ import type {
   RoutineType,
 } from '../types';
 import { skillLabel } from './attempts';
-import { todayKey } from './dates';
+import { isDateInRange, normalizeDateRange, todayKey, type DateRange } from './dates';
 import {
   computePrepCompletionPct,
   formatPrepDurationSeconds,
@@ -23,14 +23,14 @@ import {
   formatPrepSetOutcome,
   isPrepSetMarked,
 } from './prep';
+import { fmt } from './search';
 import { sorenessAreaLabel, trainingTime } from './stats';
-import { buildZip } from './zipStore';
+import { buildWorkbook, quoteSheet, sanitizeSheetName, type Row, type Sheet } from './xlsxWriter';
+
+export type { Cell, Row, Sheet } from './xlsxWriter';
 
 /**
- * Zero-dependency OOXML (.xlsx) workbook builder & Kohei dataset exporter.
- * Uses a tiny store-only ZIP writer (CRC-32) with styled headers, zebra rows,
- * frozen top rows, auto-filters, auto-fitted column widths, injection-safe inlineStr text,
- * and live Excel formulas with cached numeric values.
+ * Kohei dataset exporter (.xlsx) built on `xlsxWriter.ts`.
  */
 
 export type ExcelSheetId =
@@ -54,383 +54,13 @@ export const ALL_EXCEL_SHEETS: readonly ExcelSheetId[] = [
   'competitions',
 ];
 
-export interface ExcelDateRange {
-  from?: string;
-  to?: string;
-}
-
-type NumFmt = 'int' | 'dec1' | 'dec2' | 'dec3' | 'pct';
-type CellStyleKind = 'title' | 'section' | 'kpiLabel' | 'totalLabel' | 'plain';
-
-export type Cell =
-  | string
-  | number
-  | null
-  | undefined
-  | { date: string }
-  | { value: number; numFmt?: NumFmt; bold?: boolean }
-  | { formula: string; value?: number; numFmt?: NumFmt; bold?: boolean }
-  | { text: string; style?: CellStyleKind };
-
-export type Row = Cell[];
-
-export interface Sheet {
-  name: string;
-  header?: string[];
-  rows: Row[];
-  footerRows?: Row[];
-  widths?: number[];
-  autoFilter?: boolean;
-  freezeHeader?: boolean;
-}
-
-const STYLE = {
-  TEXT: 0,
-  TEXT_ALT: 1,
-  HEADER: 2,
-  DATE: 3,
-  DATE_ALT: 4,
-  INT: 5,
-  INT_ALT: 6,
-  DEC1: 7,
-  DEC1_ALT: 8,
-  DEC2: 9,
-  DEC2_ALT: 10,
-  DEC3: 11,
-  DEC3_ALT: 12,
-  PCT: 13,
-  PCT_ALT: 14,
-  TOTAL_LABEL: 15,
-  TOTAL_INT: 16,
-  TOTAL_DEC1: 17,
-  TOTAL_DEC2: 18,
-  TOTAL_DEC3: 19,
-  TOTAL_PCT: 20,
-  TITLE: 21,
-  SECTION: 22,
-  KPI_LABEL: 23,
-  PLAIN: 24,
-} as const;
-
-const encoder = new TextEncoder();
-
-const xmlText = (text: string): string =>
-  // eslint-disable-next-line no-control-regex
-  text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[<>&"']/g, (c) => ({
-    '<': '&lt;',
-    '>': '&gt;',
-    '&': '&amp;',
-    '"': '&quot;',
-    "'": '&apos;',
-  })[c]!);
-
-const xmlFormula = (formula: string): string =>
-  // eslint-disable-next-line no-control-regex
-  formula.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[<>&]/g, (c) => ({
-    '<': '&lt;',
-    '>': '&gt;',
-    '&': '&amp;',
-  })[c]!);
-
-const column = (index: number): string => {
-  let n = index + 1;
-  let out = '';
-  while (n > 0) {
-    out = String.fromCharCode(65 + ((n - 1) % 26)) + out;
-    n = Math.floor((n - 1) / 26);
-  }
-  return out;
-};
-
-/** Excel serial number of a `YYYY-MM-DD` date (days since 1899-12-30). */
-const serial = (date: string): number => {
-  const [y, m, d] = date.split('-').map(Number);
-  return Math.round(Date.UTC(y, (m || 1) - 1, d || 1) / 86_400_000) + 25_569;
-};
-
-const quoteSheet = (name: string): string => `'${name.replace(/'/g, "''")}'`;
-
-function sanitizeSheetName(raw: string, used: Set<string>): string {
-  const cleaned = (raw.replace(/[\\/?*[\]:]/g, ' ').trim() || 'Sheet').slice(0, 31).trim() || 'Sheet';
-  if (!used.has(cleaned)) {
-    used.add(cleaned);
-    return cleaned;
-  }
-  for (let i = 2; i < 100; i += 1) {
-    const suffix = ` (${i})`;
-    const candidate = `${cleaned.slice(0, 31 - suffix.length)}${suffix}`;
-    if (!used.has(candidate)) {
-      used.add(candidate);
-      return candidate;
-    }
-  }
-  return cleaned;
-}
-
-function numStyle(fmt: NumFmt | undefined, alt: boolean, bold: boolean): number {
-  if (bold) {
-    switch (fmt) {
-      case 'int': return STYLE.TOTAL_INT;
-      case 'dec2': return STYLE.TOTAL_DEC2;
-      case 'dec3': return STYLE.TOTAL_DEC3;
-      case 'pct': return STYLE.TOTAL_PCT;
-      default: return STYLE.TOTAL_DEC1;
-    }
-  }
-  switch (fmt) {
-    case 'int': return alt ? STYLE.INT_ALT : STYLE.INT;
-    case 'dec2': return alt ? STYLE.DEC2_ALT : STYLE.DEC2;
-    case 'dec3': return alt ? STYLE.DEC3_ALT : STYLE.DEC3;
-    case 'pct': return alt ? STYLE.PCT_ALT : STYLE.PCT;
-    default: return alt ? STYLE.DEC1_ALT : STYLE.DEC1;
-  }
-}
-
-function cellXml(value: Cell, ref: string, opts: { alt?: boolean; footer?: boolean; header?: boolean } = {}): string {
-  const alt = Boolean(opts.alt);
-  const footer = Boolean(opts.footer);
-  if (opts.header) {
-    return `<c r="${ref}" s="${STYLE.HEADER}" t="inlineStr"><is><t xml:space="preserve">${xmlText(String(value ?? ''))}</t></is></c>`;
-  }
-  if (value === null || value === undefined || value === '') {
-    const emptyStyle = footer ? STYLE.TOTAL_LABEL : alt ? STYLE.TEXT_ALT : STYLE.TEXT;
-    return `<c r="${ref}" s="${emptyStyle}"/>`;
-  }
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) return `<c r="${ref}" s="${alt ? STYLE.TEXT_ALT : STYLE.TEXT}"/>`;
-    const style = Number.isInteger(value) ? numStyle('int', alt, footer) : numStyle('dec1', alt, footer);
-    return `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
-  }
-  if (typeof value === 'string') {
-    return `<c r="${ref}" s="${footer ? STYLE.TOTAL_LABEL : alt ? STYLE.TEXT_ALT : STYLE.TEXT}" t="inlineStr"><is><t xml:space="preserve">${xmlText(value)}</t></is></c>`;
-  }
-  if ('date' in value) {
-    return `<c r="${ref}" s="${alt ? STYLE.DATE_ALT : STYLE.DATE}"><v>${serial(value.date)}</v></c>`;
-  }
-  if ('text' in value) {
-    const map: Record<CellStyleKind, number> = {
-      title: STYLE.TITLE,
-      section: STYLE.SECTION,
-      kpiLabel: STYLE.KPI_LABEL,
-      totalLabel: STYLE.TOTAL_LABEL,
-      plain: STYLE.PLAIN,
-    };
-    const s = value.style ? map[value.style] : (alt ? STYLE.TEXT_ALT : STYLE.TEXT);
-    return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xmlText(value.text)}</t></is></c>`;
-  }
-  if ('formula' in value) {
-    const s = numStyle(value.numFmt, alt, Boolean(value.bold) || footer);
-    const cached = typeof value.value === 'number' && Number.isFinite(value.value) ? `<v>${value.value}</v>` : '';
-    return `<c r="${ref}" s="${s}"><f>${xmlFormula(value.formula)}</f>${cached}</c>`;
-  }
-  const s = numStyle(value.numFmt, alt, Boolean(value.bold) || footer);
-  return Number.isFinite(value.value) ? `<c r="${ref}" s="${s}"><v>${value.value}</v></c>` : `<c r="${ref}" s="${s}"/>`;
-}
-
-function cellDisplayLength(value: Cell): number {
-  if (value === null || value === undefined) return 0;
-  if (typeof value === 'string') return Math.min(48, value.length);
-  if (typeof value === 'number') return String(value).length + 2;
-  if ('date' in value) return 12;
-  if ('text' in value) return Math.min(48, value.text.length);
-  if ('formula' in value) return typeof value.value === 'number' ? String(value.value).length + 4 : 10;
-  return String(value.value).length + 2;
-}
-
-function sheetXml(sheet: Sheet): string {
-  const hasHeader = Boolean(sheet.header && sheet.header.length > 0);
-  const colCount = Math.max(
-    sheet.header?.length ?? 0,
-    ...sheet.rows.map((r) => r.length),
-    ...(sheet.footerRows ?? []).map((r) => r.length),
-    1,
-  );
-
-  const widths = Array.from({ length: colCount }, (_, i) => {
-    let maxLen = sheet.header?.[i]?.length ?? 8;
-    for (const r of sheet.rows) {
-      if (i < r.length) maxLen = Math.max(maxLen, cellDisplayLength(r[i]));
-    }
-    for (const r of sheet.footerRows ?? []) {
-      if (i < r.length) maxLen = Math.max(maxLen, cellDisplayLength(r[i]));
-    }
-    const auto = Math.min(48, Math.max(10, maxLen + 3));
-    return Math.max(sheet.widths?.[i] ?? 0, auto);
-  });
-
-  const cols = widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
-
-  let rowNum = 1;
-  const rowsXml: string[] = [];
-  if (hasHeader && sheet.header) {
-    rowsXml.push(
-      `<row r="${rowNum}" ht="24" customHeight="1">${sheet.header.map((h, i) => cellXml(h, `${column(i)}${rowNum}`, { header: true })).join('')}</row>`,
-    );
-    rowNum += 1;
-  }
-
-  const dataStartRow = rowNum;
-  sheet.rows.forEach((row, idx) => {
-    const r = rowNum++;
-    const alt = hasHeader && idx % 2 === 1;
-    const isTitle = row.some((c) => typeof c === 'object' && c !== null && 'text' in c && c.style === 'title');
-    const ht = isTitle ? ' ht="24" customHeight="1"' : ' ht="19" customHeight="1"';
-    const cells = Array.from({ length: Math.max(row.length, hasHeader ? colCount : row.length) }, (_, i) =>
-      cellXml(row[i], `${column(i)}${r}`, { alt }),
-    ).join('');
-    rowsXml.push(`<row r="${r}"${ht}>${cells}</row>`);
-  });
-  const dataEndRow = Math.max(dataStartRow - 1, rowNum - 1);
-
-  (sheet.footerRows ?? []).forEach((row) => {
-    const r = rowNum++;
-    const cells = Array.from({ length: colCount }, (_, i) => cellXml(row[i], `${column(i)}${r}`, { footer: true })).join('');
-    rowsXml.push(`<row r="${r}" ht="21" customHeight="1">${cells}</row>`);
-  });
-
-  const freeze = sheet.freezeHeader ?? hasHeader;
-  const sheetViews = freeze
-    ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
-    : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
-
-  const useFilter = (sheet.autoFilter ?? hasHeader) && hasHeader && colCount > 0;
-  const filterEndRow = Math.max(1, dataEndRow);
-  const autoFilterXml = useFilter ? `<autoFilter ref="A1:${column(colCount - 1)}${filterEndRow}"/>` : '';
-
-  return (
-    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    sheetViews +
-    `<cols>${cols}</cols><sheetData>${rowsXml.join('')}</sheetData>${autoFilterXml}</worksheet>`
-  );
-}
-
-function stylesXml(): string {
-  return (
-    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    '<numFmts count="6">' +
-    '<numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/>' +
-    '<numFmt numFmtId="165" formatCode="#,##0"/>' +
-    '<numFmt numFmtId="166" formatCode="#,##0.0"/>' +
-    '<numFmt numFmtId="167" formatCode="#,##0.00"/>' +
-    '<numFmt numFmtId="168" formatCode="#,##0.000"/>' +
-    '<numFmt numFmtId="169" formatCode="0.0%"/>' +
-    '</numFmts>' +
-    '<fonts count="5">' +
-    '<font><sz val="11"/><color rgb="FF1A202C"/><name val="Calibri"/></font>' +
-    '<font><b/><sz val="11"/><color rgb="FF1A202C"/><name val="Calibri"/></font>' +
-    '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
-    '<font><b/><sz val="14"/><color rgb="FF1E3A5F"/><name val="Calibri"/></font>' +
-    '<font><b/><sz val="11"/><color rgb="FF1E3A5F"/><name val="Calibri"/></font>' +
-    '</fonts>' +
-    '<fills count="6">' +
-    '<fill><patternFill patternType="none"/></fill>' +
-    '<fill><patternFill patternType="gray125"/></fill>' +
-    '<fill><patternFill patternType="solid"><fgColor rgb="FF1E3A5F"/></patternFill></fill>' +
-    '<fill><patternFill patternType="solid"><fgColor rgb="FFF7F9FC"/></patternFill></fill>' +
-    '<fill><patternFill patternType="solid"><fgColor rgb="FFE8F1FA"/></patternFill></fill>' +
-    '<fill><patternFill patternType="solid"><fgColor rgb="FFDCE8F7"/></patternFill></fill>' +
-    '</fills>' +
-    '<borders count="5">' +
-    '<border><left/><right/><top/><bottom/><diagonal/></border>' +
-    '<border><left style="thin"><color rgb="FFD8E0EA"/></left><right style="thin"><color rgb="FFD8E0EA"/></right><top style="thin"><color rgb="FFD8E0EA"/></top><bottom style="thin"><color rgb="FFD8E0EA"/></bottom><diagonal/></border>' +
-    '<border><left style="thin"><color rgb="FF2B4C7E"/></left><right style="thin"><color rgb="FF2B4C7E"/></right><top style="thin"><color rgb="FF2B4C7E"/></top><bottom style="medium"><color rgb="FF142842"/></bottom><diagonal/></border>' +
-    '<border><left style="thin"><color rgb="FFD8E0EA"/></left><right style="thin"><color rgb="FFD8E0EA"/></right><top style="thin"><color rgb="FF1E3A5F"/></top><bottom style="double"><color rgb="FF1E3A5F"/></bottom><diagonal/></border>' +
-    '<border><left/><right/><top/><bottom style="thin"><color rgb="FF9BB4D4"/></bottom><diagonal/></border>' +
-    '</borders>' +
-    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="25">' +
-    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment vertical="center"/></xf>' + // 0 TEXT
-    '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 1 TEXT_ALT
-    '<xf numFmtId="0" fontId="2" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' + // 2 HEADER
-    '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 3 DATE
-    '<xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 4 DATE_ALT
-    '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 5 INT
-    '<xf numFmtId="165" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 6 INT_ALT
-    '<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 7 DEC1
-    '<xf numFmtId="166" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 8 DEC1_ALT
-    '<xf numFmtId="167" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 9 DEC2
-    '<xf numFmtId="167" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 10 DEC2_ALT
-    '<xf numFmtId="168" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 11 DEC3
-    '<xf numFmtId="168" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 12 DEC3_ALT
-    '<xf numFmtId="169" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 13 PCT
-    '<xf numFmtId="169" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 14 PCT_ALT
-    '<xf numFmtId="0" fontId="1" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 15 TOTAL_LABEL
-    '<xf numFmtId="165" fontId="1" fillId="4" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 16 TOTAL_INT
-    '<xf numFmtId="166" fontId="1" fillId="4" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 17 TOTAL_DEC1
-    '<xf numFmtId="167" fontId="1" fillId="4" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 18 TOTAL_DEC2
-    '<xf numFmtId="168" fontId="1" fillId="4" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 19 TOTAL_DEC3
-    '<xf numFmtId="169" fontId="1" fillId="4" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 20 TOTAL_PCT
-    '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf>' + // 21 TITLE
-    '<xf numFmtId="0" fontId="4" fillId="5" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 22 SECTION
-    '<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>' + // 23 KPI_LABEL
-    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"><alignment vertical="center"/></xf>' + // 24 PLAIN
-    '</cellXfs></styleSheet>'
-  );
-}
-
-function buildWorkbook(sheets: Sheet[]): Blob {
-  const used = new Set<string>();
-  const normalized = sheets.map((s) => ({ ...s, name: sanitizeSheetName(s.name, used) }));
-  const files = [
-    {
-      name: '[Content_Types].xml',
-      xml:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
-        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
-        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
-        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
-        normalized.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
-        '</Types>',
-    },
-    {
-      name: '_rels/.rels',
-      xml: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-    },
-    {
-      name: 'xl/workbook.xml',
-      xml:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
-        normalized.map((s, i) => `<sheet name="${xmlText(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') +
-        '</sheets></workbook>',
-    },
-    {
-      name: 'xl/_rels/workbook.xml.rels',
-      xml:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-        normalized.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
-        `<Relationship Id="rId${normalized.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
-    },
-    {
-      name: 'xl/styles.xml',
-      xml: stylesXml(),
-    },
-    ...normalized.map((sheet, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, xml: sheetXml(sheet) })),
-  ];
-  const bytes = buildZip(files.map((f) => ({ name: f.name, data: encoder.encode(f.xml) })));
-  return new Blob([bytes as BlobPart], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
-}
+export type ExcelDateRange = DateRange;
 
 const APPARATUS_ORDER: Record<Apparatus, number> = {
   FX: 0, PH: 1, SR: 2, VT: 3, PB: 4, HB: 5, UB: 6, SB: 7, BB: 8, MT: 9,
 };
 
 const round = (n: number, digits = 1): number => Math.round(n * 10 ** digits) / 10 ** digits;
-
-function normalizeRange(range?: ExcelDateRange): ExcelDateRange | undefined {
-  if (!range || (!range.from && !range.to)) return undefined;
-  if (range.from && range.to && range.from > range.to) return { from: range.to, to: range.from };
-  return range;
-}
-
-function isDateInRange(date: string, range?: ExcelDateRange): boolean {
-  if (!range) return true;
-  if (range.from && date < range.from) return false;
-  if (range.to && date > range.to) return false;
-  return true;
-}
 
 interface RoutineVaultDayGroup {
   date: string;
@@ -588,7 +218,7 @@ function buildSkillGroups(state: AppState, lang: Language, range?: ExcelDateRang
   );
 }
 
-function formatPrepExercises(items: PrepExerciseItem[]): string | null {
+function formatPrepExercises(items: PrepExerciseItem[], t: typeof translations.en): string | null {
   const parts: string[] = [];
   for (const item of items) {
     const detail: string[] = [];
@@ -596,7 +226,7 @@ function formatPrepExercises(items: PrepExerciseItem[]): string | null {
       detail.push(item.sets.map((set) => {
         const note = set.note?.trim() ? ` [${set.note.trim()}]` : '';
         if (!isPrepSetMarked(set)) return `${formatPrepSet(set)}${note}`;
-        const mark = set.status === 'DONE' ? '✓' : set.status === 'FAILED' ? '✗' : 'Skipped';
+        const mark = set.status === 'DONE' ? '✓' : set.status === 'FAILED' ? '✗' : t.prep.skipped;
         const outcome = formatPrepSetOutcome(set);
         const weight = set.actualWeightKg !== undefined ? set.actualWeightKg : set.weightKg;
         const weightStr = weight ? ` ${weight > 0 ? `+${weight}` : weight}kg` : '';
@@ -604,7 +234,7 @@ function formatPrepExercises(items: PrepExerciseItem[]): string | null {
         return `${body}${note}`;
       }).join(', '));
       if (item.restAfterExerciseSeconds && item.restAfterExerciseSeconds > 0) {
-        detail.push(`after ${item.restAfterExerciseSeconds}s`);
+        detail.push(fmt(t.excel.cols.afterRest, { n: item.restAfterExerciseSeconds }));
       }
     } else {
       if (typeof item.reps === 'number' && item.reps > 0) detail.push(`${item.reps}`);
@@ -659,7 +289,7 @@ export interface ExcelExportInput {
 
 /** Counts exported rows per sheet for the given period, used by `ExcelExportModal`. */
 export function countExcelRecords(state: AppState, dateRange?: ExcelDateRange): Record<ExcelSheetId, number> {
-  const range = normalizeRange(dateRange);
+  const range = normalizeDateRange(dateRange);
   const lang: Language = state.profile?.language ?? 'en';
   const rvGroups = buildRoutineVaultGroups(state, lang, range);
   const skGroups = buildSkillGroups(state, lang, range);
@@ -690,12 +320,12 @@ export function countExcelRecords(state: AppState, dateRange?: ExcelDateRange): 
 
 export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExportInput): Blob {
   const t = translations[lang];
-  const text = (en: string, it: string): string => (lang === 'it' ? it : en);
-  const range = normalizeRange(dateRange);
+  const range = normalizeDateRange(dateRange);
   const want = (id: ExcelSheetId): boolean => (sheets === undefined ? true : Boolean(sheets[id]));
 
   const discipline = state.profile?.discipline ?? 'MAG';
   const category = state.profile?.category ?? 'SENIOR';
+  const categoryLabel = discipline === 'MAG' && category === 'ALLIEVE' ? t.category.ALLIEVI : t.category[category];
   const apparatusList = DISCIPLINE_APPARATUS[discipline];
   const codeOf = (ap: Apparatus) => APPARATUS[ap].code[lang];
   const routinesById = new Map(state.routines.map((r) => [r.id, r]));
@@ -704,14 +334,14 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
   // Sheet names (sanitized, unique, max 31 chars).
   const usedNames = new Set<string>();
   const sheetNames: Record<ExcelSheetId, string> = {
-    summary: sanitizeSheetName(text('Summary', 'Riepilogo'), usedNames),
-    routinesAndVaults: sanitizeSheetName(text('Routines', 'Esercizi'), usedNames),
-    skills: sanitizeSheetName(text('Skills', 'Elementi'), usedNames),
-    dailyLogs: sanitizeSheetName(text('Daily logs', 'Diario giornaliero'), usedNames),
-    prep: sanitizeSheetName(text('Prep', 'Preparazione'), usedNames),
-    plan: sanitizeSheetName(text('Plan', 'Piano'), usedNames),
-    challenges: sanitizeSheetName(text('Challenges', 'Sfide'), usedNames),
-    competitions: sanitizeSheetName(text('Competitions', 'Gare'), usedNames),
+    summary: sanitizeSheetName(t.excel.sheets.summary.label, usedNames),
+    routinesAndVaults: sanitizeSheetName(t.excel.sheets.routinesAndVaults.label, usedNames),
+    skills: sanitizeSheetName(t.excel.sheets.skills.label, usedNames),
+    dailyLogs: sanitizeSheetName(t.excel.sheets.dailyLogs.label, usedNames),
+    prep: sanitizeSheetName(t.excel.sheets.prep.label, usedNames),
+    plan: sanitizeSheetName(t.excel.sheets.plan.label, usedNames),
+    challenges: sanitizeSheetName(t.excel.sheets.challenges.label, usedNames),
+    competitions: sanitizeSheetName(t.excel.sheets.competitions.label, usedNames),
   };
 
   // ---- 2. Routines & Vaults (day-grouped) ----
@@ -853,7 +483,7 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
       t.prep.modes[l.mode],
       typeof l.durationMinutes === 'number' ? { value: l.durationMinutes, numFmt: 'int' } : null,
       completionPct !== undefined ? { value: completionPct / 100, numFmt: 'pct' } : null,
-      formatPrepExercises(l.items),
+      formatPrepExercises(l.items, t),
       l.notes?.trim() ? l.notes.trim() : null,
     ];
   });
@@ -866,7 +496,7 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
   for (const dp of plansInRange) {
     for (const session of dp.sessions) {
       for (const block of session.blocks) {
-        const blockType = block.kind === 'APPARATUS' ? text('Apparatus', 'Attrezzo') : text('Prep', 'Preparazione');
+        const blockType = block.kind === 'APPARATUS' ? t.common.apparatus : t.nav.prep;
         const apOrCat = block.kind === 'APPARATUS'
           ? `${codeOf(block.apparatus)} · ${APPARATUS[block.apparatus].name[lang]}`
           : (() => {
@@ -879,7 +509,7 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
           blockType,
           apOrCat,
           summarizePlanBlock(block, lang) || null,
-          block.done ? text('Yes', 'Sì') : text('No', 'No'),
+          block.done ? t.excel.cols.yes : t.excel.cols.no,
         ]);
       }
     }
@@ -977,46 +607,46 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
 
   const periodRangeText = range?.from || range?.to
     ? `${range.from ?? '…'} → ${range.to ?? '…'}`
-    : text('All time', 'Tutto il periodo');
+    : t.excel.report.allTime;
 
   const rvHitVal = rvTotalSum > 0 ? round(rvNailedSum / rvTotalSum, 4) : 0;
   const skHitVal = skTotalSum > 0 ? round(skNailedSum / skTotalSum, 4) : 0;
 
   const summaryRows: Row[] = [
-    [{ text: text('Kohei — Training & Competition Report', 'Kohei — Report Allenamenti e Gare'), style: 'title' }],
-    [{ text: text('Period', 'Periodo'), style: 'kpiLabel' }, periodRangeText, null],
-    [{ text: text('Exported', 'Esportato'), style: 'kpiLabel' }, { date: todayKey() }, null],
+    [{ text: t.excel.report.title, style: 'title' }],
+    [{ text: t.excel.report.period, style: 'kpiLabel' }, periodRangeText, null],
+    [{ text: t.excel.report.exported, style: 'kpiLabel' }, { date: todayKey() }, null],
     [],
-    [{ text: text('Athlete profile', 'Profilo atleta'), style: 'section' }, { text: '', style: 'section' }, { text: '', style: 'section' }],
-    [{ text: text('Athlete', 'Atleta'), style: 'kpiLabel' }, state.profile?.name ?? '—', null],
+    [{ text: t.excel.report.athleteProfile, style: 'section' }, { text: '', style: 'section' }, { text: '', style: 'section' }],
+    [{ text: t.excel.report.athlete, style: 'kpiLabel' }, state.profile?.name ?? '—', null],
     [{ text: t.discipline.title, style: 'kpiLabel' }, t.discipline[discipline], null],
-    [{ text: t.category.title, style: 'kpiLabel' }, t.category[category], null],
+    [{ text: t.category.title, style: 'kpiLabel' }, categoryLabel, null],
     [],
-    [{ text: text('Period KPIs', 'Indicatori del periodo'), style: 'section' }, { text: '', style: 'section' }, { text: '', style: 'section' }],
-    [{ text: text('Training days', 'Giorni di allenamento'), style: 'kpiLabel' }, { value: trainingDates.size, numFmt: 'int' }, text('days', 'giorni')],
+    [{ text: t.excel.report.periodKpis, style: 'section' }, { text: '', style: 'section' }, { text: '', style: 'section' }],
+    [{ text: t.excel.report.trainingDays, style: 'kpiLabel' }, { value: trainingDates.size, numFmt: 'int' }, t.excel.report.daysUnit],
     [
-      { text: text('Total logged duration', 'Durata totale registrata'), style: 'kpiLabel' },
+      { text: t.excel.report.totalDuration, style: 'kpiLabel' },
       includeDaily
         ? { formula: `SUM(${dailyRef}!B2:B${dailyEndRow})`, value: timeStats.total, numFmt: 'int' }
         : { value: timeStats.total, numFmt: 'int' },
-      'min',
+      t.common.min,
     ],
     [
-      { text: text('Routines nailed %', 'Esercizi % riusciti'), style: 'kpiLabel' },
+      { text: t.excel.report.routinesNailedPct, style: 'kpiLabel' },
       includeRv
         ? { formula: `IF(SUM(${rvRef}!G2:G${rvEndRow})>0,SUM(${rvRef}!F2:F${rvEndRow})/SUM(${rvRef}!G2:G${rvEndRow}),0)`, value: rvHitVal, numFmt: 'pct' }
         : { value: rvHitVal, numFmt: 'pct' },
       `${rvNailedSum}/${rvTotalSum}`,
     ],
     [
-      { text: text('Skills nailed %', 'Elementi % riusciti'), style: 'kpiLabel' },
+      { text: t.excel.report.skillsNailedPct, style: 'kpiLabel' },
       includeSk
         ? { formula: `IF(SUM(${skRef}!G2:G${skEndRow})>0,SUM(${skRef}!F2:F${skEndRow})/SUM(${skRef}!G2:G${skEndRow}),0)`, value: skHitVal, numFmt: 'pct' }
         : { value: skHitVal, numFmt: 'pct' },
       `${skNailedSum}/${skTotalSum}`,
     ],
     [],
-    [{ text: text('Wellness averages', 'Media benessere'), style: 'section' }, { text: '', style: 'section' }, { text: '', style: 'section' }],
+    [{ text: t.excel.report.wellnessAvg, style: 'section' }, { text: '', style: 'section' }, { text: '', style: 'section' }],
     [
       { text: t.stats.energy, style: 'kpiLabel' },
       energyAvg !== null
@@ -1045,32 +675,32 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
       '/ 5',
     ],
     [],
-    [{ text: text('Prep, challenges & competitions', 'Prep, sfide e gare'), style: 'section' }, { text: '', style: 'section' }, { text: '', style: 'section' }],
+    [{ text: t.excel.report.prepChallengesComp, style: 'section' }, { text: '', style: 'section' }, { text: '', style: 'section' }],
     [
-      { text: text('Prep sessions', 'Sessioni Prep'), style: 'kpiLabel' },
+      { text: t.excel.report.prepSessions, style: 'kpiLabel' },
       includePrep
         ? { formula: `COUNTA(${prepRef}!A2:A${prepEndRow})`, value: prepRows.length, numFmt: 'int' }
         : { value: prepRows.length, numFmt: 'int' },
-      text('sessions', 'sessioni'),
+      t.excel.report.sessionsUnit,
     ],
     [
-      { text: text('Prep duration', 'Durata Prep'), style: 'kpiLabel' },
+      { text: t.excel.report.prepDuration, style: 'kpiLabel' },
       includePrep
         ? { formula: `SUM(${prepRef}!E2:E${prepEndRow})`, value: prepTotalMin, numFmt: 'int' }
         : { value: prepTotalMin, numFmt: 'int' },
-      'min',
+      t.common.min,
     ],
     [
-      { text: text('Challenges', 'Sfide'), style: 'kpiLabel' },
+      { text: t.excel.report.challenges, style: 'kpiLabel' },
       includeChallenges
         ? { formula: `COUNTA(${chRef}!A2:A${chEndRow})`, value: challengeRows.length, numFmt: 'int' }
         : { value: challengeRows.length, numFmt: 'int' },
-      text('entries', 'voci'),
+      t.excel.report.entriesUnit,
     ],
     [
-      { text: text('Competitions', 'Gare'), style: 'kpiLabel' },
+      { text: t.excel.report.competitions, style: 'kpiLabel' },
       { value: meetsInRange.length, numFmt: 'int' },
-      text('meets', 'gare'),
+      t.excel.report.meetsUnit,
     ],
   ];
 
@@ -1092,13 +722,13 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
       header: [
         t.common.date,
         t.common.apparatus,
-        text('Type', 'Tipo'),
+        t.excel.cols.type,
         t.common.name,
         t.routineType.title,
         t.common.nailed,
         t.common.total,
-        text('Hit %', '% Riusciti'),
-        text('Avg Execution', 'Media Esecuzione'),
+        t.excel.cols.hitPct,
+        t.excel.cols.avgExecution,
         t.landing.STUCK,
         t.common.notes,
       ],
@@ -1115,11 +745,11 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
         t.common.date,
         t.common.apparatus,
         t.terms.skill,
-        text('Code', 'Codice'),
+        t.excel.cols.code,
         t.skillsTab.difficulty,
         t.common.nailed,
         t.common.total,
-        text('Hit %', '% Riusciti'),
+        t.excel.cols.hitPct,
         t.skillsTab.envTags,
         t.common.notes,
       ],
@@ -1134,12 +764,12 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
       name: sheetNames.dailyLogs,
       header: [
         t.common.date,
-        text('Duration (min)', 'Durata (min)'),
-        text('Per-Apparatus (min)', 'Per attrezzo (min)'),
+        t.excel.cols.durationMin,
+        t.excel.cols.perApparatusMin,
         t.stats.energy,
         t.stats.satisfaction,
         t.stats.soreness,
-        text('Soreness Areas', 'Zone indolenzite'),
+        t.excel.cols.sorenessAreas,
         t.common.notes,
       ],
       rows: dailyRows,
@@ -1153,10 +783,10 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
       header: [
         t.common.date,
         t.prep.category,
-        text('Title', 'Titolo'),
+        t.excel.cols.title,
         t.prep.mode,
-        text('Duration (min)', 'Durata (min)'),
-        text('Completion %', 'Completamento %'),
+        t.excel.cols.durationMin,
+        t.excel.cols.completionPct,
         t.prep.exercises,
         t.common.notes,
       ],
@@ -1170,10 +800,10 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
       name: sheetNames.plan,
       header: [
         t.common.date,
-        text('Session', 'Sessione'),
-        text('Block Type', 'Tipo blocco'),
-        text('Apparatus / Category', 'Attrezzo / Categoria'),
-        text('Targets Summary', 'Obiettivi'),
+        t.excel.cols.session,
+        t.excel.cols.blockType,
+        t.excel.cols.apparatusOrCategory,
+        t.excel.cols.targetsSummary,
         t.common.done,
       ],
       rows: planRows,
@@ -1186,10 +816,10 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
       name: sheetNames.challenges,
       header: [
         t.common.date,
-        text('Title', 'Titolo'),
+        t.excel.cols.title,
         t.focus.challengeMode,
         t.focus.rankingRule,
-        text('Winner / Standings', 'Vincitore / Classifica'),
+        t.excel.cols.standings,
         t.log.note,
       ],
       rows: challengeRows,
@@ -1202,11 +832,11 @@ export function buildExcelExport({ state, lang, dateRange, sheets }: ExcelExport
       name: sheetNames.competitions,
       header: [
         t.common.date,
-        text('Meet', 'Gara'),
+        t.excel.cols.meet,
         t.common.location,
-        text('Context', 'Contesto'),
+        t.excel.cols.context,
         t.common.apparatus,
-        text('Routine', 'Esercizio'),
+        t.terms.routine,
         t.comp.d,
         t.comp.e,
         t.comp.ndShort,
