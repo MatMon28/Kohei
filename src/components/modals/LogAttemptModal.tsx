@@ -152,7 +152,7 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
   };
 
   return (
-    <Modal title={apparatusName(apparatus)} eyebrow={`${code(apparatus)} · ${formatDay(date, lang)}`} onClose={onClose} tone={apparatus} dockId={dockId} focusCoexist={focusCoexist}
+    <Modal title={apparatusName(apparatus)} eyebrow={`${code(apparatus)} · ${formatDay(date, lang)}`} onClose={onClose} tone={apparatus} dockId={dockId} tall={!focusCoexist} focusCoexist={focusCoexist}
       headerAction={<span className="kh-tile-icon" aria-hidden="true"><ApparatusIcon apparatus={apparatus} /></span>}>
       <SwipeTabs
         value={mode}

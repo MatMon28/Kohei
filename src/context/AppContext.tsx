@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { APPARATUS, DISCIPLINE_APPARATUS, getContextualApparatusAlias, getVisibleCoachTabs, getVisibleGymnastTabs } from '../data/apparatus';
+import { APPARATUS, DISCIPLINE_APPARATUS, getVisibleCoachTabs, getVisibleGymnastTabs } from '../data/apparatus';
 import { getCachedCopCatalog, getCachedCopSkill, loadCopCatalog, toSkill } from '../data/copCatalog';
 import { GAM_GOLD_2026_SKILLS, getGamGoldSkillById } from '../data/gamGoldCatalog';
 import { GAM_SILVER_2026_SKILLS, getGamSilverSkillById } from '../data/gamSilverCatalog';
@@ -483,10 +483,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   );
 
   const code = useCallback((apparatus: Apparatus) => APPARATUS[apparatus].code[lang], [lang]);
-  const apparatusName = useCallback(
-    (apparatus: Apparatus) => getContextualApparatusAlias(apparatus, state.profile, lang)?.name ?? APPARATUS[apparatus].name[lang],
-    [state.profile, lang],
-  );
+  const apparatusName = useCallback((apparatus: Apparatus) => APPARATUS[apparatus].name[lang], [lang]);
   const skillName = useCallback((skill: Skill) => {
     const learning = learningSkillById.get(skill.id);
     const custom = learning?.customName?.trim();

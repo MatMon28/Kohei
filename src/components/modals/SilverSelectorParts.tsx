@@ -1,55 +1,12 @@
 import { ArrowUpRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { SILVER_GRID_BASE_LEVELS } from '../../data/silverCatalog';
 import type { Apparatus, SilverBaseLevel, SilverSkillMeta, Skill } from '../../types';
 import { fmt, formatScore } from '../../utils/search';
-import { Segmented } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SelectorActionBar, type SelectorMode } from '../common/SelectorActionBar';
 import { SplitColBadge } from '../common/SplitColBadge';
 
 export type SilverTier = 'BASE' | 'AVANZATO';
-export type SilverSelectorSource = 'PINNED' | 'OTHER_SILVER' | 'COP' | 'CUSTOM';
-
-/** Source switcher bar for Silver routine mode and WAG Skills mode (Profile Level / Other Silver / CoP / Custom). */
-export function SilverSourceControls({
-  apparatus,
-  pinnedSilverLabel,
-  source,
-  onChangeSource,
-}: {
-  apparatus: Apparatus;
-  pinnedSilverLabel?: string;
-  source: SilverSelectorSource;
-  onChangeSource: (src: SilverSelectorSource) => void;
-}) {
-  const { t } = useApp();
-  const options: Array<[SilverSelectorSource, string]> = [
-    ...(pinnedSilverLabel
-      ? [['PINNED', fmt(t.selector.silverSourceProfile, { level: pinnedSilverLabel })] as [SilverSelectorSource, string]]
-      : []),
-    ['OTHER_SILVER', t.selector.silverSourceOtherLevel],
-    ['COP', t.selector.silverSourceCop],
-    ['CUSTOM', t.selector.silverSourceCustom],
-  ];
-
-  return (
-    <div role="group" aria-label={t.silverDscore.trackField} className="flex flex-wrap gap-1.5">
-      {options.map(([src, label]) => (
-        <button
-          key={src}
-          type="button"
-          className="kh-chip pressable !min-h-8 !px-2.5 !text-xs font-extrabold"
-          data-tone={apparatus}
-          aria-pressed={source === src}
-          onClick={() => onChangeSource(src)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function silverRoleLabel(
   role: SilverSkillMeta['role'],
@@ -189,77 +146,6 @@ export function SilverSkillCard({
         onRemove={() => onRemove(skill.id)}
       />
     </div>
-  );
-}
-
-/** Single-level LA–LD + Base/Avanzato selector used when browsing another Silver level. */
-export function SilverBaseLevelChips({
-  apparatus,
-  baseLevel,
-  tier,
-  onSelectBase,
-  onSelectTier,
-}: {
-  apparatus: Apparatus;
-  baseLevel: SilverBaseLevel;
-  tier: SilverTier;
-  onSelectBase: (lvl: SilverBaseLevel) => void;
-  onSelectTier: (tier: SilverTier) => void;
-}) {
-  const { t } = useApp();
-
-  return (
-    <div className="space-y-2">
-      <div role="group" aria-label={t.silver.sheet} className="grid grid-cols-4 gap-1.5">
-        {SILVER_GRID_BASE_LEVELS.map((lvl) => (
-          <button
-            key={lvl}
-            type="button"
-            className="kh-chip pressable !min-h-8 !justify-center !px-2 !text-xs font-extrabold"
-            data-tone={apparatus}
-            aria-pressed={baseLevel === lvl}
-            onClick={() => onSelectBase(lvl)}
-          >
-            {lvl}
-          </button>
-        ))}
-      </div>
-      <Segmented
-        value={tier}
-        label={t.silver.tier}
-        tone={apparatus}
-        onChange={onSelectTier}
-        options={[
-          { value: 'BASE', label: t.silver.tierBase },
-          { value: 'AVANZATO', label: t.silver.tierAvanzato },
-        ]}
-      />
-    </div>
-  );
-}
-
-/** Toggle to filter Avanzato Silver skills down to Column B only. */
-export function SilverColBFilter({
-  apparatus,
-  colBOnly,
-  onChange,
-}: {
-  apparatus: Apparatus;
-  colBOnly: boolean;
-  onChange: (colBOnly: boolean) => void;
-}) {
-  const { t } = useApp();
-  return (
-    <Segmented
-      value={colBOnly ? 'B' : 'ALL'}
-      label={t.selector.silverColBOnly}
-      tone={apparatus}
-      onChange={(v) => onChange(v === 'B')}
-      options={[
-        { value: 'ALL', label: t.selector.silverColAll },
-        { value: 'B', label: t.selector.silverColBOnly },
-      ]}
-    />
   );
 }
 

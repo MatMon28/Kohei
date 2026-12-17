@@ -1,5 +1,5 @@
 import {
-  AlertCircle, Archive, ArrowLeftRight, CheckCircle2, Database, Download, FileSpreadsheet, Plus, Trash2, Upload, User,
+  AlertCircle, Archive, CheckCircle2, Database, Download, FileSpreadsheet, Trash2, Upload,
 } from 'lucide-react';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
@@ -10,7 +10,6 @@ import {
   applyUiPreferences,
   backupFilename,
   buildScopedBackupPayload,
-  formatProfileSummary,
   mergeAppStates,
   parseBackupJson,
   type BackupAccountScope,
@@ -65,7 +64,7 @@ export function SettingsDataSection({
   recoveredExport: NativeExportRecord | null;
   onClearRecoveredExport: () => void;
 }) {
-  const { state, isCoach, profiles, switchProfile, refreshProfiles, mutate, replaceState, resetAll, t, lang, confirm, openModal } = useApp();
+  const { state, isCoach, profiles, refreshProfiles, mutate, replaceState, resetAll, t, lang, confirm, openModal } = useApp();
   const { settings } = state;
 
   const [info, setInfo] = useState<StorageInfo | null>(null);
@@ -327,39 +326,13 @@ export function SettingsDataSection({
       <SettingsSection
         icon={<Database size={17} />}
         tone="VT"
-        title={t.settings.profileAndData}
+        title={t.settings.dataAndBackup}
         open={profileSectionOpen}
         onOpenChange={onProfileSectionOpenChange}
       >
-        <SubSection title={t.profile.title}>
-          <ActionRow
-            icon={<User size={16} />}
-            tone="SR"
-            title={t.settings.openProfile}
-            description={state.profile ? formatProfileSummary(state.profile, t, { includeName: true }) : undefined}
-            onClick={() => openModal({ type: 'profile' })}
-          />
-          {otherProfile ? (
-            <ActionRow
-              icon={<ArrowLeftRight size={16} />}
-              tone="FX"
-              title={otherProfile.role === 'COACH' ? t.profile.switchToCoach : t.profile.switchToGymnast}
-              description={otherProfile.name}
-              onClick={() => void switchProfile(otherProfile.id)}
-            />
-          ) : (
-            <ActionRow
-              icon={<Plus size={16} />}
-              tone="FX"
-              title={isCoach ? t.profile.addGymnastProfile : t.profile.addCoachProfile}
-              onClick={() => openModal({ type: 'profile' })}
-            />
-          )}
-        </SubSection>
-
         <SubSection title={t.settings.storage} hint={t.settings.storageHint}>
-          <dl className="grid grid-cols-3 gap-2 text-center">
-            {[[t.settings.engine, info?.engine ?? '…'], [t.settings.used, formatStorageBytes(info?.usedBytes)], [t.settings.records, String(records)]].map(([label, value]) => (
+          <dl className="grid grid-cols-2 gap-2 text-center">
+            {[[t.settings.used, formatStorageBytes(info?.usedBytes)], [t.settings.records, String(records)]].map(([label, value]) => (
               <div key={label} className="rounded-2xl bg-inset px-2 py-2.5">
                 <dt className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] text-muted">{label}</dt>
                 <dd className="truncate text-xs font-extrabold tabular-nums">{value}</dd>

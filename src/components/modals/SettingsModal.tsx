@@ -8,7 +8,7 @@ import { Modal } from '../common/Modal';
 import { DurationKeypadModal } from '../common/TimeKeypadModal';
 import { SettingsAppearanceSection } from './settings/SettingsAppearanceSection';
 import { SettingsDataSection } from './settings/SettingsDataSection';
-import { SettingsPagesSection } from './settings/SettingsPagesSection';
+import { SettingsPagesSection, SettingsPlanSection } from './settings/SettingsPagesSection';
 import { SettingsPrepSection } from './settings/SettingsPrepSection';
 import { SettingsScheduleSection, type DurationEditorConfig } from './settings/SettingsScheduleSection';
 import { SettingsTrainingSection } from './settings/SettingsTrainingSection';
@@ -53,15 +53,17 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       title={t.settings.title}
       onClose={onClose}
       wide
-      fitContent
+      tall
+      hideHeaderOnScroll
       footer={<button type="button" className="kh-btn pressable w-full" data-variant="solid" onClick={onClose}>{t.common.done}</button>}
     >
       <div className="space-y-3">
         <SettingsAppearanceSection patch={patch} />
+        <SettingsTrainingSection patch={patch} />
+        <SettingsPlanSection patch={patch} />
+        <SettingsPrepSection patch={patch} />
         <SettingsPagesSection patch={patch} />
         <SettingsScheduleSection patch={patch} onEditDuration={setDurationEditor} />
-        <SettingsTrainingSection patch={patch} />
-        <SettingsPrepSection patch={patch} />
         <SettingsDataSection
           onClose={onClose}
           profileSectionOpen={profileSectionOpen}

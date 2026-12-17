@@ -4,27 +4,44 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { toggleRestDay, upsertDayPlan, upsertWeekPlanMeta } from '../../context/actions';
-import { isWeekdayDefaultRest, weekdayDefaultMinutes } from '../../context/appStorage';
-import { APPARATUS, getContextualApparatusAlias } from '../../data/apparatus';
-import type { PlannedRoutineTarget, PlannedSkillTarget, WeekPlanMeta } from '../../types';
+import { isGoldAllieveProfile, isWeekdayDefaultRest, shouldShowMiniTrampoline, weekdayDefaultMinutes } from '../../context/appStorage';
+import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
+import type {
+  Apparatus,
+  PlannedRoutineTarget,
+  PlannedSkillTarget,
+  PlannedWeeklyPrepTarget,
+  PrepCategory,
+  WeekPlanMeta,
+} from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { formatDay, formatMinutes, parseDay, shiftDay, todayKey } from '../../utils/dates';
-import { toggleTileExpanded, useTileExpanded } from '../../utils/expandedStore';
+import { setTileExpanded, toggleTileExpanded, useTileExpanded } from '../../utils/expandedStore';
 import { uid } from '../../utils/ids';
-import { aggregateWeekPlan, computeSessionCalculatedMinutes, summarizeDayPlan, weekDaysOf, weekStartOf, type WeeklyApparatusRollup } from '../../utils/planning';
+import {
+  aggregateWeekPlan,
+  computeSessionCalculatedMinutes,
+  summarizeDayPlan,
+  weekDaysOf,
+  weekStartOf,
+  type WeeklyApparatusRollup,
+  type WeeklyPrepCategoryRollup,
+} from '../../utils/planning';
 import { createPlanNameResolvers } from '../../utils/planResolvers';
+import { computePrepDurationMinutes } from '../../utils/prep';
 import { scheduleScrollToBlockFocus, scrollToTileTop } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { Segmented, Stepper } from '../common/Controls';
-import { PrepTabIcon } from '../common/Header';
 import { MonthCalendarModal } from '../common/MonthCalendarModal';
 import { PeriodNavigator } from '../common/PeriodNavigator';
+import { PrepIcon } from '../common/PrepIcon';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
-import { StoredTile, Tile } from '../common/Tile';
+import { Tile } from '../common/Tile';
+import { PlanBlockBuilder, type PlanBuilderAddedItem } from './PlanBlockBuilder';
 import { PlanDayEditor } from './PlanDayEditor';
 
 function WeekCalendarModal({
@@ -77,10 +94,8 @@ function WeeklyApparatusTile({
   weekStart: string;
   weekMeta: WeekPlanMeta;
 }) {
-  const { state, mutate, lang, t, apparatusName, resolveSkill, skillName } = useApp();
+  const { state, mutate, t, apparatusName, resolveSkill, skillName } = useApp();
   const ap = rollup.apparatus;
-  const alias = getContextualApparatusAlias(ap, state.profile, lang);
-  const officialName = APPARATUS[ap].name[lang];
   const expanded = useTileExpanded(`plan-week:${ap}`);
   const isVT = ap === 'VT';
   const items = useTargetItems(ap);
@@ -166,21 +181,14 @@ function WeeklyApparatusTile({
     <Tile
       tone={ap}
       icon={<ApparatusIcon apparatus={ap} />}
-      code={alias ? officialName : apparatusName(ap)}
+      code={apparatusName(ap)}
       label={apparatusName(ap)}
       expanded={expanded}
       onToggle={() => toggleTileExpanded(`plan-week:${ap}`)}
-      summary={(
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          {alias && (
-            <span className="kh-tag !h-5 !px-1.5 !text-[10px] font-extrabold">{alias.name}</span>
-          )}
-          {itemCount > 0 ? (
-            <span>{fmt(t.plan.weeklySummary, { done: rollup.repsDone, target: rollup.repsTarget })}</span>
-          ) : (
-            <span className="opacity-55">{t.plan.noTargetsYet}</span>
-          )}
-        </span>
+      summary={itemCount > 0 ? (
+        <span>{fmt(t.plan.weeklySummary, { done: rollup.repsDone, target: rollup.repsTarget })}</span>
+      ) : (
+        <span className="opacity-55">{t.plan.noTargetsYet}</span>
       )}
     >
       <div className="kh-inner space-y-3 p-3">
@@ -293,12 +301,152 @@ function WeeklyApparatusTile({
   );
 }
 
+function WeeklyPrepCategoryTile({
+  category,
+  rollup,
+  weekMeta,
+  onUpdateWeekMeta,
+}: {
+  category: PrepCategory;
+  rollup?: WeeklyPrepCategoryRollup;
+  weekMeta: WeekPlanMeta;
+  onUpdateWeekMeta: (updater: (current: WeekPlanMeta) => WeekPlanMeta) => void;
+}) {
+  const { state, lang, t } = useApp();
+  const expanded = useTileExpanded(`plan-week:prep:${category.id}`);
+  const [adding, setAdding] = useState(false);
+
+  const entries = weekMeta.weeklyPrepPlans?.[category.id] ?? [];
+  const rollupById = new Map((rollup?.plans ?? []).map((p) => [p.id, p]));
+  const pickerItems = state.prepPlans
+    .filter((p) => !p.isArchived && p.categoryId === category.id)
+    .map((p) => ({
+      id: p.id,
+      label: p.name,
+      sub: `${t.prep.modes[p.mode]} · ${computePrepDurationMinutes(p)} ${t.common.min}`,
+      recency: p.updatedAt,
+    }));
+
+  const patchWeeklyPlans = (nextList: PlannedWeeklyPrepTarget[]) => {
+    onUpdateWeekMeta((current) => {
+      const nextMap = { ...(current.weeklyPrepPlans ?? {}) };
+      if (nextList.length > 0) nextMap[category.id] = nextList;
+      else delete nextMap[category.id];
+      return { ...current, weeklyPrepPlans: Object.keys(nextMap).length > 0 ? nextMap : undefined };
+    });
+  };
+
+  const addPrepTarget = (planId: string | undefined, genericLabel?: string) => {
+    const plan = planId ? state.prepPlans.find((p) => p.id === planId) : undefined;
+    const label = plan ? plan.name : (genericLabel?.trim() ?? '');
+    if (!label) return;
+    patchWeeklyPlans([...entries, { id: uid(), categoryId: category.id, planId: plan?.id, label, target: 1 }]);
+    setAdding(false);
+  };
+
+  const catName = prepCategoryName(category, lang);
+  const sessionsDone = rollup?.sessionsDone ?? 0;
+  const sessionsTarget = rollup?.sessionsTarget ?? entries.reduce((sum, e) => sum + e.target, 0);
+
+  return (
+    <Tile
+      tone={category.tone}
+      icon={<PrepIcon id={category.icon} />}
+      code={catName}
+      label={catName}
+      expanded={expanded}
+      onToggle={() => toggleTileExpanded(`plan-week:prep:${category.id}`)}
+      summary={entries.length > 0
+        ? <span>{fmt(t.plan.weeklyCondSummary, { done: sessionsDone, target: sessionsTarget })}</span>
+        : <span className="opacity-55">{t.plan.noTargetsYet}</span>}
+    >
+      <div className="kh-inner space-y-3 p-3">
+        {entries.length > 0 && (
+          <div className="space-y-1.5">
+            {entries.map((entry) => {
+              const planStats = rollupById.get(entry.id);
+              const scheduled = planStats?.scheduled ?? 0;
+              const done = planStats?.done ?? 0;
+              return (
+                <div key={entry.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-inset p-2.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-extrabold">{entry.label}</div>
+                    <div className="mt-0.5 text-xs font-semibold text-muted tabular-nums">
+                      {scheduled > 0
+                        ? fmt(t.plan.weeklyPrepScheduledDone, { scheduled, done })
+                        : fmt(t.plan.weeklyPrepDone, { done })}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Stepper
+                      value={entry.target}
+                      min={1}
+                      max={28}
+                      label={entry.label}
+                      onChange={(target) => patchWeeklyPlans(entries.map((e) => (e.id === entry.id ? { ...e, target } : e)))}
+                    />
+                    <button
+                      type="button"
+                      className="kh-mini-btn pressable"
+                      onClick={() => patchWeeklyPlans(entries.filter((e) => e.id !== entry.id))}
+                      aria-label={t.common.remove}
+                      title={t.common.remove}
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {adding && (
+          <div className="space-y-2 rounded-2xl bg-inset p-2.5">
+            <div className="flex items-center justify-between">
+              <span className="kh-label !mb-0">{t.plan.addWeeklyPrepPlan}</span>
+              <button
+                type="button"
+                className="kh-mini-btn pressable !size-7"
+                onClick={() => setAdding(false)}
+                aria-label={t.common.close}
+                title={t.common.close}
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <SearchPicker
+              items={pickerItems}
+              onPick={(id) => addPrepTarget(id)}
+              onCreate={(name) => addPrepTarget(undefined, name)}
+              placeholder={t.plan.pickWeeklyPrepPlan}
+              alwaysOpen
+              autoFocus
+            />
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="kh-btn pressable w-full"
+          data-size="sm"
+          data-variant="tone"
+          data-tone={category.tone}
+          onClick={() => setAdding((v) => !v)}
+        >
+          <Plus size={14} /> {t.plan.addWeeklyPrepPlan}
+        </button>
+      </div>
+    </Tile>
+  );
+}
+
 const EMPTY_ATTEMPTS: UAttempt[] = [];
 
 /** Plan tab (Version B: stacked Mon–Sun day tiles + Weekly roll-up view). */
 export function PlanView() {
   const {
-    state, mutate, lang, t, apparatusList, apparatusName, openModal, resolveSkill, skillName,
+    state, mutate, lang, t, apparatusList, apparatusName, openModal, confirm, resolveSkill, skillName,
     planFocusDate, clearPlanFocusDate, dayPlanByDate,
   } = useApp();
   const mondayFirst = state.settings.weekStartsOnMonday;
@@ -312,6 +460,7 @@ export function PlanView() {
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
   const [expandedBlockByDay, setExpandedBlockByDay] = useState<Record<string, string | null>>({});
   const [seenFocusDate, setSeenFocusDate] = useState<string | null>(null);
+  const [weeklyPickerOpenByWeek, setWeeklyPickerOpenByWeek] = useState<Record<string, boolean>>({});
 
   const dayEls = useRef<Record<string, HTMLElement | null>>({});
   const blockEls = useRef<Record<string, HTMLElement | null>>({});
@@ -422,19 +571,150 @@ export function PlanView() {
       const dp = dayPlanByDate.get(candidate);
       const isRest = dp ? dp.isRest : isWeekdayDefaultRest(state.settings, candidate);
       if (!isRest) {
-        setExpandedDay(candidate);
         const firstBlock = dp?.sessions.find((s) => s.blocks.length > 0)?.blocks[0]?.id ?? null;
-        if (firstBlock) {
-          expandBlock(candidate, firstBlock);
-        } else {
-          setExpandedBlockByDay((prev) => ({ ...prev, [candidate]: null }));
-          requestAnimationFrame(() => requestAnimationFrame(() => scrollToTileTop(dayEls.current[candidate])));
-        }
+        setExpandedDay(candidate);
+        setExpandedBlockByDay((prev) => ({ ...prev, [candidate]: firstBlock }));
+        cancelScrollRef.current?.();
+        cancelScrollRef.current = scheduleScrollToBlockFocus(
+          () => dayEls.current[candidate] ?? null,
+          { waitForCollapse: true },
+        );
         return;
       }
     }
     setExpandedDay(null);
   };
+
+  const sortedCategories = useMemo(() => sortPrepCategories(state.prepCategories), [state.prepCategories]);
+  const hiddenSet = useMemo(() => new Set(state.settings.hiddenApparatus ?? []), [state.settings.hiddenApparatus]);
+  const weeklyApparatusChoices = useMemo(
+    () => apparatusList.filter((ap) => {
+      if (ap === 'SB') return isGoldAllieveProfile(state.profile) || !hiddenSet.has('SB');
+      if (ap === 'MT') return shouldShowMiniTrampoline(state.profile) || !hiddenSet.has('MT');
+      return true;
+    }),
+    [apparatusList, state.profile, hiddenSet],
+  );
+
+  const rollupByApparatus = useMemo(
+    () => new Map(weekAggregate.byApparatus.map((r) => [r.apparatus, r])),
+    [weekAggregate.byApparatus],
+  );
+  const effectiveSelectedApparatus = useMemo(() => {
+    const selected = new Set<Apparatus>(weekMeta.selectedApparatus ?? []);
+    for (const r of weekAggregate.byApparatus) {
+      if (r.routines.length > 0 || r.skills.length > 0) selected.add(r.apparatus);
+    }
+    return apparatusList.filter((ap) => selected.has(ap));
+  }, [apparatusList, weekMeta.selectedApparatus, weekAggregate.byApparatus]);
+
+  const prepRollupByCatId = useMemo(
+    () => new Map(weekAggregate.byPrepCategory.map((r) => [r.categoryId, r])),
+    [weekAggregate.byPrepCategory],
+  );
+  const effectiveSelectedPrepIds = useMemo(() => {
+    const selected = new Set<string>(weekMeta.selectedPrepCategories ?? []);
+    for (const [catId, list] of Object.entries(weekMeta.weeklyPrepPlans ?? {})) {
+      if (list.length > 0) selected.add(catId);
+    }
+    for (const r of weekAggregate.byPrepCategory) {
+      selected.add(r.categoryId);
+    }
+    return sortedCategories.filter((cat) => selected.has(cat.id)).map((cat) => cat.id);
+  }, [sortedCategories, weekMeta.selectedPrepCategories, weekMeta.weeklyPrepPlans, weekAggregate.byPrepCategory]);
+
+  const weeklySelectionCount = effectiveSelectedApparatus.length + effectiveSelectedPrepIds.length;
+  const weeklyPickerOpen = weeklyPickerOpenByWeek[weekStart] ?? (weeklySelectionCount === 0);
+
+  const updateWeekMeta = (updater: (current: WeekPlanMeta) => WeekPlanMeta) => {
+    mutate((s) => {
+      const current = s.weekPlans.find((w) => w.weekStart === weekStart) ?? { weekStart };
+      return upsertWeekPlanMeta(s, { ...updater(current), weekStart });
+    });
+  };
+
+  const toggleWeeklyApparatus = async (ap: Apparatus) => {
+    if (effectiveSelectedApparatus.includes(ap)) {
+      const hasWeeklyOnly = (weekMeta.weeklyOnlyRoutines?.[ap]?.length ?? 0) > 0
+        || (weekMeta.weeklyOnlySkills?.[ap]?.length ?? 0) > 0;
+      if (hasWeeklyOnly) {
+        const ok = await confirm({
+          title: t.confirm.deleteTitle,
+          message: fmt(t.plan.removeBlockMsg, { name: apparatusName(ap) }),
+        });
+        if (!ok) return;
+      }
+      updateWeekMeta((current) => {
+        const nextSelected = (current.selectedApparatus ?? []).filter((a) => a !== ap);
+        const nextWeeklyRoutines = { ...(current.weeklyOnlyRoutines ?? {}) };
+        delete nextWeeklyRoutines[ap];
+        const nextWeeklySkills = { ...(current.weeklyOnlySkills ?? {}) };
+        delete nextWeeklySkills[ap];
+        return {
+          ...current,
+          selectedApparatus: nextSelected.length > 0 ? nextSelected : undefined,
+          weeklyOnlyRoutines: Object.keys(nextWeeklyRoutines).length > 0 ? nextWeeklyRoutines : undefined,
+          weeklyOnlySkills: Object.keys(nextWeeklySkills).length > 0 ? nextWeeklySkills : undefined,
+        };
+      });
+      return;
+    }
+    setWeeklyPickerOpenByWeek((prev) => ({ ...prev, [weekStart]: true }));
+    updateWeekMeta((current) => ({
+      ...current,
+      selectedApparatus: [...new Set([...(current.selectedApparatus ?? []), ap])],
+    }));
+  };
+
+  const toggleWeeklyPrepCategory = async (cat: PrepCategory) => {
+    if (effectiveSelectedPrepIds.includes(cat.id)) {
+      if ((weekMeta.weeklyPrepPlans?.[cat.id]?.length ?? 0) > 0) {
+        const ok = await confirm({
+          title: t.confirm.deleteTitle,
+          message: fmt(t.plan.removeBlockMsg, { name: prepCategoryName(cat, lang) }),
+        });
+        if (!ok) return;
+      }
+      updateWeekMeta((current) => {
+        const nextSelected = (current.selectedPrepCategories ?? []).filter((id) => id !== cat.id);
+        const nextPlans = { ...(current.weeklyPrepPlans ?? {}) };
+        delete nextPlans[cat.id];
+        return {
+          ...current,
+          selectedPrepCategories: nextSelected.length > 0 ? nextSelected : undefined,
+          weeklyPrepPlans: Object.keys(nextPlans).length > 0 ? nextPlans : undefined,
+        };
+      });
+      return;
+    }
+    setWeeklyPickerOpenByWeek((prev) => ({ ...prev, [weekStart]: true }));
+    updateWeekMeta((current) => ({
+      ...current,
+      selectedPrepCategories: [...new Set([...(current.selectedPrepCategories ?? []), cat.id])],
+    }));
+  };
+
+  const weeklyApparatusCounts: Partial<Record<Apparatus, number>> = {};
+  for (const ap of effectiveSelectedApparatus) weeklyApparatusCounts[ap] = 1;
+  const weeklyPrepCounts: Record<string, number> = {};
+  for (const id of effectiveSelectedPrepIds) weeklyPrepCounts[id] = 1;
+  const weeklyAddedItems: PlanBuilderAddedItem[] = [
+    ...effectiveSelectedApparatus.map((ap) => ({
+      id: `ap:${ap}`,
+      label: apparatusName(ap),
+      tone: ap,
+      icon: <ApparatusIcon apparatus={ap} size={15} />,
+    })),
+    ...effectiveSelectedPrepIds
+      .map((id) => sortedCategories.find((c) => c.id === id))
+      .filter((cat): cat is PrepCategory => Boolean(cat))
+      .map((cat) => ({
+        id: `prep:${cat.id}`,
+        label: prepCategoryName(cat, lang),
+        tone: cat.tone,
+        icon: <PrepIcon id={cat.icon} size={15} />,
+      })),
+  ];
 
   const changeWeek = (nextWeekStart: string, dir: 'next' | 'prev' | null = null) => {
     setExternalWeekDir(dir);
@@ -613,49 +893,70 @@ export function PlanView() {
             />
           </section>
 
-          {/* Per-apparatus rollups */}
-          {weekAggregate.byApparatus.map((rollup) => (
-            <WeeklyApparatusTile
-              key={rollup.apparatus}
-              rollup={rollup}
-              weekStart={weekStart}
-              weekMeta={weekMeta}
-            />
-          ))}
+          <PlanBlockBuilder
+            open={weeklyPickerOpen}
+            onToggleOpen={() => setWeeklyPickerOpenByWeek((prev) => ({ ...prev, [weekStart]: !weeklyPickerOpen }))}
+            title={t.plan.weeklySelectBlocksTitle}
+            showCountBadge={false}
+            apparatusList={weeklyApparatusChoices}
+            prepCategories={sortedCategories}
+            apparatusCounts={weeklyApparatusCounts}
+            prepCounts={weeklyPrepCounts}
+            totalBlocksCount={weeklySelectionCount}
+            tapBehavior="TOGGLE"
+            onTapApparatus={(ap) => void toggleWeeklyApparatus(ap)}
+            onTapPrep={(cat) => void toggleWeeklyPrepCategory(cat)}
+            addedItems={weeklyAddedItems}
+            onRemoveItem={(itemId) => {
+              if (itemId.startsWith('ap:')) {
+                void toggleWeeklyApparatus(itemId.slice(3) as Apparatus);
+              } else if (itemId.startsWith('prep:')) {
+                const cat = sortedCategories.find((c) => c.id === itemId.slice(5));
+                if (cat) void toggleWeeklyPrepCategory(cat);
+              }
+            }}
+            onNext={weeklySelectionCount > 0 ? () => {
+              setWeeklyPickerOpenByWeek((prev) => ({ ...prev, [weekStart]: false }));
+              const firstKey = effectiveSelectedApparatus.length > 0
+                ? `plan-week:${effectiveSelectedApparatus[0]}`
+                : `plan-week:prep:${effectiveSelectedPrepIds[0]}`;
+              setTileExpanded(firstKey, true);
+            } : undefined}
+          />
 
-          {/* Weekly Conditioning tile */}
-          <StoredTile
-            tileKey="plan-week:COND"
-            tone="COND"
-            icon={<PrepTabIcon size={21} />}
-            code={t.nav.prep}
-            label={t.nav.prep}
-            summary={(
-              <span>
-                {fmt(t.plan.weeklyCondSummary, {
-                  done: weekAggregate.doneConditioningSessions,
-                  target: weekAggregate.targetConditioningSessions,
-                })}
-              </span>
-            )}
-          >
-            <div className="kh-inner flex flex-wrap items-center justify-between gap-3 p-3">
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-extrabold">{t.plan.conditioningSessions}</div>
-              </div>
-              <Stepper
-                value={weekAggregate.targetConditioningSessions}
-                min={0}
-                max={28}
-                label={t.plan.conditioningSessions}
-                onChange={(targetConditioningSessions) => mutate((s) => upsertWeekPlanMeta(s, {
-                  ...weekMeta,
-                  weekStart,
-                  targetConditioningSessions,
-                }))}
+          {/* Selected per-apparatus rollups */}
+          {effectiveSelectedApparatus.map((ap) => {
+            const rollup = rollupByApparatus.get(ap) ?? {
+              apparatus: ap,
+              routines: [],
+              skills: [],
+              repsTarget: 0,
+              repsDone: 0,
+            };
+            return (
+              <WeeklyApparatusTile
+                key={ap}
+                rollup={rollup}
+                weekStart={weekStart}
+                weekMeta={weekMeta}
               />
-            </div>
-          </StoredTile>
+            );
+          })}
+
+          {/* Selected per-category Prep tiles */}
+          {effectiveSelectedPrepIds.map((catId) => {
+            const cat = sortedCategories.find((c) => c.id === catId);
+            if (!cat) return null;
+            return (
+              <WeeklyPrepCategoryTile
+                key={cat.id}
+                category={cat}
+                rollup={prepRollupByCatId.get(cat.id)}
+                weekMeta={weekMeta}
+                onUpdateWeekMeta={updateWeekMeta}
+              />
+            );
+          })}
         </div>
       )}
       {weekCalendar && (

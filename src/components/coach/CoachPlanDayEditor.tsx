@@ -25,6 +25,8 @@ import { formatMinutes } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { ApparatusIcon } from '../common/ApparatusIcon';
+import { PrepIcon } from '../common/PrepIcon';
 import { DurationKeypadModal, TimeKeypadModal } from '../common/TimeKeypadModal';
 import { PlanBlockBuilder, type PlanBuilderAddedItem } from '../plan/PlanBlockBuilder';
 import { CoachSessionBlocks } from './CoachPlanBlockList';
@@ -346,12 +348,32 @@ export function CoachPlanDayEditor({
                       : l.short)))
                   .join(' / '),
                 tone: group.tone,
+                icon: (
+                  <span className="inline-flex items-center gap-0.5">
+                    {lanes.length > 0 ? lanes.map((l) => {
+                      const kind = l.detail?.kind ?? b.kind;
+                      const activity = l.detail?.activity ?? b.activity;
+                      return kind === 'APPARATUS'
+                        ? <ApparatusIcon key={l.id} apparatus={activity as Apparatus} size={14} />
+                        : <PrepIcon key={l.id} id={prepCatMap.get(activity)?.icon ?? 'DUMBBELL'} size={14} />;
+                    }) : (
+                      b.kind === 'APPARATUS'
+                        ? <ApparatusIcon apparatus={b.activity as Apparatus} size={15} />
+                        : <PrepIcon id={prepCatMap.get(b.activity)?.icon ?? 'DUMBBELL'} size={15} />
+                    )}
+                  </span>
+                ),
               };
             }
             if (b.kind === 'APPARATUS') {
               const ap = b.activity as Apparatus;
               apparatusCounts[ap] = (apparatusCounts[ap] ?? 0) + 1;
-              return { id: b.id, label: code(ap), tone: b.activity };
+              return {
+                id: b.id,
+                label: code(ap),
+                tone: b.activity,
+                icon: <ApparatusIcon apparatus={ap} size={15} />,
+              };
             }
             prepCounts[b.activity] = (prepCounts[b.activity] ?? 0) + 1;
             const cat = prepCatMap.get(b.activity);
@@ -359,6 +381,7 @@ export function CoachPlanDayEditor({
               id: b.id,
               label: b.title || (cat ? prepCategoryName(cat, lang) : t.nav.prep),
               tone: cat?.tone ?? 'COND',
+              icon: <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={15} />,
             };
           });
 

@@ -1,6 +1,5 @@
 import { AlertTriangle, ChevronDown, StickyNote } from 'lucide-react';
 import type React from 'react';
-import { APPARATUS, getContextualApparatusAlias } from '../../data/apparatus';
 import { computeCompetitionAllAround } from '../../engine/dscore';
 import type { Translations } from '../../i18n/translations';
 import type {
@@ -141,7 +140,6 @@ export function EventScoreGrid({
   expandedApparatus,
   onToggleApparatus,
   routines,
-  profile,
   lang,
   t,
   code,
@@ -166,7 +164,6 @@ export function EventScoreGrid({
         const routine = event.routineId ? routines.find((r) => r.id === event.routineId) : undefined;
         const vaults = event.apparatus === 'VT' ? event.vaults ?? [] : [];
         const title = resolveEventTitle(event, routine, vaults, routines, apparatusName, t);
-        const alias = getContextualApparatusAlias(event.apparatus, routine ?? profile, lang);
         const finalScoreText = formatScore(event.finalScore, lang, 3);
         const statusPill = isDropped ? t.comp.drop : isPB ? t.comp.pb : null;
 
@@ -183,10 +180,8 @@ export function EventScoreGrid({
         );
 
         if (isExpanded) {
-          const apparatusLabel = `${code(event.apparatus)} · ${alias?.name ?? apparatusName(event.apparatus)}`;
-          const apparatusTooltip = alias
-            ? `${APPARATUS[event.apparatus].name[lang]} · ${alias.name}`
-            : apparatusName(event.apparatus);
+          const apparatusLabel = `${code(event.apparatus)} · ${apparatusName(event.apparatus)}`;
+          const apparatusTooltip = apparatusName(event.apparatus);
           const fallPillClass = event.apparatus === 'PH' || event.apparatus === 'BB'
             ? 'bg-[var(--pal-rose-soft)] text-fail-ink border border-[color-mix(in_srgb,var(--fail-ink)_26%,transparent)]'
             : 'bg-fail text-fail-ink border border-[color-mix(in_srgb,var(--fail-ink)_20%,transparent)]';

@@ -7,7 +7,7 @@ import { buildCoachDemoState } from '../../data/coachDemoData';
 import { buildDemoState } from '../../data/demoData';
 import type {
   Category, CoachPerson, CompetitionTrack, Discipline, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel,
-  GoldLevelId, GoldProgram, GymnastProfile, SilverAgeGroup, SilverLevelId,
+  GoldLevelId, GoldProgram, GymnastProfile, RegionalProgram, SilverAgeGroup, SilverLevelId,
 } from '../../types';
 import { uid } from '../../utils/ids';
 import { initialsOf } from '../../utils/search';
@@ -24,6 +24,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   const [addingOther, setAddingOther] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDisc, setNewDisc] = useState<Discipline>('MAG');
+  const [newRegionalProgram, setNewRegionalProgram] = useState<RegionalProgram>(() => (lang === 'it' ? 'FGI' : 'NONE'));
   const [newCat, setNewCat] = useState<Category>('SENIOR');
   const [newTrack, setNewTrack] = useState<CompetitionTrack>('GOLD');
   const [newSilverLevel, setNewSilverLevel] = useState<SilverLevelId>('LA_BASE');
@@ -42,7 +43,24 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   const patch = (change: Partial<GymnastProfile>) =>
     mutate((s) => {
       if (!s.profile) return s;
-      const nextProfile = { ...s.profile, ...change };
+      const nextProfile: GymnastProfile =
+        change.regionalProgram === 'NONE'
+          ? {
+              ...s.profile,
+              ...change,
+              track: 'GOLD',
+              category:
+                change.category ??
+                (s.profile.category === 'ALLIEVE' ? 'SENIOR' : s.profile.category),
+              silverLevel: undefined,
+              silverAgeGroup: undefined,
+              goldProgram: undefined,
+              goldLevel: undefined,
+              gamGoldLevel: undefined,
+              gamSilverLevel: undefined,
+              gamSilverAgeGroup: undefined,
+            }
+          : { ...s.profile, ...change };
       let nextPeople = s.coachPeople;
       if (change.name !== undefined && isCoach) {
         const trimmed = change.name.trim();
@@ -75,34 +93,49 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   const handleCreateOther = async (withSample: boolean) => {
     const targetRole = isCoach ? 'GYMNAST' : 'COACH';
     const base = emptyState();
-    const newIsWagSilver = targetRole === 'GYMNAST' && newDisc === 'WAG' && newTrack === 'SILVER';
-    const newIsGoldAllieve = targetRole === 'GYMNAST' && newDisc === 'WAG' && newTrack === 'GOLD' && newCat === 'ALLIEVE';
-    const newIsGamSilver = targetRole === 'GYMNAST' && newDisc === 'MAG' && newTrack === 'SILVER';
-    const newIsGamGoldAllievi = targetRole === 'GYMNAST' && newDisc === 'MAG' && newTrack === 'GOLD' && newCat === 'ALLIEVE';
+    const newIsFgi = newRegionalProgram !== 'NONE';
+    const newIsWagSilver = targetRole === 'GYMNAST' && newIsFgi && newDisc === 'WAG' && newTrack === 'SILVER';
+    const newIsGoldAllieve = targetRole === 'GYMNAST' && newIsFgi && newDisc === 'WAG' && newTrack === 'GOLD' && newCat === 'ALLIEVE';
+    const newIsGamSilver = targetRole === 'GYMNAST' && newIsFgi && newDisc === 'MAG' && newTrack === 'SILVER';
+    const newIsGamGoldAllievi = targetRole === 'GYMNAST' && newIsFgi && newDisc === 'MAG' && newTrack === 'GOLD' && newCat === 'ALLIEVE';
     const nextProfile: GymnastProfile = {
       id: uid(),
       role: targetRole,
       name: newName.trim() || (targetRole === 'COACH' ? t.profile.defaultCoachName : t.profile.defaultAthleteName),
       discipline: newDisc,
-      category: newIsGamSilver ? gamAgeGroupToCategory(newGamSilverAge) : newCat,
+      category:
+        newRegionalProgram === 'NONE'
+          ? (newCat === 'ALLIEVE' ? 'SENIOR' : newCat)
+          : newIsGamSilver
+            ? gamAgeGroupToCategory(newGamSilverAge)
+            : newCat,
       language: lang,
       ...(targetRole === 'GYMNAST'
-        ? newDisc === 'WAG'
-          ? newIsWagSilver
-            ? { track: 'SILVER' as const, silverLevel: newSilverLevel, silverAgeGroup: newSilverAge }
-            : newIsGoldAllieve
-              ? { track: 'GOLD' as const, goldProgram: newGoldProgram, goldLevel: newGoldLevel }
-              : { track: 'GOLD' as const }
-          : newIsGamSilver
-            ? { track: 'SILVER' as const, gamSilverLevel: newGamSilverLevel, gamSilverAgeGroup: newGamSilverAge }
-            : newIsGamGoldAllievi
-              ? { track: 'GOLD' as const, gamGoldLevel: newGamGoldLevel }
-              : { track: 'GOLD' as const }
+        ? newRegionalProgram === 'NONE'
+          ? { regionalProgram: 'NONE' as const, track: 'GOLD' as const }
+          : {
+              regionalProgram: 'FGI' as const,
+              ...(newDisc === 'WAG'
+                ? newIsWagSilver
+                  ? { track: 'SILVER' as const, silverLevel: newSilverLevel, silverAgeGroup: newSilverAge }
+                  : newIsGoldAllieve
+                    ? { track: 'GOLD' as const, goldProgram: newGoldProgram, goldLevel: newGoldLevel }
+                    : { track: 'GOLD' as const }
+                : newIsGamSilver
+                  ? { track: 'SILVER' as const, gamSilverLevel: newGamSilverLevel, gamSilverAgeGroup: newGamSilverAge }
+                  : newIsGamGoldAllievi
+                    ? { track: 'GOLD' as const, gamGoldLevel: newGamGoldLevel }
+                    : { track: 'GOLD' as const }),
+            }
         : {}),
       onboardingCompleted: true,
     };
     const nextSettings = {
-      ...defaultSettings(newDisc, isGoldAllieveProfile(nextProfile), shouldShowMiniTrampoline(nextProfile)),
+      ...defaultSettings(
+        newDisc,
+        newIsFgi && isGoldAllieveProfile(nextProfile),
+        newIsFgi && shouldShowMiniTrampoline(nextProfile),
+      ),
       theme: state.settings.theme,
       monoHue: state.settings.monoHue,
       colorMode: state.settings.colorMode,
@@ -130,7 +163,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal title={t.profile.title} fitContent onClose={onClose}
+    <Modal title={t.profile.title} tall hideHeaderOnScroll onClose={onClose}
       footer={<button type="button" className="kh-btn pressable w-full" data-variant="solid" onClick={onClose}>{t.common.done}</button>}>
       <div className="space-y-4">
         {!isCoach && (
@@ -225,6 +258,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
             <SilverProfileFields
               language={lang}
               discipline={profile.discipline}
+              regionalProgram={profile.regionalProgram ?? 'FGI'}
               category={profile.category}
               track={profile.track ?? 'GOLD'}
               silverLevel={profile.silverLevel ?? 'LA_BASE'}
@@ -242,7 +276,13 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
         )}
 
         <div className="border-t border-line pt-4 space-y-2.5">
-          <span className="kh-label">{t.profile.dualModeTitle}</span>
+          <span className="kh-label">
+            {otherProfile
+              ? t.profile.switchAccountTitle
+              : isCoach
+                ? t.profile.addGymnastAccountTitle
+                : t.profile.addCoachAccountTitle}
+          </span>
           {otherProfile ? (
             <button
               type="button"
@@ -298,6 +338,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                   <SilverProfileFields
                     language={lang}
                     discipline={newDisc}
+                    regionalProgram={newRegionalProgram}
                     category={newCat}
                     track={newTrack}
                     silverLevel={newSilverLevel}
@@ -309,6 +350,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
                     gamSilverAgeGroup={newGamSilverAge}
                     tone={newProfileTone}
                     onChange={(change) => {
+                      if (change.regionalProgram !== undefined) setNewRegionalProgram(change.regionalProgram);
                       if (change.category !== undefined) setNewCat(change.category);
                       if (change.track !== undefined) setNewTrack(change.track);
                       if (change.silverLevel !== undefined) setNewSilverLevel(change.silverLevel);

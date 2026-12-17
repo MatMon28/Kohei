@@ -2,12 +2,12 @@ import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { defaultSettings, isGoldAllieveProfile, shouldShowMiniTrampoline } from '../../context/appStorage';
-import { APPARATUS, DISCIPLINE_APPARATUS } from '../../data/apparatus';
+import { DISCIPLINE_APPARATUS } from '../../data/apparatus';
 import { defaultCoachPlaces } from '../../data/coachDefaults';
 import { translations } from '../../i18n/translations';
 import type {
   Category, CoachPerson, CompetitionTrack, Discipline, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel,
-  GoldLevelId, GoldProgram, GymnastProfile, Language, ProfileRole, SilverAgeGroup, SilverLevelId,
+  GoldLevelId, GoldProgram, GymnastProfile, Language, ProfileRole, RegionalProgram, SilverAgeGroup, SilverLevelId,
 } from '../../types';
 import { uid } from '../../utils/ids';
 import { initialsOf } from '../../utils/search';
@@ -24,6 +24,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
   const [language, setLanguage] = useState<Language>(() => initialLanguage ?? 'it');
   const [name, setName] = useState('');
   const [discipline, setDiscipline] = useState<Discipline>('MAG');
+  const [regionalProgram, setRegionalProgram] = useState<RegionalProgram>(() => ((initialLanguage ?? 'it') === 'it' ? 'FGI' : 'NONE'));
   const [category, setCategory] = useState<Category>('SENIOR');
   const [track, setTrack] = useState<CompetitionTrack>('GOLD');
   const [silverLevel, setSilverLevel] = useState<SilverLevelId>('LA_BASE');
@@ -36,16 +37,22 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
   const [busy, setBusy] = useState(false);
   const t = translations[language];
 
-  const isWagSilver = role === 'GYMNAST' && discipline === 'WAG' && track === 'SILVER';
-  const isGoldAllieve = role === 'GYMNAST' && discipline === 'WAG' && track === 'GOLD' && category === 'ALLIEVE';
-  const isGamSilver = role === 'GYMNAST' && discipline === 'MAG' && track === 'SILVER';
-  const isGamGoldAllievi = role === 'GYMNAST' && discipline === 'MAG' && track === 'GOLD' && category === 'ALLIEVE';
+  const isFgi = regionalProgram !== 'NONE';
+  const isWagSilver = role === 'GYMNAST' && isFgi && discipline === 'WAG' && track === 'SILVER';
+  const isGoldAllieve = role === 'GYMNAST' && isFgi && discipline === 'WAG' && track === 'GOLD' && category === 'ALLIEVE';
+  const isGamSilver = role === 'GYMNAST' && isFgi && discipline === 'MAG' && track === 'SILVER';
+  const isGamGoldAllievi = role === 'GYMNAST' && isFgi && discipline === 'MAG' && track === 'GOLD' && category === 'ALLIEVE';
   const showGamMt = isGamSilver && (gamSilverLevel === 'LA' || gamSilverLevel === 'LB' || gamSilverLevel === 'LC');
   const profileTone = role === 'COACH' ? 'FX' : discipline === 'MAG' ? 'SR' : 'BB';
 
   const start = async (withSample: boolean) => {
     if (busy) return;
-    const finalCategory: Category = isGamSilver ? gamAgeGroupToCategory(gamSilverAgeGroup) : category;
+    const finalCategory: Category =
+      regionalProgram === 'NONE'
+        ? (category === 'ALLIEVE' ? 'SENIOR' : category)
+        : isGamSilver
+          ? gamAgeGroupToCategory(gamSilverAgeGroup)
+          : category;
     const profile: GymnastProfile = {
       id: uid(),
       role,
@@ -54,22 +61,31 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
       category: finalCategory,
       language,
       ...(role === 'GYMNAST'
-        ? discipline === 'WAG'
-          ? isWagSilver
-            ? { track: 'SILVER' as const, silverLevel, silverAgeGroup }
-            : isGoldAllieve
-              ? { track: 'GOLD' as const, goldProgram, goldLevel }
-              : { track: 'GOLD' as const }
-          : isGamSilver
-            ? { track: 'SILVER' as const, gamSilverLevel, gamSilverAgeGroup }
-            : isGamGoldAllievi
-              ? { track: 'GOLD' as const, gamGoldLevel }
-              : { track: 'GOLD' as const }
+        ? regionalProgram === 'NONE'
+          ? { regionalProgram: 'NONE' as const, track: 'GOLD' as const }
+          : {
+              regionalProgram: 'FGI' as const,
+              ...(discipline === 'WAG'
+                ? isWagSilver
+                  ? { track: 'SILVER' as const, silverLevel, silverAgeGroup }
+                  : isGoldAllieve
+                    ? { track: 'GOLD' as const, goldProgram, goldLevel }
+                    : { track: 'GOLD' as const }
+                : isGamSilver
+                  ? { track: 'SILVER' as const, gamSilverLevel, gamSilverAgeGroup }
+                  : isGamGoldAllievi
+                    ? { track: 'GOLD' as const, gamGoldLevel }
+                    : { track: 'GOLD' as const }),
+            }
         : {}),
       onboardingCompleted: true,
     };
     const settings = {
-      ...defaultSettings(discipline, isGoldAllieveProfile(profile), shouldShowMiniTrampoline(profile)),
+      ...defaultSettings(
+        discipline,
+        regionalProgram !== 'NONE' && isGoldAllieveProfile(profile),
+        regionalProgram !== 'NONE' && shouldShowMiniTrampoline(profile),
+      ),
       theme: state.settings.theme,
       monoHue: state.settings.monoHue,
       colorMode: state.settings.colorMode,
@@ -132,12 +148,21 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
             .map((apparatus) => (
               <span key={apparatus} data-tone={apparatus} className="kh-dock-btn">
                 <ApparatusIcon apparatus={apparatus} size={18} />
-                <span>{APPARATUS[apparatus].code[language]}</span>
               </span>
             ))}
         </div>
 
         <form className="kh-card space-y-4 p-5" onSubmit={(event) => { event.preventDefault(); start(false); }}>
+          <Field label={t.onboarding.language}>
+            <Segmented
+              value={language}
+              onChange={setLanguage}
+              label={t.onboarding.language}
+              tone={profileTone}
+              options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]}
+            />
+          </Field>
+
           <Field label={t.onboarding.role}>
             <Segmented
               value={role}
@@ -148,16 +173,6 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
                 { value: 'GYMNAST', label: t.onboarding.roleGymnast },
                 { value: 'COACH', label: t.onboarding.roleCoach },
               ]}
-            />
-          </Field>
-
-          <Field label={t.onboarding.language}>
-            <Segmented
-              value={language}
-              onChange={setLanguage}
-              label={t.onboarding.language}
-              tone={profileTone}
-              options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]}
             />
           </Field>
 
@@ -187,6 +202,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
               <SilverProfileFields
                 language={language}
                 discipline={discipline}
+                regionalProgram={regionalProgram}
                 category={category}
                 track={track}
                 silverLevel={silverLevel}
@@ -198,6 +214,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
                 gamSilverAgeGroup={gamSilverAgeGroup}
                 tone={profileTone}
                 onChange={(patch) => {
+                  if (patch.regionalProgram !== undefined) setRegionalProgram(patch.regionalProgram);
                   if (patch.category !== undefined) setCategory(patch.category);
                   if (patch.track !== undefined) setTrack(patch.track);
                   if (patch.silverLevel !== undefined) setSilverLevel(patch.silverLevel);
@@ -219,8 +236,6 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
             {role === 'COACH' ? t.onboarding.sampleCoach : t.onboarding.sample}
           </button>
         </form>
-
-        <p className="mt-4 text-center text-xs font-medium text-muted">{t.onboarding.privacy}</p>
       </div>
     </main>
   );

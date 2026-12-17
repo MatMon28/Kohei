@@ -117,7 +117,6 @@ export function GamProfileFields({
     onChange({ gamSilverLevel: nextLevel });
   };
 
-  const showMtAutoNotice = gamSilverLevel === 'LA' || gamSilverLevel === 'LB' || gamSilverLevel === 'LC';
   const showEccAgeNotice = gamSilverAgeGroup === 'A1' || gamSilverAgeGroup === 'A2';
 
   return (
@@ -169,12 +168,6 @@ export function GamProfileFields({
                   ))}
                 </div>
               </Field>
-              {gamGoldLevel === 'A1' && (
-                <p className="flex items-start gap-1.5 rounded-xl bg-tone-soft px-2.5 py-1.5 text-xs font-semibold leading-snug text-tone-ink" data-tone="PB">
-                  <Info size={13} className="mt-0.5 flex-none" aria-hidden="true" />
-                  <span>{t.gam.a1CompulsoryNotice}</span>
-                </p>
-              )}
             </div>
           )}
         </div>
@@ -220,12 +213,6 @@ export function GamProfileFields({
               <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-tone-soft px-2.5 py-1.5 text-xs font-semibold leading-snug text-tone-ink" data-tone="PB">
                 <Info size={13} className="mt-0.5 flex-none" aria-hidden="true" />
                 <span>{t.gam.eccellenzaAgeNotice}</span>
-              </p>
-            )}
-            {showMtAutoNotice && (
-              <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-tone-soft px-2.5 py-1.5 text-xs font-semibold leading-snug text-tone-ink" data-tone="MT">
-                <Info size={13} className="mt-0.5 flex-none" aria-hidden="true" />
-                <span>{t.gam.mtAutoNotice}</span>
               </p>
             )}
           </Field>

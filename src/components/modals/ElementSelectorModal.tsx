@@ -1,14 +1,36 @@
 import { Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { isGoldAllieveProfile } from '../../context/appStorage';
-import { DIFFICULTY_LETTERS, getContextualApparatusAlias, ROMAN, VAULT_GROUPS } from '../../data/apparatus';
+import { DIFFICULTY_LETTERS } from '../../data/apparatus';
+import {
+  GAM_GOLD_MAX_DIFFICULTY,
+  getGamGoldBonusesForApparatus,
+  getGamGoldSkillsForApparatus,
+  isCopSkillAllowedForGamGold,
+} from '../../data/gamGoldCatalog';
+import {
+  getGamSilverBonusesForApparatus,
+  getGamSilverMtBonusKey,
+  getGamSilverSkillsForApparatus,
+  isCopSkillAllowedForGamSilver,
+} from '../../data/gamSilverCatalog';
 import { tierGroupMatchesLevel } from '../../data/goldAvanzatoCatalog';
-import { formatGoldLevelLabel, parseGoldLevel } from '../../data/goldBaseCatalog';
-import { formatSilverLevelLabel, isEccellenzaLevel, isEccellenzaVaultAllowed, parseSilverLevel } from '../../data/silverCatalog';
+import { buildGoldLevelId, formatGoldLevelLabel } from '../../data/goldBaseCatalog';
+import { isEccellenzaVaultAllowed } from '../../data/silverCatalog';
 import type { DScoreResult } from '../../engine/dscore';
-import type { Apparatus, DifficultyLetter, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel, GoldLevelId, SilverBaseLevel, SilverLevelId, Skill } from '../../types';
-import { cn } from '../../utils/cn';
+import type {
+  Apparatus,
+  DifficultyLetter,
+  GamGoldLevel,
+  GamSilverAgeGroup,
+  GamSilverLevel,
+  GoldAvanzatoLevel,
+  GoldLevelId,
+  GoldProgram,
+  SilverBaseLevel,
+  SilverLevelId,
+  Skill,
+} from '../../types';
 import { fmt, rankSkillCandidates } from '../../utils/search';
 import { useInfiniteSlice } from '../../utils/useInfiniteSlice';
 import { Collapse } from '../common/Collapse';
@@ -16,25 +38,22 @@ import { FilterToggleButton, SearchInput } from '../common/Controls';
 import { ImageLightbox } from '../common/ImageLightbox';
 import { Modal } from '../common/Modal';
 import { EmptyHint } from '../common/Tile';
-import { CopSkillCard, ElementSelectorFooter } from './ElementSelectorParts';
 import {
-  computeGamSelectorMeta,
-  GamSkillCard,
-  GamSourceControls,
-  isGamSkillBonusMatch,
-  selectGamApparatusSkills,
-  type GamSelectorSource,
-} from './GamSelectorParts';
+  CopSkillCard,
+  ElementSelectorCopFacets,
+  ElementSelectorFilters,
+  ElementSelectorFooter,
+  ElementSelectorStickyBar,
+  resolveElementSelectorDefaults,
+  type ElementCatalog,
+} from './ElementSelectorParts';
+import { GamSkillCard, isGamSkillBonusMatch } from './GamSelectorParts';
 import { GoldHybridCopModal } from './GoldHybridCopModal';
 import { GoldRowGroupedList, GoldSkillCard } from './GoldSelectorParts';
 import {
-  SilverBaseLevelChips,
-  SilverColBFilter,
   SilverOptionPickerModal,
   SilverRowGroupedList,
   SilverSkillCard,
-  SilverSourceControls,
-  type SilverSelectorSource,
   type SilverTier,
 } from './SilverSelectorParts';
 
@@ -101,141 +120,167 @@ export function ElementSelectorModal({
   dockId,
   onClose,
 }: ElementSelectorModalProps) {
-  const { state, t, lang, code, apparatusName, apparatusList, allSkills, skillName, openModal } = useApp();
+  const { state, t, code, apparatusName, apparatusList, allSkills, skillName, openModal } = useApp();
   const [query, setQuery] = useState('');
   const [lightboxSkill, setLightboxSkill] = useState<Skill | null>(null);
   const [pendingAltSkill, setPendingAltSkill] = useState<Skill | null>(null);
   const [pendingHybridSkill, setPendingHybridSkill] = useState<Skill | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [personalOnly, setPersonalOnly] = useState(false);
 
-  const gamMeta = useMemo(() => computeGamSelectorMeta({
+  const activeGamSilverAge = gamSilverAgeGroup ?? state?.profile?.gamSilverAgeGroup;
+  const activeGamPhNoPommels = gamPhNoPommels ?? false;
+  const {
+    isCopOnly,
+    discipline,
+    eccLevel,
+    defaultCatalog,
+    defaultSilverBase,
+    defaultSilverTier,
+    defaultGoldProgram,
+    defaultGoldLevel,
+    defaultGamSilverLevel,
+    defaultGamGoldLevel,
+  } = resolveElementSelectorDefaults({
     mode,
-    apparatus,
     profile: state?.profile,
+    silverLevel,
+    goldLevel,
     gamGoldLevel,
     gamSilverLevel,
-    gamSilverAgeGroup,
-    gamPhNoPommels,
-  }), [mode, apparatus, state?.profile, gamGoldLevel, gamSilverLevel, gamSilverAgeGroup, gamPhNoPommels]);
-  const {
-    hasGamGoldContext,
-    hasGamSilverContext,
-    hasGamContext,
-    activeGamGoldLevel,
-    activeGamSilverLevel,
-    activeGamSilverAge,
-    activeGamPhNoPommels,
-    showGamA1,
-    showGamPrep,
-    showGamCop,
-    defaultGamSource,
-    gamMaxDiffLetter,
-    gamActiveBonuses,
-    gamHighlightKeys,
-  } = gamMeta;
+  });
 
-  const [gamSource, setGamSource] = useState<GamSelectorSource>(defaultGamSource);
+  const [catalog, setCatalog] = useState<ElementCatalog>(defaultCatalog);
+  const [selectedSilverBase, setSelectedSilverBase] = useState<SilverBaseLevel>(defaultSilverBase);
+  const [selectedSilverTier, setSelectedSilverTier] = useState<SilverTier>(defaultSilverTier);
+  const [colBOnly, setColBOnly] = useState(false);
+  const [selectedGoldProgram, setSelectedGoldProgram] = useState<GoldProgram>(defaultGoldProgram);
+  const [selectedGoldLevel, setSelectedGoldLevel] = useState<GoldAvanzatoLevel>(defaultGoldLevel);
+  const [selectedGamSilverLevel, setSelectedGamSilverLevel] = useState<GamSilverLevel>(defaultGamSilverLevel);
+  const [selectedGamGoldLevel, setSelectedGamGoldLevel] = useState<GamGoldLevel>(defaultGamGoldLevel);
   const [gamBonusOnly, setGamBonusOnly] = useState(false);
   const [gamHideAboveMax, setGamHideAboveMax] = useState(true);
-  const effectiveGamSource: GamSelectorSource =
-    (gamSource === 'A1' && !showGamA1) ||
-    (gamSource === 'PREP' && !showGamPrep) ||
-    (gamSource === 'COP' && !showGamCop)
-      ? defaultGamSource
-      : gamSource;
 
-  const isSilverRoutine = mode === 'routine' && Boolean(silverLevel) && !isEccellenzaLevel(silverLevel);
-  const eccLevel: SilverLevelId | undefined = isEccellenzaLevel(silverLevel)
-    ? silverLevel
-    : (mode === 'skills' && state?.profile?.track === 'SILVER' && isEccellenzaLevel(state?.profile?.silverLevel) ? state.profile.silverLevel : undefined);
-  const isGoldRoutine = mode === 'routine' && Boolean(goldLevel);
-  const canBrowseSilverInSkills = mode === 'skills' && state?.profile?.discipline === 'WAG' && !isGoldAllieveProfile(state?.profile);
-  const isGoldAllieveSkills = mode === 'skills' && isGoldAllieveProfile(state?.profile);
-  const hasGoldContext = !hasGamContext && (isGoldRoutine || isGoldAllieveSkills);
-  const hasSilverContext = !hasGamContext && !hasGoldContext && (isSilverRoutine || canBrowseSilverInSkills);
+  const effectiveCatalog: ElementCatalog = isCopOnly ? 'COP' : catalog;
+  const isCopStyleView =
+    effectiveCatalog === 'COP' ||
+    (discipline === 'MAG' && effectiveCatalog === 'SILVER' && selectedGamSilverLevel === 'ECCELLENZA') ||
+    (discipline === 'MAG' && effectiveCatalog === 'GOLD' && selectedGamGoldLevel === 'A6');
+  const showCopFacetFilters = !personalOnly && isCopStyleView;
 
-  const activeGoldLevelId = goldLevel ?? (isGoldAllieveSkills ? state?.profile?.goldLevel : undefined);
-  const parsedGold = useMemo(() => (activeGoldLevelId ? parseGoldLevel(activeGoldLevelId) : null), [activeGoldLevelId]);
-  const [goldSource, setGoldSource] = useState<'PINNED' | 'COP' | 'CUSTOM'>('PINNED');
+  const gamActiveBonuses = useMemo(() => {
+    if (discipline !== 'MAG' || isCopOnly) return [];
+    if (effectiveCatalog === 'GOLD') {
+      return getGamGoldBonusesForApparatus(apparatus, selectedGamGoldLevel, { phNoPommels: activeGamPhNoPommels });
+    }
+    if (effectiveCatalog === 'SILVER') {
+      return getGamSilverBonusesForApparatus(apparatus, selectedGamSilverLevel);
+    }
+    return [];
+  }, [discipline, isCopOnly, effectiveCatalog, apparatus, selectedGamGoldLevel, activeGamPhNoPommels, selectedGamSilverLevel]);
 
-  const rawPinnedSilverId: SilverLevelId | undefined = isSilverRoutine
-    ? silverLevel
-    : (canBrowseSilverInSkills && state?.profile?.track === 'SILVER' && !isEccellenzaLevel(state?.profile?.silverLevel)
-        ? state.profile.silverLevel
-        : undefined);
-  const parsedPinnedSilver = useMemo(
-    () => (rawPinnedSilverId ? parseSilverLevel(rawPinnedSilverId) : null),
-    [rawPinnedSilverId],
-  );
-  const pinnedSilverLabel = rawPinnedSilverId ? formatSilverLevelLabel(rawPinnedSilverId) : undefined;
-  const defaultSource: SilverSelectorSource = parsedPinnedSilver ? 'PINNED' : 'COP';
+  const gamHighlightKeys = useMemo(() => {
+    if (discipline !== 'MAG' || isCopOnly) return [];
+    if (effectiveCatalog === 'GOLD') return [selectedGamGoldLevel];
+    if (effectiveCatalog === 'SILVER') {
+      return apparatus === 'MT'
+        ? [getGamSilverMtBonusKey(selectedGamSilverLevel, activeGamSilverAge)]
+        : [selectedGamSilverLevel];
+    }
+    return [];
+  }, [discipline, isCopOnly, effectiveCatalog, selectedGamGoldLevel, apparatus, selectedGamSilverLevel, activeGamSilverAge]);
 
-  const [silverSource, setSilverSource] = useState<SilverSelectorSource>(defaultSource);
-  const [otherBaseLevel, setOtherBaseLevel] = useState<SilverBaseLevel>(() =>
-    parsedPinnedSilver && parsedPinnedSilver.baseLevel !== 'LE' ? parsedPinnedSilver.baseLevel : 'LA',
-  );
-  const [otherTier, setOtherTier] = useState<SilverTier>(() => parsedPinnedSilver?.tier ?? 'BASE');
-  const [colBOnly, setColBOnly] = useState(false);
+  const gamMaxDiffLetter: DifficultyLetter | undefined =
+    discipline === 'MAG' && !isCopOnly
+      ? effectiveCatalog === 'GOLD' && selectedGamGoldLevel !== 'A1'
+        ? GAM_GOLD_MAX_DIFFICULTY[selectedGamGoldLevel]
+        : effectiveCatalog === 'SILVER'
+          ? (selectedGamSilverLevel === 'LB'
+              ? 'A'
+              : selectedGamSilverLevel === 'LC'
+                ? 'B'
+                : selectedGamSilverLevel === 'ECCELLENZA'
+                  ? 'C'
+                  : undefined)
+          : undefined
+      : undefined;
 
-  const showingPureSilverList = hasSilverContext && (silverSource === 'PINNED' || silverSource === 'OTHER_SILVER');
-  const showingPureGoldList = hasGoldContext && goldSource === 'PINNED' && Boolean(parsedGold);
-  const showingRowGrouped = showingPureSilverList || showingPureGoldList;
-  const activeSilverLevel = silverSource === 'PINNED' && parsedPinnedSilver
-    ? parsedPinnedSilver
-    : { baseLevel: otherBaseLevel, tier: otherTier };
-  const isAvanzatoView = showingPureSilverList && activeSilverLevel.tier === 'AVANZATO';
+  const showingPureSilverList = !personalOnly && discipline === 'WAG' && effectiveCatalog === 'SILVER';
+  const showingPureGoldList = !personalOnly && discipline === 'WAG' && effectiveCatalog === 'GOLD';
 
   const apparatusSkills = useMemo(() => {
     const byApparatus = allSkills.filter((skill) => skill.apparatus === apparatus);
 
-    if (hasGamContext) {
-      return selectGamApparatusSkills(byApparatus, apparatus, gamMeta, effectiveGamSource, gamHideAboveMax);
+    if (personalOnly) {
+      return byApparatus.filter((s) => s.source === 'CUSTOM');
     }
 
-    if (hasGoldContext) {
-      if (goldSource === 'PINNED' && parsedGold) {
-        if (parsedGold.program === 'BASE') {
-          return byApparatus.filter((s) => s.source === 'FGI_GOLD_BASE_2026' && s.goldBaseMeta?.level === parsedGold.level);
+    if (effectiveCatalog === 'SILVER') {
+      if (discipline === 'WAG') {
+        return byApparatus.filter((s) =>
+          s.source === 'FGI_SILVER_2026' &&
+          s.silverMeta?.baseLevel === selectedSilverBase &&
+          (selectedSilverTier === 'AVANZATO' ? (!colBOnly || s.silverMeta.column === 'B') : s.silverMeta.column === 'A'),
+        );
+      }
+      if (selectedGamSilverLevel === 'ECCELLENZA') {
+        const cop = byApparatus.filter((s) => s.source === 'COP_2025_2028');
+        return gamHideAboveMax
+          ? cop.filter((s) => isCopSkillAllowedForGamSilver(s, 'ECCELLENZA'))
+          : cop;
+      }
+      return getGamSilverSkillsForApparatus(apparatus, selectedGamSilverLevel, {
+        ageGroup: activeGamSilverAge,
+        phNoPommels: activeGamPhNoPommels,
+      });
+    }
+
+    if (effectiveCatalog === 'GOLD') {
+      if (discipline === 'WAG') {
+        if (selectedGoldProgram === 'BASE') {
+          return byApparatus.filter(
+            (s) => s.source === 'FGI_GOLD_BASE_2026' && s.goldBaseMeta?.level === selectedGoldLevel,
+          );
         }
         return byApparatus.filter(
-          (s) => s.source === 'FGI_GOLD_AVANZATO_2026' && s.goldAvanzatoMeta && tierGroupMatchesLevel(s.goldAvanzatoMeta.tierGroup, apparatus, parsedGold.level),
+          (s) =>
+            s.source === 'FGI_GOLD_AVANZATO_2026' &&
+            s.goldAvanzatoMeta &&
+            tierGroupMatchesLevel(s.goldAvanzatoMeta.tierGroup, apparatus, selectedGoldLevel),
         );
       }
-      if (goldSource === 'CUSTOM') return byApparatus.filter((s) => s.source === 'CUSTOM');
-      return byApparatus.filter((s) => s.source === 'COP_2025_2028');
+      if (selectedGamGoldLevel === 'A6') {
+        const cop = byApparatus.filter((s) => s.source === 'COP_2025_2028');
+        return gamHideAboveMax
+          ? cop.filter((s) => isCopSkillAllowedForGamGold(s, 'A6'))
+          : cop;
+      }
+      return getGamGoldSkillsForApparatus(apparatus, selectedGamGoldLevel, {
+        phNoPommels: activeGamPhNoPommels,
+      });
     }
 
-    if (hasSilverContext) {
-      if (silverSource === 'PINNED' && parsedPinnedSilver) {
-        return byApparatus.filter((s) =>
-          s.source === 'FGI_SILVER_2026' &&
-          s.silverMeta?.baseLevel === parsedPinnedSilver.baseLevel &&
-          (parsedPinnedSilver.tier === 'AVANZATO' ? (!colBOnly || s.silverMeta.column === 'B') : s.silverMeta.column === 'A'),
-        );
-      }
-      if (silverSource === 'OTHER_SILVER') {
-        return byApparatus.filter((s) =>
-          s.source === 'FGI_SILVER_2026' &&
-          s.silverMeta?.baseLevel === otherBaseLevel &&
-          (otherTier === 'AVANZATO' ? (!colBOnly || s.silverMeta.column === 'B') : s.silverMeta.column === 'A'),
-        );
-      }
-      if (silverSource === 'CUSTOM') {
-        return byApparatus.filter((s) => s.source === 'CUSTOM');
-      }
-      return byApparatus.filter((s) => s.source === 'COP_2025_2028');
-    }
-
-    const filtered = byApparatus.filter(
-      (s) =>
-        s.source !== 'FGI_SILVER_2026' &&
-        s.source !== 'FGI_GOLD_BASE_2026' &&
-        s.source !== 'FGI_GOLD_AVANZATO_2026' &&
-        s.source !== 'FGI_GAM_GOLD_2026' &&
-        s.source !== 'FGI_GAM_SILVER_2026',
-    );
-    return mode === 'vault' && eccLevel ? filtered.filter((s) => isEccellenzaVaultAllowed(s, eccLevel)) : filtered;
-  }, [allSkills, apparatus, hasGamContext, gamMeta, effectiveGamSource, gamHideAboveMax, hasGoldContext, goldSource, parsedGold, hasSilverContext, silverSource, parsedPinnedSilver, otherBaseLevel, otherTier, colBOnly, mode, eccLevel]);
+    const cop = byApparatus.filter((s) => s.source === 'COP_2025_2028');
+    return mode === 'vault' && eccLevel ? cop.filter((s) => isEccellenzaVaultAllowed(s, eccLevel)) : cop;
+  }, [
+    allSkills,
+    apparatus,
+    personalOnly,
+    effectiveCatalog,
+    discipline,
+    selectedSilverBase,
+    selectedSilverTier,
+    colBOnly,
+    selectedGamSilverLevel,
+    gamHideAboveMax,
+    activeGamSilverAge,
+    activeGamPhNoPommels,
+    selectedGoldProgram,
+    selectedGoldLevel,
+    selectedGamGoldLevel,
+    mode,
+    eccLevel,
+  ]);
 
   const isVT = apparatus === 'VT';
 
@@ -375,35 +420,37 @@ export function ElementSelectorModal({
     }
   };
 
-  const hasActiveFilters = selectedGroups.size > 0 || selectedLetters.size > 0 || (hasGamContext && gamBonusOnly);
+  const hasCopFacetFilters = showCopFacetFilters && (selectedGroups.size > 0 || selectedLetters.size > 0);
   const isNonDefaultFilter =
-    (hasGamContext && (effectiveGamSource !== defaultGamSource || !gamHideAboveMax || gamBonusOnly)) ||
-    (hasGoldContext && goldSource !== 'PINNED') ||
-    (hasSilverContext && silverSource !== defaultSource) ||
-    (isAvanzatoView && colBOnly) ||
-    hasActiveFilters;
+    personalOnly ||
+    hasCopFacetFilters ||
+    (!isCopOnly && effectiveCatalog !== defaultCatalog) ||
+    (!isCopOnly && discipline === 'WAG' && effectiveCatalog === 'SILVER' && (
+      selectedSilverBase !== defaultSilverBase ||
+      selectedSilverTier !== defaultSilverTier ||
+      (selectedSilverTier === 'AVANZATO' && colBOnly)
+    )) ||
+    (!isCopOnly && discipline === 'WAG' && effectiveCatalog === 'GOLD' && (
+      selectedGoldProgram !== defaultGoldProgram ||
+      selectedGoldLevel !== defaultGoldLevel
+    )) ||
+    (!isCopOnly && discipline === 'MAG' && effectiveCatalog === 'SILVER' && selectedGamSilverLevel !== defaultGamSilverLevel) ||
+    (!isCopOnly && discipline === 'MAG' && effectiveCatalog === 'GOLD' && selectedGamGoldLevel !== defaultGamGoldLevel) ||
+    (!isCopOnly && !personalOnly && discipline === 'MAG' && gamActiveBonuses.length > 0 && gamBonusOnly) ||
+    (!isCopOnly && !personalOnly && discipline === 'MAG' && isCopStyleView && Boolean(gamMaxDiffLetter) && !gamHideAboveMax);
 
-  const activeFilterTag = hasGamContext
-    ? (hasGamGoldContext && activeGamGoldLevel
-        ? fmt(t.gamDscore.pinnedGoldBadge, { level: activeGamGoldLevel })
-        : hasGamSilverContext && activeGamSilverLevel
-          ? fmt(t.gamDscore.pinnedSilverBadge, { level: activeGamSilverLevel === 'ECCELLENZA' ? t.gam.silverLevels.ECCELLENZA : activeGamSilverLevel })
-          : undefined)
-    : showingPureGoldList && activeGoldLevelId
-    ? formatGoldLevelLabel(activeGoldLevelId)
-    : hasGoldContext && goldSource === 'COP'
+  const activeFilterTag =
+    effectiveCatalog === 'COP'
       ? t.selector.silverSourceCop
-      : hasGoldContext && goldSource === 'CUSTOM'
-        ? t.selector.silverSourceCustom
-        : showingPureSilverList
-          ? `${activeSilverLevel.baseLevel} ${activeSilverLevel.tier === 'AVANZATO' ? t.silver.tierAvanzato : t.silver.tierBase}${
-              isAvanzatoView && colBOnly ? ` · ${t.selector.silverColBOnly}` : ''
-            }`
-          : hasSilverContext && silverSource === 'COP'
-            ? t.selector.silverSourceCop
-            : hasSilverContext && silverSource === 'CUSTOM'
-              ? t.selector.silverSourceCustom
-              : undefined;
+      : discipline === 'WAG'
+        ? (effectiveCatalog === 'SILVER'
+            ? `${selectedSilverBase} ${selectedSilverTier === 'AVANZATO' ? t.silver.tierAvanzato : t.silver.tierBase}${
+                selectedSilverTier === 'AVANZATO' && colBOnly ? ` · ${t.selector.silverColBOnly}` : ''
+              }`
+            : formatGoldLevelLabel(buildGoldLevelId(selectedGoldProgram, selectedGoldLevel)))
+        : effectiveCatalog === 'SILVER'
+          ? fmt(t.gamDscore.pinnedSilverBadge, { level: t.gam.silverLevels[selectedGamSilverLevel] })
+          : fmt(t.gamDscore.pinnedGoldBadge, { level: t.gam.goldLevels[selectedGamGoldLevel] });
 
   const toggleGroup = (g: number) => {
     confirmSearch();
@@ -427,12 +474,17 @@ export function ElementSelectorModal({
 
   const resetFilters = () => {
     confirmSearch();
-    setGamSource(defaultGamSource);
+    setPersonalOnly(false);
+    setCatalog(defaultCatalog);
+    setSelectedSilverBase(defaultSilverBase);
+    setSelectedSilverTier(defaultSilverTier);
+    setColBOnly(false);
+    setSelectedGoldProgram(defaultGoldProgram);
+    setSelectedGoldLevel(defaultGoldLevel);
+    setSelectedGamSilverLevel(defaultGamSilverLevel);
+    setSelectedGamGoldLevel(defaultGamGoldLevel);
     setGamBonusOnly(false);
     setGamHideAboveMax(true);
-    setGoldSource('PINNED');
-    setSilverSource(defaultSource);
-    setColBOnly(false);
     setSelectedGroups(new Set());
     setSelectedLetters(new Set());
   };
@@ -472,9 +524,10 @@ export function ElementSelectorModal({
 
   const filteredSkills = useMemo(() => {
     const byFacet = apparatusSkills.filter((skill) => {
-      if (hasGamContext && gamBonusOnly && !isGamSkillBonusMatch(skill, gamActiveBonuses, gamHighlightKeys)) {
+      if (discipline === 'MAG' && !isCopOnly && !personalOnly && gamActiveBonuses.length > 0 && gamBonusOnly && !isGamSkillBonusMatch(skill, gamActiveBonuses, gamHighlightKeys)) {
         return false;
       }
+      if (!showCopFacetFilters) return true;
       const gOk = selectedGroups.size === 0 ? true : (skill.elementGroup !== undefined && selectedGroups.has(skill.elementGroup));
       if (!gOk) return false;
       if (!isVT && selectedLetters.size > 0) {
@@ -500,17 +553,24 @@ export function ElementSelectorModal({
     }));
 
     return rankSkillCandidates(typed, candidates, { limit: 500 }).map((c) => c.skill);
-  }, [apparatusSkills, hasGamContext, gamBonusOnly, gamActiveBonuses, gamHighlightKeys, selectedGroups, selectedLetters, isVT, query, skillName, selectedCounts]);
+  }, [apparatusSkills, discipline, isCopOnly, personalOnly, gamActiveBonuses, gamBonusOnly, gamHighlightKeys, showCopFacetFilters, selectedGroups, selectedLetters, isVT, query, skillName, selectedCounts]);
 
   const sliceKey = [
     apparatus,
     query,
+    personalOnly ? '1' : '0',
+    effectiveCatalog,
+    selectedSilverBase,
+    selectedSilverTier,
+    colBOnly ? '1' : '0',
+    selectedGoldProgram,
+    selectedGoldLevel,
+    selectedGamSilverLevel,
+    selectedGamGoldLevel,
+    gamBonusOnly ? '1' : '0',
+    gamHideAboveMax ? '1' : '0',
     [...selectedGroups].sort((a, b) => a - b).join(','),
     [...selectedLetters].sort().join(','),
-    effectiveGamSource,
-    goldSource,
-    silverSource,
-    colBOnly ? '1' : '0',
   ].join('|');
   const { visibleItems: visibleSkills, hasMore, sentinelRef } = useInfiniteSlice(filteredSkills, sliceKey, 30);
 
@@ -525,7 +585,7 @@ export function ElementSelectorModal({
   if (mode === 'vault') {
     for (const [id, count] of selectedCounts.entries()) {
       if (count > 0) {
-        selectedVaultSkill = apparatusSkills.find((s) => s.id === id);
+        selectedVaultSkill = apparatusSkills.find((s) => s.id === id) ?? allSkills.find((s) => s.id === id);
         break;
       }
     }
@@ -544,22 +604,7 @@ export function ElementSelectorModal({
     />
   );
 
-  const modalAlias = getContextualApparatusAlias(
-    apparatus,
-    hasGamContext
-      ? {
-          discipline: 'MAG',
-          category: state?.profile?.category,
-          track: hasGamSilverContext ? 'SILVER' : 'GOLD',
-          gamGoldLevel: activeGamGoldLevel,
-          gamSilverLevel: activeGamSilverLevel,
-          gamSilverAgeGroup: activeGamSilverAge,
-          gamPhNoPommels: activeGamPhNoPommels,
-        }
-      : state?.profile,
-    lang,
-  );
-  const modalEyebrow = modalAlias ? `${code(apparatus)} · ${modalAlias.name}` : `${code(apparatus)} · ${apparatusName(apparatus)}`;
+  const modalEyebrow = `${code(apparatus)} · ${apparatusName(apparatus)}`;
 
   return (
     <Modal
@@ -573,75 +618,25 @@ export function ElementSelectorModal({
       onClose={onClose}
     >
       <div ref={bodyRootRef} className="space-y-3" data-no-swipe>
-        {/* Scroll-up sticky quick-filter bar (zero layout height when hidden) */}
-        <div className="sticky -top-[1.125rem] sm:-top-[1.375rem] z-20 -mx-[1.125rem] sm:-mx-6 h-0 overflow-visible">
-          <div
-            aria-hidden={!stickyVisible}
-            inert={!stickyVisible || undefined}
-            style={{ backgroundColor: 'var(--bg-card-solid)' }}
-            className={cn(
-              'space-y-1.5 border-b border-line px-[1.125rem] py-2 shadow-md sm:px-6 transition-all duration-200 motion-reduce:transition-none',
-              stickyVisible ? 'translate-y-0 opacity-100 pointer-events-auto' : '-translate-y-3 opacity-0 pointer-events-none',
-            )}
-          >
-            <SearchInput
-              inputRef={stickySearchInputRef}
-              size="sm"
-              value={query}
-              onChange={(v) => handleQueryChange(v, true)}
-              onClear={handleClearQuery}
-              clearLabel={t.common.clear}
-              onKeyDown={(e) => { if (e.key === 'Enter') confirmSearch(); }}
-              placeholder={t.selector.searchElements}
-              ariaLabel={t.selector.searchElements}
-              tabIndex={stickyVisible ? undefined : -1}
-            />
-            {!showingRowGrouped && (
-            <div className="flex flex-wrap items-center gap-1">
-              {groupOptions.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  className="kh-chip pressable !min-h-7 !px-2 !text-[11px]"
-                  data-tone={apparatus}
-                  aria-pressed={selectedGroups.has(g)}
-                  onClick={() => toggleGroup(g)}
-                  tabIndex={stickyVisible ? undefined : -1}
-                >
-                  {ROMAN[g]}
-                </button>
-              ))}
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  className="kh-chip pressable !min-h-7 !px-2 !text-[11px]"
-                  onClick={resetFilters}
-                  tabIndex={stickyVisible ? undefined : -1}
-                >
-                  <RotateCcw size={11} /> {t.selector.resetFilters}
-                </button>
-              )}
-            </div>
-            )}
-            {!showingRowGrouped && !isVT && letterOptions.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1">
-                {letterOptions.map((letter) => (
-                  <button
-                    key={letter}
-                    type="button"
-                    className="kh-chip pressable !min-h-7 !px-2 !text-[11px] tabular-nums"
-                    data-tone={apparatus}
-                    aria-pressed={selectedLetters.has(letter)}
-                    onClick={() => toggleLetter(letter)}
-                    tabIndex={stickyVisible ? undefined : -1}
-                  >
-                    {letter}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <ElementSelectorStickyBar
+          stickyVisible={stickyVisible}
+          inputRef={stickySearchInputRef}
+          query={query}
+          onQueryChange={(v) => handleQueryChange(v, true)}
+          onClearQuery={handleClearQuery}
+          onConfirmSearch={confirmSearch}
+          showCopFacetFilters={showCopFacetFilters}
+          isVT={isVT}
+          apparatus={apparatus}
+          groupOptions={groupOptions}
+          letterOptions={letterOptions}
+          selectedGroups={selectedGroups}
+          selectedLetters={selectedLetters}
+          hasCopFacetFilters={hasCopFacetFilters}
+          onToggleGroup={toggleGroup}
+          onToggleLetter={toggleLetter}
+          onResetFilters={resetFilters}
+        />
 
         <div ref={headerRef} className="space-y-3">
           {allowApparatusSwitch && onChangeApparatus && (
@@ -674,7 +669,18 @@ export function ElementSelectorModal({
                 ariaLabel={t.selector.searchElements}
               />
             </div>
-            {(hasSilverContext || hasGoldContext || hasGamContext) && (
+            {isNonDefaultFilter && (
+              <button
+                type="button"
+                className="kh-icon-btn pressable flex-none border border-line bg-card"
+                onClick={resetFilters}
+                aria-label={t.selector.resetFilters}
+                title={t.selector.resetFilters}
+              >
+                <RotateCcw size={16} />
+              </button>
+            )}
+            {!isCopOnly && (
               <FilterToggleButton
                 open={filtersOpen}
                 onToggle={() => setFiltersOpen((v) => !v)}
@@ -683,175 +689,124 @@ export function ElementSelectorModal({
             )}
           </div>
 
-          {hasGamContext && (
-            <GamSourceControls
+          <div className="flex flex-wrap items-center gap-1.5">
+            {!personalOnly && activeFilterTag && (
+              <span className="kh-tag !h-7 !px-2.5 !text-xs font-extrabold" data-tone={apparatus}>
+                {activeFilterTag}
+              </span>
+            )}
+            <button
+              type="button"
+              className="kh-chip pressable !min-h-7 !px-2.5 !text-xs font-extrabold"
+              data-tone={apparatus}
+              aria-pressed={personalOnly}
+              onClick={() => { confirmSearch(); setPersonalOnly((v) => !v); }}
+            >
+              {t.selector.personalToggle}
+            </button>
+            {discipline === 'MAG' && !isCopOnly && !personalOnly && gamActiveBonuses.length > 0 && (
+              <button
+                type="button"
+                className="kh-chip pressable !min-h-7 !px-2.5 !text-xs font-extrabold"
+                data-tone={apparatus}
+                aria-pressed={gamBonusOnly}
+                onClick={() => { confirmSearch(); setGamBonusOnly((v) => !v); }}
+              >
+                ★ {t.selector.gamBonusOnly}
+              </button>
+            )}
+            {discipline === 'MAG' && !isCopOnly && !personalOnly && isCopStyleView && gamMaxDiffLetter && (
+              <button
+                type="button"
+                className="kh-chip pressable !min-h-7 !px-2.5 !text-xs font-bold"
+                data-tone={apparatus}
+                aria-pressed={gamHideAboveMax}
+                onClick={() => { confirmSearch(); setGamHideAboveMax((v) => !v); }}
+              >
+                {fmt(t.gamDscore.maxDifficultyLabel, { letter: gamMaxDiffLetter })}
+              </button>
+            )}
+            {onCreateCustom && (
+              <button
+                type="button"
+                className="kh-btn pressable ml-auto"
+                data-size="sm"
+                onClick={() => { confirmSearch(); onCreateCustom(query.trim()); }}
+              >
+                <Plus size={14} strokeWidth={2.8} />
+                {query.trim() ? fmt(t.common.createNamed, { name: query.trim() }) : t.selector.createCustom}
+              </button>
+            )}
+          </div>
+
+          {!isCopOnly && (
+            <Collapse open={filtersOpen}>
+              <div className="rounded-[var(--inner-radius)] border border-line bg-inset p-3">
+                <ElementSelectorFilters
+                  discipline={discipline}
+                  apparatus={apparatus}
+                  catalog={effectiveCatalog}
+                  onChangeCatalog={(next) => {
+                    confirmSearch();
+                    setCatalog(next);
+                    setPersonalOnly(false);
+                    setGamBonusOnly(false);
+                    setSelectedGroups(new Set());
+                    setSelectedLetters(new Set());
+                  }}
+                  silverBase={selectedSilverBase}
+                  silverTier={selectedSilverTier}
+                  colBOnly={colBOnly}
+                  onChangeSilverBase={(lvl) => { confirmSearch(); setSelectedSilverBase(lvl); }}
+                  onChangeSilverTier={(tier) => {
+                    confirmSearch();
+                    setSelectedSilverTier(tier);
+                    if (tier !== 'AVANZATO') setColBOnly(false);
+                  }}
+                  onChangeColBOnly={(next) => { confirmSearch(); setColBOnly(next); }}
+                  goldProgram={selectedGoldProgram}
+                  goldLevel={selectedGoldLevel}
+                  onChangeGoldProgram={(prog) => {
+                    confirmSearch();
+                    setSelectedGoldProgram(prog);
+                    if (prog === 'BASE' && (selectedGoldLevel === 'L1' || selectedGoldLevel === 'L2')) {
+                      setSelectedGoldLevel('L3');
+                    }
+                  }}
+                  onChangeGoldLevel={(lvl) => { confirmSearch(); setSelectedGoldLevel(lvl); }}
+                  gamSilverLevel={selectedGamSilverLevel}
+                  gamGoldLevel={selectedGamGoldLevel}
+                  onChangeGamSilverLevel={(lvl) => {
+                    confirmSearch();
+                    setSelectedGamSilverLevel(lvl);
+                    setGamBonusOnly(false);
+                    setSelectedGroups(new Set());
+                    setSelectedLetters(new Set());
+                  }}
+                  onChangeGamGoldLevel={(lvl) => {
+                    confirmSearch();
+                    setSelectedGamGoldLevel(lvl);
+                    setGamBonusOnly(false);
+                    setSelectedGroups(new Set());
+                    setSelectedLetters(new Set());
+                  }}
+                />
+              </div>
+            </Collapse>
+          )}
+
+          {showCopFacetFilters && (
+            <ElementSelectorCopFacets
               apparatus={apparatus}
-              source={effectiveGamSource}
-              onChangeSource={(src) => {
-                confirmSearch();
-                setGamSource(src);
-                setSelectedGroups(new Set());
-                setSelectedLetters(new Set());
-              }}
-              bonusOnly={gamBonusOnly}
-              onToggleBonusOnly={(next) => { confirmSearch(); setGamBonusOnly(next); }}
-              showA1={showGamA1}
-              showPrep={showGamPrep}
-              showCop={showGamCop}
-              maxDifficultyLabel={gamMaxDiffLetter ? fmt(t.gamDscore.maxDifficultyLabel, { letter: gamMaxDiffLetter }) : undefined}
-              hideAboveMax={gamHideAboveMax}
-              onToggleHideAboveMax={(next) => { confirmSearch(); setGamHideAboveMax(next); }}
+              isVT={isVT}
+              groupOptions={groupOptions}
+              letterOptions={letterOptions}
+              selectedGroups={selectedGroups}
+              selectedLetters={selectedLetters}
+              onToggleGroup={toggleGroup}
+              onToggleLetter={toggleLetter}
             />
           )}
-
-          {(activeFilterTag || isNonDefaultFilter || onCreateCustom) && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {activeFilterTag && (
-                <span className="kh-tag !h-7 !px-2.5 !text-xs font-extrabold" data-tone={apparatus}>
-                  {activeFilterTag}
-                </span>
-              )}
-              {isNonDefaultFilter && (
-                <button
-                  type="button"
-                  className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                  onClick={resetFilters}
-                >
-                  <RotateCcw size={12} /> {t.selector.resetFilters}
-                </button>
-              )}
-              {onCreateCustom && (
-                <button
-                  type="button"
-                  className="kh-btn pressable ml-auto"
-                  data-size="sm"
-                  onClick={() => { confirmSearch(); onCreateCustom(query.trim()); }}
-                >
-                  <Plus size={14} strokeWidth={2.8} />
-                  {query.trim() ? fmt(t.common.createNamed, { name: query.trim() }) : t.selector.createCustom}
-                </button>
-              )}
-            </div>
-          )}
-
-          {(() => {
-            const hasTrackContext = hasSilverContext || hasGoldContext || hasGamContext;
-            const filterPanel = (
-              <div className={hasTrackContext ? 'space-y-3 rounded-[var(--inner-radius)] border border-line bg-inset p-3' : 'space-y-2.5'}>
-                {hasGoldContext && activeGoldLevelId && (
-                  <div role="group" aria-label={t.silverDscore.trackField} className="flex flex-wrap gap-1.5">
-                    {([
-                      ['PINNED', fmt(t.selector.goldSourceProfile, { level: formatGoldLevelLabel(activeGoldLevelId) })],
-                      ['COP', t.selector.silverSourceCop],
-                      ['CUSTOM', t.selector.silverSourceCustom],
-                    ] as const).map(([src, label]) => (
-                      <button
-                        key={src}
-                        type="button"
-                        className="kh-chip pressable !min-h-8 !px-2.5 !text-xs font-extrabold"
-                        data-tone={apparatus}
-                        aria-pressed={goldSource === src}
-                        onClick={() => { confirmSearch(); setGoldSource(src); setSelectedGroups(new Set()); setSelectedLetters(new Set()); }}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {hasSilverContext && (
-                  <SilverSourceControls
-                    apparatus={apparatus}
-                    pinnedSilverLabel={pinnedSilverLabel}
-                    source={silverSource}
-                    onChangeSource={(src) => {
-                      confirmSearch();
-                      setSilverSource(src);
-                      setColBOnly(false);
-                      setSelectedGroups(new Set());
-                      setSelectedLetters(new Set());
-                    }}
-                  />
-                )}
-
-                {hasSilverContext && silverSource === 'OTHER_SILVER' && (
-                  <SilverBaseLevelChips
-                    apparatus={apparatus}
-                    baseLevel={otherBaseLevel}
-                    tier={otherTier}
-                    onSelectBase={(lvl) => { confirmSearch(); setOtherBaseLevel(lvl); }}
-                    onSelectTier={(tier) => {
-                      confirmSearch();
-                      setOtherTier(tier);
-                      if (tier !== 'AVANZATO') setColBOnly(false);
-                    }}
-                  />
-                )}
-
-                {isAvanzatoView && (
-                  <SilverColBFilter
-                    apparatus={apparatus}
-                    colBOnly={colBOnly}
-                    onChange={(next) => { confirmSearch(); setColBOnly(next); }}
-                  />
-                )}
-
-                {!showingRowGrouped && (!hasSilverContext || silverSource === 'COP') && (!hasGoldContext || goldSource === 'COP') && (
-                  <>
-                    <div>
-                      <div className="kh-label">{isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}</div>
-                      <div
-                        role="group"
-                        aria-label={isVT ? t.routinesTab.vaultGroup : t.selector.groupFilter}
-                        className="flex flex-wrap gap-1.5"
-                      >
-                        {groupOptions.map((g) => {
-                          const pressed = selectedGroups.has(g);
-                          const titleText = isVT
-                            ? VAULT_GROUPS.find((vg) => vg.group === g)?.name[lang]
-                            : fmt(t.selector.groupLabel, { g: ROMAN[g] });
-                          return (
-                            <button
-                              key={g}
-                              type="button"
-                              className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
-                              data-tone={apparatus}
-                              aria-pressed={pressed}
-                              title={titleText}
-                              onClick={() => toggleGroup(g)}
-                            >
-                              {ROMAN[g]}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {!isVT && letterOptions.length > 0 && (
-                      <div>
-                        <div className="kh-label">{t.selector.difficultyFilter}</div>
-                        <div role="group" aria-label={t.selector.difficultyFilter} className="flex flex-wrap gap-1.5">
-                          {letterOptions.map((letter) => (
-                            <button
-                              key={letter}
-                              type="button"
-                              className="kh-chip pressable !min-h-8 !px-2.5 !text-xs tabular-nums"
-                              data-tone={apparatus}
-                              aria-pressed={selectedLetters.has(letter)}
-                              onClick={() => toggleLetter(letter)}
-                            >
-                              {letter}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            );
-            return hasTrackContext ? <Collapse open={filtersOpen}>{filterPanel}</Collapse> : filterPanel;
-          })()}
         </div>
 
         {filteredSkills.length === 0 ? (
@@ -930,7 +885,7 @@ export function ElementSelectorModal({
                   apparatus={apparatus}
                   mode={mode}
                   count={count}
-                  eccLevel={eccLevel}
+                  eccLevel={effectiveCatalog === 'COP' ? eccLevel : undefined}
                   onConfirmSearch={confirmSearch}
                   onLightbox={setLightboxSkill}
                   onOpenDetail={openDetail}
