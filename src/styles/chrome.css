@@ -152,6 +152,7 @@ html:not([data-mode="light"]) .kh-logo-light { display: none; }
   max-height: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--bg-card-solid);
   color: var(--text-primary);
   border-radius: 28px 28px 0 0;
@@ -160,12 +161,27 @@ html:not([data-mode="light"]) .kh-logo-light { display: none; }
 }
 .kh-dialog[data-wide="true"],
 .kh-dialog[data-fit="true"] { height: auto; max-height: 92dvh; }
+.kh-dialog[data-tall="true"] { height: 92dvh; max-height: 94dvh; }
 .kh-dialog-body { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.125rem 1.125rem calc(1.25rem + env(safe-area-inset-bottom)); }
+.kh-dialog-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bg-card-solid);
+  transition: transform var(--dur-surface) var(--ease-soft), opacity var(--dur-micro) ease;
+}
+.kh-dialog-sticky-header[data-hidden="true"] {
+  transform: translate3d(0, -105%, 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--dur-exit) var(--ease-exit), opacity var(--dur-micro) ease;
+}
 .kh-dialog-footer { padding: 0.75rem 1.125rem calc(0.875rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-default); }
 @media (min-width: 640px) {
   .kh-dialog-viewport { align-items: center; padding: 1.5rem; }
   .kh-dialog { border-radius: 28px; height: auto; max-height: 88dvh; max-width: 34rem; }
   .kh-dialog[data-wide="true"] { height: auto; max-width: 42rem; }
+  .kh-dialog[data-tall="true"] { height: 88dvh; max-height: 90dvh; }
   .kh-dialog-body { padding: 1.375rem 1.5rem 1.5rem; }
   .kh-dialog-footer { padding: 0.875rem 1.5rem 1.125rem; }
 }

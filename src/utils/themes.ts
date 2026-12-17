@@ -41,7 +41,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
     id: 'aurora', label: 'Aurora', name: { en: 'Aurora', it: 'Aurora' },
     tag: { en: 'Glass · Mint & Coral', it: 'Vetro · Menta e Corallo' },
     swatches: ['#16112b', '#34d399', '#fb7185'],
-    canvas: { light: '#ede9fe', 'lite-dark': '#292744', dark: '#131024' },
+    canvas: { light: '#edf4f7', 'lite-dark': '#292744', dark: '#131024' },
   },
   pop: {
     id: 'pop', label: 'Pop', name: { en: 'Pop', it: 'Pop' },
@@ -53,7 +53,7 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
     id: 'playful', label: 'Playful', name: { en: 'Playful', it: 'Playful' },
     tag: { en: 'Bubbly · Soft Pastel', it: 'Morbido · Pastello' },
     swatches: ['#312e81', '#34d399', '#fb7185'],
-    canvas: { light: '#ebe0fa', 'lite-dark': '#252154', dark: '#1e1b4b' },
+    canvas: { light: '#eff4f9', 'lite-dark': '#252154', dark: '#1e1b4b' },
   },
   minimal: {
     id: 'minimal', label: 'Minimal', name: { en: 'Minimal', it: 'Minimal' },
@@ -77,8 +77,8 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
   material: {
     id: 'material', label: 'Material', name: { en: 'Material', it: 'Material' },
     tag: { en: 'Tonal · Material You', it: 'Tonale · Material You' },
-    swatches: ['#fff7ff', '#cde8d2', '#f0d4d6'],
-    canvas: { light: '#fff7ff', 'lite-dark': '#2b2930', dark: '#141218' },
+    swatches: ['#f4f5f7', '#cde8d2', '#f0d4d6'],
+    canvas: { light: '#f4f5f7', 'lite-dark': '#2b2930', dark: '#141218' },
   },
 };
 

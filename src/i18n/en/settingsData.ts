@@ -1,6 +1,6 @@
 export const enSettingsData = {
   profile: {
-    title: 'Profile', name: 'Athlete name', changeDisciplineHint: 'Changing discipline switches the apparatus list. Your logs are kept.',
+    title: 'Profile', name: 'Athlete name', changeDisciplineHint: 'Past logs are kept.',
     dualModeTitle: 'Switch or add account', switchToCoach: 'Switch to Coach', switchToGymnast: 'Switch to Gymnast',
     addCoachProfile: 'Add Coach profile', addGymnastProfile: 'Add Gymnast profile', createWithSample: 'With sample data',
     silverSummary: 'Silver · {level}',
@@ -10,6 +10,9 @@ export const enSettingsData = {
     defaultCoachName: 'Coach',
     defaultHeadCoachRole: 'Head Coach',
     goldAllieveSummary: 'Gold · {level}',
+    switchAccountTitle: 'Switch account',
+    addCoachAccountTitle: 'Add Coach account',
+    addGymnastAccountTitle: 'Add Gymnast account',
   },
   settings: {
     title: 'Settings', language: 'Language', appearance: 'Appearance', mode: 'Color mode', light: 'Light', liteDark: 'Lite Dark', dark: 'Dark', system: 'System',
@@ -26,7 +29,7 @@ export const enSettingsData = {
     train: 'Training',
     weekStart: 'Week start', monday: 'Monday', sunday: 'Sunday',
     trainingSchedule: 'Training Schedule', trainingPage: 'Training Page',
-    pagesTitle: 'Pages', pagesHint: 'Show, hide, or drag to reorder pages in the top bar. The first visible page becomes your home page.',
+    pagesTitle: 'Pages', pagesHint: 'Show, hide, or reorder pages. First visible is home.',
     pagesReset: 'Reset to default', pagesTrainingRequired: 'Training is always visible in Gymnast Mode', pagesMinOneRequired: 'Keep at least one page visible',
     prepPage: 'Prep Page',
     prepCategoriesTitle: 'Categories & visibility',
@@ -56,6 +59,7 @@ export const enSettingsData = {
     used: 'Used', records: 'Records', engine: 'Engine', loadSample: 'Load sample data',
     backup: 'Backup & export', version: 'kohei v2 · schema {n}',
     profileAndData: 'Profile & data', openProfile: 'Edit profile',
+    planPage: 'Plan Page', dataAndBackup: 'Data & backup',
   },
   backup: {
     title: 'Backup & export',

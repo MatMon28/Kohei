@@ -358,6 +358,12 @@ export const enGymnast = {
     officialGamSilver: 'FGI GAM Silver 2026',
     gamPrepElement: 'Prep (P)',
     gamCompulsoryRow: 'Row {n}',
+    catalogLabel: 'Program',
+    catalogSilver: 'Silver',
+    catalogGold: 'Gold',
+    catalogCop: 'CoP',
+    personalToggle: 'Personal',
+    levelLabel: 'Level',
   },
   quickStats: {
     buttonLabel: 'Quick stats',

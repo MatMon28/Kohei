@@ -64,6 +64,11 @@ export const enPlanPrepFocus = {
     tapBehaviorHint: 'Add more appends another rotation; Toggle adds or removes.',
     tapBehaviorAdd: 'Add more',
     tapBehaviorToggle: 'Toggle',
+    weeklySelectBlocksTitle: 'Apparatus & prep',
+    addWeeklyPrepPlan: 'Add prep plan',
+    pickWeeklyPrepPlan: 'Search prep plan or type name…',
+    weeklyPrepDone: '{done} done this week',
+    weeklyPrepScheduledDone: '{scheduled} scheduled · {done} done',
   },
   prep: {
     subPlans: 'Plans', subHistory: 'History',

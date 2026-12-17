@@ -28,8 +28,8 @@ export const itCore: typeof enCore = {
   category: { title: 'Categoria', SENIOR: 'Senior', JUNIOR: 'Junior', ALLIEVE: 'Allieve', ALLIEVI: 'Allievi' },
   silver: {
     program: 'Programma',
-    trackGold: 'Gold (CdP)',
-    trackSilver: 'Silver (FGI 2026)',
+    trackGold: 'Gold',
+    trackSilver: 'Silver',
     silverShort: 'Silver',
     copShort: 'CdP 2025–2028',
     ageGroups: {
@@ -48,7 +48,7 @@ export const itCore: typeof enCore = {
     tierAvanzato: 'Avanzato',
     a1RuleNotice: 'Nota 7 PT-FGI 2026: le ginnaste Allieve 1 non possono partecipare ai livelli LC e LD.',
     a2RuleNotice: 'Nota 7 PT-FGI 2026: le ginnaste Allieve 2 non possono partecipare al livello LD.',
-    changeTrackHint: 'Cambiare programma o livello non modifica gli esercizi già salvati.',
+    changeTrackHint: 'Gli esercizi salvati restano.',
   },
   gold: {
     programType: 'Programma',
@@ -58,8 +58,8 @@ export const itCore: typeof enCore = {
   },
   gam: {
     program: 'Programma',
-    trackGold: 'Gold (FGI / CdP)',
-    trackSilver: 'Silver (FGI 2026)',
+    trackGold: 'Gold',
+    trackSilver: 'Silver',
     goldLevel: 'Livello',
     goldLevels: {
       A1: 'A1',
@@ -114,6 +114,7 @@ export const itCore: typeof enCore = {
     role: 'Tipo di account', roleGymnast: 'Ginnasta', roleCoach: 'Allenatore',
     coachName: 'Nome allenatore', coachNamePlaceholder: 'es. Allenatore Marco',
     startCoach: 'Inizia ad allenare', sampleCoach: 'Inizia con dati di esempio allenatore',
+    regionalProgram: 'Programma di gara', programCopOnly: 'Solo CdP', programFgi: 'FGI (Italia)',
   },
   confirm: { deleteTitle: 'Eliminare?',
     resetTitle: 'Eliminare tutti i dati?', resetMsg: 'Registrazioni, esercizi, elementi, gare e profilo verranno cancellati da questo dispositivo. L’operazione non è reversibile.',

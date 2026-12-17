@@ -26,8 +26,8 @@ export const enCore = {
   category: { title: 'Category', SENIOR: 'Senior', JUNIOR: 'Junior', ALLIEVE: 'Allieve', ALLIEVI: 'Allievi' },
   silver: {
     program: 'Program',
-    trackGold: 'Gold (CoP)',
-    trackSilver: 'Silver (FGI 2026)',
+    trackGold: 'Gold',
+    trackSilver: 'Silver',
     silverShort: 'Silver',
     copShort: 'CoP 2025–2028',
     ageGroups: {
@@ -46,7 +46,7 @@ export const enCore = {
     tierAvanzato: 'Avanzato',
     a1RuleNotice: 'FGI 2026 Note 7: Allieve A1 can only compete in LA and LB (LC and LD are restricted).',
     a2RuleNotice: 'FGI 2026 Note 7: Allieve A2 cannot compete in LD (LA, LB and LC are allowed).',
-    changeTrackHint: 'Changing track or level will not alter existing routines.',
+    changeTrackHint: 'Saved routines are kept.',
   },
   gold: {
     programType: 'Program',
@@ -56,8 +56,8 @@ export const enCore = {
   },
   gam: {
     program: 'Program',
-    trackGold: 'Gold (FGI / CoP)',
-    trackSilver: 'Silver (FGI 2026)',
+    trackGold: 'Gold',
+    trackSilver: 'Silver',
     goldLevel: 'Level',
     goldLevels: {
       A1: 'A1',
@@ -112,6 +112,7 @@ export const enCore = {
     role: 'Account type', roleGymnast: 'Gymnast', roleCoach: 'Coach',
     coachName: 'Coach name', coachNamePlaceholder: 'e.g. Coach Alex',
     startCoach: 'Start coaching', sampleCoach: 'Start with coach sample data',
+    regionalProgram: 'Competition program', programCopOnly: 'CoP only', programFgi: 'FGI (Italy)',
   },
   confirm: { deleteTitle: 'Delete?',
     resetTitle: 'Delete all data?', resetMsg: 'Every log, routine, skill, meet and your profile will be erased from this device. This cannot be undone.',

@@ -66,6 +66,11 @@ export const itPlanPrepFocus: typeof enPlanPrepFocus = {
     tapBehaviorHint: 'Aggiungi inserisce un’altra rotazione; Alterna aggiunge o rimuove.',
     tapBehaviorAdd: 'Aggiungi',
     tapBehaviorToggle: 'Alterna',
+    weeklySelectBlocksTitle: 'Attrezzi e preparazione',
+    addWeeklyPrepPlan: 'Aggiungi piano preparazione',
+    pickWeeklyPrepPlan: 'Cerca piano preparazione o scrivi nome…',
+    weeklyPrepDone: '{done} svolti questa settimana',
+    weeklyPrepScheduledDone: '{scheduled} pianificati · {done} svolti',
   },
   prep: {
     subPlans: 'Piani', subHistory: 'Storico',

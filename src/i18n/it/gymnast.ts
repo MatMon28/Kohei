@@ -360,6 +360,12 @@ export const itGymnast: typeof enGymnast = {
     officialGamSilver: 'FGI GAM Silver 2026',
     gamPrepElement: 'Prep. (P)',
     gamCompulsoryRow: 'Riga {n}',
+    catalogLabel: 'Programma',
+    catalogSilver: 'Silver',
+    catalogGold: 'Gold',
+    catalogCop: 'CdP',
+    personalToggle: 'Personali',
+    levelLabel: 'Livello',
   },
   quickStats: {
     buttonLabel: 'Statistiche rapide',

@@ -2,7 +2,7 @@ import type { enSettingsData } from '../en/settingsData';
 
 export const itSettingsData: typeof enSettingsData = {
   profile: {
-    title: 'Profilo', name: 'Nome atleta', changeDisciplineHint: 'Cambiando disciplina cambia l’elenco degli attrezzi. Le registrazioni restano.',
+    title: 'Profilo', name: 'Nome atleta', changeDisciplineHint: 'Le registrazioni passate restano.',
     dualModeTitle: 'Cambia o aggiungi account', switchToCoach: 'Passa ad Allenatore', switchToGymnast: 'Passa a Ginnasta',
     addCoachProfile: 'Aggiungi profilo Allenatore', addGymnastProfile: 'Aggiungi profilo Ginnasta', createWithSample: 'Con dati di esempio',
     silverSummary: 'Silver · {level}',
@@ -12,6 +12,9 @@ export const itSettingsData: typeof enSettingsData = {
     defaultCoachName: 'Allenatore',
     defaultHeadCoachRole: 'Allenatore Capo',
     goldAllieveSummary: 'Gold · {level}',
+    switchAccountTitle: 'Cambia account',
+    addCoachAccountTitle: 'Aggiungi account allenatore',
+    addGymnastAccountTitle: 'Aggiungi account ginnasta',
   },
   settings: {
     title: 'Impostazioni', language: 'Lingua', appearance: 'Aspetto', mode: 'Modalità colore', light: 'Chiaro', liteDark: 'Scuro soft', dark: 'Scuro', system: 'Sistema',
@@ -28,7 +31,7 @@ export const itSettingsData: typeof enSettingsData = {
     train: 'Allenamento',
     weekStart: 'Inizio settimana', monday: 'Lunedì', sunday: 'Domenica',
     trainingSchedule: 'Programmazione', trainingPage: 'Pagina Allenamento',
-    pagesTitle: 'Pagine', pagesHint: 'Mostra, nascondi o trascina per riordinare le pagine nella barra in alto. La prima pagina visibile diventa la tua home.',
+    pagesTitle: 'Pagine', pagesHint: 'Mostra, nascondi o riordina le pagine. La prima è la home.',
     pagesReset: 'Ripristina predefiniti', pagesTrainingRequired: 'Allenamento è sempre visibile in Modalità Ginnasta', pagesMinOneRequired: 'Mantieni almeno una pagina visibile',
     prepPage: 'Pagina Preparazione',
     prepCategoriesTitle: 'Categorie e visibilità',
@@ -58,6 +61,7 @@ export const itSettingsData: typeof enSettingsData = {
     used: 'Usato', records: 'Record', engine: 'Motore', loadSample: 'Carica dati di esempio',
     backup: 'Backup ed esportazione', version: 'kohei v2 · schema {n}',
     profileAndData: 'Profilo e dati', openProfile: 'Modifica profilo',
+    planPage: 'Pagina Piano', dataAndBackup: 'Dati e backup',
   },
   backup: {
     title: 'Backup ed esportazione',

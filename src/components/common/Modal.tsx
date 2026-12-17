@@ -22,6 +22,8 @@ interface ModalProps {
   wide?: boolean;
   fitContent?: boolean;
   fullscreen?: boolean;
+  tall?: boolean;
+  hideHeaderOnScroll?: boolean;
   headerAction?: ReactNode;
   /** Id of the ActionDock button that opened this dialog: on close the dialog sucks into it. */
   dockId?: string;
@@ -64,21 +66,26 @@ export function closeTopModal(): boolean {
 export { finishExitAnimations };
 
 const FOCUS_SELECTOR = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+const HIDE_AFTER_DOWN = 14;
+const SHOW_AFTER_UP = 7;
+const ALWAYS_SHOWN_ABOVE = 48;
 
 /** Bottom sheet on phones, centred card on wider screens. Supports swipe-down and dock-suck exit. */
-export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack, children, footer, tone, wide, fitContent, fullscreen, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
+export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack, children, footer, tone, wide, fitContent, fullscreen, tall, hideHeaderOnScroll, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
   const { t } = useApp();
   const top = useSyncExternalStore(subscribeToModals, getTopModal, getTopModal);
   const titleId = useId();
   const viewportRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const onBackRef = useRef(onBack);
   const unsavedRef = useRef(unsaved);
   const dockIdRef = useRef(dockId);
   const swipedRef = useRef(false);
   const [confirmIntent, setConfirmIntent] = useState<'close' | 'back' | null>(null);
+  const [headerHidden, setHeaderHidden] = useState(false);
   const [closeHandler] = useState(() => () => {
     if (unsavedRef.current?.dirty) {
       setConfirmIntent('close');
@@ -104,6 +111,68 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
     unsavedRef.current = unsaved;
     dockIdRef.current = dockId;
   }, [onClose, onBack, unsaved, dockId]);
+
+  const useStickyHeader = Boolean(hideHeaderOnScroll && !fullscreen);
+
+  useEffect(() => {
+    if (!useStickyHeader) return;
+    const scroller = bodyRef.current;
+    if (!scroller) return;
+
+    let lastY = Math.max(0, scroller.scrollTop);
+    let anchorY = lastY;
+    let direction: 'up' | 'down' | null = null;
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const y = Math.max(0, scroller.scrollTop);
+      const maxY = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      const programmaticUntil = Number(scroller.dataset.khProgrammaticScrollUntil || 0);
+
+      if (y < ALWAYS_SHOWN_ABOVE || y >= maxY - 4) {
+        setHeaderHidden(false);
+        lastY = y;
+        anchorY = y;
+        direction = null;
+        return;
+      }
+
+      if (performance.now() < programmaticUntil) {
+        lastY = y;
+        anchorY = y;
+        direction = null;
+        return;
+      }
+
+      const delta = y - lastY;
+      lastY = y;
+      if (delta === 0) return;
+
+      const nextDir = delta > 0 ? 'down' : 'up';
+      if (nextDir !== direction) {
+        direction = nextDir;
+        anchorY = y - delta;
+      }
+
+      if (direction === 'down' && y - anchorY >= HIDE_AFTER_DOWN) {
+        setHeaderHidden(true);
+      } else if (direction === 'up' && anchorY - y >= SHOW_AFTER_UP) {
+        setHeaderHidden(false);
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(update);
+    };
+
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [useStickyHeader]);
 
   useLayoutEffect(() => {
     host.setContext({
@@ -306,6 +375,35 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
     },
   };
 
+  const headerEl = (
+    <header
+      data-dialog-header={useStickyHeader ? '' : undefined}
+      data-hidden={useStickyHeader && headerHidden ? 'true' : undefined}
+      className={fullscreen
+        ? 'flex flex-none items-center gap-3 border-b border-line bg-card px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]'
+        : useStickyHeader
+          ? 'kh-dialog-sticky-header -mx-[1.125rem] -mt-[1.125rem] mb-3 sm:-mx-6 sm:-mt-[1.375rem] flex items-center gap-2 border-b border-line px-4 pb-3 pt-2 sm:px-6 sm:pt-5 sm:pb-4 touch-none'
+          : 'flex flex-none items-center gap-2 border-b border-line px-4 pb-3 pt-2 sm:px-6 sm:pt-5 sm:pb-4 touch-none'}
+      {...(fullscreen ? {} : dragHandlers)}
+    >
+      {onBack && (
+        <button type="button" onClick={handleBack} className="kh-icon-btn pressable -ml-1" aria-label={t.common.back} title={t.common.back}>
+          <ArrowLeft size={20} />
+        </button>
+      )}
+      {headerLeading}
+      <div className="min-w-0 flex-1">
+        {eyebrow && <div className="truncate text-[0.6875rem] font-extrabold uppercase tracking-[0.08em] text-muted">{eyebrow}</div>}
+        <h2 id={titleId} className={fullscreen ? 'truncate text-base font-extrabold leading-tight' : 'truncate text-xl font-extrabold leading-tight tracking-tight'}>{title}</h2>
+        {subtitle && <p className="truncate text-xs font-semibold text-muted tabular-nums">{subtitle}</p>}
+      </div>
+      {headerAction}
+      <button type="button" onClick={closeHandler} className="kh-icon-btn pressable -mr-1" aria-label={t.common.close} title={t.common.close}>
+        <X size={20} />
+      </button>
+    </header>
+  );
+
   return createPortal(
     <>
       <div ref={viewportRef} className={fullscreen ? 'kh-dialog-viewport !p-0' : 'kh-dialog-viewport'} data-no-swipe
@@ -315,35 +413,18 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
         <div ref={panelRef} data-sheet-panel role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-tone={tone}
           data-wide={wide ? 'true' : undefined}
           data-fit={fitContent ? 'true' : undefined}
+          data-tall={tall ? 'true' : undefined}
           className={fullscreen ? 'kh-dialog anim-dialog !max-w-none !w-full !h-[100dvh] !max-h-[100dvh] !rounded-none bg-canvas text-ink' : 'kh-dialog anim-dialog'}>
           {!fullscreen && (
             <div className="shrink-0 touch-none flex justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true" data-sheet-handle {...dragHandlers}>
               <span className="h-1.5 w-12 rounded-full bg-inset" />
             </div>
           )}
-          <header
-            className={fullscreen
-              ? 'flex flex-none items-center gap-3 border-b border-line bg-card px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]'
-              : 'flex flex-none items-center gap-2 border-b border-line px-4 pb-3 pt-2 sm:px-6 sm:pt-5 sm:pb-4 touch-none'}
-            {...(fullscreen ? {} : dragHandlers)}
-          >
-            {onBack && (
-              <button type="button" onClick={handleBack} className="kh-icon-btn pressable -ml-1" aria-label={t.common.back} title={t.common.back}>
-                <ArrowLeft size={20} />
-              </button>
-            )}
-            {headerLeading}
-            <div className="min-w-0 flex-1">
-              {eyebrow && <div className="truncate text-[0.6875rem] font-extrabold uppercase tracking-[0.08em] text-muted">{eyebrow}</div>}
-              <h2 id={titleId} className={fullscreen ? 'truncate text-base font-extrabold leading-tight' : 'truncate text-xl font-extrabold leading-tight tracking-tight'}>{title}</h2>
-              {subtitle && <p className="truncate text-xs font-semibold text-muted tabular-nums">{subtitle}</p>}
-            </div>
-            {headerAction}
-            <button type="button" onClick={closeHandler} className="kh-icon-btn pressable -mr-1" aria-label={t.common.close} title={t.common.close}>
-              <X size={20} />
-            </button>
-          </header>
-          <div className={fullscreen ? 'kh-dialog-body min-h-0 flex-1 !px-4 !py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]' : 'kh-dialog-body min-h-0 flex-1'} data-dialog-scroll>{children}</div>
+          {!useStickyHeader && headerEl}
+          <div ref={bodyRef} className={fullscreen ? 'kh-dialog-body min-h-0 flex-1 !px-4 !py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]' : 'kh-dialog-body min-h-0 flex-1'} data-dialog-scroll>
+            {useStickyHeader && headerEl}
+            {children}
+          </div>
           {top !== undefined && top === closeHandler && <UndoRemovalNotice />}
           {footer && <footer className="kh-dialog-footer flex-none">{footer}</footer>}
         </div>

@@ -23,8 +23,8 @@ const PATHS: Record<Apparatus, React.ReactNode> = {
   SB: (<><path d="M4 20V5h16v15" /><path d="M9 5v6.5a1.5 1.5 0 0 0 3 0V5" /><path d="M12 5v6.5a1.5 1.5 0 0 0 3 0V5" /></>),
   // Balance beam: level rounded beam on splayed legs.
   BB: (<><rect x="2.5" y="9" width="19" height="3.5" rx="1" /><path d="M7 12.5 4.5 19.5" /><path d="M17 12.5 19.5 19.5" /></>),
-  // Mini-trampoline: angled bounce frame on splayed legs with support strut.
-  MT: (<><path d="M3 14.5 20 7.5l1 2.2-17 6.8-1-2Z" /><path d="M6.5 16 5 20" /><path d="M18 11.5 19.5 20" /><path d="M9.5 15.2v2.8" /></>),
+  // Mini-trampoline: angled hollow bounce frame on splayed legs with support strut.
+  MT: (<><path d="M3 13.5 19 6.5a1.5 1.5 0 0 1 2 .8l.6 1.5a1.5 1.5 0 0 1-.8 2L4.8 17.8a1.5 1.5 0 0 1-2-.8l-.6-1.5a1.5 1.5 0 0 1 .8-2Z" /><path d="M7 16.8 5.5 20.5" /><path d="M18 12.1 19.5 20.5" /><path d="M11 15.2 11.8 19" /></>),
 };
 
 export function ApparatusIcon({ apparatus, size = 22, className }: { apparatus: Apparatus; size?: number; className?: string }) {

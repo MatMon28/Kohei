@@ -17,6 +17,13 @@ html[data-theme="aurora"] body::before {
     radial-gradient(44rem 30rem at 50% 108%, color-mix(in srgb, var(--pal-rose-accent) 24%, transparent), transparent 62%);
 }
 
+html[data-theme="aurora"][data-mode="light"] body::before {
+  background:
+    radial-gradient(46rem 34rem at 8% -6%, color-mix(in srgb, var(--pal-sky-accent) 14%, transparent), transparent 62%),
+    radial-gradient(40rem 32rem at 104% 6%, color-mix(in srgb, var(--pal-green-accent) 14%, transparent), transparent 60%),
+    radial-gradient(44rem 30rem at 50% 108%, color-mix(in srgb, var(--pal-teal-accent) 12%, transparent), transparent 62%);
+}
+
 html[data-theme="glass"] .kh-tile,
 html[data-theme="glass"] .kh-card,
 html[data-theme="glass"] .kh-inner,
