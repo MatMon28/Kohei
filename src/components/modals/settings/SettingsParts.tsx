@@ -52,7 +52,7 @@ export function SettingsSection({
           aria-hidden="true"
         />
       </button>
-      <Collapse open={open} keepMounted>
+      <Collapse open={open} keepMounted scrollAlign="top">
         <div className="space-y-2.5 px-3.5 pb-3.5 pt-1">{children}</div>
       </Collapse>
     </section>
@@ -91,7 +91,7 @@ export function SubSection({
           aria-hidden="true"
         />
       </button>
-      <Collapse open={open} keepMounted>
+      <Collapse open={open} keepMounted scrollAlign="top">
         <div className="space-y-2 border-t border-line px-3 pb-3 pt-2.5">
           {hint && <p className="text-[11px] font-medium leading-snug text-muted">{hint}</p>}
           <div className="space-y-1.5">{children}</div>

@@ -4,41 +4,60 @@ import { useEffect, useState } from 'react';
 const HIDE_AFTER_DOWN = 14;
 const SHOW_AFTER_UP = 7;
 const ALWAYS_SHOWN_ABOVE = 48;
+const ALWAYS_SHOWN_BOTTOM = 48;
 
-/** Hides a floating bar while the page is scrolled down and brings it back after a small scroll up. */
+/** Hides a floating bar while the page is scrolled down and brings it back after a small scroll up or near the bottom. */
 export function useHideOnScroll(): boolean {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     const scroller = document.scrollingElement ?? document.documentElement;
-    let lastY = window.scrollY;
+    const readY = () => Math.max(0, scroller.scrollTop, window.scrollY);
+    let lastY = readY();
     let travel = 0;
     let frame = 0;
     const process = () => {
       frame = 0;
-      const y = Math.max(0, window.scrollY);
+      const y = readY();
+      const viewportHeight = scroller.clientHeight || window.innerHeight;
+      const maxY = Math.max(0, scroller.scrollHeight - viewportHeight);
+
+      if (y <= ALWAYS_SHOWN_ABOVE || maxY <= ALWAYS_SHOWN_ABOVE || y >= maxY - ALWAYS_SHOWN_BOTTOM) {
+        setHidden(false);
+        travel = 0;
+        lastY = y;
+        return;
+      }
+
       const delta = y - lastY;
       lastY = y;
-      const maxY = Math.max(0, scroller.scrollHeight - window.innerHeight);
-      if (!delta || y > maxY + 1) return; // rubber-banding past the ends is not a user scroll
+      if (!delta) return;
       travel = Math.sign(travel) === Math.sign(delta) ? travel + delta : delta;
-      if (y < ALWAYS_SHOWN_ABOVE || y >= maxY - 4) setHidden(false);
-      else if (travel >= HIDE_AFTER_DOWN) setHidden(true);
+      if (travel >= HIDE_AFTER_DOWN) setHidden(true);
       else if (travel <= -SHOW_AFTER_UP) setHidden(false);
     };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(process); };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(process); };
     const onOverlayOpen = () => setHidden(false);
     const onScrollRestored = () => {
-      lastY = Math.max(0, window.scrollY);
+      lastY = readY();
       travel = 0;
       setHidden(false);
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('scrollend', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
     document.addEventListener('kh:overlay-open', onOverlayOpen);
     document.addEventListener('kh:scroll-restored', onScrollRestored);
+    const ro = typeof ResizeObserver !== 'undefined' && document.body
+      ? new ResizeObserver(schedule)
+      : null;
+    if (ro && document.body) ro.observe(document.body);
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('scrollend', schedule);
+      window.removeEventListener('resize', schedule);
       document.removeEventListener('kh:overlay-open', onOverlayOpen);
       document.removeEventListener('kh:scroll-restored', onScrollRestored);
+      ro?.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);

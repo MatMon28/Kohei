@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { scheduleExpandScroll } from '../../utils/scrollToTile';
+import { scheduleExpandScroll, type ScrollFocusAlign } from '../../utils/scrollToTile';
 import { prefersReducedMotion } from '../../utils/spring';
 
 /**
@@ -10,11 +10,13 @@ export function Collapse({
   open,
   keepMounted = false,
   autoScroll = true,
+  scrollAlign = 'center',
   children,
 }: {
   open: boolean;
   keepMounted?: boolean;
   autoScroll?: boolean;
+  scrollAlign?: ScrollFocusAlign;
   children: ReactNode;
 }) {
   const [mounted, setMounted] = useState(open || keepMounted);
@@ -25,10 +27,10 @@ export function Collapse({
     const wasOpen = prevOpenRef.current;
     prevOpenRef.current = open;
     if (!wasOpen && open && autoScroll) {
-      return scheduleExpandScroll(() => rootRef.current?.parentElement ?? rootRef.current);
+      return scheduleExpandScroll(() => rootRef.current?.parentElement ?? rootRef.current, { align: scrollAlign });
     }
     return undefined;
-  }, [open, autoScroll]);
+  }, [open, autoScroll, scrollAlign]);
 
   const reduced = prefersReducedMotion();
   if ((open || keepMounted) && !mounted && !reduced) setMounted(true);

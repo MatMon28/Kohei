@@ -69,6 +69,7 @@ const FOCUS_SELECTOR = 'button:not(:disabled), input:not(:disabled), select:not(
 const HIDE_AFTER_DOWN = 14;
 const SHOW_AFTER_UP = 7;
 const ALWAYS_SHOWN_ABOVE = 48;
+const ALWAYS_SHOWN_BOTTOM = 32;
 
 /** Bottom sheet on phones, centred card on wider screens. Supports swipe-down and dock-suck exit. */
 export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack, children, footer, tone, wide, fitContent, fullscreen, tall, hideHeaderOnScroll, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
@@ -79,6 +80,7 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const bodyInnerRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const onBackRef = useRef(onBack);
   const unsavedRef = useRef(unsaved);
@@ -130,7 +132,7 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
       const maxY = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
       const programmaticUntil = Number(scroller.dataset.khProgrammaticScrollUntil || 0);
 
-      if (y < ALWAYS_SHOWN_ABOVE || y >= maxY - 4) {
+      if (y <= ALWAYS_SHOWN_ABOVE || maxY <= ALWAYS_SHOWN_ABOVE || y >= maxY - ALWAYS_SHOWN_BOTTOM) {
         setHeaderHidden(false);
         lastY = y;
         anchorY = y;
@@ -162,14 +164,24 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
       }
     };
 
-    const onScroll = () => {
+    const scheduleUpdate = () => {
       if (rafId) return;
       rafId = window.requestAnimationFrame(update);
     };
 
-    scroller.addEventListener('scroll', onScroll, { passive: true });
+    scroller.addEventListener('scroll', scheduleUpdate, { passive: true });
+    scroller.addEventListener('scrollend', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    const inner = bodyInnerRef.current;
+    const ro = typeof ResizeObserver !== 'undefined' && inner
+      ? new ResizeObserver(scheduleUpdate)
+      : null;
+    if (ro && inner) ro.observe(inner);
     return () => {
-      scroller.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('scroll', scheduleUpdate);
+      scroller.removeEventListener('scrollend', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      ro?.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [useStickyHeader]);
@@ -382,7 +394,7 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
       className={fullscreen
         ? 'flex flex-none items-center gap-3 border-b border-line bg-card px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]'
         : useStickyHeader
-          ? 'kh-dialog-sticky-header -mx-[1.125rem] -mt-[1.125rem] mb-3 sm:-mx-6 sm:-mt-[1.375rem] flex items-center gap-2 border-b border-line px-4 pb-3 pt-2 sm:px-6 sm:pt-5 sm:pb-4 touch-none'
+          ? 'kh-dialog-sticky-header flex items-center gap-2 border-b border-line px-4 pb-3 pt-2 sm:px-6 sm:pt-5 sm:pb-4 touch-none'
           : 'flex flex-none items-center gap-2 border-b border-line px-4 pb-3 pt-2 sm:px-6 sm:pt-5 sm:pb-4 touch-none'}
       {...(fullscreen ? {} : dragHandlers)}
     >
@@ -421,9 +433,18 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
             </div>
           )}
           {!useStickyHeader && headerEl}
-          <div ref={bodyRef} className={fullscreen ? 'kh-dialog-body min-h-0 flex-1 !px-4 !py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]' : 'kh-dialog-body min-h-0 flex-1'} data-dialog-scroll>
-            {useStickyHeader && headerEl}
-            {children}
+          <div
+            ref={bodyRef}
+            className={fullscreen ? 'kh-dialog-body min-h-0 flex-1 !px-4 !py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]' : 'kh-dialog-body min-h-0 flex-1'}
+            data-dialog-scroll
+            data-sticky-header={useStickyHeader ? 'true' : undefined}
+          >
+            {useStickyHeader ? (
+              <>
+                {headerEl}
+                <div ref={bodyInnerRef} className="kh-dialog-body-inner">{children}</div>
+              </>
+            ) : children}
           </div>
           {top !== undefined && top === closeHandler && <UndoRemovalNotice />}
           {footer && <footer className="kh-dialog-footer flex-none">{footer}</footer>}

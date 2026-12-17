@@ -24,7 +24,7 @@
 | `utils/usePointerReorder.ts` | Touch-friendly Pointer Events drag-and-drop reordering hook for grip handles (multi-step, edge auto-scroll, two-finger scroll). |
 | `utils/widgetResizeSnap.ts` | Half-mode widget resize drag tracking and STRIP/HALF/FULL snap velocity resolution (`createWidgetResizeDrag`, `stepWidgetResizeDrag`, `resolveWidgetResizeSnap`). |
 | `utils/useWidgetPaneResize.ts` | Shared pointer drag-resize controller (`useWidgetPaneResize`) for Half-mode floating widget panes (`FocusWorkspace` and `CoachWidgetsPane`), handling snap hints, GPU `<main>` shift, and spring settle animations. |
-| `utils/scrollToTile.ts` | Smoothly scrolls to a tile/day top below the sticky navigation pill (`scrollToTileTop`). |
+| `utils/scrollToTile.ts` | Tile/day scroll helper (`scrollToTileTop`) and synchronized rAF expand-to-focus scrolling (`scheduleScrollToBlockFocus`, `scheduleExpandScroll`, `ScrollFocusAlign`) for pages and `[data-dialog-scroll]` modals. |
 | `utils/useUnsavedGuard.ts` | Draft dirty-state hook used with `Modal`'s 3-action unsaved-changes confirmation. |
 | `utils/useInfiniteSlice.ts` | Shared `IntersectionObserver` infinite-slice pagination hook (`useInfiniteSlice`) with render-time reset key. |
 | `utils/planResolvers.ts` | Shared plan routine/skill name resolver builder (`createPlanNameResolvers`, `PlanNameResolvers`). |
