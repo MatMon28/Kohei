@@ -5,7 +5,7 @@ import { useTileExpanded } from '../../utils/expandedStore';
 import { upsertDayPlan } from '../../context/actions';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
 import { prepCategoryName } from '../../data/prepCategories';
-import type { Apparatus, DayPlan, PlannedBlock } from '../../types';
+import type { Apparatus, DayPlan, PlannedBlock, PrepIconId } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { formatMinutes } from '../../utils/dates';
@@ -94,23 +94,44 @@ export function TrainingPlanSummaryCard({
   }, [activeSessions, dayAttempts, date, resolveRoutineName, resolveSkillName]);
 
   const weeklyAnytimeItems = useMemo(() => {
-    const items: Array<{ key: string; apparatus: Apparatus; label: string; left: number; done: boolean }> = [];
+    const items: Array<
+      | { kind: 'APPARATUS'; key: string; apparatus: Apparatus; label: string; left: number; done: boolean }
+      | { kind: 'PREP'; key: string; categoryId: string; tone: string; icon: PrepIconId; label: string; left: number; done: boolean }
+    > = [];
     for (const apRollup of weekSummary.byApparatus) {
       for (const r of apRollup.routines) {
         if (r.extra > 0 || r.weeklyOnlyId) {
           const left = Math.max(0, r.weeklyTarget - r.done);
-          items.push({ key: `r:${r.key}`, apparatus: apRollup.apparatus, label: r.target.label, left, done: left === 0 });
+          items.push({ kind: 'APPARATUS', key: `r:${r.key}`, apparatus: apRollup.apparatus, label: r.target.label, left, done: left === 0 });
         }
       }
       for (const s of apRollup.skills) {
         if (s.extra > 0 || s.weeklyOnlyId) {
           const left = Math.max(0, s.weeklyTarget - s.done);
-          items.push({ key: `s:${s.key}`, apparatus: apRollup.apparatus, label: s.target.label, left, done: left === 0 });
+          items.push({ kind: 'APPARATUS', key: `s:${s.key}`, apparatus: apRollup.apparatus, label: s.target.label, left, done: left === 0 });
         }
       }
     }
+    for (const catRollup of weekSummary.byPrepCategory) {
+      const cat = state.prepCategories.find((c) => c.id === catRollup.categoryId);
+      const tone = cat?.tone ?? 'COND';
+      const icon = cat?.icon ?? 'DUMBBELL';
+      for (const plan of catRollup.plans) {
+        const left = Math.max(0, plan.target - plan.done);
+        items.push({
+          kind: 'PREP',
+          key: `p:${catRollup.categoryId}:${plan.id}`,
+          categoryId: catRollup.categoryId,
+          tone,
+          icon,
+          label: plan.label,
+          left,
+          done: left === 0,
+        });
+      }
+    }
     return items;
-  }, [weekSummary]);
+  }, [weekSummary, state.prepCategories]);
 
   const patchBlock = (sessionId: string, blockId: string, updater: (b: PlannedBlock) => PlannedBlock) => {
     if (!dayPlan) return;
@@ -123,26 +144,25 @@ export function TrainingPlanSummaryCard({
     mutate((s) => upsertDayPlan(s, nextPlan));
   };
 
-  const jumpToBlock = (block: PlannedBlock) => {
-    if (block.kind === 'APPARATUS') {
-      if ((state.settings.hiddenApparatus ?? []).includes(block.apparatus)) {
-        onRevealHidden?.();
-      }
-      setExpanded(`training:${block.apparatus}`, true);
-      onRequestScroll?.(`apparatus-tile-${block.apparatus}`);
-      return;
-    }
-    const tileKey = `training:prep:${block.categoryId}`;
-    setExpanded(tileKey, true);
-    onRequestScroll?.(`prep-cat-${block.categoryId}`);
-  };
-
   const jumpToApparatus = (apparatus: Apparatus) => {
     if ((state.settings.hiddenApparatus ?? []).includes(apparatus)) {
       onRevealHidden?.();
     }
     setExpanded(`training:${apparatus}`, true);
     onRequestScroll?.(`apparatus-tile-${apparatus}`);
+  };
+
+  const jumpToPrepCategory = (categoryId: string) => {
+    setExpanded(`training:prep:${categoryId}`, true);
+    onRequestScroll?.(`prep-cat-${categoryId}`);
+  };
+
+  const jumpToBlock = (block: PlannedBlock) => {
+    if (block.kind === 'APPARATUS') {
+      jumpToApparatus(block.apparatus);
+      return;
+    }
+    jumpToPrepCategory(block.categoryId);
   };
 
   if (effectiveRest || (activeSessions.length === 0 && weeklyAnytimeItems.length === 0)) {
@@ -292,11 +312,17 @@ export function TrainingPlanSummaryCard({
                 <button
                   key={item.key}
                   type="button"
-                  onClick={() => jumpToApparatus(item.apparatus)}
+                  onClick={() => (item.kind === 'APPARATUS' ? jumpToApparatus(item.apparatus) : jumpToPrepCategory(item.categoryId))}
                   className="pressable flex w-full items-center gap-2 rounded-2xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
                 >
                   <TaskCheckBox checked={item.done} />
-                  <span className="kh-tag flex-none font-extrabold" data-tone={item.apparatus}>{code(item.apparatus)}</span>
+                  {item.kind === 'APPARATUS' ? (
+                    <span className="kh-tag flex-none font-extrabold" data-tone={item.apparatus}>{code(item.apparatus)}</span>
+                  ) : (
+                    <span className="kh-tag flex-none font-extrabold" data-tone={item.tone}>
+                      <PrepIcon id={item.icon} size={12} />
+                    </span>
+                  )}
                   <span className={cn('min-w-0 flex-1 truncate text-xs font-bold', item.done && 'line-through opacity-65')}>{item.label}</span>
                   <span className="flex-none text-xs font-extrabold tabular-nums text-muted">
                     {item.done ? t.common.done : fmt(t.training.planLeftCount, { n: item.left })}

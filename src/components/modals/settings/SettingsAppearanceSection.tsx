@@ -108,7 +108,7 @@ export function SettingsAppearanceSection({
           </SubSection>
         )}
 
-        <SubSection title={t.settings.animations} hint={t.settings.animationsHint}>
+        <SubSection title={t.settings.animations}>
           <Segmented<AnimationStyle>
             value={settings.animationStyle ?? 'normal'}
             label={t.settings.animations}
@@ -125,7 +125,6 @@ export function SettingsAppearanceSection({
           icon={<Vibrate size={16} />}
           tone="HB"
           title={t.settings.hapticsTitle}
-          description={t.settings.hapticsDesc}
           on={settings.hapticsEnabled !== false}
           onToggle={() => {
             const next = settings.hapticsEnabled === false;

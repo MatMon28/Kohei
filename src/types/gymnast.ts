@@ -24,6 +24,7 @@ import type {
   LearningStatus,
   NailedRule,
   Rating,
+  RegionalProgram,
   RoutineType,
   SilverAgeGroup,
   SilverBaseLevel,
@@ -35,6 +36,7 @@ export interface GymnastProfile {
   role?: ProfileRole;
   name: string;
   discipline: Discipline;
+  regionalProgram?: RegionalProgram;
   category: Category;
   language: Language;
   defaultNailedRule?: NailedRule;
@@ -155,6 +157,7 @@ export interface Routine {
   id: string;
   name: string;
   discipline: Discipline;
+  regionalProgram?: RegionalProgram;
   category: Category;
   apparatus: Apparatus;
   isVault: boolean;
@@ -272,6 +275,7 @@ export interface Competition {
   date: string;
   location?: string;
   discipline: Discipline;
+  regionalProgram?: RegionalProgram;
   category: Category;
   goldLevel?: GoldLevelId;
   gamGoldLevel?: GamGoldLevel;

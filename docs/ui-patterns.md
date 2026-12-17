@@ -37,6 +37,7 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | --- | --- |
 | Filter toggles | Use `FilterToggleButton`; stays visually identical regardless of active filters (no dot, badge, or tint). |
 | Filter panels | Animate open/closed with `<Collapse>`. |
+| Expand-to-center scroll | `<Collapse>` enables `autoScroll` by default, calling `scheduleExpandScroll` on open to smoothly scroll expanded rows/sections into comfortable view on both the main page and inside `[data-dialog-scroll]` modals. |
 | History subviews (Apparatus & Prep) | Always-expanded day headings + always-expanded tinted apparatus/category groups with collapsible rows, `.kh-ap-circle` icon filters, and `useInfiniteSlice` pagination. |
 | Empty states | Use `<EmptyHint variant="plain" \| "inset" />`; pass interactive CTAs via `action` prop and never nest `<div>` inside children. |
 | Archived sections | Use `ArchivedDisclosure` (`Tile.tsx`) for archived entity lists. |
@@ -53,6 +54,7 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | Icon-only accessibility | Every icon-only button requires both `aria-label` and `title`. |
 | Minimal theme tinting | Tinted glyphs and titles inside `data-tone` surfaces carry `data-tone-ink`. |
 | Modal footer variants | Use `data-variant="tone"` for primary Save/Apply/Export/Restore actions and `data-variant="solid"` for Done. |
+| Modal height & scroll header | `Modal` accepts `tall` for full-height sheet/dialog sizing and `hideHeaderOnScroll` to auto-hide the sticky dialog header while scrolling inside `[data-dialog-scroll]`. |
 | Unsaved changes guard | Editable modals wire `useUnsavedGuard` via `Modal`'s `unsaved={{ dirty, onSave, canSave }}` prop. |
 | Date & range formatting | Route all date, date-time, and date-range checks through `src/utils/dates.ts` (`formatDay`, `formatDateTime`, `normalizeDateRange`, `isDateInRange`). |
 | Duration formatting | Format durations with `formatMinutes(..., t.common.min)` (`min`, never `′`). |

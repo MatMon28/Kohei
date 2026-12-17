@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown, Copy, Plus, X } from 'lucide-react';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { Apparatus, PlanBlockTapBehavior, PrepCategory } from '../../types';
@@ -13,6 +13,7 @@ export interface PlanBuilderAddedItem {
   id: string;
   label: string;
   tone: string;
+  icon: ReactNode;
 }
 
 export interface PlanBlockBuilderProps {
@@ -33,6 +34,8 @@ export interface PlanBlockBuilderProps {
   onCopyPastDay?: () => void;
   onNext?: () => void;
   accentTone?: string;
+  title?: string;
+  showCountBadge?: boolean;
 }
 
 export function PlanBlockBuilder({
@@ -52,6 +55,8 @@ export function PlanBlockBuilder({
   onCopyPastDay,
   onNext,
   accentTone,
+  title,
+  showCountBadge = true,
 }: PlanBlockBuilderProps): JSX.Element {
   const { t, lang, apparatusName, code } = useApp();
   const hasFooter = Boolean(onCopyPastDay || onAddSession || (onNext && totalBlocksCount > 0));
@@ -67,9 +72,9 @@ export function PlanBlockBuilder({
         <span className="flex min-w-0 items-center gap-2">
           <Plus size={15} className="flex-none text-muted" aria-hidden="true" />
           <span className="truncate text-xs font-extrabold uppercase tracking-wider text-ink">
-            {t.plan.addBlocksTitle}
+            {title ?? t.plan.addBlocksTitle}
           </span>
-          {totalBlocksCount > 0 && (
+          {showCountBadge && totalBlocksCount > 0 && (
             <span className="kh-tag tabular-nums">
               {totalBlocksCount === 1
                 ? t.plan.oneBlockAdded
@@ -86,8 +91,6 @@ export function PlanBlockBuilder({
 
       <Collapse open={open}>
         <div className="space-y-2.5 border-t border-line px-3.5 pb-3.5 pt-2.5">
-          <p className="text-[11px] font-medium text-muted">{t.plan.addBlocksHint}</p>
-
           {apparatusList.length > 0 && (
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
               {apparatusList.map((ap) => {
@@ -187,10 +190,11 @@ export function PlanBlockBuilder({
                 <span
                   key={item.id}
                   data-tone={item.tone}
-                  className="inline-flex items-center gap-1 rounded-full bg-tone px-2.5 py-1 text-xs font-extrabold text-tone-ink"
+                  title={item.label}
+                  className="inline-flex items-center gap-1 rounded-full bg-tone px-2 py-1 text-tone-ink"
                 >
-                  <span className="max-w-[10rem] truncate" data-tone-ink>
-                    {item.label}
+                  <span className="inline-flex items-center gap-0.5" data-tone-ink aria-label={item.label}>
+                    {item.icon}
                   </span>
                   {onRemoveItem && (
                     <button

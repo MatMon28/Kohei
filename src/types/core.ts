@@ -1,4 +1,5 @@
 export type Discipline = 'MAG' | 'WAG';
+export type RegionalProgram = 'FGI' | 'NONE';
 export type Category = 'SENIOR' | 'JUNIOR' | 'ALLIEVE';
 export type CompetitionTrack = 'GOLD' | 'SILVER';
 export type SilverBaseLevel = 'LA' | 'LB' | 'LC' | 'LD' | 'LE';

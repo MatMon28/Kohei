@@ -23,6 +23,14 @@ export interface PlannedSkillTarget {
   isGeneric?: boolean;
 }
 
+export interface PlannedWeeklyPrepTarget {
+  id: string;
+  categoryId: string;
+  planId?: string;
+  label: string;
+  target: number;
+}
+
 export type PlannedBlock =
   | { id: string; kind: 'APPARATUS'; apparatus: Apparatus; minutes: number; routines: PlannedRoutineTarget[]; skills: PlannedSkillTarget[]; done?: boolean }
   | {
@@ -65,6 +73,9 @@ export interface WeekPlanMeta {
   extraTargetBySkillKey?: Record<string, number>;
   weeklyOnlyRoutines?: Partial<Record<Apparatus, PlannedRoutineTarget[]>>;
   weeklyOnlySkills?: Partial<Record<Apparatus, PlannedSkillTarget[]>>;
+  selectedApparatus?: Apparatus[];
+  selectedPrepCategories?: string[];
+  weeklyPrepPlans?: Record<string, PlannedWeeklyPrepTarget[]>;
 }
 
 export interface PlanTemplateDay {

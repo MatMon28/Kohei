@@ -1,11 +1,11 @@
-import { GripVertical, LayoutGrid } from 'lucide-react';
+import { CalendarDays, GripVertical, LayoutGrid } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import { getOrderedCoachTabs, getOrderedGymnastTabs, getVisibleCoachTabs, getVisibleGymnastTabs, TAB_TONE } from '../../../data/apparatus';
-import type { Settings, TabId } from '../../../types';
+import type { PlanBlockTapBehavior, Settings, TabId } from '../../../types';
 import { usePointerReorder } from '../../../utils/usePointerReorder';
-import { Switch } from '../../common/Controls';
+import { Segmented, Switch } from '../../common/Controls';
 import { TAB_ICON } from '../../common/Header';
-import { SettingsSection } from './SettingsParts';
+import { SettingsSection, SubSection } from './SettingsParts';
 
 export function SettingsPagesSection({
   patch,
@@ -102,6 +102,32 @@ export function SettingsPagesSection({
           {t.settings.pagesReset}
         </button>
       </div>
+    </SettingsSection>
+  );
+}
+
+export function SettingsPlanSection({
+  patch,
+}: {
+  patch: (change: Partial<Settings>) => void;
+}) {
+  const { state, t } = useApp();
+  const { settings } = state;
+
+  return (
+    <SettingsSection icon={<CalendarDays size={17} />} tone="HB" title={t.settings.planPage} defaultOpen={false}>
+      <SubSection title={t.plan.tapBehaviorTitle} hint={t.plan.tapBehaviorHint}>
+        <Segmented<PlanBlockTapBehavior>
+          value={settings.planBlockTapBehavior ?? 'ADD'}
+          label={t.plan.tapBehaviorTitle}
+          className="[&>button]:!px-2 [&>button]:!text-xs"
+          options={[
+            { value: 'ADD', label: t.plan.tapBehaviorAdd },
+            { value: 'TOGGLE', label: t.plan.tapBehaviorToggle },
+          ]}
+          onChange={(planBlockTapBehavior) => patch({ planBlockTapBehavior })}
+        />
+      </SubSection>
     </SettingsSection>
   );
 }

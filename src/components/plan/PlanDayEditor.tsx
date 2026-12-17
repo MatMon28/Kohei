@@ -3,8 +3,7 @@ import {
 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { apparatusMinutes } from '../../context/appStorage';
-import { APPARATUS, getContextualApparatusAlias } from '../../data/apparatus';
+import { apparatusMinutes, isGoldAllieveProfile, shouldShowMiniTrampoline } from '../../context/appStorage';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type {
   Apparatus, PlannedBlock, PlannedSession, PrepCategory, TargetCountMode,
@@ -71,10 +70,7 @@ function SessionBlocks({
   const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(session.blocks.length, reorderBlock);
 
   const blockTitle = (block: PlannedBlock): string => {
-    if (block.kind === 'APPARATUS') {
-      const alias = getContextualApparatusAlias(block.apparatus, state.profile, lang);
-      return alias ? APPARATUS[block.apparatus].name[lang] : apparatusName(block.apparatus);
-    }
+    if (block.kind === 'APPARATUS') return apparatusName(block.apparatus);
     const cat = state.prepCategories.find((c) => c.id === block.categoryId);
     return block.title || (cat ? prepCategoryName(cat, lang) : t.nav.prep);
   };
@@ -104,7 +100,6 @@ function SessionBlocks({
         const dragging = dragIndex === index;
         const dayIndex = allBlockIdsInDay.indexOf(block.id);
         const nextBlockId = dayIndex >= 0 && dayIndex < allBlockIdsInDay.length - 1 ? allBlockIdsInDay[dayIndex + 1] : undefined;
-        const alias = block.kind === 'APPARATUS' ? getContextualApparatusAlias(block.apparatus, state.profile, lang) : undefined;
 
         const setRefs = (el: HTMLDivElement | null) => {
           registerRow(index)(el);
@@ -137,12 +132,7 @@ function SessionBlocks({
               >
                 <span className="kh-tile-icon !size-8" data-tone-ink>{blockIcon(block, state.prepCategories)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="break-words whitespace-normal text-[0.9375rem] font-extrabold leading-tight" data-tone-ink>{blockTitle(block)}</span>
-                    {alias && (
-                      <span className="kh-tag !h-5 !px-1.5 !text-[10px] font-extrabold">{alias.name}</span>
-                    )}
-                  </span>
+                  <span className="block break-words whitespace-normal text-[0.9375rem] font-extrabold leading-tight" data-tone-ink>{blockTitle(block)}</span>
                   <span className="mt-0.5 block break-words whitespace-normal text-xs font-semibold opacity-80">{blockSummary(block)}</span>
                 </span>
               </button>
@@ -256,6 +246,12 @@ export function PlanDayEditor({
   const [builderOpenMap, setBuilderOpenMap] = useState<Record<string, boolean>>({});
   const tapBehavior = state.settings.planBlockTapBehavior ?? 'ADD';
   const sortedCategories = sortPrepCategories(state.prepCategories);
+  const hiddenSet = new Set(state.settings.hiddenApparatus ?? []);
+  const planApparatusList = apparatusList.filter((ap) => {
+    if (ap === 'SB') return isGoldAllieveProfile(state.profile) || !hiddenSet.has('SB');
+    if (ap === 'MT') return shouldShowMiniTrampoline(state.profile) || !hiddenSet.has('MT');
+    return true;
+  });
 
   const defaultSingleName = state.settings.sessionNameDefaults?.single || t.plan.trainingSession;
   const [draftSessions, setDraftSessions] = useState<PlannedSession[]>(() => [{
@@ -513,20 +509,26 @@ export function PlanDayEditor({
     }
     const addedItems: PlanBuilderAddedItem[] = session.blocks.map((b) => {
       if (b.kind === 'APPARATUS') {
-        return { id: b.id, label: code(b.apparatus), tone: b.apparatus };
+        return {
+          id: b.id,
+          label: code(b.apparatus),
+          tone: b.apparatus,
+          icon: <ApparatusIcon apparatus={b.apparatus} size={15} />,
+        };
       }
       const cat = sortedCategories.find((c) => c.id === b.categoryId);
       return {
         id: b.id,
         label: b.title || (cat ? prepCategoryName(cat, lang) : t.nav.prep),
         tone: cat?.tone ?? 'COND',
+        icon: <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={15} />,
       };
     });
     return (
       <PlanBlockBuilder
         open={isBuilderOpen(session)}
         onToggleOpen={() => toggleBuilderOpen(session)}
-        apparatusList={apparatusList}
+        apparatusList={planApparatusList}
         prepCategories={sortedCategories}
         apparatusCounts={apparatusCounts}
         prepCounts={prepCounts}

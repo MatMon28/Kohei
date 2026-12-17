@@ -30,15 +30,15 @@ html[data-theme="material"] {
 
 html[data-theme="material"][data-mode="light"] {
   color-scheme: light;
-  --bg-canvas: #fff7ff;
-  --bg-card: #f7edf7;
-  --bg-card-solid: #f7edf7;
-  --bg-inset: #efe5ef;
-  --bg-hover: #e8dee8;
-  --border-default: #d4c9d4;
-  --text-primary: #1d1b20;
-  --text-muted: #4a454f;
-  --text-on-ink: #fff7ff;
+  --bg-canvas: #f4f5f7;
+  --bg-card: #ffffff;
+  --bg-card-solid: #ffffff;
+  --bg-inset: #eceef2;
+  --bg-hover: #e2e5eb;
+  --border-default: #d0d5dd;
+  --text-primary: #1a1c20;
+  --text-muted: #4b5059;
+  --text-on-ink: #f4f5f7;
   --shadow-float: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15);
   --scrim: rgb(29 27 32 / 0.46);
   --dock-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15);

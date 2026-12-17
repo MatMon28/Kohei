@@ -23,6 +23,7 @@ import type {
   GoldLevelId,
   GoldProgram,
   Language,
+  RegionalProgram,
   SilverAgeGroup,
   SilverApparatusMode,
   SilverBaseLevel,
@@ -54,6 +55,7 @@ function clampSilverBaseForAge(base: SilverBaseLevel, ageGroup: SilverAgeGroup):
 }
 
 export interface SilverProfilePatch {
+  regionalProgram?: RegionalProgram;
   category?: Category;
   track?: CompetitionTrack;
   silverLevel?: SilverLevelId;
@@ -66,12 +68,13 @@ export interface SilverProfilePatch {
 }
 
 /**
- * Shared Category + FGI Gold / Silver 2026 program/level controls used in Onboarding and ProfileModal
- * for both WAG and MAG gymnast profiles.
+ * Shared Competition program (CoP only / FGI), Category, and FGI Gold / Silver 2026
+ * program/level controls used in Onboarding and ProfileModal for both WAG and MAG gymnast profiles.
  */
 export function SilverProfileFields({
   language,
   discipline,
+  regionalProgram = 'FGI',
   category,
   track,
   silverLevel,
@@ -87,6 +90,7 @@ export function SilverProfileFields({
 }: {
   language: Language;
   discipline: Discipline;
+  regionalProgram?: RegionalProgram;
   category: Category;
   track: CompetitionTrack;
   silverLevel: SilverLevelId;
@@ -103,19 +107,49 @@ export function SilverProfileFields({
   const t = translations[language];
   const activeTrack: CompetitionTrack = track === 'SILVER' ? 'SILVER' : 'GOLD';
 
-  if (discipline === 'MAG') {
+  const handleRegionalProgramChange = (nextProgram: RegionalProgram) => {
+    if (nextProgram === regionalProgram) return;
+    if (nextProgram === 'NONE') {
+      onChange({
+        regionalProgram: 'NONE',
+        track: 'GOLD',
+        category: category === 'ALLIEVE' ? 'SENIOR' : category,
+      });
+    } else {
+      onChange({ regionalProgram: 'FGI' });
+    }
+  };
+
+  const copCategory: 'SENIOR' | 'JUNIOR' = category === 'ALLIEVE' ? 'SENIOR' : category;
+
+  if (regionalProgram === 'NONE') {
     return (
-      <GamProfileFields
-        language={language}
-        category={category}
-        track={activeTrack}
-        gamGoldLevel={gamGoldLevel}
-        gamSilverLevel={gamSilverLevel}
-        gamSilverAgeGroup={gamSilverAgeGroup}
-        showChangeHint={showChangeHint}
-        tone={tone}
-        onChange={onChange}
-      />
+      <div className="space-y-3.5">
+        <Field label={t.onboarding.regionalProgram}>
+          <Segmented
+            value={regionalProgram}
+            onChange={handleRegionalProgramChange}
+            label={t.onboarding.regionalProgram}
+            tone={tone}
+            options={[
+              { value: 'NONE', label: t.onboarding.programCopOnly },
+              { value: 'FGI', label: t.onboarding.programFgi },
+            ]}
+          />
+        </Field>
+        <Field label={t.category.title}>
+          <Segmented
+            value={copCategory}
+            onChange={(nextCategory) => onChange({ category: nextCategory })}
+            label={t.category.title}
+            tone={tone}
+            options={[
+              { value: 'SENIOR', label: t.category.SENIOR },
+              { value: 'JUNIOR', label: t.category.JUNIOR },
+            ]}
+          />
+        </Field>
+      </div>
     );
   }
 
@@ -203,7 +237,34 @@ export function SilverProfileFields({
 
   return (
     <div className="space-y-3.5">
-      <Field label={t.silver.program} hint={showChangeHint ? t.silver.changeTrackHint : undefined}>
+      <Field label={t.onboarding.regionalProgram}>
+        <Segmented
+          value={regionalProgram}
+          onChange={handleRegionalProgramChange}
+          label={t.onboarding.regionalProgram}
+          tone={tone}
+          options={[
+            { value: 'NONE', label: t.onboarding.programCopOnly },
+            { value: 'FGI', label: t.onboarding.programFgi },
+          ]}
+        />
+      </Field>
+
+      {discipline === 'MAG' ? (
+        <GamProfileFields
+          language={language}
+          category={category}
+          track={activeTrack}
+          gamGoldLevel={gamGoldLevel}
+          gamSilverLevel={gamSilverLevel}
+          gamSilverAgeGroup={gamSilverAgeGroup}
+          showChangeHint={showChangeHint}
+          tone={tone}
+          onChange={onChange}
+        />
+      ) : (
+        <>
+          <Field label={t.silver.program} hint={showChangeHint ? t.silver.changeTrackHint : undefined}>
         <Segmented
           value={activeTrack}
           onChange={handleTrackChange}
@@ -337,6 +398,8 @@ export function SilverProfileFields({
             )}
           </Field>
         </div>
+      )}
+        </>
       )}
     </div>
   );

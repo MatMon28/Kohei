@@ -1,6 +1,6 @@
 import type {
   Apparatus, DayPlan, EnvironmentTag, PlannedBlock, PlannedRoutineTarget, PlannedSession,
-  PlannedSkillTarget, PlanTemplate, PlanTemplateDay, PrepLog, Routine, RoutineType, Skill, TargetCountMode, WeekdayKey, WeekPlanMeta,
+  PlannedSkillTarget, PlannedWeeklyPrepTarget, PlanTemplate, PlanTemplateDay, PrepLog, Routine, RoutineType, Skill, TargetCountMode, WeekdayKey, WeekPlanMeta,
 } from '../types';
 import type { UAttempt } from './attempts';
 import { parseDay, shiftDay, weekdayKeyOf } from './dates';
@@ -427,6 +427,23 @@ export interface WeeklyApparatusRollup {
   repsDone: number;
 }
 
+export interface WeeklyPrepPlanRollup {
+  id: string;
+  categoryId: string;
+  planId?: string;
+  label: string;
+  scheduled: number;
+  target: number;
+  done: number;
+}
+
+export interface WeeklyPrepCategoryRollup {
+  categoryId: string;
+  plans: WeeklyPrepPlanRollup[];
+  sessionsTarget: number;
+  sessionsDone: number;
+}
+
 export interface WeekPlanAggregate {
   weekStart: string;
   dates: string[];
@@ -436,8 +453,81 @@ export interface WeekPlanAggregate {
   targetConditioningSessions: number;
   doneConditioningSessions: number;
   byApparatus: WeeklyApparatusRollup[];
+  byPrepCategory: WeeklyPrepCategoryRollup[];
   totalRepsTarget: number;
   totalRepsDone: number;
+}
+
+function matchesWeeklyPrepEntry(
+  item: { categoryId: string; planId?: string; title: string },
+  categoryId: string,
+  entry: PlannedWeeklyPrepTarget,
+  needle: string,
+): boolean {
+  if (item.categoryId !== categoryId) return false;
+  if (entry.planId) return item.planId === entry.planId;
+  return item.title.trim().toLowerCase() === needle;
+}
+
+function computeWeeklyPrepCategoryRollups(
+  dailyPrepBlocks: Array<Extract<PlannedBlock, { kind: 'PREP' }>>,
+  weekMeta: WeekPlanMeta | undefined,
+  dateSet: Set<string>,
+  prepLogs?: PrepLog[],
+): WeeklyPrepCategoryRollup[] {
+  const seenCategories = new Set<string>();
+  const categoryIds: string[] = [];
+  const addCategory = (categoryId: string) => {
+    if (!categoryId || seenCategories.has(categoryId)) return;
+    seenCategories.add(categoryId);
+    categoryIds.push(categoryId);
+  };
+
+  for (const catId of weekMeta?.selectedPrepCategories ?? []) addCategory(catId);
+  for (const catId of Object.keys(weekMeta?.weeklyPrepPlans ?? {})) addCategory(catId);
+  for (const block of dailyPrepBlocks) addCategory(block.categoryId);
+
+  const weekPrepLogs = prepLogs?.filter((log) => dateSet.has(log.date));
+
+  return categoryIds.map((categoryId) => {
+    const entries = weekMeta?.weeklyPrepPlans?.[categoryId] ?? [];
+    const plans: WeeklyPrepPlanRollup[] = entries.map((entry) => {
+      const needle = entry.label.trim().toLowerCase();
+      const target = Math.max(1, entry.target);
+      let scheduled = 0;
+      let doneFromBlocks = 0;
+
+      for (const block of dailyPrepBlocks) {
+        if (!matchesWeeklyPrepEntry(block, categoryId, entry, needle)) continue;
+        scheduled += 1;
+        if (block.done || Boolean(block.loggedId)) doneFromBlocks += 1;
+      }
+
+      const done = weekPrepLogs
+        ? weekPrepLogs.filter((log) => matchesWeeklyPrepEntry(log, categoryId, entry, needle)).length
+        : doneFromBlocks;
+
+      return {
+        id: entry.id,
+        categoryId,
+        planId: entry.planId,
+        label: entry.label,
+        scheduled,
+        target,
+        done,
+      };
+    });
+
+    const sessionsTarget = plans.reduce((sum, plan) => sum + plan.target, 0);
+    const sessionsDone = plans.reduce((sum, plan) => sum + Math.min(plan.done, plan.target), 0);
+
+    return {
+      categoryId,
+      plans,
+      sessionsTarget,
+      sessionsDone,
+    };
+  });
 }
 
 export function aggregateWeekPlan(
@@ -463,6 +553,7 @@ export function aggregateWeekPlan(
 
   let scheduledSessions = 0;
   let scheduledConditioningSessions = 0;
+  const dailyPrepBlocks: Array<Extract<PlannedBlock, { kind: 'PREP' }>> = [];
 
   const routineMaps = new Map<Apparatus, Map<string, { target: PlannedRoutineTarget; scheduled: number; weeklyOnlyId?: string; weeklyOnlyTarget: number }>>();
   const skillMaps = new Map<Apparatus, Map<string, { target: PlannedSkillTarget; scheduled: number; weeklyOnlyId?: string; weeklyOnlyTarget: number }>>();
@@ -484,6 +575,7 @@ export function aggregateWeekPlan(
       for (const block of session.blocks) {
         if (block.kind === 'PREP') {
           scheduledConditioningSessions += 1;
+          dailyPrepBlocks.push(block);
           continue;
         }
         if (block.kind !== 'APPARATUS') continue;
@@ -609,6 +701,13 @@ export function aggregateWeekPlan(
       0,
     );
 
+  const byPrepCategory = computeWeeklyPrepCategoryRollups(
+    dailyPrepBlocks,
+    weekMeta,
+    dateSet,
+    options?.prepLogs,
+  );
+
   return {
     weekStart,
     dates,
@@ -618,6 +717,7 @@ export function aggregateWeekPlan(
     targetConditioningSessions,
     doneConditioningSessions,
     byApparatus,
+    byPrepCategory,
     totalRepsTarget,
     totalRepsDone,
   };

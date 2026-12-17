@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { upsert } from '../../context/actions';
 import { isGoldAllieveProfile } from '../../context/appStorage';
-import { getContextualApparatusAlias, ROMAN, VAULT_GROUPS } from '../../data/apparatus';
+import { ROMAN, VAULT_GROUPS } from '../../data/apparatus';
 import { getGamA1CompulsorySlots, getGamGoldBonusesForApparatus } from '../../data/gamGoldCatalog';
 import { getGamSilverBonusesForApparatus } from '../../data/gamSilverCatalog';
 import { formatGoldLevelLabel, getGoldBaseSkillById } from '../../data/goldBaseCatalog';
@@ -69,7 +69,8 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   const choices = existing ? apparatusList : apparatusList.filter((entry) => (entry !== 'SB' && entry !== 'MT') || !hiddenSet.has(entry));
   const discipline = existing?.discipline ?? state.profile?.discipline ?? 'MAG';
   const category = existing?.category ?? state.profile?.category ?? 'SENIOR';
-  const canChooseSilver = !existing;
+  const isCopOnlyProfile = state.profile?.regionalProgram === 'NONE';
+  const canChooseSilver = !existing && !isCopOnlyProfile && state.profile?.track === 'SILVER';
   const activeSilverLevel: SilverLevelId = existing?.silverLevel ?? state.profile?.silverLevel ?? 'LA_BASE';
   const activeSilverAge: SilverAgeGroup | undefined = existing?.silverAgeGroup ?? state.profile?.silverAgeGroup;
   const activeGoldProgram: GoldProgram | undefined =
@@ -88,14 +89,16 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
       ? (existing.track ?? 'GOLD')
       : (canChooseSilver && state.profile?.track === 'SILVER' ? 'SILVER' : 'GOLD'),
   );
-  const isSilver = track === 'SILVER' && discipline === 'WAG';
+  const effectiveTrack: CompetitionTrack = isCopOnlyProfile && !existing ? 'GOLD' : track;
+  const isFgiActive = Boolean(existing) || !isCopOnlyProfile;
+  const isSilver = isFgiActive && effectiveTrack === 'SILVER' && discipline === 'WAG';
   const isEccellenza = isSilver && isEccellenzaLevel(activeSilverLevel);
   const isPureSilverGrid = isSilver && !isEccellenza;
-  const isGoldAllieve = track === 'GOLD' && discipline === 'WAG' && category === 'ALLIEVE' && Boolean(activeGoldProgram && activeGoldLevel);
+  const isGoldAllieve = isFgiActive && effectiveTrack === 'GOLD' && discipline === 'WAG' && category === 'ALLIEVE' && Boolean(activeGoldProgram && activeGoldLevel);
   const isGoldBase = isGoldAllieve && activeGoldProgram === 'BASE';
   const isGoldAvanzato = isGoldAllieve && activeGoldProgram === 'AVANZATO';
-  const isGamSilver = track === 'SILVER' && discipline === 'MAG';
-  const isGamGoldAllievi = track === 'GOLD' && discipline === 'MAG' && category === 'ALLIEVE' && Boolean(activeGamGoldLevel);
+  const isGamSilver = isFgiActive && effectiveTrack === 'SILVER' && discipline === 'MAG';
+  const isGamGoldAllievi = isFgiActive && effectiveTrack === 'GOLD' && discipline === 'MAG' && category === 'ALLIEVE' && Boolean(activeGamGoldLevel);
   const isGamGoldA1 = isGamGoldAllievi && activeGamGoldLevel === 'A1';
   const isGamGoldFree = isGamGoldAllievi && !isGamGoldA1;
   const isGamSilverEccellenza = isGamSilver && activeGamSilverLevel === 'ECCELLENZA';
@@ -170,9 +173,9 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     () => (existing
       ? []
       : state.routines
-        .filter((r) => r.apparatus === ap && r.discipline === discipline && (r.track ?? 'GOLD') === track)
+        .filter((r) => r.apparatus === ap && r.discipline === discipline && (r.track ?? 'GOLD') === effectiveTrack)
         .sort((a, b) => Number(a.isArchived) - Number(b.isArchived) || (a.updatedAt < b.updatedAt ? 1 : -1))),
-    [existing, state.routines, ap, discipline, track],
+    [existing, state.routines, ap, discipline, effectiveTrack],
   );
 
   const copyFromRoutine = (src: Routine) => {
@@ -249,7 +252,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     category,
     apparatus: ap,
     isVault: isVT,
-    track: track,
+    track: effectiveTrack,
     silverLevel: isSilver ? activeSilverLevel : undefined,
     silverAgeGroup: isSilver ? activeSilverAge : undefined,
     goldProgram: isGoldAllieve ? activeGoldProgram : undefined,
@@ -286,7 +289,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     notes: notes.trim(),
     isArchived: existing?.isArchived ?? false,
     updatedAt: '',
-  }), [existing, title, discipline, category, ap, isVT, isMT, track, isSilver, activeSilverLevel, activeSilverAge, isGoldAllieve, activeGoldProgram, activeGoldLevel, isGoldAvanzato, goldL5Bonus, isGamGoldAllievi, isGamGoldA1, isGamGoldFree, activeGamGoldLevel, isGamSilver, isGamSilverFree, isGamSilverEccellenza, isGamRoutine, activeGamSilverLevel, activeGamSilverAge, gamBonusIds, gamA1BonusEnabled, gamPhNoPommels, gamNationalExtraBonus, usesPairVault, usesPairSlotEditor, allowCvLinks, vaultGroup, dScore, useManualDScore, vaultSkillId, silverVault1Id, silverVault2Id, slots, notes]);
+  }), [existing, title, discipline, category, ap, isVT, isMT, effectiveTrack, isSilver, activeSilverLevel, activeSilverAge, isGoldAllieve, activeGoldProgram, activeGoldLevel, isGoldAvanzato, goldL5Bonus, isGamGoldAllievi, isGamGoldA1, isGamGoldFree, activeGamGoldLevel, isGamSilver, isGamSilverFree, isGamSilverEccellenza, isGamRoutine, activeGamSilverLevel, activeGamSilverAge, gamBonusIds, gamA1BonusEnabled, gamPhNoPommels, gamNationalExtraBonus, usesPairVault, usesPairSlotEditor, allowCvLinks, vaultGroup, dScore, useManualDScore, vaultSkillId, silverVault1Id, silverVault2Id, slots, notes]);
 
   const dResult = useMemo(() => calculateDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
   const shownD = useMemo(() => effectiveDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
@@ -335,7 +338,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
       category,
       apparatus: ap,
       isVault: isVT,
-      track,
+      track: effectiveTrack,
       silverLevel: isSilver ? activeSilverLevel : undefined,
       silverAgeGroup: isSilver ? activeSilverAge : undefined,
       goldProgram: isGoldAllieve ? activeGoldProgram : undefined,
@@ -368,7 +371,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
 
   const { dirty } = useUnsavedGuard({
     ap,
-    track,
+    track: effectiveTrack,
     title,
     vaultGroup,
     vaultSkillId,
@@ -385,20 +388,7 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     notes,
   });
 
-  const phOrHbAlias = getContextualApparatusAlias(
-    ap,
-    {
-      discipline,
-      category,
-      track,
-      gamGoldLevel: activeGamGoldLevel,
-      gamSilverLevel: activeGamSilverLevel,
-      gamSilverAgeGroup: activeGamSilverAge,
-      gamPhNoPommels,
-    },
-    lang,
-  );
-  const modalEyebrow = phOrHbAlias ? `${code(ap)} · ${phOrHbAlias.name}` : `${code(ap)} · ${apparatusName(ap)}`;
+  const modalEyebrow = `${code(ap)} · ${apparatusName(ap)}`;
 
   const showGamPhNoPommelsToggle =
     ap === 'PH' &&
@@ -508,19 +498,16 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
                         ? fmt(t.gamDscore.pinnedGoldBadge, { level: activeGamGoldLevel })
                         : fmt(t.gamDscore.pinnedSilverBadge, { level: formatGamSilverLevelLabel(activeGamSilverLevel) })}
             </span>
-            {phOrHbAlias && (
-              <span className="kh-tag">{phOrHbAlias.name}</span>
-            )}
           </div>
         )}
 
         {canChooseSilver && (
           <Field label={t.silverDscore.trackField}>
             <Segmented
-              value={track}
+              value={effectiveTrack}
               label={t.silverDscore.trackField}
               onChange={(nextTrack) => {
-                if (nextTrack === track) return;
+                if (nextTrack === effectiveTrack) return;
                 setTrack(nextTrack);
                 resetDraftFields();
               }}

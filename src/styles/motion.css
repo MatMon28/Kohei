@@ -162,6 +162,7 @@ html.kh-sheet-open, .kh-sheet-open body { overscroll-behavior: none; }
   .kh-collapse > div,
   .kh-dock-wrap,
   .kh-nav-wrap,
+  .kh-dialog-sticky-header,
   .kh-tab,
   .kh-tab-indicator,
   .kh-chip,

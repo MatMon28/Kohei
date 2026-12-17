@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { changeSkillPhase, deleteSkill, restoreSkillBundle, snapshotSkillDelete } from '../../context/actions';
-import { APPARATUS, getContextualApparatusAlias, LEARNING_STATUSES, STATUS_TONE } from '../../data/apparatus';
+import { LEARNING_STATUSES, STATUS_TONE } from '../../data/apparatus';
 import { effectiveDScore } from '../../engine/dscore';
 import type { Apparatus, Routine, Skill } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
@@ -122,10 +122,8 @@ function ApparatusWorkTile({
   apparatusAttempts: UAttempt[];
   byTargetId: Map<string, UAttempt[]>;
 }) {
-  const { state, t, lang, apparatusName, toggleExpanded, openModal, allSkills, skillName, learningSkillById } = useApp();
+  const { t, lang, apparatusName, toggleExpanded, openModal, allSkills, skillName, learningSkillById } = useApp();
   const isVT = apparatus === 'VT';
-  const alias = getContextualApparatusAlias(apparatus, state.profile, lang);
-  const officialName = APPARATUS[apparatus].name[lang];
   const key = `routines:${apparatus}`;
   const expanded = useTileExpanded(key);
   const [showArchived, setShowArchived] = useState(false);
@@ -163,7 +161,7 @@ function ApparatusWorkTile({
   const [view, setView] = useState<'ROUTINE' | 'SKILL'>(() => (!active.length && activeSkills.length > 0 ? 'SKILL' : 'ROUTINE'));
 
   return (
-    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={alias ? officialName : apparatusName(apparatus)} label={apparatusName(apparatus)}
+    <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
       expanded={expanded} onToggle={() => toggleExpanded(key)}
       onAdd={() => openModal(view === 'SKILL' ? { type: 'addSkill', apparatus } : { type: 'routine', apparatus })}
       addLabel={view === 'SKILL'
@@ -171,9 +169,6 @@ function ApparatusWorkTile({
         : `${isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor} · ${apparatusName(apparatus)}`}
       summary={(
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          {alias && (
-            <span className="kh-tag !h-5 !px-1.5 !text-[10px] font-extrabold">{alias.name}</span>
-          )}
           {lead ? (
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="min-w-0 break-words whitespace-normal leading-snug">

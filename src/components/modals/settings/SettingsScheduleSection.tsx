@@ -2,7 +2,7 @@ import { Calendar, ChevronDown, Clock, MapPin, Moon, Pencil } from 'lucide-react
 import { useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { apparatusMinutes, normalizeCoachSettings } from '../../../context/appStorage';
-import type { CoachSettings, PlanBlockTapBehavior, Settings, WeekdayKey, WeekdayScheduleDefault } from '../../../types';
+import type { CoachSettings, Settings, WeekdayKey, WeekdayScheduleDefault } from '../../../types';
 import { cn } from '../../../utils/cn';
 import { formatMinutes } from '../../../utils/dates';
 import { orderedWeekdays } from '../../../utils/planning';
@@ -52,19 +52,6 @@ export function SettingsScheduleSection({
             { value: 'SUN', label: t.settings.sunday },
           ]}
           onChange={(val) => patch({ weekStartsOnMonday: val === 'MON' })}
-        />
-      </SubSection>
-
-      <SubSection title={t.plan.tapBehaviorTitle} hint={t.plan.tapBehaviorHint}>
-        <Segmented<PlanBlockTapBehavior>
-          value={settings.planBlockTapBehavior ?? 'ADD'}
-          label={t.plan.tapBehaviorTitle}
-          className="[&>button]:!px-2 [&>button]:!text-xs"
-          options={[
-            { value: 'ADD', label: t.plan.tapBehaviorAdd },
-            { value: 'TOGGLE', label: t.plan.tapBehaviorToggle },
-          ]}
-          onChange={(planBlockTapBehavior) => patch({ planBlockTapBehavior })}
         />
       </SubSection>
 
