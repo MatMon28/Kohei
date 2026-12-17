@@ -1,7 +1,7 @@
 export const enSettingsData = {
   profile: {
     title: 'Profile', name: 'Athlete name', changeDisciplineHint: 'Past logs are kept.',
-    dualModeTitle: 'Switch or add account', switchToCoach: 'Switch to Coach', switchToGymnast: 'Switch to Gymnast',
+    switchToCoach: 'Switch to Coach', switchToGymnast: 'Switch to Gymnast',
     addCoachProfile: 'Add Coach profile', addGymnastProfile: 'Add Gymnast profile', createWithSample: 'With sample data',
     silverSummary: 'Silver · {level}',
     gamGoldSummary: 'Gold · Allievi {level}',
@@ -17,8 +17,8 @@ export const enSettingsData = {
   settings: {
     title: 'Settings', language: 'Language', appearance: 'Appearance', mode: 'Color mode', light: 'Light', liteDark: 'Lite Dark', dark: 'Dark', system: 'System',
     theme: 'Style', monoHue: 'Mono hue', monoHueHint: 'The single hue Mono builds all of its tones from.', themeSelected: 'Selected',
-    animations: 'Animations', animationsHint: 'Normal feels smooth and fluid; Fast keeps transitions brisk.', animationsNormal: 'Normal', animationsFast: 'Fast',
-    hapticsTitle: 'Haptic feedback', hapticsDesc: 'Subtle vibration on key taps and gestures.',
+    animations: 'Animations', animationsNormal: 'Normal', animationsFast: 'Fast',
+    hapticsTitle: 'Haptic feedback',
     dock: 'Quick add buttons', dockHint: 'Up to 6. Drag the grip to reorder.',
     dockCount: '{n} / 6', DAILY_LOG: 'Daily log', dockFull: 'The dock is full (6). Remove a button first.',
     trainingTiles: 'Visible tiles', trainingTilesHint: 'Planned or logged blocks always appear on Training.',
@@ -56,9 +56,8 @@ export const enSettingsData = {
       dndPermissionHint: 'Tap to open Android Notification Policy Access settings, then return here.',
     },
     storage: 'Storage', storageHint: 'Saved only on this device (IndexedDB). No account, no cloud.',
-    used: 'Used', records: 'Records', engine: 'Engine', loadSample: 'Load sample data',
+    used: 'Used', records: 'Records', loadSample: 'Load sample data',
     backup: 'Backup & export', version: 'kohei v2 · schema {n}',
-    profileAndData: 'Profile & data', openProfile: 'Edit profile',
     planPage: 'Plan Page', dataAndBackup: 'Data & backup',
   },
   backup: {

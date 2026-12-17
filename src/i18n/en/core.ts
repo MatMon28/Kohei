@@ -83,8 +83,6 @@ export const enCore = {
       J2: 'J2',
       SENIOR: 'Senior',
     },
-    a1CompulsoryNotice: 'Allievi A1 uses the FGI 2026 compulsory 10-row routines (starting D-Score 15.00).',
-    mtAutoNotice: 'Mini-Trampoline (MT) is shown automatically for MAG Silver LA–LC.',
     eccellenzaAgeNotice: 'Eccellenza is reserved for A3, J1, J2, and Senior categories (not available for A1 or A2).',
     apparatusAliases: {
       fungo: 'Mushroom',

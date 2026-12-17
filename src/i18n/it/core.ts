@@ -85,8 +85,6 @@ export const itCore: typeof enCore = {
       J2: 'J2',
       SENIOR: 'Senior',
     },
-    a1CompulsoryNotice: 'Allievi A1 utilizza gli esercizi obbligatori FGI 2026 a 10 righe (P.P. 15,00).',
-    mtAutoNotice: 'Il Mini Trampolino (MT) è mostrato automaticamente per Silver GAM LA–LC.',
     eccellenzaAgeNotice: 'Il livello Eccellenza è riservato alle categorie A3, J1, J2 e Senior (non ammesso per A1 e A2).',
     apparatusAliases: {
       fungo: 'Fungo',

@@ -3,7 +3,7 @@ import type { enSettingsData } from '../en/settingsData';
 export const itSettingsData: typeof enSettingsData = {
   profile: {
     title: 'Profilo', name: 'Nome atleta', changeDisciplineHint: 'Le registrazioni passate restano.',
-    dualModeTitle: 'Cambia o aggiungi account', switchToCoach: 'Passa ad Allenatore', switchToGymnast: 'Passa a Ginnasta',
+    switchToCoach: 'Passa ad Allenatore', switchToGymnast: 'Passa a Ginnasta',
     addCoachProfile: 'Aggiungi profilo Allenatore', addGymnastProfile: 'Aggiungi profilo Ginnasta', createWithSample: 'Con dati di esempio',
     silverSummary: 'Silver · {level}',
     gamGoldSummary: 'Gold · Allievi {level}',
@@ -19,8 +19,8 @@ export const itSettingsData: typeof enSettingsData = {
   settings: {
     title: 'Impostazioni', language: 'Lingua', appearance: 'Aspetto', mode: 'Modalità colore', light: 'Chiaro', liteDark: 'Scuro soft', dark: 'Scuro', system: 'Sistema',
     theme: 'Stile', monoHue: 'Tonalità Mono', monoHueHint: 'L’unica tonalità da cui Mono costruisce tutti i suoi toni.', themeSelected: 'Selezionato',
-    animations: 'Animazioni', animationsHint: 'Normale è fluida e curata; Veloce rende le transizioni più rapide.', animationsNormal: 'Normale', animationsFast: 'Veloce',
-    hapticsTitle: 'Feedback tattile', hapticsDesc: 'Leggera vibrazione su tocchi e gesti principali.',
+    animations: 'Animazioni', animationsNormal: 'Normale', animationsFast: 'Veloce',
+    hapticsTitle: 'Feedback tattile',
     dock: 'Pulsanti aggiunta rapida', dockHint: 'Massimo 6. Trascina l’impugnatura per riordinare.',
     dockCount: '{n} / 6', DAILY_LOG: 'Diario del giorno', dockFull: 'La barra è piena (6). Rimuovi prima un pulsante.',
     trainingTiles: 'Riquadri visibili', trainingTilesHint: 'I blocchi pianificati o registrati compaiono sempre in Allenamento.',
@@ -58,9 +58,8 @@ export const itSettingsData: typeof enSettingsData = {
       dndPermissionHint: 'Tocca per aprire le impostazioni di accesso alle notifiche Android, poi torna qui.',
     },
     storage: 'Archiviazione', storageHint: 'Salvato solo su questo dispositivo (IndexedDB). Nessun account, nessun cloud.',
-    used: 'Usato', records: 'Record', engine: 'Motore', loadSample: 'Carica dati di esempio',
+    used: 'Usato', records: 'Record', loadSample: 'Carica dati di esempio',
     backup: 'Backup ed esportazione', version: 'kohei v2 · schema {n}',
-    profileAndData: 'Profilo e dati', openProfile: 'Modifica profilo',
     planPage: 'Pagina Piano', dataAndBackup: 'Dati e backup',
   },
   backup: {
