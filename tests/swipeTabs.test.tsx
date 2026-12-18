@@ -86,7 +86,7 @@ describe('SwipeTabs', () => {
     const indicator = container.querySelector('.kh-swipe-tabs-indicator') as HTMLElement;
     Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 360 });
 
-    expect(screen.getByRole('button', { name: 'Routine' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Routine' }).getAttribute('aria-selected')).toBe('true');
     expect(viewport.dataset.swipeCanPrev).toBe('false');
     expect(viewport.dataset.swipeCanNext).toBe('true');
 
@@ -111,8 +111,8 @@ describe('SwipeTabs', () => {
 
     expect(pill.getAttribute('data-dragging')).toBeNull();
     expect(rail.getAttribute('data-dragging')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Skill' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Routine' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('tab', { name: 'Skill' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Routine' }).getAttribute('aria-selected')).toBe('false');
     expect(viewport.dataset.swipeCanPrev).toBe('true');
     expect(viewport.dataset.swipeCanNext).toBe('false');
 
@@ -124,7 +124,7 @@ describe('SwipeTabs', () => {
       dispatchPointer(skillBtn, 'pointerup', 2, 190, 101, 150);
     });
 
-    expect(screen.getByRole('button', { name: 'Routine' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Routine' }).getAttribute('aria-selected')).toBe('true');
     expect(viewport.dataset.swipeCanPrev).toBe('false');
     expect(viewport.dataset.swipeCanNext).toBe('true');
   });
@@ -154,8 +154,8 @@ describe('SwipeTabs', () => {
     });
 
     // Switch to last tab via pill tap, then swipe left (dx < 0) -> must not lock SwipeTabs
-    fireEvent.click(screen.getByRole('button', { name: 'Skill' }));
-    expect(screen.getByRole('button', { name: 'Skill' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Skill' }));
+    expect(screen.getByRole('tab', { name: 'Skill' }).getAttribute('aria-selected')).toBe('true');
 
     const actionSkill = screen.getByRole('button', { name: 'Action SKILL' });
     act(() => {
@@ -186,7 +186,7 @@ describe('SwipeTabs', () => {
       dispatchPointer(routineAction, 'pointerup', 1, 160, 100, 40);
     });
     expect(screen.getByTestId('active-page').textContent).toBe('routines');
-    expect(screen.getByRole('button', { name: 'Skill' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Skill' }).getAttribute('aria-selected')).toBe('true');
 
     // Now at rightmost tab (SKILL), swipe left -> hands off to PageSwiper -> switches to 'plan'
     const skillAction = screen.getByRole('button', { name: 'Action SKILL' });
@@ -235,7 +235,7 @@ describe('SwipeTabs', () => {
       dispatchPointer(btn, 'pointerup', 1, 186, 100, 40);
     });
     expect(rail.style.transform).toMatch(/^translate3d\(0%, 0(?:px)?, 0(?:px)?\)$/);
-    expect(screen.getByRole('button', { name: 'Routine' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Routine' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('blocks synthetic click after a swipe while allowing normal taps', () => {
@@ -264,7 +264,7 @@ describe('SwipeTabs', () => {
       fireEvent.click(btn, { detail: 1 });
     });
     expect(onAction).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Skill' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Skill' }).getAttribute('aria-selected')).toBe('true');
 
     // Even a delayed synthetic click before 180ms is swallowed
     act(() => {
@@ -285,21 +285,40 @@ describe('SwipeTabs', () => {
     expect(onAction).toHaveBeenLastCalledWith('SKILL');
   });
 
-  it('switches tabs on pill click and updates aria-pressed', () => {
+  it('switches tabs on pill click and updates aria-selected', () => {
     render(<TabsHarness />);
-    const routinePill = screen.getByRole('button', { name: 'Routine' });
-    const skillPill = screen.getByRole('button', { name: 'Skill' });
+    const routinePill = screen.getByRole('tab', { name: 'Routine' });
+    const skillPill = screen.getByRole('tab', { name: 'Skill' });
 
-    expect(routinePill.getAttribute('aria-pressed')).toBe('true');
-    expect(skillPill.getAttribute('aria-pressed')).toBe('false');
+    expect(routinePill.getAttribute('aria-selected')).toBe('true');
+    expect(skillPill.getAttribute('aria-selected')).toBe('false');
 
     fireEvent.click(skillPill);
-    expect(routinePill.getAttribute('aria-pressed')).toBe('false');
-    expect(skillPill.getAttribute('aria-pressed')).toBe('true');
+    expect(routinePill.getAttribute('aria-selected')).toBe('false');
+    expect(skillPill.getAttribute('aria-selected')).toBe('true');
 
     fireEvent.click(routinePill);
-    expect(routinePill.getAttribute('aria-pressed')).toBe('true');
-    expect(skillPill.getAttribute('aria-pressed')).toBe('false');
+    expect(routinePill.getAttribute('aria-selected')).toBe('true');
+    expect(skillPill.getAttribute('aria-selected')).toBe('false');
+  });
+
+  it('supports WAI-ARIA tablist keyboard navigation (ArrowRight, ArrowLeft, Home, End)', () => {
+    render(<TabsHarness />);
+    const routineTab = screen.getByRole('tab', { name: 'Routine' });
+    const skillTab = screen.getByRole('tab', { name: 'Skill' });
+    expect(screen.getByRole('tablist')).toBeTruthy();
+
+    fireEvent.keyDown(routineTab, { key: 'ArrowRight' });
+    expect(skillTab.getAttribute('aria-selected')).toBe('true');
+
+    fireEvent.keyDown(skillTab, { key: 'ArrowLeft' });
+    expect(routineTab.getAttribute('aria-selected')).toBe('true');
+
+    fireEvent.keyDown(routineTab, { key: 'End' });
+    expect(skillTab.getAttribute('aria-selected')).toBe('true');
+
+    fireEvent.keyDown(skillTab, { key: 'Home' });
+    expect(routineTab.getAttribute('aria-selected')).toBe('true');
   });
 
   it('does not swipe when dragging on pill bar, inputs, [data-no-tab-swipe], or scrollable children', () => {
@@ -309,13 +328,13 @@ describe('SwipeTabs', () => {
     Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 360 });
 
     // Drag starting on pill bar
-    const skillPill = screen.getByRole('button', { name: 'Skill' });
+    const skillPill = screen.getByRole('tab', { name: 'Skill' });
     act(() => {
       dispatchPointer(skillPill, 'pointerdown', 1, 240, 20, 10);
       dispatchPointer(skillPill, 'pointermove', 1, 160, 20, 30);
       dispatchPointer(skillPill, 'pointerup', 1, 160, 20, 40);
     });
-    expect(screen.getByRole('button', { name: 'Routine' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Routine' }).getAttribute('aria-selected')).toBe('true');
 
     // Drag starting on input
     const input = screen.getByLabelText('Input ROUTINE');
@@ -325,7 +344,7 @@ describe('SwipeTabs', () => {
       dispatchPointer(input, 'pointerup', 2, 160, 100, 80);
     });
     expect(rail.getAttribute('data-dragging')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Routine' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Routine' }).getAttribute('aria-selected')).toBe('true');
 
     // Drag starting inside [data-no-tab-swipe]
     const protectedBtn = screen.getByRole('button', { name: 'Protected ROUTINE' });
@@ -334,7 +353,7 @@ describe('SwipeTabs', () => {
       dispatchPointer(protectedBtn, 'pointermove', 3, 160, 100, 110);
       dispatchPointer(protectedBtn, 'pointerup', 3, 160, 100, 120);
     });
-    expect(screen.getByRole('button', { name: 'Routine' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Routine' }).getAttribute('aria-selected')).toBe('true');
 
     // Drag starting on horizontally scrollable child that can scroll left (dx < 0)
     const hscroll = screen.getByTestId('hscroll-ROUTINE');
@@ -346,6 +365,6 @@ describe('SwipeTabs', () => {
       dispatchPointer(hscroll, 'pointermove', 4, 160, 100, 150);
       dispatchPointer(hscroll, 'pointerup', 4, 160, 100, 160);
     });
-    expect(screen.getByRole('button', { name: 'Routine' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Routine' }).getAttribute('aria-selected')).toBe('true');
   });
 });

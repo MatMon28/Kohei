@@ -216,7 +216,9 @@ export async function parseZip(buffer: ArrayBuffer, limits: ZipParseLimits = {})
       throw new Error('Invalid ZIP central directory header');
     }
     const method = view.getUint16(ptr + 10, true);
+    const expectedCrc = view.getUint32(ptr + 16, true);
     const compSize = view.getUint32(ptr + 20, true);
+    const expectedUncompSize = view.getUint32(ptr + 24, true);
     const nameLen = view.getUint16(ptr + 28, true);
     const extraLen = view.getUint16(ptr + 30, true);
     const commentLen = view.getUint16(ptr + 32, true);
@@ -257,6 +259,12 @@ export async function parseZip(buffer: ArrayBuffer, limits: ZipParseLimits = {})
       data = await inflateRaw(rawSlice, entryBudget);
     } else {
       throw new Error(`Unsupported ZIP compression method ${method}`);
+    }
+    if (data.byteLength !== expectedUncompSize) {
+      throw new Error(`ZIP entry size mismatch for ${name}`);
+    }
+    if (crc32(data) !== expectedCrc) {
+      throw new Error(`ZIP entry CRC-32 mismatch for ${name}`);
     }
     totalUncompressed += data.byteLength;
     results.push({ name, data });

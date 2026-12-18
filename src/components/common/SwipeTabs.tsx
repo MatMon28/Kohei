@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cn } from '../../utils/cn';
 import {
   getMotionConfig,
@@ -498,17 +498,37 @@ export function SwipeTabs<T extends string>({
   }, [applyProgress, clearSettleTimer, scheduleSettle, setDraggingAttrs, syncRestingPanes]);
 
   const count = Math.max(1, options.length);
+  const tabsIdPrefix = useId();
+  const tabButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const tabDomId = (val: T) => `${tabsIdPrefix}-tab-${val}`;
+  const panelDomId = (val: T) => `${tabsIdPrefix}-panel-${val}`;
+
+  const handleTabListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (disabled || options.length < 2) return;
+    let nextIdx = -1;
+    if (event.key === 'ArrowRight') nextIdx = (activeIndex + 1) % options.length;
+    else if (event.key === 'ArrowLeft') nextIdx = (activeIndex - 1 + options.length) % options.length;
+    else if (event.key === 'Home') nextIdx = 0;
+    else if (event.key === 'End') nextIdx = options.length - 1;
+    if (nextIdx < 0) return;
+    event.preventDefault();
+    const nextOpt = options[nextIdx];
+    if (!nextOpt) return;
+    if (nextOpt.value !== value) onChange(nextOpt.value);
+    tabButtonRefs.current[nextIdx]?.focus();
+  };
 
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
       {!hidePill && (
         <div
           ref={pillRef}
-          role="group"
+          role="tablist"
           aria-label={label}
           data-on-tile={onTile ? 'true' : undefined}
           data-compact={compactPill ? 'true' : undefined}
           className={cn('kh-swipe-tabs-pill', pillHiddenVisual && 'pointer-events-none opacity-0', pillClassName)}
+          onKeyDown={handleTabListKeyDown}
         >
           <div
             ref={indicatorRef}
@@ -516,13 +536,18 @@ export function SwipeTabs<T extends string>({
             aria-hidden="true"
             style={{ width: `calc((100% - 0.5rem) / ${count})` }}
           />
-          {options.map((opt) => {
+          {options.map((opt, idx) => {
             const selected = opt.value === value;
             return (
               <button
                 key={opt.value}
+                ref={(el) => { tabButtonRefs.current[idx] = el; }}
                 type="button"
-                aria-pressed={selected}
+                role="tab"
+                id={tabDomId(opt.value)}
+                aria-controls={panelDomId(opt.value)}
+                aria-selected={selected}
+                tabIndex={selected ? 0 : -1}
                 aria-label={opt.ariaLabel}
                 title={opt.title}
                 disabled={disabled}
@@ -554,6 +579,9 @@ export function SwipeTabs<T extends string>({
               <div
                 key={opt.value}
                 ref={(el) => { paneRefs.current[idx] = el; }}
+                role="tabpanel"
+                id={panelDomId(opt.value)}
+                aria-labelledby={tabDomId(opt.value)}
                 className={cn('kh-swipe-tabs-pane w-full min-w-0 shrink-0', fillHeight && 'h-full')}
                 aria-hidden={!isActive}
                 inert={!isActive}

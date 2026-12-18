@@ -77,7 +77,9 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
     setSettledTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
   }, []);
 
-  if (!mountedTabs.includes(active) || (peer && !mountedTabs.includes(peer.tab))) {
+  const needActiveMount = !mountedTabs.includes(active);
+  const needPeerMount = Boolean(peer && !mountedTabs.includes(peer.tab));
+  if (needActiveMount || needPeerMount) {
     setMountedTabs((prev) => {
       const next = [...prev];
       if (!next.includes(active)) next.push(active);

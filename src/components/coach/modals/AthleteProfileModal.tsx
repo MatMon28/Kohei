@@ -8,6 +8,7 @@ import {
   upsertCoachAthlete,
 } from '../../../context/actions';
 import { restoreCoachAthleteBundle, snapshotCoachAthleteDelete } from '../../../context/coachUndoActions';
+import { deleteTrackBinaries } from '../../../storage/audioStore';
 import { DISCIPLINE_APPARATUS, LEARNING_STATUSES, STATUS_TONE } from '../../../data/apparatus';
 import type { Apparatus, AttendanceStatus, CoachAthlete, CoachAthleteSkill, Discipline, LearningStatus } from '../../../types';
 import { resolveEffectiveGroupDay } from '../../../utils/coachSchedule';
@@ -89,7 +90,14 @@ export function AthleteProfileModal({
     mutate((s) => deleteCoachAthlete(s, existing.id));
     onClose();
     if (snap) {
-      offerRemovalUndo(() => mutate((s) => restoreCoachAthleteBundle(s, snap)), { label: t.common.deleted });
+      offerRemovalUndo(() => mutate((s) => restoreCoachAthleteBundle(s, snap)), {
+        label: t.common.deleted,
+        onExpire: () => {
+          if (snap.orphanedTracks.length > 0) {
+            void deleteTrackBinaries(snap.orphanedTracks);
+          }
+        },
+      });
     }
   };
 
@@ -302,7 +310,7 @@ export function AthleteProfileModal({
                               <div className="min-w-0 flex-1">
                                 <div className="text-sm font-extrabold">{inj.title}</div>
                                 <div className="text-xs font-semibold text-muted tabular-nums">
-                                  {inj.fromDate}{inj.toDate ? ` → ${inj.toDate}` : ''}
+                                  {formatDay(inj.fromDate, lang, 'short')}{inj.toDate ? ` → ${formatDay(inj.toDate, lang, 'short')}` : ''}
                                 </div>
                                 {inj.restrictedApparatus.length > 0 && (
                                   <div className="mt-1 flex flex-wrap gap-1">
@@ -347,7 +355,7 @@ export function AthleteProfileModal({
                               <div className="min-w-0 flex-1">
                                 <div className="text-sm font-extrabold">{inj.title}</div>
                                 <div className="text-xs font-semibold text-muted tabular-nums">
-                                  {inj.fromDate} → {inj.toDate ?? '—'}
+                                  {formatDay(inj.fromDate, lang, 'short')} → {inj.toDate ? formatDay(inj.toDate, lang, 'short') : '—'}
                                 </div>
                               </div>
                               <div className="flex gap-1">

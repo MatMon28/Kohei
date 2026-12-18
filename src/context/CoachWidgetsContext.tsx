@@ -78,7 +78,7 @@ import { uid } from '../utils/ids';
 import { fmt } from '../utils/search';
 import { offerRemovalUndo } from '../utils/undoRemoval';
 import { addFocusChallengeLog, addFocusCounterLog } from './actions';
-import { useApp } from './AppContext';
+import { useAppState, useAppUi } from './AppContext';
 import { normalizeCoachSettings } from './appStorage';
 
 const coachClock = createLiveClockStore();
@@ -182,7 +182,8 @@ function applyOpenCoachWidget(prev: CoachWidgetsPersistedState, id: CoachWidgetI
 const CoachWidgetsContext = createContext<CoachWidgetsContextValue | null>(null);
 
 export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
-  const { state, isCoach, mutate, selectedDate, t } = useApp();
+  const { state, isCoach, mutate, t } = useAppState();
+  const { selectedDate } = useAppUi();
   const [activeGroupId, setActiveGroupId] = useState('');
   const [widgets, setWidgets] = useState<CoachWidgetsPersistedState>(() =>
     readPersistedCoachWidgets(state.settings.focusLastChallengeSetup, state.settings.focusLastTabataConfig),

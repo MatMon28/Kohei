@@ -165,10 +165,47 @@ export function deleteDataSubsections(
   }
 
   if (selection.skills && !range) {
+    const removedSkillIds = new Set(next.skills.map((s) => s.id));
+    const detachPlanSkill = <T extends { skillId?: string; isGeneric?: boolean }>(target: T): T =>
+      (target.skillId && removedSkillIds.has(target.skillId)
+        ? { ...target, skillId: undefined, isGeneric: true }
+        : target);
+    const cleanBlockSkills = <B extends AppState['dayPlans'][number]['sessions'][number]['blocks'][number]>(b: B): B =>
+      (b.kind === 'APPARATUS' ? { ...b, skills: b.skills.map(detachPlanSkill) } : b);
+
     next = {
       ...next,
       skills: [],
       learningSkills: [],
+      ...(removedSkillIds.size > 0
+        ? {
+            routines: next.routines.map((r) => ({
+              ...r,
+              ...(r.slots ? { slots: r.slots.filter((sl) => !removedSkillIds.has(sl.skillId)) } : {}),
+            })),
+            skillAttempts: next.skillAttempts.filter((a) => !removedSkillIds.has(a.skillId)),
+            dayPlans: next.dayPlans.map((dp) => ({
+              ...dp,
+              sessions: dp.sessions.map((s) => ({ ...s, blocks: s.blocks.map(cleanBlockSkills) })),
+            })),
+            planTemplates: next.planTemplates.map((tpl) => ({
+              ...tpl,
+              days: tpl.days.map((d) => ({
+                ...d,
+                sessions: d.sessions.map((s) => ({ ...s, blocks: s.blocks.map(cleanBlockSkills) })),
+              })),
+            })),
+            competitions: next.competitions.map((meet) => ({
+              ...meet,
+              events: meet.events.map((ev) => ({
+                ...ev,
+                ...(ev.skillOverrides
+                  ? { skillOverrides: ev.skillOverrides.filter((ov) => !removedSkillIds.has(ov.skillId)) }
+                  : {}),
+              })),
+            })),
+          }
+        : {}),
     };
   }
 
@@ -198,17 +235,33 @@ export function deleteDataSubsections(
     const builtinSet = new Set(BUILTIN_PREP_CATEGORIES.map((c) => c.id));
     const remainingCategories = next.prepCategories.filter((c) => c.isBuiltin || builtinSet.has(c.id));
     const reassignBlock = <B extends AppState['dayPlans'][number]['sessions'][number]['blocks'][number]>(b: B): B =>
-      (b.kind === 'PREP' && removedCustomIds.has(b.categoryId) ? { ...b, categoryId: 'other' } : b);
+      (b.kind === 'PREP'
+        ? {
+            ...b,
+            categoryId: removedCustomIds.has(b.categoryId) ? 'other' : b.categoryId,
+            planId: undefined,
+          }
+        : b);
+    const remainingAssignments = next.coachMusicAssignments.filter((a) => a.targetType !== 'PREP_PLAN');
+    const keptTrackIds = new Set(remainingAssignments.map((a) => a.trackId));
+    const prevLastLogPrefs = next.settings.lastLogPreferences;
 
     next = {
       ...next,
       prepCategories: remainingCategories,
       prepPlans: [],
-      prepLogs: next.prepLogs.map((l) => (removedCustomIds.has(l.categoryId) ? { ...l, categoryId: 'other' } : l)),
+      prepLogs: next.prepLogs.map((l) => ({
+        ...l,
+        categoryId: removedCustomIds.has(l.categoryId) ? 'other' : l.categoryId,
+        planId: undefined,
+      })),
       dayPlans: next.dayPlans.map((dp) => ({
         ...dp,
         sessions: dp.sessions.map((s) => ({ ...s, blocks: s.blocks.map(reassignBlock) })),
       })),
+      weekPlans: next.weekPlans.map((wp) =>
+        wp.weeklyPrepPlans ? { ...wp, weeklyPrepPlans: undefined } : wp,
+      ),
       planTemplates: next.planTemplates.map((tpl) => ({
         ...tpl,
         days: tpl.days.map((d) => ({
@@ -216,6 +269,8 @@ export function deleteDataSubsections(
           sessions: d.sessions.map((s) => ({ ...s, blocks: s.blocks.map(reassignBlock) })),
         })),
       })),
+      coachMusicAssignments: remainingAssignments,
+      coachMusicTracks: next.coachMusicTracks.filter((t) => keptTrackIds.has(t.id)),
       settings: {
         ...next.settings,
         visiblePrepCategories: next.settings.visiblePrepCategories.filter((id) => !removedCustomIds.has(id)),
@@ -225,6 +280,9 @@ export function deleteDataSubsections(
         prepDockButtons: (next.settings.prepDockButtons ?? []).filter((id) => !removedCustomIds.has(id)),
         hiddenPrepCategories: (next.settings.hiddenPrepCategories ?? []).filter((id) => !removedCustomIds.has(id)),
         recentPrepCategories: (next.settings.recentPrepCategories ?? []).filter((id) => !removedCustomIds.has(id)),
+        ...(prevLastLogPrefs?.byPrepCategory
+          ? { lastLogPreferences: { ...prevLastLogPrefs, byPrepCategory: {} } }
+          : {}),
       },
     };
   }
@@ -245,6 +303,8 @@ export function deleteDataSubsections(
   }
 
   if (selection.coachRoster && !range) {
+    const remainingAssignments = next.coachMusicAssignments.filter((a) => a.targetType !== 'GYMNAST');
+    const keptTrackIds = new Set(remainingAssignments.map((a) => a.trackId));
     next = {
       ...next,
       coachGroups: [],
@@ -252,6 +312,19 @@ export function deleteDataSubsections(
       coachPeople: [],
       coachPlaces: [],
       coachCategories: next.coachCategories.filter((c) => c.isBuiltin),
+      coachAttendance: [],
+      coachInjuries: [],
+      coachNotes: [],
+      coachDayPlans: [],
+      coachRecurringPlans: [],
+      coachPlanTemplates: [],
+      coachMusicAssignments: remainingAssignments,
+      coachMusicTracks: next.coachMusicTracks.filter((t) => keptTrackIds.has(t.id)),
+      prepPlans: next.prepPlans.map((p) => (p.groupIds ? { ...p, groupIds: undefined } : p)),
+      settings: {
+        ...next.settings,
+        coachGymnastMusicOrder: {},
+      },
     };
   }
 

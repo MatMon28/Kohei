@@ -13,7 +13,27 @@ export function parseDay(key: string): Date {
   return new Date(y, (m || 1) - 1, d || 1);
 }
 
-export const weekdayKeyOf = (date: string): WeekdayKey => JS_DAY_TO_WEEKDAY[parseDay(date).getDay()];
+const WEEKDAY_LABELS_CACHE = new Map<string, readonly string[]>();
+const WEEKDAY_KEY_CACHE = new Map<string, WeekdayKey>();
+const FORMATTER_CACHE = new Map<string, Intl.DateTimeFormat>();
+
+function getFormatter(key: string, loc: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  let fmt = FORMATTER_CACHE.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(loc, options);
+    FORMATTER_CACHE.set(key, fmt);
+  }
+  return fmt;
+}
+
+export function weekdayKeyOf(date: string): WeekdayKey {
+  const cached = WEEKDAY_KEY_CACHE.get(date);
+  if (cached) return cached;
+  const wd = JS_DAY_TO_WEEKDAY[parseDay(date).getDay()];
+  if (WEEKDAY_KEY_CACHE.size > 4000) WEEKDAY_KEY_CACHE.clear();
+  WEEKDAY_KEY_CACHE.set(date, wd);
+  return wd;
+}
 
 export function shiftDay(key: string, days: number): string {
   const d = parseDay(key);
@@ -23,8 +43,15 @@ export function shiftDay(key: string, days: number): string {
 
 /** Inclusive list of day keys. */
 export function rangeDays(from: string, to: string): string[] {
+  if (from > to) return [];
   const out: string[] = [];
-  for (let k = from, guard = 0; k <= to && guard < 800; k = shiftDay(k, 1), guard += 1) out.push(k);
+  const cursor = parseDay(from);
+  for (let guard = 0; guard < 800; guard += 1) {
+    const k = dayKey(cursor);
+    if (k > to) break;
+    out.push(k);
+    cursor.setDate(cursor.getDate() + 1);
+  }
   return out;
 }
 
@@ -32,24 +59,41 @@ const locale = (lang: Language) => (lang === 'it' ? 'it-IT' : 'en-GB');
 
 export function formatDay(key: string, lang: Language, style: 'long' | 'short' | 'tiny' = 'long'): string {
   const d = parseDay(key);
-  const opts: Intl.DateTimeFormatOptions = style === 'long'
-    ? { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }
-    : style === 'short' ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'numeric' };
-  return new Intl.DateTimeFormat(locale(lang), opts).format(d);
+  const loc = locale(lang);
+  if (style === 'long') {
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    const fmt = getFormatter(
+      `${lang}:long:${sameYear ? 'cur' : 'yr'}`,
+      loc,
+      { weekday: 'short', day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric' },
+    );
+    return fmt.format(d);
+  }
+  if (style === 'short') {
+    return getFormatter(`${lang}:short`, loc, { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+  }
+  return getFormatter(`${lang}:tiny`, loc, { day: 'numeric', month: 'numeric' }).format(d);
 }
 
 export function formatMonth(year: number, month: number, lang: Language): string {
-  return new Intl.DateTimeFormat(locale(lang), { month: 'long', year: 'numeric' }).format(new Date(year, month, 1));
+  return getFormatter(`${lang}:month`, locale(lang), { month: 'long', year: 'numeric' }).format(new Date(year, month, 1));
 }
 
 /** Narrow weekday initials starting on Monday or Sunday. */
 export function weekdayLabels(lang: Language, mondayFirst: boolean): string[] {
-  const base = new Date(2024, 0, mondayFirst ? 1 : 7); // 1 Jan 2024 is a Monday
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(base);
-    d.setDate(base.getDate() + i);
-    return new Intl.DateTimeFormat(locale(lang), { weekday: 'narrow' }).format(d);
-  });
+  const cacheKey = `${lang}:${mondayFirst ? '1' : '0'}`;
+  let cached = WEEKDAY_LABELS_CACHE.get(cacheKey);
+  if (!cached) {
+    const fmt = getFormatter(`${lang}:weekdayNarrow`, locale(lang), { weekday: 'narrow' });
+    const base = new Date(2024, 0, mondayFirst ? 1 : 7); // 1 Jan 2024 is a Monday
+    cached = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(base);
+      d.setDate(base.getDate() + i);
+      return fmt.format(d);
+    });
+    WEEKDAY_LABELS_CACHE.set(cacheKey, cached);
+  }
+  return cached.slice();
 }
 
 /** `HH:mm` of an ISO timestamp, in local time. */

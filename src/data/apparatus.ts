@@ -1,4 +1,4 @@
-import { translations } from '../i18n/translations';
+import { getCachedLocale } from '../i18n/loader';
 import type {
   Apparatus, CoachDiscipline, CoachTabId, CompetitionTrack, Discipline, DifficultyLetter, ElementIconId, EnvironmentTag,
   GamGoldLevel, GamSilverAgeGroup, GamSilverLevel, GymnastTabId, Landing, Language, LearningStatus, RoutineType, Settings,
@@ -63,7 +63,7 @@ export function getContextualApparatusAlias(
   const track = profileOrRoutine.track ?? 'GOLD';
   const isSilver = track === 'SILVER';
   const isGoldAllievi = !isSilver && (profileOrRoutine.category === undefined || profileOrRoutine.category === 'ALLIEVE');
-  const aliases = translations[lang].gam.apparatusAliases;
+  const aliases = getCachedLocale(lang).gam.apparatusAliases;
 
   if (apparatus === 'PH') {
     if (

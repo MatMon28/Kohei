@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import { memo, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { Apparatus, SilverBaseLevel, SilverSkillMeta, Skill } from '../../types';
 import { fmt, formatScore } from '../../utils/search';
@@ -46,7 +47,7 @@ export function SilverColBadge({
 }
 
 /** Grouped Silver cell card showing "o" alternatives separated by an "oppure" divider. */
-export function SilverSkillCard({
+export const SilverSkillCard = memo(function SilverSkillCard({
   skill,
   apparatus,
   mode,
@@ -147,7 +148,7 @@ export function SilverSkillCard({
       />
     </div>
   );
-}
+});
 
 /** Compact skippable picker for Silver cells that offer 2–3 "oppure" alternatives. */
 export function SilverOptionPickerModal({
@@ -228,27 +229,30 @@ export function SilverRowGroupedList({
 }) {
   const { t } = useApp();
 
-  // Group by (baseLevel, row) when multiple levels are present, or simply by row when single level.
-  const distinctLevels = new Set(skills.map((s) => s.silverMeta?.baseLevel).filter(Boolean));
-  const showLevelInHeader = distinctLevels.size > 1;
-
-  const groups = new Map<string, { baseLevel: SilverBaseLevel; row: number; role: SilverSkillMeta['role']; items: Skill[] }>();
-  for (const skill of skills) {
-    const meta = skill.silverMeta;
-    if (!meta) continue;
-    const key = showLevelInHeader ? `${meta.baseLevel}-${meta.row}` : String(meta.row);
-    let group = groups.get(key);
-    if (!group) {
-      group = { baseLevel: meta.baseLevel, row: meta.row, role: meta.role, items: [] };
-      groups.set(key, group);
+  const { sortedGroups, showLevelInHeader } = useMemo(() => {
+    const distinctLevels = new Set(skills.map((s) => s.silverMeta?.baseLevel).filter(Boolean));
+    const multiLevel = distinctLevels.size > 1;
+    const groups = new Map<string, { baseLevel: SilverBaseLevel; row: number; role: SilverSkillMeta['role']; items: Skill[] }>();
+    for (const skill of skills) {
+      const meta = skill.silverMeta;
+      if (!meta) continue;
+      const key = multiLevel ? `${meta.baseLevel}-${meta.row}` : String(meta.row);
+      let group = groups.get(key);
+      if (!group) {
+        group = { baseLevel: meta.baseLevel, row: meta.row, role: meta.role, items: [] };
+        groups.set(key, group);
+      }
+      group.items.push(skill);
     }
-    group.items.push(skill);
-  }
-
-  const levelOrder: Record<SilverBaseLevel, number> = { LA: 0, LB: 1, LC: 2, LD: 3, LE: 4 };
-  const sortedGroups = [...groups.values()].sort(
-    (a, b) => levelOrder[a.baseLevel] - levelOrder[b.baseLevel] || a.row - b.row,
-  );
+    for (const group of groups.values()) {
+      group.items.sort((a, b) => (a.silverMeta?.column ?? 'A').localeCompare(b.silverMeta?.column ?? 'A'));
+    }
+    const levelOrder: Record<SilverBaseLevel, number> = { LA: 0, LB: 1, LC: 2, LD: 3, LE: 4 };
+    const sorted = [...groups.values()].sort(
+      (a, b) => levelOrder[a.baseLevel] - levelOrder[b.baseLevel] || a.row - b.row,
+    );
+    return { sortedGroups: sorted, showLevelInHeader: multiLevel };
+  }, [skills]);
 
   return (
     <div className="space-y-4">
@@ -264,10 +268,8 @@ export function SilverRowGroupedList({
             </span>
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {group.items
-              .sort((a, b) => (a.silverMeta?.column ?? 'A').localeCompare(b.silverMeta?.column ?? 'A'))
-              .map((skill) => (
-                <SilverSkillCard
+            {group.items.map((skill) => (
+              <SilverSkillCard
                   key={skill.id}
                   skill={skill}
                   apparatus={apparatus}
@@ -276,8 +278,8 @@ export function SilverRowGroupedList({
                   onOpenDetail={onOpenDetail}
                   onAdd={onAdd}
                   onRemove={onRemove}
-                />
-              ))}
+              />
+            ))}
           </div>
         </section>
       ))}

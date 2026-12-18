@@ -3,9 +3,14 @@ import {
 } from 'lucide-react';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
-import { buildCoachDemoState } from '../../../data/coachDemoData';
-import { buildDemoState } from '../../../data/demoData';
-import { deleteProfileData, getStorageInfo, loadStateForProfile, saveProfileState, type StorageInfo } from '../../../storage/repository';
+import {
+  clearAllAudioBinaries,
+  getStorageInfo,
+  loadStateForProfile,
+  saveProfileState,
+  updateProfileSettings,
+  type StorageInfo,
+} from '../../../storage/repository';
 import {
   applyUiPreferences,
   backupFilename,
@@ -94,7 +99,13 @@ export function SettingsDataSection({
 
   const loadSample = async () => {
     if (await confirm({ title: t.confirm.sampleTitle, message: t.confirm.sampleMsg, confirmLabel: t.confirm.sampleConfirm, danger: false })) {
-      replaceState(isCoach ? buildCoachDemoState(state) : buildDemoState(state));
+      if (isCoach) {
+        const { buildCoachDemoState } = await import('../../../data/coachDemoData');
+        replaceState(buildCoachDemoState(state));
+      } else {
+        const { buildDemoState } = await import('../../../data/demoData');
+        replaceState(buildDemoState(state));
+      }
     }
   };
   const reset = async () => {
@@ -177,10 +188,7 @@ export function SettingsDataSection({
       if (scope === 'BOTH' || scope === otherRole) {
         const otherState = await loadStateForProfile(otherProfile.id);
         if (otherState) {
-          await saveProfileState(
-            { ...otherState, settings: { ...otherState.settings, lastBackupAt: now } },
-            { setActive: false },
-          );
+          await updateProfileSettings(otherProfile.id, { ...otherState.settings, lastBackupAt: now });
         }
       }
     }
@@ -257,6 +265,7 @@ export function SettingsDataSection({
     if (!restorePreview) return;
     const envelope = restorePreview;
     setRestorePreview(null);
+    setBackupNotice(null);
 
     const incomingGymnast = envelope.accounts?.gymnast ?? (envelope.state.profile?.role !== 'COACH' ? envelope.state : undefined);
     const incomingCoach = envelope.accounts?.coach ?? (envelope.state.profile?.role === 'COACH' ? envelope.state : undefined);
@@ -264,15 +273,17 @@ export function SettingsDataSection({
     const applyForAccount = async (incoming: typeof envelope.state, targetRole: 'GYMNAST' | 'COACH') => {
       const isActiveAccount = (targetRole === 'COACH') === isCoach;
       if (isActiveAccount) {
+        const oldId = state.profile?.id;
+        const nextState = mode === 'REPLACE' ? incoming : mergeAppStates(state, incoming, priority);
+        await saveProfileState(nextState, {
+          setActive: true,
+          replaceAll: true,
+          replacedProfileId: mode === 'REPLACE' ? oldId : undefined,
+        });
+        replaceState(nextState, { skipPersist: true });
         if (mode === 'REPLACE') {
-          const oldId = state.profile?.id;
-          replaceState(incoming);
           applyUiPreferences(envelope.uiPreferences);
-          if (oldId && incoming.profile?.id && oldId !== incoming.profile.id) {
-            await deleteProfileData(oldId);
-          }
-        } else {
-          replaceState(mergeAppStates(state, incoming, priority));
+          if (targetRole === 'COACH') await clearAllAudioBinaries();
         }
         return;
       }
@@ -287,19 +298,29 @@ export function SettingsDataSection({
         replaceAll: mode === 'REPLACE',
         replacedProfileId: mode === 'REPLACE' ? existingProf?.id : undefined,
       });
+      if (mode === 'REPLACE' && targetRole === 'COACH') {
+        await clearAllAudioBinaries();
+      }
     };
 
-    if ((scope === 'GYMNAST' || scope === 'BOTH') && incomingGymnast) {
-      await applyForAccount(incomingGymnast, 'GYMNAST');
+    try {
+      if ((scope === 'GYMNAST' || scope === 'BOTH') && incomingGymnast) {
+        await applyForAccount(incomingGymnast, 'GYMNAST');
+      }
+      if ((scope === 'COACH' || scope === 'BOTH') && incomingCoach) {
+        await applyForAccount(incomingCoach, 'COACH');
+      }
+      await refreshProfiles();
+      setBackupNotice({
+        text: mode === 'REPLACE' ? t.backup.restoreSuccess : t.backup.restoreMergeSuccess,
+        error: false,
+      });
+    } catch (error) {
+      setBackupNotice({
+        text: withErrorDetail(t.backup.exportError, error),
+        error: true,
+      });
     }
-    if ((scope === 'COACH' || scope === 'BOTH') && incomingCoach) {
-      await applyForAccount(incomingCoach, 'COACH');
-    }
-    await refreshProfiles();
-    setBackupNotice({
-      text: mode === 'REPLACE' ? t.backup.restoreSuccess : t.backup.restoreMergeSuccess,
-      error: false,
-    });
   };
 
   const recoveredNotice = (() => {

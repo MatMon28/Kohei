@@ -12,7 +12,7 @@ import {
   parseTimeMinutes,
 } from '../../utils/coachSchedule';
 import { todayKey } from '../../utils/dates';
-import type { UseCoachScheduleDragResult } from '../../utils/useCoachScheduleDrag';
+import type { ScheduleDragSource, UseCoachScheduleDragResult } from '../../utils/useCoachScheduleDrag';
 import { EmptyHint } from '../common/Tile';
 import { CoachBlockTile, SubgroupHeaderStrip } from './CoachBlockTile';
 
@@ -42,6 +42,7 @@ export interface CoachScheduleGridProps {
     session: CoachPlannedSession;
   }) => void;
   onAddBlock?: (groupId: string, sessionId?: string) => void;
+  onMoveBlockByKeyboard?: (source: ScheduleDragSource, delta: -1 | 1) => void;
   /** When true (Schedule tab active), auto-scrolls once to 1 tile before the current time on today. */
   isTabActive?: boolean;
 }
@@ -77,6 +78,7 @@ export function CoachScheduleGrid({
   onOpenBlockDetail,
   onOpenShiftSession,
   onAddBlock,
+  onMoveBlockByKeyboard,
   isTabActive,
 }: CoachScheduleGridProps) {
   const { state, openModal, code, lang, t } = useApp();
@@ -136,20 +138,11 @@ export function CoachScheduleGrid({
   );
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const blockElMapRef = useRef<Map<string, HTMLElement>>(new Map());
   const lastAutoScrollKeyRef = useRef<string | null>(null);
-
-  const registerBlockRef = (groupId: string, blockId: string) => {
-    const dragRef = drag.registerBlockEl(groupId, blockId);
-    return (el: HTMLDivElement | null) => {
-      dragRef(el);
-      if (el) {
-        blockElMapRef.current.set(blockId, el);
-      } else {
-        blockElMapRef.current.delete(blockId);
-      }
-    };
-  };
+  const nowMinutesRef = useRef(nowMinutes);
+  useEffect(() => {
+    nowMinutesRef.current = nowMinutes;
+  }, [nowMinutes]);
 
   const timelineBounds = useMemo(() => {
     let minMin = 24 * 60;
@@ -191,13 +184,14 @@ export function CoachScheduleGrid({
       .sort((a, b) => parseTimeMinutes(a.startTime) - parseTimeMinutes(b.startTime));
     if (allBlocks.length === 0) return;
 
+    const activeNowMin = nowMinutesRef.current;
     let currentIdx = allBlocks.findIndex((b) => {
       const start = parseTimeMinutes(b.startTime);
       const end = parseTimeMinutes(b.endTime);
-      return nowMinutes >= start && nowMinutes < end;
+      return activeNowMin >= start && activeNowMin < end;
     });
     if (currentIdx === -1) {
-      currentIdx = allBlocks.findIndex((b) => parseTimeMinutes(b.startTime) >= nowMinutes);
+      currentIdx = allBlocks.findIndex((b) => parseTimeMinutes(b.startTime) >= activeNowMin);
     }
     if (currentIdx === -1) {
       currentIdx = allBlocks.length - 1;
@@ -216,7 +210,7 @@ export function CoachScheduleGrid({
         const anchorTop = (parseTimeMinutes(anchorBlock.startTime) - timelineBounds.minMin) * TIMELINE_PX_PER_MIN;
         container.scrollTop = Math.max(0, anchorTop - 8);
       } else {
-        const el = blockElMapRef.current.get(anchorBlock.id);
+        const el = document.querySelector<HTMLElement>(`[data-schedule-block="${CSS.escape(anchorBlock.id)}"]`);
         if (!el) return;
         const nav = document.querySelector<HTMLElement>('.kh-nav-wrap');
         const headerOffset = (nav ? nav.getBoundingClientRect().bottom : 0) + 12;
@@ -226,7 +220,7 @@ export function CoachScheduleGrid({
     });
 
     return () => window.cancelAnimationFrame(rafId);
-  }, [isTabActive, date, todayDate, layoutMode, filteredEntries, nowMinutes, timelineBounds.minMin]);
+  }, [isTabActive, date, todayDate, layoutMode, filteredEntries, timelineBounds.minMin]);
 
   const renderGroupActions = (group: CoachGroup, sessions: CoachPlannedSession[]) => {
     const primarySession = sessions[0];
@@ -283,8 +277,8 @@ export function CoachScheduleGrid({
         lang={lang}
         activeNow={isBlockActiveNow(block, date, nowMinutes, todayDate)}
         heightPx={heightPx}
-        wrapperRef={registerBlockRef(group.id, block.id)}
-        wrapperProps={tileDragProps}
+        wrapperRef={drag.registerBlockEl(group.id, block.id)}
+        wrapperProps={{ ...tileDragProps, 'data-schedule-block': block.id } as typeof tileDragProps}
         renderDragHandle={(toneForHandle) => (
           <button
             type="button"
@@ -296,7 +290,19 @@ export function CoachScheduleGrid({
             title={t.coach.schedule.dragBlock}
             {...handleProps}
             onClick={(e) => e.stopPropagation()}
-            className="kh-tile-btn absolute left-1 top-1 z-10 !size-6 cursor-grab active:cursor-grabbing opacity-75 hover:opacity-100"
+            onKeyDown={(e) => {
+              if (!onMoveBlockByKeyboard) return;
+              if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+              e.preventDefault();
+              e.stopPropagation();
+              onMoveBlockByKeyboard(dragSource, e.key === 'ArrowUp' ? -1 : 1);
+              window.requestAnimationFrame(() => {
+                document
+                  .querySelector<HTMLElement>(`[data-schedule-block="${CSS.escape(block.id)}"] [data-drag-handle="true"]`)
+                  ?.focus();
+              });
+            }}
+            className="kh-tile-btn absolute left-1 top-1 z-10 !size-7 cursor-grab active:cursor-grabbing opacity-75 hover:opacity-100"
           >
             <GripVertical size={13} />
           </button>

@@ -12,14 +12,30 @@ export { ENTITY_STORES };
 export type { EntityStore } from './storeRegistry';
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
+let openDbInstance: IDBDatabase | null = null;
+
+/** Closes any open IndexedDB handle and clears the cached connection promise. */
+export function closeDb(): void {
+  try {
+    openDbInstance?.close();
+  } catch { /* already closed */ }
+  openDbInstance = null;
+  dbPromise = null;
+}
 
 /** Resolves `null` when IndexedDB is missing or blocked (private mode, old webviews): callers fall back. */
 export function openDb(): Promise<IDBDatabase | null> {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve) => {
-    if (typeof indexedDB === 'undefined') { resolve(null); return; }
+    if (typeof indexedDB === 'undefined') { dbPromise = null; resolve(null); return; }
     let request: IDBOpenDBRequest;
-    try { request = indexedDB.open(DB_NAME, DB_VERSION); } catch { resolve(null); return; }
+    try {
+      request = indexedDB.open(DB_NAME, DB_VERSION);
+    } catch {
+      dbPromise = null;
+      resolve(null);
+      return;
+    }
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_META)) db.createObjectStore(STORE_META);
@@ -33,11 +49,20 @@ export function openDb(): Promise<IDBDatabase | null> {
     };
     request.onsuccess = () => {
       const db = request.result;
-      db.onversionchange = () => { db.close(); dbPromise = null; };
+      openDbInstance = db;
+      db.onversionchange = () => {
+        if (openDbInstance === db) openDbInstance = null;
+        db.close();
+        dbPromise = null;
+      };
+      db.onclose = () => {
+        if (openDbInstance === db) openDbInstance = null;
+        dbPromise = null;
+      };
       resolve(db);
     };
-    request.onerror = () => resolve(null);
-    request.onblocked = () => resolve(null);
+    request.onerror = () => { dbPromise = null; resolve(null); };
+    request.onblocked = () => { dbPromise = null; resolve(null); };
   });
   return dbPromise;
 }
@@ -60,18 +85,34 @@ export async function withStores<T>(names: string[], mode: IDBTransactionMode, w
   });
 }
 
-/** Closes the connection and deletes the whole database (Settings > Reset). */
-export async function deleteDatabase(): Promise<void> {
+/** Closes the connection and deletes the whole database (Settings > Reset). Returns true if deleted cleanly. */
+export async function deleteDatabase(): Promise<boolean> {
   const db = await openDb();
-  db?.close();
+  try {
+    db?.close();
+  } catch { /* already closed */ }
+  openDbInstance = null;
   dbPromise = null;
-  if (typeof indexedDB === 'undefined') return;
-  await new Promise<void>((resolve) => {
-    try {
-      const request = indexedDB.deleteDatabase(DB_NAME);
-      request.onsuccess = () => resolve();
-      request.onerror = () => resolve();
-      request.onblocked = () => resolve();
-    } catch { resolve(); }
-  });
+  if (typeof indexedDB === 'undefined') return true;
+
+  const attemptDelete = () =>
+    new Promise<'ok' | 'blocked' | 'error'>((resolve) => {
+      try {
+        const request = indexedDB.deleteDatabase(DB_NAME);
+        request.onsuccess = () => resolve('ok');
+        request.onerror = () => resolve('error');
+        request.onblocked = () => resolve('blocked');
+      } catch {
+        resolve('error');
+      }
+    });
+
+  const first = await attemptDelete();
+  if (first === 'ok') return true;
+  if (first === 'blocked') {
+    await new Promise((r) => setTimeout(r, 80));
+    const retry = await attemptDelete();
+    return retry === 'ok';
+  }
+  return false;
 }

@@ -2,7 +2,7 @@ import {
   BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Moon, Plus, X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAppState, useAppUi } from '../../context/AppContext';
 import { toggleRestDay, upsertDayPlan, upsertWeekPlanMeta } from '../../context/actions';
 import { isGoldAllieveProfile, isWeekdayDefaultRest, shouldShowMiniTrampoline, weekdayDefaultMinutes } from '../../context/appStorage';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
@@ -55,7 +55,7 @@ function WeekCalendarModal({
   onSelectWeek: (ws: string) => void;
   onClose: () => void;
 }) {
-  const { state, t } = useApp();
+  const { state, t } = useAppState();
   const monday = state.settings.weekStartsOnMonday;
 
   const plannedDays = useMemo(() => {
@@ -94,7 +94,7 @@ function WeeklyApparatusTile({
   weekStart: string;
   weekMeta: WeekPlanMeta;
 }) {
-  const { state, mutate, t, apparatusName, resolveSkill, skillName } = useApp();
+  const { state, mutate, t, apparatusName, resolveSkill, skillName } = useAppState();
   const ap = rollup.apparatus;
   const expanded = useTileExpanded(`plan-week:${ap}`);
   const isVT = ap === 'VT';
@@ -312,7 +312,7 @@ function WeeklyPrepCategoryTile({
   weekMeta: WeekPlanMeta;
   onUpdateWeekMeta: (updater: (current: WeekPlanMeta) => WeekPlanMeta) => void;
 }) {
-  const { state, lang, t } = useApp();
+  const { state, lang, t } = useAppState();
   const expanded = useTileExpanded(`plan-week:prep:${category.id}`);
   const [adding, setAdding] = useState(false);
 
@@ -446,9 +446,11 @@ const EMPTY_ATTEMPTS: UAttempt[] = [];
 /** Plan tab (Version B: stacked Mon–Sun day tiles + Weekly roll-up view). */
 export function PlanView() {
   const {
-    state, mutate, lang, t, apparatusList, apparatusName, openModal, confirm, resolveSkill, skillName,
-    planFocusDate, clearPlanFocusDate, dayPlanByDate,
-  } = useApp();
+    state, mutate, lang, t, apparatusList, apparatusName, resolveSkill, skillName, dayPlanByDate,
+  } = useAppState();
+  const {
+    openModal, confirm, planFocusDate, clearPlanFocusDate,
+  } = useAppUi();
   const mondayFirst = state.settings.weekStartsOnMonday;
   const today = todayKey();
   const currentWeekStart = weekStartOf(today, mondayFirst);
@@ -831,9 +833,9 @@ export function PlanView() {
                   </button>
 
                   {!isRest && (
-                    <button type="button" tabIndex={-1} className="kh-mini-btn pressable" onClick={() => openDay(date, false)} aria-label={open ? t.common.collapse : t.common.expand} title={open ? t.common.collapse : t.common.expand} aria-expanded={open}>
+                    <span aria-hidden="true" className="kh-mini-btn pressable cursor-pointer" onClick={() => openDay(date, false)}>
                       <ChevronDown size={16} className={cn('text-muted/60 transition-transform duration-200', open && 'rotate-180')} />
-                    </button>
+                    </span>
                   )}
                 </div>
 

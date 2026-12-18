@@ -70,7 +70,7 @@ import { createWakeLockController, type WakeLockController } from '../utils/focu
 import { todayKey } from '../utils/dates';
 import { uid } from '../utils/ids';
 import { DEFAULT_FOCUS_WIDGETS } from './appStorage';
-import { useApp } from './AppContext';
+import { useAppState, useAppUi } from './AppContext';
 import { addFocusChallengeLog, addFocusCounterLog, upsertLivePrepLog } from './actions';
 
 const focusClock = createLiveClockStore();
@@ -167,7 +167,8 @@ interface FocusContextValue {
 const FocusContext = createContext<FocusContextValue | null>(null);
 
 export function FocusProvider({ children }: { children: ReactNode }) {
-  const { state, isCoach, mutate, selectedDate, setSelectedDate, setActiveTab, confirm, t } = useApp();
+  const { state, isCoach, mutate, t } = useAppState();
+  const { selectedDate, setSelectedDate, setActiveTab, confirm } = useAppUi();
   const [wakeLockActive, setWakeLockActive] = useState(false);
 
   const [session, setSession] = useState<FocusSessionState>(() => {

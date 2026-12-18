@@ -1,6 +1,6 @@
 import { BookOpen, ListOrdered, Pencil, Plus, RotateCcw, Trash2, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAppState, useAppUi } from '../../context/AppContext';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { changeSkillPhase, deleteSkill, restoreSkillBundle, snapshotSkillDelete } from '../../context/actions';
 import { LEARNING_STATUSES, STATUS_TONE } from '../../data/apparatus';
@@ -34,7 +34,8 @@ const pct = (list: UAttempt[]) => (list.length ? Math.round((list.filter((a) => 
 
 /** One skill. Tapping its field expands quick phase switching and logged training history. */
 function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
-  const { state, isCoach, t, mutate, openModal, confirm, skillName, learningSkillById } = useApp();
+  const { state, isCoach, t, mutate, skillName, learningSkillById } = useAppState();
+  const { openModal, confirm } = useAppUi();
   const [open, setOpen] = useState(false);
   const learning = learningSkillById.get(skill.id);
   const rate = pct(attempts);
@@ -122,7 +123,8 @@ function ApparatusWorkTile({
   apparatusAttempts: UAttempt[];
   byTargetId: Map<string, UAttempt[]>;
 }) {
-  const { t, lang, apparatusName, toggleExpanded, openModal, allSkills, skillName, learningSkillById } = useApp();
+  const { t, lang, apparatusName, allSkills, skillName, learningSkillById } = useAppState();
+  const { toggleExpanded, openModal } = useAppUi();
   const isVT = apparatus === 'VT';
   const key = `routines:${apparatus}`;
   const expanded = useTileExpanded(key);
@@ -295,7 +297,7 @@ interface HistoryTargetGroup {
 }
 
 function HistoryTargetGroupRow({ group }: { group: HistoryTargetGroup }) {
-  const { t } = useApp();
+  const { t } = useAppState();
   const [open, setOpen] = useState(false);
   const total = group.items.length;
   const rate = total > 0 ? Math.round((group.nailed / total) * 100) : 0;
@@ -327,7 +329,7 @@ function HistoryTargetGroupRow({ group }: { group: HistoryTargetGroup }) {
 function HistoryDaySection({ day, attempts, resolveTargetName }: {
   day: string; attempts: UAttempt[]; resolveTargetName: (a: UAttempt) => string;
 }) {
-  const { lang, apparatusList, apparatusName } = useApp();
+  const { lang, apparatusList, apparatusName } = useAppState();
 
   const apparatusGroups = useMemo(() => {
     const byAp = new Map<Apparatus, UAttempt[]>();
@@ -387,7 +389,7 @@ function HistoryDaySection({ day, attempts, resolveTargetName }: {
 }
 
 function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
-  const { state, t, apparatusList, apparatusName, skillName, resolveSkill } = useApp();
+  const { state, t, apparatusList, apparatusName, skillName, resolveSkill } = useAppState();
   const [query, setQuery] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -559,7 +561,8 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
 
 /** Unified Routines & Skills tab: Routines & Skills | History switcher. */
 export function RoutinesView() {
-  const { state, t, apparatusList, code, openModal, resolveSkill } = useApp();
+  const { state, t, apparatusList, code, resolveSkill } = useAppState();
+  const { openModal } = useAppUi();
   const [subview, setSubview] = useState<'routines' | 'history'>('routines');
   const [shownHiddenApparatus, setShownHiddenApparatus] = useState<Partial<Record<Apparatus, boolean>>>({});
   const discipline = state.profile?.discipline ?? 'MAG';

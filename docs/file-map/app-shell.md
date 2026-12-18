@@ -22,7 +22,7 @@
 | `src/context/actions.ts`, `src/context/actions/` (`shared.ts`, `training.ts`, `routines.ts`, `planning.ts`, `prep.ts`, `deleteData.ts`, `coach.ts`, `music.ts`) | Pure state transitions barrel + domain modules. |
 | `src/context/coachUndoActions.ts` | Targeted record-level snapshots and pure inverse Undo transitions for coach deletions (`restoreCoachInjury`, athletes, groups, people, music assignments/folders, and schedule blocks). |
 | `src/context/appStorage.ts` | Defaults and normalisers: `defaultSettings`, `defaultDock`, `normalizeDock` (max 6, valid for the discipline), `normalizeSettings`, `apparatusMinutes`, `weekdayDefaultMinutes`, `isWeekdayDefaultRest`, `emptyState`. |
-| `src/i18n/en.ts`, `it.ts`, `en/` & `it/` (`core.ts`, `gymnast.ts`, `planPrepFocus.ts`, `settingsData.ts`, `coach.ts`, `music.ts`), `translations.ts` | String catalogue split by namespace ([../i18n.md](../i18n.md)). |
+| `src/i18n/en.ts`, `it.ts`, `en/` & `it/` (`core.ts`, `gymnast.ts`, `planPrepFocus.ts`, `settingsData.ts`, `coach.ts`, `music.ts`), `loader.ts`, `translations.ts` | Lazy EN/IT string catalogue loader (`loadLocale`, `getCachedLocale`, `seedLocale`) and translation slices split by namespace ([../i18n.md](../i18n.md)). |
 | `capacitor.config.json` | `appId app.kohei.diary`, `webDir dist`, no `server.url`, canvas background. |
 | `vite.config.ts` | React, Tailwind v4, `base: './'`, the `stampOfflineWorker` plugin, the hosted editor's optional source-tag plugin. |
 | `vercel.json`, `public/_headers` | Cache headers for the worker, manifest, icons and hashed assets. |

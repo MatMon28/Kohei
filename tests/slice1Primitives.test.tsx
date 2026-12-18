@@ -111,14 +111,14 @@ describe('Slice 1 primitives', () => {
       </div>,
     );
 
-    const chevrons = screen.getAllByRole('button', { name: en.common.expand });
-    expect(chevrons).toHaveLength(2);
-    for (const btn of chevrons) {
-      expect(btn.tabIndex).toBe(-1);
-    }
+    expect(screen.queryAllByRole('button', { name: en.common.expand })).toHaveLength(0);
+    const tileChevron = container.querySelector('.kh-tile-chevron') as HTMLElement;
+    const rowChevron = container.querySelector('.kh-mini-btn[aria-hidden="true"]') as HTMLElement;
+    expect(tileChevron.getAttribute('aria-hidden')).toBe('true');
+    expect(rowChevron).toBeTruthy();
 
-    fireEvent.click(chevrons[0]);
-    fireEvent.click(chevrons[1]);
+    fireEvent.click(tileChevron);
+    fireEvent.click(rowChevron);
     expect(onTileToggle).toHaveBeenCalledTimes(1);
     expect(onRowToggle).toHaveBeenCalledTimes(1);
 

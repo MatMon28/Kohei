@@ -107,9 +107,9 @@ export const MODULES = [
     id: 'data-catalogs',
     title: 'Static FGI Catalogs & Demo Seed Data',
     description: 'Static FGI Silver/Gold element catalogs and deterministic Gymnast/Coach demo seed datasets.',
-    keyPaths: 'src/data/{silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,gamGoldCatalog,gamSilverCatalog,demoData,coachDemoData}.ts',
+    keyPaths: 'src/data/{fgiLevels,fgiCatalogLoader,silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,gamGoldCatalog,gamSilverCatalog,demoData,coachDemoData}.ts',
     include: [
-      'src/data/{silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,gamGoldCatalog,gamSilverCatalog,demoData,coachDemoData}.ts',
+      'src/data/{fgiLevels,fgiCatalogLoader,silverCatalog,goldBaseCatalog,goldAvanzatoCatalog,goldAvanzatoDataL12,goldAvanzatoDataL35,gamGoldCatalog,gamSilverCatalog,demoData,coachDemoData}.ts',
     ],
   },
   {

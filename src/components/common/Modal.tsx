@@ -2,7 +2,7 @@ import { ArrowLeft, X } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useLayoutEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useApp, useAppState, useAppUi } from '../../context/AppContext';
+import { useApp } from '../../context/AppContext';
 import { getMotionConfig, prefersReducedMotion } from '../../utils/spring';
 import { armTapRescue, createDialogHost, finishExitAnimations, type ExitContext } from './dialogExit';
 import { UndoRemovalNotice } from './UndoRemovalNotice';
@@ -37,14 +37,40 @@ interface ModalProps {
   };
 }
 
-const openModalStack: Array<() => void> = [];
+interface ModalStackEntry {
+  close: () => void;
+  focusCoexist: boolean;
+}
+
+const openModalStack: ModalStackEntry[] = [];
 const modalListeners = new Set<() => void>();
-const getTopModal = () => openModalStack.at(-1);
+const getTopModal = () => openModalStack.at(-1)?.close;
 const subscribeToModals = (listener: () => void) => {
   modalListeners.add(listener);
   return () => { modalListeners.delete(listener); };
 };
 const notifyModalStack = () => modalListeners.forEach((listener) => listener());
+
+function syncModalInert(): void {
+  const root = document.getElementById('root');
+  const main = document.querySelector('main');
+  if (!openModalStack.length) {
+    if (root) {
+      root.removeAttribute('inert');
+      void root.offsetHeight;
+    }
+    main?.removeAttribute('inert');
+    return;
+  }
+  const hasBlockingModal = openModalStack.some((entry) => !entry.focusCoexist);
+  if (hasBlockingModal) {
+    main?.removeAttribute('inert');
+    root?.setAttribute('inert', '');
+  } else {
+    root?.removeAttribute('inert');
+    main?.setAttribute('inert', '');
+  }
+}
 
 /** Renders the floating Undo toast above the dock only when no modal is open. */
 export function PageUndoRemoval() {
@@ -57,7 +83,7 @@ export const getOpenModalCount = (): number => openModalStack.length;
 
 /** Closes the top-most dialog (Android Back button). Returns false when none is open. */
 export function closeTopModal(): boolean {
-  const dismiss = openModalStack[openModalStack.length - 1];
+  const dismiss = openModalStack[openModalStack.length - 1]?.close;
   if (!dismiss) return false;
   dismiss();
   return true;
@@ -189,7 +215,7 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
 
   useLayoutEffect(() => {
     host.setContext({
-      stacked: () => openModalStack.some((dismiss) => dismiss !== closeHandler),
+      stacked: () => openModalStack.some((entry) => entry.close !== closeHandler),
       takeSwiped: () => { const was = swipedRef.current; swipedRef.current = false; return was; },
       dockId: () => dockIdRef.current,
     } satisfies ExitContext);
@@ -205,25 +231,19 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
     if (!panel || !overlay) return;
 
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const entry: ModalStackEntry = { close: closeHandler, focusCoexist: Boolean(focusCoexist) };
     if (!openModalStack.length) {
       document.body.style.overflow = 'hidden';
       document.documentElement.classList.add('kh-sheet-open');
-      if (focusCoexist) {
-        document.querySelector('main')?.setAttribute('inert', '');
-      } else {
-        document.getElementById('root')?.setAttribute('inert', '');
-      }
-    } else if (!focusCoexist) {
-      document.querySelector('main')?.removeAttribute('inert');
-      document.getElementById('root')?.setAttribute('inert', '');
     }
-    openModalStack.push(closeHandler);
+    openModalStack.push(entry);
+    syncModalInert();
     notifyModalStack();
     document.dispatchEvent(new Event('kh:overlay-open'));
 
     const viewport = window.visualViewport;
     let revealFrame = 0;
-    const isTop = () => openModalStack[openModalStack.length - 1] === closeHandler;
+    const isTop = () => openModalStack[openModalStack.length - 1]?.close === closeHandler;
     const revealField = () => {
       const field = document.activeElement;
       if (!isTop() || !(field instanceof HTMLElement) || !panel.contains(field) ||
@@ -288,18 +308,13 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
       animations.current = [];
 
       const wasTop = isTop();
-      const idx = openModalStack.lastIndexOf(closeHandler);
+      const idx = openModalStack.lastIndexOf(entry);
       if (idx >= 0) openModalStack.splice(idx, 1);
+      syncModalInert();
       notifyModalStack();
       if (!openModalStack.length) {
         document.body.style.overflow = '';
         document.documentElement.classList.remove('kh-sheet-open');
-        const root = document.getElementById('root');
-        if (root) {
-          root.removeAttribute('inert');
-          void root.offsetHeight;
-        }
-        document.querySelector('main')?.removeAttribute('inert');
       }
       if (wasTop && trigger?.isConnected && !panel.contains(trigger)) trigger.focus({ preventScroll: true });
     };
@@ -423,7 +438,7 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
         data-focus-coexist={focusCoexist ? 'true' : undefined}
         aria-hidden={top !== undefined && top !== closeHandler ? true : undefined}>
         {!fullscreen && <div ref={backdropRef} data-sheet-scrim className="kh-dialog-scrim anim-backdrop" onClick={closeHandler} aria-hidden="true" />}
-        <div ref={panelRef} data-sheet-panel role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-tone={tone}
+        <div ref={panelRef} data-sheet-panel role="dialog" aria-modal={focusCoexist ? undefined : 'true'} aria-labelledby={titleId} tabIndex={-1} data-tone={tone}
           data-wide={wide ? 'true' : undefined}
           data-fit={fitContent ? 'true' : undefined}
           data-tall={tall ? 'true' : undefined}
@@ -489,7 +504,7 @@ function ConfirmDialog({ pendingConfirm, resolveConfirm }: {
   pendingConfirm: { title: string; message?: string; confirmLabel?: string; danger?: boolean };
   resolveConfirm: (ok: boolean) => void;
 }) {
-  const { t } = useAppState();
+  const { t } = useApp();
   return (
     <Modal title={pendingConfirm.title} onClose={() => resolveConfirm(false)}
       footer={(
@@ -507,7 +522,7 @@ function ConfirmDialog({ pendingConfirm, resolveConfirm }: {
 
 /** Host of the promise-based `confirm()` from the app context. */
 export function ConfirmHost() {
-  const { pendingConfirm, resolveConfirm } = useAppUi();
+  const { pendingConfirm, resolveConfirm } = useApp();
   if (!pendingConfirm) return null;
   return <ConfirmDialog pendingConfirm={pendingConfirm} resolveConfirm={resolveConfirm} />;
 }

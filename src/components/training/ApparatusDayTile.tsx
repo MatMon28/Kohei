@@ -1,6 +1,6 @@
 import { Check, ChevronDown, Plus, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { useAppState, useAppUi } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
 import { addAttempt, rememberLog } from '../../context/actions';
 import type { Apparatus, PlannedBlock, PlannedRoutineTarget, PlannedSkillTarget } from '../../types';
@@ -21,7 +21,7 @@ import { EmptyHint, ExpandRow, Tile } from '../common/Tile';
 
 /** Shared 1-tap ✓ / ✗ quick-log verdict buttons for apparatus rows. */
 function QuickVerdictButtons({ label, onQuick }: { label: string; onQuick: (nailed: boolean) => void }) {
-  const { t } = useApp();
+  const { t } = useAppState();
   return (
     <>
       <button
@@ -50,7 +50,7 @@ function QuickVerdictButtons({ label, onQuick }: { label: string; onQuick: (nail
 
 /** Direct 1-tap logging for an AttemptGroup, inheriting the item's last-used environment. */
 function useQuickLogGroupAttempt(group: AttemptGroup, apparatus: Apparatus, date: string) {
-  const { state, mutate } = useApp();
+  const { state, mutate } = useAppState();
   const { triggerAutoRest } = useFocus();
   return (nailed: boolean) => {
     const id = uid();
@@ -82,7 +82,7 @@ function useQuickLogGroupAttempt(group: AttemptGroup, apparatus: Apparatus, date
  * Collapsed it hides timestamps and offers the 1-tap ✓ / ✗; expanded it lists each attempt (#1..#N).
  */
 function GroupRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: Apparatus; date: string }) {
-  const { state, lang, t } = useApp();
+  const { state, lang, t } = useAppState();
   const [open, setOpen] = useState(false);
   const name = targetLabel(state, group.kind, group.targetId, lang);
   const quick = useQuickLogGroupAttempt(group, apparatus, date);
@@ -111,7 +111,7 @@ function GroupRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: 
 
 /** One suggested target from yesterday with 1-tap ✓ / ✗ quick-log buttons. */
 function SuggestedRow({ group, apparatus, date }: { group: AttemptGroup; apparatus: Apparatus; date: string }) {
-  const { state, lang, t, resolveSkill } = useApp();
+  const { state, lang, t, resolveSkill } = useAppState();
   const name = targetLabel(state, group.kind, group.targetId, lang);
   const skill = group.kind === 'skill' ? resolveSkill(group.targetId) : undefined;
   const quick = useQuickLogGroupAttempt(group, apparatus, date);
@@ -151,7 +151,8 @@ function PlannedTargetRow({
   resolveRoutineName: (id: string) => string | undefined;
   resolveSkillName: (id: string) => string[] | undefined;
 }) {
-  const { state, mutate, t, openModal, allSkills, skillName } = useApp();
+  const { state, mutate, t, allSkills, skillName } = useAppState();
+  const { openModal } = useAppUi();
   const { triggerAutoRest } = useFocus();
   const isVT = apparatus === 'VT';
   const dateSet = useMemo(() => new Set([date]), [date]);
@@ -272,7 +273,7 @@ export interface PlannedApparatusSessionEntry {
 }
 
 /** Full-width apparatus row of the diary: full event name and compact nailed / total counts, no scores, no progress bars. */
-export function ApparatusDayTile({
+export const ApparatusDayTile = memo(function ApparatusDayTile({
   apparatus,
   attempts,
   date,
@@ -289,9 +290,10 @@ export function ApparatusDayTile({
   compact?: boolean;
   hasActivePlan?: boolean;
   expandedOverride?: boolean;
-  onToggleOverride?: () => void;
+  onToggleOverride?: (key: string) => void;
 }) {
-  const { state, t, code, apparatusName, toggleExpanded, openModal, resolveSkill, skillName } = useApp();
+  const { state, t, code, apparatusName, resolveSkill, skillName } = useAppState();
+  const { toggleExpanded, openModal } = useAppUi();
   const isVT = apparatus === 'VT';
   const entries = useMemo(() => plannedEntries ?? [], [plannedEntries]);
   const hasPlannedRoutines = entries.some((e) => e.block.routines.length > 0);
@@ -327,6 +329,10 @@ export function ApparatusDayTile({
   const count = (list: UAttempt[]) => `${list.filter((a) => a.nailed).length}/${list.length}`;
   const key = `training:${apparatus}`;
   const tileExpanded = useTileExpanded(key);
+  const handleToggle = useCallback(() => {
+    if (onToggleOverride) onToggleOverride(key);
+    else toggleExpanded(key);
+  }, [onToggleOverride, toggleExpanded, key]);
 
   const { resolveRoutineName, resolveSkillName } = useMemo(
     () => createPlanNameResolvers(state.routines, resolveSkill, skillName),
@@ -372,7 +378,7 @@ export function ApparatusDayTile({
       label={apparatusName(apparatus)}
       compact={compact}
       expanded={expandedOverride ?? tileExpanded}
-      onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
+      onToggle={handleToggle}
       onAdd={() => openModal({ type: 'log', apparatus, date })}
       addLabel={fmt(t.training.logFor, { name: `${code(apparatus)} · ${apparatusName(apparatus)}` })}
       compactSummary={(
@@ -510,4 +516,4 @@ export function ApparatusDayTile({
       />
     </Tile>
   );
-}
+});

@@ -1,5 +1,5 @@
 import { Info } from 'lucide-react';
-import { translations } from '../../i18n/translations';
+import { useLocale } from '../../utils/useLocale';
 import type {
   Category,
   CompetitionTrack,
@@ -73,7 +73,7 @@ export function GamProfileFields({
   tone?: string;
   onChange: (patch: GamProfilePatch) => void;
 }) {
-  const t = translations[language];
+  const t = useLocale(language);
   const activeTrack: CompetitionTrack = track === 'SILVER' ? 'SILVER' : 'GOLD';
 
   const handleTrackChange = (nextTrack: CompetitionTrack) => {

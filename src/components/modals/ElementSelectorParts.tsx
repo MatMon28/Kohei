@@ -3,8 +3,15 @@ import type { ReactElement, RefObject } from 'react';
 import { useApp } from '../../context/AppContext';
 import { isGamGoldAllieviProfile, isGamSilverProfile, isGoldAllieveProfile } from '../../context/appStorage';
 import { ROMAN, VAULT_GROUPS } from '../../data/apparatus';
-import { GOLD_AVANZATO_LEVELS, GOLD_BASE_LEVELS, parseGoldLevel } from '../../data/goldBaseCatalog';
-import { isEccellenzaElementCappedAtC, isEccellenzaLevel, parseSilverLevel, SILVER_GRID_BASE_LEVELS } from '../../data/silverCatalog';
+import {
+  GOLD_AVANZATO_LEVELS,
+  GOLD_BASE_LEVELS,
+  isEccellenzaElementCappedAtC,
+  isEccellenzaLevel,
+  parseGoldLevel,
+  parseSilverLevel,
+  SILVER_GRID_BASE_LEVELS,
+} from '../../data/fgiLevels';
 import type { DScoreResult } from '../../engine/dscore';
 import type {
   Apparatus,

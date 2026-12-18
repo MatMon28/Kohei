@@ -31,10 +31,13 @@ export interface NativeMusicBundleImportResult {
 
 interface KoheiMusicImportPlugin {
   takePendingImports(): Promise<{ items: NativePendingAudioImport[] }>;
+  peekPendingImports(): Promise<{ items: NativePendingAudioImport[] }>;
+  ackPendingImports(options: { ids?: string[]; discardPaths?: string[] }): Promise<void>;
   deleteAudioFile(options: { relativePath: string }): Promise<void>;
   clearAllAudioFiles(): Promise<void>;
   saveAudioFile(options: { trackId: string; ext: string; base64: string }): Promise<{ nativeFilePath: string }>;
   getAudioFileUri(options: { relativePath: string }): Promise<{ uri: string }>;
+  listAudioFiles(): Promise<{ files: string[] }>;
   exportMusicBundleZip(options: {
     manifestJson: string;
     filename: string;
@@ -97,6 +100,11 @@ export async function getAudioBlob(trackId: string): Promise<Blob | null> {
   } catch {
     return null;
   }
+}
+
+export async function hasAudioBlob(trackId: string): Promise<boolean> {
+  const blob = await getAudioBlob(trackId);
+  return Boolean(blob && blob.size > 0);
 }
 
 export async function deleteAudioBlob(trackId: string): Promise<void> {
@@ -171,8 +179,8 @@ export async function clearShareInboxDb(): Promise<void> {
   });
 }
 
-/** Reads & clears files staged by the PWA Service Worker (`kohei-share-inbox`). */
-export async function consumePendingPwaAudioImports(): Promise<File[]> {
+/** Reads files staged by the PWA Service Worker (`kohei-share-inbox`) without clearing until acknowledged. */
+export async function peekPendingPwaAudioImports(): Promise<File[]> {
   if (typeof indexedDB === 'undefined' || isAndroidApp()) return [];
   return new Promise((resolve) => {
     let req: IDBOpenDBRequest;
@@ -197,12 +205,11 @@ export async function consumePendingPwaAudioImports(): Promise<File[]> {
         return;
       }
       try {
-        const tx = db.transaction(SHARE_INBOX_STORE, 'readwrite');
+        const tx = db.transaction(SHARE_INBOX_STORE, 'readonly');
         const store = tx.objectStore(SHARE_INBOX_STORE);
         const getReq = store.getAll();
         getReq.onsuccess = () => {
           const rows = (getReq.result ?? []) as Array<{ name?: string; type?: string; blob?: Blob } | File>;
-          store.clear();
           const files: File[] = [];
           for (const row of rows) {
             if (row instanceof File) {
@@ -223,13 +230,70 @@ export async function consumePendingPwaAudioImports(): Promise<File[]> {
   });
 }
 
-export async function takePendingNativeAudioImports(): Promise<NativePendingAudioImport[]> {
+export async function clearPendingPwaAudioImports(): Promise<void> {
+  if (typeof indexedDB === 'undefined' || isAndroidApp()) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const req = indexedDB.open(SHARE_INBOX_DB, 1);
+      req.onerror = () => resolve();
+      req.onsuccess = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(SHARE_INBOX_STORE)) { db.close(); resolve(); return; }
+        try {
+          const tx = db.transaction(SHARE_INBOX_STORE, 'readwrite');
+          tx.objectStore(SHARE_INBOX_STORE).clear();
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { db.close(); resolve(); };
+        } catch {
+          db.close();
+          resolve();
+        }
+      };
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function peekPendingNativeAudioImports(): Promise<NativePendingAudioImport[]> {
   if (!isAndroidApp()) return [];
   try {
-    const res = await KoheiMusicImport.takePendingImports();
+    const res = await KoheiMusicImport.peekPendingImports();
     return Array.isArray(res?.items) ? res.items : [];
   } catch {
     return [];
+  }
+}
+
+export async function ackPendingNativeAudioImports(ids?: string[], discardPaths?: string[]): Promise<void> {
+  if (!isAndroidApp()) return;
+  try {
+    await KoheiMusicImport.ackPendingImports({ ids, discardPaths });
+  } catch { /* ignore */ }
+}
+
+/** Deletes orphaned audio blobs/files not referenced by any stored profile's `coachMusicTracks`. */
+export async function garbageCollectOrphanAudioBinaries(
+  referencedTrackIds: Set<string>,
+  referencedNativePaths: Set<string>,
+): Promise<void> {
+  if (isAndroidApp()) {
+    try {
+      const res = await KoheiMusicImport.listAudioFiles();
+      const files = Array.isArray(res?.files) ? res.files : [];
+      for (const rel of files) {
+        if (!referencedNativePaths.has(rel)) {
+          await KoheiMusicImport.deleteAudioFile({ relativePath: rel }).catch(() => undefined);
+        }
+      }
+    } catch { /* plugin method absent */ }
+    return;
+  }
+  const blobIds = await listAudioBlobIds();
+  for (const id of blobIds) {
+    if (!referencedTrackIds.has(id)) {
+      await deleteAudioBlob(id);
+    }
   }
 }
 

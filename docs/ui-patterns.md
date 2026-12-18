@@ -26,7 +26,7 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | Surface | Canonical pattern | Notes |
 | --- | --- | --- |
 | Static canvas subviews | `<Segmented uniform variant="pill" />` | Centered; use `grid-cols-[1fr_auto_1fr]` when paired with trailing Reset/Filter buttons |
-| Swipeable subtabs & widget modes | `SwipeTabs` (`components/common/SwipeTabs.tsx`) | Supports `onTile`, `compactPill`, `fillHeight`, `hidePill`, `pillHiddenVisual`, `inert` on inactive panes, `spring.ts` physics |
+| Swipeable subtabs & widget modes | `SwipeTabs` (`components/common/SwipeTabs.tsx`) | WAI-ARIA `tablist`/`tab`/`tabpanel` with `ArrowLeft`/`ArrowRight`/`Home`/`End` keyboard nav, `onTile`, `compactPill`, `fillHeight`, `hidePill`, `pillHiddenVisual`, `inert` on inactive panes, `spring.ts` physics |
 | Day / week stepping | `PeriodNavigator` + `MonthCalendarModal` | Shared across `DayNavigator` and `PlanView` (`mode="day" \| "week"`) |
 | Return to today | `ReturnToTodayButton` | Defaults to `TAB_TONE[activeTab]` |
 | Widget pane split | `useWidgetPaneResize` + `WidgetResizeHandle` | Shared across Focus and Coach widgets |
@@ -43,13 +43,13 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | Archived sections | Use `ArchivedDisclosure` (`Tile.tsx`) for archived entity lists. |
 | Collapsible modal options | Use `AdvancedDisclosure` (`CoachModalParts.tsx`) for optional/advanced form fields. |
 | Chevrons | Use `<ChevronDown>` rotating `0deg` (collapsed) to `180deg` (`rotate-180`, expanded) everywhere; never `-rotate-90` or `<ChevronRight>` swaps. |
-| Duplicate trailing chevrons | Add `tabIndex={-1}` on redundant trailing chevrons when the row header button already receives focus. |
+| Duplicate trailing chevrons | Render trailing chevrons as `<span aria-hidden="true" onClick={...}>` when the row header button already receives focus, eliminating duplicate focus/screen-reader stops while keeping pointer taps working. |
 
 ## Row Actions, Modals, Formatting & Onboarding
 
 | Area | Canonical rule |
 | --- | --- |
-| Inner-row actions | Use `.kh-mini-btn` for inner-row icon-only actions (never `.kh-icon-btn` or `.kh-btn` inside inner rows). |
+| Inner-row actions | Use `.kh-mini-btn` for inner-row icon-only actions (never `.kh-icon-btn` or `.kh-btn` inside inner rows); `.kh-mini-btn` and `.kh-tile-btn` expand their tap target invisibly to `44×44 px` via `::after`. |
 | Expanded row footers | Place `Maximize2` on the left and right-aligned icon-only actions under `border-t border-line`. |
 | Icon-only accessibility | Every icon-only button requires both `aria-label` and `title`. |
 | Minimal theme tinting | Tinted glyphs and titles inside `data-tone` surfaces carry `data-tone-ink`. |

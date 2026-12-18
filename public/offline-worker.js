@@ -8,6 +8,9 @@ const BUILD_ID = '__BUILD_ID__';
 const BUILD_ASSETS = [/*__PRECACHE_ASSETS__*/];
 const CACHE_PREFIX = 'kohei-shell-';
 const CACHE = CACHE_PREFIX + BUILD_ID;
+const COP_DATA_CACHE = 'kohei-cop-data-v1';
+const COP_MEDIA_CACHE = 'kohei-cop-media-v1';
+const MAX_COP_MEDIA_ENTRIES = 600;
 const scope = self.registration.scope;
 const SHELL = new URL('index.html', scope).href;
 const ASSET_URLS = BUILD_ASSETS.map((file) => new URL(file, scope).href);
@@ -25,9 +28,11 @@ const PWA_ASSETS = [
   'icons/maskable-512.png',
   'icons/apple-touch-icon.png',
   'icons/notification-badge.png',
+].map((file) => new URL(file, scope).href);
+const COP_DATA_URLS = new Set([
   'data/cop-mag-2025.json',
   'data/cop-wag-2025.json',
-].map((file) => new URL(file, scope).href);
+].map((file) => new URL(file, scope).href));
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then(async (cache) => {
@@ -51,9 +56,18 @@ async function fromAnyShell(url) {
   return (await current.match(url)) || (await caches.match(url));
 }
 
+async function trimCache(cacheName, maxEntries) {
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  const excess = keys.length - maxEntries;
+  for (let i = 0; i < excess; i += 1) {
+    await cache.delete(keys[i]);
+  }
+}
+
 async function storeSharedAudioFiles(files) {
-  if (!files || files.length === 0) return;
-  await new Promise((resolve) => {
+  if (!files || files.length === 0) return false;
+  return new Promise((resolve) => {
     const req = indexedDB.open('kohei-share-inbox', 1);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -61,22 +75,25 @@ async function storeSharedAudioFiles(files) {
         db.createObjectStore('pendingAudioImports', { autoIncrement: true });
       }
     };
-    req.onerror = () => resolve();
+    req.onerror = () => resolve(false);
     req.onsuccess = () => {
       const db = req.result;
+      let count = 0;
       try {
         const tx = db.transaction('pendingAudioImports', 'readwrite');
         const store = tx.objectStore('pendingAudioImports');
         for (const f of files) {
           if (f && typeof f.arrayBuffer === 'function') {
             store.add({ name: f.name || 'audio.mp3', type: f.type || 'audio/mpeg', blob: f });
+            count += 1;
           }
         }
-        tx.oncomplete = () => { db.close(); resolve(); };
-        tx.onerror = () => { db.close(); resolve(); };
+        tx.oncomplete = () => { db.close(); resolve(count > 0); };
+        tx.onerror = () => { db.close(); resolve(false); };
+        tx.onabort = () => { db.close(); resolve(false); };
       } catch {
         db.close();
-        resolve();
+        resolve(false);
       }
     };
   });
@@ -88,14 +105,15 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(request.url);
     if (url.origin === self.location.origin && url.pathname.endsWith('/share-audio')) {
       event.respondWith((async () => {
+        let stored = false;
         try {
           const formData = await request.formData();
           const files = formData.getAll('audio');
-          await storeSharedAudioFiles(files);
+          stored = await storeSharedAudioFiles(files);
         } catch {
-          /* ignore malformed share payload */
+          stored = false;
         }
-        return Response.redirect('./?import-audio=1', 303);
+        return Response.redirect(stored ? './?import-audio=1' : './?import-audio=quota-error', 303);
       })());
       return;
     }
@@ -122,9 +140,36 @@ self.addEventListener('fetch', (event) => {
     }));
     return;
   }
+  if (COP_DATA_URLS.has(request.url)) {
+    event.respondWith(caches.open(COP_DATA_CACHE).then(async (cache) => {
+      const hit = await cache.match(request.url);
+      const refresh = fetch(request).then(async (response) => {
+        if (response.ok && !response.headers.get('content-type')?.includes('text/html')) {
+          await cache.put(request.url, response.clone());
+        }
+        return response;
+      });
+      if (hit) { refresh.catch(() => undefined); return hit; }
+      return refresh;
+    }));
+    return;
+  }
   const url = new URL(request.url);
   const base = new URL(scope);
-  if (url.origin === base.origin && (url.pathname.includes('/cop-media/') || (url.pathname.includes('/assets/') && url.pathname.endsWith('.woff2')))) {
+  if (url.origin === base.origin && url.pathname.includes('/cop-media/')) {
+    event.respondWith(caches.open(COP_MEDIA_CACHE).then(async (cache) => {
+      const hit = await cache.match(request.url);
+      if (hit) return hit;
+      const response = await fetch(request);
+      if (response.ok && !response.headers.get('content-type')?.includes('text/html')) {
+        await cache.put(request.url, response.clone());
+        event.waitUntil(trimCache(COP_MEDIA_CACHE, MAX_COP_MEDIA_ENTRIES).catch(() => undefined));
+      }
+      return response;
+    }));
+    return;
+  }
+  if (url.origin === base.origin && url.pathname.includes('/assets/') && url.pathname.endsWith('.woff2')) {
     event.respondWith(caches.open(CACHE).then(async (cache) => {
       const hit = await cache.match(request.url);
       if (hit) return hit;

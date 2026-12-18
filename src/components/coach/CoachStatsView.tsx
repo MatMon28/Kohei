@@ -1,6 +1,6 @@
 import { AlertTriangle, CalendarCheck2, Clock, RotateCcw, UserCheck } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAppState } from '../../context/AppContext';
 import { prepCategoryName } from '../../data/prepCategories';
 import {
   computeAttendanceStats,
@@ -23,7 +23,7 @@ import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 type CoachTimeframe = 'WEEK' | 'MONTH' | 'CUSTOM';
 
 export function CoachStatsView() {
-  const { state, lang, code, t } = useApp();
+  const { state, lang, code, t } = useAppState();
   const { open: tourOpen, closeTour } = useCoachPageTour('stats');
   const today = todayKey();
   const [timeframe, setTimeframe] = useState<CoachTimeframe>(() => (readUiState().coachFilters?.stats?.timeframe as CoachTimeframe) ?? 'WEEK');
@@ -53,21 +53,28 @@ export function CoachStatsView() {
     return rangeDays(from, to);
   }, [timeframe, today, state.settings.weekStartsOnMonday, customFrom, customTo]);
 
+  const { coachGroups, coachAthletes, coachAttendance, coachInjuries, coachPeople, coachRecurringPlans, coachDayPlans } = state;
+
   const att = useMemo(
-    () => computeAttendanceStats(state, dates, groupFilterId || undefined, athleteFilterId || undefined),
-    [state, dates, groupFilterId, athleteFilterId],
+    () => computeAttendanceStats(
+      { coachGroups, coachAthletes, coachAttendance, coachRecurringPlans, coachDayPlans },
+      dates,
+      groupFilterId || undefined,
+      athleteFilterId || undefined,
+    ),
+    [coachGroups, coachAthletes, coachAttendance, coachRecurringPlans, coachDayPlans, dates, groupFilterId, athleteFilterId],
   );
   const inj = useMemo(
-    () => computeInjuryStats(state, groupFilterId || undefined, athleteFilterId || undefined),
-    [state, groupFilterId, athleteFilterId],
+    () => computeInjuryStats({ coachInjuries, coachAthletes }, groupFilterId || undefined, athleteFilterId || undefined),
+    [coachInjuries, coachAthletes, groupFilterId, athleteFilterId],
   );
   const planned = useMemo(
-    () => computePlannedHoursStats(state, dates, groupFilterId || undefined),
-    [state, dates, groupFilterId],
+    () => computePlannedHoursStats({ coachGroups, coachRecurringPlans, coachDayPlans }, dates, groupFilterId || undefined),
+    [coachGroups, coachRecurringPlans, coachDayPlans, dates, groupFilterId],
   );
   const coached = useMemo(
-    () => computeCoachedHoursStats(state, dates),
-    [state, dates],
+    () => computeCoachedHoursStats({ coachPeople, coachGroups, coachRecurringPlans, coachDayPlans }, dates),
+    [coachPeople, coachGroups, coachRecurringPlans, coachDayPlans, dates],
   );
 
   const prepCatMap = useMemo(() => new Map(state.prepCategories.map((c) => [c.id, c])), [state.prepCategories]);

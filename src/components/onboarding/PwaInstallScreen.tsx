@@ -15,7 +15,7 @@ import {
   Smartphone,
   WifiOff,
 } from 'lucide-react';
-import { translations } from '../../i18n/translations';
+import { useLocale } from '../../utils/useLocale';
 import type { Language } from '../../types';
 import { cn } from '../../utils/cn';
 import { detectInstallTarget, promptInstall, usePwaInstallState, type InstallTarget } from '../../utils/pwaInstall';
@@ -81,7 +81,7 @@ export function PwaInstallScreen({
   onLanguageChange: (lang: Language) => void;
   onContinue: () => void;
 }) {
-  const t = translations[language];
+  const t = useLocale(language);
   const ig = t.installGuide;
   const pwaState = usePwaInstallState();
   const [tab, setTab] = useState<InstallTarget>(() => detectInstallTarget());

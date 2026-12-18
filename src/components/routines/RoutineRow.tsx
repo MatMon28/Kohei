@@ -2,8 +2,7 @@ import { AlertTriangle, Archive, ArchiveRestore, Copy, Pencil, Trash2, TrendingU
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteRoutine, restoreRoutineBundle, snapshotRoutineDelete, upsert } from '../../context/actions';
-import { formatGoldLevelLabel } from '../../data/goldBaseCatalog';
-import { formatSilverLevelLabel, isEccellenzaElementCappedAtC, isEccellenzaLevel } from '../../data/silverCatalog';
+import { formatGoldLevelLabel, formatSilverLevelLabel, isEccellenzaElementCappedAtC, isEccellenzaLevel } from '../../data/fgiLevels';
 import { calculateDScore } from '../../engine/dscore';
 import type { Routine } from '../../types';
 import type { UAttempt } from '../../utils/attempts';

@@ -8,9 +8,12 @@ export type MusicPlaybackStatus = 'idle' | 'delay' | 'lead-in' | 'playing' | 'pa
 
 export interface MusicPlayerSnapshot {
   status: MusicPlaybackStatus;
+  effectiveDurationSec: number;
+}
+
+export interface MusicPlayerClock {
   delayRemainingSec: number;
   effectiveTimeSec: number;
-  effectiveDurationSec: number;
 }
 
 interface KoheiMusicPlayerPlugin {
@@ -43,6 +46,7 @@ const KoheiMusicPlayer = registerPlugin<KoheiMusicPlayerPlugin>('KoheiMusicPlaye
 
 export interface MusicPlayerCallbacks {
   onSnapshot: (snap: MusicPlayerSnapshot) => void;
+  onClock?: (clock: MusicPlayerClock) => void;
   onEnded: () => void;
   onNextRequested: () => void;
   onPrevRequested: () => void;
@@ -61,6 +65,7 @@ export class CoachMusicEngine {
   private leadInStartedAt = 0;
   private leadInPausedElapsed = 0;
   private rafId: number | null = null;
+  private lastClockEmitAt = 0;
   private callbacks: MusicPlayerCallbacks;
   private nativeListeners: Array<{ remove: () => Promise<void> }> = [];
   private disposed = false;
@@ -73,7 +78,6 @@ export class CoachMusicEngine {
       this.audio = new Audio();
       this.audio.preload = 'auto';
       this.audio.onended = () => this.handleTrackFinished();
-      this.audio.ontimeupdate = () => this.syncWebTime();
     }
   }
 
@@ -82,8 +86,12 @@ export class CoachMusicEngine {
       const h1 = await KoheiMusicPlayer.addListener('timeUpdate', (d) => {
         if (this.disposed) return;
         this.effectiveTimeSec = d.effectiveSec;
-        if (d.status) this.status = d.status;
-        this.emit();
+        if (d.status && d.status !== this.status) {
+          this.status = d.status;
+          this.emit();
+        } else {
+          this.emitClock(true);
+        }
       });
       const h2 = await KoheiMusicPlayer.addListener('stateChange', (d) => {
         if (this.disposed) return;
@@ -106,13 +114,23 @@ export class CoachMusicEngine {
     }
   }
 
+  private emitClock(force = false) {
+    if (!this.callbacks.onClock) return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (!force && now - this.lastClockEmitAt < 90) return;
+    this.lastClockEmitAt = now;
+    this.callbacks.onClock({
+      delayRemainingSec: this.delayRemainingSec,
+      effectiveTimeSec: this.effectiveTimeSec,
+    });
+  }
+
   private emit() {
     this.callbacks.onSnapshot({
       status: this.status,
-      delayRemainingSec: this.delayRemainingSec,
-      effectiveTimeSec: this.effectiveTimeSec,
       effectiveDurationSec: this.effectiveDurationSec,
     });
+    this.emitClock(true);
   }
 
   private clearTimers() {
@@ -197,7 +215,7 @@ export class CoachMusicEngine {
           this.delayRemainingSec = 0;
           void this.startTrackNow(item);
         } else {
-          this.emit();
+          this.emitClock(true);
         }
       }, 1000);
       return;
@@ -260,7 +278,7 @@ export class CoachMusicEngine {
           this.leadInPausedElapsed = item.leadInSilenceSec;
           void this.beginWebAudioElement(item, item.trimStartSec);
         } else {
-          this.emit();
+          this.emitClock(false);
         }
       }, 50);
       return;
@@ -306,7 +324,7 @@ export class CoachMusicEngine {
       return;
     }
     this.effectiveTimeSec = item.leadInSilenceSec + Math.max(0, rawTime - item.trimStartSec);
-    this.emit();
+    this.emitClock(false);
   }
 
   private handleTrackFinished() {

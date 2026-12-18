@@ -10,7 +10,11 @@ const { mockSaveLocalFile, mockLoadState } = vi.hoisted(() => ({
 }));
 
 vi.mock('../src/utils/fileExport', () => ({ saveLocalFile: mockSaveLocalFile }));
-vi.mock('../src/storage/repository', () => ({ loadState: mockLoadState }));
+vi.mock('../src/storage/repository', () => ({
+  loadState: mockLoadState,
+  listProfiles: vi.fn().mockResolvedValue([]),
+  loadStateForProfile: vi.fn(),
+}));
 
 let shouldThrow = true;
 function Bomb() {

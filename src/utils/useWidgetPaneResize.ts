@@ -1,4 +1,4 @@
-import { useRef, useState, type MutableRefObject, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import {
   animateMainOffsetShift,
   animateWidgetHeightTransition,
@@ -46,6 +46,10 @@ export function useWidgetPaneResize({
   isDraggingRef: MutableRefObject<boolean>;
   snapHint: WidgetResizeSnapHint;
   handleProps: {
+    ariaValueMin: number;
+    ariaValueMax: number;
+    ariaValueNow: number;
+    onKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
     onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void;
     onPointerMove: (e: ReactPointerEvent<HTMLDivElement>) => void;
     onPointerUp: (e: ReactPointerEvent<HTMLDivElement>) => void;
@@ -55,6 +59,10 @@ export function useWidgetPaneResize({
   const dragRef = useRef<WidgetResizeDragState | null>(null);
   const isDraggingRef = useRef(false);
   const [snapHint, setSnapHint] = useState<WidgetResizeSnapHint>(null);
+  const [ariaValueNow, setAriaValueNow] = useState<number>(minHeightPx);
+  const ariaValueMax = typeof window !== 'undefined'
+    ? Math.max(minHeightPx, Math.round(window.innerHeight * maxViewportRatio))
+    : minHeightPx + 240;
 
   const restoreBoxBounds = (box: HTMLDivElement | null) => {
     if (!box) return;
@@ -162,6 +170,46 @@ export function useWidgetPaneResize({
       onUpdatePrevPaneHeight?.(paneRef.current.getBoundingClientRect().height);
     }
     onCommitHeight(res.heightPx);
+    setAriaValueNow(res.heightPx);
+  };
+
+  const applyKeyboardHeight = (nextH: number) => {
+    const box = halfBoxRef.current;
+    if (box) {
+      box.style.height = `${nextH}px`;
+      syncOffset();
+    }
+    if (paneRef.current) {
+      onUpdatePrevPaneHeight?.(paneRef.current.getBoundingClientRect().height);
+    }
+    setAriaValueNow(nextH);
+    onCommitHeight(nextH);
+  };
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const box = halfBoxRef.current;
+    const maxH = typeof window !== 'undefined'
+      ? Math.max(minHeightPx, Math.round(window.innerHeight * maxViewportRatio))
+      : ariaValueMax;
+    const cur = box ? Math.round(box.getBoundingClientRect().height || minHeightPx) : minHeightPx;
+    const step = 24;
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (cur <= minHeightPx) onSnap('STRIP', -0.5);
+      else applyKeyboardHeight(Math.max(minHeightPx, cur - step));
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (cur >= maxH && allowFull) onSnap('FULL', 0.5);
+      else applyKeyboardHeight(Math.min(maxH, cur + step));
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      onSnap('STRIP', -0.5);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      if (allowFull) onSnap('FULL', 0.5);
+      else applyKeyboardHeight(maxH);
+    }
   };
 
   const onPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -194,6 +242,10 @@ export function useWidgetPaneResize({
     isDraggingRef,
     snapHint,
     handleProps: {
+      ariaValueMin: minHeightPx,
+      ariaValueMax,
+      ariaValueNow,
+      onKeyDown,
       onPointerDown,
       onPointerMove,
       onPointerUp,

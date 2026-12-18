@@ -421,7 +421,7 @@ describe('Slice 5 Coach & Music regression suite', () => {
     // Expand the Gymnasts StoredTile first if collapsed
     const gymTile = document.getElementById('coach-music-gymnasts');
     expect(gymTile).toBeTruthy();
-    const expandTileBtn = within(gymTile!).queryByRole('button', { name: en.common.expand });
+    const expandTileBtn = within(gymTile!).queryByRole('button', { expanded: false });
     if (expandTileBtn) fireEvent.click(expandTileBtn);
 
     // Fuzzy search with a minor typo ("Bohemain") should match "Bohemian Rhapsody"
@@ -467,7 +467,7 @@ describe('Slice 5 Coach & Music regression suite', () => {
     const moreWidgetsBtn = screen.getByRole('button', { name: new RegExp(en.coach.widgets.moreWidgets, 'i') });
     fireEvent.click(moreWidgetsBtn);
 
-    const counterRow = screen.getByRole('button', { name: new RegExp(en.focus.counterTitle, 'i') });
+    const counterRow = screen.getByRole('menuitem', { name: new RegExp(en.focus.counterTitle, 'i') });
     expect(within(counterRow).getByText('25')).toBeTruthy();
     expect(within(counterRow).queryByText('0')).toBeNull();
   });

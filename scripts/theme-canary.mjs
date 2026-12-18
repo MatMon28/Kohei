@@ -103,7 +103,7 @@ try {
     }
 
     const modalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await page.keyboard.press('Escape');
     await page.waitForTimeout(100);
 
     const checkResult = await page.evaluate(({ theme, mode }) => {
@@ -191,7 +191,7 @@ try {
     await resetThemeToggle.click();
   }
   await page.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Classic', exact: false }).click();
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.keyboard.press('Escape');
   const clearedInline = await page.evaluate(() => document.documentElement.style.getPropertyValue('--bg-canvas').trim() === '');
   record('mono -> classic clears inline --bg-canvas', clearedInline);
 

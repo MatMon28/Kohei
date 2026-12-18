@@ -11,7 +11,8 @@ import {
   type DeleteDataCategory,
   type DeleteDateRange,
 } from '../../context/actions';
-import { clearAllAudioBinaries, loadStateForProfile, saveProfileState } from '../../storage/repository';
+import { clearAllAudioBinaries, deleteTrackBinaries } from '../../storage/audioStore';
+import { flushPersistence, getPersistenceError, loadStateForProfile, saveProfileState } from '../../storage/repository';
 import type { AppState, GymnastProfile } from '../../types';
 import { normalizeDateRange, shiftDay, todayKey } from '../../utils/dates';
 import { fmt } from '../../utils/search';
@@ -72,6 +73,8 @@ export function DeleteDataModal({
   }, [otherProfile]);
 
   const otherState = otherProfile && loadedOther?.profileId === otherProfile.id ? loadedOther.state : null;
+  const otherLoading = Boolean(otherProfile && loadedOther?.profileId !== otherProfile.id);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const [selected, setSelected] = useState<Record<DeleteDataCategory, boolean>>({
     attempts: false,
@@ -175,6 +178,7 @@ export function DeleteDataModal({
 
   const handleDeleteSelected = async () => {
     if (selectedActiveCategories.length === 0 || selectedTotalCount === 0) return;
+    if (otherInScope && otherLoading) return;
     const selection: Partial<Record<DeleteDataCategory, boolean>> = {};
     for (const cat of selectedActiveCategories) selection[cat] = true;
     const ok = await confirm({
@@ -184,18 +188,39 @@ export function DeleteDataModal({
       danger: true,
     });
     if (!ok) return;
-    if (activeInScope) {
-      mutate((s) => deleteDataSubsections(s, selection, activeRange));
+    setDeleteError(null);
+    try {
+      const coachBefore = isCoach ? state : otherState;
+      const tracksBefore = coachBefore?.coachMusicTracks ?? [];
+      let nextCoachTracks = tracksBefore;
+
+      if (activeInScope) {
+        const nextActive = deleteDataSubsections(state, selection, activeRange);
+        if (isCoach) nextCoachTracks = nextActive.coachMusicTracks;
+        mutate((s) => deleteDataSubsections(s, selection, activeRange));
+      }
+      if (otherInScope && otherState) {
+        const updatedOther = deleteDataSubsections(otherState, selection, activeRange);
+        if (!isCoach) nextCoachTracks = updatedOther.coachMusicTracks;
+        await saveProfileState(updatedOther, { setActive: false, replaceAll: true });
+      }
+      await flushPersistence();
+      if (getPersistenceError()) {
+        setDeleteError(t.backup.exportError);
+        return;
+      }
+      if (selection.music && !activeRange && coachInScope) {
+        await clearAllAudioBinaries();
+      } else if (coachInScope && !activeRange && tracksBefore.length > nextCoachTracks.length) {
+        const keptIds = new Set(nextCoachTracks.map((tr) => tr.id));
+        const removedTracks = tracksBefore.filter((tr) => !keptIds.has(tr.id));
+        if (removedTracks.length > 0) await deleteTrackBinaries(removedTracks);
+      }
+      onDeleted();
+      onClose();
+    } catch {
+      setDeleteError(t.backup.exportError);
     }
-    if (otherInScope && otherState) {
-      const updatedOther = deleteDataSubsections(otherState, selection, activeRange);
-      await saveProfileState(updatedOther, { setActive: false, replaceAll: true });
-    }
-    if (selection.music && !activeRange && coachInScope) {
-      await clearAllAudioBinaries();
-    }
-    onDeleted();
-    onClose();
   };
 
   const handleDeleteAccount = async (targetProfile: GymnastProfile, accountName: string) => {
@@ -226,7 +251,7 @@ export function DeleteDataModal({
       footer={(
         <button
           type="button"
-          disabled={selectedActiveCategories.length === 0 || selectedTotalCount === 0}
+          disabled={selectedActiveCategories.length === 0 || selectedTotalCount === 0 || (otherInScope && otherLoading)}
           className="kh-btn pressable w-full"
           data-variant="danger"
           onClick={() => void handleDeleteSelected()}
@@ -237,6 +262,11 @@ export function DeleteDataModal({
       )}
     >
       <div className="space-y-4">
+        {deleteError && (
+          <div role="alert" className="rounded-xl border border-fail-border bg-fail p-2.5 text-xs font-bold text-fail-ink">
+            {deleteError}
+          </div>
+        )}
         {hasBothAccounts && (
           <div className="space-y-1.5">
             <span className="kh-label !mb-0">{t.deleteData.accountLabel}</span>

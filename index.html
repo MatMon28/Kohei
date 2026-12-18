@@ -27,8 +27,6 @@
         transition: opacity var(--dur-micro, 180ms) cubic-bezier(0.22, 1, 0.36, 1);
       }
       #kh-splash img { width: min(72vw, 320px); height: auto; }
-      html[data-mode="light"] #kh-splash .kh-splash-dark,
-      html:not([data-mode="light"]) #kh-splash .kh-splash-light { display: none; }
       @media (prefers-reduced-motion: reduce) {
         #kh-splash { transition: none; }
       }
@@ -76,19 +74,18 @@
 </head>
   <body class="antialiased overflow-x-hidden">
     <div id="kh-splash" aria-hidden="true">
-      <img class="kh-splash-light" src="./kohei-animation-light.svg" alt="" width="640" height="240" decoding="sync" fetchpriority="high" />
-      <img class="kh-splash-dark" src="./kohei-animation-dark.svg" alt="" width="640" height="240" decoding="sync" fetchpriority="high" />
+      <img id="kh-splash-img" alt="" width="640" height="240" decoding="sync" fetchpriority="high" />
     </div>
     <script>
       try {
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          var s = document.getElementById('kh-splash');
-          if (s) {
-            var l = s.querySelector('.kh-splash-light');
-            var d = s.querySelector('.kh-splash-dark');
-            if (l) l.setAttribute('src', './kohei-logo-light.svg');
-            if (d) d.setAttribute('src', './kohei-logo-dark.svg');
-          }
+        var mode = document.documentElement.getAttribute('data-mode') || 'light';
+        var light = mode === 'light';
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var img = document.getElementById('kh-splash-img');
+        if (img) {
+          img.src = reduced
+            ? (light ? './kohei-logo-light.svg' : './kohei-logo-dark.svg')
+            : (light ? './kohei-animation-light.svg' : './kohei-animation-dark.svg');
         }
       } catch (e) { /* ignore */ }
     </script>

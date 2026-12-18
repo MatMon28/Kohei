@@ -8,7 +8,8 @@ import android.net.Uri;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.util.Log;
-import java.io.DataInputStream;
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -40,6 +41,7 @@ final class ExportStore {
     static final String TAG = "KoheiExport";
     static final String WRITE_MODE = "wt";
     static final int MAX_BYTES = 32_000_000;
+    static final long MAX_ZIP_BYTES = 256L * 1024 * 1024;
     static final long STALE_MS = 24L * 60 * 60 * 1000;
     static final long ORPHAN_FILE_MS = 10L * 60 * 1000;
     static final List<String> KINDS = Arrays.asList("json", "xlsx", "txt", "zip");
@@ -181,6 +183,42 @@ final class ExportStore {
         return pending;
     }
 
+    Pending stageFile(String kind, String filename, File sourceFile) throws IOException {
+        if (!isKind(kind)) throw new IOException("Unsupported export kind: " + kind);
+        long size = sourceFile != null ? sourceFile.length() : 0L;
+        if (sourceFile == null || !sourceFile.isFile() || size <= 0L) throw new IOException("Nothing to export");
+        long limit = "zip".equals(kind) ? MAX_ZIP_BYTES : MAX_BYTES;
+        if (size > limit) throw new IOException("Export too large");
+        dropStale();
+        File dir = exportDir();
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
+        String id = UUID.randomUUID().toString();
+        File file = new File(dir, id + "." + kind);
+        if (!isInsideExportDir(file)) throw new IOException("Invalid staged path");
+        try (InputStream in = new BufferedInputStream(new FileInputStream(sourceFile));
+             FileOutputStream out = new FileOutputStream(file)) {
+            byte[] buf = new byte[CHUNK];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.flush();
+            try { out.getFD().sync(); }
+            catch (IOException error) { Log.w(TAG, "fsync of staged file failed: " + error.getMessage()); }
+        } catch (IOException | RuntimeException error) {
+            file.delete();
+            throw error;
+        }
+        if (file.length() != size) {
+            file.delete();
+            throw new IOException("Short write while staging (" + file.length() + " of " + size + " bytes)");
+        }
+        Pending pending = new Pending(id, file.getAbsolutePath(), kind, filename, size, now(), null);
+        if (!save(pending)) {
+            file.delete();
+            throw new IOException("Could not record the staged export");
+        }
+        return pending;
+    }
+
     Pending load(String id) {
         if (id == null || !ID.matcher(id).matches()) return null;
         return parse(prefs.getString(RECORD + id, null));
@@ -244,14 +282,36 @@ final class ExportStore {
         return pending != null && markTarget(pending, target);
     }
 
-    void beginPicker(String id) { prefs.edit().putString(INFLIGHT, id).commit(); }
+    void beginPicker(String id) {
+        synchronized (LOCK) {
+            JSONArray q = readInflightQueue();
+            q.put(id);
+            prefs.edit().putString(INFLIGHT, q.toString()).commit();
+        }
+    }
 
     String takeInflight() {
         synchronized (LOCK) {
-            String id = prefs.getString(INFLIGHT, null);
-            prefs.edit().remove(INFLIGHT).commit();
+            JSONArray q = readInflightQueue();
+            if (q.length() == 0) return null;
+            String id = q.optString(0, null);
+            JSONArray rest = new JSONArray();
+            for (int i = 1; i < q.length(); i++) rest.put(q.optString(i));
+            if (rest.length() == 0) prefs.edit().remove(INFLIGHT).commit();
+            else prefs.edit().putString(INFLIGHT, rest.toString()).commit();
             return id;
         }
+    }
+
+    private JSONArray readInflightQueue() {
+        String raw = prefs.getString(INFLIGHT, null);
+        if (raw == null || raw.isEmpty()) return new JSONArray();
+        if (raw.startsWith("[")) {
+            try { return new JSONArray(raw); } catch (JSONException ignored) { return new JSONArray(); }
+        }
+        JSONArray single = new JSONArray();
+        single.put(raw);
+        return single;
     }
 
     Outcome cancelled(String id) {
@@ -280,8 +340,7 @@ final class ExportStore {
             if (!file.isFile() || file.length() != pending.size) {
                 throw new IOException("Staged file is missing or truncated (" + (file.isFile() ? file.length() : 0) + " of " + pending.size + " bytes)");
             }
-            byte[] data = readAll(file);
-            long written = write(target, data);
+            long written = write(target, file);
             forget(id);
             Log.i(TAG, "saved " + written + " bytes to " + target);
             return new Outcome(id, Outcome.SAVED, pending.filename, written, null);
@@ -291,6 +350,9 @@ final class ExportStore {
             String cleanup;
             if (error instanceof ExportException && ((ExportException) error).wroteBytes) {
                 cleanup = " [the document was left in place: bytes had been written to it; the staged copy was kept]";
+                keepStaged(pending);
+            } else if (error instanceof SecurityException) {
+                cleanup = " [permission expired; the staged copy was kept]";
                 keepStaged(pending);
             } else {
                 cleanup = cleanUpEmpty(target);
@@ -312,22 +374,19 @@ final class ExportStore {
         return new Outcome(id, Outcome.FAILED, filename, 0, detail);
     }
 
-    private static byte[] readAll(File file) throws IOException {
-        byte[] data = new byte[(int) file.length()];
-        try (DataInputStream in = new DataInputStream(new FileInputStream(file))) { in.readFully(data); }
-        return data;
-    }
-
-    long write(Uri target, byte[] data) throws IOException {
+    long write(Uri target, File sourceFile) throws IOException {
         ContentResolver resolver = context.getContentResolver();
+        long expectedLength = sourceFile.length();
         long written = 0;
         try {
-            try (OutputStream out = openForWrite(resolver, target)) {
+            try (InputStream in = new BufferedInputStream(new FileInputStream(sourceFile));
+                 OutputStream out = openForWrite(resolver, target)) {
                 if (out == null) throw new IOException("the provider returned no output stream");
-                for (int offset = 0; offset < data.length; offset += CHUNK) {
-                    int count = Math.min(CHUNK, data.length - offset);
-                    out.write(data, offset, count);
-                    written += count;
+                byte[] buf = new byte[CHUNK];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    written += n;
                 }
                 out.flush();
                 if (out instanceof FileOutputStream) {
@@ -335,8 +394,8 @@ final class ExportStore {
                     catch (IOException error) { Log.d(TAG, "target cannot be fsynced: " + error.getMessage()); }
                 }
             }
-            if (written != data.length) throw new IOException("short write: " + written + " of " + data.length + " bytes");
-            return readBack(resolver, target, data);
+            if (written != expectedLength) throw new IOException("short write: " + written + " of " + expectedLength + " bytes");
+            return readBack(resolver, target, sourceFile);
         } catch (IOException | RuntimeException error) {
             if (error instanceof ExportException) throw (ExportException) error;
             throw new ExportException(describe(target, error), error, written > 0);
@@ -352,29 +411,35 @@ final class ExportStore {
         }
     }
 
-    private static long readBack(ContentResolver resolver, Uri target, byte[] expected) throws IOException {
+    private static long readBack(ContentResolver resolver, Uri target, File expectedFile) throws IOException {
         InputStream opened;
         try {
             opened = resolver.openInputStream(target);
         } catch (IOException | RuntimeException error) {
-            Log.w(TAG, "could not read " + target + " back to verify it: " + error.getClass().getSimpleName() + ": " + error.getMessage());
-            return expected.length;
+            throw new ExportException("could not verify written file: " + error.getClass().getSimpleName() + ": " + error.getMessage(), error, true);
         }
+        long expectedLength = expectedFile.length();
         long total = 0;
-        try (InputStream in = opened) {
+        try (InputStream in = opened;
+             InputStream expectedIn = new BufferedInputStream(new FileInputStream(expectedFile))) {
             if (in == null) throw new IOException("the provider returned no input stream");
-            byte[] buffer = new byte[CHUNK];
+            byte[] actualBuf = new byte[CHUNK];
+            byte[] expectedBuf = new byte[CHUNK];
             int n;
-            while ((n = in.read(buffer)) > 0) {
+            while ((n = in.read(actualBuf)) > 0) {
+                int expOff = 0;
+                while (expOff < n) {
+                    int expRead = expectedIn.read(expectedBuf, expOff, n - expOff);
+                    if (expRead < 0) throw new IOException("the document is longer than the staged file");
+                    expOff += expRead;
+                }
                 for (int i = 0; i < n; i++) {
-                    int at = (int) total + i;
-                    if (at >= expected.length) throw new IOException("the document is longer than the staged file");
-                    if (buffer[i] != expected[at]) throw new IOException("the document content differs from the staged file");
+                    if (actualBuf[i] != expectedBuf[i]) throw new IOException("the document content differs from the staged file");
                 }
                 total += n;
             }
         }
-        if (total != expected.length) throw new IOException("the document holds " + total + " of " + expected.length + " bytes");
+        if (total != expectedLength) throw new IOException("the document holds " + total + " of " + expectedLength + " bytes");
         return total;
     }
 

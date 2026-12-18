@@ -311,7 +311,7 @@ export interface BucketedWellnessStats {
  * `averages` are always exact arithmetic averages over all logged days in `range.days` (1 decimal).
  */
 export function wellnessBucketed(
-  state: AppState,
+  state: Pick<AppState, 'dayMeta'>,
   range: StatsRange,
   buckets: TimeBucket[] = buildTimeBuckets(range.days).buckets,
   dayMetaByDate?: ReadonlyMap<string, TrainingDayMeta>,

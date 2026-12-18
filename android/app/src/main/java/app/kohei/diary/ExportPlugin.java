@@ -27,6 +27,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -195,12 +196,25 @@ public class ExportPlugin extends Plugin {
             if (old != null) {
                 long now = System.currentTimeMillis();
                 for (File f : old) {
-                    if (now - f.lastModified() > SHARED_MAX_AGE_MS) f.delete();
+                    if (now - f.lastModified() > SHARED_MAX_AGE_MS) {
+                        if (f.isDirectory()) {
+                            File[] nested = f.listFiles();
+                            if (nested != null) {
+                                for (File nf : nested) nf.delete();
+                            }
+                        }
+                        f.delete();
+                    }
                 }
             }
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("could not create " + dir);
-            File file = new File(dir, filename);
-            if (!file.getCanonicalPath().startsWith(dir.getCanonicalPath() + File.separator)) {
+            File batchDir = new File(dir, UUID.randomUUID().toString());
+            if (!batchDir.getCanonicalPath().startsWith(dir.getCanonicalPath() + File.separator)) {
+                throw new IOException("Invalid share path");
+            }
+            if (!batchDir.isDirectory() && !batchDir.mkdirs()) throw new IOException("could not create " + batchDir);
+            File file = new File(batchDir, filename);
+            if (!file.getCanonicalPath().startsWith(batchDir.getCanonicalPath() + File.separator)) {
                 throw new IOException("Invalid share path");
             }
             try (FileOutputStream out = new FileOutputStream(file)) {

@@ -14,6 +14,7 @@ html[data-theme="classic"][data-mode="light"] .kh-tile {
   border: 1px solid color-mix(in srgb, var(--tone-ink) 10%, transparent);
 }
 .kh-tile-btn {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -81,6 +82,7 @@ html[data-theme="classic"][data-mode="light"] .kh-tile {
 .kh-btn[data-size="lg"] { min-height: 3.25rem; font-size: 1.0625rem; font-weight: 800; }
 
 .kh-mini-btn {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -88,6 +90,18 @@ html[data-theme="classic"][data-mode="light"] .kh-tile {
   height: 2.25rem;
   border-radius: var(--icon-btn-radius);
   color: var(--text-muted);
+}
+.kh-mini-btn::after,
+.kh-tile-btn::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  width: 100%;
+  height: 100%;
 }
 .kh-mini-btn:hover:not(:disabled) { background: var(--bg-inset); color: var(--text-primary); }
 .kh-mini-btn:disabled { opacity: 0.35; }
@@ -519,7 +533,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   text-overflow: ellipsis;
   transition: color var(--dur-micro) ease;
 }
-.kh-swipe-tabs-pill > button[aria-pressed="true"] {
+.kh-swipe-tabs-pill > button[aria-selected="true"] {
   color: var(--text-on-ink);
 }
 .kh-swipe-tabs-pill[data-compact="true"] > button {
@@ -535,7 +549,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
 .kh-swipe-tabs-pill[data-on-tile="true"] > button {
   color: var(--tone-ink);
 }
-.kh-swipe-tabs-pill[data-on-tile="true"] > button[aria-pressed="true"] {
+.kh-swipe-tabs-pill[data-on-tile="true"] > button[aria-selected="true"] {
   color: var(--tone-bg);
 }
 .kh-swipe-tabs-viewport {

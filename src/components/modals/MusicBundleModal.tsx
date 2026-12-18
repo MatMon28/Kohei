@@ -32,11 +32,14 @@ export function MusicBundleModal({ onClose }: { onClose: () => void }) {
       if (canShareFile(res.blob, res.filename)) {
         setPendingExport({ blob: res.blob, filename: res.filename, bytes: res.bytes, trackCount: res.trackCount });
       } else {
-        await saveLocalFile(res.blob, res.filename);
-        setNotice({ text: t.music.bundleExportReady.replace('{n}', String(res.trackCount)) });
+        const saved = await saveLocalFile(res.blob, res.filename);
+        if (!saved.cancelled) {
+          setNotice({ text: t.music.bundleExportReady.replace('{n}', String(res.trackCount)) });
+        }
       }
-    } catch {
-      setNotice({ error: true, text: t.music.bundleError });
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
+      setNotice({ error: true, text: `${t.music.bundleError}${detail}` });
     } finally {
       setBusy(false);
     }
@@ -68,8 +71,9 @@ export function MusicBundleModal({ onClose }: { onClose: () => void }) {
         msg += ` ${t.music.bundleUnmatchedNote.replace('{n}', String(plan.summary.unmatchedCount))}`;
       }
       setNotice({ text: msg });
-    } catch {
-      setNotice({ error: true, text: t.music.bundleError });
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
+      setNotice({ error: true, text: `${t.music.bundleError}${detail}` });
     } finally {
       setBusy(false);
     }
@@ -135,14 +139,32 @@ export function MusicBundleModal({ onClose }: { onClose: () => void }) {
           filename={pendingExport.filename}
           bytes={pendingExport.bytes}
           onSave={() => {
-            void saveLocalFile(pendingExport.blob, pendingExport.filename);
-            setNotice({ text: t.music.bundleExportReady.replace('{n}', String(pendingExport.trackCount)) });
+            const target = pendingExport;
             setPendingExport(null);
+            void saveLocalFile(target.blob, target.filename)
+              .then((res) => {
+                if (!res.cancelled) {
+                  setNotice({ text: t.music.bundleExportReady.replace('{n}', String(target.trackCount)) });
+                }
+              })
+              .catch((err) => {
+                const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
+                setNotice({ error: true, text: `${t.music.bundleError}${detail}` });
+              });
           }}
           onShare={() => {
-            void shareLocalFile(pendingExport.blob, pendingExport.filename, t.music.bundleModalTitle);
-            setNotice({ text: t.music.bundleExportReady.replace('{n}', String(pendingExport.trackCount)) });
+            const target = pendingExport;
             setPendingExport(null);
+            void shareLocalFile(target.blob, target.filename, t.music.bundleModalTitle)
+              .then((res) => {
+                if (!res.cancelled) {
+                  setNotice({ text: t.music.bundleExportReady.replace('{n}', String(target.trackCount)) });
+                }
+              })
+              .catch((err) => {
+                const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
+                setNotice({ error: true, text: `${t.music.bundleError}${detail}` });
+              });
           }}
           onClose={() => setPendingExport(null)}
         />

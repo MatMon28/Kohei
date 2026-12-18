@@ -1,12 +1,8 @@
 import { getCachedCopSkill, getCopCatalogRevision } from '../data/copCatalog';
-import { getGamGoldSkillById } from '../data/gamGoldCatalog';
-import { getGamSilverSkillById } from '../data/gamSilverCatalog';
-import { getGoldAvanzatoSkillById } from '../data/goldAvanzatoCatalog';
-import { getGoldBaseSkillById } from '../data/goldBaseCatalog';
-import { getSilverSkillById } from '../data/silverCatalog';
+import { getCachedFgiSkill, getFgiCatalogRevision } from '../data/fgiCatalogLoader';
 import type {
-  AppState, Apparatus, EnvironmentTag, Landing, Language, LearningStatus, Rating, RoutineAttempt, RoutineType,
-  SkillAttempt, VaultAttempt,
+  AppState, Apparatus, EnvironmentTag, Landing, Language, LearningSkill, LearningStatus, Rating, Routine,
+  RoutineAttempt, RoutineType, Skill, SkillAttempt, VaultAttempt,
 } from '../types';
 import { shiftDay } from './dates';
 
@@ -61,7 +57,7 @@ let lastAttemptIndex: CachedAttemptIndex | null = null;
  * so unrelated state changes (dayMeta, dayPlans, settings, UI) never trigger a rebuild.
  */
 export function getAttemptIndex(state: AppState): AttemptIndex {
-  const rev = getCopCatalogRevision();
+  const rev = getCopCatalogRevision() + getFgiCatalogRevision();
   if (
     lastAttemptIndex &&
     lastAttemptIndex.routineAttempts === state.routineAttempts &&
@@ -77,11 +73,7 @@ export function getAttemptIndex(state: AppState): AttemptIndex {
   const hasLanding = (skillId: string) =>
     landingSkills.has(skillId) ||
     (getCachedCopSkill(skillId)?.hasLanding ?? false) ||
-    (getSilverSkillById(skillId)?.hasLanding ?? false) ||
-    (getGoldBaseSkillById(skillId)?.hasLanding ?? false) ||
-    (getGoldAvanzatoSkillById(skillId)?.hasLanding ?? false) ||
-    (getGamGoldSkillById(skillId)?.hasLanding ?? false) ||
-    (getGamSilverSkillById(skillId)?.hasLanding ?? false);
+    (getCachedFgiSkill(skillId)?.hasLanding ?? false);
   const all: UAttempt[] = [
     ...state.routineAttempts.map((a): UAttempt => ({
       kind: 'routine', id: a.id, date: a.date, loggedAt: a.loggedAt, apparatus: a.apparatus, targetId: a.routineId ?? '',
@@ -197,17 +189,49 @@ export function groupAttempts(list: UAttempt[]): AttemptGroup[] {
   return [...groups.values()];
 }
 
-export function skillLabel(state: AppState, skillId: string, lang: Language): string | undefined {
-  const skill =
-    state.skills.find((item) => item.id === skillId) ??
+const skillsMapCache = new WeakMap<Skill[], Map<string, Skill>>();
+const learningMapCache = new WeakMap<LearningSkill[], Map<string, LearningSkill>>();
+const routinesMapCache = new WeakMap<Routine[], Map<string, Routine>>();
+
+function skillMapOf(skills: Skill[]): Map<string, Skill> {
+  let map = skillsMapCache.get(skills);
+  if (!map) {
+    map = new Map(skills.map((s) => [s.id, s]));
+    skillsMapCache.set(skills, map);
+  }
+  return map;
+}
+
+function learningMapOf(learning: LearningSkill[]): Map<string, LearningSkill> {
+  let map = learningMapCache.get(learning);
+  if (!map) {
+    map = new Map(learning.map((ls) => [ls.skillId, ls]));
+    learningMapCache.set(learning, map);
+  }
+  return map;
+}
+
+function routineMapOf(routines: Routine[]): Map<string, Routine> {
+  let map = routinesMapCache.get(routines);
+  if (!map) {
+    map = new Map(routines.map((r) => [r.id, r]));
+    routinesMapCache.set(routines, map);
+  }
+  return map;
+}
+
+function resolveAnySkill(state: AppState, skillId: string): Skill | undefined {
+  return (
+    skillMapOf(state.skills).get(skillId) ??
     getCachedCopSkill(skillId) ??
-    getSilverSkillById(skillId) ??
-    getGoldBaseSkillById(skillId) ??
-    getGoldAvanzatoSkillById(skillId) ??
-    getGamGoldSkillById(skillId) ??
-    getGamSilverSkillById(skillId);
+    getCachedFgiSkill(skillId)
+  );
+}
+
+export function skillLabel(state: AppState, skillId: string, lang: Language): string | undefined {
+  const skill = resolveAnySkill(state, skillId);
   if (!skill) return undefined;
-  const learning = state.learningSkills.find((entry) => entry.skillId === skillId);
+  const learning = learningMapOf(state.learningSkills).get(skillId);
   const custom = learning?.customName?.trim();
   if (custom) return custom;
   if (learning?.selectedAlternativeIndex !== undefined) {
@@ -224,7 +248,7 @@ export function skillLabel(state: AppState, skillId: string, lang: Language): st
 /** Display name of an attempt's target, or undefined when it no longer exists. */
 export function targetLabel(state: AppState, kind: AttemptKind, targetId: string, lang: Language): string | undefined {
   if (kind === 'skill') return skillLabel(state, targetId, lang);
-  return state.routines.find((routine) => routine.id === targetId)?.name;
+  return routineMapOf(state.routines).get(targetId)?.name;
 }
 
 /** Most recent `loggedAt` per target id, for "recent" suggestions in pickers. */
@@ -247,21 +271,15 @@ export function yesterdaySuggestions(
   const prevDayAttempts = byDate.get(prevDate) ?? [];
   const todayKeys = new Set(todayAttempts.filter((a) => a.apparatus === apparatus).map(groupKey));
   const prevAttempts = prevDayAttempts.filter((a) => a.apparatus === apparatus);
+  const learningMap = learningMapOf(state.learningSkills);
+  const rMap = routineMapOf(state.routines);
   const groups = groupAttempts(prevAttempts).filter((group) => {
     if (!group.targetId || todayKeys.has(group.key)) return false;
     if (group.kind === 'skill') {
-      const exists =
-        state.skills.some((s) => s.id === group.targetId) ||
-        Boolean(getCachedCopSkill(group.targetId)) ||
-        Boolean(getSilverSkillById(group.targetId)) ||
-        Boolean(getGoldBaseSkillById(group.targetId)) ||
-        Boolean(getGoldAvanzatoSkillById(group.targetId)) ||
-        Boolean(getGamGoldSkillById(group.targetId)) ||
-        Boolean(getGamSilverSkillById(group.targetId));
-      if (!exists) return false;
-      return state.learningSkills.find((ls) => ls.skillId === group.targetId)?.status !== 'ARCHIVED';
+      if (!resolveAnySkill(state, group.targetId)) return false;
+      return learningMap.get(group.targetId)?.status !== 'ARCHIVED';
     }
-    const routine = state.routines.find((r) => r.id === group.targetId);
+    const routine = rMap.get(group.targetId);
     return Boolean(routine && !routine.isArchived);
   });
   return {

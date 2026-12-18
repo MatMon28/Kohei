@@ -1,6 +1,6 @@
 import { Clock, HeartPulse, ListOrdered, RotateCcw } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useAppState } from '../../context/AppContext';
 import { ROUTINE_TYPES } from '../../data/apparatus';
 import { prepCategoryName } from '../../data/prepCategories';
 import { patchUiState, readUiState, type StatsSectionId } from '../../storage/uiState';
@@ -54,7 +54,7 @@ function AttemptStatCard({
   compareOn: boolean; onToggleCompare: (on: boolean) => void;
   compareStart: string; onChangeCompareStart: (date: string) => void; prevFrom: string; today: string;
 }) {
-  const { state, t, lang, apparatusName } = useApp();
+  const { state, t, lang, apparatusName } = useAppState();
   const totalRate = rate(attempts);
   return (
     <StatCard
@@ -118,7 +118,7 @@ function AttemptStatCard({
 
 /** Stats tab: pill timeframe, multi-select apparatus circles, inline filter drawer, and 5 Option-1 StatCards. */
 export function StatsView() {
-  const { state, t, lang, apparatusList, code, apparatusName, dayMetaByDate } = useApp();
+  const { state, t, lang, apparatusList, code, apparatusName, dayMetaByDate } = useAppState();
   const today = todayKey();
   const savedStats = useMemo(() => readUiState().stats, []);
   const hiddenSet = useMemo(() => new Set(state.settings.hiddenApparatus ?? []), [state.settings.hiddenApparatus]);
@@ -200,7 +200,11 @@ export function StatsView() {
   }
 
   const [wellnessOn, setWellnessOn] = useState({ energy: true, satisfaction: true, soreness: true });
-  const wellBucketed = useMemo(() => wellnessBucketed(state, range, buckets, dayMetaByDate), [state, range, buckets, dayMetaByDate]);
+  const dayMeta = state.dayMeta;
+  const wellBucketed = useMemo(
+    () => wellnessBucketed({ dayMeta }, range, buckets, dayMetaByDate),
+    [dayMeta, range, buckets, dayMetaByDate],
+  );
 
   const [timeMode, setTimeMode] = useState<TimeDisplayMode>('total');
   const effectiveTimeMode: TimeDisplayMode = range.days.length <= 14 && timeMode === 'avgWeek' ? 'total' : timeMode;
@@ -211,9 +215,9 @@ export function StatsView() {
   const timeBarsByMode = useMemo(() => ({
     total: trainingTimeBars(metas, shown, range.days.length, 'total'),
     avgDay: trainingTimeBars(metas, shown, range.days.length, 'avgDay'),
-    avgWeek: trainingTimeBars(metas, shown, range.days.length, 'avgWeek'),
+    avgWeek: range.days.length > 14 ? trainingTimeBars(metas, shown, range.days.length, 'avgWeek') : null,
   }), [metas, shown, range.days.length]);
-  const timeBarsData = timeBarsByMode[effectiveTimeMode];
+  const timeBarsData = timeBarsByMode[effectiveTimeMode] ?? timeBarsByMode.total;
 
   const toggleApparatus = (ap: Apparatus) => setSelectedApparatus((curr) => (curr.includes(ap) ? curr.filter((x) => x !== ap) : [...curr, ap]));
   const toggleHiddenIncluded = (ap: Apparatus) => {
@@ -243,7 +247,7 @@ export function StatsView() {
     setFilters({ lengths: [], skillIds: [], context: 'ALL' });
   };
 
-  const buildAttemptChartData = (
+  const buildAttemptChartData = useCallback((
     kind: 'routine' | 'skill', list: UAttempt[], rawSelectedAps: Apparatus[], rawTargetKey: string | null, compareOn: boolean, compareStart: string,
   ) => {
     const shownApsWithData = shown.filter((ap) => list.some((a) => a.apparatus === ap));
@@ -283,10 +287,16 @@ export function StatsView() {
       });
     }
     return { shownApsWithData, effectiveAps, grouped, resolvedTargetKey, series, compEndLabel: formatDay(compRange.to, lang, 'short') };
-  };
+  }, [shown, shownSet, t.stats.combined, state, lang, code, buckets, range.days.length, byDate, filters]);
 
-  const routineChart = buildAttemptChartData('routine', attemptsData.routines, rChartAps, rChartTarget, rCompareOn, rCompareStart);
-  const skillChart = buildAttemptChartData('skill', attemptsData.skills, sChartAps, sChartTarget, sCompareOn, sCompareStart);
+  const routineChart = useMemo(
+    () => buildAttemptChartData('routine', attemptsData.routines, rChartAps, rChartTarget, rCompareOn, rCompareStart),
+    [buildAttemptChartData, attemptsData.routines, rChartAps, rChartTarget, rCompareOn, rCompareStart],
+  );
+  const skillChart = useMemo(
+    () => buildAttemptChartData('skill', attemptsData.skills, sChartAps, sChartTarget, sCompareOn, sCompareStart),
+    [buildAttemptChartData, attemptsData.skills, sChartAps, sChartTarget, sCompareOn, sCompareStart],
+  );
 
   const prepChartData = useMemo(() => {
     const activeCats = prep.byCategory.filter((c) => c.count > 0);
@@ -348,7 +358,7 @@ export function StatsView() {
   })), [wellBucketed.sorenessRows, t.areas]);
 
   const timeChartItemsByMode = useMemo(() => {
-    const buildItems = (mode: TimeDisplayMode): VerticalTimeBarItem[] => timeBarsByMode[mode].bars.map((bar) => ({
+    const buildItems = (mode: TimeDisplayMode): VerticalTimeBarItem[] => (timeBarsByMode[mode]?.bars ?? []).map((bar) => ({
       apparatus: bar.apparatus, name: apparatusName(bar.apparatus),
       valueLabel: bar.displayMinutes > 0 ? formatMinutes(bar.displayMinutes) : formatMinutes(0, t.common.min), minutes: bar.displayMinutes,
       detailText: mode === 'total'
@@ -594,7 +604,7 @@ export function StatsView() {
                 ...(range.days.length > 14 ? [{ value: 'avgWeek' as const, label: t.stats.timeAvgWeekMode }] : []),
               ]}
               renderPane={(paneMode) => {
-                const paneData = timeBarsByMode[paneMode];
+                const paneData = timeBarsByMode[paneMode] ?? timeBarsByMode.total;
                 return (
                   <div className="space-y-3.5">
                     {paneMode === 'avgDay' && (

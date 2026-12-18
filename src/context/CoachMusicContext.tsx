@@ -1,14 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useApp } from './AppContext';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useAppState, useAppUi } from './AppContext';
 import {
-  consumePendingPwaAudioImports,
+  clearPendingPwaAudioImports,
   onNativeMusicImportPending,
+  peekPendingNativeAudioImports,
+  peekPendingPwaAudioImports,
   probeAudioDuration,
-  takePendingNativeAudioImports,
 } from '../storage/audioStore';
 import { setExternalAudioMuted } from '../utils/focusAudio';
 import { createDraftImportItems, type DraftImportFile } from '../utils/musicImportLogic';
-import { CoachMusicEngine, type MusicPlaybackStatus } from '../utils/musicPlayer';
+import { CoachMusicEngine, type MusicPlaybackStatus, type MusicPlayerClock } from '../utils/musicPlayer';
 import {
   advanceQueueOnTrackEnd,
   buildFolderQueue,
@@ -29,8 +30,6 @@ interface CoachMusicContextValue {
   currentItem: MusicQueueItem | null;
   status: MusicPlaybackStatus;
   isPlaying: boolean;
-  delayRemainingSec: number;
-  effectiveTimeSec: number;
   effectiveDurationSec: number;
   cuedNextLabel: string | null;
   delayedStartEnabled: boolean;
@@ -57,18 +56,36 @@ interface CoachMusicContextValue {
   openImportWithFiles: (files: File[], source?: 'whatsapp' | 'share' | 'files') => Promise<void>;
 }
 
+const DEFAULT_CLOCK: MusicPlayerClock = { delayRemainingSec: 0, effectiveTimeSec: 0 };
+
+class MusicClockStore {
+  private snap: MusicPlayerClock = DEFAULT_CLOCK;
+  private listeners = new Set<() => void>();
+  get = () => this.snap;
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => { this.listeners.delete(fn); };
+  };
+  set(next: MusicPlayerClock) {
+    if (this.snap.delayRemainingSec === next.delayRemainingSec && this.snap.effectiveTimeSec === next.effectiveTimeSec) return;
+    this.snap = next;
+    this.listeners.forEach((fn) => fn());
+  }
+}
+
 const CoachMusicContext = createContext<CoachMusicContextValue | null>(null);
+const CoachMusicClockContext = createContext<MusicClockStore | null>(null);
 
 export function CoachMusicProvider({ children }: { children: ReactNode }) {
-  const { state, isCoach, mutate, openModal, t } = useApp();
+  const { state, isCoach, mutate, t } = useAppState();
+  const { openModal } = useAppUi();
   const [queue, setQueue] = useState<MusicQueueState | null>(null);
   const [status, setStatus] = useState<MusicPlaybackStatus>('idle');
-  const [delayRemainingSec, setDelayRemainingSec] = useState(0);
-  const [effectiveTimeSec, setEffectiveTimeSec] = useState(0);
   const [effectiveDurationSec, setEffectiveDurationSec] = useState(0);
   const [delayedStartEnabled, setDelayedStartEnabled] = useState(false);
   const [delayedStartSec, setDelayedStartSec] = useState<DelayedStartSec>(5);
   const [widgetMode, setWidgetMode] = useState<MusicWidgetMode>('closed');
+  const [clockStore] = useState(() => new MusicClockStore());
 
   const queueRef = useRef<MusicQueueState | null>(queue);
   const stateRef = useRef(state);
@@ -90,9 +107,10 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
     const engine = new CoachMusicEngine({
       onSnapshot: (snap) => {
         setStatus(snap.status);
-        setDelayRemainingSec(snap.delayRemainingSec);
-        setEffectiveTimeSec(snap.effectiveTimeSec);
         setEffectiveDurationSec(snap.effectiveDurationSec);
+      },
+      onClock: (clock) => {
+        clockStore.set(clock);
       },
       onEnded: () => {
         const cur = queueRef.current;
@@ -141,7 +159,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       engineRef.current = null;
       setExternalAudioMuted(false);
     };
-  }, []);
+  }, [clockStore]);
 
   // Strict mutual exclusion: mute Timer & Tabata sounds whenever Coach Music is actively playing
   useEffect(() => {
@@ -159,7 +177,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
   }, [isCoach]);
 
   const openImportWithFiles = useCallback(
-    async (files: File[], source: 'whatsapp' | 'share' | 'files' = 'files') => {
+    async (files: File[], source: 'whatsapp' | 'share' | 'files' = 'files', pendingShare?: 'pwa' | 'native') => {
       if (files.length === 0) return;
       const items: DraftImportFile[] = [];
       const prepared = await Promise.all(
@@ -173,31 +191,38 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
         })),
       );
       items.push(...createDraftImportItems(prepared));
-      openModal({ type: 'musicImport', initialItems: items, source });
+      openModal({ type: 'musicImport', initialItems: items, source, pendingShare });
     },
     [openModal],
   );
 
-  // Consume pending PWA Share Target or Android native Share-to-Kohei imports
+  // Peek pending PWA Share Target or Android native Share-to-Kohei imports (cleared/deleted only on save or cancel)
   useEffect(() => {
     if (!isCoach) return;
     let cancelled = false;
 
     const checkPwaShare = async () => {
       const url = new URL(window.location.href);
-      const hasQuery = url.searchParams.get('import-audio') === '1';
-      const files = await consumePendingPwaAudioImports();
-      if (hasQuery) {
+      const param = url.searchParams.get('import-audio');
+      if (param === 'quota-error') {
+        url.searchParams.delete('import-audio');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        await clearPendingPwaAudioImports();
+        window.alert(t.backup.shareQuotaError);
+        return;
+      }
+      const files = await peekPendingPwaAudioImports();
+      if (param === '1') {
         url.searchParams.delete('import-audio');
         window.history.replaceState({}, '', url.pathname + url.search + url.hash);
       }
       if (!cancelled && files.length > 0) {
-        await openImportWithFiles(files, 'share');
+        await openImportWithFiles(files, 'share', 'pwa');
       }
     };
 
     const checkNativeShare = async () => {
-      const nativeItems = await takePendingNativeAudioImports();
+      const nativeItems = await peekPendingNativeAudioImports();
       if (cancelled || nativeItems.length === 0) return;
       const drafts = createDraftImportItems(
         nativeItems.map((it) => ({
@@ -209,7 +234,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
           nativeFilePath: it.nativeFilePath,
         })),
       );
-      openModal({ type: 'musicImport', initialItems: drafts, source: 'whatsapp' });
+      openModal({ type: 'musicImport', initialItems: drafts, source: 'whatsapp', pendingShare: 'native' });
     };
 
     void checkPwaShare();
@@ -222,7 +247,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       unsubNative();
     };
-  }, [isCoach, openImportWithFiles, openModal]);
+  }, [isCoach, openImportWithFiles, openModal, t.backup.shareQuotaError]);
 
   const playGymnast = useCallback(
     (athleteId: string, groupId: string, assignmentId?: string) => {
@@ -281,10 +306,10 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       if (queueRef.current.cuedPaused) {
         setQueue({ ...queueRef.current, cuedPaused: false });
       }
-      const delaySec = delayRef.current.enabled && effectiveTimeSec === 0 ? delayRef.current.sec : 0;
+      const delaySec = delayRef.current.enabled && clockStore.get().effectiveTimeSec === 0 ? delayRef.current.sec : 0;
       void engineRef.current?.resume(delaySec);
     }
-  }, [effectiveTimeSec, status]);
+  }, [clockStore, status]);
 
   const pauseForPreview = useCallback(() => {
     if (status === 'playing' || status === 'lead-in' || status === 'delay') {
@@ -433,8 +458,6 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       currentItem,
       status,
       isPlaying,
-      delayRemainingSec,
-      effectiveTimeSec,
       effectiveDurationSec,
       cuedNextLabel,
       delayedStartEnabled,
@@ -465,8 +488,6 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       currentItem,
       status,
       isPlaying,
-      delayRemainingSec,
-      effectiveTimeSec,
       effectiveDurationSec,
       cuedNextLabel,
       delayedStartEnabled,
@@ -493,11 +514,26 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <CoachMusicContext.Provider value={value}>{children}</CoachMusicContext.Provider>;
+  return (
+    <CoachMusicClockContext.Provider value={clockStore}>
+      <CoachMusicContext.Provider value={value}>{children}</CoachMusicContext.Provider>
+    </CoachMusicClockContext.Provider>
+  );
 }
 
 export function useCoachMusic(): CoachMusicContextValue {
   const ctx = useContext(CoachMusicContext);
   if (!ctx) throw new Error('useCoachMusic must be used inside CoachMusicProvider');
   return ctx;
+}
+
+const noopSubscribe = () => () => {};
+const getDefaultClock = () => DEFAULT_CLOCK;
+
+export function useCoachMusicClock(): MusicPlayerClock {
+  const store = useContext(CoachMusicClockContext);
+  return useSyncExternalStore(
+    store ? store.subscribe : noopSubscribe,
+    store ? store.get : getDefaultClock,
+  );
 }

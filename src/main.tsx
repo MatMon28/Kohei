@@ -3,11 +3,14 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
-import { emptyState } from './context/appStorage';
 import { readBootCache } from './storage/bootCache';
-import { loadState } from './storage/repository';
+import { buildEmergencyBackup } from './storage/emergencyBackup';
+import { loadStateDetailed } from './storage/repository';
 import { loadCopCatalog } from './data/copCatalog';
+import { loadFgiCatalogs } from './data/fgiCatalogLoader';
+import { loadLocale } from './i18n/loader';
 import { isAndroidApp } from './utils/android';
+import { saveLocalFile } from './utils/fileExport';
 import { initPwaInstall } from './utils/pwaInstall';
 import { applyMotionTokens } from './utils/spring';
 
@@ -38,26 +41,83 @@ function dismissSplash(): void {
   splash.style.opacity = '0';
 }
 
+function StorageRecoveryScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const isIt = readBootCache().language === 'it';
+  const exportBackup = async () => {
+    try {
+      const backup = await buildEmergencyBackup();
+      await saveLocalFile(backup.json, backup.filename);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : String(err));
+    }
+  };
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-canvas p-4">
+      <div className="kh-card w-full max-w-md space-y-3 p-4" data-tone="FAIL" role="alert">
+        <h2 className="text-base font-semibold text-ink">
+          {isIt ? 'Impossibile aprire i dati salvati' : 'Could not open saved data'}
+        </h2>
+        <p className="text-sm text-muted">
+          {isIt
+            ? 'Il database locale è temporaneamente bloccato o non leggibile. Riprova o scarica un backup di emergenza.'
+            : 'Local storage is temporarily blocked or unreadable. Retry or download an emergency backup before continuing.'}
+        </p>
+        <div className="flex flex-col gap-2">
+          <button type="button" className="kh-btn pressable" data-variant="solid" onClick={onRetry}>
+            {isIt ? 'Riprova' : 'Retry'}
+          </button>
+          <button type="button" className="kh-btn pressable" onClick={() => { void exportBackup(); }}>
+            {isIt ? 'Scarica backup di emergenza' : 'Download emergency backup'}
+          </button>
+        </div>
+        <p className="text-xs text-muted break-words">{message}</p>
+      </div>
+    </div>
+  );
+}
+
+function mountApp(root: ReturnType<typeof createRoot>) {
+  void loadStateDetailed()
+    .then(async ({ state: initial, loadError }) => {
+      if (loadError) {
+        dismissSplash();
+        root.render(
+          <StrictMode>
+            <StorageRecoveryScreen message={loadError} onRetry={() => mountApp(root)} />
+          </StrictMode>,
+        );
+        return;
+      }
+      const bootLang =
+        initial.profile?.language ??
+        (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en');
+      await loadLocale(bootLang);
+      if (initial.profile?.role !== 'COACH') {
+        const discipline = initial.profile?.discipline ?? 'MAG';
+        void loadCopCatalog(discipline).catch(() => undefined);
+        void loadFgiCatalogs(discipline).catch(() => undefined);
+      }
+      root.render(
+        <StrictMode>
+          <ErrorBoundary scope="root"><App initial={initial} /></ErrorBoundary>
+        </StrictMode>,
+      );
+      requestAnimationFrame(() => requestAnimationFrame(dismissSplash));
+    })
+    .catch((err) => {
+      console.error('Failed to boot Kohei:', err);
+      dismissSplash();
+      root.render(
+        <StrictMode>
+          <StorageRecoveryScreen
+            message={err instanceof Error ? err.message : String(err)}
+            onRetry={() => mountApp(root)}
+          />
+        </StrictMode>,
+      );
+    });
+}
+
 // The diary is read from IndexedDB before the first render, so the provider starts with the real state
 // (no onboarding flash for a returning athlete). The pre-paint script in index.html already set the colours.
-void loadState()
-  .then((initial) => {
-    if (initial.profile?.role !== 'COACH') {
-      void loadCopCatalog(initial.profile?.discipline ?? 'MAG');
-    }
-    createRoot(document.getElementById('root')!).render(
-      <StrictMode>
-        <ErrorBoundary scope="root"><App initial={initial} /></ErrorBoundary>
-      </StrictMode>,
-    );
-    requestAnimationFrame(() => requestAnimationFrame(dismissSplash));
-  })
-  .catch((err) => {
-    console.error('Failed to boot Kohei:', err);
-    dismissSplash();
-    createRoot(document.getElementById('root')!).render(
-      <StrictMode>
-        <ErrorBoundary scope="root"><App initial={emptyState(readBootCache())} /></ErrorBoundary>
-      </StrictMode>,
-    );
-  });
+mountApp(createRoot(document.getElementById('root')!));

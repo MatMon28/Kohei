@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { defaultSettings, isGoldAllieveProfile, shouldShowMiniTrampoline } from '../../context/appStorage';
 import { DISCIPLINE_APPARATUS } from '../../data/apparatus';
 import { defaultCoachPlaces } from '../../data/coachDefaults';
-import { translations } from '../../i18n/translations';
+import { useLocale } from '../../utils/useLocale';
 import type {
   Category, CoachPerson, CompetitionTrack, Discipline, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel,
   GoldLevelId, GoldProgram, GymnastProfile, Language, ProfileRole, RegionalProgram, SilverAgeGroup, SilverLevelId,
@@ -35,7 +35,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
   const [gamSilverLevel, setGamSilverLevel] = useState<GamSilverLevel>('LA');
   const [gamSilverAgeGroup, setGamSilverAgeGroup] = useState<GamSilverAgeGroup>('A3');
   const [busy, setBusy] = useState(false);
-  const t = translations[language];
+  const t = useLocale(language);
 
   const isFgi = regionalProgram !== 'NONE';
   const isWagSilver = role === 'GYMNAST' && isFgi && discipline === 'WAG' && track === 'SILVER';

@@ -1,17 +1,15 @@
 import { Info } from 'lucide-react';
 import {
   buildGoldLevelId,
+  buildSilverLevelId,
   GOLD_AVANZATO_LEVELS,
   GOLD_BASE_LEVELS,
-  parseGoldLevel,
-} from '../../data/goldBaseCatalog';
-import {
-  buildSilverLevelId,
   isSilverLevelAllowedForAge,
+  parseGoldLevel,
   parseSilverLevel,
   SILVER_BASE_LEVELS,
-} from '../../data/silverCatalog';
-import { translations } from '../../i18n/translations';
+} from '../../data/fgiLevels';
+import { useLocale } from '../../utils/useLocale';
 import type {
   Category,
   CompetitionTrack,
@@ -104,7 +102,7 @@ export function SilverProfileFields({
   tone?: string;
   onChange: (patch: SilverProfilePatch) => void;
 }) {
-  const t = translations[language];
+  const t = useLocale(language);
   const activeTrack: CompetitionTrack = track === 'SILVER' ? 'SILVER' : 'GOLD';
 
   const handleRegionalProgramChange = (nextProgram: RegionalProgram) => {

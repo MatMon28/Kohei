@@ -285,6 +285,7 @@ export function CoachMusicView() {
         type="file"
         multiple
         accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.opus"
+        aria-label={t.music.importAction}
         className="hidden"
         onChange={(e) => void handleFilePick(e)}
       />

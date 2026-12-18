@@ -1,5 +1,5 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
-import { translations } from '../i18n/translations';
+import { getCachedLocale } from '../i18n/loader';
 import type { Language } from '../types';
 import { isAndroidApp } from './android';
 
@@ -56,7 +56,7 @@ export const withSize = (text: string, bytes: number): string => `${text} (${for
 function checkedResult(result: ExportResult | undefined | null): ExportResult {
   if (result?.cancelled) return { cancelled: true };
   if (typeof result?.bytes !== 'number' || !Number.isFinite(result.bytes) || result.bytes <= 0) {
-    throw new Error(translations[currentLanguage()].backup.exportErrorNoBytes);
+    throw new Error(getCachedLocale(currentLanguage()).backup.exportErrorNoBytes);
   }
   return { bytes: result.bytes };
 }
@@ -88,7 +88,7 @@ export async function blobToBase64(blob: Blob): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error ?? new Error(translations[currentLanguage()].backup.exportErrorEncode));
+    reader.onerror = () => reject(reader.error ?? new Error(getCachedLocale(currentLanguage()).backup.exportErrorEncode));
     reader.readAsDataURL(blob);
   });
 }
@@ -125,7 +125,7 @@ export function canShareFile(content: Blob | string, filename: string): boolean 
  */
 export async function saveLocalFile(content: Blob | string, filename: string): Promise<ExportResult> {
   const blob = typeof content === 'string' ? new Blob([content], { type: 'application/json' }) : content;
-  if (blob.size === 0) throw new Error(translations[currentLanguage()].backup.exportErrorEmpty);
+  if (blob.size === 0) throw new Error(getCachedLocale(currentLanguage()).backup.exportErrorEmpty);
   if (!isAndroidApp()) {
     downloadBlob(blob, filename);
     return { bytes: blob.size };
@@ -149,7 +149,7 @@ export async function saveLocalFile(content: Blob | string, filename: string): P
  */
 export async function shareLocalFile(content: Blob | string, filename: string, title = 'Kohei'): Promise<ExportResult> {
   const size = typeof content === 'string' ? new Blob([content]).size : content.size;
-  if (size === 0) throw new Error(translations[currentLanguage()].backup.shareErrorEmpty);
+  if (size === 0) throw new Error(getCachedLocale(currentLanguage()).backup.shareErrorEmpty);
   if (!isAndroidApp()) {
     try {
       await navigator.share({ files: [toShareFile(content, filename)], title });

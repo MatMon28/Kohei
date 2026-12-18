@@ -406,16 +406,13 @@ export function CoachPlanView() {
                 </button>
 
                 {!isRest && (
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    className="kh-mini-btn pressable"
+                  <span
+                    aria-hidden="true"
+                    className="kh-mini-btn pressable cursor-pointer"
                     onClick={() => openDay(date, false)}
-                    aria-label={open ? t.common.collapse : t.common.expand}
-                    aria-expanded={open}
                   >
                     <ChevronDown size={16} className={cn('text-muted/60 transition-transform duration-200', open && 'rotate-180')} />
-                  </button>
+                  </span>
                 )}
               </div>
 

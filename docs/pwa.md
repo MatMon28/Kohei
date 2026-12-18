@@ -16,10 +16,11 @@
 
 ## Service worker strategy
 
-- **Install:** precaches the shell (`index.html`), every hashed file under `assets/` (the list is stamped in at build time) and, best effort, the manifest and icons. A missing hashed asset fails the install on purpose.
+- **Install:** precaches the shell (`index.html`), every hashed file under `assets/` (the list is stamped in at build time) and, best effort, the manifest and light-weight brand icons (`PWA_ASSETS`, excluding CoP JSON catalogs so onboarding/coach loads stay lean). A missing hashed asset fails the install on purpose.
 - **Navigations** to the app root or `index.html`: the cached shell is served immediately and refreshed in the background for the next launch.
 - **`/assets/*`:** cache first (content-hashed, immutable).
-- **Versioning:** the cache is `kohei-shell-<build id>`. `vite.config.ts` (`stampOfflineWorker`) replaces `__BUILD_ID__` with a hash of the shell and assets and `__PRECACHE_ASSETS__` with the asset list. The current cache and the newest two are kept on activate.
+- **CoP catalogs & media:** `data/cop-*.json` (`kohei-cop-data-v1`) and `/cop-media/` (`kohei-cop-media-v1`, LRU-capped at 600 entries) are cached on demand outside the versioned shell cache so upgrades do not wipe or re-download them.
+- **Versioning:** the shell cache is `kohei-shell-<build id>`. `vite.config.ts` (`stampOfflineWorker`) replaces `__BUILD_ID__` with a hash of the shell and assets and `__PRECACHE_ASSETS__` with the asset list. The current shell cache and the newest two are kept on activate.
 - The worker never sees the diary: data lives in IndexedDB and there are no API requests.
 
 ## Behaviour
@@ -27,7 +28,7 @@
 - Service workers and install need `https://` or `http://localhost`. Over plain HTTP the app still works as a normal page, without offline support.
 - An update is picked up on the next launch after the worker has installed (`skipWaiting` + `clients.claim`).
 - On the first browser visit (before onboarding is completed, outside standalone mode / the Capacitor APK), `PwaInstallScreen.tsx` shows device-specific Home Screen install instructions (iOS Safari, Android, Desktop) and captures `beforeinstallprompt` via `src/utils/pwaInstall.ts` when available. Dismissing it records `installGuideSeen` in `kohei_ui_state`.
-- **Web Share Target (`public/manifest.webmanifest`, `public/offline-worker.js`):** Declares `share_target` (`POST ./share-audio`, `multipart/form-data` for `audio/*`). The service worker intercepts `POST /share-audio`, stages shared files into the `kohei-share-inbox` IndexedDB (`pendingAudioImports`), and redirects (`303`) to `./?import-audio=1`, which `CoachMusicContext` consumes to open `MusicImportModal`.
+- **Web Share Target (`public/manifest.webmanifest`, `public/offline-worker.js`):** Declares `share_target` (`POST ./share-audio`, `multipart/form-data` for `audio/*`). The service worker intercepts `POST /share-audio`, stages shared files into the `kohei-share-inbox` IndexedDB (`pendingAudioImports`), and redirects (`303`) to `./?import-audio=1` (or `./?import-audio=quota-error` if staging fails), which `CoachMusicContext` consumes via peek+ack to open `MusicImportModal`.
 
 ## Verify
 

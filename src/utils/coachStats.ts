@@ -1,4 +1,4 @@
-import type { Apparatus, AppState, AttendanceStatus } from '../types';
+import type { Apparatus, AppState, AttendanceStatus, CoachAthlete } from '../types';
 import { computeCoachRangeHours } from './coachHours';
 import { computeBlockMinutes, resolveEffectiveGroupDay } from './coachSchedule';
 import { parseDay } from './dates';
@@ -26,6 +26,18 @@ export function computeAttendanceStats(
   }
 
   const groups = groupIdFilter ? state.coachGroups.filter((g) => g.id === groupIdFilter) : state.coachGroups;
+  const athletesByGroupId = new Map<string, CoachAthlete[]>();
+  for (const athlete of state.coachAthletes) {
+    if (athleteIdFilter && athlete.id !== athleteIdFilter) continue;
+    for (const gid of athlete.groupIds) {
+      let list = athletesByGroupId.get(gid);
+      if (!list) {
+        list = [];
+        athletesByGroupId.set(gid, list);
+      }
+      list.push(athlete);
+    }
+  }
   const groupTotals = new Map<string, { present: number; late: number; absent: number; total: number }>();
   const athleteTotals = new Map<string, { present: number; late: number; absent: number; total: number }>();
 
@@ -39,13 +51,10 @@ export function computeAttendanceStats(
     let dayPresentOrLate = 0;
 
     for (const group of groups) {
+      const athletes = athletesByGroupId.get(group.id);
+      if (!athletes || athletes.length === 0) continue;
       const resolved = resolveEffectiveGroupDay(state, group, date);
       if (resolved.isRest || resolved.sessions.length === 0) continue;
-
-      const athletes = state.coachAthletes.filter(
-        (a) => a.groupIds.includes(group.id) && (!athleteIdFilter || a.id === athleteIdFilter),
-      );
-      if (athletes.length === 0) continue;
 
       let gStat = groupTotals.get(group.id);
       if (!gStat) {
@@ -237,9 +246,10 @@ export function computeCoachedHoursStats(
   state: Pick<AppState, 'coachPeople' | 'coachGroups' | 'coachRecurringPlans' | 'coachDayPlans'>,
   dates: string[],
 ): Array<{ coachId: string; name: string; tone: string; hours: number; hasManualOverride: boolean }> {
+  const sharedResolvedCache = new Map<string, ReturnType<typeof resolveEffectiveGroupDay>>();
   return state.coachPeople
     .map((person) => {
-      const res = computeCoachRangeHours(state, person.id, dates);
+      const res = computeCoachRangeHours(state, person.id, dates, sharedResolvedCache);
       return {
         coachId: person.id,
         name: person.name,

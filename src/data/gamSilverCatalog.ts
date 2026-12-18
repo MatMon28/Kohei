@@ -7,6 +7,7 @@ import type {
   GamSkillMeta,
   Skill,
 } from '../types';
+import { registerFgiCatalogSkills } from './fgiCatalogLoader';
 
 export const GAM_SILVER_LEVELS: readonly GamSilverLevel[] = ['LA', 'LB', 'LC', 'ECCELLENZA'];
 
@@ -491,6 +492,7 @@ export const GAM_SILVER_2026_SKILLS: readonly Skill[] = [
 ];
 
 const SILVER_SKILL_BY_ID = new Map(GAM_SILVER_2026_SKILLS.map((s) => [s.id, s]));
+registerFgiCatalogSkills(GAM_SILVER_2026_SKILLS);
 
 type SilverBonusTuple = readonly [
   id: string,

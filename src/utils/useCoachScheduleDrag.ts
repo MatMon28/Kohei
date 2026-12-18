@@ -38,6 +38,19 @@ interface GroupZoneEntry {
   sessionId?: string;
 }
 
+interface CachedZoneRect {
+  groupId: string;
+  sessionId?: string;
+  rect: DOMRect;
+}
+
+interface CachedBlockEntry {
+  blockId: string;
+  el: HTMLElement;
+  naturalTop: number;
+  height: number;
+}
+
 interface ActiveDragState {
   pointerId: number;
   source: ScheduleDragSource;
@@ -48,8 +61,13 @@ interface ActiveDragState {
   offsetY: number;
   clientX: number;
   clientY: number;
+  dirtyMove: boolean;
   scrollContainerH: HTMLElement | null;
   scrollContainerV: HTMLElement | null;
+  cachedZones: CachedZoneRect[];
+  cachedBlocksByGroup: Map<string, CachedBlockEntry[]>;
+  scrollVRect: DOMRect | null;
+  scrollHRect: DOMRect | null;
   rafId: number | null;
   cleanupListeners: () => void;
 }
@@ -167,28 +185,28 @@ function syncBlockShifts(
   }
 }
 
-function matchGroupZone(
-  zones: Map<string, GroupZoneEntry>,
+function matchCachedGroupZone(
+  zones: readonly CachedZoneRect[],
   clientX: number,
   clientY: number,
 ): { groupId: string; sessionId?: string } | null {
-  for (const [groupId, entry] of zones) {
-    const rect = entry.el.getBoundingClientRect();
+  for (const entry of zones) {
+    const rect = entry.rect;
     if (
       clientX >= rect.left &&
       clientX <= rect.right &&
       clientY >= rect.top &&
       clientY <= rect.bottom
     ) {
-      return { groupId, sessionId: entry.sessionId };
+      return { groupId: entry.groupId, sessionId: entry.sessionId };
     }
   }
 
   let bestMatch: { groupId: string; sessionId?: string } | null = null;
   let bestDist = Infinity;
 
-  for (const [groupId, entry] of zones) {
-    const rect = entry.el.getBoundingClientRect();
+  for (const entry of zones) {
+    const rect = entry.rect;
     if (
       clientX >= rect.left - GUTTER_PADDING &&
       clientX <= rect.right + GUTTER_PADDING &&
@@ -200,7 +218,7 @@ function matchGroupZone(
       const dist = dx + dy;
       if (dist < bestDist) {
         bestDist = dist;
-        bestMatch = { groupId, sessionId: entry.sessionId };
+        bestMatch = { groupId: entry.groupId, sessionId: entry.sessionId };
       }
     }
   }
@@ -219,7 +237,10 @@ export function useCoachScheduleDrag(
   onDrop: (source: ScheduleDragSource, target: ScheduleDropTarget) => void,
 ): UseCoachScheduleDragResult {
   const groupZonesRef = useRef<Map<string, GroupZoneEntry>>(new Map());
+  const zoneSessionIdsRef = useRef<Map<string, string | undefined>>(new Map());
+  const groupZoneCallbacksRef = useRef<Map<string, (el: HTMLElement | null) => void>>(new Map());
   const blockElsRef = useRef<Map<string, Map<string, HTMLElement>>>(new Map());
+  const blockElCallbacksRef = useRef<Map<string, (el: HTMLElement | null) => void>>(new Map());
   const appliedShiftsRef = useRef<Map<HTMLElement, number>>(new Map());
   const activeDragRef = useRef<ActiveDragState | null>(null);
   const longPressRef = useRef<LongPressState | null>(null);
@@ -236,42 +257,88 @@ export function useCoachScheduleDrag(
   const [dropTarget, setDropTarget] = useState<ScheduleDropTarget | null>(null);
 
   const registerGroupDropZone = useCallback((groupId: string, sessionId?: string) => {
-    return (el: HTMLElement | null) => {
-      if (!el) {
-        groupZonesRef.current.delete(groupId);
-      } else {
-        groupZonesRef.current.set(groupId, { el, sessionId });
-      }
-    };
+    zoneSessionIdsRef.current.set(groupId, sessionId);
+    const existingEntry = groupZonesRef.current.get(groupId);
+    if (existingEntry) existingEntry.sessionId = sessionId;
+    let cb = groupZoneCallbacksRef.current.get(groupId);
+    if (!cb) {
+      cb = (el: HTMLElement | null) => {
+        if (!el) {
+          groupZonesRef.current.delete(groupId);
+        } else {
+          groupZonesRef.current.set(groupId, { el, sessionId: zoneSessionIdsRef.current.get(groupId) });
+        }
+      };
+      groupZoneCallbacksRef.current.set(groupId, cb);
+    }
+    return cb;
   }, []);
 
   const registerBlockEl = useCallback((groupId: string, blockId: string) => {
-    return (el: HTMLElement | null) => {
-      if (!el) {
-        const groupMap = blockElsRef.current.get(groupId);
-        if (groupMap) {
-          const prevEl = groupMap.get(blockId);
-          if (prevEl) appliedShiftsRef.current.delete(prevEl);
-          groupMap.delete(blockId);
-          if (groupMap.size === 0) {
-            blockElsRef.current.delete(groupId);
+    const key = `${groupId}\0${blockId}`;
+    let cb = blockElCallbacksRef.current.get(key);
+    if (!cb) {
+      cb = (el: HTMLElement | null) => {
+        if (!el) {
+          const groupMap = blockElsRef.current.get(groupId);
+          if (groupMap) {
+            const prevEl = groupMap.get(blockId);
+            if (prevEl) appliedShiftsRef.current.delete(prevEl);
+            groupMap.delete(blockId);
+            if (groupMap.size === 0) {
+              blockElsRef.current.delete(groupId);
+            }
           }
+          return;
         }
-        return;
+        let groupMap = blockElsRef.current.get(groupId);
+        if (!groupMap) {
+          groupMap = new Map();
+          blockElsRef.current.set(groupId, groupMap);
+        }
+        groupMap.set(blockId, el);
+      };
+      blockElCallbacksRef.current.set(key, cb);
+    }
+    return cb;
+  }, []);
+
+  const measureDragGeometry = useCallback((drag: ActiveDragState) => {
+    const zones: CachedZoneRect[] = [];
+    for (const [groupId, entry] of groupZonesRef.current) {
+      zones.push({ groupId, sessionId: entry.sessionId, rect: entry.el.getBoundingClientRect() });
+    }
+    drag.cachedZones = zones;
+
+    const byGroup = new Map<string, CachedBlockEntry[]>();
+    for (const [groupId, groupBlocks] of blockElsRef.current) {
+      const items: CachedBlockEntry[] = [];
+      for (const [blockId, el] of groupBlocks) {
+        const rect = el.getBoundingClientRect();
+        const appliedShift = appliedShiftsRef.current.get(el) ?? 0;
+        items.push({
+          blockId,
+          el,
+          naturalTop: rect.top - appliedShift,
+          height: rect.height,
+        });
       }
-      let groupMap = blockElsRef.current.get(groupId);
-      if (!groupMap) {
-        groupMap = new Map();
-        blockElsRef.current.set(groupId, groupMap);
-      }
-      groupMap.set(blockId, el);
-    };
+      items.sort((a, b) => a.naturalTop - b.naturalTop);
+      byGroup.set(groupId, items);
+    }
+    drag.cachedBlocksByGroup = byGroup;
+    drag.scrollVRect = drag.scrollContainerV ? drag.scrollContainerV.getBoundingClientRect() : null;
+    drag.scrollHRect = drag.scrollContainerH ? drag.scrollContainerH.getBoundingClientRect() : null;
   }, []);
 
   const getOrderedGroupBlocks = useCallback((groupId: string) => {
+    const drag = activeDragRef.current;
+    if (drag) {
+      return drag.cachedBlocksByGroup.get(groupId) ?? [];
+    }
     const groupBlocks = blockElsRef.current.get(groupId);
     if (!groupBlocks) return [];
-    const items: Array<{ blockId: string; el: HTMLElement; naturalTop: number; height: number }> = [];
+    const items: CachedBlockEntry[] = [];
     for (const [blockId, el] of groupBlocks) {
       const rect = el.getBoundingClientRect();
       const appliedShift = appliedShiftsRef.current.get(el) ?? 0;
@@ -335,7 +402,10 @@ export function useCoachScheduleDrag(
   }, [getOrderedGroupBlocks]);
 
   const evaluateDropTarget = useCallback((clientX: number, clientY: number) => {
-    const zone = matchGroupZone(groupZonesRef.current, clientX, clientY);
+    const activeDrag = activeDragRef.current;
+    const zone = activeDrag
+      ? matchCachedGroupZone(activeDrag.cachedZones, clientX, clientY)
+      : null;
     let nextTarget: ScheduleDropTarget | null = null;
 
     if (zone) {
@@ -416,6 +486,11 @@ export function useCoachScheduleDrag(
   }, [teardownDrag]);
 
   const commitDrag = useCallback(() => {
+    const pending = activeDragRef.current;
+    if (pending?.dirtyMove) {
+      pending.dirtyMove = false;
+      evaluateDropTarget(pending.clientX, pending.clientY);
+    }
     const result = teardownDrag();
     if (!result || !result.target) return;
 
@@ -434,7 +509,7 @@ export function useCoachScheduleDrag(
       sessionId: target.sessionId,
       index: toIndex,
     });
-  }, [teardownDrag]);
+  }, [evaluateDropTarget, teardownDrag]);
 
   useEffect(() => () => {
     cancelLongPress();
@@ -477,10 +552,7 @@ export function useCoachScheduleDrag(
       if (moveEvent.cancelable) moveEvent.preventDefault();
       drag.clientX = moveEvent.clientX;
       drag.clientY = moveEvent.clientY;
-      if (drag.ghost) {
-        drag.ghost.style.transform = `translate3d(${moveEvent.clientX - drag.offsetX}px, ${moveEvent.clientY - drag.offsetY}px, 0) scale(1.02)`;
-      }
-      evaluateDropTarget(moveEvent.clientX, moveEvent.clientY);
+      drag.dirtyMove = true;
     };
 
     const onPointerUp = (upEvent: PointerEvent) => {
@@ -529,12 +601,18 @@ export function useCoachScheduleDrag(
       offsetY,
       clientX,
       clientY,
+      dirtyMove: false,
       scrollContainerH: horizontal,
       scrollContainerV: vertical,
+      cachedZones: [],
+      cachedBlocksByGroup: new Map(),
+      scrollVRect: null,
+      scrollHRect: null,
       rafId: null,
       cleanupListeners,
     };
 
+    measureDragGeometry(dragState);
     activeDragRef.current = dragState;
     setDragging(source);
     evaluateDropTarget(clientX, clientY);
@@ -553,9 +631,8 @@ export function useCoachScheduleDrag(
         if (window.scrollY !== prevY) scrolled = true;
       }
 
-      if (drag.scrollContainerV) {
-        const rect = drag.scrollContainerV.getBoundingClientRect();
-        const speedV = computeEdgeSpeed(drag.clientY, rect.top, rect.bottom);
+      if (drag.scrollContainerV && drag.scrollVRect) {
+        const speedV = computeEdgeSpeed(drag.clientY, drag.scrollVRect.top, drag.scrollVRect.bottom);
         if (speedV !== 0) {
           const prevTop = drag.scrollContainerV.scrollTop;
           drag.scrollContainerV.scrollTop += speedV;
@@ -563,9 +640,8 @@ export function useCoachScheduleDrag(
         }
       }
 
-      if (drag.scrollContainerH) {
-        const rect = drag.scrollContainerH.getBoundingClientRect();
-        const speedH = computeEdgeSpeed(drag.clientX, rect.left, rect.right);
+      if (drag.scrollContainerH && drag.scrollHRect) {
+        const speedH = computeEdgeSpeed(drag.clientX, drag.scrollHRect.left, drag.scrollHRect.right);
         if (speedH !== 0) {
           const prevLeft = drag.scrollContainerH.scrollLeft;
           drag.scrollContainerH.scrollLeft += speedH;
@@ -574,6 +650,14 @@ export function useCoachScheduleDrag(
       }
 
       if (scrolled) {
+        measureDragGeometry(drag);
+      }
+
+      if (drag.dirtyMove || scrolled) {
+        drag.dirtyMove = false;
+        if (drag.ghost) {
+          drag.ghost.style.transform = `translate3d(${drag.clientX - drag.offsetX}px, ${drag.clientY - drag.offsetY}px, 0) scale(1.02)`;
+        }
         evaluateDropTarget(drag.clientX, drag.clientY);
       }
 
@@ -581,7 +665,7 @@ export function useCoachScheduleDrag(
     };
 
     dragState.rafId = window.requestAnimationFrame(tick);
-  }, [cancelDrag, commitDrag, evaluateDropTarget]);
+  }, [cancelDrag, commitDrag, evaluateDropTarget, measureDragGeometry]);
 
   const getHandleProps = useCallback((source: ScheduleDragSource) => ({
     style: { touchAction: 'none' } as React.CSSProperties,

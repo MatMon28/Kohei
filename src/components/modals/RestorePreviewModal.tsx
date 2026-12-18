@@ -44,6 +44,7 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
   }, [otherProfile]);
 
   const otherState = otherProfile && loadedOther?.profileId === otherProfile.id ? loadedOther.state : null;
+  const otherLoading = Boolean(otherProfile && loadedOther?.profileId !== otherProfile.id);
 
   const summary = useMemo(() => summarizeBackup(envelope), [envelope]);
   const hasBoth = summary.hasGymnast && summary.hasCoach;
@@ -72,8 +73,21 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
     [summary.exportedAt, lang],
   );
 
+  const disciplineMismatch = Boolean(
+    mode === 'MERGE' &&
+    (scope === 'GYMNAST' || scope === 'BOTH') &&
+    localGymnast?.profile?.discipline &&
+    incomingGymnast?.profile?.discipline &&
+    localGymnast.profile.discipline !== incomingGymnast.profile.discipline,
+  );
+  const needsOtherForScope = Boolean(
+    otherProfile &&
+    (scope === 'BOTH' ||
+      (scope === 'GYMNAST' && otherProfile.role !== 'COACH') ||
+      (scope === 'COACH' && otherProfile.role === 'COACH')),
+  );
   const needsConflictChoice = mode === 'MERGE' && conflicts.hasConflicts;
-  const canApply = !needsConflictChoice || priority !== null;
+  const canApply = (!needsOtherForScope || !otherLoading) && (!needsConflictChoice || priority !== null);
 
   const showGymnastCounts = (scope === 'GYMNAST' || scope === 'BOTH') && summary.hasGymnast;
   const showCoachCounts = (scope === 'COACH' || scope === 'BOTH') && summary.hasCoach && summary.coachCounts;
@@ -227,6 +241,13 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
             {mode === 'REPLACE' ? t.backup.modeReplaceDesc : t.backup.modeMergeDesc}
           </p>
         </div>
+
+        {disciplineMismatch && (
+          <div className="flex items-start gap-2 rounded-xl border border-tone-border bg-tone-soft px-3 py-2.5 text-xs font-bold text-tone-accent" data-tone="PB" role="alert">
+            <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+            <span>{t.backup.disciplineMismatch}</span>
+          </div>
+        )}
 
         {mode === 'MERGE' && (
           <div className="space-y-2">

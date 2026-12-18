@@ -1,6 +1,6 @@
 import { ChevronDown, Plus } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAppState } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
 import { toggleTileExpanded, useTileExpanded } from '../../utils/expandedStore';
 import { Collapse } from './Collapse';
@@ -33,7 +33,7 @@ interface TileProps {
 export function Tile({
   tone, icon, code, label, summary, compactSummary, compact = false, expanded, onToggle, onAdd, addLabel, children, id,
 }: TileProps) {
-  const { t } = useApp();
+  const { t } = useAppState();
   const isHalf = compact && !expanded;
   return (
     <section
@@ -74,16 +74,13 @@ export function Tile({
             <Plus size={isHalf ? 15 : 18} strokeWidth={2.4} />
           </button>
         )}
-        <button
-          type="button"
-          tabIndex={-1}
+        <span
+          aria-hidden="true"
           onClick={onToggle}
-          className={cn('kh-tile-btn kh-tile-chevron pressable', isHalf && '!size-7')}
-          aria-label={expanded ? t.common.collapse : t.common.expand}
-          aria-expanded={expanded}
+          className={cn('kh-tile-btn kh-tile-chevron pressable cursor-pointer', isHalf && '!size-7')}
         >
           <ChevronDown size={isHalf ? 15 : 18} strokeWidth={2.2} className={cn('transition-transform duration-200', expanded && 'rotate-180')} />
-        </button>
+        </span>
       </div>
       <Collapse open={expanded}>
         <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3">{children}</div>
@@ -104,7 +101,6 @@ export function StoredTile({
 export function ExpandRow({ header, trailing, open, onToggle, expandable = true, children, className }: {
   header: ReactNode; trailing?: ReactNode; open: boolean; onToggle: () => void; expandable?: boolean; children: ReactNode; className?: string;
 }) {
-  const { t } = useApp();
   return (
     <div className={cn('kh-inner', className)}>
       <div className="flex items-center gap-1.5 pl-3 pr-2 min-h-[3.5rem]">
@@ -119,16 +115,13 @@ export function ExpandRow({ header, trailing, open, onToggle, expandable = true,
         )}
         {trailing}
         {expandable && (
-          <button
-            type="button"
-            tabIndex={-1}
+          <span
+            aria-hidden="true"
             onClick={onToggle}
-            className="kh-mini-btn pressable"
-            aria-label={open ? t.common.collapse : t.common.expand}
-            aria-expanded={open}
+            className="kh-mini-btn pressable cursor-pointer"
           >
-            <ChevronDown size={14} className={cn('text-muted/60 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
-          </button>
+            <ChevronDown size={14} className={cn('text-muted/60 transition-transform duration-200', open && 'rotate-180')} />
+          </span>
         )}
       </div>
       {expandable && (

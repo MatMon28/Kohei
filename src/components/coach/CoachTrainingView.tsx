@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useApp } from '../../context/AppContext';
+import { useAppState, useAppUi } from '../../context/AppContext';
 import { normalizeCoachSettings } from '../../context/appStorage';
 import { addCoachNote, cycleCoachAttendance, deleteCoachNote, restoreCoachNote } from '../../context/actions';
 import { useCoachWidgets } from '../../context/CoachWidgetsContext';
@@ -55,19 +55,10 @@ import { DayNavigator } from '../training/DayNavigator';
 
 export function CoachTrainingView() {
   const { isPlaying: isMusicPlaying, widgetMode, setWidgetMode } = useCoachMusic();
+  const { state, mutate, t, lang, code } = useAppState();
   const {
-    state,
-    mutate,
-    t,
-    lang,
-    code,
-    selectedDate,
-    setExpanded,
-    openModal,
-    confirm,
-    activeTab,
-    setActiveTab,
-  } = useApp();
+    selectedDate, setExpanded, openModal, confirm, activeTab, setActiveTab,
+  } = useAppUi();
   const {
     open: widgetsOpen,
     toggleWidget,
@@ -101,6 +92,37 @@ export function CoachTrainingView() {
   const [noteTargetAthleteId, setNoteTargetAthleteId] = useState<string>('');
   const [noteText, setNoteText] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const prevPickerFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!pickerOpen || activeTab !== 'training') return;
+    prevPickerFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const raf = window.requestAnimationFrame(() => {
+      pickerRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+    });
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setPickerOpen(false);
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (!target || pickerRef.current?.contains(target) || target.closest('.kh-dock')) return;
+      setPickerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+      const prev = prevPickerFocusRef.current;
+      prevPickerFocusRef.current = null;
+      if (prev?.isConnected) prev.focus({ preventScroll: true });
+    };
+  }, [pickerOpen, activeTab]);
   const [detailTarget, setDetailTarget] = useState<BlockDetailTarget | null>(null);
   const [prevActiveTab, setPrevActiveTab] = useState(activeTab);
   if (prevActiveTab !== activeTab) {
@@ -610,16 +632,18 @@ export function CoachTrainingView() {
       {/* Widgets Picker Popover above ActionDock */}
       {pickerOpen && activeTab === 'training' && createPortal(
         <div
+          ref={pickerRef}
           data-no-swipe
           className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-[calc(100%-2rem)] max-w-xs -translate-x-1/2"
         >
-          <div className="kh-card space-y-1.5 p-2.5 shadow-lg">
+          <div className="kh-card space-y-1.5 p-2.5 shadow-lg" role="menu" aria-label={t.coach.widgets.moreWidgets}>
             <div className="px-1 text-[0.6875rem] font-extrabold uppercase tracking-[0.06em] text-muted">
               {t.coach.widgets.moreWidgets}
             </div>
             {enabledWidgets.includes('timer2') && (
               <button
                 type="button"
+                role="menuitem"
                 className="kh-inner pressable flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-extrabold"
                 onClick={() => { toggleWidget('timer2'); setPickerOpen(false); }}
               >
@@ -633,6 +657,7 @@ export function CoachTrainingView() {
             {enabledWidgets.includes('counter') && (
               <button
                 type="button"
+                role="menuitem"
                 className="kh-inner pressable flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-extrabold"
                 onClick={() => { toggleWidget('counter'); setPickerOpen(false); }}
               >
@@ -646,6 +671,7 @@ export function CoachTrainingView() {
             {enabledWidgets.includes('challenge') && (
               <button
                 type="button"
+                role="menuitem"
                 className="kh-inner pressable flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-extrabold"
                 onClick={() => { toggleWidget('challenge'); setPickerOpen(false); }}
               >

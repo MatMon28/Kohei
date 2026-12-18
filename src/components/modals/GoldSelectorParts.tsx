@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import { memo, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { Apparatus, Skill } from '../../types';
 import { fmt, formatScore } from '../../utils/search';
@@ -19,7 +20,7 @@ export function GoldColBadge({
 }
 
 /** Card for a Gold Base or Gold Avanzato cell inside ElementSelectorModal. */
-export function GoldSkillCard({
+export const GoldSkillCard = memo(function GoldSkillCard({
   skill,
   apparatus,
   mode,
@@ -125,7 +126,7 @@ export function GoldSkillCard({
       />
     </div>
   );
-}
+});
 
 /** Displays Gold Base or Gold Avanzato skills grouped by Row (Riga 1–10). */
 export function GoldRowGroupedList({
@@ -147,25 +148,29 @@ export function GoldRowGroupedList({
 }) {
   const { t } = useApp();
 
-  const groups = new Map<number, { row: number; subtitle: string; isMandatory: boolean; isEc: boolean; items: Skill[] }>();
-  for (const skill of skills) {
-    const row = skill.goldBaseMeta?.row ?? skill.goldAvanzatoMeta?.row;
-    if (row === undefined) continue;
-    let group = groups.get(row);
-    if (!group) {
-      group = {
-        row,
-        subtitle: skill.goldAvanzatoMeta?.rowLabel ?? '',
-        isMandatory: Boolean(skill.goldBaseMeta?.isMandatory),
-        isEc: Boolean(skill.goldAvanzatoMeta?.isEcRow),
-        items: [],
-      };
-      groups.set(row, group);
+  const sortedGroups = useMemo(() => {
+    const groups = new Map<number, { row: number; subtitle: string; isMandatory: boolean; isEc: boolean; items: Skill[] }>();
+    for (const skill of skills) {
+      const row = skill.goldBaseMeta?.row ?? skill.goldAvanzatoMeta?.row;
+      if (row === undefined) continue;
+      let group = groups.get(row);
+      if (!group) {
+        group = {
+          row,
+          subtitle: skill.goldAvanzatoMeta?.rowLabel ?? '',
+          isMandatory: Boolean(skill.goldBaseMeta?.isMandatory),
+          isEc: Boolean(skill.goldAvanzatoMeta?.isEcRow),
+          items: [],
+        };
+        groups.set(row, group);
+      }
+      group.items.push(skill);
     }
-    group.items.push(skill);
-  }
-
-  const sortedGroups = [...groups.values()].sort((a, b) => a.row - b.row);
+    for (const group of groups.values()) {
+      group.items.sort((a, b) => (a.difficultyValue ?? 0) - (b.difficultyValue ?? 0));
+    }
+    return [...groups.values()].sort((a, b) => a.row - b.row);
+  }, [skills]);
 
   return (
     <div className="space-y-4">
@@ -190,10 +195,8 @@ export function GoldRowGroupedList({
             </div>
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {group.items
-              .sort((a, b) => (a.difficultyValue ?? 0) - (b.difficultyValue ?? 0))
-              .map((skill) => (
-                <GoldSkillCard
+            {group.items.map((skill) => (
+              <GoldSkillCard
                   key={skill.id}
                   skill={skill}
                   apparatus={apparatus}
@@ -202,8 +205,8 @@ export function GoldRowGroupedList({
                   onOpenDetail={onOpenDetail}
                   onAdd={onAdd}
                   onRemove={onRemove}
-                />
-              ))}
+              />
+            ))}
           </div>
         </section>
       ))}

@@ -383,6 +383,7 @@ export function usePointerReorder(count: number, onReorder: (from: number, to: n
   }, [startActiveLoops]);
 
   const getHandleProps = useCallback((index: number) => ({
+    'data-reorder-handle': 'true',
     style: { touchAction: 'none' } as React.CSSProperties,
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
       if (!event.isPrimary || event.button !== 0 || countRef.current < 2) return;
@@ -390,6 +391,18 @@ export function usePointerReorder(count: number, onReorder: (from: number, to: n
       event.stopPropagation();
       if (event.cancelable) event.preventDefault();
       beginDrag(event.pointerId, index, event.clientY, event.currentTarget);
+    },
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+      if (countRef.current < 2) return;
+      const delta = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+      if (!delta) return;
+      const nextIndex = index + delta;
+      if (nextIndex < 0 || nextIndex >= countRef.current) return;
+      event.preventDefault();
+      onReorderRef.current(index, nextIndex);
+      window.requestAnimationFrame(() => {
+        rowRefs.current[nextIndex]?.querySelector<HTMLElement>('[data-reorder-handle="true"]')?.focus();
+      });
     },
   }), [beginDrag, cancelLongPress]);
 

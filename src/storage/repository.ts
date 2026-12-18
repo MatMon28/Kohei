@@ -6,16 +6,44 @@ import { clearBootCache, FALLBACK_KEY, readBootCache } from './bootCache';
 import { clearFocusSession, clearPersistedCoachWidgets } from './focusSession';
 import { clearUiState } from './uiState';
 import {
-  deleteDatabase, ENTITY_STORES, openDb, requestResult, STORE_META, STORE_PROFILES, STORE_SETTINGS, withStores,
+  closeDb, deleteDatabase, ENTITY_STORES, openDb, requestResult, STORE_META, STORE_PROFILES, STORE_SETTINGS, withStores,
 } from './idb';
 import { migrate, SCHEMA_VERSION } from './migrations';
 import { recordKey } from './storeRegistry';
+import { broadcastTabSync } from './tabSync';
 
 let idbAvailable = true;
+
+export interface PersistenceError {
+  message: string;
+  isQuota: boolean;
+}
+
+export interface LoadStateResult {
+  state: AppState;
+  loadError?: string;
+}
 
 interface FallbackMultiStore {
   activeProfileId?: string;
   profiles: Record<string, AppState>;
+}
+
+function isQuotaError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const err = error as { name?: string; code?: number; message?: string };
+  return (
+    err.name === 'QuotaExceededError' ||
+    err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    err.code === 22 ||
+    err.code === 1014 ||
+    (typeof err.message === 'string' && /quota/i.test(err.message))
+  );
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message;
+  return String(error ?? 'Unknown storage error');
 }
 
 function readFallbackStore(): FallbackMultiStore {
@@ -41,32 +69,43 @@ function readFallbackStore(): FallbackMultiStore {
 }
 
 function writeFallbackStore(store: FallbackMultiStore): void {
-  try {
-    localStorage.setItem(FALLBACK_KEY, JSON.stringify(store));
-  } catch { /* quota: keep session alive */ }
+  localStorage.setItem(FALLBACK_KEY, JSON.stringify(store));
 }
 
-/** Reads the active profile's whole state. Resolves an empty state (onboarding) when nothing is stored. */
-export async function loadState(): Promise<AppState> {
+/** Reads the active profile's whole state, reporting `loadError` if existing storage failed to open or migrate. */
+export async function loadStateDetailed(): Promise<LoadStateResult> {
+  const boot = readBootCache();
   const db = await openDb();
   if (!db) {
     idbAvailable = false;
-    return loadFallback();
+    const fallback = loadFallback();
+    if (!fallback.profile && boot.profile?.onboardingCompleted) {
+      return { state: fallback, loadError: 'IndexedDB is unavailable or blocked.' };
+    }
+    return { state: fallback };
   }
+  idbAvailable = true;
   try {
-    return await withStores([STORE_META, STORE_PROFILES, STORE_SETTINGS, ...ENTITY_STORES], 'readonly', async (tx) => {
+    const state = await withStores([STORE_META, STORE_PROFILES, STORE_SETTINGS, ...ENTITY_STORES], 'readonly', async (tx) => {
       const meta = tx.objectStore(STORE_META);
       const [version, activeId] = await Promise.all([
         requestResult<number | undefined>(meta.get('schemaVersion')),
         requestResult<string | undefined>(meta.get('activeProfileId')),
       ]);
-      if (!activeId) return emptyState(readBootCache());
+      if (!activeId) return emptyState(boot);
       return readProfileStateInTx(tx, activeId, version ?? SCHEMA_VERSION);
     });
+    return { state };
   } catch (error) {
     console.error('Could not read the diary from IndexedDB', error);
-    return emptyState(readBootCache());
+    return { state: emptyState(boot), loadError: errorMessage(error) };
   }
+}
+
+/** Reads the active profile's whole state. Resolves an empty state (onboarding) when nothing is stored. */
+export async function loadState(): Promise<AppState> {
+  const { state } = await loadStateDetailed();
+  return state;
 }
 
 async function readProfileStateInTx(tx: IDBTransaction, profileId: string, version: number): Promise<AppState> {
@@ -99,6 +138,35 @@ function loadFallback(profileId?: string): AppState {
 }
 
 let queue: Promise<void> = Promise.resolve();
+let pendingWriteCount = 0;
+let lastPersistenceError: PersistenceError | null = null;
+let failedBaseline: AppState | null = null;
+let failedTarget: AppState | null = null;
+const errorListeners = new Set<(err: PersistenceError | null) => void>();
+
+function setPersistenceError(err: PersistenceError | null): void {
+  lastPersistenceError = err;
+  errorListeners.forEach((fn) => fn(err));
+}
+
+export function subscribePersistenceError(listener: (err: PersistenceError | null) => void): () => void {
+  errorListeners.add(listener);
+  return () => { errorListeners.delete(listener); };
+}
+
+export function getPersistenceError(): PersistenceError | null {
+  return lastPersistenceError;
+}
+
+export function hasPendingWrites(): boolean {
+  return pendingWriteCount > 0;
+}
+
+function clearPersistenceBaseline(): void {
+  failedBaseline = null;
+  failedTarget = null;
+  if (lastPersistenceError) setPersistenceError(null);
+}
 
 /** Awaits all pending write-through persistence operations. */
 export async function flushPersistence(): Promise<void> {
@@ -108,10 +176,55 @@ export async function flushPersistence(): Promise<void> {
 /**
  * Write-through persistence: compares two state objects by reference and writes only the records that changed,
  * in one transaction. Calls are chained so writes land in the order the changes were made.
+ * If an earlier write failed for the same profile, the uncommitted baseline is preserved so the full diff retries.
  */
 export function persistState(prev: AppState, next: AppState): Promise<void> {
-  queue = queue.then(() => writeDiff(prev, next)).catch((error) => { console.error('Could not save the diary', error); });
+  pendingWriteCount += 1;
+  queue = queue
+    .then(async () => {
+      const effectivePrev =
+        failedBaseline && failedBaseline.profile?.id === next.profile?.id ? failedBaseline : prev;
+      try {
+        await writeDiff(effectivePrev, next);
+        failedBaseline = null;
+        failedTarget = null;
+        if (lastPersistenceError) setPersistenceError(null);
+        if (next.profile?.id) {
+          broadcastTabSync({ type: 'state-committed', profileId: next.profile.id });
+        }
+      } catch (error) {
+        console.error('Could not save the diary', error);
+        failedBaseline = effectivePrev;
+        failedTarget = next;
+        setPersistenceError({ message: errorMessage(error), isQuota: isQuotaError(error) });
+      }
+    })
+    .finally(() => {
+      pendingWriteCount = Math.max(0, pendingWriteCount - 1);
+    });
   return queue;
+}
+
+/** Retries the most recent uncommitted diff after a persistence failure. */
+export async function retryPersistence(): Promise<boolean> {
+  if (!failedBaseline || !failedTarget) {
+    if (lastPersistenceError) setPersistenceError(null);
+    return true;
+  }
+  await persistState(failedBaseline, failedTarget);
+  return lastPersistenceError === null;
+}
+
+/** Requests persistent browser storage so IndexedDB is protected from silent eviction. */
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    if (typeof navigator === 'undefined' || !navigator.storage?.persist) return false;
+    const already = await navigator.storage.persisted?.();
+    if (already) return true;
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
 }
 
 async function writeDiff(prev: AppState, next: AppState): Promise<void> {
@@ -240,12 +353,38 @@ export async function saveProfileState(
       }
     }
   });
+  if (options.setActive) {
+    failedBaseline = null;
+    failedTarget = null;
+    if (lastPersistenceError) setPersistenceError(null);
+  }
+  broadcastTabSync({ type: 'state-committed', profileId: profile.id });
+}
+
+/** Updates only a profile's Settings row without rewriting entity stores. */
+export async function updateProfileSettings(profileId: string, settings: Settings): Promise<void> {
+  if (!profileId) return;
+  await queue;
+  const db = await openDb();
+  if (!db) {
+    const store = readFallbackStore();
+    const existing = store.profiles[profileId];
+    if (!existing) return;
+    store.profiles[profileId] = { ...existing, settings };
+    writeFallbackStore(store);
+    return;
+  }
+  await withStores([STORE_SETTINGS], 'readwrite', (tx) => {
+    tx.objectStore(STORE_SETTINGS).put({ ...settings, profileId });
+  });
+  broadcastTabSync({ type: 'state-committed', profileId });
 }
 
 /** Deletes a profile and all of its settings and entity records (used when REPLACE restore changes profile.id). */
 export async function deleteProfileData(profileId: string): Promise<void> {
   if (!profileId) return;
   await queue;
+  if (failedBaseline?.profile?.id === profileId) clearPersistenceBaseline();
   const db = await openDb();
   if (!db) {
     const store = readFallbackStore();
@@ -274,22 +413,26 @@ export async function deleteProfileData(profileId: string): Promise<void> {
 /** Switches `activeProfileId` and returns the loaded AppState for the target profile. */
 export async function switchActiveProfile(profileId: string): Promise<AppState | null> {
   await queue;
+  clearPersistenceBaseline();
   const db = await openDb();
   if (!db) {
     const store = readFallbackStore();
     if (!store.profiles[profileId]) return null;
     store.activeProfileId = profileId;
     writeFallbackStore(store);
+    broadcastTabSync({ type: 'profile-switched', profileId });
     return loadFallback(profileId);
   }
   try {
-    return await withStores([STORE_META, STORE_PROFILES, STORE_SETTINGS, ...ENTITY_STORES], 'readwrite', async (tx) => {
+    const loaded = await withStores([STORE_META, STORE_PROFILES, STORE_SETTINGS, ...ENTITY_STORES], 'readwrite', async (tx) => {
       const profile = await requestResult<GymnastProfile | undefined>(tx.objectStore(STORE_PROFILES).get(profileId));
       if (!profile) return null;
       tx.objectStore(STORE_META).put(profileId, 'activeProfileId');
       const version = (await requestResult<number | undefined>(tx.objectStore(STORE_META).get('schemaVersion'))) ?? SCHEMA_VERSION;
       return readProfileStateInTx(tx, profileId, version);
     });
+    if (loaded) broadcastTabSync({ type: 'profile-switched', profileId });
+    return loaded;
   } catch {
     return null;
   }
@@ -298,13 +441,20 @@ export async function switchActiveProfile(profileId: string): Promise<AppState |
 /** Deletes every stored byte: the database, audio binaries, share inbox, bootstrap cache, and fallback copy. */
 export async function wipeStorage(): Promise<void> {
   await queue;
+  clearPersistenceBaseline();
+  broadcastTabSync({ type: 'wipe-requested' });
+  await new Promise((r) => setTimeout(r, 50));
   clearBootCache();
   clearUiState();
   clearFocusSession();
   clearPersistedCoachWidgets();
   await clearAllAudioBinaries();
   await clearShareInboxDb();
-  await deleteDatabase();
+  const deleted = await deleteDatabase();
+  if (!deleted) {
+    closeDb();
+    await deleteDatabase();
+  }
 }
 
 export interface StorageInfo { usedBytes?: number; quotaBytes?: number; persistent?: boolean; engine: 'IndexedDB' | 'localStorage' }

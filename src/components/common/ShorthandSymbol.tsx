@@ -4,6 +4,7 @@ import { ROMAN } from '../../data/apparatus';
 import type { ElementIconId, Skill } from '../../types';
 import { cn } from '../../utils/cn';
 import { sanitizeLocalMediaPath } from '../../utils/mediaPath';
+import { useInView } from '../../utils/useInView';
 
 /** Pendulum glyph for swing elements (no lucide equivalent). */
 function SwingIcon({ size = 18 }: { size?: number }) {
@@ -34,6 +35,7 @@ export function ElementIcon({ id, size = 18 }: { id: ElementIconId; size?: numbe
  * Screens only ever render <ShorthandSymbol/>, so the catalogue import needs no UI change.
  */
 export function ShorthandSymbol({ skill, size = 40, className }: { skill: Pick<Skill, 'shorthandSvgPath' | 'customIconId' | 'elementGroup' | 'difficultyLetter'> | undefined; size?: number; className?: string }) {
+  const [containerRef, inView] = useInView<HTMLSpanElement>();
   const box = cn('flex-none grid place-items-center rounded-xl bg-tone-soft text-tone-ink', className);
   const style = { width: size, height: size };
   if (!skill) return <span className={box} style={style} aria-hidden="true">?</span>;
@@ -42,13 +44,14 @@ export function ShorthandSymbol({ skill, size = 40, className }: { skill: Pick<S
     const maskUrl = `url("${safeSvgPath}")`;
     return (
       <span
+        ref={containerRef}
         className={cn('flex-none block rounded-xl bg-tone-soft text-tone-ink p-1.5', className)}
         style={style}
         data-tone-ink
       >
         <span
           className="kh-mono-mask"
-          style={{ WebkitMaskImage: maskUrl, maskImage: maskUrl } as CSSProperties}
+          style={inView ? ({ WebkitMaskImage: maskUrl, maskImage: maskUrl } as CSSProperties) : undefined}
           aria-hidden="true"
         />
       </span>

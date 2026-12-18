@@ -1,5 +1,11 @@
 import 'fake-indexeddb/auto';
 import { Blob as NodeBlob } from 'node:buffer';
+import { en } from '../src/i18n/en';
+import { it } from '../src/i18n/it';
+import { seedLocale } from '../src/i18n/loader';
+
+seedLocale('en', en);
+seedLocale('it', it);
 
 // jsdom's Blob does not survive fake-indexeddb's structured clone; Node's does (browsers have a native Blob).
 globalThis.Blob = NodeBlob as unknown as typeof Blob;

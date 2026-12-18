@@ -2,7 +2,10 @@ import { FolderPlus, Music, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
+  ackPendingNativeAudioImports,
   audioExtensionForMime,
+  clearPendingPwaAudioImports,
+  deleteTrackBinaries,
   isIosBrowser,
   saveAudioBlob,
   saveNativeAudioFile,
@@ -26,10 +29,12 @@ import { SearchSelectField } from '../common/SearchSelectField';
 export function MusicImportModal({
   initialItems,
   source,
+  pendingShare,
   onClose,
 }: {
   initialItems: DraftImportFile[];
   source?: 'whatsapp' | 'share' | 'files';
+  pendingShare?: 'pwa' | 'native';
   onClose: () => void;
 }) {
   const { state, mutate, lang, t } = useApp();
@@ -38,6 +43,7 @@ export function MusicImportModal({
     defaultBatchFolderName(source ?? 'files', new Date(), lang),
   );
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const { dirty } = useUnsavedGuard({ items, batchFolderName });
   const isMulti = items.length > 1;
@@ -73,9 +79,23 @@ export function MusicImportModal({
 
   const canSave = items.length > 0 && !saving && (!isMulti || batchFolderName.trim().length > 0);
 
+  const handleCancelClose = async () => {
+    if (pendingShare === 'pwa') {
+      await clearPendingPwaAudioImports();
+    } else if (pendingShare === 'native') {
+      const discardPaths = initialItems
+        .map((it) => it.nativeFilePath)
+        .filter((p): p is string => Boolean(p));
+      await ackPendingNativeAudioImports(initialItems.map((it) => it.tempId), discardPaths);
+    }
+    onClose();
+  };
+
   const handleSave = async () => {
     if (!canSave) return;
     setSaving(true);
+    setSaveError(null);
+    const writtenBinaries: Array<{ id: string; nativeFilePath?: string }> = [];
     try {
       const nowIso = new Date().toISOString();
       const newTracks: CoachMusicTrack[] = [];
@@ -123,8 +143,10 @@ export function MusicImportModal({
             const ext = audioExtensionForMime(draft.mimeType, draft.filename);
             const base64 = await blobToBase64(draft.blob);
             nativeFilePath = await saveNativeAudioFile(trackId, ext, base64);
+            writtenBinaries.push({ id: trackId, nativeFilePath });
           } else {
             await saveAudioBlob(trackId, draft.blob);
+            writtenBinaries.push({ id: trackId });
           }
         }
 
@@ -213,7 +235,22 @@ export function MusicImportModal({
         coachMusicFolders: [...prev.coachMusicFolders, ...newFolders],
         coachMusicAssignments: [...prev.coachMusicAssignments, ...newAssignments],
       }));
+      if (pendingShare === 'pwa') {
+        await clearPendingPwaAudioImports();
+      } else if (pendingShare === 'native') {
+        const keptIds = new Set(items.map((it) => it.tempId));
+        const discardPaths = initialItems
+          .filter((it) => !keptIds.has(it.tempId) && Boolean(it.nativeFilePath))
+          .map((it) => it.nativeFilePath!);
+        await ackPendingNativeAudioImports(initialItems.map((it) => it.tempId), discardPaths);
+      }
       onClose();
+    } catch (error) {
+      if (writtenBinaries.length > 0) {
+        await deleteTrackBinaries(writtenBinaries);
+      }
+      const detail = error instanceof Error && error.message ? ` (${error.message})` : '';
+      setSaveError(`${t.backup.exportError}${detail}`);
     } finally {
       setSaving(false);
     }
@@ -224,11 +261,11 @@ export function MusicImportModal({
       title={t.music.importTitle}
       tone="PH"
       wide
-      onClose={onClose}
+      onClose={() => void handleCancelClose()}
       unsaved={{ dirty, onSave: () => void handleSave(), canSave }}
       footer={
         <div className="flex items-center justify-end gap-2">
-          <button type="button" className="kh-btn pressable" onClick={onClose}>
+          <button type="button" className="kh-btn pressable" onClick={() => void handleCancelClose()}>
             {t.common.cancel}
           </button>
           <button
@@ -245,6 +282,11 @@ export function MusicImportModal({
       }
     >
       <div className="space-y-4">
+        {saveError && (
+          <div role="alert" className="rounded-xl border border-fail-border bg-fail p-2.5 text-xs font-bold text-fail-ink">
+            {saveError}
+          </div>
+        )}
         {iosTip && (
           <p className="rounded-xl bg-inset px-3 py-2 text-xs font-semibold text-muted">
             {t.music.iosShareTip}

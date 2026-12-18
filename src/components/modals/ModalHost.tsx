@@ -2,9 +2,10 @@ import { lazy, Suspense } from 'react';
 import { useAppUi } from '../../context/AppContext';
 import { AttemptEditModal } from './AttemptEditModal';
 import { LogAttemptModal } from './LogAttemptModal';
-import { ProfileModal } from './ProfileModal';
 import { SkillDetailModal } from './SkillDetailModal';
 import { SkillFormModal } from './SkillFormModal';
+
+const ProfileModal = lazy(() => import('./ProfileModal').then((m) => ({ default: m.ProfileModal })));
 
 const AddSkillPickerModal = lazy(() => import('./AddSkillPickerModal').then((m) => ({ default: m.AddSkillPickerModal })));
 const ApplyPlanModal = lazy(() => import('./ApplyPlanModal').then((m) => ({ default: m.ApplyPlanModal })));
@@ -69,7 +70,7 @@ export function ModalHost() {
           case 'prepCategories': return <Suspense fallback={null} key={modal.id}><PrepCategoryModal dockId={modal.dockId} onClose={onClose} /></Suspense>;
           case 'quickStats': return <Suspense fallback={null} key={modal.id}><QuickStatsModal kind={modal.kind} targetId={modal.targetId} onClose={onClose} /></Suspense>;
           case 'meet': return <Suspense fallback={null} key={modal.id}><MeetModal meetId={modal.meetId} dockId={modal.dockId} onClose={onClose} /></Suspense>;
-          case 'profile': return <ProfileModal key={modal.id} onClose={onClose} />;
+          case 'profile': return <Suspense fallback={null} key={modal.id}><ProfileModal onClose={onClose} /></Suspense>;
           case 'settings': return <Suspense fallback={null} key={modal.id}><SettingsModal onClose={onClose} /></Suspense>;
           case 'planTemplates': return <Suspense fallback={null} key={modal.id}><PlanTemplatesModal initialTemplateId={modal.initialTemplateId} onClose={onClose} /></Suspense>;
           case 'saveWeekAsPlan': return <Suspense fallback={null} key={modal.id}><SaveWeekAsPlanModal weekStart={modal.weekStart} onClose={onClose} /></Suspense>;
@@ -143,7 +144,7 @@ export function ModalHost() {
           case 'coachCopyWeek':
             return <Suspense fallback={null} key={modal.id}><CoachCopyWeekModal groupId={modal.groupId} toWeekStart={modal.toWeekStart} onClose={onClose} /></Suspense>;
           case 'musicImport':
-            return <Suspense fallback={null} key={modal.id}><MusicImportModal initialItems={modal.initialItems} source={modal.source} onClose={onClose} /></Suspense>;
+            return <Suspense fallback={null} key={modal.id}><MusicImportModal initialItems={modal.initialItems} source={modal.source} pendingShare={modal.pendingShare} onClose={onClose} /></Suspense>;
           case 'musicNewFolder':
             return <Suspense fallback={null} key={modal.id}><NewFolderModal folderId={modal.folderId} onClose={onClose} /></Suspense>;
           case 'musicAddSong':

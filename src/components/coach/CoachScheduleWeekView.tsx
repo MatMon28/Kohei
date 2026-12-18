@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useMemo } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAppState } from '../../context/AppContext';
 import type { CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
 import { cn } from '../../utils/cn';
 import {
@@ -46,26 +46,22 @@ export function CoachScheduleWeekView({
   onOpenBlockDetail,
   onAddBlock,
 }: CoachScheduleWeekViewProps) {
-  const { state, lang, code, t } = useApp();
+  const { state, lang, code, t } = useAppState();
+  const { prepCategories, coachRecurringPlans, coachDayPlans } = state;
   const dates = useMemo(() => weekDaysOf(weekStart), [weekStart]);
-  const prepCatMap = useMemo(() => new Map(state.prepCategories.map((c) => [c.id, c])), [state.prepCategories]);
+  const prepCatMap = useMemo(() => new Map(prepCategories.map((c) => [c.id, c])), [prepCategories]);
   const effectiveToday = todayDate ?? todayKey();
   const effectiveNow = nowMinutes ?? nowMinutesOf();
   const singleGroupId = groups.length === 1 ? groups[0].id : undefined;
 
-  if (groups.length === 0) {
-    return (
-      <section className="kh-card p-4">
-        <EmptyHint>{t.coach.schedule.noGroupsSelected}</EmptyHint>
-      </section>
-    );
-  }
-
-  const getDayGroupEntries = (date: string) =>
-    groups
-      .map((group) => {
-        const resolved = resolveEffectiveGroupDay(state, group, date);
-        if (resolved.isRest || resolved.sessions.length === 0) return null;
+  const weekEntriesByDate = useMemo(() => {
+    const byDate = new Map<string, Array<{ group: CoachGroup; sessions: Array<{ session: CoachPlannedSession; blocks: CoachPlannedBlock[] }> }>>();
+    const scheduleSlice = { coachRecurringPlans, coachDayPlans };
+    for (const date of dates) {
+      const list: Array<{ group: CoachGroup; sessions: Array<{ session: CoachPlannedSession; blocks: CoachPlannedBlock[] }> }> = [];
+      for (const group of groups) {
+        const resolved = resolveEffectiveGroupDay(scheduleSlice, group, date);
+        if (resolved.isRest || resolved.sessions.length === 0) continue;
         const sessions = resolved.sessions
           .filter((sess) => !sess.isRest)
           .map((sess) => ({
@@ -77,10 +73,22 @@ export function CoachScheduleWeekView({
             ),
           }))
           .filter((entry) => entry.blocks.length > 0);
-        if (sessions.length === 0) return null;
-        return { group, sessions };
-      })
-      .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+        if (sessions.length > 0) list.push({ group, sessions });
+      }
+      byDate.set(date, list);
+    }
+    return byDate;
+  }, [dates, groups, coachRecurringPlans, coachDayPlans, placeIds, coachIds]);
+
+  if (groups.length === 0) {
+    return (
+      <section className="kh-card p-4">
+        <EmptyHint>{t.coach.schedule.noGroupsSelected}</EmptyHint>
+      </section>
+    );
+  }
+
+  const getDayGroupEntries = (date: string) => weekEntriesByDate.get(date) ?? [];
 
   const renderWeekBlock = (date: string, group: CoachGroup, session: CoachPlannedSession, block: CoachPlannedBlock) => (
     <CoachBlockTile

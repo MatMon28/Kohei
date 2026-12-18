@@ -288,16 +288,13 @@ export function CoachSessionBlocks({
                   <span className="mt-0.5 block truncate text-xs font-semibold opacity-80">{blockSubtitle(block)}</span>
                 </span>
               </button>
-              <button
-                type="button"
-                tabIndex={-1}
-                className="kh-tile-btn pressable !size-8"
+              <span
+                aria-hidden="true"
+                className="kh-tile-btn pressable !size-8 cursor-pointer"
                 onClick={() => onToggleBlock(block.id)}
-                aria-label={open ? t.common.collapse : t.common.expand}
-                aria-expanded={open}
               >
                 <ChevronDown size={15} className={cn('opacity-55 transition-transform duration-200', open && 'rotate-180')} />
-              </button>
+              </span>
             </div>
 
             <Collapse open={open}>

@@ -191,7 +191,7 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
     expect(JSON.parse(screen.getByTestId('timer2-tabata').textContent || 'null')).toEqual(expected);
 
     // Switch timer1 to TABATA mode and verify Tabata presets are rendered
-    const tabataTabs = screen.getAllByRole('button', { name: 'Tabata' });
+    const tabataTabs = screen.getAllByRole('tab', { name: 'Tabata' });
     act(() => {
       fireEvent.click(tabataTabs[0]);
     });
@@ -205,7 +205,7 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
 
     // Switch to Countdown ('Timer')
     act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Timer' }));
+      fireEvent.click(screen.getByRole('tab', { name: 'Timer' }));
     });
 
     // Auto-rest toggle is present in Athlete mode
@@ -232,7 +232,7 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
 
     // Switch to Tabata (3 presets -> "..." shown when containerWidth === 0)
     act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Tabata' }));
+      fireEvent.click(screen.getByRole('tab', { name: 'Tabata' }));
     });
 
     // Summary text like "40s / 20s · 4×" is removed
@@ -301,7 +301,7 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
     });
 
     expect(rail.getAttribute('data-dragging')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Sum' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Sum' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('button', { name: 'Add 1 (0)', hidden: true })).toBeTruthy();
 
     // Tapping Total opens keypad; short swipe back to Tap (+1) does not open keypad
@@ -313,7 +313,7 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
       fireEvent.click(totalZone, { detail: 1 });
     });
 
-    expect(screen.getByRole('button', { name: 'Tap (+1)' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Tap (+1)' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByRole('dialog')).toBeNull();
 
     // Real tap on +1 still increments normally
@@ -350,7 +350,7 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
       fireEvent.click(stopwatchStage, { detail: 1 });
     });
 
-    expect(screen.getByRole('button', { name: 'Timer' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Timer' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('marks inactive SwipeTabs panes inert and aria-hidden in FocusCounterWidget and FocusTimerWidget', () => {
@@ -388,7 +388,7 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
     expect(screen.getByTestId('timer-size').textContent).toBe('HALF');
 
     act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Tabata' }));
+      fireEvent.click(screen.getByRole('tab', { name: 'Tabata' }));
     });
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Tabata setup' }));
@@ -470,7 +470,7 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
 
     // 1. Countdown preset removal + Undo
     act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Timer' }));
+      fireEvent.click(screen.getByRole('tab', { name: 'Timer' }));
     });
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'More presets' }));
@@ -486,7 +486,7 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
 
     // 2. Tabata preset deletion + Undo
     act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Tabata' }));
+      fireEvent.click(screen.getByRole('tab', { name: 'Tabata' }));
     });
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'More presets' }));
@@ -502,7 +502,7 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
 
     // 3. SUM Counter entry removal + Undo
     act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Sum' }));
+      fireEvent.click(screen.getByRole('tab', { name: 'Sum' }));
     });
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Add value (0)' }));

@@ -26,7 +26,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MusicImportPlugin.class);
         registerPlugin(MusicPlayerPlugin.class);
         super.onCreate(savedInstanceState);
-        MusicImportPlugin.stageIncomingIntent(getApplicationContext(), getIntent(), getBridge());
+        Intent launchIntent = getIntent();
+        if (launchIntent != null && (launchIntent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            MusicImportPlugin.stageIncomingIntent(getApplicationContext(), launchIntent, getBridge());
+        }
         int canvasColor = ContextCompat.getColor(this, R.color.canvas_color);
         getWindow().getDecorView().setBackgroundColor(canvasColor);
         if (getBridge() != null && getBridge().getWebView() != null) {

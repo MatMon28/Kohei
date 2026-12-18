@@ -1,6 +1,6 @@
 import { ArrowLeftRight, CalendarDays, ClipboardCheck, Clock, Hash, LayoutGrid, Music, PencilRuler, Settings, TrendingUp, Trophy, User, Users, Zap } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAppState, useAppUi } from '../../context/AppContext';
 import { DEFAULT_FOCUS_WIDGETS } from '../../context/appStorage';
 import { useFocus } from '../../context/FocusContext';
 import { getVisibleCoachTabs, getVisibleGymnastTabs, TAB_TONE } from '../../data/apparatus';
@@ -44,7 +44,8 @@ export const TAB_ICON: Record<TabId, ComponentType<TabGlyphProps>> = {
 
 /** Tabs in a pill: active tab shows icon + label, others stay compact icon-only. Indicator tracks offsetLeft & offsetWidth. */
 function Tabs({ hidden }: { hidden: boolean }) {
-  const { state, activeTab, setActiveTab, t, lang, isCoach } = useApp();
+  const { state, t, lang, isCoach } = useAppState();
+  const { activeTab, setActiveTab } = useAppUi();
   const tabs: TabId[] = isCoach ? getVisibleCoachTabs(state.settings) : getVisibleGymnastTabs(state.settings);
   const navRef = useRef<HTMLElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
@@ -148,7 +149,8 @@ function Tabs({ hidden }: { hidden: boolean }) {
 
 /** Top shell: non-sticky Profile + Grip · `kohei` wordmark · (Quick Switch +) Settings, or Focus Header when Focus Mode is active. */
 export function Header({ coachInfoAction }: { coachInfoAction?: ReactNode } = {}): ReactElement {
-  const { state, isCoach, profiles, switchProfile, t, lang, openModal, activeTab, setActiveTab } = useApp();
+  const { state, isCoach, profiles, switchProfile, t, lang } = useAppState();
+  const { openModal, activeTab, setActiveTab } = useAppUi();
   const {
     focusActive,
     session,
@@ -335,7 +337,8 @@ export function Header({ coachInfoAction }: { coachInfoAction?: ReactNode } = {}
         </div>
       </header>
       <div className="kh-nav-wrap sticky top-[max(0.625rem,env(safe-area-inset-top))] z-40 flex justify-center px-3 pt-1 pb-2 pointer-events-none"
-        data-hidden={hidden ? 'true' : undefined}>
+        data-hidden={hidden ? 'true' : undefined}
+        inert={hidden || undefined}>
         <Tabs hidden={hidden} />
       </div>
     </>

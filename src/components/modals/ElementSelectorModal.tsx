@@ -547,13 +547,13 @@ export function ElementSelectorModal({
       codeNumber: skill.codeNumber,
       eponym: skill.eponym,
       difficultyValue: skill.difficultyValue,
-      isPersonal: (selectedCounts.get(skill.id) ?? 0) > 0 || skill.source === 'CUSTOM',
+      isPersonal: skill.source === 'CUSTOM',
       recency: skill.createdAt ?? '',
       skill,
     }));
 
     return rankSkillCandidates(typed, candidates, { limit: 500 }).map((c) => c.skill);
-  }, [apparatusSkills, discipline, isCopOnly, personalOnly, gamActiveBonuses, gamBonusOnly, gamHighlightKeys, showCopFacetFilters, selectedGroups, selectedLetters, isVT, query, skillName, selectedCounts]);
+  }, [apparatusSkills, discipline, isCopOnly, personalOnly, gamActiveBonuses, gamBonusOnly, gamHighlightKeys, showCopFacetFilters, selectedGroups, selectedLetters, isVT, query, skillName]);
 
   const sliceKey = [
     apparatus,

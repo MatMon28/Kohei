@@ -98,6 +98,8 @@ public class MusicImportPlugin extends Plugin {
             if (multi != null) uris.addAll(multi);
         }
         if (uris.isEmpty()) return;
+        intent.setAction(Intent.ACTION_MAIN);
+        intent.removeExtra(Intent.EXTRA_STREAM);
 
         final Context appCtx = context.getApplicationContext();
         ExportStore.IO.execute(() -> {
@@ -163,17 +165,26 @@ public class MusicImportPlugin extends Plugin {
         }
         String relPath = "audio/" + id + "." + ext;
         File outFile = new File(ctx.getFilesDir(), relPath);
+        if (!isInsideDir(audioDir, outFile)) {
+            throw new IOException("Invalid audio output path");
+        }
 
         long sizeBytes = 0;
         try (InputStream in = resolver.openInputStream(uri);
              FileOutputStream out = new FileOutputStream(outFile)) {
-            if (in == null) return null;
+            if (in == null) {
+                outFile.delete();
+                return null;
+            }
             byte[] buf = new byte[16384];
             int read;
             while ((read = in.read(buf)) != -1) {
                 out.write(buf, 0, read);
                 sizeBytes += read;
             }
+        } catch (IOException | RuntimeException err) {
+            outFile.delete();
+            throw err;
         }
 
         double durationSec = probeDuration(outFile);
@@ -253,6 +264,106 @@ public class MusicImportPlugin extends Plugin {
         }
         JSObject ret = new JSObject();
         ret.put("items", arr);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void peekPendingImports(PluginCall call) {
+        JSArray arr = new JSArray();
+        synchronized (MusicImportPlugin.class) {
+            SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            String raw = prefs.getString(KEY_PENDING, "[]");
+            try {
+                JSONArray parsed = new JSONArray(raw);
+                for (int i = 0; i < parsed.length(); i++) {
+                    arr.put(JSObject.fromJSONObject(parsed.getJSONObject(i)));
+                }
+            } catch (Exception ignored) {}
+        }
+        JSObject ret = new JSObject();
+        ret.put("items", arr);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void ackPendingImports(PluginCall call) {
+        JSArray idsArr = call.getArray("ids");
+        JSArray discardArr = call.getArray("discardPaths");
+        Set<String> ackIds = new HashSet<>();
+        if (idsArr != null) {
+            for (int i = 0; i < idsArr.length(); i++) {
+                try { ackIds.add(idsArr.getString(i)); } catch (Exception ignored) {}
+            }
+        }
+        synchronized (MusicImportPlugin.class) {
+            SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            if (ackIds.isEmpty()) {
+                prefs.edit().remove(KEY_PENDING).apply();
+            } else {
+                JSONArray kept = new JSONArray();
+                try {
+                    JSONArray parsed = new JSONArray(prefs.getString(KEY_PENDING, "[]"));
+                    for (int i = 0; i < parsed.length(); i++) {
+                        JSONObject item = parsed.getJSONObject(i);
+                        if (!ackIds.contains(item.optString("id"))) kept.put(item);
+                    }
+                } catch (Exception ignored) {}
+                if (kept.length() == 0) prefs.edit().remove(KEY_PENDING).apply();
+                else prefs.edit().putString(KEY_PENDING, kept.toString()).apply();
+            }
+        }
+        if (discardArr != null) {
+            File audioDir = new File(getContext().getFilesDir(), "audio");
+            for (int i = 0; i < discardArr.length(); i++) {
+                try {
+                    String rel = discardArr.getString(i);
+                    if (rel != null && rel.startsWith("audio/")) {
+                        File target = new File(getContext().getFilesDir(), rel);
+                        if (isInsideDir(audioDir, target) && target.exists()) target.delete();
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void hasAudioFile(PluginCall call) {
+        String rel = call.getString("relativePath");
+        if (rel == null || !rel.startsWith("audio/")) {
+            JSObject ret = new JSObject();
+            ret.put("exists", false);
+            call.resolve(ret);
+            return;
+        }
+        try {
+            File audioDir = new File(getContext().getFilesDir(), "audio");
+            File target = new File(getContext().getFilesDir(), rel);
+            boolean exists = isInsideDir(audioDir, target) && target.isFile() && target.length() > 0;
+            JSObject ret = new JSObject();
+            ret.put("exists", exists);
+            call.resolve(ret);
+        } catch (IOException e) {
+            JSObject ret = new JSObject();
+            ret.put("exists", false);
+            call.resolve(ret);
+        }
+    }
+
+    @PluginMethod
+    public void listAudioFiles(PluginCall call) {
+        JSArray arr = new JSArray();
+        File audioDir = new File(getContext().getFilesDir(), "audio");
+        if (audioDir.exists() && audioDir.isDirectory()) {
+            File[] files = audioDir.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    if (f.isFile()) arr.put("audio/" + f.getName());
+                }
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("files", arr);
         call.resolve(ret);
     }
 
@@ -398,16 +509,7 @@ public class MusicImportPlugin extends Plugin {
                     }
                 }
 
-                byte[] zipBytes;
-                try (FileInputStream fis = new FileInputStream(tmpZip);
-                     ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
-                    byte[] buf = new byte[16384];
-                    int len;
-                    while ((len = fis.read(buf)) != -1) bos.write(buf, 0, len);
-                    zipBytes = bos.toByteArray();
-                }
-                tmpZip.delete();
-
+                long zipLen = tmpZip.length();
                 if ("it".equals(language) || "en".equals(language)) {
                     getContext().getSharedPreferences(ExportStore.PREFS, Context.MODE_PRIVATE)
                         .edit()
@@ -415,12 +517,14 @@ public class MusicImportPlugin extends Plugin {
                         .apply();
                 }
                 if (!(getActivity() instanceof MainActivity)) {
+                    tmpZip.delete();
                     call.reject("No file picker available");
                     return;
                 }
                 final MainActivity activity = (MainActivity) getActivity();
                 final ExportStore store = new ExportStore(getContext().getApplicationContext());
-                final ExportStore.Pending pending = store.stage("zip", filename, zipBytes);
+                final ExportStore.Pending pending = store.stageFile("zip", filename, tmpZip);
+                tmpZip.delete();
                 final String id = pending.id;
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -436,7 +540,7 @@ public class MusicImportPlugin extends Plugin {
                     store.forget(id);
                     call.reject("No file picker available: " + error.getClass().getSimpleName() + ": " + error.getMessage());
                 });
-                Log.i(TAG, "Staged music bundle zip (" + finalCount + " tracks, " + zipBytes.length + " bytes)");
+                Log.i(TAG, "Staged music bundle zip (" + finalCount + " tracks, " + zipLen + " bytes)");
             } catch (Exception e) {
                 call.reject("Failed creating music bundle zip", e);
             }
@@ -466,6 +570,7 @@ public class MusicImportPlugin extends Plugin {
                 File audioDir = new File(getContext().getFilesDir(), "audio");
                 if (!audioDir.exists()) audioDir.mkdirs();
 
+                List<File> writtenFiles = new ArrayList<>();
                 try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {
                     ZipEntry entry;
                     byte[] buf = new byte[16384];
@@ -510,12 +615,13 @@ public class MusicImportPlugin extends Plugin {
                             if (trackId.isEmpty() || ext.isEmpty() || ext.length() > 10) {
                                 throw new IOException("Invalid audio entry filename");
                             }
-                            if (!existingIds.contains(trackId)) {
-                                String relPath = "audio/" + trackId + "." + ext;
-                                File outFile = new File(getContext().getFilesDir(), relPath);
-                                if (!isInsideDir(audioDir, outFile)) {
-                                    throw new IOException("ZIP entry escapes audio directory");
-                                }
+                            String relPath = "audio/" + trackId + "." + ext;
+                            File outFile = new File(getContext().getFilesDir(), relPath);
+                            if (!isInsideDir(audioDir, outFile)) {
+                                throw new IOException("ZIP entry escapes audio directory");
+                            }
+                            boolean alreadyOnDisk = existingIds.contains(trackId) && outFile.isFile() && outFile.length() > 0;
+                            if (!alreadyOnDisk) {
                                 long sizeBytes = 0L;
                                 try (FileOutputStream fos = new FileOutputStream(outFile)) {
                                     int len;
@@ -529,6 +635,7 @@ public class MusicImportPlugin extends Plugin {
                                         fos.write(buf, 0, len);
                                     }
                                 }
+                                writtenFiles.add(outFile);
                                 JSObject tr = new JSObject();
                                 tr.put("trackId", trackId);
                                 tr.put("nativeFilePath", relPath);
@@ -539,6 +646,11 @@ public class MusicImportPlugin extends Plugin {
                         }
                         zis.closeEntry();
                     }
+                } catch (Exception zipError) {
+                    for (File wf : writtenFiles) {
+                        wf.delete();
+                    }
+                    throw zipError;
                 }
 
                 if (manifestJson == null) {

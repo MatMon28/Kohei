@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { closeTopModal, ConfirmHost, PageUndoRemoval } from './components/common/Modal';
 import { Header } from './components/common/Header';
@@ -7,24 +7,27 @@ import { PageSwiper } from './components/common/PageSwiper';
 import { ToggleIconTooltip } from './components/common/ToggleIconTooltip';
 import { FocusWorkspace } from './components/focus/FocusWorkspace';
 import { ModalHost } from './components/modals/ModalHost';
-import { Onboarding } from './components/onboarding/Onboarding';
-import { PwaInstallScreen } from './components/onboarding/PwaInstallScreen';
-import { CompetitionView } from './components/competition/CompetitionView';
-import { PlanView } from './components/plan/PlanView';
-import { PrepView } from './components/prep/PrepView';
-import { RoutinesView } from './components/routines/RoutinesView';
-import { StatsView } from './components/stats/StatsView';
 import { TrainingView } from './components/training/TrainingView';
-import { AppProvider, useApp } from './context/AppContext';
+import { AppProvider, useAppState, useAppUi } from './context/AppContext';
 import { CoachMusicProvider } from './context/CoachMusicContext';
 import { CoachWidgetsProvider } from './context/CoachWidgetsContext';
 import { FocusProvider, useFocus } from './context/FocusContext';
 import { getVisibleCoachTabs, getVisibleGymnastTabs } from './data/apparatus';
 import { patchUiState, readUiState } from './storage/uiState';
 import type { AppState, CoachTabId, GymnastTabId, Language, TabId } from './types';
+import { buildEmergencyBackup } from './storage/emergencyBackup';
+import { saveLocalFile } from './utils/fileExport';
 import { isAndroidApp } from './utils/android';
 import { cn } from './utils/cn';
 import { isStandaloneApp } from './utils/pwaInstall';
+
+const Onboarding = lazy(() => import('./components/onboarding/Onboarding').then((m) => ({ default: m.Onboarding })));
+const PwaInstallScreen = lazy(() => import('./components/onboarding/PwaInstallScreen').then((m) => ({ default: m.PwaInstallScreen })));
+const RoutinesView = lazy(() => import('./components/routines/RoutinesView').then((m) => ({ default: m.RoutinesView })));
+const PlanView = lazy(() => import('./components/plan/PlanView').then((m) => ({ default: m.PlanView })));
+const PrepView = lazy(() => import('./components/prep/PrepView').then((m) => ({ default: m.PrepView })));
+const CompetitionView = lazy(() => import('./components/competition/CompetitionView').then((m) => ({ default: m.CompetitionView })));
+const StatsView = lazy(() => import('./components/stats/StatsView').then((m) => ({ default: m.StatsView })));
 
 type CoachTabsModule = typeof import('./components/coach/coachTabs');
 let coachTabsPromise: Promise<CoachTabsModule> | null = null;
@@ -55,16 +58,16 @@ function shouldShowInstallGate(onboardingCompleted: boolean): boolean {
 function gymnastTabContent(tab: GymnastTabId) {
   switch (tab) {
     case 'training': return <TrainingView />;
-    case 'routines': return <RoutinesView />;
-    case 'plan': return <PlanView />;
-    case 'prep': return <PrepView />;
-    case 'competition': return <CompetitionView />;
-    case 'stats': return <StatsView />;
+    case 'routines': return <Suspense fallback={null}><RoutinesView /></Suspense>;
+    case 'plan': return <Suspense fallback={null}><PlanView /></Suspense>;
+    case 'prep': return <Suspense fallback={null}><PrepView /></Suspense>;
+    case 'competition': return <Suspense fallback={null}><CompetitionView /></Suspense>;
+    case 'stats': return <Suspense fallback={null}><StatsView /></Suspense>;
   }
 }
 
 function coachTabContent(tab: CoachTabId, mod: CoachTabsModule | null) {
-  if (tab === 'prep') return <PrepView />;
+  if (tab === 'prep') return <Suspense fallback={null}><PrepView /></Suspense>;
   if (!mod) return null;
   switch (tab) {
     case 'training': return <mod.CoachTrainingView />;
@@ -87,7 +90,8 @@ function renderCoachTab(tab: CoachTabId, mod: CoachTabsModule | null, onHome: ()
 
 /** First launch shows the one-screen setup; afterwards the shell: header, six swipeable pages, dialogs. */
 function Shell() {
-  const { state, isCoach, activeTab, setActiveTab, setSelectedDate, t } = useApp();
+  const { state, isCoach, persistenceError, retrySave, t } = useAppState();
+  const { activeTab, setActiveTab, setSelectedDate } = useAppUi();
   const { focusActive, session, requestExitFocusMode } = useFocus();
   const tab = useRef(activeTab);
   const focusRef = useRef(focusActive);
@@ -147,20 +151,51 @@ function Shell() {
     return () => { cancelled = true; };
   }, [isCoach, coachTabsMod]);
 
+  useEffect(() => {
+    if (!state.profile?.onboardingCompleted) return;
+    let cancelled = false;
+    const preload = () => {
+      if (cancelled) return;
+      if (isCoach) {
+        void loadCoachTabs();
+        void import('./components/prep/PrepView');
+      } else {
+        void import('./components/routines/RoutinesView');
+        void import('./components/plan/PlanView');
+        void import('./components/prep/PrepView');
+        void import('./components/competition/CompetitionView');
+        void import('./components/stats/StatsView');
+      }
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(preload, { timeout: 1500 });
+      return () => { cancelled = true; w.cancelIdleCallback?.(id); };
+    }
+    const timer = window.setTimeout(preload, 350);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [isCoach, state.profile?.onboardingCompleted]);
+
+  const goHome = useCallback(() => setActiveTab(homeTab), [setActiveTab, homeTab]);
+  const renderGymnast = useCallback((next: GymnastTabId) => renderGymnastTab(next, goHome), [goHome]);
+  const renderCoach = useCallback((next: CoachTabId) => renderCoachTab(next, coachTabsMod, goHome), [coachTabsMod, goHome]);
+
   if (!state.profile?.onboardingCompleted) {
     if (installGateOpen) {
       return (
-        <PwaInstallScreen
-          language={bootLang}
-          onLanguageChange={setBootLang}
-          onContinue={() => {
-            patchUiState({ installGuideSeen: true });
-            setInstallGateOpen(false);
-          }}
-        />
+        <Suspense fallback={null}>
+          <PwaInstallScreen
+            language={bootLang}
+            onLanguageChange={setBootLang}
+            onContinue={() => {
+              patchUiState({ installGuideSeen: true });
+              setInstallGateOpen(false);
+            }}
+          />
+        </Suspense>
       );
     }
-    return (<><Onboarding initialLanguage={bootLang} /><ConfirmHost /></>);
+    return (<><Suspense fallback={null}><Onboarding initialLanguage={bootLang} /></Suspense><ConfirmHost /></>);
   }
 
   const wideCoachMain = isCoach && (activeTab === 'schedule' || activeTab === 'training');
@@ -168,8 +203,6 @@ function Shell() {
   const gymTabs = getVisibleGymnastTabs(state.settings);
   const safeGymTab: GymnastTabId = (gymTabs as readonly string[]).includes(activeTab) ? (activeTab as GymnastTabId) : gymTabs[0];
   const safeCoachTab: CoachTabId = (coachTabs as readonly string[]).includes(activeTab) ? (activeTab as CoachTabId) : coachTabs[0];
-
-  const goHome = () => setActiveTab(homeTab);
 
   const profileKey = state.profile?.id ?? 'none';
 
@@ -186,6 +219,28 @@ function Shell() {
           wideCoachMain ? 'max-w-3xl md:max-w-6xl' : 'max-w-3xl',
         )}
       >
+        {persistenceError && (
+          <div className="kh-card mb-3 flex flex-wrap items-center justify-between gap-2 border border-fail-border bg-fail p-3 text-xs font-bold text-fail-ink" role="alert">
+            <span className="min-w-0 flex-1">
+              {persistenceError.isQuota ? t.backup.saveQuotaBanner : t.backup.saveErrorBanner}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => void retrySave()}>
+                {t.backup.saveRetry}
+              </button>
+              <button
+                type="button"
+                className="kh-btn pressable"
+                data-size="sm"
+                onClick={() => {
+                  void buildEmergencyBackup().then((b) => saveLocalFile(b.json, b.filename));
+                }}
+              >
+                {t.backup.exportJson}
+              </button>
+            </div>
+          </div>
+        )}
         {!isCoach && !focusActive && <PageFirstVisitTip tab={safeGymTab} />}
         {isCoach ? (
           <PageSwiper<CoachTabId>
@@ -193,7 +248,7 @@ function Shell() {
             tabs={coachTabs}
             active={safeCoachTab}
             onChange={(next: TabId) => setActiveTab(next)}
-            render={(next) => renderCoachTab(next, coachTabsMod, goHome)}
+            render={renderCoach}
           />
         ) : (
           <PageSwiper<GymnastTabId>
@@ -201,7 +256,7 @@ function Shell() {
             tabs={gymTabs}
             active={safeGymTab}
             onChange={(next: TabId) => setActiveTab(next)}
-            render={(next) => renderGymnastTab(next, goHome)}
+            render={renderGymnast}
             disabled={focusActive}
           />
         )}

@@ -1,44 +1,27 @@
 import type {
   Apparatus,
-  GoldAvanzatoLevel,
   GoldBaseLevel,
   GoldBaseSkillMeta,
-  GoldLevelId,
-  GoldProgram,
   Skill,
 } from '../types';
+import { registerFgiCatalogSkills } from './fgiCatalogLoader';
+import {
+  buildGoldLevelId,
+  formatGoldLevelLabel,
+  GOLD_AVANZATO_LEVELS,
+  GOLD_BASE_LEVELS,
+  GOLD_LEVEL_IDS,
+  parseGoldLevel,
+} from './fgiLevels';
 
-export const GOLD_BASE_LEVELS: readonly GoldBaseLevel[] = ['L3', 'L4', 'L5'];
-export const GOLD_AVANZATO_LEVELS: readonly GoldAvanzatoLevel[] = ['L1', 'L2', 'L3', 'L4', 'L5'];
-
-export const GOLD_LEVEL_IDS: readonly GoldLevelId[] = [
-  'BASE_L3',
-  'BASE_L4',
-  'BASE_L5',
-  'AVANZATO_L1',
-  'AVANZATO_L2',
-  'AVANZATO_L3',
-  'AVANZATO_L4',
-  'AVANZATO_L5',
-];
-
-export function parseGoldLevel(id: GoldLevelId): { program: GoldProgram; level: GoldAvanzatoLevel } {
-  const [program, level] = id.split('_') as [GoldProgram, GoldAvanzatoLevel];
-  return { program, level };
-}
-
-export function buildGoldLevelId(program: GoldProgram, level: GoldAvanzatoLevel): GoldLevelId {
-  if (program === 'BASE') {
-    const clamped: GoldBaseLevel = level === 'L1' || level === 'L2' ? 'L3' : level;
-    return `BASE_${clamped}` as GoldLevelId;
-  }
-  return `AVANZATO_${level}` as GoldLevelId;
-}
-
-export function formatGoldLevelLabel(id: GoldLevelId): string {
-  const { program, level } = parseGoldLevel(id);
-  return `${program === 'BASE' ? 'Base' : 'Avanzato'} ${level}`;
-}
+export {
+  buildGoldLevelId,
+  formatGoldLevelLabel,
+  GOLD_AVANZATO_LEVELS,
+  GOLD_BASE_LEVELS,
+  GOLD_LEVEL_IDS,
+  parseGoldLevel,
+};
 
 type GoldBaseApparatus = GoldBaseSkillMeta['apparatus'];
 type GoldBaseRow = GoldBaseSkillMeta['row'];
@@ -289,6 +272,7 @@ export const GOLD_BASE_GAF_2026_SKILLS: readonly Skill[] = RAW_GOLD_BASE_CELLS.m
 const GOLD_BASE_BY_ID: ReadonlyMap<string, Skill> = new Map(
   GOLD_BASE_GAF_2026_SKILLS.map((s) => [s.id, s]),
 );
+registerFgiCatalogSkills(GOLD_BASE_GAF_2026_SKILLS);
 
 export function getGoldBaseSkillById(id: string): Skill | undefined {
   return GOLD_BASE_BY_ID.get(id);

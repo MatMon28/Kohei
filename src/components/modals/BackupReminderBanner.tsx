@@ -2,7 +2,7 @@ import { DatabaseBackup, Download, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAppState } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
-import { loadStateForProfile, saveProfileState } from '../../storage/repository';
+import { loadStateForProfile, updateProfileSettings } from '../../storage/repository';
 import { backupFilename, buildScopedBackupPayload, shouldShowBackupReminder } from '../../utils/backup';
 import { canShareFile, saveLocalFile, shareLocalFile } from '../../utils/fileExport';
 import { SaveOrShareModal } from './SaveOrShareModal';
@@ -14,8 +14,9 @@ export function BackupReminderBanner() {
   const { state, profiles, isCoach, mutate, t } = useAppState();
   const { focusActive } = useFocus();
   const [pendingBackup, setPendingBackup] = useState<{ content: string; name: string; bytes: number } | null>(null);
+  const [backupError, setBackupError] = useState<string | null>(null);
 
-  if (!shouldShowBackupReminder(state, focusActive) && !pendingBackup) return null;
+  if (!shouldShowBackupReminder(state, focusActive) && !pendingBackup && !backupError) return null;
 
   const markBackedUp = async () => {
     const now = new Date().toISOString();
@@ -25,40 +26,41 @@ export function BackupReminderBanner() {
       if (otherProfile) {
         const otherState = await loadStateForProfile(otherProfile.id);
         if (otherState) {
-          await saveProfileState(
-            { ...otherState, settings: { ...otherState.settings, lastBackupAt: now } },
-            { setActive: false },
-          );
+          await updateProfileSettings(otherProfile.id, { ...otherState.settings, lastBackupAt: now });
         }
       }
     }
   };
 
   const dismiss = () => {
+    setBackupError(null);
     const now = new Date().toISOString();
     mutate((s) => ({ ...s, settings: { ...s.settings, backupReminderDismissedAt: now } }));
   };
 
   const handleBackupNow = async () => {
-    const scope = profiles.length > 1 ? 'BOTH' : isCoach ? 'COACH' : 'GYMNAST';
-    const content = await buildScopedBackupPayload({
-      activeState: state,
-      profiles,
-      isCoach,
-      scope,
-      loadProfileState: loadStateForProfile,
-    });
-    const name = backupFilename();
-    const bytes = new Blob([content]).size;
-    if (canShareFile(content, name)) {
-      setPendingBackup({ content, name, bytes });
-      return;
+    setBackupError(null);
+    try {
+      const scope = profiles.length > 1 ? 'BOTH' : isCoach ? 'COACH' : 'GYMNAST';
+      const content = await buildScopedBackupPayload({
+        activeState: state,
+        profiles,
+        isCoach,
+        scope,
+        loadProfileState: loadStateForProfile,
+      });
+      const name = backupFilename();
+      const bytes = new Blob([content]).size;
+      if (canShareFile(content, name)) {
+        setPendingBackup({ content, name, bytes });
+        return;
+      }
+      const res = await saveLocalFile(content, name);
+      if (!res.cancelled && res.bytes) await markBackedUp();
+    } catch (error) {
+      const detail = error instanceof Error && error.message ? ` (${error.message})` : '';
+      setBackupError(`${t.backup.exportError}${detail}`);
     }
-    void saveLocalFile(content, name)
-      .then((res) => {
-        if (!res.cancelled && res.bytes) void markBackedUp();
-      })
-      .catch(() => undefined);
   };
 
   const handleSave = () => {
@@ -69,7 +71,10 @@ export function BackupReminderBanner() {
       .then((res) => {
         if (!res.cancelled && res.bytes) void markBackedUp();
       })
-      .catch(() => undefined);
+      .catch((error) => {
+        const detail = error instanceof Error && error.message ? ` (${error.message})` : '';
+        setBackupError(`${t.backup.exportError}${detail}`);
+      });
   };
 
   const handleShare = () => {
@@ -80,7 +85,10 @@ export function BackupReminderBanner() {
       .then((res) => {
         if (!res.cancelled && res.bytes) void markBackedUp();
       })
-      .catch(() => undefined);
+      .catch((error) => {
+        const detail = error instanceof Error && error.message ? ` (${error.message})` : '';
+        setBackupError(`${t.backup.shareError}${detail}`);
+      });
   };
 
   return (
@@ -101,6 +109,9 @@ export function BackupReminderBanner() {
           <div className="min-w-0 flex-1">
             <div className="text-sm font-extrabold leading-snug text-ink">{t.backup.reminderTitle}</div>
             <p className="mt-0.5 text-xs font-medium leading-relaxed text-muted">{t.backup.reminderBody}</p>
+            {backupError && (
+              <p role="alert" className="mt-1 text-xs font-bold text-fail-accent">{backupError}</p>
+            )}
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <button
                 type="button"

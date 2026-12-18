@@ -8,8 +8,8 @@ const { mockSeek } = vi.hoisted(() => ({
   mockSeek: vi.fn(),
 }));
 
-vi.mock('../src/context/AppContext', () => ({
-  useApp: () => ({
+vi.mock('../src/context/AppContext', () => {
+  const makeCtx = () => ({
     state: {
       coachMusicTracks: [{ id: 'tr-1', title: 'Floor Routine', durationSeconds: 120, createdAt: '2026-01-01' }],
       coachMusicFolders: [],
@@ -22,10 +22,19 @@ vi.mock('../src/context/AppContext', () => ({
     activeTab: 'training',
     openModal: vi.fn(),
     t: en,
-  }),
-}));
+  });
+  return {
+    useApp: makeCtx,
+    useAppState: makeCtx,
+    useAppUi: makeCtx,
+  };
+});
 
 vi.mock('../src/context/CoachMusicContext', () => ({
+  useCoachMusicClock: () => ({
+    delayRemainingSec: 0,
+    effectiveTimeSec: 10,
+  }),
   useCoachMusic: () => ({
     queue: {
       contextLabel: 'Morning Group',

@@ -99,10 +99,15 @@ const column = (index: number): string => {
   return out;
 };
 
-/** Excel serial number of a `YYYY-MM-DD` date (days since 1899-12-30). */
-const serial = (date: string): number => {
+/** Excel serial number of a `YYYY-MM-DD` date (days since 1899-12-30), or null if invalid. */
+const serial = (date: string): number | null => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   const [y, m, d] = date.split('-').map(Number);
-  return Math.round(Date.UTC(y, (m || 1) - 1, d || 1) / 86_400_000) + 25_569;
+  if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d) || m < 1 || m > 12 || d < 1 || d > 31) {
+    return null;
+  }
+  const value = Math.round(Date.UTC(y, m - 1, d) / 86_400_000) + 25_569;
+  return Number.isFinite(value) ? value : null;
 };
 
 export const quoteSheet = (name: string): string => `'${name.replace(/'/g, "''")}'`;
@@ -162,7 +167,11 @@ function cellXml(value: Cell, ref: string, opts: { alt?: boolean; footer?: boole
     return `<c r="${ref}" s="${footer ? STYLE.TOTAL_LABEL : alt ? STYLE.TEXT_ALT : STYLE.TEXT}" t="inlineStr"><is><t xml:space="preserve">${xmlText(value)}</t></is></c>`;
   }
   if ('date' in value) {
-    return `<c r="${ref}" s="${alt ? STYLE.DATE_ALT : STYLE.DATE}"><v>${serial(value.date)}</v></c>`;
+    const sVal = serial(value.date);
+    if (sVal === null) {
+      return `<c r="${ref}" s="${alt ? STYLE.TEXT_ALT : STYLE.TEXT}" t="inlineStr"><is><t xml:space="preserve">${xmlText(value.date)}</t></is></c>`;
+    }
+    return `<c r="${ref}" s="${alt ? STYLE.DATE_ALT : STYLE.DATE}"><v>${sVal}</v></c>`;
   }
   if ('text' in value) {
     const map: Record<CellStyleKind, number> = {
@@ -196,12 +205,13 @@ function cellDisplayLength(value: Cell): number {
 
 function sheetXml(sheet: Sheet): string {
   const hasHeader = Boolean(sheet.header && sheet.header.length > 0);
-  const colCount = Math.max(
-    sheet.header?.length ?? 0,
-    ...sheet.rows.map((r) => r.length),
-    ...(sheet.footerRows ?? []).map((r) => r.length),
-    1,
-  );
+  let colCount = Math.max(sheet.header?.length ?? 0, 1);
+  for (const r of sheet.rows) {
+    if (r.length > colCount) colCount = r.length;
+  }
+  for (const r of sheet.footerRows ?? []) {
+    if (r.length > colCount) colCount = r.length;
+  }
 
   const widths = Array.from({ length: colCount }, (_, i) => {
     let maxLen = sheet.header?.[i]?.length ?? 8;

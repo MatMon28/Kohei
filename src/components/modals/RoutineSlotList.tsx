@@ -1,7 +1,7 @@
 import { GripVertical, Link2, SlidersHorizontal, Unlink2, X } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useApp } from '../../context/AppContext';
-import { isEccellenzaElementCappedAtC } from '../../data/silverCatalog';
+import { isEccellenzaElementCappedAtC } from '../../data/fgiLevels';
 import type { DScoreResult } from '../../engine/dscore';
 import type { Apparatus, GoldLevelId, SilverLevelId } from '../../types';
 import { fmt, formatScore } from '../../utils/search';

@@ -9,9 +9,10 @@ import {
   Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAppState, useAppUi } from '../../context/AppContext';
 import type { Apparatus, CoachAthlete, CoachGroup } from '../../types';
 import { computeCoachRangeHours } from '../../utils/coachHours';
+import { resolveEffectiveGroupDay } from '../../utils/coachSchedule';
 import { todayKey } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { matches } from '../../utils/search';
@@ -28,7 +29,8 @@ import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 type GroupsSubtab = 'groups' | 'athletes' | 'coaches';
 
 export function CoachGroupsView() {
-  const { state, openModal, lang, code, t } = useApp();
+  const { state, lang, code, t } = useAppState();
+  const { openModal } = useAppUi();
   const { open: tourOpen, closeTour } = useCoachPageTour('groups');
   const [subtab, setSubtab] = useState<GroupsSubtab>('groups');
   const [athleteQuery, setAthleteQuery] = useState(() => readUiState().coachFilters?.athletes?.query ?? '');
@@ -101,14 +103,17 @@ export function CoachGroupsView() {
     [state.settings.weekStartsOnMonday],
   );
 
+  const { coachPeople, coachGroups, coachRecurringPlans, coachDayPlans } = state;
   const weeklyHoursByCoachId = useMemo(() => {
     const map = new Map<string, ReturnType<typeof computeCoachRangeHours>>();
     if (subtab !== 'coaches') return map;
-    for (const person of state.coachPeople) {
-      map.set(person.id, computeCoachRangeHours(state, person.id, weekDates));
+    const sharedResolvedCache = new Map<string, ReturnType<typeof resolveEffectiveGroupDay>>();
+    const slice = { coachPeople, coachGroups, coachRecurringPlans, coachDayPlans };
+    for (const person of coachPeople) {
+      map.set(person.id, computeCoachRangeHours(slice, person.id, weekDates, sharedResolvedCache));
     }
     return map;
-  }, [subtab, state, weekDates]);
+  }, [subtab, coachPeople, coachGroups, coachRecurringPlans, coachDayPlans, weekDates]);
 
   const filteredAthletes = useMemo(
     () =>

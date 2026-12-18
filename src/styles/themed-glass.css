@@ -84,6 +84,6 @@ html[data-theme="aurora"] .kh-dialog { background: color-mix(in srgb, var(--bg-c
 @layer components {
   html[data-theme="glass"] .kh-seg[data-on-tile="true"] > button[aria-pressed="true"],
   html[data-theme="aurora"] .kh-seg[data-on-tile="true"] > button[aria-pressed="true"],
-  html[data-theme="glass"] .kh-swipe-tabs-pill[data-on-tile="true"] > button[aria-pressed="true"],
-  html[data-theme="aurora"] .kh-swipe-tabs-pill[data-on-tile="true"] > button[aria-pressed="true"] { color: var(--bg-card-solid); }
+  html[data-theme="glass"] .kh-swipe-tabs-pill[data-on-tile="true"] > button[aria-selected="true"],
+  html[data-theme="aurora"] .kh-swipe-tabs-pill[data-on-tile="true"] > button[aria-selected="true"] { color: var(--bg-card-solid); }
 }

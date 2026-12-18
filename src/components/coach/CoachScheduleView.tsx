@@ -1,6 +1,6 @@
 import { LayoutGrid, MapPin, Plus, RotateCcw, Rows3, User } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAppState, useAppUi } from '../../context/AppContext';
 import { restoreCoachBlockDelete, snapshotCoachBlockDelete } from '../../context/coachUndoActions';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { prepCategoryName } from '../../data/prepCategories';
@@ -44,7 +44,8 @@ interface ShiftTarget {
 }
 
 export function CoachScheduleView() {
-  const { state, mutate, confirm, activeTab, selectedDate, setSelectedDate, openModal, lang, code, t } = useApp();
+  const { state, mutate, lang, code, t } = useAppState();
+  const { confirm, activeTab, selectedDate, setSelectedDate, openModal } = useAppUi();
   const { open: tourOpen, closeTour } = useCoachPageTour('schedule');
 
   const [scope, setScope] = useState<'MY' | 'ALL'>(() => readUiState().coachFilters?.schedule?.scope ?? 'MY');
@@ -186,6 +187,8 @@ export function CoachScheduleView() {
     [scopedGroups, selectedGroupIdSet],
   );
 
+  const { coachGroups, coachRecurringPlans, coachDayPlans } = state;
+
   const dayEntries: ScheduleGroupEntry[] = useMemo(
     () =>
       visibleGroups.map((group) => {
@@ -194,10 +197,10 @@ export function CoachScheduleView() {
         }
         return {
           group,
-          sessions: resolveEffectiveGroupDay(state, group, selectedDate).sessions,
+          sessions: resolveEffectiveGroupDay({ coachRecurringPlans, coachDayPlans }, group, selectedDate).sessions,
         };
       }),
-    [visibleGroups, preview, state, selectedDate],
+    [visibleGroups, preview, coachRecurringPlans, coachDayPlans, selectedDate],
   );
 
   // Dynamic fade edges on the horizontal group chip strip
@@ -256,9 +259,9 @@ export function CoachScheduleView() {
       if (!block) return null;
       return { group: preview.group, session: preview.session, block };
     }
-    const group = state.coachGroups.find((g) => g.id === detailTarget.groupId);
+    const group = coachGroups.find((g) => g.id === detailTarget.groupId);
     if (!group) return null;
-    const resolved = resolveEffectiveGroupDay(state, group, detailTarget.date);
+    const resolved = resolveEffectiveGroupDay({ coachRecurringPlans, coachDayPlans }, group, detailTarget.date);
     const session =
       resolved.sessions.find((s) => s.id === detailTarget.sessionId) ??
       resolved.sessions.find((s) => s.blocks.some((b) => b.id === detailTarget.blockId));
@@ -266,17 +269,17 @@ export function CoachScheduleView() {
     const block = session.blocks.find((b) => b.id === detailTarget.blockId);
     if (!block) return null;
     return { group, session, block };
-  }, [detailTarget, preview, state]);
+  }, [detailTarget, preview, coachGroups, coachRecurringPlans, coachDayPlans]);
 
   const resolvedShift = useMemo(() => {
     if (!shiftTarget) return null;
-    const group = state.coachGroups.find((g) => g.id === shiftTarget.groupId);
+    const group = coachGroups.find((g) => g.id === shiftTarget.groupId);
     if (!group) return null;
-    const resolved = resolveEffectiveGroupDay(state, group, shiftTarget.date);
+    const resolved = resolveEffectiveGroupDay({ coachRecurringPlans, coachDayPlans }, group, shiftTarget.date);
     const session = resolved.sessions.find((s) => s.id === shiftTarget.sessionId);
     if (!session) return null;
     return { group, session };
-  }, [shiftTarget, state]);
+  }, [shiftTarget, coachGroups, coachRecurringPlans, coachDayPlans]);
 
   const handleDeleteDetailBlock = async () => {
     if (!detailTarget || !resolvedDetail) return;
@@ -530,6 +533,26 @@ export function CoachScheduleView() {
                 defaultScope: 'DAY',
               })
             }
+            onMoveBlockByKeyboard={(source, delta) => {
+              const group = coachGroups.find((g) => g.id === source.groupId);
+              const sessionBlocks = dayEntries
+                .find((e) => e.group.id === source.groupId)
+                ?.sessions.find((s) => s.id === source.sessionId)?.blocks;
+              const toIndex = source.index + delta;
+              if (!group || !sessionBlocks || toIndex < 0 || toIndex >= sessionBlocks.length) return;
+              mutate((s) =>
+                moveCoachBlockBetweenGroups(s, {
+                  date: selectedDate,
+                  fromGroup: group,
+                  fromSessionId: source.sessionId,
+                  blockId: source.blockId,
+                  toGroup: group,
+                  toSessionId: source.sessionId,
+                  toIndex,
+                  scope: 'DAY',
+                }),
+              );
+            }}
           />
         ) : (
           <CoachScheduleWeekView

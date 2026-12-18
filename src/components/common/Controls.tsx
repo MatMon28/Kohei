@@ -520,10 +520,7 @@ export function SearchInput({
       {onClear && value && (
         <button
           type="button"
-          className={cn(
-            'kh-mini-btn pressable absolute top-1/2 -translate-y-1/2',
-            size === 'sm' ? 'right-1.5 !size-6' : 'right-2 !size-7',
-          )}
+          className="kh-mini-btn pressable absolute top-1/2 -translate-y-1/2 right-2 !size-7"
           onClick={onClear}
           aria-label={clearLabel ?? 'Clear'}
           tabIndex={tabIndex}

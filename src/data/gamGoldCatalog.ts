@@ -6,6 +6,7 @@ import type {
   GamSkillMeta,
   Skill,
 } from '../types';
+import { registerFgiCatalogSkills } from './fgiCatalogLoader';
 
 export const GAM_GOLD_LEVELS: readonly GamGoldLevel[] = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
 
@@ -361,6 +362,7 @@ export const GAM_GOLD_2026_SKILLS: readonly Skill[] = [
 ];
 
 const GOLD_SKILL_BY_ID = new Map(GAM_GOLD_2026_SKILLS.map((s) => [s.id, s]));
+registerFgiCatalogSkills(GAM_GOLD_2026_SKILLS);
 
 type BonusTuple = readonly [
   id: string,

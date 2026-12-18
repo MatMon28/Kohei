@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Info, X } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp, useAppUi } from '../../context/AppContext';
 import { TAB_TONE } from '../../data/apparatus';
@@ -138,20 +138,48 @@ export function CoachSpotlightTour({
     };
   }, [isActive, current, measure]);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!isActive) return;
+    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const raf = window.requestAnimationFrame(() => {
+      if (panelRef.current && !panelRef.current.contains(document.activeElement)) {
+        panelRef.current.focus({ preventScroll: true });
+      }
+    });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         handleClose();
       } else if (e.key === 'ArrowRight') {
         if (stepIndex + 1 >= validSteps.length) handleClose();
         else setStepIndex((i) => i + 1);
       } else if (e.key === 'ArrowLeft') {
         setStepIndex((i) => Math.max(0, i - 1));
+      } else if (e.key === 'Tab') {
+        const panel = panelRef.current;
+        if (!panel) return;
+        const stops = Array.from(
+          panel.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'),
+        ).filter((el) => el.tabIndex >= 0);
+        if (!stops.length) {
+          e.preventDefault();
+          return;
+        }
+        const index = stops.indexOf(document.activeElement as HTMLElement);
+        if (index === -1 || (e.shiftKey ? index === 0 : index === stops.length - 1)) {
+          e.preventDefault();
+          stops[e.shiftKey ? stops.length - 1 : 0].focus();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKey);
+      if (prevFocus?.isConnected) prevFocus.focus({ preventScroll: true });
+    };
   }, [isActive, handleClose, stepIndex, validSteps.length]);
 
   if (!isActive || !current) return null;
@@ -191,6 +219,8 @@ export function CoachSpotlightTour({
 
       {/* Floating Callout Card */}
       <div
+        ref={panelRef}
+        tabIndex={-1}
         data-tone={tone}
         className="kh-card fixed z-10 space-y-3 p-4 shadow-xl transition-[top,left,width,height,opacity] duration-200"
         style={{ top: cardTop, left: cardLeft, width: cardWidth }}

@@ -1,7 +1,9 @@
 import {
   audioExtensionForMime,
+  deleteAudioBlob,
   exportNativeMusicBundleZip,
   getAudioBlob,
+  hasAudioBlob,
   importNativeMusicBundleZip,
   probeAudioDuration,
   saveAudioBlob,
@@ -173,7 +175,16 @@ export function planMusicBundleImport(
 
   for (const rawTrack of manifest.tracks) {
     const nativeInfo = nativePathByTrackId?.get(rawTrack.id);
-    if (existingTrackMap.has(rawTrack.id)) {
+    const existing = existingTrackMap.get(rawTrack.id);
+    if (existing) {
+      if (nativeInfo) {
+        existingTrackMap.set(rawTrack.id, {
+          ...existing,
+          nativeFilePath: nativeInfo.nativeFilePath,
+          sizeBytes: nativeInfo.sizeBytes ?? existing.sizeBytes,
+          durationSeconds: nativeInfo.durationSeconds || existing.durationSeconds,
+        });
+      }
       reusedTracks += 1;
       continue;
     }
@@ -316,16 +327,25 @@ export async function importMusicBundleZip(
 
   const entryMap = new Map(entries.map((e) => [e.name, e.data]));
   const existingTrackIds = new Set(currentState.coachMusicTracks.map((t) => t.id));
+  const writtenTrackIds: string[] = [];
 
-  for (const track of manifest.tracks) {
-    if (existingTrackIds.has(track.id)) continue;
-    const raw = entryMap.get(track.entryName);
-    if (!raw) continue;
-    const blob = new Blob([raw as unknown as BlobPart], { type: track.mimeType || 'audio/mpeg' });
-    await saveAudioBlob(track.id, blob);
-    if (!track.durationSeconds || track.durationSeconds <= 0) {
-      track.durationSeconds = await probeAudioDuration(blob);
+  try {
+    for (const track of manifest.tracks) {
+      if (existingTrackIds.has(track.id) && (await hasAudioBlob(track.id))) continue;
+      const raw = entryMap.get(track.entryName);
+      if (!raw) continue;
+      const blob = new Blob([raw as unknown as BlobPart], { type: track.mimeType || 'audio/mpeg' });
+      await saveAudioBlob(track.id, blob);
+      writtenTrackIds.push(track.id);
+      if (!track.durationSeconds || track.durationSeconds <= 0) {
+        track.durationSeconds = await probeAudioDuration(blob);
+      }
     }
+  } catch (error) {
+    for (const id of writtenTrackIds) {
+      await deleteAudioBlob(id);
+    }
+    throw error;
   }
 
   return planMusicBundleImport(currentState, manifest, fallbackFolderName);

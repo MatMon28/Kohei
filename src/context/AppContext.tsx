@@ -1,18 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { APPARATUS, DISCIPLINE_APPARATUS, getVisibleCoachTabs, getVisibleGymnastTabs } from '../data/apparatus';
 import { getCachedCopCatalog, getCachedCopSkill, loadCopCatalog, toSkill } from '../data/copCatalog';
-import { GAM_GOLD_2026_SKILLS, getGamGoldSkillById } from '../data/gamGoldCatalog';
-import { GAM_SILVER_2026_SKILLS, getGamSilverSkillById } from '../data/gamSilverCatalog';
-import { getGoldAvanzatoSkillById, GOLD_AVANZATO_GAF_2026_SKILLS } from '../data/goldAvanzatoCatalog';
-import { getGoldBaseSkillById, GOLD_BASE_GAF_2026_SKILLS } from '../data/goldBaseCatalog';
-import { getSilverSkillById, SILVER_GAF_2026_SKILLS } from '../data/silverCatalog';
-import { translations, type Translations } from '../i18n/translations';
+import { getCachedFgiSkill, getCachedFgiSkills, loadFgiCatalogs } from '../data/fgiCatalogLoader';
+import { getCachedLocale, hasCachedLocale, loadLocale } from '../i18n/loader';
+import type { Translations } from '../i18n/translations';
 import { writeBootCache } from '../storage/bootCache';
 import { clearFocusSession } from '../storage/focusSession';
+import { garbageCollectOrphanAudioBinaries } from '../storage/audioStore';
 import {
-  clearAllAudioBinaries, clearShareInboxDb, deleteProfileData, flushPersistence, listProfiles, persistState, saveProfileState,
-  switchActiveProfile, wipeStorage,
+  clearAllAudioBinaries, clearShareInboxDb, deleteProfileData, flushPersistence,
+  getPersistenceError, hasPendingWrites, listProfiles, loadStateForProfile, persistState, requestPersistentStorage,
+  retryPersistence, saveProfileState, subscribePersistenceError, switchActiveProfile, wipeStorage,
+  type PersistenceError,
 } from '../storage/repository';
+import { subscribeTabSync } from '../storage/tabSync';
+import { clearAllRemovals, setActiveUndoProfileId } from '../utils/undoRemoval';
 import { patchUiState, readUiState } from '../storage/uiState';
 import {
   clearTrainingTilesExpanded,
@@ -93,7 +95,7 @@ export type ModalSpec =
   | { type: 'coachHours'; personId: string }
   | { type: 'coachPlanTemplates'; groupId: string; weekStart: string }
   | { type: 'coachCopyWeek'; groupId: string; toWeekStart: string }
-  | { type: 'musicImport'; initialItems: DraftImportFile[]; source?: 'whatsapp' | 'share' | 'files' }
+  | { type: 'musicImport'; initialItems: DraftImportFile[]; source?: 'whatsapp' | 'share' | 'files'; pendingShare?: 'pwa' | 'native' }
   | { type: 'musicNewFolder'; folderId?: string }
   | { type: 'musicAddSong'; targetType: CoachMusicTargetType; targetId: string }
   | { type: 'musicTrim'; assignmentId: string }
@@ -115,8 +117,10 @@ export interface AppStateContextValue {
   deleteAccount: (profileId: string) => Promise<void>;
   /** Applies a pure transition (see context/actions.ts). Persisted to IndexedDB after the render. */
   mutate: (fn: (state: AppState) => AppState) => void;
-  replaceState: (next: AppState) => void;
+  replaceState: (next: AppState, options?: { skipPersist?: boolean }) => void;
   resetAll: () => Promise<void>;
+  persistenceError: PersistenceError | null;
+  retrySave: () => Promise<boolean>;
   lang: Language;
   t: Translations;
   /** Apparatus of the athlete's discipline, in Olympic order. */
@@ -168,8 +172,95 @@ const AppUiContext = createContext<AppUiContextValue | null>(null);
 export function AppProvider({ initial, children }: { initial: AppState; children: ReactNode }) {
   const [state, setState] = useState<AppState>(initial);
   const [profiles, setProfiles] = useState<GymnastProfile[]>(() => (initial.profile ? [initial.profile] : []));
+  const [persistenceError, setPersistenceError] = useState<PersistenceError | null>(() => getPersistenceError());
   const persisted = useRef<AppState>(initial);
   const isCoach = state.profile?.role === 'COACH';
+  const activeProfileIdRef = useRef(state.profile?.id);
+
+  useEffect(() => {
+    activeProfileIdRef.current = state.profile?.id;
+    setActiveUndoProfileId(state.profile?.id);
+  }, [state.profile?.id]);
+
+  useEffect(() => subscribePersistenceError(setPersistenceError), []);
+
+  const persistentRequestedRef = useRef(false);
+  useEffect(() => {
+    if (!state.profile?.onboardingCompleted || persistentRequestedRef.current) return;
+    persistentRequestedRef.current = true;
+    void requestPersistentStorage();
+  }, [state.profile?.onboardingCompleted]);
+
+  // Flush pending writes on pagehide/visibilitychange and warn before unload if a write is in flight or failed.
+  useEffect(() => {
+    const onHide = () => {
+      void flushPersistence();
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') void flushPersistence();
+    };
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasPendingWrites() || getPersistenceError()) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, []);
+
+  // Multi-tab sync: reload if another tab commits changes, switches profiles, or wipes storage.
+  useEffect(() => {
+    return subscribeTabSync((msg) => {
+      if (msg.type === 'wipe-requested') {
+        window.location.reload();
+        return;
+      }
+      const curId = activeProfileIdRef.current;
+      if (msg.type === 'profile-switched' || (msg.type === 'state-committed' && msg.profileId === curId)) {
+        void loadStateForProfile(msg.profileId).then((fresh) => {
+          if (!fresh) return;
+          persisted.current = fresh;
+          setState(fresh);
+          void listProfiles().then((list) => {
+            if (list.length > 0) setProfiles(list);
+          });
+        });
+      }
+    });
+  }, []);
+
+  // Safe startup orphan audio GC across ALL stored profiles.
+  const audioGcDoneRef = useRef(false);
+  useEffect(() => {
+    if (audioGcDoneRef.current || !state.profile?.onboardingCompleted) return;
+    audioGcDoneRef.current = true;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        const allProfs = await listProfiles();
+        const referencedIds = new Set<string>();
+        const referencedPaths = new Set<string>();
+        for (const prof of allProfs) {
+          const st = prof.id === activeProfileIdRef.current ? state : await loadStateForProfile(prof.id);
+          if (!st) continue;
+          for (const tr of st.coachMusicTracks) {
+            referencedIds.add(tr.id);
+            if (tr.nativeFilePath) referencedPaths.add(tr.nativeFilePath);
+          }
+        }
+        await garbageCollectOrphanAudioBinaries(referencedIds, referencedPaths);
+      })();
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+
+  const retrySave = useCallback(() => retryPersistence(), []);
 
   const refreshProfiles = useCallback(async () => {
     const list = await listProfiles();
@@ -222,7 +313,9 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   }, [state]);
 
   const mutate = useCallback((fn: (current: AppState) => AppState) => setState(fn), []);
-  const replaceState = useCallback((next: AppState) => {
+  const replaceState = useCallback((next: AppState, options?: { skipPersist?: boolean }) => {
+    clearAllRemovals(false);
+    if (options?.skipPersist) persisted.current = next;
     setState(next);
     if (next.profile) {
       setProfiles((prev) => {
@@ -276,6 +369,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
 
   const switchProfile = useCallback(async (profileId: string) => {
     if (state.profile?.id === profileId) return;
+    clearAllRemovals(true);
     clearFocusSession();
     void stopFocusPinning();
     void disableFocusDnd();
@@ -308,6 +402,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
 
   const createSecondProfile = useCallback(async (nextState: AppState) => {
     if (!nextState.profile) return;
+    clearAllRemovals(true);
     clearFocusSession();
     void stopFocusPinning();
     void disableFocusDnd();
@@ -341,6 +436,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   }, [state, setActiveTab]);
 
   const resetAll = useCallback(async () => {
+    clearAllRemovals(false);
     void stopFocusPinning();
     void disableFocusDnd();
     await wipeStorage();
@@ -371,13 +467,14 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const deleteAccount = useCallback(async (profileId: string) => {
     const target = profiles.find((p) => p.id === profileId);
     if (!target) return;
+    clearAllRemovals(false);
     const remaining = profiles.filter((p) => p.id !== profileId);
     if (remaining.length === 0) {
       await resetAll();
       return;
     }
     const other = remaining[0];
-    if (target.role === 'COACH') {
+    if (target.role === 'COACH' && !remaining.some((p) => p.role === 'COACH')) {
       await clearAllAudioBinaries();
       await clearShareInboxDb();
     }
@@ -403,7 +500,17 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   }, [hapticsEnabled]);
 
   const lang: Language = state.profile?.language ?? 'en';
+  const [, setLocaleTick] = useState(0);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => {
+    if (hasCachedLocale(lang)) return;
+    let cancelled = false;
+    void loadLocale(lang).then(() => {
+      if (!cancelled) setLocaleTick((v) => v + 1);
+    });
+    return () => { cancelled = true; };
+  }, [lang]);
+  const t = getCachedLocale(lang);
 
   const dismissPageTip = useCallback((key: string) => {
     setSeenPageTips((current) => {
@@ -417,7 +524,12 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   const openModal = useCallback((spec: ModalSpec) => setModals((list) => [...list, { ...spec, id: uid() }]), []);
   const closeModal = useCallback((id: string) => setModals((list) => list.filter((modal) => modal.id !== id)), []);
   const confirm = useCallback((options: ConfirmOptions) =>
-    new Promise<boolean>((resolve) => setPendingConfirm({ ...options, resolve })), []);
+    new Promise<boolean>((resolve) => {
+      setPendingConfirm((current) => {
+        current?.resolve(false);
+        return { ...options, resolve };
+      });
+    }), []);
   const resolveConfirm = useCallback((ok: boolean) => {
     setPendingConfirm((current) => {
       current?.resolve(ok);
@@ -427,46 +539,47 @@ export function AppProvider({ initial, children }: { initial: AppState; children
 
   const discipline = state.profile?.discipline ?? 'MAG';
   const [copCatalog, setCopCatalog] = useState<CopCatalogSkill[]>(() => (isCoach ? [] : getCachedCopCatalog(discipline)));
+  const [fgiSkills, setFgiSkills] = useState<Skill[]>(() => (isCoach ? [] : getCachedFgiSkills(discipline)));
   useEffect(() => {
     if (isCoach) return;
     let cancelled = false;
-    void loadCopCatalog(discipline).then((entries) => {
-      if (!cancelled) setCopCatalog(entries);
-    });
+    void loadCopCatalog(discipline)
+      .then((entries) => {
+        if (!cancelled) setCopCatalog(entries);
+      })
+      .catch(() => undefined);
+    void loadFgiCatalogs(discipline)
+      .then((entries) => {
+        if (!cancelled) setFgiSkills(entries);
+      })
+      .catch(() => undefined);
     return () => { cancelled = true; };
   }, [discipline, isCoach]);
 
   const personalById = useMemo(() => new Map(state.skills.map((s) => [s.id, s])), [state.skills]);
-  const copSkills = useMemo(() => copCatalog.map(toSkill), [copCatalog]);
+  const copSkills = useMemo(() => (isCoach ? [] : copCatalog.map(toSkill)), [copCatalog, isCoach]);
   const copById = useMemo(() => new Map(copSkills.map((s) => [s.id, s])), [copSkills]);
-  const silverSkills = useMemo(() => (discipline === 'WAG' ? SILVER_GAF_2026_SKILLS : []), [discipline]);
-  const goldBaseSkills = useMemo(() => (discipline === 'WAG' ? GOLD_BASE_GAF_2026_SKILLS : []), [discipline]);
-  const goldAvzSkills = useMemo(() => (discipline === 'WAG' ? GOLD_AVANZATO_GAF_2026_SKILLS : []), [discipline]);
-  const gamGoldSkills = useMemo(() => (discipline === 'MAG' ? GAM_GOLD_2026_SKILLS : []), [discipline]);
-  const gamSilverSkills = useMemo(() => (discipline === 'MAG' ? GAM_SILVER_2026_SKILLS : []), [discipline]);
+  const fgiById = useMemo(() => new Map(fgiSkills.map((s) => [s.id, s])), [fgiSkills]);
   const allSkills = useMemo(
-    () => [
-      ...state.skills,
-      ...copSkills.filter((s) => !personalById.has(s.id)),
-      ...silverSkills.filter((s) => !personalById.has(s.id)),
-      ...goldBaseSkills.filter((s) => !personalById.has(s.id)),
-      ...goldAvzSkills.filter((s) => !personalById.has(s.id)),
-      ...gamGoldSkills.filter((s) => !personalById.has(s.id)),
-      ...gamSilverSkills.filter((s) => !personalById.has(s.id)),
-    ],
-    [state.skills, copSkills, silverSkills, goldBaseSkills, goldAvzSkills, gamGoldSkills, gamSilverSkills, personalById],
+    () => (
+      isCoach
+        ? []
+        : [
+            ...state.skills,
+            ...copSkills.filter((s) => !personalById.has(s.id)),
+            ...fgiSkills.filter((s) => !personalById.has(s.id)),
+          ]
+    ),
+    [isCoach, state.skills, copSkills, fgiSkills, personalById],
   );
   const resolveSkill = useCallback(
     (id: string) =>
       personalById.get(id) ??
       copById.get(id) ??
+      fgiById.get(id) ??
       getCachedCopSkill(id) ??
-      getSilverSkillById(id) ??
-      getGoldBaseSkillById(id) ??
-      getGoldAvanzatoSkillById(id) ??
-      getGamGoldSkillById(id) ??
-      getGamSilverSkillById(id),
-    [personalById, copById],
+      getCachedFgiSkill(id),
+    [personalById, copById, fgiById],
   );
 
   const learningSkillById = useMemo(
@@ -501,14 +614,14 @@ export function AppProvider({ initial, children }: { initial: AppState; children
 
   const stateValue = useMemo<AppStateContextValue>(() => ({
     state, isCoach, profiles, refreshProfiles, switchProfile, createSecondProfile, deleteAccount,
-    mutate, replaceState, resetAll, lang, t: translations[lang],
+    mutate, replaceState, resetAll, persistenceError, retrySave, lang, t,
     apparatusList: DISCIPLINE_APPARATUS[discipline],
     code, apparatusName, skillName,
     copCatalog, allSkills, resolveSkill,
     learningSkillById, dayPlanByDate, dayMetaByDate,
   }), [
     state, isCoach, profiles, refreshProfiles, switchProfile, createSecondProfile, deleteAccount,
-    mutate, replaceState, resetAll, lang, discipline,
+    mutate, replaceState, resetAll, persistenceError, retrySave, lang, t, discipline,
     code, apparatusName, skillName,
     copCatalog, allSkills, resolveSkill,
     learningSkillById, dayPlanByDate, dayMetaByDate,

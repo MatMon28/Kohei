@@ -1,107 +1,47 @@
 import type {
   Apparatus,
   SilverAgeGroup,
-  SilverApparatusMode,
   SilverBaseLevel,
-  SilverLevelId,
   SilverSkillMeta,
   SilverTier,
   Skill,
 } from '../types';
+import { registerFgiCatalogSkills } from './fgiCatalogLoader';
+import {
+  buildSilverLevelId,
+  formatSilverLevelLabel,
+  isEccellenzaElementCappedAtC,
+  isEccellenzaLevel,
+  isEccellenzaVaultAllowed,
+  isSilverLevelAllowedForAge,
+  parseSilverLevel,
+  SILVER_BASE_LEVELS,
+  SILVER_GRID_BASE_LEVELS,
+  SILVER_LEVEL_IDS,
+  type ParsedSilverLevel,
+  type SilverGridBaseLevel,
+} from './fgiLevels';
 
-export interface ParsedSilverLevel {
-  baseLevel: SilverBaseLevel;
-  tier: SilverTier;
-  apparatusMode: SilverApparatusMode;
-}
+export {
+  buildSilverLevelId,
+  formatSilverLevelLabel,
+  isEccellenzaElementCappedAtC,
+  isEccellenzaLevel,
+  isEccellenzaVaultAllowed,
+  isSilverLevelAllowedForAge,
+  parseSilverLevel,
+  SILVER_BASE_LEVELS,
+  SILVER_GRID_BASE_LEVELS,
+  SILVER_LEVEL_IDS,
+  type ParsedSilverLevel,
+  type SilverGridBaseLevel,
+};
 
 export interface SilverVaultSpec {
   matHeightCm: 60 | 80;
   supplementaryMatCm: 40 | null;
   supplementaryMatDescIt: string | null;
   maxRunUpMeters: 20 | 25;
-}
-
-export type SilverGridBaseLevel = 'LA' | 'LB' | 'LC' | 'LD';
-
-export const SILVER_BASE_LEVELS: readonly SilverBaseLevel[] = ['LA', 'LB', 'LC', 'LD', 'LE'];
-export const SILVER_GRID_BASE_LEVELS: readonly SilverGridBaseLevel[] = ['LA', 'LB', 'LC', 'LD'];
-
-export const SILVER_LEVEL_IDS: readonly SilverLevelId[] = [
-  'LA3_BASE', 'LA3_AVANZATO', 'LA_BASE', 'LA_AVANZATO',
-  'LB3_BASE', 'LB3_AVANZATO', 'LB_BASE', 'LB_AVANZATO',
-  'LC3_BASE', 'LC3_AVANZATO', 'LC_BASE', 'LC_AVANZATO',
-  'LD3_BASE', 'LD3_AVANZATO', 'LD_BASE', 'LD_AVANZATO',
-  'LE3_BASE', 'LE3_AVANZATO', 'LE_BASE', 'LE_AVANZATO',
-];
-
-export function isEccellenzaLevel(id?: SilverLevelId): boolean {
-  return Boolean(id?.startsWith('LE'));
-}
-
-export function isEccellenzaVaultAllowed(
-  skill: Pick<Skill, 'copMeta' | 'elementGroup' | 'difficultyValue'>,
-  level: SilverLevelId,
-): boolean {
-  if (!isEccellenzaLevel(level)) return true;
-  const isAvanzato = level.endsWith('_AVANZATO');
-  const maxDV = isAvanzato ? 3.4 : 2.8;
-  const group = skill.copMeta?.vaultGroup ?? skill.elementGroup;
-  if (!isAvanzato && group !== undefined && group !== 1) return false;
-  if (skill.difficultyValue !== undefined && skill.difficultyValue > maxDV) return false;
-  return true;
-}
-
-export function isEccellenzaElementCappedAtC(
-  level: SilverLevelId | undefined,
-  apparatus: Apparatus,
-  difficultyValue: number | undefined,
-): boolean {
-  return Boolean(
-    level &&
-    isEccellenzaLevel(level) &&
-    !level.endsWith('_AVANZATO') &&
-    (apparatus === 'BB' || apparatus === 'FX') &&
-    difficultyValue !== undefined &&
-    difficultyValue > 0.3,
-  );
-}
-
-export function parseSilverLevel(id: SilverLevelId): ParsedSilverLevel {
-  const [prefix, tierPart] = id.split('_') as [string, SilverTier];
-  const apparatusMode: SilverApparatusMode = prefix.endsWith('3') ? 3 : 4;
-  const baseLevel = (apparatusMode === 3 ? prefix.slice(0, 2) : prefix) as SilverBaseLevel;
-  return { baseLevel, tier: tierPart, apparatusMode };
-}
-
-export function buildSilverLevelId(
-  baseLevel: SilverBaseLevel,
-  tier: SilverTier,
-  apparatusMode: SilverApparatusMode,
-): SilverLevelId {
-  const prefix = apparatusMode === 3 ? `${baseLevel}3` : baseLevel;
-  return `${prefix}_${tier}` as SilverLevelId;
-}
-
-export function formatSilverLevelLabel(id: SilverLevelId): string {
-  const { baseLevel, tier, apparatusMode } = parseSilverLevel(id);
-  const code = apparatusMode === 3 ? `${baseLevel}3` : baseLevel;
-  const tierLabel = tier === 'BASE' ? 'Base' : 'Avanzato';
-  return `${code} ${tierLabel}`;
-}
-
-/**
- * FGI Silver GAF 2026 — Note 7 (Pag. 1) & PT-FGI Eccellenza 2026:
- * - Allieve 1 (A1): only LA, LB allowed.
- * - Allieve 2 (A2): LA, LB, LC allowed.
- * - Allieve 3–5 (A3_A5): LA, LB, LC, LD allowed (LE is Junior/Senior only).
- * - Junior, Senior: all levels (LA–LE) allowed.
- */
-export function isSilverLevelAllowedForAge(baseLevel: SilverBaseLevel, ageGroup?: SilverAgeGroup): boolean {
-  if (baseLevel === 'LE') return ageGroup === 'JUNIOR' || ageGroup === 'SENIOR';
-  if (ageGroup === 'A1') return baseLevel === 'LA' || baseLevel === 'LB';
-  if (ageGroup === 'A2') return baseLevel !== 'LD';
-  return true;
 }
 
 /**
@@ -412,6 +352,7 @@ export const SILVER_GAF_2026_SKILLS: readonly Skill[] = RAW_CELLS.map(buildCell)
 const SILVER_BY_ID: ReadonlyMap<string, Skill> = new Map(
   SILVER_GAF_2026_SKILLS.map((skill) => [skill.id, skill]),
 );
+registerFgiCatalogSkills(SILVER_GAF_2026_SKILLS);
 
 export function getSilverSkillById(id: string): Skill | undefined {
   return SILVER_BY_ID.get(id);

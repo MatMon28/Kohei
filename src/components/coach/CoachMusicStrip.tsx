@@ -3,8 +3,8 @@ import {
   RectangleHorizontal, SkipBack, SkipForward, SquareSplitVertical, Timer, X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { useApp } from '../../context/AppContext';
-import { useCoachMusic, type DelayedStartSec } from '../../context/CoachMusicContext';
+import { useAppState, useAppUi } from '../../context/AppContext';
+import { useCoachMusic, useCoachMusicClock, type DelayedStartSec } from '../../context/CoachMusicContext';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { formatAudioPlayhead } from '../../utils/musicQueue';
 import { matches } from '../../utils/search';
@@ -29,15 +29,17 @@ export function timelineSecFromClientX(
  * Closing (`×`) always stops playback, clears the active queue, and hides the widget.
  */
 export function CoachMusicStrip() {
-  const { state, activeTab, openModal, t } = useApp();
+  const { state, t } = useAppState();
+  const { activeTab, openModal } = useAppUi();
   const {
-    queue, currentItem, status, isPlaying, delayRemainingSec,
-    effectiveTimeSec, effectiveDurationSec, cuedNextLabel,
+    queue, currentItem, status, isPlaying,
+    effectiveDurationSec, cuedNextLabel,
     delayedStartEnabled, delayedStartSec, widgetMode,
     setWidgetMode, setDelayedStart, togglePlayPause, closeWidget,
     next, prev, seek, jumpToQueueIndex, swapCurrentGymnastSong,
     swapQueueGymnastSong, reorderQueue, playGymnast, playPrepPlan, playFolder,
   } = useCoachMusic();
+  const { delayRemainingSec, effectiveTimeSec } = useCoachMusicClock();
 
   const [query, setQuery] = useState(() => readUiState().coachFilters?.musicStrip?.query ?? '');
   const [facet, setFacet] = useState<'ALL' | 'GYMNAST' | 'PREP_PLAN' | 'FOLDER'>(
@@ -405,8 +407,32 @@ export function CoachMusicStrip() {
                 <div className="kh-inner space-y-2 p-3">
                   <div
                     data-music-timeline
-                    className="relative flex h-8 w-full cursor-pointer touch-none select-none overflow-hidden rounded-xl border border-line bg-card"
+                    role="slider"
+                    tabIndex={0}
+                    aria-label={currentItem.title || t.music.title}
+                    aria-valuemin={0}
+                    aria-valuemax={Math.max(0, Math.round(effectiveDurationSec))}
+                    aria-valuenow={Math.round(displayTimeSec)}
+                    aria-valuetext={`${formatAudioPlayhead(displayTimeSec)} / ${formatAudioPlayhead(effectiveDurationSec)}`}
+                    className="relative flex h-8 w-full cursor-pointer touch-none select-none overflow-hidden rounded-xl border border-line bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tone-border"
                     data-tone="PH"
+                    onKeyDown={(e) => {
+                      if (effectiveDurationSec <= 0) return;
+                      const step = e.shiftKey ? 15 : 5;
+                      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        seek(Math.min(effectiveDurationSec, displayTimeSec + step));
+                      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        seek(Math.max(0, displayTimeSec - step));
+                      } else if (e.key === 'Home') {
+                        e.preventDefault();
+                        seek(0);
+                      } else if (e.key === 'End') {
+                        e.preventDefault();
+                        seek(effectiveDurationSec);
+                      }
+                    }}
                     onPointerDown={(e) => {
                       if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
                       const sec = timelineSecFromClientX(e.clientX, e.currentTarget.getBoundingClientRect(), effectiveDurationSec);

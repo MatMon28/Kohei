@@ -1,6 +1,6 @@
 import { Columns2, Eye, EyeOff, LayoutList, ListTree, Moon, NotebookPen } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAppState, useAppUi } from '../../context/AppContext';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type { Apparatus, DockButton, PlannedBlock, PrepCategory, PrepLog, TrainingTileLayout } from '../../types';
@@ -25,12 +25,25 @@ const EMPTY_ATTEMPTS: UAttempt[] = [];
 /** Training tab (daily diary): date switcher, collapsible plan summary, planned order or all apparatus, and dock. */
 export function TrainingView() {
   const {
-    state, mutate, t, lang, apparatusList, selectedDate, openModal,
+    state, mutate, t, lang, apparatusList,
+    code, apparatusName, resolveSkill, skillName, dayPlanByDate,
+  } = useAppState();
+  const {
+    selectedDate, openModal,
     setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
-    code, apparatusName, openPlanForDate, resolveSkill, skillName, dayPlanByDate,
-  } = useApp();
+    openPlanForDate,
+  } = useAppUi();
   const { byDate } = getAttemptIndex(state);
   const dayAttempts = byDate.get(selectedDate) ?? EMPTY_ATTEMPTS;
+  const attemptsByApparatus = useMemo(() => {
+    const map = new Map<Apparatus, UAttempt[]>();
+    for (const attempt of dayAttempts) {
+      const list = map.get(attempt.apparatus);
+      if (list) list.push(attempt);
+      else map.set(attempt.apparatus, [attempt]);
+    }
+    return map;
+  }, [dayAttempts]);
   const [showAll, setShowAll] = useState(false);
   const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
 
@@ -199,14 +212,14 @@ export function TrainingView() {
     apparatusList, disabledApparatusSet, shownPrepCategories, showDailyLog, showAll, hiddenApparatus, hiddenPrepCategories,
   ]);
 
-  const handleToggleTile = (key: string) => {
+  const handleToggleTile = useCallback((key: string) => {
     if (isAllExpanded) {
       mutate((s) => ({ ...s, settings: { ...s.settings, trainingTileLayout: 'LIST' } }));
       setExpandedMany(visibleTileKeys.map((k) => [k, k !== key]));
       return;
     }
     toggleExpanded(key);
-  };
+  }, [isAllExpanded, mutate, setExpandedMany, toggleExpanded, visibleTileKeys]);
 
   const handleLayoutChange = (nextLayout: TrainingTileLayout) => {
     if (nextLayout === layout) return;
@@ -248,18 +261,17 @@ export function TrainingView() {
   });
 
   const renderApparatusTile = (apparatus: Apparatus, entries?: PlannedApparatusSessionEntry[]) => {
-    const key = `training:${apparatus}`;
     return (
       <ApparatusDayTile
         key={apparatus}
         apparatus={apparatus}
         date={selectedDate}
-        attempts={dayAttempts.filter((a) => a.apparatus === apparatus)}
+        attempts={attemptsByApparatus.get(apparatus) ?? EMPTY_ATTEMPTS}
         plannedEntries={entries}
         compact={isGrid}
         hasActivePlan={hasActivePlan}
         expandedOverride={isAllExpanded ? true : undefined}
-        onToggleOverride={() => handleToggleTile(key)}
+        onToggleOverride={isAllExpanded ? handleToggleTile : undefined}
       />
     );
   };

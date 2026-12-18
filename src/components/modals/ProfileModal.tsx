@@ -3,8 +3,6 @@ import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { defaultDock, defaultSettings, emptyState, isGoldAllieveProfile, shouldShowMiniTrampoline } from '../../context/appStorage';
 import { defaultCoachPlaces } from '../../data/coachDefaults';
-import { buildCoachDemoState } from '../../data/coachDemoData';
-import { buildDemoState } from '../../data/demoData';
 import type {
   Category, CoachPerson, CompetitionTrack, Discipline, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel,
   GoldLevelId, GoldProgram, GymnastProfile, RegionalProgram, SilverAgeGroup, SilverLevelId,
@@ -144,6 +142,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
 
     if (targetRole === 'COACH') {
       if (withSample) {
+        const { buildCoachDemoState } = await import('../../data/coachDemoData');
         await createSecondProfile(buildCoachDemoState(nextBase));
       } else {
         const me: CoachPerson = {
@@ -157,8 +156,11 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
         };
         await createSecondProfile({ ...nextBase, coachPeople: [me], coachPlaces: defaultCoachPlaces(lang) });
       }
+    } else if (withSample) {
+      const { buildDemoState } = await import('../../data/demoData');
+      await createSecondProfile(buildDemoState(nextBase));
     } else {
-      await createSecondProfile(withSample ? buildDemoState(nextBase) : nextBase);
+      await createSecondProfile(nextBase);
     }
   };
 

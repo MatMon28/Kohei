@@ -1,7 +1,6 @@
 import { ensureBuiltinCoachCategories } from '../data/coachDefaults';
 import { ensureBuiltinPrepCategories } from '../data/prepCategories';
-import { formatGoldLevelLabel, GOLD_LEVEL_IDS } from '../data/goldBaseCatalog';
-import { formatSilverLevelLabel, SILVER_LEVEL_IDS } from '../data/silverCatalog';
+import { formatGoldLevelLabel, formatSilverLevelLabel, GOLD_LEVEL_IDS, SILVER_LEVEL_IDS } from '../data/fgiLevels';
 import { normalizeSettings } from '../context/appStorage';
 import type { Translations } from '../i18n/translations';
 import { migrate, SCHEMA_VERSION } from '../storage/migrations';
@@ -14,6 +13,7 @@ import type {
 import { parseDay, todayKey } from './dates';
 import { sanitizeLocalMediaPath } from './mediaPath';
 import { fmt } from './search';
+import { crc32 } from './zipStore';
 
 export { applyUiPreferences, collectUiPreferences };
 
@@ -29,6 +29,7 @@ export interface KoheiBackupEnvelope {
   version: string;
   schemaVersion: number;
   exportedAt: string;
+  checksum?: string;
   state: AppState;
   accounts?: {
     gymnast?: AppState;
@@ -90,14 +91,23 @@ export type BackupParseResult =
       state: AppState;
       accounts: { gymnast?: AppState; coach?: AppState };
       uiPreferences?: PersistedUiState;
+      droppedRecords?: number;
     }
-  | { ok: false; error: 'INVALID_FORMAT' | 'UNSUPPORTED_VERSION'; version?: string };
+  | { ok: false; error: 'INVALID_FORMAT' | 'UNSUPPORTED_VERSION' | 'CORRUPT_CHECKSUM'; version?: string };
 
 export const backupFilename = (date: string = todayKey()): string => `kohei_backup_${date}.json`;
 
+const utf8Encoder = new TextEncoder();
+
+function computeEnvelopeChecksum(envelope: Omit<KoheiBackupEnvelope, 'checksum'>): string {
+  const canonical = stableStringify(envelope);
+  const hash = crc32(utf8Encoder.encode(canonical));
+  return `crc32:${hash.toString(16).padStart(8, '0')}`;
+}
+
 export function createBackupJson(state: AppState): string {
   const role: ProfileRole = state.profile?.role === 'COACH' ? 'COACH' : 'GYMNAST';
-  const envelope: KoheiBackupEnvelope = {
+  const body: Omit<KoheiBackupEnvelope, 'checksum'> = {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     schemaVersion: state.schemaVersion,
@@ -105,6 +115,10 @@ export function createBackupJson(state: AppState): string {
     state,
     accounts: role === 'COACH' ? { coach: state } : { gymnast: state },
     uiPreferences: collectUiPreferences(),
+  };
+  const envelope: KoheiBackupEnvelope = {
+    ...body,
+    checksum: computeEnvelopeChecksum(body),
   };
   return JSON.stringify(envelope, null, 2);
 }
@@ -123,7 +137,7 @@ export function createMultiAccountBackupJson(
   if (!primary) {
     throw new Error('No account selected for backup');
   }
-  const envelope: KoheiBackupEnvelope = {
+  const body: Omit<KoheiBackupEnvelope, 'checksum'> = {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     schemaVersion: primary.schemaVersion,
@@ -134,6 +148,10 @@ export function createMultiAccountBackupJson(
       ...(coach ? { coach } : {}),
     },
     uiPreferences: collectUiPreferences(),
+  };
+  const envelope: KoheiBackupEnvelope = {
+    ...body,
+    checksum: computeEnvelopeChecksum(body),
   };
   return JSON.stringify(envelope, null, 2);
 }
@@ -153,14 +171,28 @@ const VALID_GAM_GOLD_LEVELS = new Set<string>(['A1', 'A2', 'A3', 'A4', 'A5', 'A6
 const VALID_GAM_SILVER_LEVELS = new Set<string>(['LA', 'LB', 'LC', 'ECCELLENZA']);
 const VALID_GAM_SILVER_AGES = new Set<string>(['A1', 'A2', 'A3', 'J1', 'J2', 'SENIOR']);
 
-function sanitizeStoreArray<K extends EntityStore>(key: K, raw: unknown): AppState[K] {
-  if (!Array.isArray(raw)) return [] as unknown as AppState[K];
+function hasRequiredStoreFields(key: EntityStore, item: Record<string, unknown>): boolean {
+  if (key === 'routines') return Array.isArray(item.slots);
+  if (key === 'dayPlans' || key === 'coachDayPlans') return Array.isArray(item.sessions);
+  if (key === 'competitions') return Array.isArray(item.events);
+  return true;
+}
+
+function sanitizeStoreArray<K extends EntityStore>(
+  key: K,
+  raw: unknown,
+): { items: AppState[K]; dropped: number } {
+  if (!Array.isArray(raw)) return { items: [] as unknown as AppState[K], dropped: 0 };
   const pk = STORE_REGISTRY[key].keyField;
   const out: Record<string, unknown>[] = [];
+  let dropped = 0;
   for (const item of raw) {
-    if (!isPlainObject(item)) continue;
+    if (!isPlainObject(item)) { dropped += 1; continue; }
     const keyVal = item[pk];
-    if (typeof keyVal !== 'string' || !keyVal) continue;
+    if (typeof keyVal !== 'string' || !keyVal || !hasRequiredStoreFields(key, item)) {
+      dropped += 1;
+      continue;
+    }
     if (key === 'skills' || key === 'learningSkills') {
       out.push({
         ...item,
@@ -171,17 +203,29 @@ function sanitizeStoreArray<K extends EntityStore>(key: K, raw: unknown): AppSta
       out.push(item);
     }
   }
-  return out as unknown as AppState[K];
+  return { items: out as unknown as AppState[K], dropped };
 }
 
-function sanitizeEntityStores(rawState: Record<string, unknown>): Pick<AppState, EntityStore> {
+function sanitizeEntityStores(rawState: Record<string, unknown>): {
+  stores: Pick<AppState, EntityStore>;
+  dropped: number;
+} {
   const out: Record<string, unknown> = {};
-  for (const store of ENTITY_STORES) out[store] = sanitizeStoreArray(store, rawState[store]);
-  return out as unknown as Pick<AppState, EntityStore>;
+  let dropped = 0;
+  for (const store of ENTITY_STORES) {
+    const res = sanitizeStoreArray(store, rawState[store]);
+    out[store] = res.items;
+    dropped += res.dropped;
+  }
+  return { stores: out as unknown as Pick<AppState, EntityStore>, dropped };
 }
 
-function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): AppState | null {
-  if (!isPlainObject(rawState)) return null;
+type HydrateResult =
+  | { ok: true; state: AppState; dropped: number }
+  | { ok: false; error: 'INVALID_FORMAT' | 'UNSUPPORTED_VERSION'; version?: string };
+
+function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): HydrateResult {
+  if (!isPlainObject(rawState)) return { ok: false, error: 'INVALID_FORMAT' };
   const profile = rawState.profile;
   if (
     !isPlainObject(profile) ||
@@ -191,14 +235,14 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): App
     (profile.discipline !== 'MAG' && profile.discipline !== 'WAG') ||
     (profile.category !== 'SENIOR' && profile.category !== 'JUNIOR' && profile.category !== 'ALLIEVE')
   ) {
-    return null;
+    return { ok: false, error: 'INVALID_FORMAT' };
   }
   if (!Array.isArray(rawState.skills) || !Array.isArray(rawState.routines)) {
-    return null;
+    return { ok: false, error: 'INVALID_FORMAT' };
   }
   for (const key of ENTITY_STORES) {
     if (rawState[key] !== undefined && !Array.isArray(rawState[key])) {
-      return null;
+      return { ok: false, error: 'INVALID_FORMAT' };
     }
   }
 
@@ -207,7 +251,12 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): App
       ? Math.floor(rawState.schemaVersion)
       : fallbackVersion;
 
+  if (storedVersion > SCHEMA_VERSION) {
+    return { ok: false, error: 'UNSUPPORTED_VERSION', version: String(storedVersion) };
+  }
+
   const role: ProfileRole = profile.role === 'COACH' ? 'COACH' : 'GYMNAST';
+  const sanitized = sanitizeEntityStores(rawState);
 
   const hydrated: AppState = {
     schemaVersion: storedVersion,
@@ -243,14 +292,83 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): App
       onboardingCompleted: Boolean(profile.onboardingCompleted),
     },
     settings: (isPlainObject(rawState.settings) ? rawState.settings : {}) as unknown as Settings,
-    ...sanitizeEntityStores(rawState),
+    ...sanitized.stores,
   };
 
-  return migrate(hydrated, Math.min(storedVersion, SCHEMA_VERSION));
+  return { ok: true, state: migrate(hydrated, storedVersion), dropped: sanitized.dropped };
+}
+
+function parseEmergencyRawDump(raw: Record<string, unknown>): BackupParseResult {
+  const stores = isPlainObject(raw.stores) ? raw.stores : null;
+  if (!stores || !Array.isArray(stores.profiles)) return { ok: false, error: 'INVALID_FORMAT' };
+  const profiles = stores.profiles.filter(isPlainObject);
+  if (profiles.length === 0) return { ok: false, error: 'INVALID_FORMAT' };
+
+  const metaRows = Array.isArray(stores.meta) ? stores.meta : [];
+  let schemaVersion = SCHEMA_VERSION;
+  let activeProfileId: string | undefined;
+  for (const row of metaRows) {
+    if (!isPlainObject(row)) continue;
+    if (row.key === 'schemaVersion' && typeof row.value === 'number') schemaVersion = row.value;
+    if (row.key === 'activeProfileId' && typeof row.value === 'string') activeProfileId = row.value;
+  }
+  if (schemaVersion > SCHEMA_VERSION) {
+    return { ok: false, error: 'UNSUPPORTED_VERSION', version: String(schemaVersion) };
+  }
+
+  const settingsRows = Array.isArray(stores.settings) ? stores.settings.filter(isPlainObject) : [];
+  let gymnast: AppState | undefined;
+  let coach: AppState | undefined;
+  let droppedTotal = 0;
+
+  for (const prof of profiles) {
+    const pid = typeof prof.id === 'string' ? prof.id : '';
+    if (!pid) continue;
+    const settingsRow = settingsRows.find((s) => s.profileId === pid) ?? {};
+    const rawState: Record<string, unknown> = {
+      schemaVersion,
+      profile: prof,
+      settings: settingsRow,
+    };
+    for (const store of ENTITY_STORES) {
+      const rows = Array.isArray(stores[store]) ? stores[store] : [];
+      rawState[store] = rows
+        .filter((r): r is { profileId?: string; value?: unknown } => isPlainObject(r) && r.profileId === pid && 'value' in r)
+        .map((r) => r.value);
+    }
+    const hydrated = hydrateAndMigrateState(rawState, schemaVersion);
+    if (!hydrated.ok) return hydrated;
+    droppedTotal += hydrated.dropped;
+    if (hydrated.state.profile?.role === 'COACH') coach = hydrated.state;
+    else gymnast = hydrated.state;
+  }
+
+  const primary =
+    (activeProfileId && coach?.profile?.id === activeProfileId ? coach : undefined) ??
+    (activeProfileId && gymnast?.profile?.id === activeProfileId ? gymnast : undefined) ??
+    gymnast ??
+    coach;
+  if (!primary) return { ok: false, error: 'INVALID_FORMAT' };
+
+  const exportedAt = typeof raw.exportedAt === 'string' && raw.exportedAt ? raw.exportedAt : new Date().toISOString();
+  return {
+    ok: true,
+    envelope: {
+      format: BACKUP_FORMAT,
+      version: BACKUP_VERSION,
+      schemaVersion: primary.schemaVersion,
+      exportedAt,
+      state: primary,
+      accounts: { ...(gymnast ? { gymnast } : {}), ...(coach ? { coach } : {}) },
+    },
+    state: primary,
+    accounts: { ...(gymnast ? { gymnast } : {}), ...(coach ? { coach } : {}) },
+    droppedRecords: droppedTotal,
+  };
 }
 
 /**
- * Validates a `.json` backup envelope, rejects unsupported major versions (> 1),
+ * Validates a `.json` backup envelope, verifies checksum when present, rejects unsupported versions,
  * and runs `migrate()` on `backup.state` (and optional `accounts`) without mutating live device data.
  */
 export function parseBackupJson(json: string): BackupParseResult {
@@ -263,23 +381,41 @@ export function parseBackupJson(json: string): BackupParseResult {
   } catch {
     return { ok: false, error: 'INVALID_FORMAT' };
   }
-  if (!isPlainObject(raw) || raw.format !== BACKUP_FORMAT) {
+  if (!isPlainObject(raw)) {
+    return { ok: false, error: 'INVALID_FORMAT' };
+  }
+  if (raw.format === 'kohei-emergency-raw-dump') {
+    return parseEmergencyRawDump(raw);
+  }
+  if (raw.format !== BACKUP_FORMAT) {
     return { ok: false, error: 'INVALID_FORMAT' };
   }
   const major = backupMajorVersion(raw.version);
   if (major > BACKUP_MAJOR_SUPPORTED) {
     return { ok: false, error: 'UNSUPPORTED_VERSION', version: String(raw.version ?? major) };
   }
+  if (typeof raw.checksum === 'string' && raw.checksum.length > 0) {
+    const { checksum: provided, ...withoutChecksum } = raw as Record<string, unknown>;
+    const expected = computeEnvelopeChecksum(withoutChecksum as unknown as Omit<KoheiBackupEnvelope, 'checksum'>);
+    if (provided !== expected) {
+      return { ok: false, error: 'CORRUPT_CHECKSUM' };
+    }
+  }
 
   const envelopeVersion =
     typeof raw.schemaVersion === 'number' && Number.isFinite(raw.schemaVersion) && raw.schemaVersion >= 1
       ? Math.floor(raw.schemaVersion)
       : 1;
-
-  const migrated = hydrateAndMigrateState(raw.state, envelopeVersion);
-  if (!migrated) {
-    return { ok: false, error: 'INVALID_FORMAT' };
+  if (envelopeVersion > SCHEMA_VERSION) {
+    return { ok: false, error: 'UNSUPPORTED_VERSION', version: String(envelopeVersion) };
   }
+
+  const migratedRes = hydrateAndMigrateState(raw.state, envelopeVersion);
+  if (!migratedRes.ok) {
+    return migratedRes;
+  }
+  const migrated = migratedRes.state;
+  let droppedTotal = migratedRes.dropped;
 
   const rawAccounts = isPlainObject(raw.accounts) ? raw.accounts : undefined;
   let gymnast: AppState | undefined;
@@ -287,13 +423,15 @@ export function parseBackupJson(json: string): BackupParseResult {
 
   if (rawAccounts?.gymnast !== undefined) {
     const parsedGym = hydrateAndMigrateState(rawAccounts.gymnast, envelopeVersion);
-    if (!parsedGym) return { ok: false, error: 'INVALID_FORMAT' };
-    gymnast = parsedGym;
+    if (!parsedGym.ok) return parsedGym;
+    gymnast = parsedGym.state;
+    droppedTotal += parsedGym.dropped;
   }
   if (rawAccounts?.coach !== undefined) {
     const parsedCoach = hydrateAndMigrateState(rawAccounts.coach, envelopeVersion);
-    if (!parsedCoach) return { ok: false, error: 'INVALID_FORMAT' };
-    coach = parsedCoach;
+    if (!parsedCoach.ok) return parsedCoach;
+    coach = parsedCoach.state;
+    droppedTotal += parsedCoach.dropped;
   }
 
   if (!gymnast && !coach) {
@@ -324,6 +462,7 @@ export function parseBackupJson(json: string): BackupParseResult {
       ...(coach ? { coach } : {}),
     },
     uiPreferences,
+    droppedRecords: droppedTotal,
   };
 }
 
@@ -621,6 +760,15 @@ function earliestRecordMs(state: AppState): number | null {
   for (const n of state.coachNotes) { consider(n.loggedAt); consider(n.date); }
   for (const a of state.coachAttendance) consider(a.date);
   for (const i of state.coachInjuries) consider(i.fromDate);
+  for (const r of state.routines) consider(r.updatedAt);
+  for (const s of state.skills) consider(s.createdAt);
+  for (const dp of state.dayPlans) consider(dp.date);
+  for (const p of state.prepPlans) consider(p.updatedAt);
+  for (const g of state.coachGroups) consider(g.updatedAt);
+  for (const a of state.coachAthletes) consider(a.updatedAt);
+  for (const rp of state.coachRecurringPlans) consider(rp.updatedAt);
+  for (const dp of state.coachDayPlans) consider(dp.date);
+  for (const t of state.coachMusicTracks) consider(t.createdAt);
   return min;
 }
 
@@ -629,7 +777,7 @@ function earliestRecordMs(state: AppState): number | null {
  */
 export function shouldShowBackupReminder(state: AppState, focusActive: boolean, nowMs: number = Date.now()): boolean {
   if (!state.profile?.onboardingCompleted || focusActive) return false;
-  const loggedCount =
+  const recordCount =
     state.routineAttempts.length +
     state.vaultAttempts.length +
     state.skillAttempts.length +
@@ -640,8 +788,17 @@ export function shouldShowBackupReminder(state: AppState, focusActive: boolean, 
     state.focusChallengeLogs.length +
     state.coachNotes.length +
     state.coachAttendance.length +
-    state.coachInjuries.length;
-  if (loggedCount === 0) return false;
+    state.coachInjuries.length +
+    state.routines.length +
+    state.skills.length +
+    state.dayPlans.length +
+    state.prepPlans.length +
+    state.coachGroups.length +
+    state.coachAthletes.length +
+    state.coachRecurringPlans.length +
+    state.coachDayPlans.length +
+    state.coachMusicTracks.length;
+  if (recordCount === 0) return false;
 
   const dismissedMs = parseTimestampMs(state.settings.backupReminderDismissedAt);
   if (dismissedMs !== null && nowMs - dismissedMs < BACKUP_REMINDER_INTERVAL_MS) {

@@ -1,9 +1,7 @@
-import type {
-  Apparatus,
-  GoldAvanzatoLevel,
-  GoldAvanzatoTierGroup,
-  Skill,
-} from '../types';
+import type { Apparatus, GoldAvanzatoLevel, Skill } from '../types';
+import { registerFgiCatalogSkills } from './fgiCatalogLoader';
+import { tierGroupMatchesLevel } from './fgiLevels';
+export { tierGroupMatchesLevel };
 import { GOLD_AVANZATO_L12_AND_VT_CELLS, type GoldAvanzatoRawCell } from './goldAvanzatoDataL12';
 import { GOLD_AVANZATO_L35_CELLS } from './goldAvanzatoDataL35';
 
@@ -74,24 +72,10 @@ export const GOLD_AVANZATO_GAF_2026_SKILLS: readonly Skill[] = [
 const GOLD_AVANZATO_BY_ID: ReadonlyMap<string, Skill> = new Map(
   GOLD_AVANZATO_GAF_2026_SKILLS.map((s) => [s.id, s]),
 );
+registerFgiCatalogSkills(GOLD_AVANZATO_GAF_2026_SKILLS);
 
 export function getGoldAvanzatoSkillById(id: string): Skill | undefined {
   return GOLD_AVANZATO_BY_ID.get(id);
-}
-
-export function tierGroupMatchesLevel(
-  tierGroup: GoldAvanzatoTierGroup,
-  apparatus: Apparatus,
-  level: GoldAvanzatoLevel,
-): boolean {
-  if (apparatus === 'VT') {
-    if (level === 'L1') return tierGroup === 'L1';
-    if (level === 'L2') return tierGroup === 'L2';
-    if (level === 'L3') return tierGroup === 'L3';
-    return tierGroup === 'L4_L5';
-  }
-  if (level === 'L1' || level === 'L2') return tierGroup === 'L1_L2';
-  return tierGroup === 'L3_L5';
 }
 
 export function getGoldAvanzatoSkillsForApparatus(

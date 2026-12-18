@@ -25,6 +25,7 @@
 | `utils/widgetResizeSnap.ts` | Half-mode widget resize drag tracking and STRIP/HALF/FULL snap velocity resolution (`createWidgetResizeDrag`, `stepWidgetResizeDrag`, `resolveWidgetResizeSnap`). |
 | `utils/useWidgetPaneResize.ts` | Shared pointer drag-resize controller (`useWidgetPaneResize`) for Half-mode floating widget panes (`FocusWorkspace` and `CoachWidgetsPane`), handling snap hints, GPU `<main>` shift, and spring settle animations. |
 | `utils/scrollToTile.ts` | Tile/day scroll helper (`scrollToTileTop`) and synchronized rAF expand-to-focus scrolling (`scheduleScrollToBlockFocus`, `scheduleExpandScroll`, `ScrollFocusAlign`) for pages and `[data-dialog-scroll]` modals. |
+| `utils/useLocale.ts`, `utils/useInView.ts` | Reactive lazy locale hook (`useLocale`) and `IntersectionObserver` artwork deferral (`useInView`). |
 | `utils/useUnsavedGuard.ts` | Draft dirty-state hook used with `Modal`'s 3-action unsaved-changes confirmation. |
 | `utils/useInfiniteSlice.ts` | Shared `IntersectionObserver` infinite-slice pagination hook (`useInfiniteSlice`) with render-time reset key. |
 | `utils/planResolvers.ts` | Shared plan routine/skill name resolver builder (`createPlanNameResolvers`, `PlanNameResolvers`). |
@@ -50,7 +51,7 @@
 | `utils/pwaInstall.ts` | `beforeinstallprompt` capture, `isStandaloneApp()`, `isIosDevice()`, `detectInstallTarget()`, `promptInstall()`, `usePwaInstallState()`. |
 | `data/apparatus.ts` | `APPARATUS` (codes and names per language), `DISCIPLINE_APPARATUS`, `apparatusForCoachDiscipline`, `getContextualApparatusAlias`, `VAULT_GROUPS`, `ROMAN`, the enumerations as arrays, `STATUS_TONE`, `GYMNAST_TABS`, `COACH_TABS`, `TABS`, `TAB_TONE`. |
 | `data/demoData.ts` | `buildDemoState()`: the sample diary (custom entries only, deterministic). |
-| `storage/idb.ts` | IndexedDB wrapper (`DB_VERSION = 6`) and Gymnast + Coach store names + `audioBlobs` binary store. |
+| `storage/idb.ts`, `storage/tabSync.ts` | IndexedDB wrapper (`DB_VERSION = 6`, `closeDb()`), Gymnast + Coach + `audioBlobs` binary stores, and `BroadcastChannel` cross-tab sync (`tabSync.ts`). |
 | `storage/audioStore.ts` | Platform-abstracted audio binary storage (`audioBlobs` IDB on Web/PWA, `KoheiMusicImport` filesDir on Android APK, PWA share inbox consumer). |
 | `utils/musicQueue.ts` | Pure Coach Music queue builders (`buildGymnastGroupQueue`, `buildPrepPlanQueue`, `buildFolderQueue`), auto-advance vs. gymnast cue-next, song swap, and audio time/duration formatters (`formatAudioPlayhead`, `formatAudioDuration`, `formatAudioTenths`). |
 | `utils/musicImportLogic.ts` | Draft import state helpers, batch folder naming, and sticky group memory for multi-track imports. |
@@ -71,4 +72,4 @@
 | `utils/focusCounterChallengeHook.ts` | Extracted Focus Counter & Challenge React hook (`useFocusCounterChallenge`) with 2s Undo for SUM entries. |
 | `engine/dscore/index.ts` | Pure FIG 2025-2028 D-score engine (`calculateDScore`, `effectiveDScore`, `validateTwoVaults`, `DSCORE_ENGINE_VERSION`). |
 | `engine/dscore/constants.ts`, `selection.ts`, `elementGroups.ts`, `connections.ts`, `vault.ts`, `silver.ts`, `eccellenza.ts`, `goldBase.ts`, `goldAvanzato.ts`, `gamGold.ts`, `gamSilver.ts` | Letter values, Top-8/strength/dance-acro selection, MAG/WAG EG/CR & dismount bonus, CV/SB chains, VT rules, pure FGI Silver GAF 2026, Eccellenza (`LE3`/`LE` Base & Avanzato), Gold Base (`L3`–`L5`), Gold Avanzato (`L1`–`L5`), and GAM Gold (`A1`–`A6`) / Silver (`LA`–`LC`, Eccellenza) D-score & deduction engines + L1 Individual AA drop rule (`computeCompetitionAllAround`). |
-| `data/goldBaseCatalog.ts`, `goldAvanzatoCatalog.ts`, `goldAvanzatoDataL12.ts`, `goldAvanzatoDataL35.ts`, `gamGoldCatalog.ts`, `gamSilverCatalog.ts` | Authoritative FGI 2026 GAF Gold Base (`L3`–`L5`), Gold Avanzato (`L1`–`L5`), GAM Gold (`A1`–`A6`), and GAM Silver (`LA`–`LC`, Eccellenza) element & bonus catalogs. |
+| `data/fgiLevels.ts`, `data/fgiCatalogLoader.ts`, `data/goldBaseCatalog.ts`, `goldAvanzatoCatalog.ts`, `goldAvanzatoDataL12.ts`, `goldAvanzatoDataL35.ts`, `gamGoldCatalog.ts`, `gamSilverCatalog.ts` | Pure FGI level helpers (`fgiLevels.ts`), lazy async loader (`fgiCatalogLoader.ts`), and FGI 2026 Gold Base (`L3`–`L5`), Gold Avanzato (`L1`–`L5`), GAM Gold (`A1`–`A6`), and GAM Silver (`LA`–`LC`, Eccellenza) element catalogs. |

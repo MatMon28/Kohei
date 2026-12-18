@@ -1,6 +1,8 @@
-import type { AppState, CoachGroup, CoachPlannedSession } from '../types';
+import type { AppState, CoachGroup, CoachPerson, CoachPlannedSession } from '../types';
 import { parseTimeMinutes, resolveEffectiveGroupDay } from './coachSchedule';
 import { weekdayKeyOf } from './planning';
+
+type CoachResolvedDay = ReturnType<typeof resolveEffectiveGroupDay>;
 
 /**
  * Parses manual hour overrides:
@@ -97,8 +99,14 @@ function collectCoachIntervalsForDay(
     if (isGroupCoach) {
       const sessStart = parseTimeMinutes(session.startTime);
       const sessEnd = parseTimeMinutes(session.endTime);
-      const firstBlockStart = Math.min(...session.blocks.map((b) => parseTimeMinutes(b.startTime)));
-      const lastBlockEnd = Math.max(...session.blocks.map((b) => parseTimeMinutes(b.endTime)));
+      let firstBlockStart = Infinity;
+      let lastBlockEnd = -Infinity;
+      for (const block of session.blocks) {
+        const bStart = parseTimeMinutes(block.startTime);
+        const bEnd = parseTimeMinutes(block.endTime);
+        if (bStart < firstBlockStart) firstBlockStart = bStart;
+        if (bEnd > lastBlockEnd) lastBlockEnd = bEnd;
+      }
       if (sessStart < firstBlockStart) intervals.push([sessStart, firstBlockStart]);
       if (sessEnd > lastBlockEnd) intervals.push([lastBlockEnd, sessEnd]);
     }
@@ -113,12 +121,13 @@ export interface CoachDayHoursResult {
   raw?: string;
 }
 
-export function computeCoachDayHours(
+function computeCoachDayHoursWithPerson(
   state: Pick<AppState, 'coachPeople' | 'coachGroups' | 'coachRecurringPlans' | 'coachDayPlans'>,
+  person: CoachPerson | undefined,
   coachId: string,
   date: string,
+  resolvedCache?: Map<string, CoachResolvedDay>,
 ): CoachDayHoursResult {
-  const person = state.coachPeople.find((p) => p.id === coachId);
   const dateRaw = person?.hourOverrides?.[date];
   const dateParsed = parseHourOverride(dateRaw);
   if (dateParsed !== null) {
@@ -134,7 +143,12 @@ export function computeCoachDayHours(
 
   const intervals: Array<[number, number]> = [];
   for (const group of state.coachGroups) {
-    const resolved = resolveEffectiveGroupDay(state, group, date);
+    const cacheKey = resolvedCache ? `${group.id}\0${date}` : '';
+    let resolved = resolvedCache?.get(cacheKey);
+    if (!resolved) {
+      resolved = resolveEffectiveGroupDay(state, group, date);
+      resolvedCache?.set(cacheKey, resolved);
+    }
     if (resolved.isRest) continue;
     intervals.push(...collectCoachIntervalsForDay(group, resolved.sessions, coachId));
   }
@@ -143,16 +157,28 @@ export function computeCoachDayHours(
   return { hours: Math.round((minutes / 60) * 100) / 100, source: 'AUTO' };
 }
 
+export function computeCoachDayHours(
+  state: Pick<AppState, 'coachPeople' | 'coachGroups' | 'coachRecurringPlans' | 'coachDayPlans'>,
+  coachId: string,
+  date: string,
+): CoachDayHoursResult {
+  const person = state.coachPeople.find((p) => p.id === coachId);
+  return computeCoachDayHoursWithPerson(state, person, coachId, date);
+}
+
 export function computeCoachRangeHours(
   state: Pick<AppState, 'coachPeople' | 'coachGroups' | 'coachRecurringPlans' | 'coachDayPlans'>,
   coachId: string,
   dates: string[],
+  sharedResolvedCache?: Map<string, CoachResolvedDay>,
 ): { totalHours: number; byDay: Record<string, number>; hasManualOverride: boolean } {
+  const person = state.coachPeople.find((p) => p.id === coachId);
+  const resolvedCache = sharedResolvedCache ?? new Map<string, CoachResolvedDay>();
   const byDay: Record<string, number> = {};
   let total = 0;
   let hasManualOverride = false;
   for (const date of dates) {
-    const res = computeCoachDayHours(state, coachId, date);
+    const res = computeCoachDayHoursWithPerson(state, person, coachId, date, resolvedCache);
     byDay[date] = res.hours;
     total += res.hours;
     if (res.source !== 'AUTO') hasManualOverride = true;
