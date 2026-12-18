@@ -15,6 +15,7 @@ export function scrollToTileTop(el: HTMLElement | null) {
   const nav = document.querySelector<HTMLElement>('.kh-nav-wrap');
   const navHeight = nav ? nav.getBoundingClientRect().height : 64;
   const top = el.getBoundingClientRect().top + window.scrollY - navHeight - 12;
+  document.documentElement.dataset.khProgrammaticScrollUntil = String(performance.now() + 500);
   window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
 }
 
@@ -95,9 +96,17 @@ export function scheduleScrollToBlockFocus(
     ? 0
     : (document.documentElement.dataset.motion === 'fast' ? 165 : 260);
 
+  // Guard main-page scroll chrome immediately so collapse/expand layout shifts before the first
+  // rAF (e.g. clicking Next in Planning) never mistake programmatic movement for a user scroll-up.
+  const initialTarget = getEl();
+  const initialScroller = initialTarget?.closest<HTMLElement>('[data-dialog-scroll]') ?? null;
+  const initialGuardEl = initialScroller ?? document.documentElement;
+  initialGuardEl.dataset.khProgrammaticScrollUntil = String(performance.now() + durationMs + 220);
+
   let cancelled = false;
   let rafId: number | undefined;
   let detachListeners: (() => void) | null = null;
+  let activeGuardEl: HTMLElement = initialGuardEl;
 
   const cleanup = () => {
     if (rafId !== undefined) {
@@ -110,10 +119,11 @@ export function scheduleScrollToBlockFocus(
     }
   };
 
-  const cancel = () => {
+  const cancel = (clearGuard = false) => {
     if (cancelled) return;
     cancelled = true;
     cleanup();
+    if (clearGuard) activeGuardEl.dataset.khProgrammaticScrollUntil = '0';
     if (cancelActiveScroll === cancel) cancelActiveScroll = null;
   };
 
@@ -127,8 +137,9 @@ export function scheduleScrollToBlockFocus(
     }
 
     const scroller = el.closest<HTMLElement>('[data-dialog-scroll]');
+    activeGuardEl = scroller ?? document.documentElement;
     if (durationMs === 0) {
-      if (scroller) scroller.dataset.khProgrammaticScrollUntil = String(performance.now() + 200);
+      activeGuardEl.dataset.khProgrammaticScrollUntil = String(performance.now() + 200);
       setScrollTop(scroller, computeDesiredScrollTop(el, scroller, align));
       cancel();
       return;
@@ -136,10 +147,10 @@ export function scheduleScrollToBlockFocus(
 
     const startTop = scroller ? scroller.scrollTop : window.scrollY;
     const startTime = performance.now();
-    if (scroller) scroller.dataset.khProgrammaticScrollUntil = String(startTime + durationMs + 140);
+    activeGuardEl.dataset.khProgrammaticScrollUntil = String(startTime + durationMs + 140);
 
     const interruptTarget: EventTarget = scroller ?? window;
-    const onUserInterrupt = () => cancel();
+    const onUserInterrupt = () => cancel(true);
     interruptTarget.addEventListener('wheel', onUserInterrupt, { passive: true, capture: true });
     interruptTarget.addEventListener('touchstart', onUserInterrupt, { passive: true, capture: true });
     interruptTarget.addEventListener('pointerdown', onUserInterrupt, { passive: true, capture: true });
@@ -165,7 +176,7 @@ export function scheduleScrollToBlockFocus(
       const desiredTop = computeDesiredScrollTop(currentEl, scroller, align);
       const nextTop = startTop + (desiredTop - startTop) * eased;
 
-      if (scroller) scroller.dataset.khProgrammaticScrollUntil = String(now + 140);
+      activeGuardEl.dataset.khProgrammaticScrollUntil = String(now + 140);
       setScrollTop(scroller, nextTop);
 
       if (u < 1) {
@@ -179,7 +190,7 @@ export function scheduleScrollToBlockFocus(
   });
 
   cancelActiveScroll = cancel;
-  return cancel;
+  return () => cancel();
 }
 
 /**
@@ -206,9 +217,6 @@ export function scheduleExpandScroll(
     };
   }
 
-  cancelActiveScroll?.();
-  cancelActiveScroll = null;
-
   batchScheduled = true;
   pendingBatchCount = 1;
   pendingBatchTarget = getEl;
@@ -228,10 +236,7 @@ export function scheduleExpandScroll(
       innerCancel();
       innerCancel = null;
     }
-    if (cancelActiveScroll === batchCancel) cancelActiveScroll = null;
   };
-
-  cancelActiveScroll = batchCancel;
 
   queueMicrotask(() => {
     if (token !== pendingBatchToken) return;
@@ -241,7 +246,6 @@ export function scheduleExpandScroll(
     pendingBatchCount = 0;
     pendingBatchTarget = null;
     batchScheduled = false;
-    if (cancelActiveScroll === batchCancel) cancelActiveScroll = null;
     if (count !== 1 || !target || disposed) return;
     innerCancel = scheduleScrollToBlockFocus(target, { waitForCollapse: true, align: batchAlign });
   });

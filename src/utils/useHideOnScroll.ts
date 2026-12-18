@@ -4,24 +4,32 @@ import { useEffect, useState } from 'react';
 const HIDE_AFTER_DOWN = 14;
 const SHOW_AFTER_UP = 7;
 const ALWAYS_SHOWN_ABOVE = 48;
-const ALWAYS_SHOWN_BOTTOM = 48;
 
-/** Hides a floating bar while the page is scrolled down and brings it back after a small scroll up or near the bottom. */
+/** Hides a floating bar while the page is scrolled down (including at the bottom) and brings it back on upward scroll or near the top. */
 export function useHideOnScroll(): boolean {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     const scroller = document.scrollingElement ?? document.documentElement;
-    const readY = () => Math.max(0, scroller.scrollTop, window.scrollY);
-    let lastY = readY();
+    const readRawY = () => Math.max(0, scroller.scrollTop, window.scrollY);
+    let lastY = readRawY();
     let travel = 0;
     let frame = 0;
     const process = () => {
       frame = 0;
-      const y = readY();
       const viewportHeight = scroller.clientHeight || window.innerHeight;
       const maxY = Math.max(0, scroller.scrollHeight - viewportHeight);
+      // Clamp to [0, maxY] so bottom rubber-banding / overscroll bounce-back never looks like scrolling up.
+      const y = Math.max(0, Math.min(maxY, readRawY()));
+      const programmaticUntil = Number(document.documentElement.dataset.khProgrammaticScrollUntil || 0);
 
-      if (y <= ALWAYS_SHOWN_ABOVE || maxY <= ALWAYS_SHOWN_ABOVE || y >= maxY - ALWAYS_SHOWN_BOTTOM) {
+      if (performance.now() < programmaticUntil) {
+        if (y <= 4) setHidden(false);
+        travel = 0;
+        lastY = y;
+        return;
+      }
+
+      if (y <= ALWAYS_SHOWN_ABOVE || maxY <= ALWAYS_SHOWN_ABOVE) {
         setHidden(false);
         travel = 0;
         lastY = y;
@@ -38,7 +46,7 @@ export function useHideOnScroll(): boolean {
     const schedule = () => { if (!frame) frame = requestAnimationFrame(process); };
     const onOverlayOpen = () => setHidden(false);
     const onScrollRestored = () => {
-      lastY = readY();
+      lastY = readRawY();
       travel = 0;
       setHidden(false);
     };

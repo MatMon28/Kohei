@@ -55,7 +55,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       wide
       tall
       hideHeaderOnScroll
-      footer={<button type="button" className="kh-btn pressable w-full" data-variant="solid" onClick={onClose}>{t.common.done}</button>}
     >
       <div className="space-y-3">
         <SettingsAppearanceSection patch={patch} />

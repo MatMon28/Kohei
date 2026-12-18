@@ -69,7 +69,6 @@ const FOCUS_SELECTOR = 'button:not(:disabled), input:not(:disabled), select:not(
 const HIDE_AFTER_DOWN = 14;
 const SHOW_AFTER_UP = 7;
 const ALWAYS_SHOWN_ABOVE = 48;
-const ALWAYS_SHOWN_BOTTOM = 32;
 
 /** Bottom sheet on phones, centred card on wider screens. Supports swipe-down and dock-suck exit. */
 export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack, children, footer, tone, wide, fitContent, fullscreen, tall, hideHeaderOnScroll, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
@@ -128,19 +127,21 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
 
     const update = () => {
       rafId = 0;
-      const y = Math.max(0, scroller.scrollTop);
       const maxY = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      // Clamp to [0, maxY] so bottom overscroll bounce-back never counts as an upward scroll.
+      const y = Math.max(0, Math.min(maxY, scroller.scrollTop));
       const programmaticUntil = Number(scroller.dataset.khProgrammaticScrollUntil || 0);
 
-      if (y <= ALWAYS_SHOWN_ABOVE || maxY <= ALWAYS_SHOWN_ABOVE || y >= maxY - ALWAYS_SHOWN_BOTTOM) {
-        setHeaderHidden(false);
+      if (performance.now() < programmaticUntil) {
+        if (y <= 4) setHeaderHidden(false);
         lastY = y;
         anchorY = y;
         direction = null;
         return;
       }
 
-      if (performance.now() < programmaticUntil) {
+      if (y <= ALWAYS_SHOWN_ABOVE || maxY <= ALWAYS_SHOWN_ABOVE) {
+        setHeaderHidden(false);
         lastY = y;
         anchorY = y;
         direction = null;

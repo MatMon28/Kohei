@@ -53,7 +53,7 @@ describe('scroll chrome and synchronized expand scrolling', () => {
     document.body.innerHTML = '';
   });
 
-  it('useHideOnScroll hides on downward scroll and reliably reappears near/at/past the bottom', () => {
+  it('useHideOnScroll hides on slow/fast scroll down, stays hidden at the bottom (including overscroll bounce), and reveals on scroll up', () => {
     const docEl = document.documentElement;
     let scrollYVal = 0;
     Object.defineProperty(docEl, 'scrollHeight', { configurable: true, get: () => 2000 });
@@ -73,35 +73,37 @@ describe('scroll chrome and synchronized expand scrolling', () => {
       });
     };
 
-    // Scroll down into the middle -> hides
-    scrollTo(120);
-    scrollTo(160);
+    // Fast flick straight from top (0) to bottom (1200) -> hides and stays hidden
+    scrollTo(1200);
     expect(probe.dataset.hidden).toBe('true');
 
-    // Overshoot past maxY (1200) -> still reveals at the bottom instead of bailing out early
-    scrollTo(1203.5);
+    // Bottom overscroll (1220) + bounce back (1200) + scrollend -> stays hidden
+    scrollTo(1220);
+    scrollTo(1200);
+    scrollTo(1200, 'scrollend');
+    expect(probe.dataset.hidden).toBe('true');
+
+    // Intentional scroll up (>= 7px) -> reveals
+    scrollTo(1185);
     expect(probe.dataset.hidden).toBe('false');
 
-    // Scroll back up to middle, hide again, then stop within bottom margin (maxY - 30 = 1170)
-    scrollTo(400);
-    scrollTo(440);
+    // Scroll down again into middle -> hides
+    scrollTo(1195);
+    scrollTo(1200);
     expect(probe.dataset.hidden).toBe('true');
-    scrollTo(1170);
-    expect(probe.dataset.hidden).toBe('false');
 
-    // Hide again and verify scrollend reveals when already within bottom threshold
-    scrollTo(500);
-    scrollTo(540);
+    // Programmatic scroll upward (e.g. clicking Next in Planning) keeps hidden chrome hidden
+    document.documentElement.dataset.khProgrammaticScrollUntil = String(performance.now() + 400);
+    scrollTo(180);
     expect(probe.dataset.hidden).toBe('true');
-    scrollYVal = 1190;
-    act(() => {
-      window.dispatchEvent(new Event('scrollend'));
-      flushRaf();
-    });
+    document.documentElement.dataset.khProgrammaticScrollUntil = '0';
+
+    // Returning near top (<= 48px) -> reveals
+    scrollTo(20);
     expect(probe.dataset.hidden).toBe('false');
   });
 
-  it('Modal hideHeaderOnScroll uses flush sticky container, hides on scroll down, and reappears at bottom', () => {
+  it('Modal hideHeaderOnScroll uses flush sticky container, hides on fast scroll to bottom, stays hidden at bottom, and reveals on scroll up', () => {
     const state = emptyState();
     render(
       <AppProvider initial={state}>
@@ -130,19 +132,25 @@ describe('scroll chrome and synchronized expand scrolling', () => {
       set: (v: number) => { topVal = v; },
     });
 
-    const scrollModal = (y: number) => {
+    const scrollModal = (y: number, eventName: 'scroll' | 'scrollend' = 'scroll') => {
       topVal = y;
       act(() => {
-        scroller.dispatchEvent(new Event('scroll'));
+        scroller.dispatchEvent(new Event(eventName));
         flushRaf();
       });
     };
 
-    scrollModal(120);
-    scrollModal(160);
+    // Fast flick straight to bottom (maxY = 800) -> hides and stays hidden
+    scrollModal(800);
     expect(header.dataset.hidden).toBe('true');
 
-    // Reaching near bottom (maxY = 800, within 32px) reveals the header
+    // Overscroll bounce-back + scrollend at bottom -> stays hidden
+    scrollModal(815);
+    scrollModal(800);
+    scrollModal(800, 'scrollend');
+    expect(header.dataset.hidden).toBe('true');
+
+    // Scrolling up (>= 7px) reveals the header
     scrollModal(780);
     expect(header.dataset.hidden).toBeUndefined();
   });
