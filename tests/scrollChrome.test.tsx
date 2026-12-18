@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Modal } from '../src/components/common/Modal';
 import { AppProvider } from '../src/context/AppContext';
@@ -46,6 +46,7 @@ describe('scroll chrome and synchronized expand scrolling', () => {
   });
 
   afterEach(() => {
+    cleanup();
     window.requestAnimationFrame = originalRaf;
     window.cancelAnimationFrame = originalCaf;
     vi.restoreAllMocks();

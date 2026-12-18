@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { Blob as NodeBlob } from 'node:buffer';
+import { afterAll } from 'vitest';
 import { en } from '../src/i18n/en';
 import { it } from '../src/i18n/it';
 import { seedLocale } from '../src/i18n/loader';
@@ -10,7 +11,7 @@ seedLocale('it', it);
 // jsdom's Blob does not survive fake-indexeddb's structured clone; Node's does (browsers have a native Blob).
 globalThis.Blob = NodeBlob as unknown as typeof Blob;
 
-// Node 25+ defines globalThis.localStorage as undefined without --localstorage-file, which breaks jsdom tests.
+// Node 25+ defines globalThis.localStorage as a getter that warns without --localstorage-file; inspect the descriptor first.
 function createMemoryStorage(): Storage {
   const store = new Map<string, string>();
   return {
@@ -35,7 +36,13 @@ function createMemoryStorage(): Storage {
   };
 }
 
-if (typeof globalThis.localStorage?.clear !== 'function') {
+const localStorageDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+const needsMemoryStorage =
+  typeof window === 'undefined'
+    ? !localStorageDesc || typeof localStorageDesc.get === 'function' || typeof (localStorageDesc.value as Storage | undefined)?.clear !== 'function'
+    : typeof window.localStorage?.clear !== 'function';
+
+if (needsMemoryStorage) {
   const memStorage = createMemoryStorage();
   Object.defineProperty(globalThis, 'localStorage', {
     value: memStorage,
@@ -50,3 +57,8 @@ if (typeof globalThis.localStorage?.clear !== 'function') {
     });
   }
 }
+
+// Keep non-isolated worker threads clean between test files.
+afterAll(() => {
+  localStorage.clear();
+});

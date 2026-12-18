@@ -191,10 +191,10 @@ export const MODULES = [
     id: 'scripts-tests',
     title: 'Build Scripts & Core Test Suite',
     description: 'Repo scripts (CoP builder, icon renderer, context exporter, smoke, theme canary) and core Vitest setup/invariants/theme/dead-code tests.',
-    keyPaths: 'scripts/*.{mjs,py} (excl. prepare-android), tests/{setup,deadCode,invariants,themes}.test.ts',
+    keyPaths: 'scripts/*.{mjs,py} (excl. prepare-android), tests/{setup,setupDom,deadCode,invariants,themes}.test.ts',
     include: [
       'scripts/*.{mjs,py}',
-      'tests/{setup.ts,deadCode.test.ts,invariants.test.ts,themes.test.ts}',
+      'tests/{setup.ts,setupDom.ts,deadCode.test.ts,invariants.test.ts,themes.test.ts}',
     ],
     exclude: [
       'scripts/prepare-android.mjs',
@@ -294,13 +294,14 @@ export function classifyFile(relPath) {
 function collectCandidateFiles(rootDir) {
   const candidates = new Set();
 
+  const SKIP_PUBLIC_SUBDIRS = new Set(['public/cop-media', 'public/icons']);
   const walk = (relDir) => {
     const absDir = path.join(rootDir, relDir);
     if (!fs.existsSync(absDir)) return;
     for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
       const relPath = relDir ? `${relDir}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        walk(relPath);
+        if (!SKIP_PUBLIC_SUBDIRS.has(relPath)) walk(relPath);
       } else if (!BINARY_MEDIA_RE.test(relPath)) {
         candidates.add(normalizeRelPath(relPath));
       }
@@ -369,7 +370,11 @@ export function resolveModules(rootDir = DEFAULT_ROOT) {
     const files = [...filesByModule.get(mod.id)].sort();
     const totalBytes = files.reduce((sum, relPath) => {
       const absPath = path.join(rootDir, relPath);
-      return sum + (fs.existsSync(absPath) ? fs.statSync(absPath).size : 0);
+      try {
+        return sum + fs.statSync(absPath).size;
+      } catch {
+        return sum;
+      }
     }, 0);
     return {
       id: mod.id,
@@ -595,10 +600,12 @@ export function generateCatalog(modules, rootDir = DEFAULT_ROOT) {
     .map((m) => {
       const fileLines = m.files.map((relPath) => {
         const absPath = path.join(rootDir, relPath);
-        if (!fs.existsSync(absPath)) {
+        let raw;
+        try {
+          raw = fs.readFileSync(absPath, 'utf8').replace(/\r\n/g, '\n');
+        } catch {
           return `- \`${relPath}\``;
         }
-        const raw = fs.readFileSync(absPath, 'utf8').replace(/\r\n/g, '\n');
         const lineCount = raw.length === 0 ? 0 : (raw.endsWith('\n') ? raw.split('\n').length - 1 : raw.split('\n').length);
         const symbols = extractExportedSymbols(raw, relPath);
         const symbolSuffix = symbols.length > 0 ? `: ${symbols.map((s) => `\`${s}\``).join(', ')}` : '';

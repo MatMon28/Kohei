@@ -10,6 +10,40 @@ import { THEMES } from '../src/utils/themes';
 
 const ROOT = path.resolve(__dirname, '..');
 
+const walkCache = new Map<string, string[]>();
+const textCache = new Map<string, string>();
+
+function walkDirCached(relDir: string, skipDirs?: ReadonlySet<string>): string[] {
+  const key = skipDirs && skipDirs.size > 0 ? `${relDir}|${[...skipDirs].sort().join(',')}` : relDir;
+  const cached = walkCache.get(key);
+  if (cached) return cached;
+  const out: string[] = [];
+  const visit = (dir: string) => {
+    const abs = path.join(ROOT, dir);
+    if (!fs.existsSync(abs)) return;
+    for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!skipDirs?.has(entry.name)) visit(rel);
+      } else {
+        out.push(rel);
+      }
+    }
+  };
+  visit(relDir);
+  walkCache.set(key, out);
+  return out;
+}
+
+function readCached(relPath: string): string {
+  let text = textCache.get(relPath);
+  if (text === undefined) {
+    text = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+    textCache.set(relPath, text);
+  }
+  return text;
+}
+
 function collectKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   const keys: string[] = [];
   for (const [k, v] of Object.entries(obj)) {
@@ -25,8 +59,8 @@ function collectKeys(obj: Record<string, unknown>, prefix = ''): string[] {
 
 describe('repository invariants', () => {
   it('preserves CSS @import cascade order in src/index.css', () => {
-    const css = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
-    const imports = [...css.matchAll(/@import\s+"([^"]+)";/g)].map((m) => m[1]);
+    const css = readCached('src/index.css');
+    const imports = [...css.matchAll(/@import\s+"([^"]+)"(?:\s+source\([^)]+\))?;/g)].map((m) => m[1]);
 
     expect(imports[0]).toBe('tailwindcss');
     const idx = (target: string) => imports.indexOf(target);
@@ -48,13 +82,11 @@ describe('repository invariants', () => {
   });
 
   it('keeps raw palette colours and hardcoded fonts out of components and App.tsx', () => {
-    const files: string[] = [path.join(ROOT, 'src/App.tsx')];
-    const walk = (dir: string) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) walk(f); else if (/\.tsx?$/.test(e.name)) files.push(f); } };
-    walk(path.join(ROOT, 'src/components'));
+    const files = ['src/App.tsx', ...walkDirCached('src/components').filter((f) => /\.tsx?$/.test(f))];
     const palette = /\b(?:bg|text|border|ring|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/;
     const hex = /\b(?:bg|text|border|ring|fill|stroke)-\[#[0-9a-fA-F]{3,8}\]/;
     for (const file of files) {
-      const src = fs.readFileSync(file, 'utf8');
+      const src = readCached(file);
       expect(palette.test(src), `${file} raw palette class`).toBe(false);
       expect(hex.test(src), `${file} arbitrary hex class`).toBe(false);
       expect(/font-family\s*:/.test(src), `${file} hardcoded font-family`).toBe(false);
@@ -107,19 +139,11 @@ describe('repository invariants', () => {
       .map((f) => fs.readFileSync(path.join(fileMapDir, f), 'utf8'))
       .join('\n');
 
-    const srcFiles: string[] = [];
-    const walk = (relDir: string) => {
-      const absDir = path.join(ROOT, relDir);
-      if (!fs.existsSync(absDir)) return;
-      for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
-        const relPath = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walk(relPath);
-        else srcFiles.push(relPath);
-      }
-    };
-    walk('src');
-    walk('docs');
-    walk('android/app/src/main/java');
+    const srcFiles = [
+      ...walkDirCached('src'),
+      ...walkDirCached('docs'),
+      ...walkDirCached('android/app/src/main/java'),
+    ];
 
     const missingFromFileMap = srcFiles
       .filter((rel) => rel.startsWith('src/') && /\.(ts|tsx)$/.test(rel))
@@ -146,19 +170,11 @@ describe('repository invariants', () => {
       'vite.config.ts': 2,
     };
 
-    const walkTs = (relDir: string): string[] => {
-      const out: string[] = [];
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return out;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) out.push(...walkTs(rel));
-        else if (/\.tsx?$/.test(entry.name)) out.push(rel);
-      }
-      return out;
-    };
-
-    const files = [...walkTs('src'), 'vite.config.ts', ...walkTs('tests')];
+    const files = [
+      ...walkDirCached('src').filter((f) => /\.tsx?$/.test(f)),
+      'vite.config.ts',
+      ...walkDirCached('tests').filter((f) => /\.tsx?$/.test(f)),
+    ];
     const cheatRe = new RegExp(
       ['@ts-' + 'ignore', '@ts-' + 'expect-error', 'eslint-' + 'disable', ':\\s*' + 'any\\b', '\\bas\\s+' + 'any\\b'].join('|'),
       'g',
@@ -167,7 +183,7 @@ describe('repository invariants', () => {
     const counts: Record<string, number> = {};
     for (const rel of files) {
       if (rel === 'tests/invariants.test.ts') continue;
-      const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+      const src = readCached(rel);
       const matches = src.match(cheatRe);
       if (matches && matches.length > 0) counts[rel] = matches.length;
     }
@@ -185,23 +201,15 @@ describe('repository invariants', () => {
     const ALLOWLIST = new Set<string>();
 
     const offenders: string[] = [];
-    const walkSrc = (relDir: string) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walkSrc(rel);
-        else if (/\.tsx?$/.test(entry.name)) {
-          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-          if (!src.includes('offerRemovalUndo(')) continue;
-          const hasWholeSnapshot =
-            /offerRemovalUndo\([\s\S]{0,600}replaceState\(/.test(src) ||
-            /offerRemovalUndo\([\s\S]{0,600}mutate\(\(\)\s*=>\s*(?:prev|snap)/.test(src);
-          if (hasWholeSnapshot) offenders.push(rel);
-        }
-      }
-    };
-    walkSrc('src');
+    for (const rel of walkDirCached('src')) {
+      if (!/\.tsx?$/.test(rel)) continue;
+      const src = readCached(rel);
+      if (!src.includes('offerRemovalUndo(')) continue;
+      const hasWholeSnapshot =
+        /offerRemovalUndo\([\s\S]{0,600}replaceState\(/.test(src) ||
+        /offerRemovalUndo\([\s\S]{0,600}mutate\(\(\)\s*=>\s*(?:prev|snap)/.test(src);
+      if (hasWholeSnapshot) offenders.push(rel);
+    }
 
     for (const rel of offenders) {
       expect(ALLOWLIST.has(rel), `Unlisted whole-state undo in ${rel}`).toBe(true);
@@ -215,21 +223,13 @@ describe('repository invariants', () => {
     const ALLOWLIST = new Set<string>();
 
     const offenders: string[] = [];
-    const walkJava = (relDir: string) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walkJava(rel);
-        else if (entry.name.endsWith('.java')) {
-          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-          if (/new\s+File\(/.test(src) && /(?:getFilesDir|getCacheDir)\(\)/.test(src) && !/getCanonicalPath\(\)/.test(src)) {
-            offenders.push(rel);
-          }
-        }
+    for (const rel of walkDirCached('android/app/src/main/java')) {
+      if (!rel.endsWith('.java')) continue;
+      const src = readCached(rel);
+      if (/new\s+File\(/.test(src) && /(?:getFilesDir|getCacheDir)\(\)/.test(src) && !/getCanonicalPath\(\)/.test(src)) {
+        offenders.push(rel);
       }
-    };
-    walkJava('android/app/src/main/java');
+    }
 
     for (const rel of offenders) {
       expect(ALLOWLIST.has(rel), `Unlisted Java file missing getCanonicalPath(): ${rel}`).toBe(true);
@@ -246,23 +246,18 @@ describe('repository invariants', () => {
     };
 
     const corpusParts: string[] = [
-      fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'),
-      fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8'),
+      readCached('index.html'),
+      readCached('vite.config.ts'),
     ];
-    const collectText = (relDir: string, skipDirs = new Set<string>()) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        if (entry.isDirectory()) {
-          if (!skipDirs.has(entry.name)) collectText(`${relDir}/${entry.name}`, skipDirs);
-        } else if (/\.(?:ts|tsx|js|mjs|css|html|gradle|xml|json)$/.test(entry.name)) {
-          corpusParts.push(fs.readFileSync(path.join(ROOT, relDir, entry.name), 'utf8'));
-        }
+    const textExtRe = /\.(?:ts|tsx|js|mjs|css|html|gradle|xml|json)$/;
+    const collectText = (relDir: string, skipDirs?: ReadonlySet<string>) => {
+      for (const rel of walkDirCached(relDir, skipDirs)) {
+        if (textExtRe.test(rel)) corpusParts.push(readCached(rel));
       }
     };
     collectText('src');
     collectText('scripts');
-    collectText('android', new Set(['build', '.gradle']));
+    collectText('android', new Set(['build', '.gradle', 'assets']));
     const corpus = corpusParts.join('\n');
 
     const unused = Object.keys(pkg.dependencies).filter((dep) => !corpus.includes(dep));
@@ -280,27 +275,19 @@ describe('repository invariants', () => {
     const CEILINGS: Record<string, number> = {};
 
     const lineCounts: Record<string, number> = {};
-    const walkSrc = (relDir: string) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walkSrc(rel);
-        else if (/\.tsx?$/.test(entry.name) && !rel.startsWith('src/i18n/')) {
-          const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split(/\r?\n/).length;
-          if (rel.startsWith('src/types/')) {
-            expect(lines, `Type file ${rel} exceeded ${MAX_TYPES_LINES} lines`).toBeLessThanOrEqual(MAX_TYPES_LINES);
-            continue;
-          }
-          lineCounts[rel] = lines;
-          if (lines > MAX_LINES) {
-            expect(CEILINGS[rel], `Unlisted file over ${MAX_LINES} lines: ${rel} (${lines})`).toBeDefined();
-            expect(lines, `File ${rel} exceeded its ceiling`).toBeLessThanOrEqual(CEILINGS[rel]);
-          }
-        }
+    for (const rel of walkDirCached('src')) {
+      if (!/\.tsx?$/.test(rel) || rel.startsWith('src/i18n/')) continue;
+      const lines = readCached(rel).split(/\r?\n/).length;
+      if (rel.startsWith('src/types/')) {
+        expect(lines, `Type file ${rel} exceeded ${MAX_TYPES_LINES} lines`).toBeLessThanOrEqual(MAX_TYPES_LINES);
+        continue;
       }
-    };
-    walkSrc('src');
+      lineCounts[rel] = lines;
+      if (lines > MAX_LINES) {
+        expect(CEILINGS[rel], `Unlisted file over ${MAX_LINES} lines: ${rel} (${lines})`).toBeDefined();
+        expect(lines, `File ${rel} exceeded its ceiling`).toBeLessThanOrEqual(CEILINGS[rel]);
+      }
+    }
 
     for (const rel of Object.keys(CEILINGS)) {
       expect(lineCounts[rel] ?? 0, `Stale file-size allowlist entry (<= ${MAX_LINES} lines): ${rel}`).toBeGreaterThan(MAX_LINES);
@@ -346,19 +333,9 @@ describe('repository invariants', () => {
     const ALLOWLIST = new Set<string>();
     const forbiddenRe = /(?:from\s+['"]\.\.\/(?:coach|focus|modals)(?:\/|['"])|import\(\s*['"]\.\.\/(?:coach|focus|modals)(?:\/|['"]))/;
     const offenders: string[] = [];
-    const walkCommon = (relDir: string) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walkCommon(rel);
-        else if (/\.tsx?$/.test(entry.name)) {
-          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-          if (forbiddenRe.test(src)) offenders.push(rel);
-        }
-      }
-    };
-    walkCommon('src/components/common');
+    for (const rel of walkDirCached('src/components/common')) {
+      if (/\.tsx?$/.test(rel) && forbiddenRe.test(readCached(rel))) offenders.push(rel);
+    }
 
     for (const rel of offenders) {
       expect(ALLOWLIST.has(rel), `Unlisted common layer boundary violation in ${rel}`).toBe(true);
@@ -372,19 +349,11 @@ describe('repository invariants', () => {
     const ALLOWLIST = new Set<string>();
     const matchRe = /matchMedia[^\n]*prefers-reduced-motion/;
     const offenders: string[] = [];
-    const walkSrc = (relDir: string) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walkSrc(rel);
-        else if (/\.tsx?$/.test(entry.name) && rel !== 'src/utils/spring.ts') {
-          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-          if (matchRe.test(src)) offenders.push(rel);
-        }
+    for (const rel of walkDirCached('src')) {
+      if (/\.tsx?$/.test(rel) && rel !== 'src/utils/spring.ts' && matchRe.test(readCached(rel))) {
+        offenders.push(rel);
       }
-    };
-    walkSrc('src');
+    }
 
     for (const rel of offenders) {
       expect(ALLOWLIST.has(rel), `Unlisted prefers-reduced-motion matchMedia usage in ${rel}`).toBe(true);
@@ -398,22 +367,13 @@ describe('repository invariants', () => {
     const ALLOWLIST = new Set<string>();
     const forbiddenRe = /<select\b|type\s*=\s*["'](?:date|time)["']/;
     const offenders: string[] = [];
-    const walkComponents = (relDir: string) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walkComponents(rel);
-        else if (entry.name.endsWith('.tsx')) {
-          const src = fs
-            .readFileSync(path.join(ROOT, rel), 'utf8')
-            .replace(/\/\*[\s\S]*?\*\//g, '')
-            .replace(/(?:^|\s)\/\/.*$/gm, '');
-          if (forbiddenRe.test(src)) offenders.push(rel);
-        }
-      }
-    };
-    walkComponents('src/components');
+    for (const rel of walkDirCached('src/components')) {
+      if (!rel.endsWith('.tsx')) continue;
+      const src = readCached(rel)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/(?:^|\s)\/\/.*$/gm, '');
+      if (forbiddenRe.test(src)) offenders.push(rel);
+    }
 
     for (const rel of offenders) {
       expect(ALLOWLIST.has(rel), `Unlisted native <select>/date/time control in ${rel}`).toBe(true);
@@ -426,19 +386,11 @@ describe('repository invariants', () => {
   it('restricts @media (prefers-reduced-motion: reduce) CSS rules to src/styles/motion.css', () => {
     const ALLOWLIST = new Set<string>();
     const offenders: string[] = [];
-    const walkStyles = (relDir: string) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walkStyles(rel);
-        else if (entry.name.endsWith('.css') && rel !== 'src/styles/motion.css') {
-          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-          if (/prefers-reduced-motion/.test(src)) offenders.push(rel);
-        }
+    for (const rel of walkDirCached('src/styles')) {
+      if (rel.endsWith('.css') && rel !== 'src/styles/motion.css' && /prefers-reduced-motion/.test(readCached(rel))) {
+        offenders.push(rel);
       }
-    };
-    walkStyles('src/styles');
+    }
 
     for (const rel of offenders) {
       expect(ALLOWLIST.has(rel), `Unlisted prefers-reduced-motion CSS rule in ${rel}`).toBe(true);
@@ -452,20 +404,12 @@ describe('repository invariants', () => {
     const ALLOWLIST = new Set<string>();
     const legacyRe = /\bkh-mode-pill\b|\bkh-swipe-rail\b|\bkh-swipe-pane\b|input\[type=["'](?:date|time)["']\]/;
     const offenders: string[] = [];
-    const walk = (relDir: string, extRe: RegExp) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walk(rel, extRe);
-        else if (extRe.test(entry.name)) {
-          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-          if (legacyRe.test(src)) offenders.push(rel);
-        }
-      }
-    };
-    walk('src/styles', /\.css$/);
-    walk('src/components', /\.tsx$/);
+    for (const rel of walkDirCached('src/styles')) {
+      if (rel.endsWith('.css') && legacyRe.test(readCached(rel))) offenders.push(rel);
+    }
+    for (const rel of walkDirCached('src/components')) {
+      if (rel.endsWith('.tsx') && legacyRe.test(readCached(rel))) offenders.push(rel);
+    }
 
     for (const rel of offenders) {
       expect(ALLOWLIST.has(rel), `Unlisted legacy CSS class or native selector in ${rel}`).toBe(true);
@@ -484,20 +428,12 @@ describe('repository invariants', () => {
     ]);
     const offenders: string[] = [];
     const checkFile = (rel: string) => {
-      const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-      if (/<CoachInfoButton\b/.test(src) && !ALLOWED.has(rel)) offenders.push(rel);
+      if (/<CoachInfoButton\b/.test(readCached(rel)) && !ALLOWED.has(rel)) offenders.push(rel);
     };
     checkFile('src/App.tsx');
-    const walkComponents = (relDir: string) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walkComponents(rel);
-        else if (entry.name.endsWith('.tsx')) checkFile(rel);
-      }
-    };
-    walkComponents('src/components');
+    for (const rel of walkDirCached('src/components')) {
+      if (rel.endsWith('.tsx')) checkFile(rel);
+    }
 
     expect(offenders, 'Unexpected <CoachInfoButton rendering outside allowed files').toEqual([]);
   });
@@ -505,19 +441,9 @@ describe('repository invariants', () => {
   it('forbids -rotate-90 disclosure chevron anti-pattern in src/components/', () => {
     const ALLOWLIST = new Set<string>();
     const offenders: string[] = [];
-    const walkComponents = (relDir: string) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walkComponents(rel);
-        else if (entry.name.endsWith('.tsx')) {
-          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-          if (/-rotate-90\b/.test(src)) offenders.push(rel);
-        }
-      }
-    };
-    walkComponents('src/components');
+    for (const rel of walkDirCached('src/components')) {
+      if (rel.endsWith('.tsx') && /-rotate-90\b/.test(readCached(rel))) offenders.push(rel);
+    }
 
     for (const rel of offenders) {
       expect(ALLOWLIST.has(rel), `Unlisted -rotate-90 disclosure chevron in ${rel}`).toBe(true);
@@ -531,19 +457,11 @@ describe('repository invariants', () => {
     const ALLOWLIST = new Set<string>();
     const swipeRe = /(?:function|const)\s+(?:hasScrollableHorizontalAncestor|SWIPE_LOCK_DISTANCE|swipeCommitDistance)\b/;
     const offenders: string[] = [];
-    const walkSrc = (relDir: string) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walkSrc(rel);
-        else if (/\.tsx?$/.test(entry.name) && rel !== 'src/utils/spring.ts') {
-          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-          if (swipeRe.test(src)) offenders.push(rel);
-        }
+    for (const rel of walkDirCached('src')) {
+      if (/\.tsx?$/.test(rel) && rel !== 'src/utils/spring.ts' && swipeRe.test(readCached(rel))) {
+        offenders.push(rel);
       }
-    };
-    walkSrc('src');
+    }
 
     for (const rel of offenders) {
       expect(ALLOWLIST.has(rel), `Unlisted swipe physics duplicate in ${rel}`).toBe(true);
@@ -559,19 +477,9 @@ describe('repository invariants', () => {
   it('ratchets Intl.DateTimeFormat out of src/components/ into src/utils/dates.ts', () => {
     const ALLOWLIST = new Set<string>(['src/components/stats/charts.tsx']);
     const offenders: string[] = [];
-    const walkComponents = (relDir: string) => {
-      const abs = path.join(ROOT, relDir);
-      if (!fs.existsSync(abs)) return;
-      for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-        const rel = `${relDir}/${entry.name}`;
-        if (entry.isDirectory()) walkComponents(rel);
-        else if (/\.tsx?$/.test(entry.name)) {
-          const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-          if (/Intl\.DateTimeFormat/.test(src)) offenders.push(rel);
-        }
-      }
-    };
-    walkComponents('src/components');
+    for (const rel of walkDirCached('src/components')) {
+      if (/\.tsx?$/.test(rel) && /Intl\.DateTimeFormat/.test(readCached(rel))) offenders.push(rel);
+    }
 
     for (const rel of offenders) {
       expect(ALLOWLIST.has(rel), `Unlisted Intl.DateTimeFormat usage in ${rel}`).toBe(true);

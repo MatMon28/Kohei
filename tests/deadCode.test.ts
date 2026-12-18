@@ -22,6 +22,33 @@ function walkFiles(relDir: string, extRe: RegExp): string[] {
   return out;
 }
 
+const fileTextCache = new Map<string, string>();
+const sourceFileCache = new Map<string, ts.SourceFile>();
+
+function readCached(relPath: string): string {
+  let text = fileTextCache.get(relPath);
+  if (text === undefined) {
+    text = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+    fileTextCache.set(relPath, text);
+  }
+  return text;
+}
+
+function getSourceFile(relPath: string): ts.SourceFile {
+  let sf = sourceFileCache.get(relPath);
+  if (!sf) {
+    const code = readCached(relPath);
+    const kind = relPath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    sf = ts.createSourceFile(relPath, code, ts.ScriptTarget.Latest, false, kind);
+    sourceFileCache.set(relPath, sf);
+  }
+  return sf;
+}
+
+const ALL_SRC_TS = walkFiles('src', /\.(ts|tsx)$/);
+const ALL_SRC_SET = new Set(ALL_SRC_TS);
+const ALL_SRC = ALL_SRC_TS.filter((f) => !f.endsWith('.d.ts'));
+
 function resolveRelativeImport(fromRel: string, spec: string): string | null {
   if (!spec.startsWith('./') && !spec.startsWith('../')) return null;
   const baseDir = path.dirname(fromRel);
@@ -34,39 +61,48 @@ function resolveRelativeImport(fromRel: string, spec: string): string | null {
     `${joined}/index.tsx`,
   ];
   for (const cand of candidates) {
-    const abs = path.join(ROOT, cand);
-    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
-      return cand;
+    if (ALL_SRC_SET.has(cand)) return cand;
+    if (!cand.startsWith('src/')) {
+      const abs = path.join(ROOT, cand);
+      if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+        return cand;
+      }
     }
   }
   return null;
 }
 
+const DYNAMIC_IMPORT_RE = /\bimport\s*\(/;
+
 function collectModuleSpecifiers(relPath: string): string[] {
-  const abs = path.join(ROOT, relPath);
-  const code = fs.readFileSync(abs, 'utf8');
-  const kind = relPath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const sf = ts.createSourceFile(relPath, code, ts.ScriptTarget.Latest, true, kind);
+  const code = readCached(relPath);
+  const sf = getSourceFile(relPath);
   const specs: string[] = [];
 
-  const visit = (node: ts.Node) => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      specs.push(node.moduleSpecifier.text);
-    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
-      specs.push(node.moduleSpecifier.text);
-    } else if (
-      ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-      node.arguments.length > 0
-    ) {
-      const arg = node.arguments[0];
-      if (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) {
-        specs.push(arg.text);
-      }
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
+      specs.push(stmt.moduleSpecifier.text);
+    } else if (ts.isExportDeclaration(stmt) && stmt.moduleSpecifier && ts.isStringLiteral(stmt.moduleSpecifier)) {
+      specs.push(stmt.moduleSpecifier.text);
     }
-    ts.forEachChild(node, visit);
-  };
-  visit(sf);
+  }
+
+  if (DYNAMIC_IMPORT_RE.test(code)) {
+    const visitDynamic = (node: ts.Node) => {
+      if (
+        ts.isCallExpression(node) &&
+        node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+        node.arguments.length > 0
+      ) {
+        const arg = node.arguments[0];
+        if (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) {
+          specs.push(arg.text);
+        }
+      }
+      ts.forEachChild(node, visitDynamic);
+    };
+    ts.forEachChild(sf, visitDynamic);
+  }
   return specs;
 }
 
@@ -76,10 +112,7 @@ function isBarrelFile(sf: ts.SourceFile): boolean {
 }
 
 function collectNamedRuntimeExports(relPath: string): string[] {
-  const abs = path.join(ROOT, relPath);
-  const code = fs.readFileSync(abs, 'utf8');
-  const kind = relPath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const sf = ts.createSourceFile(relPath, code, ts.ScriptTarget.Latest, true, kind);
+  const sf = getSourceFile(relPath);
   if (isBarrelFile(sf)) return [];
 
   const names: string[] = [];
@@ -118,6 +151,8 @@ function collectI18nLeaves(obj: unknown, prefix = ''): string[] {
   return out;
 }
 
+const PURE_WORD_RE = /^[A-Za-z0-9_]+$/;
+
 describe('dead code & orphaned i18n checks', () => {
   it('ensures every src/ TS/TSX file is reachable from index.html / src/main.tsx', { timeout: 60000 }, () => {
     const TEST_ONLY_ALLOWLIST = new Set<string>([]);
@@ -134,8 +169,9 @@ describe('dead code & orphaned i18n checks', () => {
 
     const reachable = new Set<string>();
     const queue = [...entryPoints];
-    while (queue.length > 0) {
-      const cur = queue.shift()!;
+    let head = 0;
+    while (head < queue.length) {
+      const cur = queue[head++];
       if (reachable.has(cur)) continue;
       reachable.add(cur);
       for (const spec of collectModuleSpecifiers(cur)) {
@@ -144,12 +180,11 @@ describe('dead code & orphaned i18n checks', () => {
       }
     }
 
-    const allSrc = walkFiles('src', /\.(ts|tsx)$/).filter((f) => !f.endsWith('.d.ts'));
-    const unreachable = allSrc.filter((f) => !reachable.has(f) && !TEST_ONLY_ALLOWLIST.has(f));
+    const unreachable = ALL_SRC.filter((f) => !reachable.has(f) && !TEST_ONLY_ALLOWLIST.has(f));
     expect(unreachable, `Unreachable src/ files: ${unreachable.join(', ')}`).toEqual([]);
 
     for (const allowed of TEST_ONLY_ALLOWLIST) {
-      expect(allSrc.includes(allowed) && !reachable.has(allowed), `Stale TEST_ONLY_ALLOWLIST entry: ${allowed}`).toBe(true);
+      expect(ALL_SRC.includes(allowed) && !reachable.has(allowed), `Stale TEST_ONLY_ALLOWLIST entry: ${allowed}`).toBe(true);
     }
   });
 
@@ -165,20 +200,34 @@ describe('dead code & orphaned i18n checks', () => {
       'src/utils/focusNative.ts#isFocusPinned',
     ]);
 
-    const allSrc = walkFiles('src', /\.(ts|tsx)$/).filter((f) => !f.endsWith('.d.ts'));
     const searchFiles = [
-      ...allSrc,
+      ...ALL_SRC,
       ...walkFiles('tests', /\.(ts|tsx)$/),
       ...walkFiles('scripts', /\.(ts|tsx|mjs)$/),
     ];
     const contentsByFile = new Map<string, string>(
-      searchFiles.map((rel) => [rel, fs.readFileSync(path.join(ROOT, rel), 'utf8')]),
+      searchFiles.map((rel) => [rel, readCached(rel)]),
     );
+
+    // Single-pass word index: maps each \w+ token to its sole file, or MULTIPLE when present in >= 2 files.
+    const MULTIPLE = '__MULTIPLE__';
+    const wordOwner = new Map<string, string>();
+    const wordTokenRe = /[A-Za-z0-9_]+/g;
+    for (const [fileRel, text] of contentsByFile.entries()) {
+      wordTokenRe.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = wordTokenRe.exec(text)) !== null) {
+        const token = match[0];
+        const prev = wordOwner.get(token);
+        if (prev === undefined) wordOwner.set(token, fileRel);
+        else if (prev !== fileRel && prev !== MULTIPLE) wordOwner.set(token, MULTIPLE);
+      }
+    }
 
     const unused: string[] = [];
     const seenKeys = new Set<string>();
 
-    for (const rel of allSrc) {
+    for (const rel of ALL_SRC) {
       if (
         rel.startsWith('src/types/') ||
         rel.startsWith('src/i18n/') ||
@@ -191,13 +240,18 @@ describe('dead code & orphaned i18n checks', () => {
       for (const name of exportsList) {
         const key = `${rel}#${name}`;
         seenKeys.add(key);
-        const re = new RegExp(`\\b${name}\\b`);
         let usedElsewhere = false;
-        for (const [otherRel, text] of contentsByFile.entries()) {
-          if (otherRel === rel) continue;
-          if (re.test(text)) {
-            usedElsewhere = true;
-            break;
+        if (PURE_WORD_RE.test(name)) {
+          const owner = wordOwner.get(name);
+          usedElsewhere = owner === MULTIPLE || (owner !== undefined && owner !== rel);
+        } else {
+          const re = new RegExp(`\\b${name}\\b`);
+          for (const [otherRel, text] of contentsByFile.entries()) {
+            if (otherRel === rel) continue;
+            if (re.test(text)) {
+              usedElsewhere = true;
+              break;
+            }
           }
         }
         if (!usedElsewhere && !UNUSED_EXPORT_ALLOWLIST.has(key)) {
@@ -243,10 +297,21 @@ describe('dead code & orphaned i18n checks', () => {
       'count', 'one', 'all', 'reset', 'save', 'delete', 'edit', 'add',
     ]);
 
-    const srcContents = walkFiles('src', /\.(ts|tsx)$/)
-      .filter((f) => !f.startsWith('src/i18n/') && !f.endsWith('.d.ts'))
-      .map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
-    const combinedSrc = srcContents.join('\n');
+    const nonI18nSrc = ALL_SRC.filter((f) => !f.startsWith('src/i18n/'));
+    const combinedSrc = nonI18nSrc.map((f) => readCached(f)).join('\n');
+
+    // Single-pass extraction of `.word` / `'word'` / `"word"` references and standalone word tokens.
+    const dotOrQuotedTokens = new Set<string>();
+    const leafScanRe = /(?:\.([A-Za-z0-9_]+)\b|['"]([A-Za-z0-9_]+)(?=['"]))/g;
+    let m: RegExpExecArray | null;
+    while ((m = leafScanRe.exec(combinedSrc)) !== null) {
+      dotOrQuotedTokens.add(m[1] ?? m[2]);
+    }
+    const wordTokens = new Set<string>();
+    const wordScanRe = /[A-Za-z0-9_]+/g;
+    while ((m = wordScanRe.exec(combinedSrc)) !== null) {
+      wordTokens.add(m[0]);
+    }
 
     const leaves = collectI18nLeaves(en);
     const orphaned: string[] = [];
@@ -259,9 +324,14 @@ describe('dead code & orphaned i18n checks', () => {
       const leaf = parts[parts.length - 1];
       const parent = parts.length >= 2 ? parts[parts.length - 2] : '';
 
-      const leafRe = new RegExp(`(?:\\.${leaf}\\b|['"]${leaf}['"])`);
-      const hasLeaf = leafRe.test(combinedSrc);
-      const hasParent = !GENERIC_LEAVES.has(leaf) || !parent || new RegExp(`\\b${parent}\\b`).test(combinedSrc);
+      const hasLeaf = PURE_WORD_RE.test(leaf)
+        ? dotOrQuotedTokens.has(leaf)
+        : new RegExp(`(?:\\.${leaf}\\b|['"]${leaf}['"])`).test(combinedSrc);
+      const hasParent = !GENERIC_LEAVES.has(leaf) || !parent || (
+        PURE_WORD_RE.test(parent)
+          ? wordTokens.has(parent)
+          : new RegExp(`\\b${parent}\\b`).test(combinedSrc)
+      );
 
       if (!hasLeaf || !hasParent) {
         orphaned.push(leafPath);

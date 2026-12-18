@@ -132,7 +132,7 @@ try {
   check('disabled Training Mode widget stays hidden in Header', disabledTimerHiddenInHeader);
 
   // 6. CoP natural-language search, unselected default filters & RoutineBuilder.
-  await page.getByRole('tab', { name: /Attrezzi/i }).click().catch(() => page.locator('.kh-tab').nth(1).click());
+  await page.locator('.kh-tab[data-tab-id="routines"]').click();
   const attrezziBtn = page.getByRole('main').getByRole('button', { name: 'Attrezzi' });
   await attrezziBtn.waitFor();
   check('Routines switcher shows Attrezzi | Storico', await attrezziBtn.isVisible());
@@ -211,7 +211,12 @@ try {
   await coachPage.reload();
   await coachPage.locator('.kh-nav-pill').waitFor();
   await coachPage.locator('#coach-tile-attendance').waitFor();
-  const absentAfterReload = await coachPage.locator('#coach-tile-attendance .kh-tag', { hasText: /^Absent$/ }).first().isVisible().catch(() => false);
+  const absentAfterReload = await coachPage
+    .locator('#coach-tile-attendance .kh-tag', { hasText: /^Absent$/ })
+    .first()
+    .waitFor({ state: 'visible', timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
   check('Coach attendance Present -> Absent persists across reload', cycledToAbsent && absentAfterReload);
 
   // Schedule tab: dismiss Spotlight Tour, add a rotation block, reload, and verify persistence.
@@ -220,7 +225,7 @@ try {
   const scheduleGrid = coachPage.locator('[data-tour-id="coach-schedule-grid"]');
   await scheduleGrid.waitFor();
   const blocksBefore = await scheduleGrid.locator('button[data-tone]').count();
-  await scheduleGrid.getByRole('button', { name: 'Add slot' }).first().click();
+  await scheduleGrid.getByRole('button', { name: 'Add rotation' }).first().click();
   const blockDialog = coachPage.getByRole('dialog');
   await blockDialog.waitFor();
   await blockDialog.locator('.kh-tile').first().click();

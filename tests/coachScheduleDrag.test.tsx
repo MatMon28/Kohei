@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useCoachScheduleDrag } from '../src/utils/useCoachScheduleDrag';
 
@@ -25,6 +25,7 @@ function TestScheduleHarness({ onDrop = vi.fn() }: { onDrop?: () => void }) {
 }
 
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
   document.body.innerHTML = '';
   document.documentElement.classList.remove('kh-schedule-dragging');

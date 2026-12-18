@@ -76,18 +76,27 @@ export function CoachTrainingView() {
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>(() => {
     const todayStr = todayKey();
+    const myId = state.coachPeople.find((p) => p.isMe)?.id;
     if (selectedDate === todayStr) {
-      const myId = state.coachPeople.find((p) => p.isMe)?.id;
       const nowM = nowMinutesOf();
       const mine = resolveLiveCoachRotations(state, todayStr, nowM, myId);
       const live = mine.length > 0 ? mine : resolveLiveCoachRotations(state, todayStr, nowM);
       if (live[0]) return live[0].group.id;
     }
-    const activeToday = state.coachGroups.find((g) => {
+    // Sort deterministically by id so IndexedDB key-order reload never switches the default group,
+    // and prefer groups coached by the signed-in coach (`isMe`).
+    const orderedGroups = [...state.coachGroups].sort((a, b) => a.id.localeCompare(b.id));
+    const isMine = (g: CoachGroup) => Boolean(myId && g.coachIds.includes(myId));
+    const isActive = (g: CoachGroup) => {
       const res = resolveEffectiveGroupDay(state, g, selectedDate);
       return !res.isRest && res.sessions.length > 0;
-    });
-    return activeToday?.id ?? state.coachGroups[0]?.id ?? '';
+    };
+    const pick =
+      orderedGroups.find((g) => isMine(g) && isActive(g)) ??
+      orderedGroups.find(isActive) ??
+      orderedGroups.find(isMine) ??
+      orderedGroups[0];
+    return pick?.id ?? '';
   });
   const [noteTargetAthleteId, setNoteTargetAthleteId] = useState<string>('');
   const [noteText, setNoteText] = useState('');

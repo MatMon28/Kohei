@@ -1,5 +1,6 @@
 /* Entry stylesheet: only @imports. Order = cascade order, do not reorder. Parts live in src/styles/ (see docs/styles-guide.md). */
-@import "tailwindcss";
+@import "tailwindcss" source("../src");
+@source "../index.html";
 
 @import "./styles/fonts.css";
 @import "./styles/theme-tokens.css";

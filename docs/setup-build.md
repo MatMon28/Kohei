@@ -19,9 +19,9 @@
 | `npm run lint` | ESLint (`src/`, `tests/`, `scripts/**/*.mjs`, `eslint.config.js`, and `public/offline-worker.js`) with cache at `node_modules/.tmp/.eslintcache`. |
 | `npm run test` | `vitest run` (unit, theme, invariant ratchets, dead-code/i18n, and Coach Mode tests). |
 | `npm run test:quiet` | `vitest run --reporter=dot --silent=true` (compact dot reporter for agent runs; still prints full assertion diffs on failure). |
-| `npm run check` | `node scripts/check.mjs` (runs `typecheck`, `lint`, `test`, and `vite build` concurrently with buffered output; `--no-build` omits `vite build`). |
+| `npm run check` | `node scripts/check.mjs` (runs `typecheck`, `lint`, `test`, and `vite build` concurrently via direct Node binaries with buffered output; `--no-build` omits `vite build`; `--android` runs `prepare-android.mjs` instead of the web build). |
 | `npm run check:quiet` | `node scripts/check.mjs --quiet` (concurrent `typecheck`, `lint`, `test:quiet`, and `vite build --logLevel=warn`; compact summary + full output on failure). |
-| `npm run check:android` | `node scripts/check.mjs --quiet --no-build && node scripts/prepare-android.mjs --quiet --skip-typecheck` (runs typecheck/lint/tests once, then a single quiet Android Vite build + `cap sync android`). |
+| `npm run check:android` | `node scripts/check.mjs --quiet --android` (runs typecheck, lint, tests, and the quiet Android Vite build concurrently, then runs `cap sync android` + incremental `cop-media` sync only if all checks pass). |
 | `npm run android:prepare` | `node scripts/prepare-android.mjs`: type check, clean Android web build, `cap sync android`, asset checks. Needs the Capacitor CLI (below). |
 | `npm run android:install` | `node scripts/install-android.mjs`: checks for a connected `adb` device, runs `installDebug` (using Android Studio's JBR on Windows if present), and launches `app.kohei.diary/.MainActivity` (`--if-connected` skips cleanly when no device is attached). |
 | `npm run cop:build` | `node scripts/build-cop-catalog.mjs`: regenerates `public/data/cop-{mag,wag}-2025.json` from `MAG_documentation/` & `WAG_documentation/`. |
