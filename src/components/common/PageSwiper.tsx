@@ -168,7 +168,7 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
     };
     const down = (event: PointerEvent) => {
       blockClick = false;
-      if (latest.current.disabled || !event.isPrimary || event.button !== 0 || getOpenModalCount()) return;
+      if (latest.current.disabled || !event.isPrimary || event.button !== 0 || getOpenModalCount() || document.documentElement.classList.contains('kh-schedule-dragging')) return;
       const origin = event.target;
       if (!(origin instanceof Element) || origin.closest('[data-no-swipe], [role="dialog"], input, textarea, select, [contenteditable="true"]')) return;
       if (motion.current) rest();
@@ -186,7 +186,7 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
       if (!g.locked) {
         if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { drag.current = null; return; }
         if (Math.abs(dx) < SWIPE_LOCK_DISTANCE || Math.abs(dx) < Math.abs(dy) * SWIPE_LOCK_RATIO) return;
-        if (hasScrollableHorizontalAncestor(g.origin, surface, dx, { yieldToSwipeTabs: true }) || getOpenModalCount()) { drag.current = null; return; }
+        if (hasScrollableHorizontalAncestor(g.origin, surface, dx, { yieldToSwipeTabs: true }) || getOpenModalCount() || document.documentElement.classList.contains('kh-schedule-dragging')) { drag.current = null; return; }
         try { surface.setPointerCapture(event.pointerId); } catch { /* pointer already released */ }
         g.locked = true;
         blockClick = true;

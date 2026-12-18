@@ -110,7 +110,7 @@ export function CoachStatsView() {
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2" data-no-swipe data-tour-id="coach-stats-controls">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2" data-tour-id="coach-stats-controls">
         <div />
         <Segmented
           uniform
@@ -160,7 +160,7 @@ export function CoachStatsView() {
       {/* Group & Athlete Filter Panel */}
       {state.coachGroups.length > 0 && (
         <Collapse open={filtersOpen}>
-          <div className="kh-card space-y-2 p-3" data-no-swipe>
+          <div className="kh-card space-y-2 p-3">
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"

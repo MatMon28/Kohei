@@ -676,7 +676,7 @@ export function PrepView() {
       {subview === 'plans' ? (
         <div className="anim-stagger space-y-3">
           {isCoach && state.coachGroups.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5" data-no-swipe>
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"

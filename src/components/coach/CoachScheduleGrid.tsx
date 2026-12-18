@@ -394,7 +394,7 @@ export function CoachScheduleGrid({
   const showNowPill = date === todayDate && nowMinutes >= minMin && nowMinutes <= maxMin;
 
   return (
-    <div ref={scrollContainerRef} className="kh-card overflow-auto max-h-[75dvh] px-3 pb-3 pt-0" data-no-swipe>
+    <div ref={scrollContainerRef} className="kh-card overflow-auto max-h-[75dvh] px-3 pb-3 pt-0">
       <div className="min-w-full" style={{ minWidth: minMatrixWidth }}>
         {/* Sticky Top Header Row */}
         <div

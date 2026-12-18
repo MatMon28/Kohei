@@ -310,7 +310,7 @@ export function CoachScheduleView() {
         {viewMode === 'DAY' ? (
           <DayNavigator ignoreFocus />
         ) : (
-          <div className="space-y-1.5" data-no-swipe>
+          <div className="space-y-1.5">
             <PeriodNavigator
               periodKey={weekStart}
               label={
@@ -341,7 +341,6 @@ export function CoachScheduleView() {
       {/* 2. Centered Day | Week + Neutral Filter Icon + Icon-Only Reset */}
       <div
         className="grid grid-cols-[1fr_auto_1fr] items-center gap-2"
-        data-no-swipe
         data-tour-id="coach-schedule-controls"
       >
         <div />
@@ -379,7 +378,7 @@ export function CoachScheduleView() {
 
       {/* 3. Collapsible Filter Drawer */}
       <Collapse open={filtersOpen}>
-        <div className="kh-card space-y-3 p-3" data-no-swipe>
+        <div className="kh-card space-y-3 p-3">
           <div className="space-y-1.5">
             <div className="text-[11px] font-extrabold uppercase tracking-wide text-muted">
               {t.coach.schedule.scopeFilter}
@@ -443,7 +442,7 @@ export function CoachScheduleView() {
       </Collapse>
 
       {/* 4. Group Selection Strip + Persistent Double-Button Layout Toggle */}
-      <div className="flex items-center gap-2" data-no-swipe>
+      <div className="flex items-center gap-2">
         <div
           ref={chipStripRef}
           className="kh-chip-scroll-fade flex-1 min-w-0"

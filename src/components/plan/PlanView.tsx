@@ -727,7 +727,7 @@ export function PlanView() {
 
   return (
     <div className="anim-stagger space-y-2.5">
-      <div className="space-y-1.5" data-no-swipe>
+      <div className="space-y-1.5">
         <PeriodNavigator
           periodKey={weekStart}
           label={weekRangeLabel}

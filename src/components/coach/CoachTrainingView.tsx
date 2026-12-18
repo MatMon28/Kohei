@@ -437,7 +437,7 @@ export function CoachTrainingView() {
 
       {/* Group Switcher */}
       {state.coachGroups.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.coach.nav.groups} data-no-swipe data-tour-id="coach-training-groups">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.coach.nav.groups} data-tour-id="coach-training-groups">
           {state.coachGroups.map((group) => {
             const selected = activeGroup?.id === group.id;
             const isTodayActive = dayGroups.some((g) => g.id === group.id);

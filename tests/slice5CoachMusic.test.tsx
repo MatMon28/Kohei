@@ -260,6 +260,7 @@ describe('Slice 5 Coach & Music regression suite', () => {
     );
 
     const wedBlock = screen.getByRole('button', { name: /PH 16:00–17:00/i });
+    expect(wedBlock.closest('[data-no-swipe]')).toBeNull();
     fireEvent.click(wedBlock);
     expect(onOpenBlockDetail).toHaveBeenCalledTimes(1);
     expect(onOpenBlockDetail.mock.calls[0][0].date).toBe('2026-06-17');

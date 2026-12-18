@@ -313,7 +313,7 @@ export function CoachGroupsView() {
 
                     {state.coachGroups.length > 0 && (
                       <Collapse open={athleteFiltersOpen}>
-                        <div className="kh-card space-y-2 p-2.5" data-no-swipe>
+                        <div className="kh-card space-y-2 p-2.5">
                           <div className="flex flex-wrap gap-1.5">
                             <button
                               type="button"

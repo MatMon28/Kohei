@@ -303,7 +303,7 @@ export function CoachMusicView() {
             { value: 'FOLDERS', label: t.music.sectionFolders },
           ]}
           between={
-            <div className="mb-3 space-y-3" data-no-swipe>
+            <div className="mb-3 space-y-3">
               <div className="space-y-2" data-tour-id="coach-music-search">
                 <div className="flex items-center gap-2">
                   <SearchInput

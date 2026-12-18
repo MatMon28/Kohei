@@ -70,7 +70,7 @@ export function DayNavigator({
   if (focusActive && !ignoreFocus) return null;
 
   return (
-    <div className="space-y-1.5" data-no-swipe>
+    <div className="space-y-1.5">
       <PeriodNavigator
         periodKey={selectedDate}
         label={(

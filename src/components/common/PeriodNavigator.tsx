@@ -174,6 +174,7 @@ export function PeriodNavigator({
 
         <button
           type="button"
+          data-no-swipe
           onClick={onPick}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

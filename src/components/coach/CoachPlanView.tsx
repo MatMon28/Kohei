@@ -256,7 +256,7 @@ export function CoachPlanView() {
   return (
     <div className="anim-stagger space-y-2.5">
       {/* 1. Canvas-floating Week Navigator */}
-      <div className="space-y-1.5" data-no-swipe data-tour-id="coach-plan-week">
+      <div className="space-y-1.5" data-tour-id="coach-plan-week">
         <PeriodNavigator
           periodKey={weekStart}
           label={<span className="block truncate leading-tight">{weekRangeLabel}</span>}
@@ -274,7 +274,7 @@ export function CoachPlanView() {
       </div>
 
       {/* 2. Centered Action Chips */}
-      <div className="flex flex-wrap justify-center gap-1.5" data-no-swipe data-tour-id="coach-plan-actions">
+      <div className="flex flex-wrap justify-center gap-1.5" data-tour-id="coach-plan-actions">
         <button
           type="button"
           className="kh-chip pressable"
@@ -301,7 +301,7 @@ export function CoachPlanView() {
       </div>
 
       {/* 3. Centered Group Selector Chips */}
-      <div className="flex flex-wrap justify-center gap-1.5" data-no-swipe data-tour-id="coach-plan-groups">
+      <div className="flex flex-wrap justify-center gap-1.5" data-tour-id="coach-plan-groups">
         {state.coachGroups.map((g) => (
           <button
             key={g.id}

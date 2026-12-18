@@ -452,6 +452,7 @@ export function useCoachScheduleDrag(
     if (!drag) return null;
 
     activeDragRef.current = null;
+    document.documentElement.classList.remove('kh-schedule-dragging');
     if (drag.rafId !== null) {
       window.cancelAnimationFrame(drag.rafId);
     }
@@ -614,6 +615,7 @@ export function useCoachScheduleDrag(
 
     measureDragGeometry(dragState);
     activeDragRef.current = dragState;
+    document.documentElement.classList.add('kh-schedule-dragging');
     setDragging(source);
     evaluateDropTarget(clientX, clientY);
 

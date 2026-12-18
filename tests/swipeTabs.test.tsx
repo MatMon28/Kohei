@@ -367,4 +367,102 @@ describe('SwipeTabs', () => {
     });
     expect(screen.getByRole('tab', { name: 'Routine' }).getAttribute('aria-selected')).toBe('true');
   });
+
+  it('hands off PageSwiper swipe on horizontally scrollable containers only at edges and yields while dragging a schedule block', () => {
+    function ScrollGridHarness() {
+      const [page, setPage] = useState<'training' | 'schedule' | 'plan'>('schedule');
+      return (
+        <main>
+          <div data-testid="active-page">{page}</div>
+          <PageSwiper
+            tabs={['training', 'schedule', 'plan']}
+            active={page}
+            onChange={setPage}
+            render={(p) =>
+              p === 'schedule' ? (
+                <div data-testid="scroll-grid" style={{ overflowX: 'auto', width: '360px' }}>
+                  <div data-testid="grid-cell">Block</div>
+                </div>
+              ) : (
+                <div>Page {p}</div>
+              )
+            }
+          />
+        </main>
+      );
+    }
+
+    const { container } = render(<ScrollGridHarness />);
+    const pageViewport = container.querySelector('[data-page-viewport]') as HTMLElement;
+    const grid = screen.getByTestId('scroll-grid');
+    const cell = screen.getByTestId('grid-cell');
+    Object.defineProperty(pageViewport, 'clientWidth', { configurable: true, value: 360 });
+    Object.defineProperty(grid, 'clientWidth', { configurable: true, value: 360 });
+    Object.defineProperty(grid, 'scrollWidth', { configurable: true, value: 720 });
+
+    // Middle scroll position: neither direction should swipe the page
+    Object.defineProperty(grid, 'scrollLeft', { configurable: true, value: 180 });
+    act(() => {
+      dispatchPointer(cell, 'pointerdown', 1, 240, 100, 10);
+      dispatchPointer(cell, 'pointermove', 1, 140, 100, 30);
+      dispatchPointer(cell, 'pointerup', 1, 140, 100, 40);
+    });
+    expect(screen.getByTestId('active-page').textContent).toBe('schedule');
+
+    act(() => {
+      dispatchPointer(cell, 'pointerdown', 2, 100, 100, 60);
+      dispatchPointer(cell, 'pointermove', 2, 200, 100, 80);
+      dispatchPointer(cell, 'pointerup', 2, 200, 100, 90);
+    });
+    expect(screen.getByTestId('active-page').textContent).toBe('schedule');
+
+    // Left edge (scrollLeft = 0): swipe left still scrolls grid; swipe right switches to previous page
+    Object.defineProperty(grid, 'scrollLeft', { configurable: true, value: 0 });
+    act(() => {
+      dispatchPointer(cell, 'pointerdown', 3, 240, 100, 110);
+      dispatchPointer(cell, 'pointermove', 3, 140, 100, 130);
+      dispatchPointer(cell, 'pointerup', 3, 140, 100, 140);
+    });
+    expect(screen.getByTestId('active-page').textContent).toBe('schedule');
+
+    // Active schedule block drag blocks page swipe even at the left edge
+    document.documentElement.classList.add('kh-schedule-dragging');
+    try {
+      act(() => {
+        dispatchPointer(cell, 'pointerdown', 4, 100, 100, 160);
+        dispatchPointer(cell, 'pointermove', 4, 200, 100, 180);
+        dispatchPointer(cell, 'pointerup', 4, 200, 100, 190);
+      });
+      expect(screen.getByTestId('active-page').textContent).toBe('schedule');
+    } finally {
+      document.documentElement.classList.remove('kh-schedule-dragging');
+    }
+
+    act(() => {
+      dispatchPointer(cell, 'pointerdown', 5, 100, 100, 210);
+      dispatchPointer(cell, 'pointermove', 5, 200, 100, 230);
+      dispatchPointer(cell, 'pointerup', 5, 200, 100, 240);
+    });
+    expect(screen.getByTestId('active-page').textContent).toBe('training');
+
+    // Return to schedule, scroll to right edge (scrollLeft = 360): swipe left switches to next page
+    act(() => {
+      dispatchPointer(pageViewport, 'pointerdown', 6, 240, 100, 260);
+      dispatchPointer(pageViewport, 'pointermove', 6, 140, 100, 280);
+      dispatchPointer(pageViewport, 'pointerup', 6, 140, 100, 290);
+    });
+    expect(screen.getByTestId('active-page').textContent).toBe('schedule');
+
+    const scheduleGrid = screen.getByTestId('scroll-grid');
+    const scheduleCell = screen.getByTestId('grid-cell');
+    Object.defineProperty(scheduleGrid, 'clientWidth', { configurable: true, value: 360 });
+    Object.defineProperty(scheduleGrid, 'scrollWidth', { configurable: true, value: 720 });
+    Object.defineProperty(scheduleGrid, 'scrollLeft', { configurable: true, value: 360 });
+    act(() => {
+      dispatchPointer(scheduleCell, 'pointerdown', 7, 240, 100, 310);
+      dispatchPointer(scheduleCell, 'pointermove', 7, 140, 100, 330);
+      dispatchPointer(scheduleCell, 'pointerup', 7, 140, 100, 340);
+    });
+    expect(screen.getByTestId('active-page').textContent).toBe('plan');
+  });
 });

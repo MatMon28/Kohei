@@ -166,7 +166,7 @@ export function CoachScheduleWeekView({
 
   // TIMELINE: 7-column Week Grid
   return (
-    <div className="kh-card overflow-auto max-h-[75dvh] px-3 pb-3 pt-0" data-no-swipe>
+    <div className="kh-card overflow-auto max-h-[75dvh] px-3 pb-3 pt-0">
       <div className="min-w-[780px] lg:min-w-0">
         {/* Flush Sticky Day-Header Row */}
         <div className="kh-schedule-sticky-head -mx-3 grid grid-cols-7 gap-2 border-b border-line px-3 pb-2 pt-3">

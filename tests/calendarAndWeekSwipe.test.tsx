@@ -1,10 +1,21 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CoachGroupsView } from '../src/components/coach/CoachGroupsView';
+import { CoachMusicView } from '../src/components/coach/CoachMusicView';
 import { CoachPlanView } from '../src/components/coach/CoachPlanView';
+import { CoachScheduleView } from '../src/components/coach/CoachScheduleView';
+import { CoachStatsView } from '../src/components/coach/CoachStatsView';
+import { CoachTrainingView } from '../src/components/coach/CoachTrainingView';
 import { MonthCalendarModal } from '../src/components/common/MonthCalendarModal';
+import { PageSwiper } from '../src/components/common/PageSwiper';
+import { PrepView } from '../src/components/prep/PrepView';
 import { AppProvider } from '../src/context/AppContext';
 import { emptyState } from '../src/context/appStorage';
-import type { AppState } from '../src/types';
+import { CoachMusicProvider } from '../src/context/CoachMusicContext';
+import { CoachWidgetsProvider } from '../src/context/CoachWidgetsContext';
+import { FocusProvider } from '../src/context/FocusContext';
+import type { AppState, CoachTabId } from '../src/types';
 import { formatDay, formatMonth, shiftDay, todayKey } from '../src/utils/dates';
 import { weekStartOf } from '../src/utils/planning';
 
@@ -257,5 +268,153 @@ describe('MonthCalendarModal & CoachPlanView swipe parity', () => {
     expect(screen.getByText(formatMonth(2026, 6, 'en'))).toBeTruthy();
     expect(onSelectDay).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('allows PageSwiper horizontal swipes starting on Coach Mode group, day/week, filter, and action buttons', () => {
+    const base = makeBaseState('COACH');
+    const state: AppState = {
+      ...base,
+      coachGroups: [
+        ...base.coachGroups,
+        {
+          id: 'g2',
+          name: 'Junior MAG',
+          discipline: 'MAG',
+          categoryIds: [],
+          tone: 'PB',
+          coachIds: [],
+          trainingDays: ['tue', 'thu'],
+          startTime: '15:00',
+          endTime: '18:00',
+          subgroups: [],
+          updatedAt: '2026-06-01T00:00:00.000Z',
+        },
+      ],
+    };
+
+    const tabs: CoachTabId[] = ['training', 'schedule', 'plan', 'prep', 'groups', 'music', 'stats'];
+    function CoachSwipeHarness() {
+      const [tab, setTab] = useState<CoachTabId>('training');
+      return (
+        <main>
+          <div data-testid="coach-active-tab">{tab}</div>
+          <PageSwiper<CoachTabId>
+            tabs={tabs}
+            active={tab}
+            onChange={setTab}
+            render={(t) => {
+              if (t === 'training') return <CoachTrainingView />;
+              if (t === 'schedule') return <CoachScheduleView />;
+              if (t === 'plan') return <CoachPlanView />;
+              if (t === 'prep') return <PrepView />;
+              if (t === 'groups') return <CoachGroupsView />;
+              if (t === 'music') return <CoachMusicView />;
+              return <CoachStatsView />;
+            }}
+          />
+        </main>
+      );
+    }
+
+    const { container } = render(
+      <AppProvider initial={state}>
+        <FocusProvider>
+          <CoachWidgetsProvider>
+            <CoachMusicProvider>
+              <CoachSwipeHarness />
+            </CoachMusicProvider>
+          </CoachWidgetsProvider>
+        </FocusProvider>
+      </AppProvider>,
+    );
+
+    const viewport = container.querySelector('[data-page-viewport]') as HTMLElement;
+    Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 360 });
+
+    const swipeLeftOn = (el: Element, pointerId: number) => {
+      act(() => {
+        dispatchPointer(el, 'pointerdown', pointerId, 260, 100);
+        dispatchPointer(el, 'pointermove', pointerId, 160, 100);
+        dispatchPointer(el, 'pointerup', pointerId, 160, 100);
+      });
+    };
+
+    const activeButtons = (name: string | RegExp) =>
+      screen.getAllByRole('button', { name }).filter((b) => !b.closest('[inert]'));
+
+    // 1. Training: swipe left starting on group switcher button -> moves to schedule
+    const trainingGroupBtn = activeButtons('Senior MAG')[0];
+    expect(trainingGroupBtn.closest('[data-no-swipe]')).toBeNull();
+    swipeLeftOn(trainingGroupBtn, 10);
+    expect(screen.getByTestId('coach-active-tab').textContent).toBe('schedule');
+
+    // 2. Schedule: DayNavigator prev/next buttons are swipeable, while center pill keeps data-no-swipe
+    const prevDayBtn = activeButtons('Previous day')[0];
+    const pickDayBtn = activeButtons('Choose a day')[0];
+    expect(prevDayBtn.closest('[data-no-swipe]')).toBeNull();
+    expect(pickDayBtn.closest('[data-no-swipe]')).toBe(pickDayBtn);
+    swipeLeftOn(prevDayBtn, 11);
+    expect(screen.getByTestId('coach-active-tab').textContent).toBe('plan');
+
+    // 3. Plan: action chips, group chips, and week nav arrows/Today's week are swipeable (center pill keeps data-no-swipe)
+    const planNextWeekBtn = activeButtons('Next week')[0];
+    const planPickWeekBtn = activeButtons('Pick a week')[0];
+    const planActionBtn = activeButtons('My plans')[0];
+    const planGroupBtn = activeButtons('Junior MAG')[0];
+    expect(planNextWeekBtn.closest('[data-no-swipe]')).toBeNull();
+    expect(planPickWeekBtn.closest('[data-no-swipe]')).toBe(planPickWeekBtn);
+    expect(planActionBtn.closest('[data-no-swipe]')).toBeNull();
+    expect(planGroupBtn.closest('[data-no-swipe]')).toBeNull();
+    swipeLeftOn(planGroupBtn, 12);
+    expect(screen.getByTestId('coach-active-tab').textContent).toBe('prep');
+
+    // 4. Prep (Coach mode): group filter chips are swipeable -> moves to groups
+    const prepAllBtn = activeButtons('All')[0];
+    expect(prepAllBtn.closest('[data-no-swipe]')).toBeNull();
+    swipeLeftOn(prepAllBtn, 13);
+    expect(screen.getByTestId('coach-active-tab').textContent).toBe('groups');
+
+    // 5. Groups -> Athletes subtab: filter card group buttons are NOT inside [data-no-swipe]
+    fireEvent.click(screen.getAllByRole('tab', { name: 'Athletes' }).find((t) => !t.closest('[inert]'))!);
+    const athletesFilterToggle = activeButtons('Filters')[0];
+    fireEvent.click(athletesFilterToggle);
+    const allGroupsBtn = activeButtons('All groups')[0];
+    expect(allGroupsBtn.closest('[data-no-swipe]')).toBeNull();
+    // Swipe left from Athletes subtab moves to Coaches subtab, then next left swipe hands off to music
+    swipeLeftOn(allGroupsBtn, 14);
+    expect(screen.getByTestId('coach-active-tab').textContent).toBe('groups');
+    const coachesSubtab = screen.getAllByRole('tab', { name: 'Coaches' }).find((t) => !t.closest('[inert]'))!;
+    expect(coachesSubtab.getAttribute('aria-selected')).toBe('true');
+    const coachesHint = screen.getAllByText(/No coaches|Add coach/i).find((el) => !el.closest('[inert]'))!;
+    swipeLeftOn(coachesHint, 15);
+    expect(screen.getByTestId('coach-active-tab').textContent).toBe('music');
+
+    // 6. Music: filter toggle and group filter chips inside SwipeTabs between-slot are NOT inside [data-no-swipe]
+    const musicFiltersBtn = activeButtons('Filters')[0];
+    expect(musicFiltersBtn.closest('[data-no-swipe]')).toBeNull();
+    fireEvent.click(musicFiltersBtn);
+    const showArchivedBtn = activeButtons('Show archived')[0];
+    expect(showArchivedBtn.closest('[data-no-swipe]')).toBeNull();
+
+    // Switch to last music subtab ('Folders') and swipe left on music button -> hands off to stats
+    fireEvent.click(screen.getAllByRole('tab', { name: 'Folders' }).find((t) => !t.closest('[inert]'))!);
+    swipeLeftOn(showArchivedBtn, 16);
+    expect(screen.getByTestId('coach-active-tab').textContent).toBe('stats');
+
+    // 7. Stats: Week/Month/Custom controls and group filter card are NOT inside [data-no-swipe]
+    const monthBtn = activeButtons('Month')[0];
+    expect(monthBtn.closest('[data-no-swipe]')).toBeNull();
+    const statsFiltersBtn = activeButtons('Filters')[0];
+    fireEvent.click(statsFiltersBtn);
+    const statsAllGroupsBtn = activeButtons('All groups')[0];
+    expect(statsAllGroupsBtn.closest('[data-no-swipe]')).toBeNull();
+    swipeLeftOn(monthBtn, 17);
+    expect(screen.getByTestId('coach-active-tab').textContent).toBe('stats'); // rightmost tab resists
+    act(() => {
+      dispatchPointer(monthBtn, 'pointerdown', 18, 160, 100);
+      dispatchPointer(monthBtn, 'pointermove', 18, 260, 100);
+      dispatchPointer(monthBtn, 'pointerup', 18, 260, 100);
+    });
+    expect(screen.getByTestId('coach-active-tab').textContent).toBe('music');
   });
 });
