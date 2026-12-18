@@ -136,7 +136,19 @@ function computeEdgeSpeed(pos: number, min: number, max: number): number {
 function createDragGhost(sourceEl: HTMLElement): HTMLElement {
   const rect = sourceEl.getBoundingClientRect();
   const ghost = sourceEl.cloneNode(true) as HTMLElement;
+  ghost.classList.remove('relative', 'h-full');
   ghost.classList.add('kh-schedule-drag-ghost');
+  ghost.removeAttribute('id');
+  ghost.removeAttribute('data-schedule-block');
+  ghost.setAttribute('aria-hidden', 'true');
+  const tone =
+    sourceEl.getAttribute('data-tone') ??
+    sourceEl.querySelector('[data-tone]')?.getAttribute('data-tone');
+  if (tone) {
+    ghost.setAttribute('data-tone', tone);
+  }
+  ghost.style.position = 'fixed';
+  ghost.style.transition = 'none';
   ghost.style.width = `${rect.width}px`;
   ghost.style.height = `${rect.height}px`;
   ghost.style.margin = '0';
