@@ -43,12 +43,13 @@ interface RoutinesBaseline {
 
 interface StepConfig {
   interactive?: boolean;
+  pulseTarget?: boolean;
   positionHint?: 'top' | 'bottom' | 'center' | 'auto';
   tone: string;
   spotlight: SpotlightStep;
-  primaryLabel: string;
+  primaryLabel?: string;
   primarySolid?: boolean;
-  onPrimary: () => void;
+  onPrimary?: () => void;
 }
 
 function detectAddedApparatus(
@@ -112,6 +113,7 @@ export function GymnastTourOverlay() {
           resolveSkill,
         );
         if (ap) setTourPickedApparatus(ap);
+        closeTopModal();
         setGymnastTourStep('back-to-training');
         return;
       }
@@ -134,9 +136,23 @@ export function GymnastTourOverlay() {
           resolveSkill,
         );
         if (ap) setTourPickedApparatus(ap);
+        closeTopModal();
         setGymnastTourStep('back-to-training');
+        return;
       }
-      return;
+      let missingCount = 0;
+      const checkStillOpen = () => {
+        if (document.querySelector('[data-sheet-panel]') || document.querySelector('[data-dialog-scroll]')) {
+          missingCount = 0;
+        } else {
+          missingCount += 1;
+          if (missingCount >= 2) {
+            setGymnastTourStep('routines-tap-add-skill');
+          }
+        }
+      };
+      const id = window.setInterval(checkStillOpen, POLL_MS);
+      return () => window.clearInterval(id);
     }
 
     if (activeStep === 'back-to-training') {
@@ -161,13 +177,42 @@ export function GymnastTourOverlay() {
     }
 
     if (activeStep === 'log-select-target') {
+      let missingCount = 0;
       const checkTargetSelected = () => {
         if (document.querySelector('[data-tour-id="log-nailed-btn"]:not(:disabled)')) {
           setGymnastTourStep('log-tap-nailed');
+          return;
+        }
+        if (document.querySelector('[data-tour-id="log-mode-tabs"]')) {
+          missingCount = 0;
+        } else {
+          missingCount += 1;
+          if (missingCount >= 2) {
+            setGymnastTourStep('log-tap-dock');
+          }
         }
       };
       checkTargetSelected();
       const id = window.setInterval(checkTargetSelected, POLL_MS);
+      return () => window.clearInterval(id);
+    }
+
+    if (activeStep === 'log-tap-nailed' || activeStep === 'log-tap-missed') {
+      let missingCount = 0;
+      const checkLogStillValid = () => {
+        if (!document.querySelector('[data-tour-id="log-mode-tabs"]')) {
+          missingCount += 1;
+          if (missingCount >= 2) {
+            setGymnastTourStep('log-tap-dock');
+          }
+          return;
+        }
+        missingCount = 0;
+        if (document.querySelector('[data-tour-id="log-nailed-btn"]:disabled')) {
+          setGymnastTourStep('log-select-target');
+        }
+      };
+      const id = window.setInterval(checkLogStillValid, POLL_MS);
       return () => window.clearInterval(id);
     }
   }, [
@@ -307,11 +352,6 @@ export function GymnastTourOverlay() {
           title: steps.goToRoutines.title,
           body: steps.goToRoutines.body,
         },
-        primaryLabel: t.gymnastTour.continue,
-        onPrimary: () => {
-          setActiveTab('routines');
-          setGymnastTourStep('routines-tap-add-skill');
-        },
       };
       break;
     case 'routines-tap-add-skill':
@@ -324,23 +364,20 @@ export function GymnastTourOverlay() {
           title: steps.routinesTapAddSkill.title,
           body: steps.routinesTapAddSkill.body,
         },
-        primaryLabel: t.gymnastTour.continue,
-        onPrimary: () => setGymnastTourStep('routines-pick-skill'),
       };
       break;
     case 'routines-pick-skill':
       config = {
         interactive: true,
+        pulseTarget: false,
         positionHint: 'top',
         tone: TAB_TONE.routines,
         spotlight: {
+          targetSelector: '[data-sheet-panel]',
+          fallbackSelectors: ['[data-dialog-scroll]'],
+          matchLast: true,
           title: steps.routinesPickSkill.title,
           body: steps.routinesPickSkill.body,
-        },
-        primaryLabel: t.gymnastTour.continue,
-        onPrimary: () => {
-          closeTopModal();
-          setGymnastTourStep('back-to-training');
         },
       };
       break;
@@ -352,12 +389,6 @@ export function GymnastTourOverlay() {
           targetSelector: '[data-tab-id="training"]',
           title: steps.backToTraining.title,
           body: steps.backToTraining.body,
-        },
-        primaryLabel: t.gymnastTour.continue,
-        onPrimary: () => {
-          closeTopModal();
-          setActiveTab('training');
-          setGymnastTourStep('log-tap-dock');
         },
       };
       break;
@@ -371,8 +402,6 @@ export function GymnastTourOverlay() {
           title: steps.logTapDock.title,
           body: steps.logTapDock.body,
         },
-        primaryLabel: t.gymnastTour.continue,
-        onPrimary: () => setGymnastTourStep('log-select-target'),
       };
       break;
     case 'log-select-target':
@@ -384,8 +413,6 @@ export function GymnastTourOverlay() {
           title: steps.logSelectTarget.title,
           body: steps.logSelectTarget.body,
         },
-        primaryLabel: t.gymnastTour.continue,
-        onPrimary: () => setGymnastTourStep('log-tap-nailed'),
       };
       break;
     case 'log-tap-nailed':
@@ -397,8 +424,6 @@ export function GymnastTourOverlay() {
           title: steps.logTapNailed.title,
           body: steps.logTapNailed.body,
         },
-        primaryLabel: t.gymnastTour.continue,
-        onPrimary: () => setGymnastTourStep('log-tap-missed'),
       };
       break;
     case 'log-tap-missed':
@@ -410,13 +435,11 @@ export function GymnastTourOverlay() {
           title: steps.logTapMissed.title,
           body: steps.logTapMissed.body,
         },
-        primaryLabel: t.gymnastTour.continue,
-        onPrimary: () => setGymnastTourStep('log-see-strip'),
       };
       break;
     case 'log-see-strip':
       config = {
-        interactive: true,
+        interactive: false,
         tone: 'OK',
         spotlight: {
           targetId: 'log-attempt-strip',
@@ -464,6 +487,7 @@ export function GymnastTourOverlay() {
     <GymnastSpotlightOverlay
       open
       interactive={config.interactive}
+      pulseTarget={config.pulseTarget}
       positionHint={config.positionHint}
       tone={config.tone}
       progress={progress}
@@ -476,16 +500,18 @@ export function GymnastTourOverlay() {
           <button type="button" onClick={handleSkip} className="kh-btn pressable" data-size="sm">
             {t.gymnastTour.skip}
           </button>
-          <button
-            type="button"
-            onClick={config.onPrimary}
-            className="kh-btn pressable"
-            data-size="sm"
-            data-variant={config.primarySolid ? 'solid' : undefined}
-          >
-            <span>{config.primaryLabel}</span>
-            <ChevronRight size={14} />
-          </button>
+          {config.onPrimary && config.primaryLabel && (
+            <button
+              type="button"
+              onClick={config.onPrimary}
+              className="kh-btn pressable"
+              data-size="sm"
+              data-variant={config.primarySolid ? 'solid' : undefined}
+            >
+              <span>{config.primaryLabel}</span>
+              <ChevronRight size={14} />
+            </button>
+          )}
         </div>
       }
     />

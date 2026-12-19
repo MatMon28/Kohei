@@ -199,7 +199,6 @@ export const enCore = {
     skip: 'Skip',
     next: 'Next',
     back: 'Back',
-    continue: 'Continue',
     stepOf: '{n} / {total}',
     steps: {
       welcomeDate: {

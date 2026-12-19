@@ -268,7 +268,15 @@ export function CoachSpotlightTour({
   return createPortal(
     <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={current.title} data-no-swipe>
       {/* Backdrop click closes/skips or keeps focus */}
-      {!rect && <div className="fixed inset-0" style={{ backgroundColor: 'var(--scrim)' }} onClick={handleClose} />}
+      {!rect && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0"
+          style={{ backgroundColor: 'var(--scrim)' }}
+          onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+        />
+      )}
 
       {/* Cutout Spotlight Ring */}
       {rect && (

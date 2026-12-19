@@ -9,6 +9,8 @@ export interface SpotlightStep {
   targetId?: string;
   targetSelector?: string;
   fallbackSelectors?: string[];
+  /** When true, picks the last DOM match (useful for topmost stacked modals). */
+  matchLast?: boolean;
   title: string;
   body: string;
 }
@@ -37,26 +39,38 @@ interface Rect {
   height: number;
 }
 
+function queryMatch(selector: string, matchLast: boolean): Element | null {
+  if (!matchLast) return document.querySelector(selector);
+  const all = document.querySelectorAll(selector);
+  return all.length ? all[all.length - 1] : null;
+}
+
 function findTarget(
   targetId: string | undefined,
   targetSelector: string | undefined,
   fallbackSelectors: string[] | undefined,
+  matchLast = false,
 ): Element | null {
   if (targetId) {
-    const byId = document.querySelector(`[data-tour-id="${targetId}"]`);
+    const byId = queryMatch(`[data-tour-id="${targetId}"]`, matchLast);
     if (byId) return byId;
   }
   if (targetSelector) {
-    const bySel = document.querySelector(targetSelector);
+    const bySel = queryMatch(targetSelector, matchLast);
     if (bySel) return bySel;
   }
   if (fallbackSelectors) {
     for (const sel of fallbackSelectors) {
-      const byFallback = document.querySelector(sel);
+      const byFallback = queryMatch(sel, matchLast);
       if (byFallback) return byFallback;
     }
   }
   return null;
+}
+
+function blockOutside(e: { preventDefault: () => void; stopPropagation: () => void }): void {
+  e.preventDefault();
+  e.stopPropagation();
 }
 
 export function GymnastSpotlightOverlay({
@@ -87,6 +101,7 @@ export function GymnastSpotlightOverlay({
   const hasCurrent = Boolean(current);
   const targetId = current?.targetId;
   const targetSelector = current?.targetSelector;
+  const matchLast = Boolean(current?.matchLast);
   const fallbackKey = current?.fallbackSelectors?.join('\n') ?? '';
 
   const setStep = useCallback(
@@ -118,7 +133,7 @@ export function GymnastSpotlightOverlay({
       }
     }
     const fallbacks = fallbackKey ? fallbackKey.split('\n') : undefined;
-    const el = findTarget(targetId, targetSelector, fallbacks);
+    const el = findTarget(targetId, targetSelector, fallbacks, matchLast);
     if (!el) {
       setRect((prev) => (prev === null ? prev : null));
       return;
@@ -147,12 +162,12 @@ export function GymnastSpotlightOverlay({
       }
       return nextRect;
     });
-  }, [open, hasCurrent, targetId, targetSelector, fallbackKey]);
+  }, [open, hasCurrent, targetId, targetSelector, fallbackKey, matchLast]);
 
   useLayoutEffect(() => {
     if (!open) return;
     const fallbacks = fallbackKey ? fallbackKey.split('\n') : undefined;
-    const el = findTarget(targetId, targetSelector, fallbacks);
+    const el = findTarget(targetId, targetSelector, fallbacks, matchLast);
     if (!interactive && el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
     }
@@ -168,7 +183,7 @@ export function GymnastSpotlightOverlay({
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
-  }, [open, interactive, targetId, targetSelector, fallbackKey, measure]);
+  }, [open, interactive, targetId, targetSelector, fallbackKey, matchLast, measure]);
 
   useEffect(() => {
     if (!open || interactive) return;
@@ -259,14 +274,57 @@ export function GymnastSpotlightOverlay({
       aria-modal={interactive ? 'false' : 'true'}
       aria-label={current.title}
       data-no-swipe
+      data-tour-overlay
+      onClick={!interactive ? blockOutside : undefined}
     >
-      {!interactive && !rect && (
+      {interactive && rect ? (() => {
+        const top = Math.max(0, Math.min(vh, rect.top));
+        const left = Math.max(0, Math.min(vw, rect.left));
+        const right = Math.max(left, Math.min(vw, rect.left + rect.width));
+        const bottom = Math.max(top, Math.min(vh, rect.top + rect.height));
+        const h = Math.max(0, bottom - top);
+        const scrimStyle = { backgroundColor: 'var(--scrim)' };
+        return (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-auto fixed left-0 right-0 top-0"
+              style={{ ...scrimStyle, height: top }}
+              onPointerDown={blockOutside}
+              onClick={blockOutside}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-auto fixed bottom-0 left-0 right-0"
+              style={{ ...scrimStyle, top: bottom }}
+              onPointerDown={blockOutside}
+              onClick={blockOutside}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-auto fixed left-0"
+              style={{ ...scrimStyle, top, width: left, height: h }}
+              onPointerDown={blockOutside}
+              onClick={blockOutside}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-auto fixed right-0"
+              style={{ ...scrimStyle, top, left: right, height: h }}
+              onPointerDown={blockOutside}
+              onClick={blockOutside}
+            />
+          </>
+        );
+      })() : (!rect && (
         <div
-          className="fixed inset-0"
+          aria-hidden="true"
+          className="pointer-events-auto fixed inset-0"
           style={{ backgroundColor: 'var(--scrim)' }}
-          onClick={positionHint === 'center' ? undefined : handleSkip}
+          onPointerDown={blockOutside}
+          onClick={blockOutside}
         />
-      )}
+      ))}
 
       {rect && (
         <div

@@ -201,7 +201,6 @@ export const itCore: typeof enCore = {
     skip: 'Salta',
     next: 'Avanti',
     back: 'Indietro',
-    continue: 'Continua',
     stepOf: '{n} / {total}',
     steps: {
       welcomeDate: {
