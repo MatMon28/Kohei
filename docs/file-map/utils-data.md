@@ -90,5 +90,6 @@
 | `utils/zipStore.ts` | Zero-dependency PKZIP STORE writer and bounded STORE/DEFLATE reader for Music Bundles and `.xlsx` with Zip Slip and size-cap enforcement. |
 | `utils/xlsxWriter.ts` | Zero-dependency OOXML `.xlsx` workbook writer (uses `buildZip` from `utils/zipStore.ts`): `Cell`, `Row`, `Sheet`, `quoteSheet`, `sanitizeSheetName`, `buildWorkbook`. |
 | `utils/excelExport.ts` | Kohei dataset `.xlsx` exporter (uses `utils/xlsxWriter.ts`), `buildExcelExport`, `countExcelRecords`. |
+| `utils/pdfWriter.ts` | Zero-dependency PDF 1.4 writer (A4 Landscape, top-down coords, WinAnsi Helvetica/Bold with AFM metrics, vector/SVG paths, internal `/Link` annotations): `PdfDocument`, `PdfPage`, `hexToPdfRgb`, `measureTextWidth`, `truncateText`, `wrapText`. |
 | `utils/mediaPath.ts` | `sanitizeLocalMediaPath()` restricts dynamic skill media paths to local relative `./cop-media/*.{svg,webp,png}` paths. |
 | `utils/ids.ts`, `utils/cn.ts`, `utils/android.ts` | UUIDs, class-name join, `isAndroidApp()`. |
