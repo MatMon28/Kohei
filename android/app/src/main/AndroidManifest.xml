@@ -40,6 +40,89 @@
 
         </activity>
 
+        <activity
+            android:name=".WidgetBlockPopupActivity"
+            android:theme="@style/Theme.Kohei.WidgetPopup"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="false" />
+
+        <receiver
+            android:name=".CoachWidgetTimerController"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="app.kohei.diary.widget.TIMER_CYCLE_MODE" />
+                <action android:name="app.kohei.diary.widget.TIMER_CYCLE_PRESET" />
+                <action android:name="app.kohei.diary.widget.TIMER_TOGGLE" />
+                <action android:name="app.kohei.diary.widget.TIMER_RESET" />
+                <action android:name="app.kohei.diary.widget.TIMER_SKIP_PHASE" />
+                <action android:name="app.kohei.diary.widget.TIMER_ALARM_FIRED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".CoachWidgetActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="app.kohei.diary.widget.REFRESH" />
+                <action android:name="app.kohei.diary.widget.CYCLE_GROUP" />
+                <action android:name="app.kohei.diary.widget.MUSIC_PLAY_PAUSE" />
+                <action android:name="app.kohei.diary.widget.MUSIC_NEXT" />
+                <action android:name="app.kohei.diary.widget.MUSIC_PREV" />
+                <action android:name="app.kohei.diary.widget.MUSIC_CLOSE" />
+                <action android:name="app.kohei.diary.widget.BOUNDARY_TICK" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".CoachWidgetMusicProvider"
+            android:label="@string/widget_coach_music_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_coach_music_info" />
+        </receiver>
+
+        <receiver
+            android:name=".CoachWidgetTimerProvider"
+            android:label="@string/widget_coach_timer_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_coach_timer_info" />
+        </receiver>
+
+        <receiver
+            android:name=".CoachWidgetHalfProvider"
+            android:label="@string/widget_coach_half_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_coach_half_info" />
+        </receiver>
+
+        <receiver
+            android:name=".CoachWidgetNowNextProvider"
+            android:label="@string/widget_coach_now_next_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_coach_now_next_info" />
+        </receiver>
+
         <service
             android:name=".MusicPlaybackService"
             android:exported="true"
@@ -71,4 +154,5 @@
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

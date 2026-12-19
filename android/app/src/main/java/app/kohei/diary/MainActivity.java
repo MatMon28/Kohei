@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ExportPlugin.class);
         registerPlugin(MusicImportPlugin.class);
         registerPlugin(MusicPlayerPlugin.class);
+        registerPlugin(CoachWidgetPlugin.class);
         super.onCreate(savedInstanceState);
         Intent launchIntent = getIntent();
         if (launchIntent != null && (launchIntent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
