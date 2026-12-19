@@ -701,6 +701,18 @@ export function CoachScheduleView() {
             body: t.coach.tour.schedule.controlsBody,
           },
           { targetId: 'coach-schedule-grid', title: t.coach.tour.schedule.gridTitle, body: t.coach.tour.schedule.gridBody },
+          {
+            targetSelector: '[data-dock-action="add-slot"]',
+            fallbackSelectors: ['[data-dock]'],
+            title: t.coach.tour.schedule.dockAddTitle,
+            body: t.coach.tour.schedule.dockAddBody,
+          },
+          {
+            targetSelector: '[data-dock-action="export-pdf"]',
+            fallbackSelectors: ['[data-dock]'],
+            title: t.coach.tour.schedule.dockPdfTitle,
+            body: t.coach.tour.schedule.dockPdfBody,
+          },
         ]}
       />
     </div>

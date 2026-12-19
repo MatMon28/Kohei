@@ -227,6 +227,7 @@ export function Header({ coachInfoAction }: { coachInfoAction?: ReactNode } = {}
                 <span className="relative inline-flex">
                   <button
                     type="button"
+                    data-tour-id="focus-timer-btn"
                     data-tone="COND"
                     data-active={session.toolOpen.timer ? 'true' : undefined}
                     aria-pressed={session.toolOpen.timer}
@@ -248,6 +249,7 @@ export function Header({ coachInfoAction }: { coachInfoAction?: ReactNode } = {}
                 <span className="relative inline-flex">
                   <button
                     type="button"
+                    data-tour-id="focus-counter-btn"
                     data-tone="DAILY"
                     data-active={session.toolOpen.counter ? 'true' : undefined}
                     aria-pressed={session.toolOpen.counter}
@@ -272,6 +274,7 @@ export function Header({ coachInfoAction }: { coachInfoAction?: ReactNode } = {}
                 <span className="relative inline-flex">
                   <button
                     type="button"
+                    data-tour-id="focus-challenge-btn"
                     data-tone="PB"
                     data-active={session.toolOpen.challenge ? 'true' : undefined}
                     aria-pressed={session.toolOpen.challenge}

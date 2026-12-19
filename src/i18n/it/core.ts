@@ -204,41 +204,62 @@ export const itCore: typeof enCore = {
     continue: 'Continua',
     stepOf: '{n} / {total}',
     steps: {
-      trainingIntro: {
-        title: 'Il tuo diario del giorno',
-        body: 'Qui registri i tentativi giorno per giorno. Partiamo aggiungendo il tuo primo elemento o esercizio da tracciare.',
-        cta: 'Vai ad Attrezzi',
+      welcomeDate: {
+        title: 'Cambia giorno',
+        body: 'Scorri o tocca la data per spostarti tra gli allenamenti.',
       },
-      routinesAdd: {
-        title: 'Aggiungi un elemento da tracciare',
-        body: 'Tocca + nella barra in basso (o dentro un attrezzo) per aggiungere un elemento o un esercizio.',
+      welcomeTiles: {
+        title: 'I tuoi attrezzi',
+        body: 'Ogni riquadro mostra cosa hai registrato oggi.',
       },
-      routinesAdded: {
-        title: 'Ottimo, salvato!',
-        body: 'Ora torniamo in Allenamento per registrare due tentativi di prova.',
-        cta: 'Torna ad Allenamento',
+      goToRoutines: {
+        title: 'Apri Attrezzi',
+        body: 'Tocca la scheda Attrezzi evidenziata qui sopra.',
       },
-      logNailed: {
+      routinesTapAddSkill: {
+        title: 'Tocca la stellina',
+        body: 'Usa questo pulsante per aggiungere il tuo primo elemento.',
+      },
+      routinesPickSkill: {
+        title: 'Scegli o crea un elemento',
+        body: 'Selezionane uno dall’elenco o crealo, poi salvalo.',
+      },
+      backToTraining: {
+        title: 'Elemento salvato!',
+        body: 'Tocca la scheda Allenamento evidenziata per registrarlo.',
+      },
+      logTapDock: {
+        title: 'Apri la registrazione',
+        body: 'Tocca il pulsante dell’attrezzo evidenziato in basso.',
+      },
+      logSelectTarget: {
+        title: 'Scegli l’elemento',
+        body: 'Tocca l’elemento che hai appena aggiunto.',
+      },
+      logTapNailed: {
         title: 'Registra 1 riuscito',
-        body: 'Tocca un attrezzo nella barra in basso, scegli la voce e premi ✓ Riuscito.',
+        body: 'Tocca il pulsante verde Riuscito.',
       },
-      logMissed: {
-        title: 'Ora registra 1 fallito',
-        body: 'Tocca ✗ Sbagliato per vedere come vengono tracciati insieme.',
+      logTapMissed: {
+        title: 'Registra 1 sbagliato',
+        body: 'Ora tocca il pulsante rosso Sbagliato.',
       },
-      logBothDone: {
-        title: 'Prove registrate!',
-        body: 'Andiamo in Statistiche per vedere come funzionano i grafici.',
+      logSeeStrip: {
+        title: 'Salvato subito!',
+        body: 'I tentativi appaiono qui. Guardiamoli nelle Statistiche.',
         cta: 'Vai a Statistiche',
       },
-      statsIntro: {
-        title: 'I tuoi progressi a colpo d’occhio',
-        body: 'Filtra per periodo o attrezzo per seguire percentuali di riuscita e trend. Le due prove fatte ora appaiono qui!',
-        cta: 'Continua',
+      statsFilters: {
+        title: 'Filtra la vista',
+        body: 'Cambia periodo o tocca un attrezzo per filtrare.',
+      },
+      statsCard: {
+        title: 'Le tue percentuali',
+        body: 'Le tue due prove compaiono già qui.',
       },
       ready: {
         title: 'Sei pronto!',
-        body: 'Continuando, i log di prova creati durante il tour verranno eliminati. Gli elementi che hai aggiunto resteranno salvati.',
+        body: 'I due log di prova verranno eliminati. Gli elementi salvati resteranno.',
         warning: 'I log di prova verranno rimossi automaticamente.',
         unlockCta: 'Sono pronto · Sblocca tutto',
         essentialCta: 'Sono pronto · Resta essenziale',
@@ -262,54 +283,64 @@ export const itCore: typeof enCore = {
       plan: [
         {
           targetId: 'gymnast-plan-header',
-          title: 'Organizza la settimana',
-          body: 'Passa tra vista Giorno per giorno e Settimanale, imposta i riposi o salva piani riutilizzabili.',
+          title: 'Scegli la settimana',
+          body: 'Scorri tra le settimane o apri il calendario qui.',
+        },
+        {
+          targetId: 'gymnast-plan-mode',
+          title: 'Giorno o Settimana',
+          body: 'Alterna sessioni giornaliere e obiettivi settimanali.',
         },
         {
           targetId: 'gymnast-plan-header',
           title: 'Sincronizzato con Allenamento',
-          body: 'I blocchi pianificati compaiono in automatico nella pagina Allenamento di quel giorno.',
+          body: 'I blocchi pianificati compaiono subito in Allenamento.',
         },
       ],
       prep: [
         {
           targetId: 'gymnast-prep-header',
           title: 'Piani e Storico',
-          body: 'Alterna i tuoi piani di preparazione fisica e lo storico delle sessioni svolte.',
+          body: 'Alterna i tuoi piani di preparazione e lo storico svolto.',
         },
         {
           targetId: 'gymnast-prep-dock',
-          title: 'Aggiunta rapida',
-          body: 'Usa la barra in basso per creare un nuovo piano in qualsiasi categoria.',
+          title: 'Aggiungi un piano',
+          body: 'Tocca un’icona categoria in basso per crearne uno.',
         },
       ],
       competition: [
         {
           targetId: 'gymnast-competition-header',
           title: 'Le tue gare',
-          body: 'Registra gare, totale All-Around, record personali e dettaglio D/E per attrezzo.',
+          body: 'Tocca una gara per vedere D/E, penalità e record.',
         },
         {
           targetId: 'gymnast-competition-dock',
           title: 'Nuova gara',
-          body: 'Tocca il trofeo in basso ogni volta che vuoi aggiungere una gara.',
+          body: 'Tocca il trofeo in basso per aggiungere una gara.',
         },
       ],
       focus: [
         {
-          targetId: 'focus-tools',
-          title: 'Widget di allenamento',
-          body: 'Attiva Timer (Cronometro/Countdown/Tabata), Contatore e Sfide dalla barra in alto.',
+          targetId: 'focus-timer-btn',
+          title: 'Timer',
+          body: 'Tocca qui per Cronometro, Countdown o Tabata.',
         },
         {
-          targetId: 'focus-tools',
-          title: 'Layout flessibile',
-          body: 'Ogni widget si ridimensiona (Striscia, Metà, Pieno) e resta aperto mentre registri i tentativi.',
+          targetId: 'focus-counter-btn',
+          title: 'Contatore',
+          body: 'Tocca qui per contare ripetizioni o sommare valori.',
+        },
+        {
+          targetId: 'focus-challenge-btn',
+          title: 'Sfide',
+          body: 'Tocca qui per avviare sfide rapide in palestra.',
         },
         {
           targetId: 'focus-exit-btn',
-          title: 'Torna alla vista normale',
-          body: 'Tocca di nuovo l’icona paracalli quando vuoi uscire dalla Modalità Focus.',
+          title: 'Esci da Focus',
+          body: 'Tocca di nuovo il paracalli per tornare alla vista normale.',
         },
       ],
     },

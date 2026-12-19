@@ -53,7 +53,9 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
   const remembered = prefs.byApparatus[apparatus];
   const items = useTargetItems(apparatus);
 
-  const [mode, setMode] = useState<LogKind>(remembered?.kind ?? 'ROUTINE');
+  const defaultMode: LogKind = remembered?.kind
+    ?? (items.routines.length === 0 && items.vaults.length === 0 && items.skills.length > 0 ? 'SKILL' : 'ROUTINE');
+  const [mode, setMode] = useState<LogKind>(defaultMode);
   const [targetId, setTargetId] = useState<string | undefined>(remembered?.targetId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState<boolean>(() => readUiState().logDetailsExpanded ?? false);
@@ -156,6 +158,7 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
   return (
     <Modal title={apparatusName(apparatus)} eyebrow={`${code(apparatus)} · ${formatDay(date, lang)}`} onClose={onClose} tone={apparatus} dockId={dockId} tall={!focusCoexist} focusCoexist={focusCoexist}
       headerAction={<span className="kh-tile-icon" aria-hidden="true"><ApparatusIcon apparatus={apparatus} /></span>}>
+      <div data-tour-id="log-mode-tabs">
       <SwipeTabs
         value={mode}
         onChange={switchMode}
@@ -196,23 +199,25 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
                   <span className="kh-btn flex-none" data-size="sm">{t.common.change}</span>
                 </button>
               ) : (
-                <SearchPicker
-                  key={tab}
-                  items={paneList}
-                  typicalDV={tab === 'SKILL' ? items.typicalDV : undefined}
-                  onPick={(id) => pickTarget(id, tab)}
-                  onCreate={(name) => create(name, tab)}
-                  placeholder={panePlaceholder}
-                  alwaysOpen
-                />
+                <div data-tour-id={isActive ? 'log-picker' : undefined}>
+                  <SearchPicker
+                    key={tab}
+                    items={paneList}
+                    typicalDV={tab === 'SKILL' ? items.typicalDV : undefined}
+                    onPick={(id) => pickTarget(id, tab)}
+                    onCreate={(name) => create(name, tab)}
+                    placeholder={panePlaceholder}
+                    alwaysOpen
+                  />
+                </div>
               )}
 
               {/* Step 2: instant ✓ / ✗ and the live strip */}
               <div className="grid grid-cols-2 gap-2.5">
-                <button type="button" className="kh-verdict-lg pressable" data-tone="OK" disabled={!paneTarget} onClick={() => log(true)}>
+                <button type="button" data-tour-id={isActive ? 'log-nailed-btn' : undefined} className="kh-verdict-lg pressable" data-tone="OK" disabled={!paneTarget} onClick={() => log(true)}>
                   <Check size={30} strokeWidth={3.2} /> {t.log.success}
                 </button>
-                <button type="button" className="kh-verdict-lg pressable" data-tone="FAIL" disabled={!paneTarget} onClick={() => log(false)}>
+                <button type="button" data-tour-id={isActive ? 'log-missed-btn' : undefined} className="kh-verdict-lg pressable" data-tone="FAIL" disabled={!paneTarget} onClick={() => log(false)}>
                   <X size={30} strokeWidth={3.2} /> {t.log.fail}
                 </button>
               </div>
@@ -221,7 +226,7 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
               {paneTarget && !paneAttempts.length && <p className="text-center text-[0.8125rem] font-medium text-muted">{t.log.tapHint}</p>}
 
               {paneAttempts.length > 0 && (
-                <div>
+                <div data-tour-id={isActive ? 'log-attempt-strip' : undefined}>
                   <div className="mb-1.5 flex items-baseline justify-between">
                     <span className="kh-label !mb-0">{t.log.strip}</span>
                     <span className="text-[0.8125rem] font-extrabold tabular-nums">{paneAttempts.filter((a) => a.nailed).length}/{paneAttempts.length}</span>
@@ -270,6 +275,7 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
           );
         }}
       />
+      </div>
     </Modal>
   );
 }

@@ -742,6 +742,30 @@ export function CoachTrainingView() {
           { targetId: 'coach-training-groups', title: t.coach.tour.training.groupsTitle, body: t.coach.tour.training.groupsBody },
           { targetId: 'coach-training-rotations', title: t.coach.tour.training.rotationsTitle, body: t.coach.tour.training.rotationsBody },
           { targetId: 'coach-training-attendance', title: t.coach.tour.training.attendanceTitle, body: t.coach.tour.training.attendanceBody },
+          {
+            targetSelector: '[data-dock-action="attendance"]',
+            fallbackSelectors: ['[data-dock]'],
+            title: t.coach.tour.training.dockAttendanceTitle,
+            body: t.coach.tour.training.dockAttendanceBody,
+          },
+          {
+            targetSelector: '[data-dock-action="notes"]',
+            fallbackSelectors: ['[data-dock]'],
+            title: t.coach.tour.training.dockNotesTitle,
+            body: t.coach.tour.training.dockNotesBody,
+          },
+          {
+            targetSelector: '[data-dock-action="music"]',
+            fallbackSelectors: ['[data-dock]'],
+            title: t.coach.tour.training.dockMusicTitle,
+            body: t.coach.tour.training.dockMusicBody,
+          },
+          {
+            targetSelector: '[data-dock-action="widgets"]',
+            fallbackSelectors: ['[data-dock-action="timer1"]', '[data-dock]'],
+            title: t.coach.tour.training.dockWidgetsTitle,
+            body: t.coach.tour.training.dockWidgetsBody,
+          },
         ]}
       />
     </div>

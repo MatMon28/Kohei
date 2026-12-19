@@ -320,7 +320,7 @@ export function CoachPlanView() {
       </div>
 
       {/* Day-by-Day Accordion Cards */}
-      <div className="space-y-2">
+      <div className="space-y-2" data-tour-id="coach-plan-days">
         {weekDates.map((date) => {
           const resolved = resolveEffectiveGroupDay(state, activeGroup, date);
           const isRest = resolved.isRest;
@@ -490,6 +490,7 @@ export function CoachPlanView() {
           { targetId: 'coach-plan-groups', title: t.coach.tour.plan.groupsTitle, body: t.coach.tour.plan.groupsBody },
           { targetId: 'coach-plan-week', title: t.coach.tour.plan.weekTitle, body: t.coach.tour.plan.weekBody },
           { targetId: 'coach-plan-actions', title: t.coach.tour.plan.actionsTitle, body: t.coach.tour.plan.actionsBody },
+          { targetId: 'coach-plan-days', title: t.coach.tour.plan.daysTitle, body: t.coach.tour.plan.daysBody },
         ]}
       />
     </div>

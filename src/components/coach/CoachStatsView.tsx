@@ -209,6 +209,7 @@ export function CoachStatsView() {
       )}
 
       {/* 1. Attendance % */}
+      <div data-tour-id="coach-stats-cards">
       <StatCard
         id="attendance"
         keyPrefix="coach-stats:"
@@ -283,6 +284,7 @@ export function CoachStatsView() {
           {att.totalSlots === 0 && <EmptyHint>{t.coach.stats.noAttendanceData}</EmptyHint>}
         </div>
       </StatCard>
+      </div>
 
       {/* 2. Injuries & Limitations */}
       <StatCard
@@ -425,6 +427,7 @@ export function CoachStatsView() {
         onClose={closeTour}
         steps={[
           { targetId: 'coach-stats-controls', title: t.coach.tour.stats.controlsTitle, body: t.coach.tour.stats.controlsBody },
+          { targetId: 'coach-stats-cards', title: t.coach.tour.stats.cardsTitle, body: t.coach.tour.stats.cardsBody },
         ]}
       />
     </div>

@@ -379,7 +379,7 @@ export function StatsView() {
 
   return (
     <div data-tour-id="stats-overview" className="anim-stagger space-y-3">
-      <div className="space-y-2.5">
+      <div data-tour-id="stats-filters" className="space-y-2.5">
         <div className="flex justify-center">
           <Segmented
             variant="pill" uniform value={timeframe} onChange={setTimeframe} label={t.stats.timeframe}
@@ -464,22 +464,25 @@ export function StatsView() {
       </Collapse>
 
       {visibleSections.routines && (
-        <AttemptStatCard
-          id="routines" tone="SR" icon={<ListOrdered size={18} />} title={t.stats.routinesTitle} kind="routine"
-          attempts={attemptsData.routines} hasSelectedApparatus={selectedApparatus.length > 0}
-          granularityPctLabel={granularityPctLabel} chartBuckets={chartBuckets}
-          shownApsWithData={routineChart.shownApsWithData} effectiveAps={routineChart.effectiveAps}
-          grouped={routineChart.grouped} resolvedTargetKey={routineChart.resolvedTargetKey}
-          series={routineChart.series} compEndLabel={routineChart.compEndLabel}
-          openAps={openRoutineAps} onToggleAp={(ap) => setOpenRoutineAps((c) => ({ ...c, [ap]: !c[ap] }))}
-          onToggleChartAp={(ap) => toggleIdInList(setRChartAps, ap)}
-          onSelectAllChart={() => { setRChartAps([]); setRChartTarget(null); }}
-          onSelectTarget={setRChartTarget} compareOn={rCompareOn} onToggleCompare={setRCompareOn}
-          compareStart={rCompareStart} onChangeCompareStart={setRCompareStart} prevFrom={prev.from} today={today}
-        />
+        <div data-tour-id={attemptsData.skills.length > 0 && attemptsData.routines.length === 0 ? undefined : 'stats-primary-card'}>
+          <AttemptStatCard
+            id="routines" tone="SR" icon={<ListOrdered size={18} />} title={t.stats.routinesTitle} kind="routine"
+            attempts={attemptsData.routines} hasSelectedApparatus={selectedApparatus.length > 0}
+            granularityPctLabel={granularityPctLabel} chartBuckets={chartBuckets}
+            shownApsWithData={routineChart.shownApsWithData} effectiveAps={routineChart.effectiveAps}
+            grouped={routineChart.grouped} resolvedTargetKey={routineChart.resolvedTargetKey}
+            series={routineChart.series} compEndLabel={routineChart.compEndLabel}
+            openAps={openRoutineAps} onToggleAp={(ap) => setOpenRoutineAps((c) => ({ ...c, [ap]: !c[ap] }))}
+            onToggleChartAp={(ap) => toggleIdInList(setRChartAps, ap)}
+            onSelectAllChart={() => { setRChartAps([]); setRChartTarget(null); }}
+            onSelectTarget={setRChartTarget} compareOn={rCompareOn} onToggleCompare={setRCompareOn}
+            compareStart={rCompareStart} onChangeCompareStart={setRCompareStart} prevFrom={prev.from} today={today}
+          />
+        </div>
       )}
 
       {visibleSections.skills && (
+        <div data-tour-id={attemptsData.skills.length > 0 && attemptsData.routines.length === 0 ? 'stats-primary-card' : undefined}>
         <AttemptStatCard
           id="skills" tone="HB" icon={<SkillStarIcon size={18} strokeWidth={2} />} title={t.stats.skillsTitle} kind="skill"
           attempts={attemptsData.skills} hasSelectedApparatus={selectedApparatus.length > 0}
@@ -493,6 +496,7 @@ export function StatsView() {
           onSelectTarget={setSChartTarget} compareOn={sCompareOn} onToggleCompare={setSCompareOn}
           compareStart={sCompareStart} onChangeCompareStart={setSCompareStart} prevFrom={prev.from} today={today}
         />
+        </div>
       )}
 
       {visibleSections.prep && (

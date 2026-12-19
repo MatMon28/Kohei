@@ -455,6 +455,12 @@ export function CoachGroupsView() {
         steps={[
           { targetId: 'coach-groups-subtabs', title: t.coach.tour.groups.subtabsTitle, body: t.coach.tour.groups.subtabsBody },
           { targetId: 'coach-groups-list', title: t.coach.tour.groups.listTitle, body: t.coach.tour.groups.listBody },
+          {
+            targetSelector: '[data-dock-action="add-group"]',
+            fallbackSelectors: ['[data-dock-action="add-athlete"]', '[data-dock-action="add-coach"]', '[data-dock]'],
+            title: t.coach.tour.groups.dockAddTitle,
+            body: t.coach.tour.groups.dockAddBody,
+          },
         ]}
       />
     </div>

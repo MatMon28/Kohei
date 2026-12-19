@@ -722,6 +722,11 @@ export function PrepView() {
           onClose={closeTour}
           steps={[
             { targetId: 'coach-prep-header', title: t.coach.tour.prep.headerTitle, body: t.coach.tour.prep.headerBody },
+            {
+              targetSelector: '[data-dock]',
+              title: t.coach.tour.prep.dockTitle,
+              body: t.coach.tour.prep.dockBody,
+            },
           ]}
         />
       )}

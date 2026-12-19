@@ -32,7 +32,7 @@ function writeTour(next: GymnastTourState | undefined): void {
 export function startGymnastIntroTour(): void {
   writeTour({
     phase: 'INTRO',
-    step: 'training-intro',
+    step: 'welcome-date',
     trialAttempts: [],
     checklistDone: [],
     checklistDismissed: false,
@@ -45,28 +45,45 @@ export function startGymnastIntroTour(): void {
 export function setGymnastTourStep(step: GymnastTourStepId): void {
   const current = getGymnastTourState();
   if (!current || current.phase !== 'INTRO') return;
+  if (current.step === step) return;
   writeTour({ ...current, step });
+}
+
+/** Records the apparatus of the element/routine added during the tour so later steps highlight its dock button. */
+export function setTourPickedApparatus(apparatus: GymnastTourState['pickedApparatus']): void {
+  const current = getGymnastTourState();
+  if (!current || current.phase !== 'INTRO' || !apparatus) return;
+  if (current.pickedApparatus === apparatus) return;
+  writeTour({ ...current, pickedApparatus: apparatus });
 }
 
 /**
  * Records a trial attempt created while the interactive tour is running.
- * Automatically moves from `training-log-nailed` -> `training-log-missed` when nailed is logged.
+ * Automatically advances `log-tap-nailed` -> `log-tap-missed` -> `log-see-strip`.
  */
 export function recordTourAttempt(
   attempt: GymnastTourAttemptRef & { nailed: boolean },
 ): void {
   const current = getGymnastTourState();
   if (!current || current.phase !== 'INTRO') return;
-  if (current.step !== 'training-log-nailed' && current.step !== 'training-log-missed') return;
+  if (
+    current.step !== 'log-tap-nailed' &&
+    current.step !== 'log-tap-missed' &&
+    current.step !== 'log-select-target'
+  ) {
+    return;
+  }
   const exists = current.trialAttempts.some((a) => a.kind === attempt.kind && a.id === attempt.id);
   const trialAttempts = exists
     ? current.trialAttempts
     : [...current.trialAttempts, { kind: attempt.kind, id: attempt.id }];
-  let nextStep: GymnastTourStepId = current.step;
   const loggedNailed = Boolean(current.loggedNailed || attempt.nailed);
   const loggedMissed = Boolean(current.loggedMissed || !attempt.nailed);
-  if (current.step === 'training-log-nailed' && attempt.nailed) {
-    nextStep = 'training-log-missed';
+  let nextStep: GymnastTourStepId = current.step;
+  if ((current.step === 'log-tap-nailed' || current.step === 'log-select-target') && attempt.nailed) {
+    nextStep = 'log-tap-missed';
+  } else if (current.step === 'log-tap-missed' && !attempt.nailed) {
+    nextStep = 'log-see-strip';
   }
   writeTour({ ...current, trialAttempts, loggedNailed, loggedMissed, step: nextStep });
 }

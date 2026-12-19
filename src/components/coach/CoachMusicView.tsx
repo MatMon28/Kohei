@@ -534,6 +534,19 @@ export function CoachMusicView() {
         onClose={closeTour}
         steps={[
           { targetId: 'coach-music-search', title: t.coach.tour.music.searchTitle, body: t.coach.tour.music.searchBody },
+          { targetId: 'coach-music-list', title: t.coach.tour.music.listTitle, body: t.coach.tour.music.listBody },
+          {
+            targetSelector: '[data-dock-action="import-audio"]',
+            fallbackSelectors: ['[data-dock]'],
+            title: t.coach.tour.music.dockImportTitle,
+            body: t.coach.tour.music.dockImportBody,
+          },
+          {
+            targetSelector: '[data-dock-action="new-folder"]',
+            fallbackSelectors: ['[data-dock-action="music-bundle"]', '[data-dock]'],
+            title: t.coach.tour.music.dockOrganizeTitle,
+            body: t.coach.tour.music.dockOrganizeBody,
+          },
         ]}
       />
     </div>

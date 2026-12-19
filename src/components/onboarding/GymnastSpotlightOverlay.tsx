@@ -8,6 +8,7 @@ import { prefersReducedMotion } from '../../utils/spring';
 export interface SpotlightStep {
   targetId?: string;
   targetSelector?: string;
+  fallbackSelectors?: string[];
   title: string;
   body: string;
 }
@@ -21,6 +22,8 @@ export interface GymnastSpotlightOverlayProps {
   onSkip?: () => void;
   tone?: string;
   interactive?: boolean;
+  pulseTarget?: boolean;
+  progress?: { current: number; total: number };
   stepLabel?: string;
   positionHint?: 'top' | 'bottom' | 'center' | 'auto';
   footer?: ReactNode;
@@ -34,14 +37,24 @@ interface Rect {
   height: number;
 }
 
-function findTarget(step: SpotlightStep | undefined): Element | null {
-  if (!step) return null;
-  if (step.targetId) {
-    const byId = document.querySelector(`[data-tour-id="${step.targetId}"]`);
+function findTarget(
+  targetId: string | undefined,
+  targetSelector: string | undefined,
+  fallbackSelectors: string[] | undefined,
+): Element | null {
+  if (targetId) {
+    const byId = document.querySelector(`[data-tour-id="${targetId}"]`);
     if (byId) return byId;
   }
-  if (step.targetSelector) {
-    return document.querySelector(step.targetSelector);
+  if (targetSelector) {
+    const bySel = document.querySelector(targetSelector);
+    if (bySel) return bySel;
+  }
+  if (fallbackSelectors) {
+    for (const sel of fallbackSelectors) {
+      const byFallback = document.querySelector(sel);
+      if (byFallback) return byFallback;
+    }
   }
   return null;
 }
@@ -55,6 +68,8 @@ export function GymnastSpotlightOverlay({
   onSkip,
   tone = 'FX',
   interactive = false,
+  pulseTarget,
+  progress,
   stepLabel,
   positionHint = 'auto',
   footer,
@@ -69,6 +84,10 @@ export function GymnastSpotlightOverlay({
   const isControlled = controlledStepIndex !== undefined;
   const activeIndex = Math.min(Math.max(0, isControlled ? controlledStepIndex : internalIndex), Math.max(0, steps.length - 1));
   const current = steps[activeIndex];
+  const hasCurrent = Boolean(current);
+  const targetId = current?.targetId;
+  const targetSelector = current?.targetSelector;
+  const fallbackKey = current?.fallbackSelectors?.join('\n') ?? '';
 
   const setStep = useCallback(
     (next: number) => {
@@ -91,47 +110,65 @@ export function GymnastSpotlightOverlay({
   }, [isControlled, onSkip, onClose]);
 
   const measure = useCallback(() => {
-    if (!open || !current) return;
+    if (!open || !hasCurrent) return;
     if (panelRef.current) {
       const measured = panelRef.current.getBoundingClientRect().height;
-      if (measured > 0) setCardHeight(measured);
+      if (measured > 0) {
+        setCardHeight((prev) => (Math.abs(prev - measured) < 1 ? prev : measured));
+      }
     }
-    const el = findTarget(current);
+    const fallbacks = fallbackKey ? fallbackKey.split('\n') : undefined;
+    const el = findTarget(targetId, targetSelector, fallbacks);
     if (!el) {
-      setRect(null);
+      setRect((prev) => (prev === null ? prev : null));
       return;
     }
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) {
-      setRect(null);
+      setRect((prev) => (prev === null ? prev : null));
       return;
     }
     const pad = 6;
-    setRect({
+    const nextRect: Rect = {
       top: Math.max(4, r.top - pad),
       left: Math.max(4, r.left - pad),
       width: r.width + pad * 2,
       height: r.height + pad * 2,
+    };
+    setRect((prev) => {
+      if (
+        prev &&
+        Math.abs(prev.top - nextRect.top) < 1 &&
+        Math.abs(prev.left - nextRect.left) < 1 &&
+        Math.abs(prev.width - nextRect.width) < 1 &&
+        Math.abs(prev.height - nextRect.height) < 1
+      ) {
+        return prev;
+      }
+      return nextRect;
     });
-  }, [open, current]);
+  }, [open, hasCurrent, targetId, targetSelector, fallbackKey]);
 
   useLayoutEffect(() => {
     if (!open) return;
-    const el = findTarget(current);
+    const fallbacks = fallbackKey ? fallbackKey.split('\n') : undefined;
+    const el = findTarget(targetId, targetSelector, fallbacks);
     if (!interactive && el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
     }
     const raf = window.requestAnimationFrame(measure);
     const timer = window.setTimeout(measure, 120);
+    const interval = window.setInterval(measure, 220);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => {
       window.cancelAnimationFrame(raf);
       window.clearTimeout(timer);
+      window.clearInterval(interval);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
-  }, [open, interactive, current, footer, measure]);
+  }, [open, interactive, targetId, targetSelector, fallbackKey, measure]);
 
   useEffect(() => {
     if (!open || interactive) return;
@@ -192,17 +229,28 @@ export function GymnastSpotlightOverlay({
   } else if (positionHint === 'center' || !rect) {
     cardTopValue = Math.max(16, (vh - estHeight) / 2);
   } else {
-    const placeBelow = rect.top + rect.height + estHeight + 24 < vh;
-    cardTopValue = placeBelow
-      ? Math.min(vh - estHeight - 16, rect.top + rect.height + 12)
-      : Math.max(12, rect.top - estHeight - 12);
+    const targetCenterY = rect.top + rect.height / 2;
+    if (targetCenterY > vh * 0.5) {
+      const rawTop = Math.round(rect.top - estHeight - 14);
+      cardTopValue = `max(calc(env(safe-area-inset-top) + 12px), ${rawTop}px)`;
+    } else {
+      const rawTop = Math.round(rect.top + rect.height + 14);
+      cardTopValue = Math.max(12, Math.min(vh - estHeight - 16, rawTop));
+    }
     cardLeft = Math.max(12, Math.min(vw - cardWidth - 12, rect.left + rect.width / 2 - cardWidth / 2));
   }
 
-  const transitionClass = prefersReducedMotion()
+  const reducedMotion = prefersReducedMotion();
+  const transitionClass = reducedMotion
     ? ''
     : 'transition-[top,left,width,height,opacity] duration-200';
+  const shouldPulse = (pulseTarget ?? interactive) && !reducedMotion;
+  const pulseClass = shouldPulse ? 'ring-2 ring-tone-border/50 animate-pulse' : '';
   const badgeText = stepLabel ?? fmt(t.gymnastTour.stepOf, { n: activeIndex + 1, total: steps.length });
+  const progressPct =
+    progress && progress.total > 0
+      ? Math.min(100, Math.max(0, (progress.current / progress.total) * 100))
+      : null;
 
   return createPortal(
     <div
@@ -223,7 +271,7 @@ export function GymnastSpotlightOverlay({
       {rect && (
         <div
           data-tone={tone}
-          className={`pointer-events-none fixed rounded-2xl border-2 border-tone-border ${transitionClass}`}
+          className={`pointer-events-none fixed rounded-2xl border-2 border-tone-border ${pulseClass} ${transitionClass}`}
           style={{
             top: rect.top,
             left: rect.left,
@@ -243,9 +291,25 @@ export function GymnastSpotlightOverlay({
         style={{ top: cardTopValue, left: cardLeft, width: cardWidth }}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="kh-tag" data-tone={tone}>
-            <span data-tone-ink>{badgeText}</span>
-          </span>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="kh-tag flex-none" data-tone={tone}>
+              <span data-tone-ink>{badgeText}</span>
+            </span>
+            {progressPct !== null && (
+              <div
+                className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-inset"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={progress?.total}
+                aria-valuenow={progress?.current}
+              >
+                <div
+                  className={`h-full rounded-full bg-tone ${reducedMotion ? '' : 'transition-[width] duration-200'}`}
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            )}
+          </div>
           {showCloseButton && (
             <button
               type="button"

@@ -39,11 +39,19 @@ export interface PersistedCoachFilters {
 }
 
 export type GymnastTourStepId =
-  | 'training-intro'
-  | 'routines-add'
-  | 'training-log-nailed'
-  | 'training-log-missed'
-  | 'stats-intro'
+  | 'welcome-date'
+  | 'welcome-tiles'
+  | 'go-to-routines'
+  | 'routines-tap-add-skill'
+  | 'routines-pick-skill'
+  | 'back-to-training'
+  | 'log-tap-dock'
+  | 'log-select-target'
+  | 'log-tap-nailed'
+  | 'log-tap-missed'
+  | 'log-see-strip'
+  | 'stats-filters'
+  | 'stats-card'
   | 'ready';
 
 export type GymnastPageTourId = 'plan' | 'prep' | 'competition' | 'focus';
@@ -275,7 +283,20 @@ function sanitizeCoachFilters(raw: unknown): PersistedCoachFilters | undefined {
 const VALID_TABS = new Set<string>([...GYMNAST_TABS, ...COACH_TABS]);
 const COACH_TAB_SET = new Set<string>(COACH_TABS);
 const GYMNAST_TOUR_STEPS = new Set<string>([
-  'training-intro', 'routines-add', 'training-log-nailed', 'training-log-missed', 'stats-intro', 'ready',
+  'welcome-date',
+  'welcome-tiles',
+  'go-to-routines',
+  'routines-tap-add-skill',
+  'routines-pick-skill',
+  'back-to-training',
+  'log-tap-dock',
+  'log-select-target',
+  'log-tap-nailed',
+  'log-tap-missed',
+  'log-see-strip',
+  'stats-filters',
+  'stats-card',
+  'ready',
 ]);
 const GYMNAST_TOUR_PHASES = new Set<string>(['INTRO', 'CHECKLIST', 'DONE']);
 const GYMNAST_PAGE_TOUR_IDS = new Set<string>(['plan', 'prep', 'competition', 'focus']);

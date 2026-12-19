@@ -748,7 +748,7 @@ export function PlanView() {
         />
       </div>
 
-      <div className="flex justify-center">
+      <div data-tour-id="gymnast-plan-mode" className="flex justify-center">
         <Segmented
           value={subview}
           onChange={setSubview}

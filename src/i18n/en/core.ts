@@ -202,41 +202,62 @@ export const enCore = {
     continue: 'Continue',
     stepOf: '{n} / {total}',
     steps: {
-      trainingIntro: {
-        title: 'Your daily diary',
-        body: 'Here you log attempts day by day. Let’s start by adding your first element or routine to track.',
-        cta: 'Go to Apparatus',
+      welcomeDate: {
+        title: 'Switch day anytime',
+        body: 'Tap or swipe the date to move between training days.',
       },
-      routinesAdd: {
-        title: 'Add an element to track',
-        body: 'Tap + in the bottom bar (or inside an apparatus) to add a skill or routine.',
+      welcomeTiles: {
+        title: 'Your apparatus tiles',
+        body: 'Each card shows what you logged that day.',
       },
-      routinesAdded: {
-        title: 'Great, element saved!',
-        body: 'Now let’s head back to Training to log two quick trial attempts.',
-        cta: 'Back to Training',
+      goToRoutines: {
+        title: 'Open Apparatus',
+        body: 'Tap the highlighted Apparatus tab to add your first skill.',
       },
-      logNailed: {
-        title: 'Log a nailed attempt',
-        body: 'Tap an apparatus in the bottom bar, select your item, and tap ✓ Nailed.',
+      routinesTapAddSkill: {
+        title: 'Tap the star button',
+        body: 'Use this button to add a skill you want to track.',
       },
-      logMissed: {
-        title: 'Now log a missed attempt',
-        body: 'Tap ✗ Missed to see how hits and misses are tracked together.',
+      routinesPickSkill: {
+        title: 'Pick or create a skill',
+        body: 'Choose one from the list or create your own, then save it.',
       },
-      logBothDone: {
-        title: 'Both trial logs saved!',
-        body: 'Let’s open Stats to see how they show up in your charts.',
+      backToTraining: {
+        title: 'Skill saved!',
+        body: 'Tap the highlighted Training tab to log it.',
+      },
+      logTapDock: {
+        title: 'Open quick log',
+        body: 'Tap the highlighted apparatus button below.',
+      },
+      logSelectTarget: {
+        title: 'Select your skill',
+        body: 'Tap the skill you just added.',
+      },
+      logTapNailed: {
+        title: 'Log 1 nailed',
+        body: 'Tap the green Nailed button.',
+      },
+      logTapMissed: {
+        title: 'Log 1 missed',
+        body: 'Now tap the red Missed button.',
+      },
+      logSeeStrip: {
+        title: 'Saved immediately!',
+        body: 'Your attempts appear right here. Let’s check them in Stats.',
         cta: 'See Stats',
       },
-      statsIntro: {
-        title: 'Your progress at a glance',
-        body: 'Filter by period or apparatus to track hit rates and trends over time. Your two trial logs are right here!',
-        cta: 'Continue',
+      statsFilters: {
+        title: 'Filter your view',
+        body: 'Switch period or tap an apparatus circle to filter.',
+      },
+      statsCard: {
+        title: 'Your hit rates',
+        body: 'Your two trial logs show up right here.',
       },
       ready: {
         title: 'You’re ready!',
-        body: 'When you continue, the trial logs created during this tour will be deleted. Any element you saved will stay.',
+        body: 'Your two trial logs will be deleted now. Saved skills stay.',
         warning: 'Trial logs will be removed automatically.',
         unlockCta: 'I’m ready · Unlock all pages',
         essentialCta: 'I’m ready · Keep it simple',
@@ -260,54 +281,64 @@ export const enCore = {
       plan: [
         {
           targetId: 'gymnast-plan-header',
-          title: 'Plan your week',
-          body: 'Switch between Day by day and Weekly view, set rest days, or save reusable plans.',
+          title: 'Pick your week',
+          body: 'Step between weeks or open the calendar here.',
+        },
+        {
+          targetId: 'gymnast-plan-mode',
+          title: 'Day or Week view',
+          body: 'Switch between daily sessions and weekly targets.',
         },
         {
           targetId: 'gymnast-plan-header',
           title: 'Synced with Training',
-          body: 'Planned apparatus and prep blocks show up automatically on your daily Training page.',
+          body: 'Planned blocks appear automatically on your Training page.',
         },
       ],
       prep: [
         {
           targetId: 'gymnast-prep-header',
           title: 'Plans & History',
-          body: 'Switch between your training plans and the chronological log of completed sessions.',
+          body: 'Switch between training plans and past completed sessions.',
         },
         {
           targetId: 'gymnast-prep-dock',
-          title: 'Quick add',
-          body: 'Use the bottom bar to add a new plan in any category.',
+          title: 'Add a prep plan',
+          body: 'Tap any category icon below to create a new plan.',
         },
       ],
       competition: [
         {
           targetId: 'gymnast-competition-header',
-          title: 'Your competitions',
-          body: 'Track meets, All-Around totals, personal bests, and per-event D/E breakdowns.',
+          title: 'Your meets',
+          body: 'Tap a meet to inspect D/E scores, deductions, and PBs.',
         },
         {
           targetId: 'gymnast-competition-dock',
           title: 'Log a meet',
-          body: 'Tap the trophy button below whenever you want to add a new competition.',
+          body: 'Tap the trophy button below to add a new competition.',
         },
       ],
       focus: [
         {
-          targetId: 'focus-tools',
-          title: 'Training widgets',
-          body: 'Toggle the Timer (Stopwatch/Countdown/Tabata), Counter, and Challenge right from the top bar.',
+          targetId: 'focus-timer-btn',
+          title: 'Timer',
+          body: 'Tap here for Stopwatch, Countdown, or Tabata.',
         },
         {
-          targetId: 'focus-tools',
-          title: 'Flexible layout',
-          body: 'Each widget switches between Strip, Half, and Full view—and stays open alongside quick logging.',
+          targetId: 'focus-counter-btn',
+          title: 'Counter',
+          body: 'Tap here to count reps or sum totals.',
+        },
+        {
+          targetId: 'focus-challenge-btn',
+          title: 'Challenge',
+          body: 'Tap here to run friendly gym challenges.',
         },
         {
           targetId: 'focus-exit-btn',
-          title: 'Back to normal mode',
-          body: 'Tap the grip icon again anytime to exit Focus Mode.',
+          title: 'Exit Focus Mode',
+          body: 'Tap the grip icon anytime to return to normal view.',
         },
       ],
     },
