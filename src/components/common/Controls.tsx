@@ -73,8 +73,6 @@ export function Segmented<T extends string>({ value, options, onChange, label, o
   );
 }
 
-export { DateRangePills } from './DateRangePills';
-
 /** Single-choice chips where tapping the selected chip clears it when `allowDeselect` is true. */
 export function ChipChoice<T extends string>({
   value,

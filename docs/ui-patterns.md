@@ -27,7 +27,7 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | --- | --- | --- |
 | Static canvas subviews | `<Segmented uniform variant="pill" />` | Centered; use `grid-cols-[1fr_auto_1fr]` when paired with trailing Reset/Filter buttons |
 | Swipeable subtabs & widget modes | `SwipeTabs` (`components/common/SwipeTabs.tsx`) | WAI-ARIA `tablist`/`tab`/`tabpanel` with `ArrowLeft`/`ArrowRight`/`Home`/`End` keyboard nav, `onTile`, `compactPill`, `fillHeight`, `hidePill`, `pillHiddenVisual`, `inert` on inactive panes, `spring.ts` physics |
-| Day / week stepping | `PeriodNavigator` + `MonthCalendarModal` | Shared across `DayNavigator` and `PlanView` (`mode="day" \| "week"`) |
+| Day / week stepping | `PeriodNavigator` + `MonthCalendarModal` | Shared across `DayNavigator`, `PlanView`, `CoachScheduleView`, and `CoachPlanView` (`mode="day" \| "week"`) |
 | Return to today | `ReturnToTodayButton` | Defaults to `TAB_TONE[activeTab]` |
 | Widget pane split | `useWidgetPaneResize` + `WidgetResizeHandle` | Shared across Focus and Coach widgets |
 
@@ -58,7 +58,7 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | Unsaved changes guard | Editable modals wire `useUnsavedGuard` via `Modal`'s `unsaved={{ dirty, onSave, canSave }}` prop. |
 | Date & range formatting | Route all date, date-time, and date-range checks through `src/utils/dates.ts` (`formatDay`, `formatDateTime`, `normalizeDateRange`, `isDateInRange`). |
 | Duration formatting | Format durations with `formatMinutes(..., t.common.min)` (`min`, never `′`). |
-| Coach onboarding | `CoachSpotlightTour` auto-opens on first visit (honouring `prefersReducedMotion()` from `src/utils/spring.ts`) with a single `?` `CoachInfoButton` trigger in `Header.tsx` (no inline `?` buttons). |
+| Coach onboarding | `CoachSpotlightTour` auto-opens on first visit (honouring `prefersReducedMotion()` from `src/utils/spring.ts`) with a single `(i)` (`Info`) `CoachInfoButton` trigger in `Header.tsx` (no inline per-page tour buttons). |
 
 ## Delete & Undo Policy
 
@@ -66,20 +66,22 @@ All deletions use **inverse-only** state transitions (`offerRemovalUndo`); never
 
 | Tier | Scope | Covered flows & entities |
 | --- | --- | --- |
-| **Instant delete + 2s Undo** | Individual logs | `AttemptLine`, `PrepLogCard`, `FocusCounterLogCard`, `FocusChallengeLogCard` |
+| **Instant delete + 2s Undo** | Individual logs & notes | `AttemptLine`, `PrepLogCard`, `FocusCounterLogCard`, `FocusChallengeLogCard`, `CoachNote` |
 | **Instant delete + 2s Undo** | Focus, Coach & sets | Countdown/Tabata presets, Focus + Coach Counter SUM entries, `PrepSetRunner` set clears |
-| **Instant delete + 2s Undo** | Plan day items | `PlanDayEditor` and `CoachPlanDayEditor` block & session deletes |
+| **Instant delete + 2s Undo** | Plan & schedule items | `PlanDayEditor`, `CoachPlanDayEditor`, `CoachPlanView`, `CoachScheduleView`, `CoachTrainingView`, and `CoachBlockModal` block, lane & session deletes |
 | **Confirm + 2s Undo** | Gymnast & Prep entities | `Routine`, `Skill`, `PrepPlan`, `PrepCategory`, `Meet`, `DailyLog`, `PlanTemplate` |
-| **Confirm + 2s Undo** | Coach & Music entities | `CoachGroup`, `CoachAthlete`, `CoachPerson`, `CoachInjury`, `CoachPlace`, `CoachCategory`, Music assignments & folders |
+| **Confirm + 2s Undo** | Coach & Music entities | `CoachGroup`, `CoachAthlete`, `CoachPerson`, `CoachInjury`, `CoachPlace`, `CoachCategory`, `CoachPlanTemplate`, Music assignments & folders |
 
 ## Mechanical Guardrails
 
 `tests/invariants.test.ts` mechanically enforces:
-- No native `<select>`, `type="date"`, or `type="time"` inputs in `src/`.
-- `src/styles/motion.css` is the sole allowed home for `@media (prefers-reduced-motion: reduce)`.
-- Legacy CSS classes/patterns are banned across `src/`.
+- No native `<select>`, `type="date"`, or `type="time"` inputs in `src/components/**/*.tsx`.
+- No raw Tailwind palette classes, arbitrary hex classes, or hardcoded `font-family:` in `src/App.tsx` and `src/components/`.
+- `src/styles/motion.css` is the sole allowed home for `@media (prefers-reduced-motion: reduce)` CSS rules, and `src/utils/spring.ts` is the sole allowed home for `prefers-reduced-motion` `matchMedia` checks in `src/`.
+- `Intl.DateTimeFormat` is ratcheted out of `src/components/` into `src/utils/dates.ts` (sole allowlisted exception: `src/components/stats/charts.tsx`).
+- Legacy CSS classes/selectors (`kh-mode-pill`, `kh-swipe-rail`, `kh-swipe-pane`, `input[type="date"|"time"]`) are banned in `src/styles/*.css` and `src/components/**/*.tsx`.
 - `src/components/common/` never imports from `coach/`, `focus/`, or `modals/`.
-- Swipe and spring physics constants stay centralized in `src/utils/spring.ts`.
-- Only one `CoachInfoButton` (`?` tour trigger) exists across the codebase.
-- `-rotate-90` chevron classes are disallowed.
+- Swipe and spring physics constants stay centralized in `src/utils/spring.ts`, and deleted Focus duplicates (`FocusNumericKeypad.tsx`, `SwipeModePager.tsx`) cannot be resurrected.
+- Only one `CoachInfoButton` (`(i)` tour trigger) exists across the codebase (in `Header.tsx`, passed from `App.tsx`).
+- `-rotate-90` chevron classes are disallowed in `src/components/**/*.tsx`.
 - `offerRemovalUndo` remains inverse-only without whole-state snapshots.

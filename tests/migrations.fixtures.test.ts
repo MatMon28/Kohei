@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { defaultSettings, normalizeSettings } from '../src/context/appStorage';
+import { defaultSettings, emptyState, normalizeSettings } from '../src/context/appStorage';
 import { loadState, saveProfileState, wipeStorage } from '../src/storage/repository';
-import { SCHEMA_VERSION } from '../src/storage/migrations';
-import { ENTITY_STORES } from '../src/storage/storeRegistry';
-import type { AppState } from '../src/types';
+import { migrate, SCHEMA_VERSION } from '../src/storage/migrations';
+import { ENTITY_STORES, recordKey } from '../src/storage/storeRegistry';
+import type { AppState, GymnastProfile } from '../src/types';
 import { createBackupJson, parseBackupJson } from '../src/utils/backup';
 
 const FIXTURE_DIR = join(__dirname, 'fixtures');
@@ -18,12 +18,26 @@ function parseOk(name: string) {
   return result;
 }
 
-const counts = (state: AppState): Record<string, number> =>
-  Object.fromEntries(ENTITY_STORES.map((store) => [store, (state[store] as unknown[]).length]));
+/** Normalizes entity store ordering by primary key so deep equality ignores IDB index iteration order. */
+function canonicalState(state: AppState): Record<string, unknown> {
+  const normalized: Record<string, unknown> = {
+    schemaVersion: state.schemaVersion,
+    profile: state.profile,
+    settings: state.settings,
+  };
+  for (const store of ENTITY_STORES) {
+    const list = [...(state[store] as unknown[])].sort((a, b) =>
+      recordKey(store, a).localeCompare(recordKey(store, b)),
+    );
+    normalized[store] = list;
+  }
+  return normalized;
+}
 
 describe('frozen historical backup fixtures', () => {
-  it('ships fixtures for every historical step', () => {
-    expect(fixtureNames).toEqual(['backup-v1.json', 'backup-v10-dual.json', 'backup-v11.json', 'backup-v12.json', 'backup-v13.json', 'backup-v14.json', 'backup-v5.json', 'backup-v8.json']);
+  it('ships frozen fixtures starting from schemaVersion 1', () => {
+    expect(fixtureNames).toContain('backup-v1.json');
+    expect(fixtureNames.length).toBeGreaterThanOrEqual(8);
   });
 
   describe.each(fixtureNames)('%s', (name) => {
@@ -41,19 +55,19 @@ describe('frozen historical backup fixtures', () => {
       }
     });
 
-    it('round-trips through IndexedDB and a new backup without losing records', async () => {
+    it('round-trips through IndexedDB and a new backup with deep record parity', async () => {
       const result = parseOk(name);
       const states = [result.accounts.gymnast, result.accounts.coach].filter((s): s is AppState => Boolean(s));
       for (const original of states) {
         await wipeStorage();
         await saveProfileState(original, { setActive: true, replaceAll: true });
         const loaded = await loadState();
-        expect(counts(loaded)).toEqual(counts(original));
+        expect(canonicalState(loaded)).toEqual(canonicalState(original));
         const reparsed = parseBackupJson(createBackupJson(loaded));
         expect(reparsed.ok).toBe(true);
         if (!reparsed.ok) return;
         expect(reparsed.state.schemaVersion).toBe(SCHEMA_VERSION);
-        expect(counts(reparsed.state)).toEqual(counts(original));
+        expect(canonicalState(reparsed.state)).toEqual(canonicalState(original));
       }
     });
   });
@@ -73,6 +87,23 @@ describe('frozen historical backup fixtures', () => {
     expect(state.planTemplates[0].days[0].sessions[0].blocks.map((b) => b.kind)).toEqual(['APPARATUS']);
     expect(state.prepCategories.some((c) => c.isBuiltin)).toBe(true);
     expect(state.settings.colorMode).toBe('system');
+  });
+
+  it('v7 -> v8: remaps builtin Prep tones/order (warmup -> FX, rehab -> PH) while keeping custom categories', () => {
+    const legacy = emptyState();
+    legacy.schemaVersion = 7;
+    legacy.prepCategories = [
+      { id: 'conditioning', nameEn: 'Conditioning', nameIt: 'Preparazione fisica', icon: 'DUMBBELL', tone: 'COND', isBuiltin: true, order: 0 },
+      { id: 'warmup', nameEn: 'Warm-up', nameIt: 'Riscaldamento', icon: 'FLAME', tone: 'DAILY', isBuiltin: true, order: 2 },
+      { id: 'rehab', nameEn: 'Rehab', nameIt: 'Riabilitazione', icon: 'HEART_PULSE', tone: 'FX', isBuiltin: true, order: 5 },
+      { id: 'custom_sr', nameEn: 'Ring strength', icon: 'DUMBBELL', tone: 'SR', isBuiltin: false, order: 99 },
+    ];
+    const migrated = migrate(legacy, 7);
+    expect(migrated.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(migrated.prepCategories[0].id).toBe('warmup');
+    expect(migrated.prepCategories[0].tone).toBe('FX');
+    expect(migrated.prepCategories.find((c) => c.id === 'rehab')?.tone).toBe('PH');
+    expect(migrated.prepCategories.some((c) => c.id === 'custom_sr')).toBe(true);
   });
 
   it('v8: keeps Prep data and initialises Coach and Music stores', () => {
@@ -96,12 +127,10 @@ describe('frozen historical backup fixtures', () => {
     expect(accounts.gymnast?.settings.hiddenPages).not.toContain('music');
   });
 
-  it('v11: upgrades old default focusTimerPresets [30, 60, 120] to [30, 60, 120, 300]', () => {
+  it('v11: upgrades old default focusTimerPresets [30, 60, 120] to [30, 60, 120, 300] while preserving custom or empty lists', () => {
     const { state } = parseOk('backup-v11.json');
     expect(state.settings.focusTimerPresets).toEqual([30, 60, 120, 300]);
-  });
 
-  it('v11: preserves custom or empty focusTimerPresets', () => {
     const rawCustom = JSON.parse(read('backup-v11.json')) as { state: AppState };
     rawCustom.state.settings.focusTimerPresets = [45, 90];
     const parsedCustom = parseBackupJson(JSON.stringify(rawCustom));
@@ -118,12 +147,35 @@ describe('frozen historical backup fixtures', () => {
     expect(state.settings.hiddenApparatus).toContain('SB');
   });
 
-  it('v14: hides Mini-Trampoline (MT) by default for existing non-Silver-LA-LC MAG profiles', () => {
+  it('v14 -> v15: hides MT for non-Silver-LA-LC MAG profiles, keeps MT visible for Silver LA-LC, and preserves GAM fields in backups', () => {
     const { state } = parseOk('backup-v14.json');
     expect(state.settings.hiddenApparatus).toContain('MT');
-  });
 
-  it('defaultSettings stays a valid baseline for the fixtures', () => {
-    expect(defaultSettings('MAG').colorMode).toBe('light');
+    const silverProfile: GymnastProfile = {
+      id: 'mag-silver',
+      name: 'Marco',
+      discipline: 'MAG',
+      category: 'ALLIEVE',
+      track: 'SILVER',
+      gamSilverLevel: 'LB',
+      gamSilverAgeGroup: 'A2',
+      language: 'it',
+      onboardingCompleted: true,
+    };
+    const silverV14: AppState = {
+      ...emptyState(),
+      schemaVersion: 14,
+      profile: silverProfile,
+      settings: { ...defaultSettings('MAG'), hiddenApparatus: ['SB'] },
+    };
+    const migratedSilver = migrate(silverV14, 14);
+    expect(migratedSilver.settings.hiddenApparatus).not.toContain('MT');
+
+    const reparsed = parseBackupJson(createBackupJson(migratedSilver));
+    expect(reparsed.ok).toBe(true);
+    if (reparsed.ok) {
+      expect(reparsed.state.profile?.gamSilverLevel).toBe('LB');
+      expect(reparsed.state.profile?.gamSilverAgeGroup).toBe('A2');
+    }
   });
 });

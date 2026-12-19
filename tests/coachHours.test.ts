@@ -19,7 +19,7 @@ describe('Coach auto-calculated gym hours & overrides', () => {
     name: 'Assistant',
     initials: 'AC',
     role: 'Assistant',
-    tone: 'UB',
+    tone: 'PB',
     isMe: false,
     updatedAt: '2026-12-01T10:00:00.000Z',
   };

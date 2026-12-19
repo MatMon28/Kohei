@@ -33,7 +33,7 @@ const EXPECTED_INDEX_IMPORTS = [
 function checkIndexCssOrder(filePath) {
   if (!fs.existsSync(filePath)) return;
   const css = fs.readFileSync(filePath, 'utf8');
-  const imports = [...css.matchAll(/@import\s+"([^"]+)";/g)].map((m) => m[1]);
+  const imports = [...css.matchAll(/@import\s+"([^"]+)"(?:\s+source\([^)]+\))?;/g)].map((m) => m[1]);
   const mismatch =
     imports.length !== EXPECTED_INDEX_IMPORTS.length ||
     EXPECTED_INDEX_IMPORTS.some((expected, i) => imports[i] !== expected);
@@ -104,7 +104,6 @@ function checkStylesCss(filePath) {
 
 const SUPPRESSION_ALLOWLIST = {
   'src/components/modals/TrimSilenceModal.tsx': 1,
-  'src/utils/excelExport.ts': 2,
   'vite.config.ts': 2,
 };
 

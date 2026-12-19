@@ -7,7 +7,7 @@ import { ReturnToTodayButton } from '../src/components/common/ReturnToTodayButto
 import { SearchPicker } from '../src/components/common/SearchPicker';
 import { ExpandRow, Tile } from '../src/components/common/Tile';
 import { DurationKeypadModal, TimeKeypadModal } from '../src/components/common/TimeKeypadModal';
-import { NumericKeypadModal } from '../src/components/modals/NumericKeypadModal';
+import { MultiStepKeypadModal, NumericKeypadModal } from '../src/components/modals/NumericKeypadModal';
 import { AppProvider, useAppUi } from '../src/context/AppContext';
 import { emptyState } from '../src/context/appStorage';
 import { TAB_TONE } from '../src/data/apparatus';
@@ -344,5 +344,47 @@ describe('Slice 1 primitives', () => {
     fireEvent.click(screen.getByRole('button', { name: en.common.clear }));
     fireEvent.click(screen.getAllByRole('button', { name: en.common.done })[0]);
     expect(onSave).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it('MultiStepKeypadModal advances via Next, supports direct tab jump and clamping, and commits all values on Done', () => {
+    const onSave = vi.fn();
+    const onClose = vi.fn();
+
+    renderWithApp(
+      <MultiStepKeypadModal
+        title="Tabata"
+        tone="COND"
+        initialStepKey="work"
+        steps={[
+          { key: 'work', label: 'Work (s)', value: 40, suffix: 's', min: 1, max: 600, allowEmpty: false },
+          { key: 'rest', label: 'Rest (s)', value: 20, suffix: 's', min: 0, max: 60, allowEmpty: false },
+        ]}
+        onSave={onSave}
+        onClose={onClose}
+      />,
+    );
+
+    // Replace initial 40 with 45 on step 1
+    fireEvent.click(screen.getByRole('button', { name: '4' }));
+    fireEvent.click(screen.getByRole('button', { name: '5' }));
+
+    // Primary button says Next on step 1 and advances without closing
+    fireEvent.click(screen.getByRole('button', { name: en.common.next }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Enter 95 on step 2 (exceeds max 60 -> clamped to 60 on commit)
+    fireEvent.click(screen.getByRole('button', { name: '9' }));
+    fireEvent.click(screen.getByRole('button', { name: '5' }));
+
+    // Jump back to tab 1 and verify draft 45 was preserved
+    const tabs = screen.getAllByRole('tab');
+    fireEvent.click(tabs[0]);
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+
+    // Commit from header Done
+    fireEvent.click(screen.getAllByRole('button', { name: en.common.done })[0]);
+    expect(onSave).toHaveBeenCalledWith({ work: 45, rest: 60 });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

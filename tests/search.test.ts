@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState } from '../src/context/appStorage';
-import { canonicalizeSkillTokens, computeAthleteDifficultyProfile, parseNum, rankSkillCandidates } from '../src/utils/search';
+import {
+  canonicalizeSkillTokens,
+  computeAthleteDifficultyProfile,
+  fmt,
+  formatScore,
+  initialsOf,
+  matches,
+  parseNum,
+  rankSkillCandidates,
+} from '../src/utils/search';
 import type { Skill } from '../src/types';
 
 describe('smart skill search & ranking', () => {
@@ -81,5 +90,36 @@ describe('smart skill search & ranking', () => {
     expect(parseNum('')).toBeUndefined();
     expect(parseNum('-')).toBeUndefined();
     expect(parseNum('abc')).toBeUndefined();
+  });
+
+  it('handles transpositions, 2-edit typos, incomplete prefixes, relaxed multi-word fallback, and formatScore/fmt/initialsOf', () => {
+    const candidates = [
+      { id: 'salto', label: 'Salto avanti raccolto', alt: 'Forward salto tucked', recency: '' },
+      { id: 'yurchenko', label: 'Yurchenko tucked', alt: 'Yurchenko raggruppato', eponym: 'Yurchenko', recency: '' },
+      { id: 'twist', label: 'Salto avanti con 1 avvitamento', alt: 'Forward salto with 1 twist', recency: '' },
+    ];
+
+    expect(rankSkillCandidates('satlo', candidates).map((c) => c.id)).toContain('salto');
+    expect(rankSkillCandidates('yurchneko', candidates).map((c) => c.id)).toContain('yurchenko');
+    expect(matches('satlo', 'Salto avanti raccolto')).toBe(true);
+    expect(matches('yurchneko', 'Yurchenko tucked')).toBe(true);
+    expect(matches('élan', 'Elan')).toBe(true);
+    expect(matches('xyz', 'Salto')).toBe(false);
+
+    expect(rankSkillCandidates('avvitamnto', candidates).map((c) => c.id)).toContain('twist');
+    expect(rankSkillCandidates('avvitamntoo', candidates).map((c) => c.id)).toContain('twist');
+    expect(rankSkillCandidates('raggrupato', candidates).map((c) => c.id)).toContain('yurchenko');
+    expect(rankSkillCandidates('yurchne', candidates).map((c) => c.id)).toContain('yurchenko');
+
+    const relaxed = rankSkillCandidates('salto avanti zzzzzzz', candidates);
+    expect(relaxed.map((c) => c.id)).toContain('salto');
+
+    expect(formatScore(13.4, 'en')).toBe('13.4');
+    expect(formatScore(13.4, 'it')).toBe('13,4');
+    expect(formatScore(13.4, 'en', 3)).toBe('13.400');
+    expect(formatScore(undefined, 'en')).toBe('–');
+    expect(fmt('Hello {name}, {n}', { name: 'Kohei', n: 2 })).toBe('Hello Kohei, 2');
+    expect(initialsOf('Marco Rossi')).toBe('MR');
+    expect(initialsOf('Solo')).toBe('SO');
   });
 });

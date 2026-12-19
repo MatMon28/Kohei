@@ -2,15 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   GAM_GOLD_2026_SKILLS,
   GAM_GOLD_BONUSES,
-  GAM_GOLD_LEVELS,
-  GAM_GOLD_MAX_DIFFICULTY,
   getGamA1CompulsorySlots,
   getGamGoldBonusesForApparatus,
   getGamGoldSkillById,
   getGamGoldSkillsForApparatus,
   isCopSkillAllowedForGamGold,
 } from '../src/data/gamGoldCatalog';
-import type { DScoreContext } from '../src/engine/dscore';
+import { calculateDScore, type DScoreContext } from '../src/engine/dscore';
 import { calculateGamGoldDScore } from '../src/engine/dscore/gamGold';
 import type { Apparatus, DifficultyLetter, GamGoldLevel, Routine, Skill } from '../src/types';
 
@@ -69,9 +67,13 @@ function makeRoutine(
 const CTX: DScoreContext = { discipline: 'MAG', category: 'ALLIEVE' };
 
 describe('GAM Gold 2026 Catalog', () => {
-  it('defines A1–A6 levels and A2–A6 max difficulties', () => {
-    expect(GAM_GOLD_LEVELS).toEqual(['A1', 'A2', 'A3', 'A4', 'A5', 'A6']);
-    expect(GAM_GOLD_MAX_DIFFICULTY).toEqual({ A2: 'B', A3: 'C', A4: 'D', A5: 'E', A6: 'F' });
+  it('routes GAM Gold routines through top-level calculateDScore dispatcher', () => {
+    const compSlots = getGamA1CompulsorySlots('FX');
+    const routine = makeRoutine('FX', 'A1', compSlots.map((s) => s.id));
+    const viaDispatch = calculateDScore(routine, compSlots, CTX);
+    const viaDirect = calculateGamGoldDScore(routine, compSlots, CTX);
+    expect(viaDispatch).toEqual(viaDirect);
+    expect(viaDispatch.total).toBe(15.0);
   });
 
   it('provides 10 compulsory slots for A1 FX/PH/SR/PB/HB and Jump 1 for A1 VT', () => {

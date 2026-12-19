@@ -128,6 +128,7 @@ interface CoachWidgetsContextValue {
   saveTabataPreset: (name: string, config: FocusTabataConfig) => void;
   deleteTabataPreset: (id: string) => void;
   applyTabataPreset: (slot: CoachTimerSlot, preset: FocusTabataPreset) => void;
+  applyExternalTimerSnapshot?: (snap: { mode: FocusTimerMode; swAccumMs: number; swStartedAt: number | null; cdDurationMs: number; cdRemainingMs: number; cdEndAt: number | null; tabataWorkSec: number; tabataRestSec: number; tabataRounds: number; tabataPhase: FocusTimerState['tabataPhase']; tabataRound: number; tabataRemainingMs: number; tabataEndAt: number | null; muted: boolean }) => void;
 
   incrementCounter: (delta?: number) => void;
   setCounterMode: (mode: FocusCounterMode) => void;
@@ -454,6 +455,28 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     updateTimer(slot, (tmr) => applySkipTabataPhase(tmr, now, playWorkEndChime));
   }, [updateTimer]);
 
+  const applyExternalTimerSnapshot = useCallback((snap: {
+    mode: FocusTimerMode; swAccumMs: number; swStartedAt: number | null; cdDurationMs: number; cdRemainingMs: number; cdEndAt: number | null;
+    tabataWorkSec: number; tabataRestSec: number; tabataRounds: number; tabataPhase: FocusTimerState['tabataPhase']; tabataRound: number; tabataRemainingMs: number; tabataEndAt: number | null; muted: boolean;
+  }) => {
+    const now = Date.now();
+    audioRefs.current.timer1.cd = null;
+    resetTabataCueTracker(audioRefs.current.timer1);
+    emitClock(now);
+    setWidgets((prev) => {
+      const merged: FocusTimerState = {
+        ...prev.timer1,
+        mode: snap.mode, muted: snap.muted, swAccumMs: snap.swAccumMs, swStartedAt: snap.swStartedAt,
+        cdDurationMs: snap.cdDurationMs, cdRemainingMs: snap.cdRemainingMs, cdEndAt: snap.cdEndAt,
+        tabataConfig: sanitizeTabataConfig({ ...prev.timer1.tabataConfig, workSeconds: snap.tabataWorkSec, restSeconds: snap.tabataRestSec, rounds: snap.tabataRounds }),
+        tabataPhase: snap.tabataPhase, tabataRound: snap.tabataRound, tabataRemainingMs: snap.tabataRemainingMs, tabataEndAt: snap.tabataEndAt,
+      };
+      const next: CoachWidgetsPersistedState = { ...prev, timer1: reconcileTimers(merged, now).timer };
+      writePersistedCoachWidgets(next);
+      return next;
+    });
+  }, []);
+
   // Counter
   const incrementCounter = useCallback((delta = 1) => {
     setWidgets((prev) => ({ ...prev, counter: applyIncrementCounter(prev.counter, delta) }));
@@ -618,7 +641,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     isCounterActive, isChallengeActive, activeGroupId, setActiveGroupId, toggleWidget, openWidget, closeWidget, setWidgetSize, setHalfHeightPx,
     setTimerMode, toggleMute, toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown,
     resetCountdown, addCountdownPreset, removeCountdownPreset, setTabataConfig, toggleTabata, resetTabata,
-    skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, incrementCounter,
+    skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, applyExternalTimerSnapshot, incrementCounter,
     setCounterMode, addCounterEntry, removeCounterEntry, resetCounter, setCounterNote, saveAndNewCounter,
     updateChallengeSetup, loadChallengeFromGroup, startChallenge, selectChallengeParticipant,
     logChallengeValue, undoLastChallengeAttempt, toggleChallengeTimed, resetChallengeTimedClock,
@@ -629,7 +652,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     toggleWidget, openWidget, closeWidget, setWidgetSize, setHalfHeightPx, setTimerMode, toggleMute,
     toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown,
     addCountdownPreset, removeCountdownPreset, setTabataConfig, toggleTabata, resetTabata,
-    skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, incrementCounter,
+    skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, applyExternalTimerSnapshot, incrementCounter,
     setCounterMode, addCounterEntry, removeCounterEntry, resetCounter, setCounterNote, saveAndNewCounter,
     updateChallengeSetup, loadChallengeFromGroup, startChallenge, selectChallengeParticipant,
     logChallengeValue, undoLastChallengeAttempt, toggleChallengeTimed, resetChallengeTimedClock,

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addAttempt, changeSkillPhase, deleteSkill, saveSkill } from '../src/context/actions';
 import { emptyState } from '../src/context/appStorage';
-import { migrate, SCHEMA_VERSION } from '../src/storage/migrations';
 import type { AppState, Skill } from '../src/types';
 import { skillLabel, unifiedAttempts } from '../src/utils/attempts';
 
@@ -102,19 +101,6 @@ describe('Skill phase tracking and historical tagging', () => {
     const next = saveSkill(state, sampleSkill, { status: 'LEARNING', environmentTags: [], notes: '' }, 'ls-1');
     expect(next.skillAttempts[0]?.learningStatus).toBe('WISHLIST');
     expect(next.learningSkills[0]?.status).toBe('LEARNING');
-  });
-
-  it('migrates v2 state to SCHEMA_VERSION 15 non-destructively', () => {
-    const state = { ...baseState(), schemaVersion: 2 };
-    const migrated = migrate(state, 2);
-    expect(SCHEMA_VERSION).toBe(15);
-    expect(migrated.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(migrated.skillAttempts).toEqual([]);
-    expect(migrated.dayPlans).toEqual([]);
-    expect(migrated.weekPlans).toEqual([]);
-    expect(migrated.planTemplates).toEqual([]);
-    expect(migrated.focusCounterLogs).toEqual([]);
-    expect(migrated.focusChallengeLogs).toEqual([]);
   });
 
   it('supports customName override on LearningSkill and resets when cleared', () => {

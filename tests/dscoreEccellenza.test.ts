@@ -82,7 +82,7 @@ describe('FGI Eccellenza 2026 GAF D-score engine (LE3 / LE Base & Avanzato)', ()
   it('caps BB & FX Base single elements at C (0.30) and caps total VD at 1.00, while keeping CV uncapped by VD cap', () => {
     const bbAcroE = findCopSkill('BB', (s) => s.copMeta?.category === 'ACRO' && (s.difficultyValue ?? 0) >= 0.5 && !s.isDismount && s.copMeta?.direction === 'BWD' && !/handstand|hold|roll/i.test(s.nameEn), 'BB Acro BWD >= E');
     const bbAcroFwdC = findCopSkill('BB', (s) => s.copMeta?.category === 'ACRO' && (s.difficultyValue ?? 0) === 0.3 && !s.isDismount && s.copMeta?.direction === 'FWD' && !/handstand|hold|roll/i.test(s.nameEn), 'BB Acro FWD C');
-    const bbDismountB = findCopSkill('BB', (s) => s.isDismount && (s.difficultyValue ?? 0) >= 0.2, 'BB Dismount >= B');
+    const bbDismountB = findCopSkill('BB', (s) => Boolean(s.isDismount) && (s.difficultyValue ?? 0) >= 0.2, 'BB Dismount >= B');
     const bbDanceD = findCopSkill('BB', (s) => s.copMeta?.category === 'DANCE' && (s.difficultyValue ?? 0) >= 0.4, 'BB Dance >= D');
     const bbDanceC = findCopSkill('BB', (s) => s.copMeta?.category === 'DANCE' && (s.difficultyValue ?? 0) === 0.3, 'BB Dance C');
     const bbDanceB = findCopSkill('BB', (s) => s.copMeta?.category === 'DANCE' && (s.difficultyValue ?? 0) === 0.2 && Boolean(s.copMeta?.isSplit180), 'BB Dance B split180');
@@ -126,7 +126,7 @@ describe('FGI Eccellenza 2026 GAF D-score engine (LE3 / LE Base & Avanzato)', ()
       (s) => (s.elementGroup === 4 || s.elementGroup === 5 || Boolean(s.copMeta?.isGripOrCloseCircle360)) && !/\b(giant|granvolta)\b/i.test(s.nameEn),
       'UB close circle',
     );
-    const ubDismount = findCopSkill('UB', (s) => s.isDismount && (s.difficultyValue ?? 0) >= 0.2, 'UB dismount');
+    const ubDismount = findCopSkill('UB', (s) => Boolean(s.isDismount) && (s.difficultyValue ?? 0) >= 0.2, 'UB dismount');
     const ubOther1 = findCopSkill('UB', (s) => !s.isDismount && s.id !== giantD.id && s.id !== closeCircle.id && (s.difficultyValue ?? 0) >= 0.3, 'UB other 1');
     const ubOther2 = findCopSkill('UB', (s) => !s.isDismount && s.id !== giantD.id && s.id !== closeCircle.id && s.id !== ubOther1.id && (s.difficultyValue ?? 0) >= 0.2, 'UB other 2');
 
@@ -175,7 +175,7 @@ describe('FGI Eccellenza 2026 GAF D-score engine (LE3 / LE Base & Avanzato)', ()
     const bbSkills = copWagSkills.filter((s) => s.apparatus === 'BB' && (s.difficultyValue ?? 0) >= 0.3 && !s.isDismount);
     const bbAcro = bbSkills.filter((s) => s.copMeta?.category === 'ACRO').slice(0, 3);
     const bbDance = bbSkills.filter((s) => s.copMeta?.category === 'DANCE').slice(0, 3);
-    const bbDismount = findCopSkill('BB', (s) => s.isDismount && (s.difficultyValue ?? 0) >= 0.3, 'BB dismount >= C');
+    const bbDismount = findCopSkill('BB', (s) => Boolean(s.isDismount) && (s.difficultyValue ?? 0) >= 0.3, 'BB dismount >= C');
 
     expect(bbAcro).toHaveLength(3);
     expect(bbDance).toHaveLength(3);

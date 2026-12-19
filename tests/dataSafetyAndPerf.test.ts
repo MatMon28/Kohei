@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteDataSubsections } from '../src/context/actions/deleteData';
 import { emptyState } from '../src/context/appStorage';
 import { clearAllAudioBinaries, saveAudioBlob } from '../src/storage/audioStore';
-import { getPersistenceError, loadState, persistState, retryPersistence, wipeStorage } from '../src/storage/repository';
+import { buildEmergencyBackup } from '../src/storage/emergencyBackup';
+import { getPersistenceError, loadState, persistState, retryPersistence, saveProfileState, wipeStorage } from '../src/storage/repository';
 import { SCHEMA_VERSION } from '../src/storage/migrations';
 import type { AppState } from '../src/types';
 import { createBackupJson, parseBackupJson } from '../src/utils/backup';
@@ -31,14 +32,14 @@ function makeAthleteState(id = 'prof_1'): AppState {
 describe('Phase 4 data safety & performance regressions', () => {
   beforeEach(async () => {
     clearAllRemovals(false);
-    setActiveUndoProfileId(null);
+    setActiveUndoProfileId(undefined);
     await wipeStorage();
   });
 
   it('zipStore verifies payload CRC-32 and uncompressed size on parseZip', async () => {
     const raw = new TextEncoder().encode('hello-kohei-zip-payload');
     const zipped = buildZip([{ name: 'manifest.json', data: raw }]);
-    const parsed = await parseZip(zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength));
+    const parsed = await parseZip(zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength) as ArrayBuffer);
     expect(parsed).toHaveLength(1);
     expect(new TextDecoder().decode(parsed[0].data)).toBe('hello-kohei-zip-payload');
 
@@ -46,12 +47,26 @@ describe('Phase 4 data safety & performance regressions', () => {
     const corrupted = zipped.slice();
     corrupted[30 + 'manifest.json'.length + 2] ^= 0xff;
     await expect(
-      parseZip(corrupted.buffer.slice(corrupted.byteOffset, corrupted.byteOffset + corrupted.byteLength)),
+      parseZip(corrupted.buffer.slice(corrupted.byteOffset, corrupted.byteOffset + corrupted.byteLength) as ArrayBuffer),
     ).rejects.toThrow(/CRC/i);
   });
 
-  it('backup validates canonical CRC-32 checksum, rejects future schemaVersion, and parses emergency raw IDB dumps', () => {
-    const state = makeAthleteState();
+  it('backup validates canonical CRC-32 checksum, rejects future schemaVersion, and round-trips real emergency raw IDB dumps', async () => {
+    const state: AppState = {
+      ...makeAthleteState(),
+      skills: [{
+        id: 'sk1',
+        discipline: 'MAG',
+        apparatus: 'FX',
+        nameEn: 'Tuck',
+        source: 'CUSTOM',
+        difficultyValue: 0.1,
+        hasLanding: true,
+        shorthandSvgPath: null,
+        tags: [],
+        createdAt: '2026-01-01T00:00:00Z',
+      }],
+    };
     const json = createBackupJson(state);
     const env = JSON.parse(json) as { checksum?: string; schemaVersion: number; state: AppState };
     expect(typeof env.checksum).toBe('string');
@@ -75,32 +90,15 @@ describe('Phase 4 data safety & performance regressions', () => {
       expect(futureRes.error).toBe('UNSUPPORTED_VERSION');
     }
 
-    // Emergency raw dump format recovery
-    const rawDump = JSON.stringify({
-      format: 'kohei-emergency-raw-dump',
-      version: '1.0',
-      exportedAt: new Date().toISOString(),
-      stores: {
-        meta: [
-          { key: 'schemaVersion', value: SCHEMA_VERSION },
-          { key: 'activeProfileId', value: 'prof_1' },
-        ],
-        profiles: [state.profile],
-        settings: [{ ...state.settings, profileId: 'prof_1' }],
-        skills: [
-          {
-            id: 'sk1',
-            profileId: 'prof_1',
-            value: { id: 'sk1', discipline: 'MAG', apparatus: 'FX', nameEn: 'Tuck', source: 'CUSTOM', difficultyValue: 0.1 },
-          },
-        ],
-      },
-    });
-    const dumpRes = parseBackupJson(rawDump);
-    expect(dumpRes.ok).toBe(true);
-    if (dumpRes.ok) {
-      expect(dumpRes.state.profile?.id).toBe('prof_1');
-      expect(dumpRes.state.skills).toHaveLength(1);
+    // Real emergency backup round-trip from IndexedDB -> parseBackupJson
+    await saveProfileState(state, { setActive: true, replaceAll: true });
+    const emergency = await buildEmergencyBackup();
+    expect(emergency.source).toBe('state');
+    const emergencyRes = parseBackupJson(emergency.json);
+    expect(emergencyRes.ok).toBe(true);
+    if (emergencyRes.ok) {
+      expect(emergencyRes.state.profile?.id).toBe('prof_1');
+      expect(emergencyRes.state.skills).toHaveLength(1);
     }
   });
 
@@ -127,18 +125,32 @@ describe('Phase 4 data safety & performance regressions', () => {
     const base = makeAthleteState();
     const populated: AppState = {
       ...base,
-      skills: [{ id: 'sk_1', discipline: 'MAG', apparatus: 'FX', nameEn: 'Whip', source: 'CUSTOM', difficultyValue: 0.1 }],
-      learningSkills: [{ skillId: 'sk_1', status: 'WORKING' }],
+      skills: [{
+        id: 'sk_1',
+        discipline: 'MAG',
+        apparatus: 'FX',
+        nameEn: 'Whip',
+        source: 'CUSTOM',
+        difficultyValue: 0.1,
+        hasLanding: true,
+        shorthandSvgPath: null,
+        tags: [],
+        createdAt: '2026-01-01T00:00:00Z',
+      }],
+      learningSkills: [{ id: 'ls_1', skillId: 'sk_1', status: 'LEARNING', environmentTags: [], notes: '' }],
       routines: [{
         id: 'rt_1',
         discipline: 'MAG',
+        category: 'SENIOR',
         apparatus: 'FX',
+        isVault: false,
         name: 'FX 1',
         slots: [
-          { id: 'slot_1', skillId: 'sk_1' },
-          { id: 'slot_2', skillId: 'cop_keep' },
+          { slotId: 'slot_1', skillId: 'sk_1', order: 0 },
+          { slotId: 'slot_2', skillId: 'cop_keep', order: 1 },
         ],
-        createdAt: '2026-01-01T00:00:00Z',
+        notes: '',
+        isArchived: false,
         updatedAt: '2026-01-01T00:00:00Z',
       }],
       dayPlans: [{
@@ -147,9 +159,10 @@ describe('Phase 4 data safety & performance regressions', () => {
         sessions: [{
           id: 's1',
           name: 'AM',
+          durationMinutes: 50,
           blocks: [
             { id: 'b1', kind: 'APPARATUS', apparatus: 'FX', minutes: 30, routines: [], skills: [{ id: 'st1', skillId: 'sk_1', label: 'Whip', countMode: 'ATTEMPTS', target: 3 }] },
-            { id: 'b2', kind: 'PREP', categoryId: 'prep_custom', minutes: 20 },
+            { id: 'b2', kind: 'PREP', categoryId: 'prep_custom', planId: 'pp1', title: 'Stretch', mode: 'CIRCUIT', durationMinutes: 20, items: [] },
           ],
         }],
       }],
@@ -158,26 +171,28 @@ describe('Phase 4 data safety & performance regressions', () => {
         name: 'Meet',
         date: '2026-02-10',
         discipline: 'MAG',
-        isAllAround: true,
+        category: 'SENIOR',
+        competitionContext: 'INDIVIDUAL',
+        allAroundTotal: 0,
         events: [{
           apparatus: 'FX',
-          routineMode: 'LINKED',
+          fallCount: 0,
+          routineMode: 'SAVED',
           routineId: 'rt_1',
           skillOverrides: [
-            { slotId: 'slot_1', skillId: 'sk_1' },
-            { slotId: 'slot_2', skillId: 'cop_keep' },
+            { slotId: 'slot_1', skillId: 'sk_1', status: 'CREDITED' },
+            { slotId: 'slot_2', skillId: 'cop_keep', status: 'CREDITED' },
           ],
-          included: true,
         }],
       }],
-      prepCategories: [{ id: 'prep_custom', nameEn: 'Flex', nameIt: 'Flex', icon: 'STRETCH', tone: 'COND', isBuiltin: false }],
-      prepPlans: [{ id: 'pp1', name: 'Stretch', categoryId: 'prep_custom', mode: 'CIRCUIT', exercises: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }],
-      prepLogs: [{ id: 'pl1', date: '2026-02-01', loggedAt: '2026-02-01T10:00:00Z', categoryId: 'prep_custom', planId: 'pp1' }],
-      coachPeople: [{ id: 'c1', name: 'Coach A', initials: 'CA', role: 'Head', tone: 'FX', updatedAt: '2026-01-01T00:00:00Z' }],
-      coachGroups: [{ id: 'g1', name: 'G1', tone: 'FX', discipline: 'MAG', coachIds: ['c1'], subgroups: [{ id: 'sg1', name: 'S1', defaultCoachId: 'c1' }], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }],
-      coachAthletes: [{ id: 'a1', name: 'A1', initials: 'A1', groupIds: ['g1'], updatedAt: '2026-01-01T00:00:00Z' }],
+      prepCategories: [{ id: 'prep_custom', nameEn: 'Flex', nameIt: 'Flex', icon: 'STRETCH', tone: 'COND', isBuiltin: false, order: 7 }],
+      prepPlans: [{ id: 'pp1', name: 'Stretch', categoryId: 'prep_custom', mode: 'CIRCUIT', items: [], isArchived: false, updatedAt: '2026-01-01T00:00:00Z' }],
+      prepLogs: [{ id: 'pl1', date: '2026-02-01', loggedAt: '2026-02-01T10:00:00Z', categoryId: 'prep_custom', planId: 'pp1', title: 'Stretch', mode: 'CIRCUIT', items: [] }],
+      coachPeople: [{ id: 'c1', name: 'Coach A', initials: 'CA', role: 'Head', tone: 'FX', isMe: true, updatedAt: '2026-01-01T00:00:00Z' }],
+      coachGroups: [{ id: 'g1', name: 'G1', tone: 'FX', discipline: 'MAG', categoryIds: [], coachIds: ['c1'], trainingDays: ['mon'], startTime: '16:00', endTime: '18:00', subgroups: [{ id: 'sg1', name: 'S1', short: 'S1', defaultCoachId: 'c1' }], updatedAt: '2026-01-01T00:00:00Z' }],
+      coachAthletes: [{ id: 'a1', name: 'A1', discipline: 'MAG', groupIds: ['g1'], subgroupByGroup: {}, skillsToLearn: [], notes: '', updatedAt: '2026-01-01T00:00:00Z' }],
       coachAttendance: [{ id: 'att1', date: '2026-02-01', groupId: 'g1', athleteId: 'a1', status: 'PRESENT', updatedAt: '2026-01-01T00:00:00Z' }],
-      coachInjuries: [{ id: 'inj1', athleteId: 'a1', area: 'ANKLE', severity: 'MINOR', restrictedApparatus: [], fromDate: '2026-02-01', archived: false, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }],
+      coachInjuries: [{ id: 'inj1', athleteId: 'a1', title: 'Ankle', restrictedApparatus: [], fromDate: '2026-02-01', archived: false, updatedAt: '2026-01-01T00:00:00Z' }],
     };
 
     const afterSkills = deleteDataSubsections(populated, { skills: true });
@@ -243,7 +258,18 @@ describe('Phase 4 data safety & performance regressions', () => {
     });
     const s2: AppState = {
       ...s1,
-      skills: [{ id: 'sk_pending', discipline: 'MAG', apparatus: 'FX', nameEn: 'Pending', source: 'CUSTOM', difficultyValue: 0.2 }],
+      skills: [{
+        id: 'sk_pending',
+        discipline: 'MAG',
+        apparatus: 'FX',
+        nameEn: 'Pending',
+        source: 'CUSTOM',
+        difficultyValue: 0.2,
+        hasLanding: true,
+        shorthandSvgPath: null,
+        tags: [],
+        createdAt: '2026-01-01T00:00:00Z',
+      }],
     };
     await persistState(s1, s2);
     expect(getPersistenceError()?.isQuota).toBe(true);

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 import subprocess
 import zipfile
@@ -12,7 +13,10 @@ STANDING_PROMPT = (
     "never touch `Out of Scope` files. Avoid calling `setState` synchronously inside `useEffect` "
     "(`react-hooks/set-state-in-effect`), and keep temporary backward-compatible optional props "
     "when changing an existing component's interface before its consumer wave runs. "
-    "Do NOT run git commands or `npm run check`; the workflow runner handles verification and commits. "
+    "Do NOT run git commands, builds, or verification commands (`npm run check`, `npm run typecheck`, "
+    "`tsc`, `npm run lint`, `eslint`, `vitest`, `npm test`) — the workflow runner executes verification "
+    "and commits after the wave finishes (only run a targeted test if a sequential audit wave prompt "
+    "explicitly asks you to inspect its output to find items to remove). "
     "Return compact JSON matching the schema."
 )
 
@@ -56,7 +60,9 @@ def build_verify_cmds(waves: list[dict[str, Any]], root: Path) -> list[str]:
                     seen_files.add(norm)
                     ts_files.append(f'"{norm}"')
         if ts_files:
-            verify_cmds.append(f"npx eslint {' '.join(ts_files)}")
+            verify_cmds.append(
+                f"node node_modules/eslint/bin/eslint.js --cache --cache-location node_modules/.tmp/.eslintcache {' '.join(ts_files)}"
+            )
     return verify_cmds
 
 
@@ -82,13 +88,58 @@ def tail_lines(text: str, count: int = 80) -> str:
     return "\n".join(lines[-count:])
 
 
+def verify_bucket(cmd: str) -> str:
+    lower = cmd.lower()
+    if "npm run check" in lower or "scripts/check.mjs" in lower:
+        return "check"
+    if "tsc" in lower or "typecheck" in lower:
+        return "typecheck"
+    if "eslint" in lower or "lint" in lower:
+        return "lint"
+    if "vitest" in lower or "test" in lower:
+        return "test"
+    if "vite" in lower or "build" in lower or "prepare-android" in lower:
+        return "build"
+    return cmd
+
+
 def run_verify(commands: list[str], cwd: Path) -> tuple[bool, str]:
-    failures: list[str] = []
-    for cmd in commands:
+    def execute_one(cmd: str) -> str | None:
         res = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
         if res.returncode != 0:
             combined = "\n".join(part for part in (res.stdout, res.stderr) if part).strip()
-            failures.append(f"$ {cmd} (exit {res.returncode})\n{tail_lines(combined, 80)}")
+            return f"$ {cmd} (exit {res.returncode})\n{tail_lines(combined, 80)}"
+        return None
+
+    if len(commands) <= 1:
+        failures = [err for cmd in commands if (err := execute_one(cmd)) is not None]
+        return (len(failures) == 0, "\n\n".join(failures))
+
+    # Group by tool bucket so disjoint checks (typecheck / lint / vitest) run concurrently
+    # without two processes of the same tool racing on .tsbuildinfo or .eslintcache.
+    buckets: dict[str, list[tuple[int, str]]] = {}
+    for idx, cmd in enumerate(commands):
+        buckets.setdefault(verify_bucket(cmd), []).append((idx, cmd))
+
+    if len(buckets) <= 1 or "check" in buckets:
+        failures = [err for cmd in commands if (err := execute_one(cmd)) is not None]
+        return (len(failures) == 0, "\n\n".join(failures))
+
+    def run_bucket(items: list[tuple[int, str]]) -> list[tuple[int, str]]:
+        out: list[tuple[int, str]] = []
+        for idx, cmd in items:
+            err = execute_one(cmd)
+            if err is not None:
+                out.append((idx, err))
+        return out
+
+    ordered_failures: list[tuple[int, str]] = []
+    with ThreadPoolExecutor(max_workers=len(buckets)) as pool:
+        for bucket_failures in pool.map(run_bucket, buckets.values()):
+            ordered_failures.extend(bucket_failures)
+
+    ordered_failures.sort(key=lambda pair: pair[0])
+    failures = [err for _, err in ordered_failures]
     return (len(failures) == 0, "\n\n".join(failures))
 
 

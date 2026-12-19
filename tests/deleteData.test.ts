@@ -233,7 +233,7 @@ describe('selective data deletion (deleteDataSubsections)', () => {
         { id: 't1', title: 'Floor A', mimeType: 'audio/mpeg', durationSeconds: 90, sizeBytes: 1000, createdAt: now },
       ],
       coachMusicFolders: [
-        { id: 'f1', name: 'Floor', order: 0, createdAt: now },
+        { id: 'f1', name: 'Floor', tone: 'FX', createdAt: now, updatedAt: now },
       ],
       coachMusicAssignments: [
         {

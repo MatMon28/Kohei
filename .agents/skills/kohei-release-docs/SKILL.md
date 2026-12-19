@@ -9,7 +9,7 @@ description: >-
 # Kohei Release & Docs Workflow
 
 1. **Audit file maps (`docs/file-map/*.md`):** Compare changed files in `src/`, `scripts/`, `public/`, `.github/workflows/`, and `android/` against `docs/file-map/*.md`; add missing entries, remove deleted ones, and keep roles accurate.
-2. **Sync topic docs (`docs/*.md`) & index (`docs/README.md`):** Follow `docs/README.md#keeping-the-docs-current` and update every affected document (`features.md`, `coach-mode.md`, `data-model.md`, `storage-and-privacy.md`, `architecture.md`, `navigation-gestures.md`, `i18n.md`, `styles-guide.md`, `setup-build.md`, `pwa.md`, `android-apk.md`). Register any new doc in `docs/README.md`.
+2. **Sync topic docs (`docs/*.md`) & index (`docs/README.md`):** Follow `docs/README.md#keeping-the-docs-current` and update every affected document (`features.md`, `coach-mode.md`, `data-model.md`, `storage-and-privacy.md`, `architecture.md`, `navigation-gestures.md`, `ui-patterns.md`, `i18n.md`, `styles-guide.md`, `setup-build.md`, `pwa.md`, `android-apk.md`). Register any new doc in `docs/README.md`.
 3. **Check `docs/known-gaps.md` & constants:** Remove resolved gaps and verify `DB_VERSION`, `SCHEMA_VERSION`, `npm` scripts, and workflow descriptions match the code.
 4. **Verify context export manifest:** Run `node scripts/export-agent-context.mjs --check` (must exit `0` with zero uncategorized files; edit `MODULES` in `scripts/export-agent-context.mjs` only if it reports uncategorized/duplicate paths).
 5. **Run verification & update `docs/verification.md`:**

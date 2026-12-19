@@ -416,7 +416,7 @@ describe('planning helpers & actions', () => {
       { id: 'a3', date: '2026-12-03', loggedAt: '2026-12-03T16:00:00Z', apparatus: 'FX', routineId: 'r1', routineType: 'FULL', nailed: true },
     ];
     state.skillAttempts = [
-      { id: 'k1', date: '2026-12-03', loggedAt: '2026-12-03T09:20:00Z', apparatus: 'FX', skillId: 's1', learningStatus: 'CONSISTENT', nailed: true },
+      { id: 'k1', date: '2026-12-03', loggedAt: '2026-12-03T09:20:00Z', apparatus: 'FX', skillId: 's1', learningStatus: 'COMPETITION_READY', nailed: true },
     ];
 
     const progress = allocateApparatusSessionProgress(entries, unifiedAttempts(state), 'FX', '2026-12-03');
@@ -612,7 +612,7 @@ describe('planning helpers & actions', () => {
     expect(
       isPlanBlockModified({
         ...basePrep,
-        items: [{ id: 'ex1', name: 'Jumping jacks', sets: [{ id: 's1', reps: 20 }] }],
+        items: [{ id: 'ex1', name: 'Jumping jacks', sets: [{ reps: 20 }] }],
       }, {
         apparatusMinutes: 0,
         prepCategoryName: 'Warm-up',

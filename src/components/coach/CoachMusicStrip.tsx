@@ -1,6 +1,6 @@
 import {
   ArrowLeftRight, Copy, Maximize2, Music, Pause, Pencil, Play,
-  RectangleHorizontal, SkipBack, SkipForward, SquareSplitVertical, Timer, X,
+  RectangleHorizontal, RotateCcw, SkipBack, SkipForward, SquareSplitVertical, Timer, X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
@@ -311,6 +311,21 @@ export function CoachMusicStrip() {
                 onClear={() => { setQuery(''); persistStripFilters({ query: '' }); }}
                 clearLabel={t.common.clear}
               />
+              {(facet !== 'ALL' || groupFilter !== 'ALL') && (
+                <button
+                  type="button"
+                  className="kh-icon-btn pressable"
+                  onClick={() => {
+                    setFacet('ALL');
+                    setGroupFilter('ALL');
+                    persistStripFilters({ facet: 'ALL', groupFilter: 'ALL' });
+                  }}
+                  aria-label={t.common.resetFilters}
+                  title={t.common.resetFilters}
+                >
+                  <RotateCcw size={16} />
+                </button>
+              )}
               <FilterToggleButton
                 open={filtersOpen}
                 onToggle={() => setFiltersOpen((v) => !v)}
@@ -348,22 +363,6 @@ export function CoachMusicStrip() {
                     </button>
                   ))}
                 </div>
-                {(facet !== 'ALL' || groupFilter !== 'ALL') && (
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      className="kh-btn pressable"
-                      data-size="sm"
-                      onClick={() => {
-                        setFacet('ALL');
-                        setGroupFilter('ALL');
-                        persistStripFilters({ facet: 'ALL', groupFilter: 'ALL' });
-                      }}
-                    >
-                      {t.common.resetFilters}
-                    </button>
-                  </div>
-                )}
               </div>
             </Collapse>
 

@@ -17,7 +17,8 @@ import {
 } from '../../utils/stats';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { DateRangePills, FilterToggleButton, Segmented } from '../common/Controls';
+import { FilterToggleButton, Segmented } from '../common/Controls';
+import { DateRangePills } from '../common/DateRangePills';
 import { PrepTabIcon } from '../common/Header';
 import { PrepIcon } from '../common/PrepIcon';
 import { SkillStarIcon } from '../common/SkillStarIcon';

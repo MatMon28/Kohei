@@ -2,31 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { emptyState } from '../src/context/appStorage';
 import type { AppState } from '../src/types';
 import { buildExcelExport, countExcelRecords } from '../src/utils/excelExport';
+import { parseZip } from '../src/utils/zipStore';
 
-/** Minimal store-only ZIP reader for verifying generated .xlsx OOXML structure in Vitest. */
-function unzipEntries(bytes: Uint8Array): Map<string, string> {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+/** Unpacks a generated .xlsx workbook using Kohei's CRC-32-verified ZIP reader. */
+async function unzipWorkbook(blob: Blob): Promise<Map<string, string>> {
+  const entries = await parseZip(await blob.arrayBuffer());
   const decoder = new TextDecoder('utf-8');
-  const entries = new Map<string, string>();
-  let offset = 0;
-
-  while (offset + 30 <= bytes.length) {
-    const sig = view.getUint32(offset, true);
-    if (sig !== 0x04034b50) break;
-    const nameLen = view.getUint16(offset + 26, true);
-    const extraLen = view.getUint16(offset + 28, true);
-    const size = view.getUint32(offset + 18, true);
-    const nameStart = offset + 30;
-    const dataStart = nameStart + nameLen + extraLen;
-    const name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLen));
-    const content = decoder.decode(bytes.subarray(dataStart, dataStart + size));
-    entries.set(name, content);
-    offset = dataStart + size;
-  }
-
-  // Verify End of Central Directory signature exists at the tail.
-  expect(view.getUint32(bytes.length - 22, true)).toBe(0x06054b50);
-  return entries;
+  return new Map(entries.map((entry) => [entry.name, decoder.decode(entry.data)]));
 }
 
 function makeExportState(): AppState {
@@ -176,8 +158,7 @@ describe('zero-dependency Excel (.xlsx) export', () => {
 
     const blob = buildExcelExport({ state, lang: 'en', dateRange: { from: '2026-12-01', to: '2026-12-03' } });
     expect(blob.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    const files = unzipEntries(bytes);
+    const files = await unzipWorkbook(blob);
 
     expect(files.has('[Content_Types].xml')).toBe(true);
     expect(files.get('[Content_Types].xml')).toContain('application/vnd.openxmlformats-package.relationships+xml');
@@ -220,8 +201,7 @@ describe('zero-dependency Excel (.xlsx) export', () => {
   it('localizes sheet names, apparatus codes (CL), and labels in Italian', async () => {
     const state = makeExportState();
     const blob = buildExcelExport({ state, lang: 'it' });
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    const files = unzipEntries(bytes);
+    const files = await unzipWorkbook(blob);
 
     const workbookXml = files.get('xl/workbook.xml')!;
     expect(workbookXml).toContain('name="Riepilogo"');
@@ -237,5 +217,33 @@ describe('zero-dependency Excel (.xlsx) export', () => {
     expect(rvXml).toContain('>CL<');
     expect(rvXml).toContain('>Intero<');
     expect(rvXml).toContain('>Esercizio<');
+  });
+
+  it('respects selective sheets option and omits formulas pointing at excluded sheets', async () => {
+    const state = makeExportState();
+    const blob = buildExcelExport({
+      state,
+      lang: 'en',
+      sheets: {
+        summary: true,
+        routinesAndVaults: true,
+        skills: false,
+        dailyLogs: false,
+        prep: false,
+        plan: false,
+        challenges: false,
+        competitions: false,
+      },
+    });
+    const files = await unzipWorkbook(blob);
+    const workbookXml = files.get('xl/workbook.xml')!;
+    expect(workbookXml).toContain('name="Summary"');
+    expect(workbookXml).toContain('name="Routines"');
+    expect(workbookXml).not.toContain('name="Skills"');
+    expect(workbookXml).not.toContain('name="Competitions"');
+
+    const summaryXml = files.get('xl/worksheets/sheet1.xml')!;
+    expect(summaryXml).not.toContain("'Skills'!");
+    expect(summaryXml).not.toContain("'Competitions'!");
   });
 });

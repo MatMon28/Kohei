@@ -63,7 +63,6 @@ describe('repository invariants', () => {
     const imports = [...css.matchAll(/@import\s+"([^"]+)"(?:\s+source\([^)]+\))?;/g)].map((m) => m[1]);
 
     expect(imports[0]).toBe('tailwindcss');
-    const idx = (target: string) => imports.indexOf(target);
     const ORDER = [
       './styles/fonts.css', './styles/theme-tokens.css', './styles/theme-angular.css', './styles/theme-aurora.css', './styles/theme-pop.css',
       './styles/theme-playful.css', './styles/theme-minimal-mono.css', './styles/theme-glass.css', './styles/theme-material.css',
@@ -71,13 +70,22 @@ describe('repository invariants', () => {
       './styles/themed-tones.css', './styles/themed-glass.css', './styles/themed-material.css',
     ];
     expect(imports.slice(1)).toEqual(ORDER);
-    for (const part of ORDER) expect(idx(part), `missing ${part} in src/index.css`).toBeGreaterThan(-1);
   });
 
-  it('keeps index.html pre-paint canvas colours aligned with every THEMES canvas', () => {
+  it('keeps index.html pre-paint BG_MAP canvas colours exactly aligned with every THEMES canvas', () => {
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const bgMapMatch = html.match(/var\s+BG_MAP\s*=\s*(\{[\s\S]*?\});/);
+    expect(bgMapMatch, 'BG_MAP object literal not found in index.html').not.toBeNull();
+    const bgMap: Record<string, Record<string, string>> = {};
+    for (const row of bgMapMatch![1].matchAll(/(\w+)\s*:\s*\{\s*light:\s*'([^']+)',\s*'lite-dark':\s*'([^']+)',\s*dark:\s*'([^']+)'\s*\}/g)) {
+      bgMap[row[1]] = { light: row[2], 'lite-dark': row[3], dark: row[4] };
+    }
+    const themeIds = Object.keys(THEMES).sort();
+    expect(Object.keys(bgMap).sort(), 'BG_MAP theme keys in index.html').toEqual(themeIds);
     for (const theme of Object.values(THEMES)) {
-      for (const mode of ['light', 'lite-dark', 'dark'] as const) expect(html, `${theme.id} ${mode}`).toContain(theme.canvas[mode]);
+      for (const mode of ['light', 'lite-dark', 'dark'] as const) {
+        expect(bgMap[theme.id]?.[mode], `index.html BG_MAP.${theme.id}['${mode}']`).toBe(theme.canvas[mode]);
+      }
     }
   });
 
@@ -145,9 +153,21 @@ describe('repository invariants', () => {
       ...walkDirCached('android/app/src/main/java'),
     ];
 
-    const missingFromFileMap = srcFiles
-      .filter((rel) => rel.startsWith('src/') && /\.(ts|tsx)$/.test(rel))
-      .filter((rel) => !fileMapText.includes(path.basename(rel)));
+    const tsSrcFiles = srcFiles.filter((rel) => rel.startsWith('src/') && /\.(ts|tsx)$/.test(rel));
+    const baseCount = new Map<string, number>();
+    for (const rel of tsSrcFiles) {
+      const base = path.basename(rel);
+      baseCount.set(base, (baseCount.get(base) ?? 0) + 1);
+    }
+    const missingFromFileMap = tsSrcFiles.filter((rel) => {
+      const base = path.basename(rel);
+      if (!fileMapText.includes(base)) return true;
+      if ((baseCount.get(base) ?? 0) > 1) {
+        const parent = path.basename(path.dirname(rel));
+        if (!fileMapText.includes(`${parent}/`)) return true;
+      }
+      return false;
+    });
     expect(missingFromFileMap, `Unmapped src file(s) missing from docs/file-map/*.md`).toEqual([]);
 
     const uncategorized = srcFiles.filter((rel) => {
@@ -179,14 +199,21 @@ describe('repository invariants', () => {
       ['@ts-' + 'ignore', '@ts-' + 'expect-error', 'eslint-' + 'disable', ':\\s*' + 'any\\b', '\\bas\\s+' + 'any\\b'].join('|'),
       'g',
     );
+    const skippedTestRe = new RegExp(
+      '\\b(?:it|test|describe)\\.(?:skip|only|todo)\\s*\\(|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(',
+    );
 
     const counts: Record<string, number> = {};
+    const skippedTestFiles: string[] = [];
     for (const rel of files) {
       if (rel === 'tests/invariants.test.ts') continue;
       const src = readCached(rel);
       const matches = src.match(cheatRe);
       if (matches && matches.length > 0) counts[rel] = matches.length;
+      if (rel.startsWith('tests/') && skippedTestRe.test(src)) skippedTestFiles.push(rel);
     }
+
+    expect(skippedTestFiles, `Skipped/focused/todo test(s) forbidden in tests/`).toEqual([]);
 
     for (const [rel, count] of Object.entries(counts)) {
       expect(ALLOWLIST[rel], `Unlisted suppression(s) in ${rel} (${count})`).toBeDefined();
@@ -294,39 +321,55 @@ describe('repository invariants', () => {
     }
   });
 
-  it('keeps wipeStorage() synced with every persisted localStorage key', () => {
-    const repoSrc = fs.readFileSync(path.join(ROOT, 'src/storage/repository.ts'), 'utf8');
+  it('keeps wipeStorage() synced with every persisted localStorage key across src/', () => {
+    // 1. Collect every string constant assigned to localStorage.setItem(...) anywhere in src/.
+    const constValues = new Map<string, string>();
+    for (const rel of walkDirCached('src')) {
+      if (!/\.tsx?$/.test(rel)) continue;
+      for (const m of readCached(rel).matchAll(/(?:export\s+)?const\s+([A-Z0-9_]+)\s*=\s*['"]([^'"]+)['"]/g)) {
+        constValues.set(m[1], m[2]);
+      }
+    }
+
+    const writtenKeys = new Set<string>();
+    for (const rel of walkDirCached('src')) {
+      if (!/\.tsx?$/.test(rel)) continue;
+      for (const m of readCached(rel).matchAll(/localStorage\.setItem\(\s*(?:['"]([^'"]+)['"]|([A-Z0-9_]+))\s*,/g)) {
+        const key = m[1] ?? constValues.get(m[2]);
+        expect(key, `Unresolved localStorage.setItem key in ${rel}: ${m[0]}`).toBeDefined();
+        writtenKeys.add(key!);
+      }
+    }
+    expect(writtenKeys.size).toBeGreaterThan(0);
+
+    // 2. Collect every localStorage.removeItem(...) key invoked by wipeStorage() and its called clear helpers.
+    const repoSrc = readCached('src/storage/repository.ts');
     const wipeMatch = repoSrc.match(/export async function wipeStorage\(\)[\s\S]*?\n\}/);
     expect(wipeMatch, 'wipeStorage() not found in src/storage/repository.ts').not.toBeNull();
     const wipeBody = wipeMatch![0];
 
-    const bootSrc = fs.readFileSync(path.join(ROOT, 'src/storage/bootCache.ts'), 'utf8');
-    const uiSrc = fs.readFileSync(path.join(ROOT, 'src/storage/uiState.ts'), 'utf8');
-    const focusSrc = fs.readFileSync(path.join(ROOT, 'src/storage/focusSession.ts'), 'utf8');
+    const storageCorpus = [
+      wipeBody,
+      ...['src/storage/bootCache.ts', 'src/storage/uiState.ts', 'src/storage/focusSession.ts']
+        .map((rel) => readCached(rel))
+        .flatMap((src) => {
+          const calledBodies: string[] = [];
+          for (const m of wipeBody.matchAll(/\b(clear[A-Za-z0-9_]+)\(\)/g)) {
+            const fnMatch = src.match(new RegExp(`export function ${m[1]}\\([^)]*\\)[\\s\\S]*?\\n\\}`));
+            if (fnMatch) calledBodies.push(fnMatch[0]);
+          }
+          return calledBodies;
+        }),
+    ].join('\n');
 
-    const clearsViaBootHelper =
-      wipeBody.includes('clearBootCache()') &&
-      bootSrc.includes("'kohei_boot'") &&
-      bootSrc.includes("'kohei_state_fallback'") &&
-      bootSrc.includes('localStorage.removeItem(BOOT_KEY)') &&
-      bootSrc.includes('localStorage.removeItem(FALLBACK_KEY)');
-    expect(clearsViaBootHelper || (wipeBody.includes('kohei_boot') && wipeBody.includes('kohei_state_fallback'))).toBe(true);
+    const clearedKeys = new Set<string>();
+    for (const m of storageCorpus.matchAll(/localStorage\.removeItem\(\s*(?:['"]([^'"]+)['"]|([A-Z0-9_]+))\s*\)/g)) {
+      const key = m[1] ?? constValues.get(m[2]);
+      if (key) clearedKeys.add(key);
+    }
 
-    const clearsViaUiHelper =
-      wipeBody.includes('clearUiState()') && uiSrc.includes("'kohei_ui_state'") && uiSrc.includes('localStorage.removeItem(UI_STATE_KEY)');
-    expect(clearsViaUiHelper || wipeBody.includes('kohei_ui_state')).toBe(true);
-
-    const clearsViaFocusHelper =
-      wipeBody.includes('clearFocusSession()') &&
-      focusSrc.includes("'kohei_focus_session'") &&
-      focusSrc.includes('localStorage.removeItem(FOCUS_SESSION_KEY)');
-    expect(clearsViaFocusHelper || wipeBody.includes('kohei_focus_session')).toBe(true);
-
-    const clearsViaCoachWidgetsHelper =
-      wipeBody.includes('clearPersistedCoachWidgets()') &&
-      focusSrc.includes("'kohei_coach_widgets'") &&
-      focusSrc.includes('localStorage.removeItem(COACH_WIDGETS_KEY)');
-    expect(clearsViaCoachWidgetsHelper || wipeBody.includes('kohei_coach_widgets')).toBe(true);
+    const uncleared = [...writtenKeys].filter((k) => !clearedKeys.has(k)).sort();
+    expect(uncleared, `localStorage key(s) written in src/ but never cleared by wipeStorage()`).toEqual([]);
   });
 
   it('forbids src/components/common/ from importing coach/, focus/, or modals/', () => {
@@ -419,7 +462,7 @@ describe('repository invariants', () => {
     }
   });
 
-  it('enforces a single Coach ? tour trigger (CoachInfoButton)', () => {
+  it('enforces a single Coach (i) tour trigger (CoachInfoButton)', () => {
     const ALLOWED = new Set<string>([
       'src/components/common/Header.tsx',
       'src/components/coach/CoachSpotlightTour.tsx',

@@ -190,19 +190,13 @@ describe('dead code & orphaned i18n checks', () => {
 
   it('ensures every named runtime export in src/ is referenced in another file', { timeout: 60000 }, () => {
     const UNUSED_EXPORT_ALLOWLIST = new Set<string>([
-      'src/components/common/UndoRemovalNotice.tsx#useRemovalScope',
-      'src/context/actions/music.ts#pruneOrphanedMusicTracks',
       'src/engine/dscore/index.ts#DSCORE_ENGINE_VERSION',
-      'src/storage/audioStore.ts#deleteAudioBlob',
-      'src/storage/audioStore.ts#clearAllAudioBlobs',
-      'src/storage/audioStore.ts#listAudioBlobIds',
-      'src/storage/uiState.ts#sanitizeStatsUi',
       'src/utils/focusNative.ts#isFocusPinned',
     ]);
 
     const searchFiles = [
       ...ALL_SRC,
-      ...walkFiles('tests', /\.(ts|tsx)$/),
+      ...walkFiles('tests', /\.(ts|tsx)$/).filter((rel) => rel !== 'tests/deadCode.test.ts'),
       ...walkFiles('scripts', /\.(ts|tsx|mjs)$/),
     ];
     const contentsByFile = new Map<string, string>(
@@ -226,6 +220,7 @@ describe('dead code & orphaned i18n checks', () => {
 
     const unused: string[] = [];
     const seenKeys = new Set<string>();
+    const usedKeys = new Set<string>();
 
     for (const rel of ALL_SRC) {
       if (
@@ -254,7 +249,9 @@ describe('dead code & orphaned i18n checks', () => {
             }
           }
         }
-        if (!usedElsewhere && !UNUSED_EXPORT_ALLOWLIST.has(key)) {
+        if (usedElsewhere) {
+          usedKeys.add(key);
+        } else if (!UNUSED_EXPORT_ALLOWLIST.has(key)) {
           unused.push(key);
         }
       }
@@ -263,7 +260,8 @@ describe('dead code & orphaned i18n checks', () => {
     expect(unused, `Unused named runtime exports:\n${unused.join('\n')}`).toEqual([]);
 
     for (const allowed of UNUSED_EXPORT_ALLOWLIST) {
-      expect(seenKeys.has(allowed), `Stale UNUSED_EXPORT_ALLOWLIST entry: ${allowed}`).toBe(true);
+      expect(seenKeys.has(allowed), `Stale UNUSED_EXPORT_ALLOWLIST entry (missing export): ${allowed}`).toBe(true);
+      expect(usedKeys.has(allowed), `Stale UNUSED_EXPORT_ALLOWLIST entry (now referenced elsewhere): ${allowed}`).toBe(false);
     }
   });
 

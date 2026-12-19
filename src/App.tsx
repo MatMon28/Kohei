@@ -9,6 +9,7 @@ import { FocusWorkspace } from './components/focus/FocusWorkspace';
 import { ModalHost } from './components/modals/ModalHost';
 import { TrainingView } from './components/training/TrainingView';
 import { AppProvider, useAppState, useAppUi } from './context/AppContext';
+import { CoachWidgetSync } from './components/coach/CoachWidgetSync';
 import { CoachMusicProvider } from './context/CoachMusicContext';
 import { CoachWidgetsProvider } from './context/CoachWidgetsContext';
 import { FocusProvider, useFocus } from './context/FocusContext';
@@ -272,6 +273,7 @@ function Shell() {
     return (
       <CoachWidgetsProvider>
         <CoachMusicProvider>
+          <CoachWidgetSync />
           {shellBody}
         </CoachMusicProvider>
       </CoachWidgetsProvider>

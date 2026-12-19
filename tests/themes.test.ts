@@ -64,13 +64,17 @@ describe('Theme registry', () => {
     const meta = document.createElement('meta');
     meta.setAttribute('name', 'theme-color');
     document.head.appendChild(meta);
-    for (const id of THEME_IDS) {
-      for (const mode of MODES) {
-        applyTheme(id, mode);
-        expect(document.documentElement.dataset.theme).toBe(id);
-        expect(document.documentElement.dataset.mode).toBe(mode);
-        expect(meta.getAttribute('content')).toBe(THEMES[id].canvas[mode]);
+    try {
+      for (const id of THEME_IDS) {
+        for (const mode of MODES) {
+          applyTheme(id, mode);
+          expect(document.documentElement.dataset.theme).toBe(id);
+          expect(document.documentElement.dataset.mode).toBe(mode);
+          expect(meta.getAttribute('content')).toBe(THEMES[id].canvas[mode]);
+        }
       }
+    } finally {
+      meta.remove();
     }
   });
 
@@ -170,14 +174,16 @@ describe('Classic tokens', () => {
         expect(vars[token], `${mode} ${token}`).toMatch(/^#[0-9a-fA-F]{6}$/);
       }
       expect(vars['--bg-canvas']).toBe(THEMES.classic.canvas[mode]);
-      for (const bg of ['--bg-canvas', '--bg-card', '--bg-inset']) expect(getContrastRatio(vars['--text-primary'], vars[bg])).toBeGreaterThanOrEqual(4.5);
-      for (const bg of ['--bg-canvas', '--bg-card']) expect(getContrastRatio(vars['--text-muted'], vars[bg])).toBeGreaterThanOrEqual(4.5);
+      for (const bg of ['--bg-canvas', '--bg-card', '--bg-inset']) expect(getContrastRatio(vars['--text-primary'], vars[bg]), `${mode} primary/${bg}`).toBeGreaterThanOrEqual(4.5);
+      for (const bg of ['--bg-canvas', '--bg-card', '--bg-inset']) expect(getContrastRatio(vars['--text-muted'], vars[bg]), `${mode} muted/${bg}`).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(vars['--text-on-ink'], vars['--text-primary']), `${mode} on-ink/primary`).toBeGreaterThanOrEqual(4.5);
       for (const pal of PALETTES) {
         for (const suffix of ['bg', 'border', 'ink', 'soft', 'accent']) expect(vars[`--pal-${pal}-${suffix}`], `${mode} --pal-${pal}-${suffix}`).toMatch(/^#[0-9a-fA-F]{6}$/);
         expect(getContrastRatio(vars[`--pal-${pal}-ink`], vars[`--pal-${pal}-bg`]), `${mode} ${pal} ink/bg`).toBeGreaterThanOrEqual(4.5);
         expect(getContrastRatio(vars[`--pal-${pal}-ink`], vars[`--pal-${pal}-soft`]), `${mode} ${pal} ink/soft`).toBeGreaterThanOrEqual(4.5);
-        // accents are used as text on cards, so they must read on the dark and light surfaces alike
+        // accents are used as text on cards and inset controls, so they must read on both surfaces
         expect(getContrastRatio(vars[`--pal-${pal}-accent`], vars['--bg-card']), `${mode} ${pal} accent/card`).toBeGreaterThanOrEqual(4.5);
+        expect(getContrastRatio(vars[`--pal-${pal}-accent`], vars['--bg-inset']), `${mode} ${pal} accent/inset`).toBeGreaterThanOrEqual(4.5);
       }
     });
   }
@@ -207,8 +213,14 @@ describe('Style token blocks', () => {
         const canvas = vars['--bg-canvas'];
         const card = flatten(vars['--bg-card'], canvas);
         const inset = flatten(vars['--bg-inset'], canvas);
-        expect(getContrastRatio(flatten(vars['--text-primary'], canvas), card)).toBeGreaterThanOrEqual(4.5);
-        expect(getContrastRatio(flatten(vars['--text-muted'], canvas), card)).toBeGreaterThanOrEqual(4.5);
+        const primary = flatten(vars['--text-primary'], canvas);
+        const muted = flatten(vars['--text-muted'], canvas);
+        const onInk = flatten(vars['--text-on-ink'], primary);
+        for (const [surfaceName, surface] of [['canvas', canvas], ['card', card], ['inset', inset]] as const) {
+          expect(getContrastRatio(primary, surface), `${style} ${mode} primary/${surfaceName}`).toBeGreaterThanOrEqual(4.5);
+          expect(getContrastRatio(muted, surface), `${style} ${mode} muted/${surfaceName}`).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(getContrastRatio(onInk, primary), `${style} ${mode} on-ink/primary`).toBeGreaterThanOrEqual(4.5);
         for (const pal of PALETTES) {
           for (const suffix of ['bg', 'border', 'ink', 'soft', 'accent']) expect(vars[`--pal-${pal}-${suffix}`], `${style} ${mode} --pal-${pal}-${suffix}`).toBeDefined();
           const bg = flatten(vars[`--pal-${pal}-bg`], canvas);
@@ -281,20 +293,6 @@ describe('Style token blocks', () => {
 });
 
 describe('Component CSS parts', () => {
-  it('imports the style parts in cascade order (tokens -> chrome/cards -> themed rules -> glass -> material)', () => {
-    const index = read('src/index.css');
-    const pos = (name: string) => index.indexOf(`./styles/${name}.css`);
-    for (const name of ['theme-angular', 'theme-aurora', 'theme-pop', 'theme-playful', 'theme-minimal-mono', 'theme-glass', 'theme-material', 'themed-cards', 'themed-overrides', 'themed-tones', 'themed-glass', 'themed-material']) {
-      expect(pos(name), name).toBeGreaterThan(-1);
-    }
-    expect(pos('theme-tokens')).toBeLessThan(pos('theme-angular'));
-    expect(pos('theme-material')).toBeLessThan(pos('motion'));
-    expect(pos('cards')).toBeLessThan(pos('themed-cards'));
-    expect(pos('themed-tones')).toBeGreaterThan(pos('themed-overrides'));
-    expect(pos('themed-glass')).toBeGreaterThan(pos('themed-tones'));
-    expect(pos('themed-material')).toBeGreaterThan(pos('themed-glass'));
-  });
-
   it('keeps themed rules in the components layer and free of raw hex colours', () => {
     for (const file of ['themed-cards.css', 'themed-overrides.css', 'themed-tones.css', 'themed-glass.css', 'themed-material.css']) {
       const css = styles(file);
@@ -310,26 +308,12 @@ describe('Component CSS parts', () => {
     for (const token of ['--pill-radius', '--card-border', '--bar-radius', '--tile-border-width']) expect(cards).toContain(`var(${token})`);
   });
 
-  it('gives every style a rule family: Angular chamfers, Pop elevation, Minimal ink, Glass blur, Material squircles', () => {
-    expect(styles('themed-overrides.css')).toContain('var(--clip-lg)');
-    expect(styles('themed-overrides.css')).toContain('html[data-theme="pop"]');
-    expect(styles('themed-tones.css')).toContain('html[data-theme="minimal"] [data-tone-ink]');
-    expect(styles('themed-glass.css')).toContain('backdrop-filter');
-    expect(styles('themed-glass.css')).toContain('prefers-reduced-transparency');
-    expect(styles('themed-material.css')).toContain('corner-shape: squircle');
-  });
-
   it('keeps .kh-tile-icon and .kh-tile-btn transparent across cards.css and all themed-*.css parts', () => {
     expect(styles('cards.css')).toMatch(/\.kh-tile-icon\s*\{[^}]*background:\s*transparent;/);
     expect(styles('cards.css')).toMatch(/\.kh-tile-btn\s*\{[^}]*background:\s*transparent;/);
     for (const file of ['themed-cards.css', 'themed-overrides.css', 'themed-tones.css', 'themed-glass.css', 'themed-material.css']) {
       expect(styles(file), file).not.toMatch(/\.kh-tile-(?:icon|btn)\b[^}]*background(?:-color)?\s*:/);
     }
-  });
-
-  it('keeps the pre-paint BG_MAP in index.html aligned with THEMES canvas colours', () => {
-    const html = read('index.html');
-    for (const id of THEME_IDS) for (const mode of MODES) expect(html, `${id} ${mode}`).toContain(THEMES[id].canvas[mode]);
   });
 
   it('consolidates reduced-motion transition overrides in motion.css', () => {

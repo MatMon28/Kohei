@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState } from '../src/context/appStorage';
+import { translations } from '../src/i18n/translations';
 import type { PrepLog, TrainingDayMeta } from '../src/types';
 import type { UAttempt } from '../src/utils/attempts';
 import { rangeDays, shiftDay } from '../src/utils/dates';
@@ -8,8 +9,14 @@ import {
   bucketRates,
   buildTimeBuckets,
   prepBucketSeries,
+  previousRange,
+  resolveRange,
   shiftedRange,
+  sorenessAreaLabel,
+  splitAttempts,
+  trainingTime,
   trainingTimeBars,
+  wellness,
   wellnessBucketed,
 } from '../src/utils/stats';
 
@@ -278,5 +285,79 @@ describe('trainingTimeBars', () => {
     expect(emptyAvgDay.trainingDaysCount).toBe(0);
     expect(emptyAvgDay.weeksCount).toBe(1);
     expect(emptyAvgDay.bars[0].displayMinutes).toBe(0);
+  });
+});
+
+describe('sorenessAreaLabel, trainingTime, splitAttempts, wellness & range helpers', () => {
+  it('returns localized labels for built-in soreness areas and falls back to raw text for custom parts', () => {
+    expect(sorenessAreaLabel('WRISTS', translations.en.areas)).toBe('Wrists');
+    expect(sorenessAreaLabel('WRISTS', translations.it.areas)).toBe('Polsi');
+    expect(sorenessAreaLabel('Left bicep', translations.en.areas)).toBe('Left bicep');
+    expect(sorenessAreaLabel('Polpaccio sx', translations.it.areas)).toBe('Polpaccio sx');
+  });
+
+  it('computes trainingTime totals, unassigned time, and single-apparatus filtering', () => {
+    const metas: TrainingDayMeta[] = [
+      { date: '2026-10-01', totalDurationMinutes: 120, apparatusDurations: { FX: 40, PH: 30 } },
+      { date: '2026-10-02', totalDurationMinutes: 40, apparatusDurations: { FX: 30, PH: 30 } }, // apparatus sum > total
+    ];
+    const all = trainingTime(metas, ['FX', 'PH'], 'ALL');
+    expect(all.total).toBe(160);
+    expect(all.perApparatus).toEqual([
+      { apparatus: 'FX', minutes: 70 },
+      { apparatus: 'PH', minutes: 60 },
+    ]);
+    expect(all.unassigned).toBe(50); // day1: 120 - 70 = 50; day2: 40 - min(60, 40) = 0
+
+    const fxOnly = trainingTime(metas, ['FX', 'PH'], 'FX');
+    expect(fxOnly.total).toBe(70);
+    expect(fxOnly.perApparatus).toEqual([{ apparatus: 'FX', minutes: 70 }]);
+    expect(fxOnly.unassigned).toBe(0);
+  });
+
+  it('splits routine/vault/skill attempts honoring routine length and skillId filters', () => {
+    const fullRoutine = makeAttempt('2026-10-01', true, 'r-full');
+    const halfRoutine: UAttempt = { ...makeAttempt('2026-10-01', false, 'r-half'), routineType: 'HALF' };
+    const vaultAttempt: UAttempt = {
+      kind: 'vault', id: 'v1', date: '2026-10-01', loggedAt: '2026-10-01T11:00:00.000Z',
+      apparatus: 'VT', targetId: 'vt-1', nailed: true, scorable: true,
+    };
+    const skillA: UAttempt = {
+      kind: 'skill', id: 's1', date: '2026-10-01', loggedAt: '2026-10-01T12:00:00.000Z',
+      apparatus: 'FX', targetId: 'sk-a', nailed: true, scorable: true,
+    };
+    const skillB: UAttempt = {
+      kind: 'skill', id: 's2', date: '2026-10-01', loggedAt: '2026-10-01T12:05:00.000Z',
+      apparatus: 'FX', targetId: 'sk-b', nailed: false, scorable: true,
+    };
+
+    const split = splitAttempts([fullRoutine, halfRoutine, vaultAttempt, skillA, skillB], {
+      lengths: ['FULL'],
+      skillIds: ['sk-a'],
+      context: 'ALL',
+    });
+    expect(split.routines.map((a) => a.id)).toEqual(['r-full', 'v1']); // vault passes length filter
+    expect(split.skills.map((a) => a.id)).toEqual(['s1']);
+  });
+
+  it('aggregates wellness averages and resolves custom/previous ranges', () => {
+    const state = emptyState();
+    state.dayMeta = [
+      { date: '2026-10-01', energyBefore: 4, satisfaction: 5, soreness: 2, sorenessAreas: ['WRISTS'] },
+      { date: '2026-10-02', energyBefore: 2, satisfaction: 3, soreness: 4, sorenessAreas: ['WRISTS', 'ANKLES'] },
+    ];
+    const custom = resolveRange('custom', { from: '2026-10-02', to: '2026-10-01' }, '2026-10-10');
+    expect(custom).toEqual({ from: '2026-10-01', to: '2026-10-02', days: ['2026-10-01', '2026-10-02'] });
+
+    const w = wellness(state, custom);
+    expect(w.averages).toEqual({ energy: 3, satisfaction: 4, soreness: 3 });
+    expect(w.areas[0]).toEqual({ area: 'WRISTS', count: 2 });
+
+    const janWeek = resolveRange('week', { from: '', to: '' }, '2026-01-07');
+    expect(previousRange(janWeek)).toEqual({
+      from: '2025-12-25',
+      to: '2025-12-31',
+      days: rangeDays('2025-12-25', '2025-12-31'),
+    });
   });
 });

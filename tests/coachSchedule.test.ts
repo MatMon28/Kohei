@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { emptyState } from '../src/context/appStorage';
+import { getVisibleCoachTabs, getVisibleGymnastTabs } from '../src/data/apparatus';
 import { clearUiState, patchCoachFilters, readUiState } from '../src/storage/uiState';
-import type { CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../src/types';
+import type { CoachGroup, CoachPlannedBlock, CoachPlannedSession, Settings } from '../src/types';
 import {
   applyCoachPlanTemplate,
   blockMatchesCoachFilter,
@@ -10,6 +11,7 @@ import {
   copyCoachWeekFromPast,
   isBlockActiveNow,
   moveCoachBlockBetweenGroups,
+  reorderCoachSessionBlocks,
   resolveEffectiveGroupDay,
   saveCoachDayOverride,
   saveCoachWeekAsTemplate,
@@ -545,5 +547,37 @@ describe('PersistedCoachFilters schedule sanitization', () => {
       viewMode: 'WEEK',
       layoutMode: 'TIMELINE',
     });
+  });
+
+  it('reorders session blocks while preserving durations and recalculating sequential times', () => {
+    const blocks: CoachPlannedBlock[] = [
+      { id: 'b1', kind: 'APPARATUS', startTime: '16:00', endTime: '16:20', minutes: 20, splitBySubgroup: false, activity: 'FX' },
+      { id: 'b2', kind: 'APPARATUS', startTime: '16:20', endTime: '16:50', minutes: 30, splitBySubgroup: false, activity: 'PH' },
+      { id: 'b3', kind: 'APPARATUS', startTime: '16:50', endTime: '17:05', minutes: 15, splitBySubgroup: false, activity: 'SR' },
+    ];
+    const reordered = reorderCoachSessionBlocks(blocks, 2, 0);
+    expect(reordered.map((b) => b.id)).toEqual(['b3', 'b1', 'b2']);
+    expect(reordered.map((b) => [b.startTime, b.endTime, b.minutes])).toEqual([
+      ['16:00', '16:15', 15],
+      ['16:15', '16:35', 20],
+      ['16:35', '17:05', 30],
+    ]);
+  });
+
+  it('keeps Training visible in Gymnast Mode and guarantees at least one visible tab in Coach Mode', () => {
+    const base = emptyState().settings;
+    const gymnastSettings: Settings = {
+      ...base,
+      pageOrder: ['stats', 'training', 'plan', 'routines', 'prep', 'competition'],
+      hiddenPages: ['training', 'prep', 'competition'],
+    };
+    expect(getVisibleGymnastTabs(gymnastSettings)).toEqual(['stats', 'training', 'plan', 'routines']);
+
+    const coachSettings: Settings = {
+      ...base,
+      pageOrder: ['schedule', 'training', 'plan', 'prep', 'groups', 'music', 'stats'],
+      hiddenPages: ['training', 'schedule', 'plan', 'prep', 'groups', 'music', 'stats'],
+    };
+    expect(getVisibleCoachTabs(coachSettings)).toEqual(['schedule']);
   });
 });

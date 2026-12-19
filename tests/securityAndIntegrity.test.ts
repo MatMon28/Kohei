@@ -307,17 +307,21 @@ describe('repository REPLACE integrity & wipeStorage', () => {
 describe('targeted coach Undo inverse transitions preserve concurrent edits', () => {
   it('preserves concurrent edits across athlete, group, person, injury, music, and block undo', () => {
     const base = emptyState();
+    const now = '2026-01-01T00:00:00Z';
     const group: CoachGroup = {
       id: 'g1',
       name: 'Squad A',
       discipline: 'MAG',
+      categoryIds: [],
       tone: 'FX',
       coachIds: ['p1'],
+      trainingDays: ['mon'],
+      startTime: '16:00',
+      endTime: '18:00',
       subgroups: [{ id: 'sg1', name: 'Sub 1', short: 'S1', defaultCoachId: 'p1' }],
-      weekdays: ['mon'],
-      updatedAt: '2026-01-01T00:00:00Z',
+      updatedAt: now,
     };
-    base.coachPeople = [{ id: 'p1', name: 'Coach One', tone: 'FX', active: true, updatedAt: '2026-01-01T00:00:00Z' }];
+    base.coachPeople = [{ id: 'p1', name: 'Coach One', initials: 'CO', role: 'Head', tone: 'FX', isMe: true, updatedAt: now }];
     base.coachGroups = [group];
     base.coachAthletes = [
       {
@@ -326,8 +330,9 @@ describe('targeted coach Undo inverse transitions preserve concurrent edits', ()
         discipline: 'MAG',
         groupIds: ['g1'],
         subgroupByGroup: { g1: 'sg1' },
-        active: true,
-        updatedAt: '2026-01-01T00:00:00Z',
+        skillsToLearn: [],
+        notes: '',
+        updatedAt: now,
       },
     ];
     base.coachInjuries = [
@@ -335,12 +340,10 @@ describe('targeted coach Undo inverse transitions preserve concurrent edits', ()
         id: 'inj1',
         athleteId: 'a1',
         title: 'Ankle',
-        bodyPart: 'Ankle',
-        severity: 'MILD',
         restrictedApparatus: ['FX'],
-        startDate: '2026-01-01',
+        fromDate: '2026-01-01',
         archived: false,
-        updatedAt: '2026-01-01T00:00:00Z',
+        updatedAt: now,
       },
     ];
     base.coachDayPlans = [
@@ -353,40 +356,71 @@ describe('targeted coach Undo inverse transitions preserve concurrent edits', ()
           {
             id: 's1',
             groupId: 'g1',
+            name: 'PM',
+            isRest: false,
             startTime: '16:00',
             endTime: '18:00',
-            blocks: [{ id: 'b1', kind: 'APPARATUS', activity: 'FX', startTime: '16:00', endTime: '17:00' }],
+            blocks: [{ id: 'b1', kind: 'APPARATUS', activity: 'FX', startTime: '16:00', endTime: '17:00', minutes: 60, splitBySubgroup: false }],
           },
         ],
-        updatedAt: '2026-01-01T00:00:00Z',
+        updatedAt: now,
       },
     ];
     base.coachMusicTracks = [
       {
         id: 't1',
         title: 'Track 1',
-        filename: 't1.mp3',
         mimeType: 'audio/mpeg',
         durationSeconds: 60,
+        sizeBytes: 1024,
+        createdAt: now,
+      },
+    ];
+    base.coachMusicFolders = [{ id: 'f1', name: 'Warmup', tone: 'FX', createdAt: now, updatedAt: now }];
+    base.coachMusicAssignments = [
+      {
+        id: 'ma1',
+        trackId: 't1',
+        targetType: 'GYMNAST',
+        targetId: 'a1',
         trimStartSec: 0,
         trimEndSec: 60,
         leadInSilenceSec: 0,
-        createdAt: '2026-01-01T00:00:00Z',
-        updatedAt: '2026-01-01T00:00:00Z',
+        isPrimary: true,
+        order: 0,
+        archived: false,
+        addedAt: now,
+      },
+      {
+        id: 'ma2',
+        trackId: 't1',
+        targetType: 'FOLDER',
+        targetId: 'f1',
+        trimStartSec: 0,
+        trimEndSec: 60,
+        leadInSilenceSec: 0,
+        isPrimary: false,
+        order: 0,
+        archived: false,
+        addedAt: now,
       },
     ];
-    base.coachMusicFolders = [{ id: 'f1', name: 'Warmup', createdAt: '2026-01-01T00:00:00Z' }];
-    base.coachMusicAssignments = [
-      { id: 'ma1', trackId: 't1', targetType: 'GYMNAST', targetId: 'a1', isPrimary: true, order: 0, archived: false, assignedAt: '2026-01-01T00:00:00Z' },
-      { id: 'ma2', trackId: 't1', targetType: 'FOLDER', targetId: 'f1', isPrimary: false, order: 0, archived: false, assignedAt: '2026-01-01T00:00:00Z' },
-    ];
+
+    const makeNote = (id: string, text: string) => ({
+      id,
+      date: '2026-01-05',
+      loggedAt: '2026-01-05T10:00:00Z',
+      groupId: 'g1',
+      text,
+      updatedAt: '2026-01-05T10:00:00Z',
+    });
 
     // 1. Injury delete + concurrent note added + undo
     const deletedInjury = base.coachInjuries[0];
     const afterInj = deleteCoachInjury(base, 'inj1');
     const withConcurrentNote = {
       ...afterInj,
-      coachNotes: [{ id: 'n-concurrent', date: '2026-01-05', text: 'Keep me', createdAt: '2026-01-05T00:00:00Z' }],
+      coachNotes: [makeNote('n-concurrent', 'Keep me')],
     };
     const undoneInj = restoreCoachInjury(withConcurrentNote, deletedInjury);
     expect(undoneInj.coachInjuries).toHaveLength(1);
@@ -406,7 +440,7 @@ describe('targeted coach Undo inverse transitions preserve concurrent edits', ()
     const afterGrp = deleteCoachGroup(base, 'g1');
     const withConcurrentPerson = {
       ...afterGrp,
-      coachPeople: [...afterGrp.coachPeople, { id: 'p2', name: 'Coach Two', tone: 'PH', active: true, updatedAt: '2026-01-05T00:00:00Z' }],
+      coachPeople: [...afterGrp.coachPeople, { id: 'p2', name: 'Coach Two', initials: 'CT', role: 'Assistant', tone: 'PH' as const, isMe: false, updatedAt: '2026-01-05T00:00:00Z' }],
     };
     const undoneGrp = restoreCoachGroupBundle(withConcurrentPerson, grpSnap);
     expect(undoneGrp.coachGroups).toHaveLength(1);
@@ -421,10 +455,10 @@ describe('targeted coach Undo inverse transitions preserve concurrent edits', ()
     expect(undonePerson.coachGroups[0].coachIds).toContain('p1');
     expect(undonePerson.coachGroups[0].subgroups[0].defaultCoachId).toBe('p1');
 
-    // 5. Block delete + concurrent athlete added + undo
+    // 5. Block delete + concurrent note added + undo
     const blkSnap = snapshotCoachBlockDelete(base, 'g1', '2026-01-05', 'DAY');
     const afterBlk = deleteCoachBlockFromDay(base, group, '2026-01-05', 's1', 'b1', 'DAY');
-    const undoneBlk = restoreCoachBlockDelete({ ...afterBlk, coachNotes: [{ id: 'n2', date: '2026-01-05', text: 'Concurrent', createdAt: '2026-01-05T00:00:00Z' }] }, blkSnap);
+    const undoneBlk = restoreCoachBlockDelete({ ...afterBlk, coachNotes: [makeNote('n2', 'Concurrent')] }, blkSnap);
     expect(undoneBlk.coachDayPlans[0].sessions[0].blocks).toHaveLength(1);
     expect(undoneBlk.coachNotes).toHaveLength(1);
 
@@ -443,7 +477,7 @@ describe('targeted coach Undo inverse transitions preserve concurrent edits', ()
     // 7. Place delete + concurrent note added + undo
     const withPlace = {
       ...base,
-      coachPlaces: [{ id: 'pl1', name: 'Main Gym', tone: 'FX' as const, order: 0, updatedAt: '2026-01-01T00:00:00Z' }],
+      coachPlaces: [{ id: 'pl1', name: 'Main Gym', tone: 'FX' as const, order: 0, updatedAt: now }],
       coachGroups: [{ ...group, defaultPlaceId: 'pl1' }],
     };
     const placeSnap = snapshotCoachPlaceDelete(withPlace, 'pl1')!;
@@ -452,7 +486,7 @@ describe('targeted coach Undo inverse transitions preserve concurrent edits', ()
     expect(afterPlace.coachGroups[0].defaultPlaceId).toBeUndefined();
     const withConcurrentPlaceNote = {
       ...afterPlace,
-      coachNotes: [{ id: 'n-place', date: '2026-01-05', text: 'Keep place note', createdAt: '2026-01-05T00:00:00Z' }],
+      coachNotes: [makeNote('n-place', 'Keep place note')],
     };
     const undonePlace = restoreCoachPlaceBundle(withConcurrentPlaceNote, placeSnap);
     expect(undonePlace.coachPlaces).toHaveLength(1);
@@ -464,7 +498,7 @@ describe('targeted coach Undo inverse transitions preserve concurrent edits', ()
     const withCat = {
       ...base,
       coachCategories: [
-        { id: 'cat-custom', name: 'Junior Elite', order: 0, isBuiltin: false, updatedAt: '2026-01-01T00:00:00Z' },
+        { id: 'cat-custom', name: 'Junior Elite', order: 0, isBuiltin: false, updatedAt: now },
       ],
       coachGroups: [{ ...group, categoryIds: ['cat-custom'] }],
       coachAthletes: [{ ...base.coachAthletes[0], categoryId: 'cat-custom' }],
@@ -476,7 +510,7 @@ describe('targeted coach Undo inverse transitions preserve concurrent edits', ()
     expect(afterCat.coachAthletes[0].categoryId).toBeUndefined();
     const withConcurrentCatNote = {
       ...afterCat,
-      coachNotes: [{ id: 'n-cat', date: '2026-01-05', text: 'Keep cat note', createdAt: '2026-01-05T00:00:00Z' }],
+      coachNotes: [makeNote('n-cat', 'Keep cat note')],
     };
     const undoneCat = restoreCoachCategoryBundle(withConcurrentCatNote, catSnap);
     expect(undoneCat.coachCategories).toHaveLength(1);

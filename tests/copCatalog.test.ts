@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { emptyState } from '../src/context/appStorage';
-import { seedCopCatalogCache } from '../src/data/copCatalog';
+import { seedCopCatalogCache, toSkill } from '../src/data/copCatalog';
 import type { CopCatalogSkill } from '../src/types';
 import { unifiedAttempts } from '../src/utils/attempts';
 
@@ -66,27 +66,54 @@ describe('FIG 2025-2028 CoP JSON catalogs', () => {
     expect(bilesFx?.eponym).toContain('Biles II');
   });
 
+  it('toSkill preserves both shorthandSvgPath and skillImagePath', () => {
+    const withBoth = mag.find((e) => Boolean(e.shorthandSvgPath && e.skillImagePath));
+    expect(withBoth).toBeDefined();
+    const skill = toSkill(withBoth!);
+    expect(skill.shorthandSvgPath).toBe(withBoth!.shorthandSvgPath);
+    expect(skill.skillImagePath).toBe(withBoth!.skillImagePath);
+  });
+
   it('invalidates unifiedAttempts cache when seedCopCatalogCache runs after state creation', () => {
-    const landingEntry = mag.find((e) => e.hasLanding);
-    expect(landingEntry).toBeDefined();
+    const syntheticEntry: CopCatalogSkill = {
+      id: 'cop-mag-FX-TEST-CACHE-INVALIDATION',
+      source: 'COP_2025_2028',
+      discipline: 'MAG',
+      apparatus: 'FX',
+      codeNumber: 'I.999',
+      elementGroup: 1,
+      nameEn: 'Synthetic landing test',
+      nameIt: 'Test atterraggio sintetico',
+      difficultyLetter: 'A',
+      difficultyValue: 0.1,
+      isDismount: false,
+      hasLanding: true,
+      shorthandSvgPath: null,
+      skillImagePath: null,
+    };
 
     const state = emptyState();
     state.skillAttempts = [{
       id: 'sa-race',
       date: '2026-12-03',
       loggedAt: '2026-12-03T10:00:00.000Z',
-      apparatus: landingEntry!.apparatus,
-      skillId: landingEntry!.id,
-      learningStatus: 'CONSISTENT',
+      apparatus: 'FX',
+      skillId: syntheticEntry.id,
+      learningStatus: 'COMPETITION_READY',
       nailed: true,
       execution: 5,
     }];
 
-    // Simulate cache warm-up before catalog is loaded (only if not yet seeded)
+    // Before the catalog contains this ID, unifiedAttempts must treat it as non-scorable.
     const before = unifiedAttempts(state);
-    seedCopCatalogCache('MAG', mag);
-    const after = unifiedAttempts(state);
-    expect(after[0].scorable).toBe(true);
-    expect(after).not.toBe(before);
+    expect(before[0].scorable).toBe(false);
+    try {
+      seedCopCatalogCache('MAG', [...mag, syntheticEntry]);
+      const after = unifiedAttempts(state);
+      expect(after).not.toBe(before);
+      expect(after[0].scorable).toBe(true);
+    } finally {
+      seedCopCatalogCache('MAG', mag);
+    }
   });
 });

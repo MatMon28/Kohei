@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ElementSelectorModal } from '../src/components/modals/ElementSelectorModal';
-import { toSkill } from '../src/data/copCatalog';
-import { calculateDScore } from '../src/engine/dscore';
+import { AppProvider } from '../src/context/AppContext';
+import { emptyState } from '../src/context/appStorage';
+import { seedCopCatalogCache } from '../src/data/copCatalog';
 import { en } from '../src/i18n/en';
-import type { CopCatalogSkill, Routine, Skill } from '../src/types';
+import type { AppState, CopCatalogSkill } from '../src/types';
 
 const SAMPLE_COP: CopCatalogSkill[] = [
   {
@@ -56,134 +57,94 @@ const SAMPLE_COP: CopCatalogSkill[] = [
     shorthandSvgPath: './cop-media/shorthands/mag/FX/FX_GR3_012.svg',
     skillImagePath: './cop-media/skills/mag/FX/FX_GR3_012.svg',
   },
+  {
+    id: 'cop-mag-VT-3.01',
+    source: 'COP_2025_2028',
+    discipline: 'MAG',
+    apparatus: 'VT',
+    codeNumber: '3.01',
+    elementGroup: 3,
+    nameEn: 'Tsukahara tucked',
+    nameIt: 'Tsukahara raccolto',
+    difficultyValue: 3.6,
+    isDismount: false,
+    hasLanding: true,
+    shorthandSvgPath: null,
+    skillImagePath: null,
+    copMeta: { vaultGroup: 3 },
+  },
 ];
 
-const openModalMock = vi.fn();
-
-vi.mock('../src/context/AppContext', () => ({
-  useApp: () => ({
-    t: en,
-    lang: 'en',
-    code: (ap: string) => ap,
-    apparatusName: (ap: string) => ap,
-    apparatusList: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB'],
-    allSkills: SAMPLE_COP.map(toSkill),
-    skillName: (s: Skill) => s.nameEn,
-    openModal: openModalMock,
-  }),
-}));
-
-describe('CoP media & D-Score bug fixes', () => {
-  it('toSkill preserves both shorthandSvgPath and skillImagePath', () => {
-    const skill = toSkill(SAMPLE_COP[0]);
-    expect(skill.shorthandSvgPath).toBe('./cop-media/shorthands/mag/FX/FX_GR1_001.svg');
-    expect(skill.skillImagePath).toBe('./cop-media/skills/mag/FX/FX_GR1_001.svg');
-  });
-
-  it('downgradedTo letter and hasFall recalculate D-Score accurately', () => {
-    const skills: Skill[] = SAMPLE_COP.map(toSkill);
-    const dismount: Skill = {
-      id: 'cop-wag-UB-6.401',
-      source: 'COP_2025_2028',
-      discipline: 'WAG',
-      apparatus: 'UB',
-      codeNumber: '6.401',
-      elementGroup: 6,
-      nameEn: 'Double salto backward stretched',
-      nameIt: 'Doppio salto indietro teso',
-      difficultyLetter: 'D',
-      difficultyValue: 0.4,
-      isDismount: true,
-      hasLanding: true,
-      shorthandSvgPath: null,
-      skillImagePath: null,
-      tags: [],
-      createdAt: '',
-    };
-
-    const routine: Routine = {
-      id: 'r1',
-      name: 'UB Test',
-      discipline: 'WAG',
+function makeMagState(): AppState {
+  const base = emptyState();
+  return {
+    ...base,
+    profile: {
+      id: 'p-el-sel',
+      role: 'GYMNAST',
+      name: 'Kohei',
+      discipline: 'MAG',
       category: 'SENIOR',
-      apparatus: 'UB',
-      isVault: false,
-      slots: [{ slotId: 's1', skillId: dismount.id, order: 0 }],
-      notes: '',
-      isArchived: false,
-      updatedAt: '',
-    };
-
-    const base = calculateDScore(routine, [...skills, dismount], {
-      discipline: 'WAG',
-      category: 'SENIOR',
-      overrides: [],
-      hasFall: false,
-    });
-    const downgraded = calculateDScore(routine, [...skills, dismount], {
-      discipline: 'WAG',
-      category: 'SENIOR',
-      overrides: [{ slotId: 's1', skillId: dismount.id, status: 'DOWNGRADED', downgradedTo: 'B' }],
-      hasFall: false,
-    });
-    const withFall = calculateDScore(routine, [...skills, dismount], {
-      discipline: 'WAG',
-      category: 'SENIOR',
-      overrides: [],
-      hasFall: true,
-    });
-
-    expect(base.total).toBeGreaterThan(downgraded.total ?? 0);
-    expect(downgraded.breakdown[0]?.difficultyValue).toBe(0.2);
-    // In WAG, a fall prevents the dismount bonus on a D+ dismount
-    expect(base.total).toBeGreaterThan(withFall.total ?? 0);
-  });
-});
+      language: 'en',
+      onboardingCompleted: true,
+    },
+  };
+}
 
 describe('ElementSelectorModal', () => {
-  it('shows all groups and difficulties by default, filters on toggle, and supports add/remove/duplicate', () => {
+  beforeEach(() => {
+    seedCopCatalogCache('MAG', SAMPLE_COP);
+  });
+
+  afterEach(() => {
+    seedCopCatalogCache('MAG', []);
+  });
+
+  it('shows all groups and difficulties by default, filters on toggle/search, and supports add/remove/duplicate', () => {
     const onAdd = vi.fn();
     const onRemove = vi.fn();
     const onClose = vi.fn();
 
     render(
-      <ElementSelectorModal
-        mode="routine"
-        apparatus="FX"
-        selectedCounts={new Map([['cop-mag-FX-I.1', 1]])}
-        onAdd={onAdd}
-        onRemove={onRemove}
-        totalSelectedCount={1}
-        shownDScore={0.1}
-        onClose={onClose}
-      />,
+      <AppProvider initial={makeMagState()}>
+        <ElementSelectorModal
+          mode="routine"
+          apparatus="FX"
+          selectedCounts={new Map([['cop-mag-FX-I.1', 1]])}
+          onAdd={onAdd}
+          onRemove={onRemove}
+          totalSelectedCount={1}
+          shownDScore={0.1}
+          onClose={onClose}
+        />
+      </AppProvider>,
     );
 
-    // All 3 skills visible initially
-    expect(screen.getByText('Scale forward')).toBeTruthy();
-    expect(screen.getByText('Salto forward tucked')).toBeTruthy();
-    expect(screen.getByText('Double salto backward piked')).toBeTruthy();
+    // All 3 FX skills visible initially (VT excluded)
+    expect(screen.getByText('Scale forward').textContent).toBe('Scale forward');
+    expect(screen.getByText('Salto forward tucked').textContent).toBe('Salto forward tucked');
+    expect(screen.getByText('Double salto backward piked').textContent).toBe('Double salto backward piked');
+    expect(screen.queryByText('Tsukahara tucked')).toBeNull();
 
     // Toggle on Group I (inclusive filter)
     const groupOneBtn = screen.getByRole('button', { name: 'I' });
     fireEvent.click(groupOneBtn);
     expect(groupOneBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText('Scale forward')).toBeTruthy();
     expect(screen.queryByText('Salto forward tucked')).toBeNull();
 
     // Reset filters
     fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
-    expect(screen.getByText('Salto forward tucked')).toBeTruthy();
+    expect(screen.getByText('Salto forward tucked').textContent).toBe('Salto forward tucked');
 
     // Toggle on Difficulty D (inclusive filter)
     fireEvent.click(screen.getByRole('button', { name: 'D' }));
-    expect(screen.getByText('Double salto backward piked')).toBeTruthy();
+    expect(screen.getByText('Double salto backward piked').textContent).toBe('Double salto backward piked');
     expect(screen.queryByText('Scale forward')).toBeNull();
 
-    // Search filters
+    // Search filters by eponym
     fireEvent.click(screen.getByRole('button', { name: 'D' }));
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search elements…' }), { target: { value: 'Tsukahara' } });
-    expect(screen.getByText('Double salto backward piked')).toBeTruthy();
+    expect(screen.getByText('Double salto backward piked').textContent).toBe('Double salto backward piked');
     expect(screen.queryByText('Scale forward')).toBeNull();
 
     // Clear search and test add / remove / duplicate
@@ -196,5 +157,34 @@ describe('ElementSelectorModal', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Add element' })[0]);
     expect(onAdd).toHaveBeenCalledWith('cop-mag-FX-II.1');
+  });
+
+  it('supports vault selection mode and custom skill creation callback', () => {
+    const onSelectVault = vi.fn();
+    const onCreateCustom = vi.fn();
+
+    render(
+      <AppProvider initial={makeMagState()}>
+        <ElementSelectorModal
+          mode="vault"
+          apparatus="VT"
+          selectedCounts={new Map()}
+          onAdd={onSelectVault}
+          onRemove={vi.fn()}
+          onCreateCustom={onCreateCustom}
+          onClose={vi.fn()}
+        />
+      </AppProvider>,
+    );
+
+    expect(screen.getByText('Tsukahara tucked').textContent).toBe('Tsukahara tucked');
+    expect(screen.queryByText('Scale forward')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: en.selector.selectVault }));
+    expect(onSelectVault).toHaveBeenCalledWith('cop-mag-VT-3.01');
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'My Vault' } });
+    fireEvent.click(screen.getByRole('button', { name: /My Vault/i }));
+    expect(onCreateCustom).toHaveBeenCalledWith('My Vault');
   });
 });
