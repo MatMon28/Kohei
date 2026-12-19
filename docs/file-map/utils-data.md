@@ -91,5 +91,7 @@
 | `utils/xlsxWriter.ts` | Zero-dependency OOXML `.xlsx` workbook writer (uses `buildZip` from `utils/zipStore.ts`): `Cell`, `Row`, `Sheet`, `quoteSheet`, `sanitizeSheetName`, `buildWorkbook`. |
 | `utils/excelExport.ts` | Kohei dataset `.xlsx` exporter (uses `utils/xlsxWriter.ts`), `buildExcelExport`, `countExcelRecords`. |
 | `utils/pdfWriter.ts` | Zero-dependency PDF 1.4 writer (A4 Landscape, top-down coords, WinAnsi Helvetica/Bold with AFM metrics, vector/SVG paths, internal `/Link` annotations): `PdfDocument`, `PdfPage`, `hexToPdfRgb`, `measureTextWidth`, `truncateText`, `wrapText`. |
+| `utils/coachPdfModel.ts` | Pure Coach Schedule PDF data model & adaptive multi-group/weekly layout planner (`buildCoachPdfModel`, Day 6-group chunking, Week 1/2/<=2-concurrent packing, split-lane connected plan cards). |
+| `utils/coachPdfVectors.ts` | Classic Light PDF palette, tone map, vector apparatus/prep/back-arrow icons, and `kohei-logo-light.svg` footer logo renderer (`CLASSIC_LIGHT_PALETTE`, `getClassicTone`, `drawApparatusIcon`, `drawPrepIcon`, `drawBackArrowIcon`, `drawKoheiFooterLogo`). |
 | `utils/mediaPath.ts` | `sanitizeLocalMediaPath()` restricts dynamic skill media paths to local relative `./cop-media/*.{svg,webp,png}` paths. |
 | `utils/ids.ts`, `utils/cn.ts`, `utils/android.ts` | UUIDs, class-name join, `isAndroidApp()`. |
