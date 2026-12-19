@@ -74,6 +74,7 @@
 | `../coach/modals/CoachPlanTemplatesModal.tsx` | `{ type: 'coachPlanTemplates', groupId, weekStart }` | Apply (`OVERRIDE` / `RECURRING`) and delete (with 2s Undo) Coach weekly plan templates (`My plans`), with discipline-compatibility filtering and `Show all` toggle. |
 | `../coach/modals/CoachSaveWeekModal.tsx` | (local in `CoachPlanView`) | Smart Save Week modal offering replace-existing-template or create-new-template flow from a group's current week plan. |
 | `../coach/modals/CoachCopyWeekModal.tsx` | `{ type: 'coachCopyWeek', groupId, toWeekStart }` | Pull-only copy of a past week's schedule/plan for a Coach group. |
+| `../coach/modals/CoachSchedulePdfModal.tsx` | (local in `CoachScheduleView`, lazy) | Day/Week schedule PDF export modal (`Segmented`, `DatePickerField`, group chips, layout/detail `SwitchRow`s, live rotation/plan summary, and `SaveOrShareModal`). |
 
 ## Coach Music modals (`src/components/modals/`)
 

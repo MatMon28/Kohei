@@ -1,5 +1,5 @@
-import { LayoutGrid, MapPin, Plus, RotateCcw, Rows3, User } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FileDown, LayoutGrid, MapPin, Plus, RotateCcw, Rows3, User } from 'lucide-react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { restoreCoachBlockDelete, snapshotCoachBlockDelete } from '../../context/coachUndoActions';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
@@ -28,6 +28,10 @@ import { CoachScheduleWeekView } from './CoachScheduleWeekView';
 import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 import { CoachBlockDetailModal } from './modals/CoachBlockDetailModal';
 import { CoachShiftSessionModal } from './modals/CoachShiftSessionModal';
+
+const LazyCoachSchedulePdfModal = lazy(() =>
+  import('./modals/CoachSchedulePdfModal').then((m) => ({ default: m.CoachSchedulePdfModal })),
+);
 
 interface DetailTarget {
   groupId: string;
@@ -74,6 +78,7 @@ export function CoachScheduleView() {
   const weekStart = weekStartOf(selectedDate, monday);
   const currentWeekStart = weekStartOf(today, monday);
   const [weekCalendarOpen, setWeekCalendarOpen] = useState(false);
+  const [pdfExportOpen, setPdfExportOpen] = useState(false);
   const [externalWeekDir, setExternalWeekDir] = useState<'next' | 'prev' | null>(null);
 
   const stepWeek = (delta: 1 | -1) => {
@@ -643,11 +648,30 @@ export function CoachScheduleView() {
         />
       )}
 
+      {pdfExportOpen && (
+        <Suspense fallback={null}>
+          <LazyCoachSchedulePdfModal
+            initialMode={viewMode}
+            initialDate={selectedDate}
+            initialGroupIds={visibleGroups.map((g) => g.id)}
+            dockId="export-pdf"
+            onClose={() => setPdfExportOpen(false)}
+          />
+        </Suspense>
+      )}
+
       {/* 7. ActionDock & Spotlight Tour */}
       <ActionDock
         tab="schedule"
         label={t.coach.nav.schedule}
         actions={[
+          {
+            id: 'export-pdf',
+            icon: <FileDown size={20} strokeWidth={2.2} />,
+            label: t.coach.pdf.exportBtn,
+            tone: 'COND',
+            onClick: () => setPdfExportOpen(true),
+          },
           {
             id: 'add-slot',
             icon: <Plus size={20} strokeWidth={2.5} />,
