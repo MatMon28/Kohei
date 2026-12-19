@@ -81,6 +81,7 @@ describe('pdfWriter', () => {
     page.drawText('16:30–17:15', 20, 80, { size: 10 });
     page.drawText('€ · “ciao” — …', 20, 100, { size: 10 });
     page.drawText('A → B', 20, 120, { size: 10 });
+    page.drawText('20′ 15″', 20, 140, { size: 10 });
 
     const text = decodePdf(doc.toUint8Array());
     // Lunedì: ì = 0xEC
@@ -93,6 +94,8 @@ describe('pdfWriter', () => {
     expect(text).toContain('<8020B720936369616F9420972085> Tj');
     // Normalized arrow A -> B
     expect(text).toContain('<41202D3E2042> Tj');
+    // Normalized prime/double-prime 20' 15"
+    expect(text).toContain('<32302720313522> Tj');
   });
 
   it('measures, truncates, and word-wraps text strictly within bounds', () => {

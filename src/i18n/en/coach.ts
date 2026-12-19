@@ -208,6 +208,7 @@ export const enCoach = {
       backToTimetable: 'Back',
       pageOf: '{page} / {total}',
       planPageHeading: 'Rotation plans',
+      timetableRef: 'Timetable {page}/{total}',
     },
   },
 };

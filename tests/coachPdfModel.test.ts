@@ -559,6 +559,53 @@ describe('buildCoachPdfModel', () => {
     expect(detailed.planCards[3].coaches).toEqual([{ name: 'Elena Rossi', tone: 'FX' }]);
     expect(detailed.planCards[4].coaches).toEqual([{ name: 'Marco Bianchi', tone: 'SR' }]);
   });
+
+  it('separates warm-up tone from Floor green and omits duplicate prep plan customLabel', () => {
+    const g1 = makeGroup('g1', 'G1', 'FX');
+    const state: AppState = {
+      ...makeBaseState([g1]),
+      prepPlans: [
+        {
+          id: 'pp_warm',
+          categoryId: 'warmup',
+          name: 'General Warm-up 20′',
+          mode: 'SIMPLE',
+          items: [],
+          isArchived: false,
+          updatedAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+      coachDayPlans: [
+        {
+          id: `${MON}:g1`,
+          date: MON,
+          groupId: 'g1',
+          isRest: false,
+          sessions: [
+            makeSession('g1', [
+              makeBlock('b_warm', '16:00', '16:30', {
+                kind: 'PREP',
+                activity: 'warmup',
+                title: 'General Warm-up 20′',
+                prepPlanId: 'pp_warm',
+              }),
+            ]),
+          ],
+          updatedAt: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+    };
+
+    const model = buildCoachPdfModel(
+      state,
+      'en',
+      translations.en,
+      defaultOptions({ groupIds: ['g1'], mode: 'DAY', date: MON }),
+    );
+    expect(model.timetablePages[0].columns[0].tiles[0].tone).toBe('CORAL');
+    expect(model.planCards[0].tone).toBe('CORAL');
+    expect(model.planCards[0].customLabel).toBeUndefined();
+  });
 });
 
 describe('coachPdfVectors', () => {

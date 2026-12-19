@@ -210,6 +210,7 @@ export const itCoach: typeof enCoach = {
       backToTimetable: 'Indietro',
       pageOf: '{page} / {total}',
       planPageHeading: 'Programmi rotazioni',
+      timetableRef: 'Orario {page}/{total}',
     },
   },
 };

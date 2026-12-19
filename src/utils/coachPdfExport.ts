@@ -82,6 +82,7 @@ export function buildCoachSchedulePdf(
     model.mode,
     dateText,
     options.hideDate,
+    model.timetablePages.length,
     lang,
     t,
     destMap,

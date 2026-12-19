@@ -19,6 +19,7 @@ import type {
 } from './coachPdfModel';
 import {
   CLASSIC_LIGHT_PALETTE,
+  drawPlanLinkIcon,
   getClassicTone,
   type ClassicToneColors,
 } from './coachPdfVectors';
@@ -219,8 +220,8 @@ function renderSplitTile(
   const durText = formatMinutes(tile.minutes, t.common.min);
   const groupTone = getClassicTone(tile.groupTone);
   const narrow = laneW < 38;
-  const sharedFooterH = narrow && th >= 28 ? 11 : 0;
-  const laneH = Math.max(12, th - sharedFooterH);
+  const sharedFooterH = narrow && th >= 30 ? 11.5 : 0;
+  const laneH = Math.max(12, th - (sharedFooterH > 0 ? sharedFooterH + 1 : 0));
 
   tile.lanes.forEach((lane, idx) => {
     const lx = tx + idx * (laneW + subGap);
@@ -280,6 +281,11 @@ function renderSplitTile(
       !narrow,
     );
     if (lane.planCardId !== undefined) {
+      if (narrow && laneH >= 24 && laneW >= 20) {
+        drawPlanLinkIcon(page, lx + laneW - 6.5, ty + 8.5, 7, tone.ink);
+      } else if (!narrow && laneH >= 30 && laneW >= 34) {
+        drawPlanLinkIcon(page, lx + laneW - 7.5, ty + laneH - 7.5, 7.5, tone.ink);
+      }
       links.push({
         timetablePageIndex: pageIdx,
         x: lx,
@@ -292,15 +298,24 @@ function renderSplitTile(
   });
 
   if (sharedFooterH > 0) {
-    const label = tile.showGroupTag
+    const labelWithDur = `${timeRange} · ${durText}`;
+    const baseLabel = tile.showGroupTag
       ? `${tile.startTime} · ${tile.groupName}`
-      : timeRange;
-    page.drawText(label, tx + tw / 2, baseMid(ty + laneH, sharedFooterH, 6.2), {
+      : measureTextWidth(labelWithDur, 5.8, 'regular') <= tw - 2
+        ? labelWithDur
+        : timeRange;
+    const footerSize = 5.8;
+    const maxFooterW = Math.max(8, tw - 2);
+    const label =
+      measureTextWidth(baseLabel, footerSize, 'regular') <= maxFooterW
+        ? baseLabel
+        : timeRange;
+    page.drawText(label, tx + tw / 2, baseMid(ty + laneH, sharedFooterH, footerSize), {
       font: 'regular',
-      size: 6.2,
+      size: footerSize,
       color: CLASSIC_LIGHT_PALETTE.muted,
       align: 'center',
-      maxWidth: tw - 2,
+      maxWidth: maxFooterW,
     });
   }
 }
@@ -328,17 +343,17 @@ function drawColumnHeaders(
     const sx = colX + idx * subW;
     if (sh.tone) {
       const tone = getClassicTone(sh.tone);
-      const pw = Math.max(12, subW - 6);
-      drawPill(page, sx + (subW - pw) / 2, subY + (SUB_HEADER_H - 12) / 2, pw, 12, {
-        text: sh.label,
-        bg: tone.soft,
-        border: tone.border,
-        ink: tone.ink,
-        size: 6.5,
-        padX: 3.5,
-        height: 12,
-        lineWidth: 0.5,
-        radius: 6,
+      const barW = Math.max(10, subW - 8);
+      page.drawRect(sx + (subW - barW) / 2, subY + SUB_HEADER_H - 3.5, barW, 2, {
+        fill: tone.border,
+        radius: 1,
+      });
+      page.drawText(sh.label, sx + subW / 2, baseMid(subY, SUB_HEADER_H - 3.5, 6.2), {
+        font: 'bold',
+        size: 6.2,
+        color: tone.ink,
+        align: 'center',
+        maxWidth: Math.max(4, subW - 4),
       });
     } else {
       page.drawText(sh.label, sx + subW / 2, baseMid(subY, SUB_HEADER_H, 6.8), {
@@ -462,8 +477,8 @@ export function renderTimetablePage(
         (innerW - laneGap * (tile.laneCount - 1)) / tile.laneCount,
       );
       const tx = colX + 4 + tile.laneIndex * (tw + laneGap);
-      const ty = gridTop + (tile.startMin - model.minMin) * ptPerMin + 1;
-      const th = Math.max(14, (tile.endMin - tile.startMin) * ptPerMin - 2);
+      const ty = gridTop + (tile.startMin - model.minMin) * ptPerMin + 1.5;
+      const th = Math.max(14, (tile.endMin - tile.startMin) * ptPerMin - 3);
       if (tile.isSplit && tile.lanes.length > 0) {
         renderSplitTile(page, tile, tx, ty, tw, th, page.index, t, links);
         continue;
@@ -495,6 +510,11 @@ export function renderTimetablePage(
         true,
       );
       if (tile.planCardId !== undefined) {
+        if (th >= 30 && tw >= 34) {
+          drawPlanLinkIcon(page, tx + tw - 7.5, ty + th - 7.5, 7.5, tone.ink);
+        } else if (th >= 20 && tw >= 20) {
+          drawPlanLinkIcon(page, tx + tw - 6.5, ty + th - 6.5, 6.5, tone.ink);
+        }
         links.push({
           timetablePageIndex: page.index,
           x: tx,

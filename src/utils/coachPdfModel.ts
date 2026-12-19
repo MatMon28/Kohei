@@ -201,10 +201,13 @@ function resolveActivity(
   const prepCat = prepCatMap.get(activity);
   const trimmed = customTitle?.trim();
   const title = prepCat ? prepCategoryName(prepCat, lang) : trimmed || activity;
+  const rawTone = prepCat?.tone ?? groupTone;
+  // Separate warm-up visually from adjacent Floor (FX) green blocks inside the PDF timetable.
+  const tone = prepCat?.id === 'warmup' && rawTone === 'FX' ? 'CORAL' : rawTone;
   return {
     title,
     customLabel: trimmed && trimmed !== title ? trimmed : undefined,
-    tone: prepCat?.tone ?? groupTone,
+    tone,
     prepIcon: prepCat?.icon ?? 'DUMBBELL',
   };
 }
@@ -524,6 +527,12 @@ export function buildCoachPdfModel(
         let planCardId: string | undefined;
 
         if (isConnected) {
+          const customLabel =
+            linkedPlan &&
+            laneInfo.customLabel &&
+            laneInfo.customLabel.trim().toLowerCase() === linkedPlan.name.trim().toLowerCase()
+              ? undefined
+              : laneInfo.customLabel;
           planCardId = `plan:${date}:${group.id}:${block.id}:${lane.id}`;
           sortablePlanCards.push({
             card: {
@@ -541,7 +550,7 @@ export function buildCoachPdfModel(
               kind: lane.detail.kind,
               activity: lane.detail.activity,
               activityTitle: laneInfo.title,
-              customLabel: laneInfo.customLabel,
+              customLabel,
               tone: laneInfo.tone,
               prepIcon: laneInfo.prepIcon,
               placeName,
@@ -607,6 +616,12 @@ export function buildCoachPdfModel(
     let planCardId: string | undefined;
 
     if (isConnected) {
+      const customLabel =
+        linkedPlan &&
+        baseInfo.customLabel &&
+        baseInfo.customLabel.trim().toLowerCase() === linkedPlan.name.trim().toLowerCase()
+          ? undefined
+          : baseInfo.customLabel;
       planCardId = `plan:${date}:${group.id}:${block.id}`;
       sortablePlanCards.push({
         card: {
@@ -623,7 +638,7 @@ export function buildCoachPdfModel(
           kind: block.kind,
           activity: block.activity,
           activityTitle: baseInfo.title,
-          customLabel: baseInfo.customLabel,
+          customLabel,
           tone: baseInfo.tone,
           prepIcon: baseInfo.prepIcon,
           placeName,

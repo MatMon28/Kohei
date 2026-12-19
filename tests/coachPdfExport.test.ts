@@ -416,6 +416,60 @@ describe('buildCoachSchedulePdf', () => {
     expect(texts).toContain('Gamma');
   });
 
+  it('normalizes prime symbols, deduplicates prep plan titles, and splits plan pages by timetable page', async () => {
+    const warmup: PrepPlan = {
+      id: 'prep_warm',
+      categoryId: 'warmup',
+      name: 'Riscaldamento Generale 20′',
+      mode: 'SIMPLE',
+      items: [{ id: 'w1', name: 'Corsa leggera', durationSeconds: 120 }],
+      isArchived: false,
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    };
+    const g1 = makeGroup('g1', 'G1', 'FX');
+    const g2 = makeGroup('g2', 'G2', 'SR');
+    const g3 = makeGroup('g3', 'G3', 'PB');
+    const state = makeState({
+      coachGroups: [g1, g2, g3],
+      prepPlans: [warmup],
+      coachDayPlans: [
+        makeDayPlan('g1', MON, [
+          makeBlock('b1', '16:00', '16:30', {
+            kind: 'PREP',
+            activity: 'warmup',
+            title: 'Riscaldamento Generale 20′',
+            prepPlanId: 'prep_warm',
+          }),
+        ]),
+        makeDayPlan('g2', MON, [
+          makeBlock('b2', '16:00', '16:30', { activity: 'SR', notes: 'Rings swing' }),
+        ]),
+        makeDayPlan('g3', MON, [
+          makeBlock('b3', '16:00', '16:30', { activity: 'PB', notes: 'Dips' }),
+        ]),
+      ],
+    });
+
+    const blob = buildCoachSchedulePdf(state, 'it', translations.it, {
+      mode: 'WEEK',
+      date: MON,
+      groupIds: ['g1', 'g2', 'g3'],
+      hideDate: false,
+      separateTimetablePerGroup: false,
+      showRestDays: false,
+      includeLocation: false,
+      includeCoach: false,
+    });
+
+    const { raw, texts } = await readPdf(blob);
+    // 2 timetable pages (G1+G2, G3) + 2 matching plan pages = 4 pages.
+    expect(countOccurrences(raw, /\/Type \/Page\b/g)).toBe(4);
+    expect(texts).toContain('Programmi rotazioni · Orario 1/2');
+    expect(texts).toContain('Programmi rotazioni · Orario 2/2');
+    expect(texts.join(' ')).not.toContain('Riscaldamento Generale 20?');
+    expect(texts.filter((s) => s === "Riscaldamento Generale 20'")).toHaveLength(1);
+  });
+
   it('returns a valid single-page PDF when there are no selected rotations', async () => {
     const state = makeState({ coachGroups: [] });
     const blob = buildCoachSchedulePdf(state, 'en', translations.en, {

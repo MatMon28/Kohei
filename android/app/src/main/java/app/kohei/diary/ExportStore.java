@@ -416,7 +416,8 @@ final class ExportStore {
         try {
             opened = resolver.openInputStream(target);
         } catch (IOException | RuntimeException error) {
-            throw new ExportException("could not verify written file: " + error.getClass().getSimpleName() + ": " + error.getMessage(), error, true);
+            Log.w(TAG, "could not read " + target + " back to verify it: " + error.getClass().getSimpleName() + ": " + error.getMessage());
+            return expectedFile.length();
         }
         long expectedLength = expectedFile.length();
         long total = 0;

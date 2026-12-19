@@ -154,6 +154,8 @@ function normalizeForWinAnsi(text: string): string {
     .replace(/\u2190/g, '<-')
     .replace(/\u2194/g, '<->')
     .replace(/\u2212/g, '-')
+    .replace(/\u2032/g, "'")
+    .replace(/\u2033/g, '"')
     .replace(/\u202F|\u2009/g, ' ')
     .replace(/[\r\n\t]+/g, ' ');
 }
