@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+import fnmatch
 import json
 import subprocess
+import time
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -13,6 +15,10 @@ STANDING_PROMPT = (
     "never touch `Out of Scope` files. Avoid calling `setState` synchronously inside `useEffect` "
     "(`react-hooks/set-state-in-effect`), and keep temporary backward-compatible optional props "
     "when changing an existing component's interface before its consumer wave runs. "
+    "Never compact or minify code formatting to pass file line-count checks — keep readable "
+    "formatting and split cohesive helpers into separate modules when approaching the limit "
+    "(if `Owned files` does not include a new helper path, say so in `notes` rather than "
+    "cramming code onto single lines). "
     "Do NOT run git commands, builds, or verification commands (`npm run check`, `npm run typecheck`, "
     "`tsc`, `npm run lint`, `eslint`, `vitest`, `npm test`) — the workflow runner executes verification "
     "and commits after the wave finishes (only run a targeted test if a sequential audit wave prompt "
@@ -86,6 +92,58 @@ def tail_lines(text: str, count: int = 80) -> str:
     if len(lines) <= count:
         return text
     return "\n".join(lines[-count:])
+
+
+def summarize_verify_error(err_output: str, max_lines: int = 20) -> str:
+    lines = [line for line in err_output.splitlines() if line.strip()]
+    if len(lines) <= max_lines:
+        return "\n".join(lines)
+    return "\n".join(lines[:max_lines]) + f"\n... ({len(lines) - max_lines} more lines)"
+
+
+def format_duration(seconds: float) -> str:
+    total = max(0, int(round(seconds)))
+    mins, secs = divmod(total, 60)
+    return f"{mins}m{secs:02d}s" if mins else f"{secs}s"
+
+
+def list_dirty_files(cwd: Path) -> list[str]:
+    res = subprocess.run(
+        ["git", "status", "--porcelain", "-uall"],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        return []
+    files: list[str] = []
+    for line in res.stdout.splitlines():
+        if len(line) < 4:
+            continue
+        raw_path = line[3:].strip()
+        if " -> " in raw_path:
+            raw_path = raw_path.split(" -> ", 1)[1].strip()
+        raw_path = raw_path.strip('"').replace("\\", "/")
+        if raw_path and raw_path != "prompts/waves.json":
+            files.append(raw_path)
+    return files
+
+
+def warn_out_of_scope_edits(cwd: Path, label: str, waves: list[dict[str, Any]]) -> None:
+    patterns = [
+        str(p).replace("\\", "/").lstrip("./")
+        for w in waves
+        for p in w.get("owned", [])
+        if p
+    ]
+    if not patterns:
+        return
+    dirty = list_dirty_files(cwd)
+    out_of_scope = [
+        f for f in dirty if not any(fnmatch.fnmatch(f, pat) or f == pat for pat in patterns)
+    ]
+    if out_of_scope:
+        log(f"[{label}] WARNING: modified outside Owned files: {out_of_scope}")
 
 
 def verify_bucket(cmd: str) -> str:
@@ -243,7 +301,9 @@ async def run_sequential_stage(
     root: Path,
     max_retries: int,
 ) -> None:
+    stage_name = stage.get("name") or ""
     for w in resolve_stage_waves(stage, waves_by_id):
+        wave_start = time.monotonic()
         wave_id = w["id"]
         prompt_path = prompts_dir / w["file"]
         prompt_text = prompt_path.read_text(encoding="utf-8")
@@ -264,12 +324,18 @@ async def run_sequential_stage(
             retries = 0
             while not ok and retries < max_retries:
                 retries += 1
-                log(f"[{wave_id}] verification failed; retry {retries}/{max_retries}")
+                log(
+                    f"[{wave_id}] verification failed; retry {retries}/{max_retries}:\n"
+                    f"{summarize_verify_error(err_output)}"
+                )
                 fix_res = await a(
                     f"Fix these verification errors within your Owned files:\n\n{err_output}",
                     WAVE_SCHEMA,
                 )
-                log(f"[{wave_id}] fix {retries} notes={fix_res.get('notes', '')}")
+                log(
+                    f"[{wave_id}] fix {retries} changed={fix_res.get('files_changed', [])} "
+                    f"notes={fix_res.get('notes', '')}"
+                )
                 ok, err_output = run_verify(verify_cmds, root)
 
             if not ok:
@@ -279,7 +345,10 @@ async def run_sequential_stage(
         finally:
             del a
 
-        git_commit(root, f"chore(wave): {wave_id}")
+        warn_out_of_scope_edits(root, wave_id, [w])
+        commit_label = f"{stage_name} [{wave_id}]" if stage_name and stage_name != wave_id else wave_id
+        git_commit(root, f"chore(wave): {commit_label}")
+        log(f"[{wave_id}] done in {format_duration(time.monotonic() - wave_start)}")
 
 
 async def run_parallel_stage(
@@ -289,6 +358,7 @@ async def run_parallel_stage(
     root: Path,
     max_retries: int,
 ) -> None:
+    stage_start = time.monotonic()
     waves = resolve_stage_waves(stage, waves_by_id)
     stage_name = stage.get("name") or ", ".join(w["id"] for w in waves)
     wave_agents: list[tuple[dict[str, Any], Any]] = [
@@ -346,8 +416,20 @@ async def run_parallel_stage(
             retries += 1
             targets = match_relevant_waves(err_output, wave_agents, first_results)
             target_ids = [w["id"] for w, _ in targets]
-            log(f"[{stage_name}] verification failed; retry {retries}/{max_retries} on {target_ids}")
+            log(
+                f"[{stage_name}] verification failed; retry {retries}/{max_retries} on {target_ids}:\n"
+                f"{summarize_verify_error(err_output)}"
+            )
             fix_results = await parallel(targets, lambda item: run_fix_turn(item, err_output))
+            for r in fix_results:
+                if r["ok"]:
+                    res = r["result"] or {}
+                    log(
+                        f"[{r['wave']['id']}] fix {retries} changed={res.get('files_changed', [])} "
+                        f"notes={res.get('notes', '')}"
+                    )
+                else:
+                    log(f"[{r['wave']['id']}] fix {retries} error: {r['error']}")
             failed_fix = [r for r in fix_results if not r["ok"]]
             if failed_fix:
                 details = "; ".join(f"{r['wave']['id']}: {r['error']}" for r in failed_fix)
@@ -363,7 +445,9 @@ async def run_parallel_stage(
             _, ag = wave_agents.pop()
             del ag
 
+    warn_out_of_scope_edits(root, stage_name, waves)
     git_commit(root, f"chore(wave): {stage_name}")
+    log(f"[{stage_name}] done in {format_duration(time.monotonic() - stage_start)}")
 
 
 async def main() -> None:
@@ -415,7 +499,9 @@ async def main() -> None:
             await run_sequential_stage(stage, waves_by_id, prompts_dir, root, max_retries)
 
     phase("Final Verification")
+    final_start = time.monotonic()
     final_cmd = "npm run check:quiet" if skip_android else manifest.get("final_verify", "npm run check:android")
+    log(f"Running final verification: `{final_cmd}`")
     ok, err_output = run_verify([final_cmd], root)
     if not ok:
         fixer = agent(
@@ -430,12 +516,18 @@ async def main() -> None:
             retries = 0
             while not ok and retries < max_retries:
                 retries += 1
-                log(f"Final verification `{final_cmd}` failed; fixer retry {retries}/{max_retries}")
+                log(
+                    f"Final verification `{final_cmd}` failed; fixer retry {retries}/{max_retries}:\n"
+                    f"{summarize_verify_error(err_output)}"
+                )
                 fix_res = await fixer(
                     f"Final verification `{final_cmd}` failed. Fix these errors:\n\n{err_output}",
                     WAVE_SCHEMA,
                 )
-                log(f"Fixer notes={fix_res.get('notes', '')}")
+                log(
+                    f"Fixer changed={fix_res.get('files_changed', [])} "
+                    f"notes={fix_res.get('notes', '')}"
+                )
                 ok, err_output = run_verify([final_cmd], root)
         finally:
             del fixer
@@ -443,13 +535,14 @@ async def main() -> None:
     if not ok:
         raise RuntimeError(f"Final verification `{final_cmd}` failed:\n{err_output}")
 
+    log(f"Final verification passed in {format_duration(time.monotonic() - final_start)}")
     git_commit(root, "chore(wave): final verification")
     cleanup_prompts(prompts_dir)
     log("Workflow complete; prompts/ cleaned up.")
     if merge_to_main:
         git_merge_to_main(root, feature)
 
-    if not args.get("skip_android", False):
+    if not skip_android:
         try:
             install_res = subprocess.run(
                 ["node", "scripts/install-android.mjs", "--if-connected"],
