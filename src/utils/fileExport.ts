@@ -3,7 +3,7 @@ import { getCachedLocale } from '../i18n/loader';
 import type { Language } from '../types';
 import { isAndroidApp } from './android';
 
-export type ExportKind = 'json' | 'xlsx' | 'txt' | 'zip';
+export type ExportKind = 'json' | 'xlsx' | 'txt' | 'zip' | 'pdf';
 
 export interface ExportResult {
   cancelled?: boolean;
@@ -33,12 +33,14 @@ const MIME_TYPES: Record<ExportKind, string> = {
   zip: 'application/zip',
   txt: 'text/plain',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pdf: 'application/pdf',
 };
 
 function exportKind(name: string): ExportKind {
   if (name.endsWith('.json')) return 'json';
   if (name.endsWith('.xlsx')) return 'xlsx';
   if (name.endsWith('.zip')) return 'zip';
+  if (name.toLowerCase().endsWith('.pdf')) return 'pdf';
   return 'txt';
 }
 

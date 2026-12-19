@@ -32,7 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Local Capacitor plugin for reliable file save (SAF create-document picker via {@link ExportStore})
- * and file share ({@link FileProvider} + Android chooser) for Kohei backups and Excel exports.
+ * and file share ({@link FileProvider} + Android chooser) for Kohei backups, Excel, and PDF exports.
  */
 @CapacitorPlugin(name = "KoheiExport")
 public class ExportPlugin extends Plugin {
@@ -63,6 +63,7 @@ public class ExportPlugin extends Plugin {
             case "json": return "application/json";
             case "xlsx": return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             case "zip": return "application/zip";
+            case "pdf": return "application/pdf";
             default: return "text/plain";
         }
     }
