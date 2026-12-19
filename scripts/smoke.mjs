@@ -1,5 +1,5 @@
 // Browser smoke test of the production build (docs/verification.md).
-//   npm run build && npm install --no-save playwright && node scripts/smoke.mjs
+//   npm run build && npm run test:browser   (requires `npx playwright install chromium` once per machine)
 // Covers: first-launch setup, dock defaults, search-first quick-create, immediate-save logging, grouping,
 // IndexedDB persistence across a reload, EN -> IT short codes, and the offline shell (service worker).
 import { spawn } from 'node:child_process';
@@ -13,7 +13,9 @@ if (!existsSync(path.join(root, 'dist/index.html'))) throw new Error('Run `npm r
 const PORT = 4318;
 const URL_ = `http://localhost:${PORT}/`;
 
-const server = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'preview', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: 'ignore' });
+const serverStderr = [];
+const server = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'preview', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: ['ignore', 'ignore', 'pipe'] });
+server.stderr?.on('data', (chunk) => serverStderr.push(String(chunk)));
 const stop = () => { try { server.kill(); } catch { /* already gone */ } };
 process.on('exit', stop);
 
@@ -24,7 +26,7 @@ const waitForServer = async () => {
     try { if ((await fetch(URL_)).ok) return; } catch { /* not up yet */ }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
-  throw new Error('vite preview did not start.');
+  throw new Error(`vite preview did not start.${serverStderr.length ? `\n${serverStderr.join('')}` : ''}`);
 };
 
 await waitForServer();
@@ -144,10 +146,17 @@ try {
   await page.getByRole('button', { name: 'Aggiungi elemento' }).first().click();
   await page.getByRole('button', { name: 'Fatto' }).click();
   check('CoP skill added to RoutineBuilder', (await page.locator('ol li').count()) >= 1);
+  // Unsaved-changes guard must trigger on dirty Escape -> cancel -> save -> visible in RoutinesView.
   await page.keyboard.press('Escape');
-  // Unsaved-changes guard triggers on dirty RoutineBuilderModal; discard to close.
   const discardBtn = page.getByRole('button', { name: 'Scarta' });
-  if (await discardBtn.isVisible().catch(() => false)) await discardBtn.click();
+  const unsavedGuardShown = await discardBtn.waitFor({ state: 'visible', timeout: 2000 }).then(() => true).catch(() => false);
+  if (unsavedGuardShown) {
+    await page.getByRole('button', { name: 'Annulla' }).click();
+    await page.getByRole('button', { name: 'Salva' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+  }
+  const savedRoutineVisible = await page.getByText('CoP Smoke').first().waitFor({ state: 'visible', timeout: 3000 }).then(() => true).catch(() => false);
+  check('dirty RoutineBuilder triggers unsaved guard and saves CoP routine', unsavedGuardShown && savedRoutineVisible);
 
   // 7. Plan tab smoke check.
   await page.locator('.kh-tab[data-tab-id="plan"]').click();
@@ -159,12 +168,22 @@ try {
   await page.getByRole('button', { name: 'Settimanale' }).click();
   check('Plan weekly view shows Planned sessions card', await page.getByText('Sessioni pianificate').isVisible());
 
-  // 8. Offline shell.
+  // 8. Offline shell + persisted data + offline lazy-tab chunks.
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForTimeout(800);
   await context.setOffline(true);
   await page.reload();
-  check('app shell loads offline', await page.locator('.kh-nav-pill').waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
+  const offlineShellOk = await page.locator('.kh-nav-pill').waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  let offlineTabsOk = offlineShellOk;
+  if (offlineShellOk) {
+    for (const tabId of ['training', 'routines', 'plan', 'prep', 'competition', 'stats']) {
+      await page.locator(`.kh-tab[data-tab-id="${tabId}"]`).click();
+      await page.waitForTimeout(80);
+    }
+    await page.locator('.kh-tab[data-tab-id="training"]').click();
+    offlineTabsOk = await page.locator('.kh-tile').first().innerText().then((t) => t.includes('1/2')).catch(() => false);
+  }
+  check('app shell, persisted diary, and all lazy tabs work offline', offlineShellOk && offlineTabsOk);
   await context.setOffline(false);
   await context.close();
 

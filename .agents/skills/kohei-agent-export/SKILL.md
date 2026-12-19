@@ -10,7 +10,7 @@ description: >-
 
 ## 1. Keeping the export manifest up to date
 
-`scripts/export-agent-context.mjs` groups files via glob-based `MODULES` (`include` / `exclude`) and skips `BINARY_MEDIA_RE` assets. Directory globs (such as `src/components/coach/**`, `src/i18n/**`, `docs/**/*.md`, `scripts/*.mjs`, and `android/app/src/main/java/**`) auto-include new files, while explicit lists (such as `src/components/modals/*.tsx` or new top-level folders) require a `MODULES` update.
+`scripts/export-agent-context.mjs` groups files via glob-based `MODULES` (`include` / `exclude`) and skips `BINARY_MEDIA_RE` assets. Directory globs (such as `src/components/coach/**`, `src/i18n/**`, `docs/**/*.md`, `scripts/*.{mjs,py}`, and `android/app/src/main/java/**`) auto-include new files, while explicit lists (such as `src/components/modals/*.tsx` or new top-level folders) require a `MODULES` update. `--check` enforces coverage for tracked files under `src/`, `docs/`, and `android/app/src/main/java/`.
 
 Whenever you **create, rename, or delete** a file under `src/`, `docs/`, `android/app/src/main/java/`, or `scripts/`:
 

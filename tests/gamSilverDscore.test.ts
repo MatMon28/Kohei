@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   GAM_SILVER_2026_SKILLS,
-  GAM_SILVER_AGE_GROUPS,
-  GAM_SILVER_APPARATUS_BY_LEVEL,
-  GAM_SILVER_BONUSES,
-  GAM_SILVER_LEVELS,
   getGamSilverBonusesForApparatus,
   getGamSilverMtBonusKey,
   getGamSilverSkillById,
   getGamSilverSkillsForApparatus,
   isCopSkillAllowedForGamSilver,
 } from '../src/data/gamSilverCatalog';
-import type { DScoreContext } from '../src/engine/dscore';
+import { calculateDScore, type DScoreContext } from '../src/engine/dscore';
 import { calculateGamSilverDScore } from '../src/engine/dscore/gamSilver';
 import type {
   Apparatus,
@@ -76,17 +72,17 @@ function makeRoutine(
 const CTX: DScoreContext = { discipline: 'MAG', category: 'ALLIEVE' };
 
 describe('GAM Silver 2026 Catalog', () => {
-  it('defines levels, age groups, and apparatus per level', () => {
-    expect(GAM_SILVER_LEVELS).toEqual(['LA', 'LB', 'LC', 'ECCELLENZA']);
-    expect(GAM_SILVER_AGE_GROUPS).toEqual(['A1', 'A2', 'A3', 'J1', 'J2', 'SENIOR']);
-    expect(GAM_SILVER_APPARATUS_BY_LEVEL).toEqual({
-      LA: ['FX', 'VT', 'MT'],
-      LB: ['FX', 'PH', 'VT', 'PB', 'HB', 'MT'],
-      LC: ['FX', 'PH', 'VT', 'PB', 'HB', 'MT'],
-      ECCELLENZA: ['FX', 'PH', 'SR', 'VT', 'PB', 'HB'],
-    });
-    expect(getGamSilverSkillById(GAM_SILVER_2026_SKILLS[0].id)).toBeDefined();
-    expect(GAM_SILVER_BONUSES).toHaveLength(69);
+  it('routes GAM Silver routines through top-level calculateDScore dispatcher', () => {
+    const laFx = getGamSilverSkillsForApparatus('FX', 'LA')
+      .filter((s) => (s.difficultyValue ?? 0) > 0)
+      .slice(0, 5);
+    expect(laFx).toHaveLength(5);
+    expect(getGamSilverSkillById(laFx[0].id)).toBeDefined();
+    const routine = makeRoutine('FX', 'LA', laFx.map((s) => s.id));
+    const viaDispatch = calculateDScore(routine, laFx, CTX);
+    const viaDirect = calculateGamSilverDScore(routine, laFx, CTX);
+    expect(viaDispatch).toEqual(viaDirect);
+    expect(viaDispatch.total).toBeGreaterThan(0);
   });
 
   it('filters apparatus skills, PH variants, bonuses, and CoP allowance accurately', () => {

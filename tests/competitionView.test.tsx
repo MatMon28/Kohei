@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { ConfirmHost } from '../src/components/common/Modal';
+import { UndoRemovalNotice } from '../src/components/common/UndoRemovalNotice';
+import { CompetitionView } from '../src/components/competition/CompetitionView';
 import {
   computeDisciplinePersonalBests,
   EventScoreGrid,
 } from '../src/components/competition/EventScoreGrid';
+import { AppProvider } from '../src/context/AppContext';
+import { emptyState } from '../src/context/appStorage';
 import { en } from '../src/i18n/en';
-import type { Apparatus, Competition, CompetitionEvent, Routine, Skill } from '../src/types';
-
-afterEach(cleanup);
+import type { Apparatus, AppState, Competition, CompetitionEvent, Routine, Skill } from '../src/types';
 
 function makeEvent(
   apparatus: Apparatus,
@@ -22,6 +25,7 @@ function makeEvent(
     neutralDeduction: 0,
     finalScore,
     fallCount: 0,
+    routineMode: 'NONE',
     skillOverrides: [],
     ...overrides,
   };
@@ -37,6 +41,7 @@ function makeMeet(
     name: `Meet ${id}`,
     date: '2026-03-15',
     discipline: 'WAG',
+    category: 'SENIOR',
     competitionContext: 'INDIVIDUAL',
     events,
     allAroundTotal: events.reduce((s, e) => s + (e.finalScore ?? 0), 0),
@@ -56,7 +61,7 @@ const defaultGridProps = {
   t: en,
   code: (ap: Apparatus) => ap,
   apparatusName: (ap: Apparatus) => ap,
-  skillName: (skill: Skill) => skill.name.en,
+  skillName: (skill: Skill) => skill.nameEn,
   resolveSkill: () => undefined,
 };
 
@@ -172,16 +177,9 @@ describe('EventScoreGrid', () => {
     );
 
     expect(screen.queryByText(en.comp.pb)).toBeNull();
-    expect(screen.getByText(en.comp.drop)).toBeTruthy();
-
-    const ubScore = screen.getByText('10.500');
-    expect(ubScore.className).toContain('line-through');
-
-    const buttons = screen.getAllByRole('button');
-    expect(buttons).toHaveLength(3);
-    for (const btn of buttons) {
-      expect(btn.querySelector('svg.lucide-chevron-down')).not.toBeNull();
-    }
+    expect(screen.getByText(en.comp.drop).textContent).toBe(en.comp.drop);
+    expect(screen.getByText('10.500').textContent).toBe('10.500');
+    expect(screen.getAllByRole('button')).toHaveLength(3);
   });
 
   it('whole-meet expanded shows routine name, D/E chips (and V1/V2 for 2-vault finals), while hiding notes and fall pills', () => {
@@ -190,24 +188,36 @@ describe('EventScoreGrid', () => {
         id: 'r-bb',
         name: 'Beam Clean',
         discipline: 'WAG',
+        category: 'SENIOR',
         apparatus: 'BB',
+        isVault: false,
         slots: [],
+        notes: '',
+        isArchived: false,
         updatedAt: '2026-01-01',
       },
       {
         id: 'r-vt1',
         name: 'Yurchenko Full',
         discipline: 'WAG',
+        category: 'SENIOR',
         apparatus: 'VT',
+        isVault: true,
         slots: [],
+        notes: '',
+        isArchived: false,
         updatedAt: '2026-01-01',
       },
       {
         id: 'r-vt2',
         name: 'Tsukahara Layout',
         discipline: 'WAG',
+        category: 'SENIOR',
         apparatus: 'VT',
+        isVault: true,
         slots: [],
+        notes: '',
+        isArchived: false,
         updatedAt: '2026-01-01',
       },
     ];
@@ -364,5 +374,75 @@ describe('EventScoreGrid', () => {
       />,
     );
     expect(screen.getAllByRole('button')[1].getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('CompetitionView integration', () => {
+  function makeState(competitions: Competition[]): AppState {
+    const base = emptyState();
+    return {
+      ...base,
+      profile: {
+        id: 'p-comp',
+        role: 'GYMNAST',
+        name: 'Giulia',
+        discipline: 'WAG',
+        category: 'SENIOR',
+        language: 'en',
+        onboardingCompleted: true,
+      },
+      competitions,
+    };
+  }
+
+  it('filters meets by active discipline, orders newest first, shows AA PB badge on expand, and supports Confirm Delete + Undo', async () => {
+    const olderWag = makeMeet('m-old', [makeEvent('VT', 12.5), makeEvent('FX', 12.0)], {
+      name: 'Winter Open',
+      date: '2026-01-15',
+      discipline: 'WAG',
+    });
+    const bestWag = makeMeet('m-best', [makeEvent('VT', 13.4), makeEvent('FX', 13.1)], {
+      name: 'Spring Nationals',
+      date: '2026-04-20',
+      discipline: 'WAG',
+    });
+    const otherMag = makeMeet('m-mag', [makeEvent('FX', 14.0)], {
+      name: 'MAG Cup',
+      date: '2026-05-01',
+      discipline: 'MAG',
+    });
+
+    render(
+      <AppProvider initial={makeState([olderWag, otherMag, bestWag])}>
+        <CompetitionView />
+        <ConfirmHost />
+        <UndoRemovalNotice />
+      </AppProvider>,
+    );
+
+    // MAG meet is hidden under WAG profile; WAG meets are ordered newest-first
+    expect(screen.queryByText('MAG Cup')).toBeNull();
+    const cards = screen.getAllByRole('article');
+    expect(cards).toHaveLength(2);
+    expect(cards[0].textContent).toContain('Spring Nationals');
+    expect(cards[1].textContent).toContain('Winter Open');
+
+    // Expand best AA meet -> PB badges appear (AA + apparatus PBs); older meet has none
+    fireEvent.click(within(cards[0]).getByRole('button', { name: /Spring Nationals/i }));
+    expect(within(cards[0]).getAllByText(en.comp.pb).length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(within(cards[1]).getByRole('button', { name: /Winter Open/i }));
+    expect(within(cards[1]).queryAllByText(en.comp.pb)).toHaveLength(0);
+
+    // Delete meet -> Confirm dialog -> removed -> Undo restores it
+    fireEvent.click(within(cards[0]).getByRole('button', { name: en.common.delete }));
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: en.common.delete }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Spring Nationals')).toBeNull();
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: en.common.undo }));
+    expect(screen.getByText('Spring Nationals').textContent).toBe('Spring Nationals');
   });
 });

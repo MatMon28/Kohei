@@ -17,7 +17,8 @@ import {
   type Timeframe,
 } from '../../utils/stats';
 import { Collapse } from '../common/Collapse';
-import { DateRangePills, FilterToggleButton, Segmented, Switch } from '../common/Controls';
+import { FilterToggleButton, Segmented, Switch } from '../common/Controls';
+import { DateRangePills } from '../common/DateRangePills';
 import { DatePickerField } from '../common/DateTimeFields';
 import { Modal } from '../common/Modal';
 import { EmptyHint } from '../common/Tile';

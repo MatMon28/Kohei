@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoachTimerCard } from '../src/components/coach/widgets/CoachTimerCard';
@@ -125,7 +125,6 @@ function CoachWrapper({ children }: { children: ReactNode }) {
 describe('FocusTimerWidget & CoachTimerCard controls', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -526,12 +525,58 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
     expect(screen.getByRole('button', { name: 'Remove #1' })).toBeTruthy();
   });
 
+  it('preserves existing counter.count and live challenge state when launching Tabata or Countdown in Focus Mode', async () => {
+    const { result } = renderHook(() => useFocus(), { wrapper: AthleteWrapper });
+
+    await waitFor(() => expect(result.current.session).toBeDefined());
+
+    act(() => {
+      result.current.enterFocusMode();
+    });
+    expect(result.current.session.active).toBe(true);
+
+    act(() => {
+      result.current.toggleTool('counter');
+      result.current.incrementCounter();
+      result.current.incrementCounter();
+      result.current.toggleTool('challenge');
+      result.current.updateChallengeSetup((prev) => ({ ...prev, fixedAttemptsCount: 7 }));
+    });
+    act(() => {
+      result.current.startChallenge();
+    });
+
+    expect(result.current.session.counter.count).toBe(2);
+    expect(result.current.session.challenge.step).toBe('LIVE');
+    expect(result.current.session.challenge.setup.fixedAttemptsCount).toBe(7);
+
+    act(() => {
+      result.current.launchTabataInFocus({ workSeconds: 30, restSeconds: 15, rounds: 4, prepSeconds: 5 });
+    });
+
+    expect(result.current.session.timer.mode).toBe('TABATA');
+    expect(result.current.session.toolOpen).toEqual({ timer: true, counter: true, challenge: true });
+    expect(result.current.session.counter.count).toBe(2);
+    expect(result.current.session.challenge.step).toBe('LIVE');
+    expect(result.current.session.challenge.setup.fixedAttemptsCount).toBe(7);
+
+    act(() => {
+      result.current.launchCountdownInFocus(45);
+    });
+
+    expect(result.current.session.timer.mode).toBe('COUNTDOWN');
+    expect(result.current.session.timer.cdDurationMs).toBe(45_000);
+    expect(result.current.session.counter.count).toBe(2);
+    expect(result.current.session.challenge.step).toBe('LIVE');
+    expect(result.current.session.challenge.setup.fixedAttemptsCount).toBe(7);
+  });
+
   it('restores a cleared marked set in PrepSetRunner when clicking Undo', () => {
     const initialItems: PrepRunnerItem[] = [
       {
         id: 'ex1',
         name: 'Hollow hold',
-        sets: [{ targetType: 'TIME', seconds: 30, status: 'DONE' }],
+        sets: [{ holdSeconds: 30, status: 'DONE' }],
       },
     ];
 
@@ -539,7 +584,7 @@ describe('FocusTimerWidget & CoachTimerCard controls', () => {
       const [items, setItems] = useState<PrepRunnerItem[]>(initialItems);
       return (
         <div>
-          <div data-testid="set-status">{items[0].sets[0].status ?? 'UNMARKED'}</div>
+          <div data-testid="set-status">{items[0].sets?.[0]?.status ?? 'UNMARKED'}</div>
           <PrepSetRunner items={items} onChange={setItems} tone="PB" sourceKey="test-runner" />
           <UndoRemovalNotice floating />
         </div>

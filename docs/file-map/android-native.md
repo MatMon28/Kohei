@@ -6,28 +6,41 @@
 >
 > **Related:** [file map index](README.md), [../android-apk.md](../android-apk.md), [../known-gaps.md](../known-gaps.md)
 
+## Build & configuration
+
 | File | Role |
 | --- | --- |
 | `android/AGENTS.md` | Scoped rules for Android native Java, Gradle, Capacitor, and manifest changes. |
-| `android/settings.gradle` | Pre-flight guard (Capacitor modules in the root `node_modules/`, generated Cordova module, web bundle) and the project includes. |
-| `android/capacitor.settings.gradle`, `app/capacitor.build.gradle` | Capacitor-generated files (written in that format; replaced by `cap sync`). |
-| `android/build.gradle`, `variables.gradle`, `gradle.properties`, `gradlew*`, `gradle/` | Root build, SDK / library versions, Gradle wrapper (copied from kakcal's scaffold). |
-| `android/app/build.gradle` | Application id `app.kohei.diary`, version, R8 for release. |
-| `android/app/proguard-rules.pro` | Keeps `MainActivity`. |
-| `app/src/main/AndroidManifest.xml` | One activity, `MusicPlaybackService`, FileProvider, 5 permissions (`INTERNET`, `VIBRATE`, `ACCESS_NOTIFICATION_POLICY`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`), `android:allowBackup="true"`. |
+| `android/settings.gradle` | Root Gradle module includes (`:app`, `:capacitor-cordova-android-plugins`) and `capacitor.settings.gradle` include. |
+| `android/capacitor.settings.gradle`, `app/capacitor.build.gradle` | Capacitor-generated files (replaced by `cap sync android`). |
+| `android/build.gradle`, `variables.gradle`, `gradle.properties`, `gradlew*`, `gradle/` | Root build, SDK / library versions (`minSdk 24`, `compileSdk`/`targetSdk 36`), and Gradle wrapper. |
+| `android/app/build.gradle` | Application id `app.kohei.diary`, `versionCode 1`, `versionName "1.0"`, debug/release build config (`minifyEnabled false`). |
+| `android/app/proguard-rules.pro` | Default ProGuard template (currently all commented out). |
+| `app/src/main/AndroidManifest.xml` | One activity, `MusicPlaybackService`, FileProvider, 5 permissions (`INTERNET`, `VIBRATE`, `ACCESS_NOTIFICATION_POLICY`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`), `android:allowBackup="true"`, notification small-icon metadata. |
+
+## Native Java & tests
+
+| File | Role |
+| --- | --- |
 | `app/src/main/java/app/kohei/diary/MainActivity.java` | `BridgeActivity`; registers `FocusModePlugin`, `HapticsPlugin`, `ExportPlugin`, `MusicImportPlugin`, and `MusicPlayerPlugin`, owns `"kohei-export-picker"`, runs `ExportStore.recover()`, and paints the WebView in the canvas colour. |
 | `app/src/main/java/app/kohei/diary/FocusModePlugin.java` | Local Capacitor plugin (`FocusMode`) implementing Screen Pinning (`startLockTask`/`stopLockTask`) and Priority Do Not Disturb with prior-filter restore. |
 | `app/src/main/java/app/kohei/diary/HapticsPlugin.java` | Local Capacitor plugin (`KoheiHaptics`) triggering Android `View.performHapticFeedback` patterns (`light`, `medium`, `success`, `warning`). |
 | `app/src/main/java/app/kohei/diary/ExportPlugin.java` | Local Capacitor plugin (`KoheiExport`) for SAF document export (`exportBackup`, `exportFile`, `takeLastExport`) and `FileProvider` sharing (`shareFile`). |
-| `app/src/main/java/app/kohei/diary/ExportStore.java` | Crash-safe export staging in `filesDir/exports`, 64 KB chunked SAF write + read-back verification, orphan cleanup, and boot recovery. |
+| `app/src/main/java/app/kohei/diary/ExportStore.java` | Crash-safe export staging in `filesDir/exports`, 64 KB chunked SAF write + read-back verification (`.json`, `.xlsx`, `.txt`, `.zip`), orphan cleanup, and boot recovery. |
 | `app/src/main/java/app/kohei/diary/MusicImportPlugin.java` | Local Capacitor plugin (`KoheiMusicImport`) staging `ACTION_SEND`/`ACTION_SEND_MULTIPLE` audio shares into `filesDir/audio/`, managing audio files, and streaming `.zip` Music Bundles. |
 | `app/src/main/java/app/kohei/diary/MusicPlaybackService.java` | AndroidX Media3 `MediaSessionService` hosting `ExoPlayer` for background gym-floor playback, lock-screen controls, and Bluetooth audio. |
 | `app/src/main/java/app/kohei/diary/MusicPlayerPlugin.java` | Local Capacitor plugin (`KoheiMusicPlayer`) driving `MusicPlaybackService` with lead-in silence, trim start/end bounds, seek, and progress events. |
-| `app/src/test/java/app/kohei/diary/ExportStoreTest.java`, `StubDocumentsProvider.java`, `com/getcapacitor/myapp/ExampleUnitTest.java`, `src/androidTest/.../ExampleInstrumentedTest.java` | Robolectric JVM unit tests for `ExportStore` (write, verification, cleanup, process-death recovery) plus default Capacitor unit/instrumented test templates. |
+| `app/src/test/java/app/kohei/diary/ExportStoreTest.java`, `StubDocumentsProvider.java` | Robolectric JVM unit tests for `ExportStore` (write, verification, cleanup, process-death recovery). |
+
+## Resources (`android/app/src/main/res/`)
+
+| File | Role |
+| --- | --- |
 | `res/values/strings.xml` | App name and activity title (`kohei`). |
 | `res/values/colors.xml`, `res/values-night/colors.xml` | Canvas and accent colours for light and dark, mirroring the Classic tokens. |
-| `res/values/styles.xml` | App theme and the launch-screen theme (canvas colour, transparent icon). |
-| `res/values/ic_launcher_background.xml`, `res/drawable-v24/ic_launcher_foreground.xml`, `res/mipmap-anydpi-v26/*.xml`, `res/mipmap-*/ic_launcher*.png` | Adaptive, legacy and round launcher icons (PNG files generated by `scripts/render-icons.py`). |
-| `res/drawable/splash_blank.xml`, `res/drawable*/splash.png`, `res/layout/activity_main.xml`, `res/xml/file_paths.xml`, `res/xml/config.xml`, `res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml` | Transparent launch icon, Capacitor splash PNGs/layout, FileProvider paths, Capacitor XML config, and Android Auto Backup / device-transfer exclusion rules for local audio & staged export artifacts. |
+| `res/values/styles.xml` | App theme and launch-screen theme (canvas colour, transparent icon). |
+| `res/values/ic_launcher_background.xml`, `res/drawable/ic_launcher_background.xml`, `res/drawable-v24/ic_launcher_foreground.xml`, `res/mipmap-anydpi-v26/*.xml`, `res/mipmap-*/ic_launcher*.png` | Adaptive, legacy, and round launcher icons (PNG files generated by `scripts/render-icons.py`). |
+| `res/drawable-*/ic_stat_kohei.png` | Monochrome white status-bar notification icons across densities (generated by `scripts/render-icons.py`). |
+| `res/drawable/splash_blank.xml`, `res/drawable*/splash.png`, `res/layout/activity_main.xml`, `res/xml/file_paths.xml`, `res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml` | Transparent launch icon, Capacitor splash PNGs/layout, FileProvider paths, and Android Auto Backup / device-transfer exclusion rules for local audio & staged export artifacts. |
 
-Git-ignored and generated by `npm run android:prepare`: `android/app/src/main/assets/public/`, `capacitor.config.json` and `capacitor.plugins.json` in assets, `android/capacitor-cordova-android-plugins/`.
+Git-ignored and generated by `npm run android:prepare` (`cap sync android`): `android/app/src/main/assets/public/`, `android/app/src/main/assets/capacitor.config.json`, `android/app/src/main/assets/capacitor.plugins.json`, `android/app/src/main/res/xml/config.xml`, and `android/capacitor-cordova-android-plugins/`.

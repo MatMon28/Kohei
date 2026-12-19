@@ -192,4 +192,57 @@ describe('D-Score Engine: 8-element selection, deduplication, EG/CR & caps', () 
     // All 4 CRs satisfied
     expect(resOne.components?.elementGroupTotal).toBe(2.0);
   });
+
+  it('evaluates WAG UB CR1-CR4 (excluding casts/mounts/flights), 7+1 cap, and Senior vs Junior dismount bonus', () => {
+    const ubSkills: Skill[] = [
+      makeSkill('mount', { discipline: 'WAG', apparatus: 'UB', codeNumber: '1.301', elementGroup: 1, difficultyLetter: 'C', difficultyValue: 0.3, copMeta: { isFlight: true, isGripChange: true, isNonFlightTurn360: true } }),
+      makeSkill('cast', { discipline: 'WAG', apparatus: 'UB', codeNumber: '2.201', elementGroup: 2, nameEn: 'Cast handstand 1/2', difficultyLetter: 'B', difficultyValue: 0.2, copMeta: { isGripChange: true } }),
+      makeSkill('pak', { discipline: 'WAG', apparatus: 'UB', codeNumber: '3.404', elementGroup: 3, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { isFlight: true, flightDirection: 'HB_TO_LB' } }),
+      makeSkill('tkachev', { discipline: 'WAG', apparatus: 'UB', codeNumber: '3.405', elementGroup: 3, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { isFlight: true, flightDirection: 'SAME_BAR' } }),
+      makeSkill('grip', { discipline: 'WAG', apparatus: 'UB', codeNumber: '4.302', elementGroup: 4, nameEn: 'Clear hip reverse grip', difficultyLetter: 'C', difficultyValue: 0.3, copMeta: { isGripChange: true } }),
+      makeSkill('pirouette', { discipline: 'WAG', apparatus: 'UB', codeNumber: '4.403', elementGroup: 4, nameEn: 'Giant 1/1', difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { isNonFlightTurn360: true } }),
+      makeSkill('extra1', { discipline: 'WAG', apparatus: 'UB', codeNumber: '4.305', elementGroup: 4, difficultyLetter: 'C', difficultyValue: 0.3 }),
+      makeSkill('extra2', { discipline: 'WAG', apparatus: 'UB', codeNumber: '4.306', elementGroup: 4, difficultyLetter: 'C', difficultyValue: 0.3 }),
+      makeSkill('dmtD', { discipline: 'WAG', apparatus: 'UB', codeNumber: '6.401', elementGroup: 6, difficultyLetter: 'D', difficultyValue: 0.4, isDismount: true }),
+    ];
+
+    // Mount & cast alone must NOT satisfy CR3 or CR4
+    const mountCastOnly = calculateDScore(makeRoutine('WAG', 'UB', ['mount', 'cast']), ubSkills, { discipline: 'WAG', category: 'SENIOR' });
+    expect(mountCastOnly.components?.elementGroupTotal).toBe(0);
+
+    // Full UB routine: 9 skills -> top 7 non-dismount + dismount = 8 counted, all 4 CRs = 2.0, Senior D dismount bonus = +0.2
+    const fullRoutine = makeRoutine('WAG', 'UB', ['mount', 'cast', 'pak', 'tkachev', 'grip', 'pirouette', 'extra1', 'extra2', 'dmtD']);
+    const senior = calculateDScore(fullRoutine, ubSkills, { discipline: 'WAG', category: 'SENIOR' });
+    expect(senior.components?.countedCount).toBe(8);
+    expect(senior.components?.elementGroupTotal).toBe(2.0);
+    expect(senior.components?.dismountBonus).toBe(0.2);
+
+    // Junior gets no dismount bonus; Senior with fall loses dismount bonus
+    expect(calculateDScore(fullRoutine, ubSkills, { discipline: 'WAG', category: 'JUNIOR' }).components?.dismountBonus).toBe(0);
+    expect(calculateDScore(fullRoutine, ubSkills, { discipline: 'WAG', category: 'SENIOR', hasFall: true }).components?.dismountBonus).toBe(0);
+
+    // Without dismount, UB caps at 7 counted elements
+    const noDmt = calculateDScore(makeRoutine('WAG', 'UB', ['mount', 'cast', 'pak', 'tkachev', 'grip', 'pirouette', 'extra1', 'extra2']), ubSkills, { discipline: 'WAG', category: 'SENIOR' });
+    expect(noDmt.components?.countedCount).toBe(7);
+    expect(noDmt.warnings).toContain('MISSING_DISMOUNT');
+  });
+
+  it('caps 5 unconnected MAG HB flights at 4 and handles empty routines and missing skill refs', () => {
+    const flights = [1, 2, 3, 4, 5].map((n) =>
+      makeSkill(`uf${n}`, { discipline: 'MAG', apparatus: 'HB', codeNumber: `II.${n}`, elementGroup: 2, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { isFlight: true } }),
+    );
+    const dmt = makeSkill('dmt', { discipline: 'MAG', apparatus: 'HB', codeNumber: 'IV.1', elementGroup: 4, difficultyLetter: 'D', difficultyValue: 0.4, isDismount: true });
+    const unconnected = calculateDScore(makeRoutine('MAG', 'HB', ['uf1', 'uf2', 'uf3', 'uf4', 'uf5', 'dmt']), [...flights, dmt], { discipline: 'MAG', category: 'SENIOR' });
+    expect(unconnected.components?.countedCount).toBe(5); // 4 flights + 1 dismount
+    expect(unconnected.breakdown.find((b) => b.skillId === 'uf5')?.counted).toBe(false);
+
+    const connected = calculateDScore(makeRoutine('MAG', 'HB', ['uf1', 'uf2', 'uf3', 'uf4', 'uf5', 'dmt'], 'SENIOR', [0]), [...flights, dmt], { discipline: 'MAG', category: 'SENIOR' });
+    expect(connected.components?.countedCount).toBe(6); // 5th flight unlocked when 2 flights are connected
+
+    const emptyRes = calculateDScore(makeRoutine('MAG', 'HB', []), [], { discipline: 'MAG', category: 'SENIOR' });
+    expect(emptyRes.total).toBeNull();
+
+    const missingRefRes = calculateDScore(makeRoutine('MAG', 'HB', ['nonexistent-id']), [], { discipline: 'MAG', category: 'SENIOR' });
+    expect(missingRefRes.warnings).toContain('MISSING_SKILL_REF');
+  });
 });

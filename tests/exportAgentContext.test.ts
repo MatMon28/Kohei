@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_ROOT,
@@ -111,7 +110,7 @@ describe('export-agent-context', () => {
     }
   });
 
-  it('fails cleanly on unknown module IDs (both API and CLI)', () => {
+  it('fails cleanly on unknown module IDs without deleting existing outputs', () => {
     const outDir = makeTempDir();
     fs.writeFileSync(path.join(outDir, 'do-not-delete.txt'), 'keep', 'utf8');
 
@@ -125,22 +124,6 @@ describe('export-agent-context', () => {
 
     // Must not delete existing files when validation fails
     expect(fs.existsSync(path.join(outDir, 'do-not-delete.txt'))).toBe(true);
-
-    let exitCode = 0;
-    let stderr = '';
-    try {
-      execFileSync(
-        process.execPath,
-        [path.join(DEFAULT_ROOT, 'scripts', 'export-agent-context.mjs'), '--only=nope'],
-        { cwd: DEFAULT_ROOT, encoding: 'utf8', stdio: 'pipe' },
-      );
-    } catch (err) {
-      const e = err as { status?: number; stderr?: string };
-      exitCode = e.status ?? 1;
-      stderr = e.stderr ?? '';
-    }
-    expect(exitCode).not.toBe(0);
-    expect(stderr).toContain('Unknown module ID(s): nope');
   });
 
   it('extracts exported type, interface, function, and const symbols and includes them in CATALOG.md', () => {

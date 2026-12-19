@@ -30,7 +30,7 @@ function makeGroup(overrides: Partial<CoachGroup> = {}): CoachGroup {
     name: 'Silver',
     discipline: 'MAG',
     categoryIds: [],
-    tone: 'indigo',
+    tone: 'INDIGO',
     coachIds: ['coach-1'],
     trainingDays: ['mon', 'wed', 'fri'],
     startTime: '16:00',
@@ -272,7 +272,7 @@ describe('manual Coach session duration & hours', () => {
       name: 'Coach A',
       initials: 'CA',
       role: 'Head',
-      tone: 'indigo',
+      tone: 'INDIGO',
       isMe: true,
       updatedAt: '2026-01-01T00:00:00.000Z',
     };

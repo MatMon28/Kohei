@@ -67,7 +67,6 @@ function makeBaseState(role: 'GYMNAST' | 'COACH' = 'GYMNAST'): AppState {
 describe('MonthCalendarModal & CoachPlanView swipe parity', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
   afterEach(() => {

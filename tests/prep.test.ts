@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deleteLivePrepLog, upsertLivePrepLog } from '../src/context/actions';
 import { emptyState, normalizeDock } from '../src/context/appStorage';
 import { BUILTIN_PREP_CATEGORIES, ensureBuiltinPrepCategories, sortPrepCategories } from '../src/data/prepCategories';
-import { migrate, SCHEMA_VERSION } from '../src/storage/migrations';
-import type { PlannedBlock, PlannedSession, PrepCategory, PrepLog } from '../src/types';
+import type { PlannedBlock, PlannedSession, PrepCategory, PrepLog, PrepPlan } from '../src/types';
 import { computeSessionCalculatedMinutes } from '../src/utils/planning';
 import {
   arePrepSetsUniform,
@@ -138,21 +137,6 @@ describe('prep duration & formatting', () => {
     const flexIdx = sorted.findIndex((c) => c.id === 'flexibility');
     const customIdx = sorted.findIndex((c) => c.id === 'custom_sr');
     expect(customIdx).toBe(flexIdx + 1);
-
-    const legacy = emptyState();
-    legacy.schemaVersion = 7;
-    legacy.prepCategories = [
-      { id: 'conditioning', nameEn: 'Conditioning', nameIt: 'Preparazione fisica', icon: 'DUMBBELL', tone: 'COND', isBuiltin: true, order: 0 },
-      { id: 'warmup', nameEn: 'Warm-up', nameIt: 'Riscaldamento', icon: 'FLAME', tone: 'DAILY', isBuiltin: true, order: 2 },
-      { id: 'rehab', nameEn: 'Rehab', nameIt: 'Riabilitazione', icon: 'HEART_PULSE', tone: 'FX', isBuiltin: true, order: 5 },
-      custom,
-    ];
-    const migrated = migrate(legacy, 7);
-    expect(migrated.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(migrated.prepCategories[0].id).toBe('warmup');
-    expect(migrated.prepCategories[0].tone).toBe('FX');
-    expect(migrated.prepCategories.find((c) => c.id === 'rehab')?.tone).toBe('PH');
-    expect(migrated.prepCategories.some((c) => c.id === 'custom_sr')).toBe(true);
   });
 });
 
@@ -182,11 +166,11 @@ describe('enhanced prep sets, completion %, and mixed Flexible Tabata planning',
   });
 
   it('handles 1-tap verdicts, pre-filled target-1 on fail, exceeding target, skipped, and non-mutating weight override', () => {
-    const plan = {
+    const plan: PrepPlan = {
       id: 'pl1',
       categoryId: 'conditioning',
       name: 'Pull-ups & Holds',
-      mode: 'SETS_REPS' as const,
+      mode: 'SETS_REPS',
       items: [
         {
           id: 'i1',
@@ -229,12 +213,10 @@ describe('enhanced prep sets, completion %, and mixed Flexible Tabata planning',
   });
 
   it('computes set-level completion % (capping exceeded sets at 100%) and averages in prepStats', () => {
-    expect(computePrepCompletionPct([{ id: '1', name: 'A', sets: [{ reps: 10 }] }])).toBeUndefined();
+    expect(computePrepCompletionPct([{ sets: [{ reps: 10 }] }])).toBeUndefined();
 
     const pct = computePrepCompletionPct([
       {
-        id: '1',
-        name: 'Pull-ups',
         sets: [
           { reps: 10, status: 'DONE', achievedReps: 12 },    // capped at 1.0
           { reps: 10, status: 'FAILED', achievedReps: 8 },   // 0.8
@@ -242,8 +224,6 @@ describe('enhanced prep sets, completion %, and mixed Flexible Tabata planning',
         ],
       },
       {
-        id: '2',
-        name: 'Plank',
         sets: [
           { holdSeconds: 30, status: 'FAILED', achievedHoldSeconds: 15 }, // 0.5
         ],

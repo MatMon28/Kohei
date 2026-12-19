@@ -1,24 +1,22 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { ModalHost } from '../src/components/modals/ModalHost';
 import { PlanView } from '../src/components/plan/PlanView';
-import { AppProvider } from '../src/context/AppContext';
+import { AppProvider, useAppState } from '../src/context/AppContext';
 import { emptyState } from '../src/context/appStorage';
+import { FocusProvider } from '../src/context/FocusContext';
 import type { AppState } from '../src/types';
 import { todayKey } from '../src/utils/dates';
 import { weekDaysOf, weekStartOf } from '../src/utils/planning';
 
-function makePlanState(): { state: AppState; plannedDate: string; restDate: string; emptyDate: string } {
+function makePlanState(): { state: AppState } {
   const base = emptyState();
   const monday = weekStartOf(todayKey(), true);
   const week = weekDaysOf(monday);
   const plannedDate = week[0];
   const restDate = week[1];
-  const emptyDate = week[2];
 
   return {
-    plannedDate,
-    restDate,
-    emptyDate,
     state: {
       ...base,
       profile: {
@@ -58,32 +56,37 @@ function makePlanState(): { state: AppState; plannedDate: string; restDate: stri
   };
 }
 
-describe('PlanView single-day save button', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  });
+function TemplateCountProbe() {
+  const { state } = useAppState();
+  return <output data-testid="tpl-names">{state.planTemplates.map((t) => t.name).join(',')}</output>;
+}
 
-  afterEach(() => {
-    cleanup();
-    vi.restoreAllMocks();
-  });
-
-  it('renders Save day as plan to the left of the Rest button only on non-empty, non-rest days', () => {
+describe('PlanView single-day save flow', () => {
+  it('shows Save day as plan only on non-empty, non-rest days and saves a 1-day template via SaveWeekAsPlanModal', async () => {
     const { state } = makePlanState();
     render(
       <AppProvider initial={state}>
-        <PlanView />
+        <FocusProvider>
+          <PlanView />
+          <ModalHost />
+          <TemplateCountProbe />
+        </FocusProvider>
       </AppProvider>,
     );
 
     const saveButtons = screen.getAllByRole('button', { name: 'Save day as plan' });
     expect(saveButtons).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Toggle rest day' })).toHaveLength(7);
 
-    const restButtons = screen.getAllByRole('button', { name: 'Toggle rest day' });
-    expect(restButtons).toHaveLength(7);
+    // Clicking Save day as plan opens SaveWeekAsPlanModal and saves into state.planTemplates
+    fireEvent.click(saveButtons[0]);
+    const dialog = await screen.findByRole('dialog');
+    const nameInput = dialog.querySelector<HTMLInputElement>('input[type="text"], input:not([type])')!;
+    fireEvent.change(nameInput, { target: { value: 'Floor Monday' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    // The save-day button is placed immediately before the rest button on the planned day row
-    expect(saveButtons[0].nextElementSibling).toBe(restButtons[0]);
+    await waitFor(() => {
+      expect(screen.getByTestId('tpl-names').textContent).toBe('Floor Monday');
+    });
   });
 });

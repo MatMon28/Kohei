@@ -6,6 +6,7 @@ import {
   patchCoachFilters,
   patchUiState,
   readUiState,
+  sanitizeStatsUi,
   UI_STATE_KEY,
   writeUiState,
 } from '../src/storage/uiState';
@@ -52,9 +53,38 @@ describe('uiState persistence', () => {
     expect(readUiState()).toEqual({});
   });
 
-  it('handles corrupt JSON gracefully', () => {
+  it('handles corrupt JSON gracefully, migrates legacy tabs, enforces UI prefs size cap, and sanitizes Stats UI', () => {
     localStorage.setItem(UI_STATE_KEY, '{not-valid');
     expect(readUiState()).toEqual({});
+
+    localStorage.setItem(UI_STATE_KEY, JSON.stringify({ activeTab: 'skills' }));
+    expect(readUiState().activeTab).toBe('routines');
+    localStorage.setItem(UI_STATE_KEY, JSON.stringify({ activeTab: 'conditioning' }));
+    expect(readUiState().activeTab).toBe('prep');
+
+    // Reject oversized untrusted UI preference payloads (> 20k chars)
+    expect(applyUiPreferences({ expandedTiles: ['x'.repeat(25_000)] })).toBe(false);
+
+    // seenPageTips keeps valid gymnast and coach:<tab> entries only
+    expect(applyUiPreferences({ seenPageTips: ['training', 'coach:music', 'coach:bogus', 'bogus'] })).toBe(true);
+    expect(readUiState().seenPageTips).toEqual(['training', 'coach:music']);
+
+    // sanitizeStatsUi strips invalid dates/apparatus/lengths and preserves valid sections
+    expect(sanitizeStatsUi(null)).toBeUndefined();
+    const sanitized = sanitizeStatsUi({
+      timeframe: 'custom',
+      custom: { from: '2026-10-01', to: 'bad-date' },
+      selectedApparatus: ['FX', 'INVALID', 'FX'],
+      visibleSections: { routines: false, skills: true },
+      filters: { lengths: ['FULL', 'BOGUS'], skillIds: ['sk1', 123], context: 'TEAM' },
+    });
+    expect(sanitized).toEqual({
+      timeframe: 'custom',
+      custom: { from: '2026-10-01', to: '' },
+      selectedApparatus: ['FX'],
+      visibleSections: { routines: false, skills: true, prep: true, wellness: true, time: true },
+      filters: { lengths: ['FULL'], skillIds: ['sk1'], context: 'TEAM' },
+    });
   });
 });
 

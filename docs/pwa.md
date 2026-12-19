@@ -8,18 +8,18 @@
 
 | Piece | File | Notes |
 | --- | --- | --- |
-| Manifest | `public/manifest.webmanifest` | `display: standalone`, relative `start_url` / `scope` (`./`), portrait, theme and background `#F3EFE4`. |
+| Manifest | `public/manifest.webmanifest` | `display: standalone`, relative `start_url` (`./?source=pwa`) and `scope` (`./`), portrait, theme and background `#EFE9DD`. |
 | Icons | `public/kohei-icon-light.svg` & `kohei-icon-dark.svg` (favicons, theme-aware notification icons), `public/kohei-logo-light.svg` & `kohei-logo-dark.svg` (wordmark), `public/kohei-animation-light.svg` & `kohei-animation-dark.svg` (intro splash), `public/icons/icon-192.png`, `icon-512.png`, `maskable-512.png` (artwork inside the safe zone), `apple-touch-icon.png` (180 px), `notification-badge.png` (96 px monochrome white) | Rendered by `python3 scripts/render-icons.py`. |
 | Document tags | `index.html`, between `<!-- pwa:start -->` and `<!-- pwa:end -->` | Manifest link, Apple touch icon, web-app meta tags. `prepare-android.mjs` removes this block. |
 | Service worker | `public/offline-worker.js`, registered in `src/main.tsx` (production, secure context, not inside the APK) | See below. |
-| Host headers | `public/_headers` (Netlify / Cloudflare Pages), `vercel.json` (Vercel) | The worker, the manifest and the icons are always revalidated; `/assets/*` is immutable. |
+| Host headers | `public/_headers` (Netlify / Cloudflare Pages), `vercel.json` (Vercel) | `/index.html`, the worker, manifest, and icons are always revalidated; `/assets/*` is immutable. |
 
 ## Service worker strategy
 
-- **Install:** precaches the shell (`index.html`), every hashed file under `assets/` (the list is stamped in at build time) and, best effort, the manifest and light-weight brand icons (`PWA_ASSETS`, excluding CoP JSON catalogs so onboarding/coach loads stay lean). A missing hashed asset fails the install on purpose.
+- **Install:** precaches the shell (`index.html`), hashed files under `assets/` (excluding non-Classic `.woff2` fonts — Space Grotesk, Chakra Petch, Roboto — which are cached on demand at runtime), and best-effort manifest + lightweight brand icons (`PWA_ASSETS`, excluding CoP JSON catalogs so onboarding/coach loads stay lean). A missing precached hashed asset fails the install on purpose.
 - **Navigations** to the app root or `index.html`: the cached shell is served immediately and refreshed in the background for the next launch.
-- **`/assets/*`:** cache first (content-hashed, immutable).
-- **CoP catalogs & media:** `data/cop-*.json` (`kohei-cop-data-v1`) and `/cop-media/` (`kohei-cop-media-v1`, LRU-capped at 600 entries) are cached on demand outside the versioned shell cache so upgrades do not wipe or re-download them.
+- **`/assets/*`:** cache first (content-hashed, immutable; includes runtime caching of non-Classic `.woff2` fonts).
+- **CoP catalogs & media:** `data/cop-*.json` (`kohei-cop-data-v1`) and `/cop-media/` (`kohei-cop-media-v1`, FIFO-capped at 600 entries) are cached on demand outside the versioned shell cache so upgrades do not wipe or re-download them.
 - **Versioning:** the shell cache is `kohei-shell-<build id>`. `vite.config.ts` (`stampOfflineWorker`) replaces `__BUILD_ID__` with a hash of the shell and assets and `__PRECACHE_ASSETS__` with the asset list. The current shell cache and the newest two are kept on activate.
 - The worker never sees the diary: data lives in IndexedDB and there are no API requests.
 

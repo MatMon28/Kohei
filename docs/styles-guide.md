@@ -10,11 +10,11 @@ The attribute scheme is `data-theme="<style>"`, `data-mode="light|lite-dark|dark
 
 ## Core rules
 
-1. **Never put a palette colour or raw hex in a component.** No hex values, no Tailwind palette classes (`bg-green-200`), no arbitrary colour classes (`bg-[#...]`), and no hardcoded `font-family` (enforced by `.agents/hooks/guard-edits.mjs` and `tests/invariants.test.ts`). Use the semantic utilities: `bg-canvas`, `bg-card`, `bg-inset`, `bg-hover`, `border-line`, `text-ink`, `text-muted`, `text-on-ink`, `bg-tone`, `border-tone-border`, `text-tone-ink`, `bg-tone-soft`, `text-tone-accent`, `ok-*`, `fail-*`.
-2. **Colour a subtree with `data-tone`.** `data-tone="FX"` (any apparatus id), `COND`, `DAILY`, `OK`, `FAIL`, `NEUTRAL` switch the five `--tone-*` variables for everything inside.
+1. **Never put a palette colour or raw hex in a component.** No raw Tailwind palette classes (`bg-green-200`), no arbitrary hex colour classes (`bg-[#...]`), and no hardcoded `font-family` in components or `App.tsx` (enforced by `tests/invariants.test.ts` and `.agents/hooks/guard-edits.mjs`; `guard-edits.mjs` also blocks raw `#hex` literals in non-token `src/styles/*.css` files and `font-[...]`). Use the semantic utilities: `bg-canvas`, `bg-card`, `bg-inset`, `bg-hover`, `border-line`, `text-ink`, `text-muted`, `text-on-ink`, `bg-tone`, `border-tone-border`, `text-tone-ink`, `bg-tone-soft`, `text-tone-accent`, `ok-*`, `fail-*`.
+2. **Colour a subtree with `data-tone`.** `data-tone="FX"` (any apparatus id), `COND`, `DAILY`, `OK`, `FAIL`, `NEUTRAL`, plus the standalone chromatic tones `CORAL`, `INDIGO`, `LIME`, `MAGENTA`, switch the five `--tone-*` variables for everything inside.
 3. **Tinted elements:** a glyph or title inside a tone field gets `data-tone-ink` so Minimal tints only that text (see `Tile.tsx`). Never put `border-line` on a pastel tile, never put `text-tone-ink` on a plain card, and never use `--pill-radius` (`999px`) on tall/multi-line containers.
-4. **Use the shared classes** for cards and controls so every surface changes with the theme: `.kh-tile`, `.kh-card`, `.kh-inner`, `.kh-btn` (`data-variant="solid|tone|danger"`, `data-size`), `.kh-chip`, `.kh-tag`, `.kh-seg`, `.kh-input`, `.kh-rate`, `.kh-switch`, `.kh-verdict`, `.kh-mark`, `.kh-icon-btn`.
-5. **Verify** with `npx vitest run --reporter=dot --silent=true tests/themes.test.ts tests/invariants.test.ts` and `npm run test:themes` (`scripts/theme-canary.mjs`), covering `Classic · Light`, `Classic · Lite Dark`, `Classic · Dark`, `Glass · Light`, `Pop · Dark`, `Angular · Lite Dark`, `Minimal · Dark`, plus `Mono` (`Cobalt` hue) and `Material` for tinted surfaces.
+4. **Use the shared classes** for cards and controls so every surface changes with the theme: `.kh-tile`, `.kh-card`, `.kh-inner`, `.kh-btn` (`data-variant="solid|tone|danger"`, `data-size`), `.kh-chip`, `.kh-tag`, `.kh-seg`, `.kh-input`, `.kh-rate`, `.kh-switch`, `.kh-verdict`, `.kh-mark`, `.kh-icon-btn`, `.kh-mini-btn`.
+5. **Verify** with `npx vitest run --reporter=dot --silent=true tests/themes.test.ts tests/invariants.test.ts` and `npm run test:themes` (`scripts/theme-canary.mjs`, testing all 27 theme×mode pairs across all 9 themes × `Light`/`Lite Dark`/`Dark`, live computed contrast, style-specific DOM signatures, and `prefers-reduced-motion: reduce`).
 
 ## Files (import order in `src/index.css` is the cascade order; do not reorder)
 
@@ -23,9 +23,9 @@ The attribute scheme is `data-theme="<style>"`, `data-mode="light|lite-dark|dark
 | `fonts.css` | Bundled `@font-face` rules: Nunito (400–900), Space Grotesk Variable, Chakra Petch (500/600/700), Roboto (400/500/700). |
 | `theme-tokens.css` | `@theme inline` mapping, shape defaults, Classic Light / Lite Dark / Dark blocks, apparatus/section/verdict mappings, `data-tone` switches, base rules. |
 | `theme-angular.css`, `theme-aurora.css`, `theme-pop.css`, `theme-playful.css`, `theme-minimal-mono.css`, `theme-glass.css`, `theme-material.css` | **Tokens only** for the other 8 styles (Minimal + Mono share `theme-minimal-mono.css`). One shape block + three mode blocks each (Aurora and Glass include `@media (prefers-reduced-transparency: reduce)` fallbacks). |
-| `motion.css` | Easing variables (`--ease-soft`, `--ease-bounce`, `--ease-exit`) and duration tokens (`--dur-press` through `--dur-bar` for `normal` and `data-motion="fast"`), entrance animations, `.pressable`, `.kh-collapse`, swipe and dock classes, dynamic `will-change` only during active drags, and `@media (prefers-reduced-motion: reduce)` overrides (sole allowed home across `src/styles/`, enforced by `tests/invariants.test.ts`). |
+| `motion.css` | Easing variables (`--ease-soft`, `--ease-bounce`, `--ease-exit`) and duration tokens (`--dur-press` through `--dur-bar` for `normal` and `data-motion="fast"`), entrance animations, `.pressable`, `.kh-collapse`, swipe and dock classes, and `@media (prefers-reduced-motion: reduce)` overrides (sole allowed home across `src/styles/`, enforced by `tests/invariants.test.ts`). |
 | `chrome.css` | Header surface, wordmark, tab pill, dock, dialogs. |
-| `cards.css` | Tiles, cards, buttons, chips, fields, stats bars, chart strokes, and `.kh-cv-card`/`.kh-cv-row` off-screen `content-visibility: auto` classes. |
+| `cards.css` | Tiles, cards, buttons, chips, fields, stats bars, chart strokes, dynamic `will-change` only during active drags, and `.kh-cv-card`/`.kh-cv-row` off-screen `content-visibility: auto` classes. |
 | `themed-cards.css` | Shared non-Classic rules: elevation, nested-card outlines, control outlines, Pop shadows and verdict outlines. |
 | `themed-overrides.css` | Angular chamfers, Pop nav shadow, tab-indicator radius. |
 | `themed-tones.css` | Minimal's text-and-icon-only tone handling. |
@@ -40,19 +40,20 @@ Everything after `motion.css` is wrapped in `@layer components`, so a Tailwind u
 - **Palette** (`--pal-<name>-bg|border|ink|soft|accent`): 12 chromatic families (`green`, `rose`, `sky`, `peach`, `gold`, `lavender`, `teal`, `sand`, `coral`, `indigo`, `lime`, `magenta`) + `NEUTRAL`, picked visually via `ColorSwatchPicker.tsx`. `accent` is the on-surface tone readable on `--bg-card` and `--bg-inset` in all modes.
 - **Apparatus & sections** (defined once on `html[data-theme]` in `theme-tokens.css`):
 
-| Target | Palette family |
+| `data-tone` ID (EN / IT short code) | Palette family |
 | --- | --- |
-| `FX` / `CL` | `green` |
-| `PH` / `CM`, `BB` / `TR` | `rose` |
-| `SR` / `AN` | `sky` |
-| `VT` | `peach` |
-| `PB` / `PP` | `gold` |
-| `HB` / `SB` (High Bar / Sbarra), `UB` / `PA` | `lavender` |
-| `SB` (Cinghietti) | `magenta` |
-| `MT` (Mini Trampolino) | `indigo` |
+| `FX` (`FX` / `CL` — Floor) | `green` |
+| `PH` (`PH` / `CM` — Pommel Horse), `BB` (`BB` / `TR` — Balance Beam) | `rose` |
+| `SR` (`SR` / `AN` — Still Rings) | `sky` |
+| `VT` (`VT` / `VT` — Vault) | `peach` |
+| `PB` (`PB` / `PP` — Parallel Bars) | `gold` |
+| `HB` (`HB` / `SB` — Horizontal Bar / Sbarra), `UB` (`UB` / `PA` — Uneven Bars) | `lavender` |
+| `SB` (`SB` / `CI` — Strap Bar / Cinghietti) | `magenta` |
+| `MT` (`MT` / `MT` — Mini-Trampoline / Mini Trampolino) | `indigo` |
 | `COND` (`--section-conditioning-*`) | `teal` |
 | `DAILY` (`--section-daily-*`) | `sand` |
 | `OK` / `FAIL` (`--ok-*` / `--fail-*`) | `green` / `rose` |
+| `CORAL`, `INDIGO`, `LIME`, `MAGENTA` (standalone tones) | matching palette family |
 
 ## The nine styles
 
@@ -60,7 +61,7 @@ Everything after `motion.css` is wrapped in `@layer components`, so a Tailwind u
 | --- | --- | --- | --- |
 | **Classic** (baseline) | Warm oat canvas (`#EFE9DD` / `#272A33` / `#13151A`), soft pastels (`Nunito`). | 24 px borderless pastel tiles (`--tile-border-width: 0px`, 1 px hairline in Light), flat cards (`--card-shadow: none`), bare outline glyphs, full-pill nav and dock. **Dark and Lite Dark keep pastel tiles with dark ink**; only the canvas and surfaces go dark. | Full-field pastel `--pal-*` families, identical fills in all three modes. |
 | **Angular** | Tactical chamfered polygons (`Chakra Petch`). | `0px` radius + `--clip-lg/md/sm/xs/dock` chamfers, borderless, no shadows. | Full-field tactical tones (orange / steel / amber). |
-| **Aurora** | Frosted glass on a lavender-violet gradient, mint + coral heroes (`Nunito`). | 22 px, translucent surfaces with `backdrop-filter: blur(16px)`, soft shadows, opaque `prefers-reduced-transparency` fallbacks. | Full-field translucent tones (`rgba`) with opaque fallbacks. |
+| **Aurora** | Frosted glass on a lavender-violet gradient, mint + coral heroes (`Nunito`). | 22 px, translucent surfaces with `backdrop-filter: blur(16px)` on floating chrome (`blur(18px)` on dialogs), soft shadows, opaque `prefers-reduced-transparency` fallbacks. | Full-field translucent tones (`rgba`) with opaque fallbacks. |
 | **Pop** | Neo-brutalist bold solids (`Space Grotesk`). | 20 px, `2px / 2.5px` outlines, hard offset shadows (`#000` Light, `#fde047` Lite Dark / Dark), 8 px controls. | Vibrant solids with near-black ink. |
 | **Playful** | Soft bubbly indigo / pastel surfaces (`Space Grotesk`). | 24 px, subtle 1 px borders in all modes, soft shadows, rounded 32 / 40 px nav and dock. | Soft jewel tones (deep in dark modes, pastel in light). |
 | **Minimal** | Hairline crisp slate (`Nunito`). | 14 px, flat `1px solid` borders, no shadows, 11 px rounded-square dock buttons. | **Text and icons only:** fields stay neutral `--bg-card`; only elements marked `data-tone-ink` and glyphs take `--tone-accent` (`>= 4.5:1` AA on `--bg-card` and `--bg-inset`). |

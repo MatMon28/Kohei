@@ -10,10 +10,10 @@
 | --- | --- |
 | `index.html`, `main.tsx`, `App.tsx`, context, types, i18n, styles, root configs | [app-shell.md](app-shell.md) |
 | Shared components (`components/common/`: Header, PageSwiper, ActionDock, Modal, Tile, SearchPicker, controls) | [components-common.md](components-common.md) |
-| Pages and onboarding (Gymnast & Coach tabs) | [components-pages.md](components-pages.md) |
-| Dialogs (`components/modals/`) | [components-modals.md](components-modals.md) |
-| `src/utils/`, `src/data/`, `src/storage/`, `src/engine/` | [utils-data.md](utils-data.md) |
-| `scripts/`, `public/` (manifest, service worker, icons) | [scripts-public.md](scripts-public.md) |
-| Android Java / XML / Gradle | [android-native.md](android-native.md) |
+| Pages and onboarding (Gymnast & Coach tabs, Coach widgets) | [components-pages.md](components-pages.md) |
+| Dialogs (`components/modals/`, `components/modals/settings/`, `components/coach/modals/`) | [components-modals.md](components-modals.md) |
+| `src/storage/`, `src/data/`, `src/engine/`, `src/utils/` | [utils-data.md](utils-data.md) |
+| `scripts/`, `public/`, `src/assets/sounds/`, `.github/workflows/` | [scripts-public.md](scripts-public.md) |
+| Android Java / XML / Gradle (`android/`) | [android-native.md](android-native.md) |
 
-Keep these tables in step: add a row to the right area file whenever you add, rename or remove a file.
+Keep these tables in step: add a row to the right area file whenever you add, rename, or remove a file.

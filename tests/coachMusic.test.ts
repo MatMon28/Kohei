@@ -7,7 +7,7 @@ import {
 } from '../src/context/actions';
 import { emptyState } from '../src/context/appStorage';
 import type { AppState, CoachMusicAssignment, CoachMusicTrack } from '../src/types';
-import { isExternalAudioMuted, setExternalAudioMuted } from '../src/utils/focusAudio';
+import { isExternalAudioMuted, playCountdownBeep, setExternalAudioMuted } from '../src/utils/focusAudio';
 import { buildMusicBundleManifest, planMusicBundleImport } from '../src/utils/musicBundle';
 import {
   applyStickyGroupSelection,
@@ -94,7 +94,7 @@ function seedMusicState(): AppState {
         id: 'plan-1',
         categoryId: 'warmup',
         name: 'Dynamic Warmup',
-        mode: 'EXERCISE_LIST',
+        mode: 'SIMPLE',
         items: [],
         isArchived: false,
         updatedAt: now,
@@ -312,12 +312,54 @@ describe('Coach Music System', () => {
     expect(aliceAssignments).toHaveLength(2);
   });
 
-  it('toggles external audio mute state cleanly for timer mutual exclusion', () => {
-    setExternalAudioMuted(false);
-    expect(isExternalAudioMuted()).toBe(false);
-    setExternalAudioMuted(true);
-    expect(isExternalAudioMuted()).toBe(true);
-    setExternalAudioMuted(false);
-    expect(isExternalAudioMuted()).toBe(false);
+  it('suppresses timer countdown beeps when external audio is muted unless ignoreExternalMute is set', () => {
+    let oscillatorStarts = 0;
+    class FakeAudioContext {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      createGain() {
+        return {
+          gain: { value: 1, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },
+          connect: () => {},
+        };
+      }
+      createOscillator() {
+        return {
+          type: 'triangle',
+          frequency: { setValueAtTime: () => {} },
+          connect: () => {},
+          start: () => { oscillatorStarts += 1; },
+          stop: () => {},
+        };
+      }
+    }
+
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = { AudioContext: FakeAudioContext };
+    try {
+      setExternalAudioMuted(false);
+      expect(isExternalAudioMuted()).toBe(false);
+      playCountdownBeep(false);
+      expect(oscillatorStarts).toBe(1);
+
+      // External Coach Music playback mutes normal timer cues
+      setExternalAudioMuted(true);
+      expect(isExternalAudioMuted()).toBe(true);
+      playCountdownBeep(false);
+      expect(oscillatorStarts).toBe(1);
+
+      // Music delay countdown bypasses external mute via ignoreExternalMute: true
+      playCountdownBeep(false, true);
+      expect(oscillatorStarts).toBe(2);
+
+      // Explicit user mute still suppresses even with ignoreExternalMute: true
+      playCountdownBeep(true, true);
+      expect(oscillatorStarts).toBe(2);
+    } finally {
+      setExternalAudioMuted(false);
+      if (prevWindow === undefined) delete (globalThis as { window?: unknown }).window;
+      else (globalThis as { window?: unknown }).window = prevWindow;
+    }
   });
 });

@@ -13,7 +13,7 @@ export const GAM_SILVER_LEVELS: readonly GamSilverLevel[] = ['LA', 'LB', 'LC', '
 
 export const GAM_SILVER_AGE_GROUPS: readonly GamSilverAgeGroup[] = ['A1', 'A2', 'A3', 'J1', 'J2', 'SENIOR'];
 
-export const GAM_SILVER_APPARATUS_BY_LEVEL: Record<GamSilverLevel, readonly Apparatus[]> = {
+const GAM_SILVER_APPARATUS_BY_LEVEL: Record<GamSilverLevel, readonly Apparatus[]> = {
   LA: ['FX', 'VT', 'MT'],
   LB: ['FX', 'PH', 'VT', 'PB', 'HB', 'MT'],
   LC: ['FX', 'PH', 'VT', 'PB', 'HB', 'MT'],

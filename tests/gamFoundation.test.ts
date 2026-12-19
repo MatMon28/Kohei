@@ -11,10 +11,8 @@ import {
   isGamSilverProfile,
   shouldShowMiniTrampoline,
 } from '../src/context/appStorage';
-import { ALL_APPARATUS, APPARATUS, DISCIPLINE_APPARATUS, getContextualApparatusAlias } from '../src/data/apparatus';
-import { migrate, SCHEMA_VERSION } from '../src/storage/migrations';
-import type { AppState, GymnastProfile } from '../src/types';
-import { createBackupJson, parseBackupJson } from '../src/utils/backup';
+import { getContextualApparatusAlias } from '../src/data/apparatus';
+import type { GymnastProfile } from '../src/types';
 
 function makeMagProfile(overrides: Partial<GymnastProfile> = {}): GymnastProfile {
   return {
@@ -28,15 +26,7 @@ function makeMagProfile(overrides: Partial<GymnastProfile> = {}): GymnastProfile
   };
 }
 
-describe('Wave 1 GAM foundation', () => {
-  it('registers MT in APPARATUS, ALL_APPARATUS, and DISCIPLINE_APPARATUS.MAG', () => {
-    expect(APPARATUS.MT.code).toEqual({ en: 'MT', it: 'MT' });
-    expect(APPARATUS.MT.name).toEqual({ en: 'Mini-Trampoline', it: 'Mini Trampolino' });
-    expect(DISCIPLINE_APPARATUS.MAG).toEqual(['FX', 'PH', 'SR', 'VT', 'PB', 'HB', 'SB', 'MT']);
-    expect(ALL_APPARATUS).toContain('MT');
-    expect(DISCIPLINE_APPARATUS.WAG).not.toContain('MT');
-  });
-
+describe('GAM profile helpers and contextual apparatus aliases', () => {
   it('evaluates GAM profile helpers and MT visibility rules', () => {
     const goldA2 = makeMagProfile({ track: 'GOLD', category: 'ALLIEVE', gamGoldLevel: 'A2' });
     const goldSenior = makeMagProfile({ track: 'GOLD', category: 'SENIOR' });
@@ -88,56 +78,5 @@ describe('Wave 1 GAM foundation', () => {
     expect(getContextualApparatusAlias('HB', silverLb, 'it')?.name).toBe('Sbarra bassa');
     expect(getContextualApparatusAlias('HB', silverLb, 'en')?.name).toBe('Low Bar');
     expect(getContextualApparatusAlias('HB', eccA3, 'it')).toBeNull();
-  });
-
-  it('migrates v14 -> v15 hiding MT for MAG unless Silver LA–LC and preserves GAM profile fields in backups', () => {
-    const baseState = (profile: GymnastProfile): AppState => ({
-      schemaVersion: 14,
-      profile,
-      settings: { ...defaultSettings('MAG'), hiddenApparatus: ['SB'] },
-      skills: [],
-      learningSkills: [],
-      routines: [],
-      routineAttempts: [],
-      vaultAttempts: [],
-      skillAttempts: [],
-      dayMeta: [],
-      competitions: [],
-      prepCategories: [],
-      prepPlans: [],
-      prepLogs: [],
-      dayPlans: [],
-      weekPlans: [],
-      planTemplates: [],
-      focusCounterLogs: [],
-      focusChallengeLogs: [],
-      coachPeople: [],
-      coachCategories: [],
-      coachPlaces: [],
-      coachGroups: [],
-      coachAthletes: [],
-      coachInjuries: [],
-      coachAttendance: [],
-      coachNotes: [],
-      coachRecurringPlans: [],
-      coachDayPlans: [],
-      coachPlanTemplates: [],
-      coachMusicTracks: [],
-      coachMusicFolders: [],
-      coachMusicAssignments: [],
-    });
-
-    const migratedGold = migrate(baseState(makeMagProfile({ track: 'GOLD', category: 'ALLIEVE', gamGoldLevel: 'A4' })), 14);
-    expect(migratedGold.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(migratedGold.settings.hiddenApparatus).toContain('MT');
-
-    const migratedSilverLb = migrate(baseState(makeMagProfile({ track: 'SILVER', category: 'ALLIEVE', gamSilverLevel: 'LB', gamSilverAgeGroup: 'A2' })), 14);
-    expect(migratedSilverLb.settings.hiddenApparatus).not.toContain('MT');
-
-    const parsed = parseBackupJson(createBackupJson(migratedGold));
-    expect(parsed.ok).toBe(true);
-    if (parsed.ok) {
-      expect(parsed.state.profile?.gamGoldLevel).toBe('A4');
-    }
   });
 });

@@ -1,9 +1,10 @@
 import 'fake-indexeddb/auto';
 import { Blob as NodeBlob } from 'node:buffer';
-import { afterAll } from 'vitest';
+import { afterAll, afterEach } from 'vitest';
 import { en } from '../src/i18n/en';
 import { it } from '../src/i18n/it';
 import { seedLocale } from '../src/i18n/loader';
+import { clearAllRemovals, setActiveUndoProfileId } from '../src/utils/undoRemoval';
 
 seedLocale('en', en);
 seedLocale('it', it);
@@ -58,7 +59,12 @@ if (needsMemoryStorage) {
   }
 }
 
-// Keep non-isolated worker threads clean between test files.
+// Keep non-isolated worker threads clean between tests and test files.
+afterEach(() => {
+  clearAllRemovals(false);
+  setActiveUndoProfileId(undefined);
+});
+
 afterAll(() => {
   localStorage.clear();
 });

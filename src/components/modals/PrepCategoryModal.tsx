@@ -1,10 +1,11 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { deletePrepCategory } from '../../context/actions';
+import { deletePrepCategory, restorePrepCategoryBundle, snapshotPrepCategoryDelete } from '../../context/actions';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { PrepCategory } from '../../types';
 import { fmt } from '../../utils/search';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { Modal } from '../common/Modal';
 import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint } from '../common/Tile';
@@ -34,7 +35,11 @@ export function PrepCategoryModal({ dockId, onClose }: { dockId?: string; onClos
       message: fmt(t.prep.deleteCategoryMsg, { name: prepCategoryName(cat, lang) }),
       danger: true,
     })) {
+      const snap = snapshotPrepCategoryDelete(state, cat.id);
       mutate((s) => deletePrepCategory(s, cat.id));
+      if (snap) {
+        offerRemovalUndo(() => mutate((s) => restorePrepCategoryBundle(s, snap)));
+      }
       if (editingCategory?.id === cat.id) {
         setShowForm(false);
         setEditingCategory(undefined);

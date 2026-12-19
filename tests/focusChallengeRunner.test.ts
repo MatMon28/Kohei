@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialChallengeSession } from '../src/utils/focusChallenge';
+import type { FocusCounterState } from '../src/storage/focusSession';
 import {
+  applyAddCounterEntry,
   applyEditChallengeTimedSlot,
   applyEndChallenge,
   applyIncrementCounter,
+  applyInsertCounterEntry,
   applyLogChallengeValue,
   applyRematchChallenge,
+  applyRemoveCounterEntry,
   applyResetChallengeTimedClock,
   applySelectChallengeParticipant,
   applySetChallengeResultsMeta,
@@ -15,6 +19,7 @@ import {
   applyUndoLastChallengeAttempt,
   buildChallengeLogRecord,
   buildCounterLogRecord,
+  sumCounterEntries,
 } from '../src/utils/focusChallengeRunner';
 
 function makeSession(overrides?: Partial<ReturnType<typeof createInitialChallengeSession>['setup']>) {
@@ -221,6 +226,48 @@ describe('focusChallengeRunner', () => {
       loggedAt: '2026-12-05T10:00:00.000Z',
       count: 4,
       note: 'sets',
+    });
+  });
+
+  it('handles SUM counter entries, validation, position-preserving undo insertion, and float-safe totals', () => {
+    let sumCounter: FocusCounterState = { mode: 'SUM', count: 0, entries: [], note: '  reps ' };
+    // Reject non-positive & non-finite values
+    sumCounter = applyAddCounterEntry(sumCounter, 0, 'bad-0');
+    sumCounter = applyAddCounterEntry(sumCounter, -3, 'bad-neg');
+    sumCounter = applyAddCounterEntry(sumCounter, Number.NaN, 'bad-nan');
+    expect(sumCounter.entries).toEqual([]);
+
+    sumCounter = applyAddCounterEntry(sumCounter, 0.1, 'e1');
+    sumCounter = applyAddCounterEntry(sumCounter, 0.2, 'e2');
+    sumCounter = applyAddCounterEntry(sumCounter, 12.5, 'e3');
+    expect(sumCounter.entries.map((e) => e.id)).toEqual(['e1', 'e2', 'e3']);
+    expect(sumCounter.entries).toHaveLength(3);
+    expect(sumCounter.entries[0].value).toBe(0.1);
+    expect(sumCounter.entries[1].value).toBe(0.2);
+    expect(sumCounter.entries[2].value).toBe(12.5);
+    expect(sumCounter.mode).toBe('SUM');
+    expect(sumCounterEntries(sumCounter.entries)).toBe(12.8);
+
+    // Remove middle entry and re-insert at original index (plus dedup guard)
+    const removed = applyRemoveCounterEntry(sumCounter, 'e2');
+    expect(removed.entries.map((e) => e.id)).toEqual(['e1', 'e3']);
+    const restored = applyInsertCounterEntry(removed, { id: 'e2', value: 0.2 }, 1);
+    expect(restored.entries.map((e) => e.id)).toEqual(['e1', 'e2', 'e3']);
+    expect(applyInsertCounterEntry(restored, { id: 'e2', value: 0.2 }, 0).entries).toHaveLength(3);
+
+    const log = buildCounterLogRecord(restored, {
+      id: 'sum-1',
+      date: '2026-12-05',
+      loggedAt: '2026-12-05T10:30:00.000Z',
+    });
+    expect(log).toEqual({
+      id: 'sum-1',
+      date: '2026-12-05',
+      loggedAt: '2026-12-05T10:30:00.000Z',
+      count: 12.8,
+      mode: 'SUM',
+      entries: [0.1, 0.2, 12.5],
+      note: 'reps',
     });
   });
 });
