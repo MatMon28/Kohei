@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_coach_music_name">Kohei · Music</string>
+    <string name="widget_coach_music_desc">Live apparatus block with full music strip and queue controls.</string>
+
+    <string name="widget_coach_timer_name">Kohei · Timer</string>
+    <string name="widget_coach_timer_desc">Live apparatus block with stopwatch, timer, and Tabata controls.</string>
+
+    <string name="widget_coach_half_name">Kohei · Timer &amp; Music</string>
+    <string name="widget_coach_half_desc">Live apparatus block with side-by-side compact timer and music controls.</string>
+
+    <string name="widget_coach_now_next_name">Kohei · Now &amp; Next</string>
+    <string name="widget_coach_now_next_desc">Side-by-side NOW and NEXT apparatus blocks with group switcher.</string>
+
+    <string name="widget_badge_now">NOW</string>
+    <string name="widget_badge_next">NEXT</string>
+    <string name="widget_rest_day">Rest day</string>
+    <string name="widget_no_music">No track</string>
+    <string name="widget_timer_mode_sw">SW</string>
+    <string name="widget_timer_mode_tmr">TMR</string>
+    <string name="widget_timer_mode_tab">TAB</string>
+    <string name="widget_popup_peek_next">Peek NEXT</string>
+    <string name="widget_popup_back_now">Back to NOW</string>
+    <string name="widget_popup_open_app">Open in Kohei</string>
+
+    <string name="widget_cd_block_icon">Apparatus icon</string>
+    <string name="widget_cd_timer_icon">Timer</string>
+    <string name="widget_cd_timer_mute">Muted</string>
+    <string name="widget_cd_timer_skip">Next interval</string>
+    <string name="widget_cd_timer_reset">Reset timer</string>
+    <string name="widget_cd_timer_toggle">Start or pause timer</string>
+    <string name="widget_cd_music_icon">Music</string>
+    <string name="widget_cd_music_prev">Previous track</string>
+    <string name="widget_cd_music_play">Play or pause music</string>
+    <string name="widget_cd_music_next">Next track</string>
+    <string name="widget_cd_music_close">Stop music</string>
+</resources>
