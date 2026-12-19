@@ -56,6 +56,24 @@ export type GymnastTourStepId =
 
 export type GymnastPageTourId = 'plan' | 'prep' | 'competition' | 'focus';
 
+export type CoachTourStepId =
+  | 'coach-welcome'
+  | 'coach-go-to-groups'
+  | 'coach-groups-tap-add'
+  | 'coach-groups-fill'
+  | 'coach-go-to-plan'
+  | 'coach-plan-days'
+  | 'coach-go-to-training'
+  | 'coach-training-rotations'
+  | 'coach-training-attendance'
+  | 'coach-training-dock'
+  | 'coach-ready';
+
+export interface CoachTourState {
+  phase: 'INTRO' | 'DONE';
+  step: CoachTourStepId;
+}
+
 export interface GymnastTourAttemptRef {
   kind: 'routine' | 'vault' | 'skill';
   id: string;
@@ -80,6 +98,7 @@ export interface PersistedUiState {
   coachFilters?: PersistedCoachFilters;
   coachQuickStartDismissed?: boolean;
   seenCoachTours?: CoachTabId[];
+  coachTour?: CoachTourState;
   logDetailsExpanded?: boolean;
   seenPageTips?: string[];
   installGuideSeen?: boolean;
@@ -299,9 +318,35 @@ const GYMNAST_TOUR_STEPS = new Set<string>([
   'ready',
 ]);
 const GYMNAST_TOUR_PHASES = new Set<string>(['INTRO', 'CHECKLIST', 'DONE']);
+const COACH_TOUR_STEPS = new Set<string>([
+  'coach-welcome',
+  'coach-go-to-groups',
+  'coach-groups-tap-add',
+  'coach-groups-fill',
+  'coach-go-to-plan',
+  'coach-plan-days',
+  'coach-go-to-training',
+  'coach-training-rotations',
+  'coach-training-attendance',
+  'coach-training-dock',
+  'coach-ready',
+]);
+const COACH_TOUR_PHASES = new Set<string>(['INTRO', 'DONE']);
 const GYMNAST_PAGE_TOUR_IDS = new Set<string>(['plan', 'prep', 'competition', 'focus']);
 const ATTEMPT_KINDS = new Set<string>(['routine', 'vault', 'skill']);
 const MAX_UI_PREF_CHARS = 20_000;
+
+function sanitizeCoachTour(raw: unknown): CoachTourState | undefined {
+  if (!isObj(raw)) return undefined;
+  const phase = typeof raw.phase === 'string' && COACH_TOUR_PHASES.has(raw.phase)
+    ? (raw.phase as CoachTourState['phase'])
+    : undefined;
+  const step = typeof raw.step === 'string' && COACH_TOUR_STEPS.has(raw.step)
+    ? (raw.step as CoachTourStepId)
+    : undefined;
+  if (!phase || !step) return undefined;
+  return { phase, step };
+}
 
 function sanitizeGymnastTour(raw: unknown): GymnastTourState | undefined {
   if (!isObj(raw)) return undefined;
@@ -353,6 +398,8 @@ function sanitizeUiPreferences(raw: unknown): PersistedUiState {
   if (Array.isArray(src.seenCoachTours)) {
     out.seenCoachTours = src.seenCoachTours.filter((t): t is CoachTabId => typeof t === 'string' && COACH_TAB_SET.has(t));
   }
+  const coachTour = sanitizeCoachTour(src.coachTour);
+  if (coachTour) out.coachTour = coachTour;
   if (typeof src.logDetailsExpanded === 'boolean') {
     out.logDetailsExpanded = src.logDetailsExpanded;
   }

@@ -151,8 +151,6 @@ export interface AppUiContextValue {
   setExpandedMany: (entries: Array<[string, boolean]>) => void;
   clearTrainingExpanded: () => void;
   toggleExpanded: (key: string) => void;
-  seenPageTips: string[];
-  dismissPageTip: (key: string) => void;
   trainingPlanSummaryOpen: boolean;
   setTrainingPlanSummaryOpen: (open: boolean) => void;
 
@@ -362,7 +360,6 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       window.removeEventListener('focus', checkRollover);
     };
   }, []);
-  const [seenPageTips, setSeenPageTips] = useState<string[]>(() => readUiState().seenPageTips ?? []);
   const [trainingPlanSummaryOpen, setTrainingPlanSummaryOpen] = useState(true);
   const [modals, setModals] = useState<OpenModal[]>([]);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
@@ -455,7 +452,6 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     setHapticsEnabled(fresh.settings.hapticsEnabled);
     setModals([]);
     resetExpandedTiles();
-    setSeenPageTips([]);
     setTrainingPlanSummaryOpen(true);
     setActiveTabState(getVisibleGymnastTabs(fresh.settings)[0]);
     setSelectedDate(todayKey());
@@ -511,15 +507,6 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     return () => { cancelled = true; };
   }, [lang]);
   const t = getCachedLocale(lang);
-
-  const dismissPageTip = useCallback((key: string) => {
-    setSeenPageTips((current) => {
-      if (current.includes(key)) return current;
-      const next = [...current, key];
-      patchUiState({ seenPageTips: next });
-      return next;
-    });
-  }, []);
 
   const openModal = useCallback((spec: ModalSpec) => setModals((list) => [...list, { ...spec, id: uid() }]), []);
   const closeModal = useCallback((id: string) => setModals((list) => list.filter((modal) => modal.id !== id)), []);
@@ -634,11 +621,11 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     setExpandedMany: setTilesExpandedMany,
     clearTrainingExpanded: clearTrainingTilesExpanded,
     toggleExpanded: toggleTileExpanded,
-    seenPageTips, dismissPageTip, trainingPlanSummaryOpen, setTrainingPlanSummaryOpen,
+    trainingPlanSummaryOpen, setTrainingPlanSummaryOpen,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
   }), [
     activeTab, setActiveTab, selectedDate, planFocusDate, clearPlanFocusDate, openPlanForDate,
-    seenPageTips, dismissPageTip, trainingPlanSummaryOpen,
+    trainingPlanSummaryOpen,
     modals, openModal, closeModal, confirm, pendingConfirm, resolveConfirm,
   ]);
 

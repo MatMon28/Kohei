@@ -1,15 +1,17 @@
-import { AlertTriangle, ClipboardCheck, NotebookPen, Send, Trash2, X } from 'lucide-react';
-import type { FormEvent, RefObject } from 'react';
+import { AlertTriangle, Check, ChevronRight, ClipboardCheck, NotebookPen, Send, Trash2, X } from 'lucide-react';
+import type { FormEvent, ReactNode, RefObject } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { AttendanceStatus, CoachAthlete, CoachInjury, CoachNote } from '../../types';
 import { cn } from '../../utils/cn';
 import { timeOf } from '../../utils/dates';
-import { TaskCheckBox } from '../common/TaskCheckBox';
+import { fmt } from '../../utils/search';
 import { EmptyHint, StoredTile } from '../common/Tile';
 
 export interface QuickStartStep {
   id: string;
   done: boolean;
+  tone?: string;
+  icon?: ReactNode;
   label: string;
   actionLabel: string;
   onAction: () => void;
@@ -23,12 +25,20 @@ export function CoachQuickStartCard({
   onDismiss: () => void;
 }) {
   const { t } = useApp();
+  const doneCount = steps.filter((s) => s.done).length;
 
   return (
     <section data-tone="FX" className="kh-card space-y-2.5 p-3.5" aria-label={t.coach.quickStart.title}>
       <div className="flex items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-extrabold text-ink">{t.coach.quickStart.title}</h2>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h2 className="truncate text-sm font-extrabold text-ink">{t.coach.quickStart.title}</h2>
+            <span className="kh-tag flex-none tabular-nums" data-tone={doneCount === steps.length ? 'OK' : 'FX'}>
+              <span data-tone-ink>
+                {fmt(t.coach.quickStart.progress, { done: doneCount, total: steps.length })}
+              </span>
+            </span>
+          </div>
           <p className="text-xs text-muted">{t.coach.quickStart.subtitle}</p>
         </div>
         <button
@@ -43,19 +53,41 @@ export function CoachQuickStartCard({
       </div>
       <div className="space-y-1.5">
         {steps.map((step) => (
-          <div key={step.id} className="kh-inner flex items-center justify-between gap-2 px-2.5 py-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <TaskCheckBox checked={step.done} />
-              <span className={cn('truncate text-xs font-bold', step.done ? 'text-muted line-through' : 'text-ink')}>
+          <button
+            key={step.id}
+            type="button"
+            onClick={step.onAction}
+            data-tone={step.done ? 'OK' : (step.tone ?? 'FX')}
+            className="kh-inner pressable flex w-full items-center gap-2.5 px-2.5 py-2 text-left"
+          >
+            <span
+              className={`grid size-7 flex-none place-items-center rounded-lg border ${
+                step.done
+                  ? 'border-tone-border bg-tone-soft text-tone-ink'
+                  : 'border-line bg-card text-tone-ink'
+              }`}
+              data-tone={step.done ? 'OK' : (step.tone ?? 'FX')}
+            >
+              <span data-tone-ink className="grid place-items-center">
+                {step.done ? <Check size={14} /> : step.icon}
+              </span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className={cn('block truncate text-xs font-extrabold', step.done ? 'text-muted line-through' : 'text-ink')}>
                 {step.label}
               </span>
-            </div>
-            {!step.done && (
-              <button type="button" className="kh-btn pressable flex-none" data-size="sm" onClick={step.onAction}>
-                {step.actionLabel}
-              </button>
+              {!step.done && (
+                <span className="block truncate text-[11px] font-semibold text-muted">{step.actionLabel}</span>
+              )}
+            </span>
+            {step.done ? (
+              <span className="kh-tag flex-none" data-tone="OK">
+                <span data-tone-ink>{t.coach.quickStart.doneLabel}</span>
+              </span>
+            ) : (
+              <ChevronRight size={14} className="flex-none text-muted" />
             )}
-          </div>
+          </button>
         ))}
       </div>
     </section>

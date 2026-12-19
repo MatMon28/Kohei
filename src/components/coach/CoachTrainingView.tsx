@@ -21,6 +21,7 @@ import { useCoachMusic } from '../../context/CoachMusicContext';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { patchUiState, readUiState } from '../../storage/uiState';
 import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
+import { useCoachTour } from './coachTourState';
 import { CoachAttendanceTile, CoachNotesTile, CoachQuickStartCard } from './CoachTrainingTiles';
 import { CoachBlockDetailModal } from './modals/CoachBlockDetailModal';
 import {
@@ -71,6 +72,7 @@ export function CoachTrainingView() {
   } = useCoachWidgets();
 
   const { open: tourOpen, closeTour } = useCoachPageTour('training');
+  const coachTour = useCoachTour();
   const [quickStartDismissed, setQuickStartDismissed] = useState(() => Boolean(readUiState().coachQuickStartDismissed));
   const nowMinutes = useNowMinutes(activeTab === 'training');
 
@@ -371,13 +373,13 @@ export function CoachTrainingView() {
     return sections;
   }, [activeGroup, groupAthletes, t.coach.groups.unassignedSubgroup]);
 
-  const tourPreview = useMemo(() => (tourOpen && state.coachGroups.length === 0 ? getCoachTourPreview(lang) : null), [tourOpen, state.coachGroups.length, lang]);
+  const tourPreview = useMemo(() => ((tourOpen || coachTour?.phase === 'INTRO') && state.coachGroups.length === 0 ? getCoachTourPreview(lang) : null), [tourOpen, coachTour?.phase, state.coachGroups.length, lang]);
 
   const quickStep1Done = state.coachGroups.length > 0 && state.coachAthletes.length > 0;
   const quickStep2Done = state.coachRecurringPlans.length > 0 || state.coachDayPlans.length > 0;
   const quickStep3Done = state.coachAttendance.length > 0 || isTimer1Running || isTimer2Running || isCounterActive || isChallengeActive;
-  const quickStep4Done = state.coachMusicAssignments.length > 0 || Boolean(state.settings.pageOrder?.length);
-  const showQuickStart = !quickStartDismissed && (state.coachGroups.length === 0 || !(quickStep1Done && quickStep2Done && quickStep3Done));
+  const quickStep4Done = state.coachMusicAssignments.length > 0 || state.prepPlans.length > 0;
+  const showQuickStart = coachTour?.phase !== 'INTRO' && !quickStartDismissed && (state.coachGroups.length === 0 || !(quickStep1Done && quickStep2Done && quickStep3Done && quickStep4Done));
 
   return (
     <div className="space-y-3">
@@ -396,36 +398,50 @@ export function CoachTrainingView() {
             {
               id: 'group',
               done: quickStep1Done,
+              tone: 'FX',
+              icon: <Users size={15} />,
               label: t.coach.quickStart.step1,
-              actionLabel: t.coach.groups.createGroup,
-              onAction: () => openModal({ type: 'coachGroup' }),
+              actionLabel: state.coachGroups.length === 0 ? t.coach.groups.createGroup : t.coach.groups.addAthlete,
+              onAction: () => {
+                if (state.coachGroups.length === 0) {
+                  openModal({ type: 'coachGroup' });
+                } else {
+                  openModal({ type: 'coachAthlete', defaultGroupId: state.coachGroups[0].id });
+                }
+              },
             },
             {
               id: 'plan',
               done: quickStep2Done,
+              tone: 'VT',
+              icon: <Clock size={15} />,
               label: t.coach.quickStart.step2,
               actionLabel: t.coach.schedule.addSlot,
               onAction: () => {
                 if (state.coachGroups.length > 0) {
                   openModal({ type: 'coachBlock', groupId: state.coachGroups[0].id, date: selectedDate });
                 } else {
-                  setActiveTab('plan');
+                  openModal({ type: 'coachGroup' });
                 }
               },
             },
             {
               id: 'widget',
               done: quickStep3Done,
+              tone: 'COND',
+              icon: <TimerIcon size={15} />,
               label: t.coach.quickStart.step3,
               actionLabel: t.coach.widgets.timer1,
               onAction: () => toggleWidget('timer1'),
             },
             {
-              id: 'more',
+              id: 'music',
               done: quickStep4Done,
+              tone: 'PH',
+              icon: <Music size={15} />,
               label: t.coach.quickStart.step4,
-              actionLabel: t.nav.settings,
-              onAction: () => openModal({ type: 'settings' }),
+              actionLabel: t.music.title,
+              onAction: () => setActiveTab('music'),
             },
           ]}
         />

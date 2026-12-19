@@ -3,9 +3,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { useApp, useAppUi } from '../../context/AppContext';
 import { TAB_TONE } from '../../data/apparatus';
-import { patchUiState, readUiState } from '../../storage/uiState';
+import { readUiState } from '../../storage/uiState';
 import type { CoachTabId } from '../../types';
 import { prefersReducedMotion } from '../../utils/spring';
+import { markCoachPageTourSeen, subscribeCoachTour, useCoachTour } from './coachTourState';
 
 export interface CoachTourStep {
   targetId?: string;
@@ -35,6 +36,53 @@ function findTarget(
   return null;
 }
 
+interface Rect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+function computeTargetRect(el: Element | null): Rect | null {
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) return null;
+  const pad = 6;
+  return {
+    top: Math.max(4, r.top - pad),
+    left: Math.max(4, r.left - pad),
+    width: r.width + pad * 2,
+    height: r.height + pad * 2,
+  };
+}
+
+function computeCardLayout(
+  rect: Rect | null,
+  cardHeight: number,
+  vw: number,
+  vh: number,
+): { topValue: string | number; left: number; width: number } {
+  const width = Math.min(352, vw - 24);
+  const estHeight = Math.min(Math.max(140, cardHeight), vh - 32);
+  let topValue: number | string;
+  let left = Math.max(12, (vw - width) / 2);
+
+  if (!rect) {
+    topValue = Math.max(16, (vh - estHeight) / 2);
+  } else {
+    const targetCenterY = rect.top + rect.height / 2;
+    if (targetCenterY > vh * 0.5) {
+      const rawTop = Math.round(rect.top - estHeight - 14);
+      topValue = `max(calc(env(safe-area-inset-top) + 12px), ${rawTop}px)`;
+    } else {
+      const rawTop = Math.round(rect.top + rect.height + 14);
+      topValue = Math.max(12, Math.min(vh - estHeight - 16, rawTop));
+    }
+    left = Math.max(12, Math.min(vw - width - 12, rect.left + rect.width / 2 - width / 2));
+  }
+  return { topValue, left, width };
+}
+
 const tourListeners = new Set<() => void>();
 
 export function triggerCoachTour() {
@@ -43,16 +91,20 @@ export function triggerCoachTour() {
 
 export function useCoachPageTour(tab: CoachTabId, enabled = true) {
   const { activeTab } = useAppUi();
+  const coachTour = useCoachTour();
   const [seenLocally, setSeenLocally] = useState(() =>
     (readUiState().seenCoachTours ?? []).includes(tab),
   );
   const [manualOpen, setManualOpen] = useState(false);
 
+  useEffect(() => {
+    const sync = () => setSeenLocally((readUiState().seenCoachTours ?? []).includes(tab));
+    sync();
+    return subscribeCoachTour(sync);
+  }, [tab]);
+
   const markSeen = useCallback(() => {
-    const prev = readUiState().seenCoachTours ?? [];
-    if (!prev.includes(tab)) {
-      patchUiState({ seenCoachTours: [...prev, tab] });
-    }
+    markCoachPageTourSeen(tab);
     setSeenLocally(true);
   }, [tab]);
 
@@ -70,7 +122,8 @@ export function useCoachPageTour(tab: CoachTabId, enabled = true) {
     };
   }, [activeTab, tab, startTour]);
 
-  const open = manualOpen || (enabled && activeTab === tab && !seenLocally);
+  const introActive = coachTour?.phase === 'INTRO';
+  const open = manualOpen || (enabled && !introActive && activeTab === tab && !seenLocally);
 
   return { open, startTour, closeTour };
 }
@@ -89,13 +142,6 @@ export function CoachInfoButton({ onClick, label }: { onClick: () => void; label
   );
 }
 
-interface Rect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
-
 export function CoachSpotlightTour({
   tab,
   open,
@@ -112,7 +158,12 @@ export function CoachSpotlightTour({
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [cardHeight, setCardHeight] = useState(190);
+  const portalRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const cardHeightRef = useRef(190);
+  const rafRef = useRef<number | null>(null);
+  const pendingRectRef = useRef<Rect | null>(null);
   const tone = TAB_TONE[tab];
 
   const validSteps = steps;
@@ -123,33 +174,72 @@ export function CoachSpotlightTour({
   const targetSelector = current?.targetSelector;
   const fallbackKey = current?.fallbackSelectors?.join('\n') ?? '';
 
-  const measure = useCallback(() => {
+  const syncDomPosition = useCallback((nextRect: Rect | null) => {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 844;
+    if (nextRect && ringRef.current) {
+      ringRef.current.style.transition = 'none';
+      ringRef.current.style.top = `${nextRect.top}px`;
+      ringRef.current.style.left = `${nextRect.left}px`;
+      ringRef.current.style.width = `${nextRect.width}px`;
+      ringRef.current.style.height = `${nextRect.height}px`;
+    }
+    const panel = panelRef.current;
+    if (panel) {
+      const layout = computeCardLayout(nextRect, cardHeightRef.current, vw, vh);
+      panel.style.transition = 'none';
+      panel.style.top = typeof layout.topValue === 'number' ? `${layout.topValue}px` : layout.topValue;
+      panel.style.left = `${layout.left}px`;
+    }
+  }, []);
+
+  const measure = useCallback((fromScroll = false) => {
     if (!isActive || !hasCurrent) return;
     if (panelRef.current) {
       const measured = panelRef.current.getBoundingClientRect().height;
       if (measured > 0) {
-        setCardHeight((prev) => (Math.abs(prev - measured) < 1 ? prev : measured));
+        cardHeightRef.current = measured;
+        if (!fromScroll) {
+          setCardHeight((prev) => (Math.abs(prev - measured) < 1 ? prev : measured));
+        }
       }
     }
     const fallbackSelectors = fallbackKey ? fallbackKey.split('\n') : undefined;
     const el = findTarget({ targetId, targetSelector, fallbackSelectors });
-    if (!el) {
-      setRect((prev) => (prev === null ? prev : null));
+    const nextRect = computeTargetRect(el);
+    const isNavOrHeader = Boolean(el?.closest('.kh-nav-wrap, header'));
+    if (portalRef.current) {
+      if (isNavOrHeader) portalRef.current.setAttribute('data-tour-keep-nav', 'true');
+      else portalRef.current.removeAttribute('data-tour-keep-nav');
+    }
+
+    if (fromScroll) {
+      syncDomPosition(nextRect);
+      pendingRectRef.current = nextRect;
+      if (rafRef.current === null) {
+        rafRef.current = window.requestAnimationFrame(() => {
+          rafRef.current = null;
+          const r = pendingRectRef.current;
+          setRect((prev) => {
+            if (!r) return prev === null ? prev : null;
+            if (
+              prev &&
+              Math.abs(prev.top - r.top) < 1 &&
+              Math.abs(prev.left - r.left) < 1 &&
+              Math.abs(prev.width - r.width) < 1 &&
+              Math.abs(prev.height - r.height) < 1
+            ) {
+              return prev;
+            }
+            return r;
+          });
+        });
+      }
       return;
     }
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) {
-      setRect((prev) => (prev === null ? prev : null));
-      return;
-    }
-    const pad = 6;
-    const nextRect: Rect = {
-      top: Math.max(4, r.top - pad),
-      left: Math.max(4, r.left - pad),
-      width: r.width + pad * 2,
-      height: r.height + pad * 2,
-    };
+
     setRect((prev) => {
+      if (!nextRect) return prev === null ? prev : null;
       if (
         prev &&
         Math.abs(prev.top - nextRect.top) < 1 &&
@@ -161,7 +251,7 @@ export function CoachSpotlightTour({
       }
       return nextRect;
     });
-  }, [isActive, hasCurrent, targetId, targetSelector, fallbackKey]);
+  }, [isActive, hasCurrent, targetId, targetSelector, fallbackKey, syncDomPosition]);
 
   const handleClose = useCallback(() => {
     setStepIndex(0);
@@ -172,20 +262,37 @@ export function CoachSpotlightTour({
     if (!isActive) return;
     const fallbackSelectors = fallbackKey ? fallbackKey.split('\n') : undefined;
     const el = findTarget({ targetId, targetSelector, fallbackSelectors });
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+    const isNavOrHeader = Boolean(el?.closest('.kh-nav-wrap, header'));
+    if (portalRef.current) {
+      if (isNavOrHeader) portalRef.current.setAttribute('data-tour-keep-nav', 'true');
+      else portalRef.current.removeAttribute('data-tour-keep-nav');
     }
-    const raf = window.requestAnimationFrame(measure);
-    const timer = window.setTimeout(measure, 120);
-    const interval = window.setInterval(measure, 220);
-    window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, true);
+    const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
+    if (isNavOrHeader) {
+      document.dispatchEvent(new Event('kh:overlay-open'));
+      if (typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior });
+      }
+    } else if (el && !el.closest('[data-dock]') && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior, block: 'center' });
+    }
+    const onScroll = () => measure(true);
+    const onResize = () => measure(false);
+    const raf = window.requestAnimationFrame(() => measure(false));
+    const timer = window.setTimeout(() => measure(false), 120);
+    const interval = window.setInterval(() => measure(false), 220);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => {
       window.cancelAnimationFrame(raf);
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       window.clearTimeout(timer);
       window.clearInterval(interval);
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', measure, true);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onScroll, true);
     };
   }, [isActive, targetId, targetSelector, fallbackKey, measure]);
 
@@ -235,30 +342,15 @@ export function CoachSpotlightTour({
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 844;
-  const cardWidth = Math.min(352, vw - 24);
-  const estHeight = Math.min(Math.max(140, cardHeight), vh - 32);
-
-  let cardTopValue: number | string;
-  let cardLeft = Math.max(12, (vw - cardWidth) / 2);
-
-  if (!rect) {
-    cardTopValue = Math.max(16, (vh - estHeight) / 2);
-  } else {
-    const targetCenterY = rect.top + rect.height / 2;
-    if (targetCenterY > vh * 0.5) {
-      const rawTop = Math.round(rect.top - estHeight - 14);
-      cardTopValue = `max(calc(env(safe-area-inset-top) + 12px), ${rawTop}px)`;
-    } else {
-      const rawTop = Math.round(rect.top + rect.height + 14);
-      cardTopValue = Math.max(12, Math.min(vh - estHeight - 16, rawTop));
-    }
-    cardLeft = Math.max(12, Math.min(vw - cardWidth - 12, rect.left + rect.width / 2 - cardWidth / 2));
-  }
+  const { topValue: cardTopValue, left: cardLeft, width: cardWidth } = computeCardLayout(
+    rect,
+    cardHeight,
+    vw,
+    vh,
+  );
 
   const reducedMotion = prefersReducedMotion();
-  const transitionClass = reducedMotion
-    ? ''
-    : 'transition-[top,left,width,height,opacity] duration-200';
+  const fadeClass = reducedMotion ? '' : 'transition-opacity duration-150';
   const pulseClass = reducedMotion ? '' : 'ring-2 ring-tone-border/50 animate-pulse';
   const progressPct =
     validSteps.length > 0
@@ -266,8 +358,7 @@ export function CoachSpotlightTour({
       : 0;
 
   return createPortal(
-    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={current.title} data-no-swipe>
-      {/* Backdrop click closes/skips or keeps focus */}
+    <div ref={portalRef} className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={current.title} data-no-swipe>
       {!rect && (
         <div
           aria-hidden="true"
@@ -278,11 +369,11 @@ export function CoachSpotlightTour({
         />
       )}
 
-      {/* Cutout Spotlight Ring */}
       {rect && (
         <div
+          ref={ringRef}
           data-tone={tone}
-          className={`pointer-events-none fixed rounded-2xl border-2 border-tone-border ${pulseClass} ${transitionClass}`}
+          className={`pointer-events-none fixed rounded-2xl border-2 border-tone-border ${pulseClass} ${fadeClass}`}
           style={{
             top: rect.top,
             left: rect.left,
@@ -293,13 +384,12 @@ export function CoachSpotlightTour({
         />
       )}
 
-      {/* Floating Callout Card */}
       <div
         ref={panelRef}
         tabIndex={-1}
         data-tone={tone}
         data-no-swipe
-        className={`kh-card fixed z-10 space-y-3 p-4 shadow-xl ${transitionClass}`}
+        className={`kh-card fixed z-10 space-y-3 p-4 shadow-xl ${fadeClass}`}
         style={{ top: cardTopValue, left: cardLeft, width: cardWidth }}
       >
         <div className="flex items-center justify-between gap-2">

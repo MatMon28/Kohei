@@ -120,26 +120,6 @@ export const enCore = {
     unsavedMsg: 'You have unsaved changes. Save them before closing?',
     discard: 'Discard',
   },
-  firstVisit: {
-    gotIt: 'Got it',
-    tips: {
-      training: { title: 'Daily training', body: 'Tap any apparatus tile or + in the dock below to log attempts with one tap.' },
-      routines: { title: 'Apparatus & skills', body: 'Build routines with live D-Score or add elements from the catalog.' },
-      plan: { title: 'Weekly plan', body: 'Organize sessions day by day, set rest days, or save and reuse your favorite plans.' },
-      prep: { title: 'Physical prep', body: 'Create strength, conditioning, or flexibility plans and track your completed sessions.' },
-      competition: { title: 'Competitions', body: 'Record meets with D/E scores, neutral deductions, and All-Around totals across events.' },
-      stats: { title: 'Stats & trends', body: 'Track nailed percentages, training time, and wellness over any timeframe.' },
-    },
-    coachTips: {
-      training: { title: 'Coach session', body: 'See the live rotation, tap athletes for attendance, log notes, and run two independent timers.' },
-      schedule: { title: 'Gym schedule', body: 'Switch between My groups and All gym, and tap any tile to edit — synced directly with Plan.' },
-      plan: { title: 'Group plans', body: 'Manage recurring weekly plans, split blocks by subgroup in one tap, or apply saved templates.' },
-      prep: { title: 'Prep library', body: 'Tag Prep plans with one or more groups so they appear first when planning.' },
-      groups: { title: 'Groups & roster', body: 'Manage groups, subgroups, athletes, injuries, coaches, weekly gym hours, and categories.' },
-      music: { title: 'Gym floor music', body: 'Import audio from WhatsApp or Files, trim & add lead-in silence, and play in the background.' },
-      stats: { title: 'Coaching stats', body: 'Track attendance %, injury recovery, planned apparatus/prep hours, and coached hours.' },
-    },
-  },
   installGuide: {
     eyebrow: 'Kohei on your device',
     title: 'Add Kohei to your phone',
@@ -200,6 +180,22 @@ export const enCore = {
     next: 'Next',
     back: 'Back',
     stepOf: '{n} / {total}',
+    skipConfirm: {
+      title: 'Skip onboarding?',
+      body: 'You will not be able to continue this onboarding tour later. Any trial logs recorded so far will be removed.',
+      continueLabel: 'Continue tour',
+      confirmLabel: 'Skip onboarding',
+    },
+    pageSkipConfirm: {
+      title: 'Skip guided tour?',
+      body: 'You will not be able to continue this guided tour later.',
+      continueLabel: 'Continue tour',
+      confirmLabel: 'Skip tour',
+    },
+    focusGripStep: {
+      title: 'Tap the grip icon',
+      body: 'Tap the highlighted grip icon in the top bar anytime to enter Focus Mode and open Timer, Counter & Challenge.',
+    },
     steps: {
       welcomeDate: {
         title: 'Switch day anytime',
@@ -234,12 +230,12 @@ export const enCore = {
         body: 'Tap the skill you just added.',
       },
       logTapNailed: {
-        title: 'Log 1 nailed',
-        body: 'Tap the green Nailed button.',
+        title: 'Log a successful attempt',
+        body: 'Tap green Nailed whenever a skill or routine is performed successfully.',
       },
       logTapMissed: {
-        title: 'Log 1 missed',
-        body: 'Now tap the red Missed button.',
+        title: 'Log an unsuccessful attempt',
+        body: 'Tap red Missed when a skill or routine is not performed successfully (missed or fallen).',
       },
       logSeeStrip: {
         title: 'Saved immediately!',
@@ -281,29 +277,59 @@ export const enCore = {
         {
           targetId: 'gymnast-plan-header',
           title: 'Pick your week',
-          body: 'Step between weeks or open the calendar here.',
+          body: 'Step between weeks with arrows or tap the date range to jump to any week in the calendar.',
+        },
+        {
+          targetId: 'gymnast-plan-templates',
+          title: 'Templates & copy',
+          body: 'Save your favorite weeks as reusable plans in My plans, or copy a past week in one tap.',
+        },
+        {
+          targetId: 'gymnast-plan-first-day',
+          title: 'Daily cards & rest days',
+          body: 'Each day shows its total time and apparatus icons. Tap the moon icon to mark a Rest day.',
+        },
+        {
+          targetId: 'gymnast-plan-day-builder',
+          title: 'Build your session',
+          body: 'Tap apparatus or prep tiles to add blocks, set routine and skill targets, reorder them, or add another session.',
         },
         {
           targetId: 'gymnast-plan-mode',
-          title: 'Day or Week view',
-          body: 'Switch between daily sessions and weekly targets.',
+          title: 'Switch to Weekly goals',
+          body: 'Toggle to Weekly when you prefer setting weekly volume targets instead of day-by-day plans.',
         },
         {
-          targetId: 'gymnast-plan-header',
-          title: 'Synced with Training',
-          body: 'Planned blocks appear automatically on your Training page.',
+          targetId: 'gymnast-plan-weekly-builder',
+          title: 'Weekly targets & sync',
+          body: 'Pick your target sessions, apparatus reps, and prep goals. Everything you plan appears automatically on Training.',
         },
       ],
       prep: [
         {
           targetId: 'gymnast-prep-header',
           title: 'Plans & History',
-          body: 'Switch between training plans and past completed sessions.',
+          body: 'Switch between your structured preparation plans and the chronological log of completed sessions.',
+        },
+        {
+          targetId: 'gymnast-prep-categories',
+          title: 'Color-coded categories',
+          body: 'Plans are grouped by category (strength, conditioning, flexibility, warm-up and more). Tap a header to expand it.',
+        },
+        {
+          targetId: 'gymnast-prep-first-category',
+          title: '6 workout modes',
+          body: 'Create Simple, Timed, Sets & Reps, Tabata, Circuit, or Duration plans — each with timers, duplication, and archiving.',
         },
         {
           targetId: 'gymnast-prep-dock',
-          title: 'Add a prep plan',
-          body: 'Tap any category icon below to create a new plan.',
+          title: 'Quick-create from dock',
+          body: 'Tap any category icon in the bottom dock to immediately add a new plan in that category.',
+        },
+        {
+          targetId: 'gymnast-prep-history-filters',
+          title: 'History, Focus logs & sync',
+          body: 'Filter past Prep workouts plus saved Focus Counter and Challenge logs by category, type, mode, or date range.',
         },
       ],
       competition: [

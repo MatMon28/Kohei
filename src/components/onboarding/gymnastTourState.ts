@@ -9,6 +9,8 @@ import {
 } from '../../storage/uiState';
 
 const listeners = new Set<() => void>();
+let focusTourArmed = false;
+let focusTourFromGrip = false;
 
 function emit(): void {
   for (const listener of listeners) listener();
@@ -120,11 +122,41 @@ export function isGymnastPageTourSeen(id: GymnastPageTourId): boolean {
   return (readUiState().seenGymnastPageTours ?? []).includes(id);
 }
 
-function markGymnastPageTourSeen(id: GymnastPageTourId): void {
+export function markGymnastPageTourSeen(id: GymnastPageTourId): void {
   const prev = readUiState().seenGymnastPageTours ?? [];
   if (prev.includes(id)) return;
   patchUiState({ seenGymnastPageTours: [...prev, id] });
   emit();
+}
+
+/** Arms the ephemeral grip-icon-first Focus Mode tour step. */
+export function requestFocusModeTour(): void {
+  focusTourArmed = true;
+  focusTourFromGrip = true;
+  emit();
+}
+
+/** Clears the ephemeral grip-icon-first request (keeps `fromGrip` when transitioning into Focus Mode). */
+export function clearFocusModeTourRequest(enteredFocus = false): void {
+  const nextFromGrip = enteredFocus ? focusTourFromGrip : false;
+  if (!focusTourArmed && focusTourFromGrip === nextFromGrip) return;
+  focusTourArmed = false;
+  focusTourFromGrip = nextFromGrip;
+  emit();
+}
+
+export function useFocusTourState(): { armed: boolean; fromGrip: boolean } {
+  const [snap, setSnap] = useState(() => ({ armed: focusTourArmed, fromGrip: focusTourFromGrip }));
+  useEffect(() => {
+    const sync = () => setSnap((prev) => (
+      prev.armed === focusTourArmed && prev.fromGrip === focusTourFromGrip
+        ? prev
+        : { armed: focusTourArmed, fromGrip: focusTourFromGrip }
+    ));
+    sync();
+    return subscribeGymnastTour(sync);
+  }, []);
+  return snap;
 }
 
 export function useGymnastTour(): GymnastTourState | undefined {

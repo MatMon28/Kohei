@@ -1,5 +1,5 @@
 import { Archive, ArchiveRestore, ChevronDown, Copy, Hash, Maximize2, Pencil, Plus, RotateCcw, Trash2, TrendingUp, Trophy } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   removeById,
@@ -223,11 +223,12 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
   );
 }
 
-function PrepCategoryTile({ category, selectedGroupIds, logsByPlanId }: { category: PrepCategory; selectedGroupIds?: string[]; logsByPlanId: Map<string, PrepLog[]> }) {
+function PrepCategoryTile({ category, selectedGroupIds, logsByPlanId, forceExpanded }: { category: PrepCategory; selectedGroupIds?: string[]; logsByPlanId: Map<string, PrepLog[]>; forceExpanded?: boolean }) {
   const { state, isCoach, t, lang, toggleExpanded, openModal } = useApp();
   const [showArchived, setShowArchived] = useState(false);
   const key = `prep:${category.id}`;
-  const expanded = useTileExpanded(key);
+  const storedExpanded = useTileExpanded(key);
+  const expanded = forceExpanded || storedExpanded;
 
   const plans = useMemo(
     () => state.prepPlans
@@ -509,7 +510,7 @@ function PrepHistorySubview() {
 
   return (
     <div className="space-y-4">
-      <div className="kh-card space-y-3 p-3.5">
+      <div data-tour-id="gymnast-prep-history-filters" className="kh-card space-y-3 p-3.5">
         <div className="flex items-center gap-2">
           <SearchInput type="text" className="flex-1" value={query} onChange={setQuery} onClear={() => setQuery('')} clearLabel={t.common.clear} placeholder={t.prep.historySearch} />
           {hasFilters && (
@@ -599,6 +600,22 @@ export function PrepView() {
   const { state, isCoach, t, lang, openModal } = useApp();
   const { open: tourOpen, closeTour } = useCoachPageTour('prep', isCoach);
   const [subview, setSubview] = useState<'plans' | 'history'>('plans');
+  const [gymnastTourStep, setGymnastTourStep] = useState<number | null>(null);
+  const prepTourSavedRef = useRef<'plans' | 'history' | null>(null);
+  const prepSubviewRef = useRef(subview);
+  useEffect(() => { prepSubviewRef.current = subview; }, [subview]);
+  const handlePrepTourStep = useCallback((step: number | null) => {
+    setGymnastTourStep(step);
+    if (step === null) {
+      if (prepTourSavedRef.current !== null) {
+        setSubview(prepTourSavedRef.current);
+        prepTourSavedRef.current = null;
+      }
+      return;
+    }
+    if (prepTourSavedRef.current === null) prepTourSavedRef.current = prepSubviewRef.current;
+    setSubview(step === 4 ? 'history' : 'plans');
+  }, []);
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>(() => {
     if (!isCoach) return [];
     const saved = readUiState().coachFilters?.prep;
@@ -677,7 +694,7 @@ export function PrepView() {
       </div>
 
       {subview === 'plans' ? (
-        <div className="anim-stagger space-y-3">
+        <div data-tour-id="gymnast-prep-categories" className="anim-stagger space-y-3">
           {isCoach && state.coachGroups.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <button
@@ -702,8 +719,15 @@ export function PrepView() {
               ))}
             </div>
           )}
-          {visibleCategories.map((category) => (
-            <PrepCategoryTile key={category.id} category={category} selectedGroupIds={selectedGroupIds} logsByPlanId={logsByPlanId} />
+          {visibleCategories.map((category, idx) => (
+            <div key={category.id} data-tour-id={idx === 0 ? 'gymnast-prep-first-category' : undefined}>
+              <PrepCategoryTile
+                category={category}
+                selectedGroupIds={selectedGroupIds}
+                logsByPlanId={logsByPlanId}
+                forceExpanded={idx === 0 && gymnastTourStep === 2}
+              />
+            </div>
           ))}
         </div>
       ) : (
@@ -730,7 +754,7 @@ export function PrepView() {
           ]}
         />
       )}
-      {!isCoach && <GymnastPageTour tab="prep" />}
+      {!isCoach && <GymnastPageTour tab="prep" onActiveStepChange={handlePrepTourStep} />}
     </div>
   );
 }

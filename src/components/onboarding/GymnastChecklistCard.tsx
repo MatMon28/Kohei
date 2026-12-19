@@ -19,6 +19,7 @@ import {
   dismissTourChecklist,
   isGymnastPageTourSeen,
   markTourChecklistItem,
+  requestFocusModeTour,
   useGymnastTour,
 } from './gymnastTourState';
 
@@ -116,8 +117,12 @@ export function GymnastChecklistCard() {
       body: checklist.items.focus.body,
       done: tour.checklistDone.includes('focus') || isGymnastPageTourSeen('focus'),
       onSelect: () => {
-        markTourChecklistItem('focus');
-        enterFocusMode();
+        if (isGymnastPageTourSeen('focus')) {
+          markTourChecklistItem('focus');
+          enterFocusMode();
+        } else {
+          requestFocusModeTour();
+        }
       },
     },
   ];

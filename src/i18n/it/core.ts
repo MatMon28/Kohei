@@ -122,26 +122,6 @@ export const itCore: typeof enCore = {
     unsavedMsg: 'Ci sono modifiche non salvate. Vuoi salvarle prima di chiudere?',
     discard: 'Scarta',
   },
-  firstVisit: {
-    gotIt: 'Ho capito',
-    tips: {
-      training: { title: 'Allenamento del giorno', body: 'Tocca un attrezzo o + nella barra in basso per registrare i tentativi con un tocco.' },
-      routines: { title: 'Attrezzi ed elementi', body: 'Componi esercizi con Nota D in tempo reale o aggiungi elementi dal catalogo.' },
-      plan: { title: 'Piano settimanale', body: 'Organizza le sessioni giorno per giorno, imposta i riposi o salva e riutilizza i tuoi piani.' },
-      prep: { title: 'Preparazione fisica', body: 'Crea piani di forza, condizionamento o mobilità e tieni traccia delle sessioni svolte.' },
-      competition: { title: 'Gare', body: 'Registra le gare con note D/E, penalità neutre e totale AA.' },
-      stats: { title: 'Statistiche e trend', body: 'Analizza percentuali di riuscita, tempo per attrezzo e benessere in qualsiasi periodo.' },
-    },
-    coachTips: {
-      training: { title: 'Sessione Allenatore', body: 'Vedi la rotazione in corso, segna le presenze, aggiungi note e usa due timer indipendenti.' },
-      schedule: { title: 'Orario palestra', body: 'Alterna I miei gruppi e Tutta la palestra e tocca qualsiasi blocco per modificarlo — sincronizzato con Piano.' },
-      plan: { title: 'Piani di gruppo', body: 'Gestisci i piani settimanali ricorrenti, dividi per sottogruppi con un tocco o applica modelli salvati.' },
-      prep: { title: 'Libreria Prep', body: 'Assegna i piani Prep a uno o più gruppi per averli in evidenza durante la pianificazione.' },
-      groups: { title: 'Gruppi e atleti', body: 'Gestisci gruppi, sottogruppi, atleti, infortuni, allenatori, ore settimanali e categorie.' },
-      music: { title: 'Musica in palestra', body: 'Importa brani da WhatsApp o File, taglia e aggiungi silenzio iniziale, e riproduci in background.' },
-      stats: { title: 'Statistiche Allenatore', body: 'Analizza % presenze, recupero infortuni, ore per attrezzo/Prep e ore allenate.' },
-    },
-  },
   installGuide: {
     eyebrow: 'Kohei sul tuo dispositivo',
     title: 'Aggiungi Kohei al tuo telefono',
@@ -202,6 +182,22 @@ export const itCore: typeof enCore = {
     next: 'Avanti',
     back: 'Indietro',
     stepOf: '{n} / {total}',
+    skipConfirm: {
+      title: 'Saltare la guida iniziale?',
+      body: 'Non potrai più continuare questa guida iniziale in seguito. I tentativi di prova registrati verranno rimossi.',
+      continueLabel: 'Continua guida',
+      confirmLabel: 'Salta guida',
+    },
+    pageSkipConfirm: {
+      title: 'Saltare il tour guidato?',
+      body: 'Non potrai più continuare questo tour guidato in seguito.',
+      continueLabel: 'Continua tour',
+      confirmLabel: 'Salta tour',
+    },
+    focusGripStep: {
+      title: 'Tocca l’icona paracalli',
+      body: 'Tocca l’icona paracalli evidenziata in alto in qualsiasi momento per entrare in Modalità allenamento con Timer, Contatore e Sfide.',
+    },
     steps: {
       welcomeDate: {
         title: 'Cambia giorno',
@@ -236,12 +232,12 @@ export const itCore: typeof enCore = {
         body: 'Tocca l’elemento che hai appena aggiunto.',
       },
       logTapNailed: {
-        title: 'Registra 1 riuscito',
-        body: 'Tocca il pulsante verde Riuscito.',
+        title: 'Registra un tentativo riuscito',
+        body: 'Tocca il verde Riuscito ogni volta che esegui correttamente un elemento o un esercizio.',
       },
       logTapMissed: {
-        title: 'Registra 1 sbagliato',
-        body: 'Ora tocca il pulsante rosso Sbagliato.',
+        title: 'Registra un tentativo non riuscito',
+        body: 'Tocca il rosso Sbagliato quando un elemento o un esercizio non riesce (errore o caduta).',
       },
       logSeeStrip: {
         title: 'Salvato subito!',
@@ -283,29 +279,59 @@ export const itCore: typeof enCore = {
         {
           targetId: 'gymnast-plan-header',
           title: 'Scegli la settimana',
-          body: 'Scorri tra le settimane o apri il calendario qui.',
+          body: 'Scorri tra le settimane con le frecce o tocca le date per aprire il calendario.',
+        },
+        {
+          targetId: 'gymnast-plan-templates',
+          title: 'Modelli e copia',
+          body: 'Salva le tue settimane preferite in I miei piani o copia una settimana passata con un tocco.',
+        },
+        {
+          targetId: 'gymnast-plan-first-day',
+          title: 'Giorni e riposo',
+          body: 'Ogni giorno mostra durata totale e attrezzi. Tocca la luna per impostare un giorno di riposo.',
+        },
+        {
+          targetId: 'gymnast-plan-day-builder',
+          title: 'Costruisci la sessione',
+          body: 'Tocca attrezzi o categorie prep per aggiungere blocchi, fissare obiettivi, riordinarli o aggiungere un’altra sessione.',
         },
         {
           targetId: 'gymnast-plan-mode',
-          title: 'Giorno o Settimana',
-          body: 'Alterna sessioni giornaliere e obiettivi settimanali.',
+          title: 'Passa a Settimana',
+          body: 'Passa alla vista Settimana se preferisci fissare obiettivi settimanali invece del dettaglio giornaliero.',
         },
         {
-          targetId: 'gymnast-plan-header',
-          title: 'Sincronizzato con Allenamento',
-          body: 'I blocchi pianificati compaiono subito in Allenamento.',
+          targetId: 'gymnast-plan-weekly-builder',
+          title: 'Obiettivi e sincronizzazione',
+          body: 'Imposta sessioni previste, ripetizioni per attrezzo e obiettivi prep. Tutto compare subito in Allenamento.',
         },
       ],
       prep: [
         {
           targetId: 'gymnast-prep-header',
           title: 'Piani e Storico',
-          body: 'Alterna i tuoi piani di preparazione e lo storico svolto.',
+          body: 'Alterna i tuoi piani di preparazione fisica e lo storico cronologico delle sessioni completate.',
+        },
+        {
+          targetId: 'gymnast-prep-categories',
+          title: 'Categorie a colori',
+          body: 'I piani sono divisi per categoria (forza, condizionamento, mobilità, riscaldamento e altro). Tocca un titolo per espanderlo.',
+        },
+        {
+          targetId: 'gymnast-prep-first-category',
+          title: '6 modalità di lavoro',
+          body: 'Crea piani Semplice, A tempo, Serie/Rip, Tabata, Circuito o Durata, completi di timer, duplicazione e archiviazione.',
         },
         {
           targetId: 'gymnast-prep-dock',
-          title: 'Aggiungi un piano',
-          body: 'Tocca un’icona categoria in basso per crearne uno.',
+          title: 'Creazione rapida dal dock',
+          body: 'Tocca un’icona categoria nella barra in basso per creare subito un nuovo piano.',
+        },
+        {
+          targetId: 'gymnast-prep-history-filters',
+          title: 'Storico, Focus e filtri',
+          body: 'Filtra le sessioni Prep insieme ai log salvati di Contatore e Sfide per categoria, tipo, modalità o periodo.',
         },
       ],
       competition: [

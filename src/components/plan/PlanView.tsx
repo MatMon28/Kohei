@@ -1,7 +1,7 @@
 import {
   BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Moon, Plus, X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { toggleRestDay, upsertDayPlan, upsertWeekPlanMeta } from '../../context/actions';
 import { isGoldAllieveProfile, isWeekdayDefaultRest, shouldShowMiniTrampoline, weekdayDefaultMinutes } from '../../context/appStorage';
@@ -725,6 +725,20 @@ export function PlanView() {
     setWeekStart(nextWeekStart);
   };
   const stepWeek = (deltaWeeks: 1 | -1) => changeWeek(shiftDay(weekStart, deltaWeeks * 7), deltaWeeks > 0 ? 'next' : 'prev');
+  const firstNonRestDate = weekDates.find((d) => !(dayPlanByDate.get(d)?.isRest ?? isWeekdayDefaultRest(state.settings, d))) ?? weekDates[0];
+  const tourSavedRef = useRef<{ subview: 'DAY' | 'WEEKLY'; expandedDay: string | null } | null>(null);
+  const planStateRef = useRef({ subview, expandedDay, firstNonRestDate });
+  useEffect(() => { planStateRef.current = { subview, expandedDay, firstNonRestDate }; });
+  const handlePlanTourStep = useCallback((step: number | null) => {
+    if (step === null) {
+      if (tourSavedRef.current) { setSubview(tourSavedRef.current.subview); setExpandedDay(tourSavedRef.current.expandedDay); tourSavedRef.current = null; }
+      return;
+    }
+    if (!tourSavedRef.current) tourSavedRef.current = { subview: planStateRef.current.subview, expandedDay: planStateRef.current.expandedDay };
+    if (step <= 2) { setSubview('DAY'); setExpandedDay(null); }
+    else if (step === 3) { setSubview('DAY'); setExpandedDay(planStateRef.current.firstNonRestDate); }
+    else setSubview('WEEKLY');
+  }, []);
 
   return (
     <div className="anim-stagger space-y-2.5">
@@ -762,7 +776,7 @@ export function PlanView() {
         />
       </div>
 
-      <div className="flex flex-wrap justify-center gap-1.5">
+      <div data-tour-id="gymnast-plan-templates" className="flex flex-wrap justify-center gap-1.5">
         <button type="button" className="kh-chip pressable" onClick={() => openModal({ type: 'planTemplates' })}>
           <BookmarkCheck size={14} /> {t.plan.reusablePlans}
         </button>
@@ -777,7 +791,7 @@ export function PlanView() {
       </div>
 
       {subview === 'DAY' ? (
-        <div className="space-y-2">
+        <div data-tour-id="gymnast-plan-days" className="space-y-2">
           {weekDates.map((date) => {
             const dp = dayPlanByDate.get(date);
             const isRest = dp ? dp.isRest : isWeekdayDefaultRest(state.settings, date);
@@ -788,7 +802,7 @@ export function PlanView() {
             const activeSessions = sessions.filter((s) => s.blocks.length > 0);
 
             return (
-              <section key={date} ref={(el) => { dayEls.current[date] = el; }} data-tone={isRest ? 'SR' : undefined} className={cn('kh-card overflow-hidden', isRest && 'border-tone-border bg-tone-soft text-tone-ink')} aria-label={formatDay(date, lang)}>
+              <section key={date} ref={(el) => { dayEls.current[date] = el; }} data-tour-id={date === firstNonRestDate ? 'gymnast-plan-first-day' : undefined} data-tone={isRest ? 'SR' : undefined} className={cn('kh-card overflow-hidden', isRest && 'border-tone-border bg-tone-soft text-tone-ink')} aria-label={formatDay(date, lang)}>
                 <div className="flex min-h-[4rem] items-center gap-2 px-3 py-2">
                   {isRest ? (
                     <div className="min-w-0 flex-1 py-1">
@@ -842,7 +856,7 @@ export function PlanView() {
 
                 {!isRest && (
                   <Collapse open={open}>
-                    <div className="border-t border-line px-3 pb-3 pt-3">
+                    <div data-tour-id={date === firstNonRestDate ? 'gymnast-plan-day-builder' : undefined} className="border-t border-line px-3 pb-3 pt-3">
                       <PlanDayEditor
                         sessions={sessions}
                         defaultSessionMinutes={weekdayDefaultMinutes(state.settings, date)}
@@ -877,7 +891,7 @@ export function PlanView() {
           })}
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div data-tour-id="gymnast-plan-weekly-builder" className="space-y-2.5">
           {/* Planned sessions card (replaces planned time) */}
           <section className="kh-card flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="min-w-0 flex-1">
@@ -970,7 +984,7 @@ export function PlanView() {
           onClose={() => setWeekCalendar(false)}
         />
       )}
-      <GymnastPageTour tab="plan" />
+      <GymnastPageTour tab="plan" onActiveStepChange={handlePlanTourStep} />
     </div>
   );
 }

@@ -20,7 +20,6 @@
 | `UndoRemovalNotice.tsx` | 2-second swipeable Undo toast (`UndoRemovalNotice`, `useRemovalScope`) rendered via `PageUndoRemoval` above the dock or inline inside the top modal. |
 | `ImageLightbox.tsx` | Centered portal lightbox (`aria-modal="true"`) displaying a skill's illustration or shorthand at full size, with optional selector add/remove bar. |
 | `ErrorBoundary.tsx` | Class `ErrorBoundary` (`scope="root"` around `<App/>` in `main.tsx`, outside `AppProvider`; `scope="tab"` per tab in `App.tsx`, keyed by tab). Context-free EN/IT recovery copy (language from `document.documentElement.lang` / boot cache), Reload / Retry / Go to Home tab, and "Download emergency JSON backup" via `storage/emergencyBackup.ts` + `saveLocalFile()`. |
-| `PageFirstVisitTip.tsx` | Non-blocking first-visit contextual tip card shown once per tab (supporting both Gymnast `tips` and `coachTips`) and persisted in `kohei_ui_state.seenPageTips`. |
 | `ToggleIconTooltip.tsx` | Floating hold-to-peek pill tooltip portal for `[data-toggle-hold-label]` icon toggles. |
 | `WidgetResizeHandle.tsx` | Shared drag-resize separator bar (`WidgetResizeHandle`) with snap-hint indicator for floating Focus and Coach widget panes. |
 

@@ -1,8 +1,9 @@
 import {
-  BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Moon,
+  BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Moon, Plus,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { Apparatus, CoachGroup, CoachPlannedSession, PrepCategory } from '../../types';
 import { cn } from '../../utils/cn';
@@ -27,6 +28,7 @@ import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint } from '../common/Tile';
 import { CoachPlanDayEditor } from './CoachPlanDayEditor';
 import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
+import { useCoachTour } from './coachTourState';
 import { CoachSaveWeekModal } from './modals/CoachSaveWeekModal';
 
 function CoachWeekCalendarModal({
@@ -83,6 +85,7 @@ function CoachWeekCalendarModal({
 export function CoachPlanView() {
   const { state, mutate, openModal, t, lang, apparatusName } = useApp();
   const { open: tourOpen, closeTour } = useCoachPageTour('plan');
+  const coachTour = useCoachTour();
   const monday = state.settings.weekStartsOnMonday;
   const today = todayKey();
   const currentWeekStart = weekStartOf(today, monday);
@@ -129,10 +132,41 @@ export function CoachPlanView() {
   }, [activeGroup, weekDates, state]);
 
   if (!activeGroup) {
+    const showPreview = tourOpen || coachTour?.phase === 'INTRO';
+    const preview = showPreview ? getCoachTourPreview(lang) : null;
     return (
-      <section className="kh-card p-4">
-        <EmptyHint>{t.coach.training.noGroupsYet}</EmptyHint>
-      </section>
+      <div className="space-y-3">
+        <section className="kh-card p-4" data-tour-id="coach-plan-week">
+          <EmptyHint
+            action={(
+              <button type="button" className="kh-btn pressable" data-variant="solid" onClick={() => openModal({ type: 'coachGroup' })}>
+                <Plus size={16} /> {t.coach.groups.createGroup}
+              </button>
+            )}
+          >
+            {t.coach.training.noGroupsYet}
+          </EmptyHint>
+        </section>
+        {preview && (
+          <div data-tour-id="coach-plan-days" className="space-y-2 opacity-90 pointer-events-none" aria-hidden="true">
+            <section className="kh-card p-3" data-tone={preview.group.tone}>
+              <div className="text-sm font-extrabold" data-tone-ink>{preview.group.name}</div>
+              <div className="text-xs opacity-75" data-tone-ink>
+                {preview.session.startTime}–{preview.session.endTime} · {preview.session.blocks.length} {t.coach.training.blocksCount}
+              </div>
+            </section>
+          </div>
+        )}
+        <CoachSpotlightTour
+          tab="plan"
+          open={tourOpen}
+          onClose={closeTour}
+          steps={[
+            { targetId: 'coach-plan-week', title: t.coach.tour.plan.weekTitle, body: t.coach.tour.plan.weekBody },
+            { targetId: 'coach-plan-days', title: t.coach.tour.plan.daysTitle, body: t.coach.tour.plan.daysBody },
+          ]}
+        />
+      </div>
     );
   }
 

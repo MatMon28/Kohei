@@ -281,8 +281,6 @@ describe('dead code & orphaned i18n checks', () => {
       'dscore.warnings.',
       'plan.weekdays.',
       'plan.weekdaysShort.',
-      'firstVisit.tips.',
-      'firstVisit.coachTips.',
       'focus.rankingRules.',
       'deleteData.categories.',
       'excel.sheets.',

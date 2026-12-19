@@ -16,6 +16,7 @@ import { Wordmark } from '../common/Brand';
 import { Field, Segmented } from '../common/Controls';
 import { gamAgeGroupToCategory } from '../common/GamProfileFields';
 import { SilverProfileFields } from '../common/SilverProfileFields';
+import { startCoachIntroTour } from '../coach/coachTourState';
 import { startGymnastIntroTour } from './gymnastTourState';
 
 /** One-screen first-launch setup: role (Gymnast / Coach), language, name, and optional sample data. */
@@ -120,6 +121,7 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
           isMe: true,
           updatedAt: new Date().toISOString(),
         };
+        startCoachIntroTour();
         replaceState({
           ...base,
           coachPeople: [me],

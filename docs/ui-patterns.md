@@ -58,7 +58,7 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | Unsaved changes guard | Editable modals wire `useUnsavedGuard` via `Modal`'s `unsaved={{ dirty, onSave, canSave }}` prop. |
 | Date & range formatting | Route all date, date-time, and date-range checks through `src/utils/dates.ts` (`formatDay`, `formatDateTime`, `normalizeDateRange`, `isDateInRange`). |
 | Duration formatting | Format durations with `formatMinutes(..., t.common.min)` (`min`, never `′`). |
-| Coach onboarding | `CoachSpotlightTour` auto-opens on first visit (honouring `prefersReducedMotion()` from `src/utils/spring.ts`) with a single `(i)` (`Info`) `CoachInfoButton` trigger in `Header.tsx` (no inline per-page tour buttons). |
+| Coach onboarding | Fresh Coach profiles launch the 11-step interactive `CoachTourOverlay` (via `GymnastSpotlightOverlay`, honouring `prefersReducedMotion()`), and `CoachSpotlightTour` handles per-tab guides from the single `(i)` (`Info`) `CoachInfoButton` trigger in `Header.tsx` (no inline per-page tour buttons). |
 
 ## Delete & Undo Policy
 

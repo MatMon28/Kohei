@@ -271,8 +271,8 @@ export function GymnastTourOverlay() {
         progress={progress}
         stepLabel={stepLabel}
         steps={[{ title: steps.ready.title, body: steps.ready.body }]}
-        onClose={handleSkip}
-        onSkip={handleSkip}
+        onClose={() => cleanupAndFinish(false, true)}
+        onSkip={() => cleanupAndFinish(false, true)}
         footer={
           <div className="space-y-2.5 pt-1">
             <div
@@ -495,9 +495,10 @@ export function GymnastTourOverlay() {
       steps={[config.spotlight]}
       onClose={handleSkip}
       onSkip={handleSkip}
-      footer={
+      confirmSkip={t.gymnastTour.skipConfirm}
+      footer={({ requestSkip }) => (
         <div className="flex items-center justify-between gap-2 pt-1">
-          <button type="button" onClick={handleSkip} className="kh-btn pressable" data-size="sm">
+          <button type="button" onClick={requestSkip} className="kh-btn pressable" data-size="sm">
             {t.gymnastTour.skip}
           </button>
           {config.onPrimary && config.primaryLabel && (
@@ -513,7 +514,7 @@ export function GymnastTourOverlay() {
             </button>
           )}
         </div>
-      }
+      )}
     />
   );
 }

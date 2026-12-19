@@ -22,6 +22,13 @@ export function useHideOnScroll(): boolean {
       const y = Math.max(0, Math.min(maxY, readRawY()));
       const programmaticUntil = Number(document.documentElement.dataset.khProgrammaticScrollUntil || 0);
 
+      if (document.querySelector('[data-tour-keep-nav]')) {
+        setHidden(false);
+        travel = 0;
+        lastY = y;
+        return;
+      }
+
       if (performance.now() < programmaticUntil) {
         if (y <= 4) setHidden(false);
         travel = 0;

@@ -227,7 +227,7 @@ export function FocusWorkspace() {
     prevFillWorkspaceRef.current = fillWorkspace;
   }, [hasOpenTools, layoutKey, coexist, fillWorkspace]);
 
-  if (!hasOpenTools) return focusActive ? <GymnastFocusTour /> : null;
+  if (!hasOpenTools) return <GymnastFocusTour />;
 
   // Coexistence layout when LogAttemptModal is open:
   // 1. All STRIP -> stay as strips at the top.

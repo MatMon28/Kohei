@@ -2,7 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { closeTopModal, ConfirmHost, PageUndoRemoval } from './components/common/Modal';
 import { Header } from './components/common/Header';
-import { PageFirstVisitTip } from './components/common/PageFirstVisitTip';
 import { PageSwiper } from './components/common/PageSwiper';
 import { ToggleIconTooltip } from './components/common/ToggleIconTooltip';
 import { FocusWorkspace } from './components/focus/FocusWorkspace';
@@ -213,6 +212,7 @@ function Shell() {
       <Header coachInfoAction={isCoach && coachTabsMod ? <coachTabsMod.CoachInfoButton onClick={coachTabsMod.triggerCoachTour} label={t.coach.tour.infoBtn} /> : undefined} />
       {isCoach && coachTabsMod && <coachTabsMod.CoachMusicStrip />}
       {isCoach && coachTabsMod && <coachTabsMod.CoachWidgetsPane />}
+      {isCoach && coachTabsMod && <coachTabsMod.CoachTourOverlay />}
       {!isCoach && <FocusWorkspace />}
       {!isCoach && !focusActive && <GymnastTourOverlay />}
       <main
@@ -244,7 +244,6 @@ function Shell() {
             </div>
           </div>
         )}
-        {!isCoach && !focusActive && <PageFirstVisitTip tab={safeGymTab} />}
         {isCoach ? (
           <PageSwiper<CoachTabId>
             key={profileKey}
