@@ -44,7 +44,7 @@ final class ExportStore {
     static final long MAX_ZIP_BYTES = 256L * 1024 * 1024;
     static final long STALE_MS = 24L * 60 * 60 * 1000;
     static final long ORPHAN_FILE_MS = 10L * 60 * 1000;
-    static final List<String> KINDS = Arrays.asList("json", "xlsx", "txt", "zip");
+    static final List<String> KINDS = Arrays.asList("json", "xlsx", "txt", "zip", "pdf");
 
     static final ExecutorService IO = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "kohei-export");
