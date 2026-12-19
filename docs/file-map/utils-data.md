@@ -56,6 +56,8 @@
 | `utils/coachScheduleSplit.ts` | Unlimited-lane Coach split helpers (`getBlockSubgroupLanes`, `createSplitBlock`, `addSplitLane`, `updateSplitLane`, `removeSplitLane`). |
 | `utils/useCoachScheduleDrag.ts` | Grip-handle pointer drag-and-drop hook for moving Coach Schedule blocks within and across groups (with subgroup split adaptation, defaulting to `DAY` override synced with Plan). |
 | `utils/coachClock.ts` | Live time-of-day minutes hook (`useNowMinutes`) polling every 30s while active. |
+| `utils/coachWidgetSnapshot.ts` | Pure builder serializing Coach groups, today's Schedule/Plan rotations (with split A/B lanes), single timer state, active group gymnast music queues, and resolved Light/Dark/Minimal theme palette for Android widgets. |
+| `utils/coachWidgetNative.ts` | Capacitor JS bridge (`KoheiCoachWidget`) pushing snapshots/music state and consuming dirty widget-originated timer updates on Android. |
 | `utils/coachHours.ts` | Auto-calculated Coach gym hours (`computeCoachDayHours`, `computeCoachRangeHours`, `mergeMinuteIntervals`, `parseHourOverride`). |
 | `utils/coachStats.ts` | Coach Stats aggregations (`computeAttendanceStats`, `computeInjuryStats`, `computePlannedHoursStats`, `computeCoachedHoursStats`). |
 | `utils/musicQueue.ts` | Pure Coach Music queue builders (`buildGymnastGroupQueue`, `buildPrepPlanQueue`, `buildFolderQueue`), auto-advance vs. gymnast cue-next, song swap, and audio time/duration formatters (`formatAudioPlayhead`, `formatAudioDuration`, `formatAudioTenths`). |
