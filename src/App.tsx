@@ -7,6 +7,7 @@ import { PageSwiper } from './components/common/PageSwiper';
 import { ToggleIconTooltip } from './components/common/ToggleIconTooltip';
 import { FocusWorkspace } from './components/focus/FocusWorkspace';
 import { ModalHost } from './components/modals/ModalHost';
+import { GymnastTourOverlay } from './components/onboarding/GymnastTourOverlay';
 import { TrainingView } from './components/training/TrainingView';
 import { AppProvider, useAppState, useAppUi } from './context/AppContext';
 import { CoachWidgetSync } from './components/coach/CoachWidgetSync';
@@ -213,6 +214,7 @@ function Shell() {
       {isCoach && coachTabsMod && <coachTabsMod.CoachMusicStrip />}
       {isCoach && coachTabsMod && <coachTabsMod.CoachWidgetsPane />}
       {!isCoach && <FocusWorkspace />}
+      {!isCoach && !focusActive && <GymnastTourOverlay />}
       <main
         data-surface
         className={cn(

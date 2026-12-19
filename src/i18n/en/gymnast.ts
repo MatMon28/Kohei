@@ -4,6 +4,8 @@ export const enGymnast = {
     emptyRoutines: 'No routines logged this day. Tap + to log one.',
     emptyVaults: 'No routines logged this day. Tap + to log one.',
     emptySkills: 'No skills logged this day. Tap + to log one.',
+    noAttemptsToday: 'No attempts logged today.',
+    noAttemptsTodayShort: 'No attempts',
     logFor: 'Log {name}', quickNailed: 'Log a nailed attempt', quickMissed: 'Log a missed attempt', dock: 'Quick log',
     sessions: '{n} sessions', session: '1 session', noSessions: 'No sessions', hasLogs: 'Has entries',
     fromYesterday: 'From yesterday', suggested: '{n} from yesterday',

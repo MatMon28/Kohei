@@ -105,7 +105,7 @@ export const enCore = {
   },
   onboarding: {
     tagline: 'Your gymnastics training & competition diary.', language: 'Language', athleteName: 'Athlete name',
-    namePlaceholder: 'e.g. Alex', start: 'Start training', sample: 'Start with sample data',
+    namePlaceholder: 'e.g. Alex', yourNamePlaceholder: 'Your name', start: 'Start training', sample: 'Start with sample data',
     privacy: 'Works offline. No account. Everything stays on this device.',
     role: 'Account type', roleGymnast: 'Gymnast', roleCoach: 'Coach',
     coachName: 'Coach name', coachNamePlaceholder: 'e.g. Coach Alex',
@@ -124,7 +124,7 @@ export const enCore = {
     gotIt: 'Got it',
     tips: {
       training: { title: 'Daily training', body: 'Tap any apparatus tile or + in the dock below to log attempts with one tap.' },
-      routines: { title: 'Apparatus & skills', body: 'Build routines with live D-Score or add elements from the official CoP 2025–2028 catalog.' },
+      routines: { title: 'Apparatus & skills', body: 'Build routines with live D-Score or add elements from the catalog.' },
       plan: { title: 'Weekly plan', body: 'Organize sessions day by day, set rest days, or save and reuse your favorite plans.' },
       prep: { title: 'Physical prep', body: 'Create strength, conditioning, or flexibility plans and track your completed sessions.' },
       competition: { title: 'Competitions', body: 'Record meets with D/E scores, neutral deductions, and All-Around totals across events.' },
@@ -194,5 +194,122 @@ export const enCore = {
       { title: 'Full screen', body: 'No address bar or tabs — just the app and its own icon.' },
     ],
     stepPrefix: 'Step {n}',
+  },
+  gymnastTour: {
+    skip: 'Skip',
+    next: 'Next',
+    back: 'Back',
+    continue: 'Continue',
+    stepOf: '{n} / {total}',
+    steps: {
+      trainingIntro: {
+        title: 'Your daily diary',
+        body: 'Here you log attempts day by day. Let’s start by adding your first element or routine to track.',
+        cta: 'Go to Apparatus',
+      },
+      routinesAdd: {
+        title: 'Add an element to track',
+        body: 'Tap + in the bottom bar (or inside an apparatus) to add a skill or routine.',
+      },
+      routinesAdded: {
+        title: 'Great, element saved!',
+        body: 'Now let’s head back to Training to log two quick trial attempts.',
+        cta: 'Back to Training',
+      },
+      logNailed: {
+        title: 'Log a nailed attempt',
+        body: 'Tap an apparatus in the bottom bar, select your item, and tap ✓ Nailed.',
+      },
+      logMissed: {
+        title: 'Now log a missed attempt',
+        body: 'Tap ✗ Missed to see how hits and misses are tracked together.',
+      },
+      logBothDone: {
+        title: 'Both trial logs saved!',
+        body: 'Let’s open Stats to see how they show up in your charts.',
+        cta: 'See Stats',
+      },
+      statsIntro: {
+        title: 'Your progress at a glance',
+        body: 'Filter by period or apparatus to track hit rates and trends over time. Your two trial logs are right here!',
+        cta: 'Continue',
+      },
+      ready: {
+        title: 'You’re ready!',
+        body: 'When you continue, the trial logs created during this tour will be deleted. Any element you saved will stay.',
+        warning: 'Trial logs will be removed automatically.',
+        unlockCta: 'I’m ready · Unlock all pages',
+        essentialCta: 'I’m ready · Keep it simple',
+      },
+    },
+    checklist: {
+      title: 'Next steps',
+      progress: '{done}/{total}',
+      unlockAll: 'Unlock Plan, Prep & Competition',
+      dismiss: 'Dismiss checklist',
+      doneLabel: 'Done',
+      items: {
+        plan: { title: 'Weekly Plan', body: 'Schedule sessions and rest days' },
+        prep: { title: 'Physical Prep', body: 'Track strength, circuits and mobility' },
+        competition: { title: 'Competitions', body: 'Log meets, D/E scores and totals' },
+        routine: { title: 'Add a full routine', body: 'Build a routine with live D-Score' },
+        focus: { title: 'Focus Mode', body: 'Grip icon: Timer, Counter & Challenge' },
+      },
+    },
+    pageTours: {
+      plan: [
+        {
+          targetId: 'gymnast-plan-header',
+          title: 'Plan your week',
+          body: 'Switch between Day by day and Weekly view, set rest days, or save reusable plans.',
+        },
+        {
+          targetId: 'gymnast-plan-header',
+          title: 'Synced with Training',
+          body: 'Planned apparatus and prep blocks show up automatically on your daily Training page.',
+        },
+      ],
+      prep: [
+        {
+          targetId: 'gymnast-prep-header',
+          title: 'Plans & History',
+          body: 'Switch between your training plans and the chronological log of completed sessions.',
+        },
+        {
+          targetId: 'gymnast-prep-dock',
+          title: 'Quick add',
+          body: 'Use the bottom bar to add a new plan in any category.',
+        },
+      ],
+      competition: [
+        {
+          targetId: 'gymnast-competition-header',
+          title: 'Your competitions',
+          body: 'Track meets, All-Around totals, personal bests, and per-event D/E breakdowns.',
+        },
+        {
+          targetId: 'gymnast-competition-dock',
+          title: 'Log a meet',
+          body: 'Tap the trophy button below whenever you want to add a new competition.',
+        },
+      ],
+      focus: [
+        {
+          targetId: 'focus-tools',
+          title: 'Training widgets',
+          body: 'Toggle the Timer (Stopwatch/Countdown/Tabata), Counter, and Challenge right from the top bar.',
+        },
+        {
+          targetId: 'focus-tools',
+          title: 'Flexible layout',
+          body: 'Each widget switches between Strip, Half, and Full view—and stays open alongside quick logging.',
+        },
+        {
+          targetId: 'focus-exit-btn',
+          title: 'Back to normal mode',
+          body: 'Tap the grip icon again anytime to exit Focus Mode.',
+        },
+      ],
+    },
   },
 };

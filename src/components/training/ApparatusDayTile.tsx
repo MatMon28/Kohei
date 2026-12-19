@@ -383,16 +383,28 @@ export const ApparatusDayTile = memo(function ApparatusDayTile({
       addLabel={fmt(t.training.logFor, { name: `${code(apparatus)} · ${apparatusName(apparatus)}` })}
       compactSummary={(
         <span className="flex items-center gap-1 truncate">
-          <span className={routineAttempts.length ? undefined : 'opacity-65'}>{t.short.R} {count(routineAttempts)}</span>
-          <span className="opacity-55">·</span>
-          <span className={skillAttempts.length ? undefined : 'opacity-65'}>{t.short.S} {count(skillAttempts)}</span>
+          {attempts.length === 0 ? (
+            <span className="truncate opacity-65">{t.training.noAttemptsTodayShort}</span>
+          ) : (
+            <>
+              <span className={routineAttempts.length ? undefined : 'opacity-65'}>{t.short.R} {count(routineAttempts)}</span>
+              <span className="opacity-55">·</span>
+              <span className={skillAttempts.length ? undefined : 'opacity-65'}>{t.short.S} {count(skillAttempts)}</span>
+            </>
+          )}
           {entries.length > 1 && <span className="opacity-65">· {entries.length}</span>}
         </span>
       )}
       summary={(
         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-          <span className={routineAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.R}</span> {count(routineAttempts)}</span>
-          <span className={skillAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.S}</span> {count(skillAttempts)}</span>
+          {attempts.length === 0 ? (
+            <span className="opacity-65">{t.training.noAttemptsToday}</span>
+          ) : (
+            <>
+              <span className={routineAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.R}</span> {count(routineAttempts)}</span>
+              <span className={skillAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.S}</span> {count(skillAttempts)}</span>
+            </>
+          )}
           {entries.length > 1 ? (
             <span className="opacity-75">· {sessionNamesSummary}</span>
           ) : hasPlannedTargets ? (

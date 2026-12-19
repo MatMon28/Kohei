@@ -10,8 +10,13 @@
 
 | File | Role |
 | --- | --- |
-| `onboarding/Onboarding.tsx` | One-screen first-launch setup: language, role picker (Gymnast / Coach), name, discipline/program/category, and optional sample diary or Coach demo club. |
+| `onboarding/Onboarding.tsx` | Streamlined first-launch setup: corner `EN`/`IT` pill, unlabelled role picker (Gymnast / Coach), unlabelled name input (`Your name` placeholder), discipline/program dropdown/level selectors, progressive tab hiding for fresh Gymnast profiles, and optional sample data. |
 | `onboarding/PwaInstallScreen.tsx` | First-visit browser PWA install instructions (iOS, Android, Desktop) shown once before `Onboarding` when not in standalone mode or the APK. |
+| `onboarding/gymnastTourState.ts` | Pub/sub store backed by `kohei_ui_state` for the Gymnast guided tour (`gymnastTour`), trial attempt tracking, post-tour checklist completion, and `seenGymnastPageTours`. |
+| `onboarding/GymnastSpotlightOverlay.tsx` | Reusable Gymnast spotlight ring + floating callout card supporting blocking cutout mode and non-blocking `interactive` mode (`prefersReducedMotion()`-aware). |
+| `onboarding/GymnastTourOverlay.tsx` | Phase 1 interactive Gymnast onboarding tour (Training → Apparatus add → Trial nailed/missed logs → Stats → `I’m ready` cleanup + unlock choice). |
+| `onboarding/GymnastChecklistCard.tsx` | Phase 2 dismissible `Next steps` checklist card on Training (Plan, Prep, Competition, full routine, and Focus Mode last) with one-tap page unlocking. |
+| `onboarding/GymnastPageTour.tsx` | First-visit skippable spotlight tutorials (`GymnastPageTour` for Plan/Prep/Competition and `GymnastFocusTour` for Focus Mode). |
 | `training/TrainingView.tsx` | Training tab shell: layout switcher (`GRID` / `LIST` / `EXPANDED`), plan-driven tile ordering, Rest day & `Show all` filtering, and the Training dock. |
 | `training/ApparatusDayTile.tsx` | `ApparatusDayTile` and `PlannedApparatusSessionEntry` (grouped attempts, From-yesterday suggestions, and planned targets per apparatus). |
 | `training/PrepCategoryDayTile.tsx` | `PrepCategoryDayTile` with unified live plan list, inline `Pencil` edit, timer launch (`TABATA`/`FLEX_TABATA`/`COUNTDOWN`), `PrepSetRunner`, and `PrepFullscreenSheet`. |

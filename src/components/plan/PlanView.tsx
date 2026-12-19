@@ -41,6 +41,7 @@ import { PrepIcon } from '../common/PrepIcon';
 import { SearchPicker } from '../common/SearchPicker';
 import { useTargetItems } from '../common/targetItems';
 import { Tile } from '../common/Tile';
+import { GymnastPageTour } from '../onboarding/GymnastPageTour';
 import { PlanBlockBuilder, type PlanBuilderAddedItem } from './PlanBlockBuilder';
 import { PlanDayEditor } from './PlanDayEditor';
 
@@ -727,7 +728,7 @@ export function PlanView() {
 
   return (
     <div className="anim-stagger space-y-2.5">
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" data-tour-id="gymnast-plan-header">
         <PeriodNavigator
           periodKey={weekStart}
           label={weekRangeLabel}
@@ -969,6 +970,7 @@ export function PlanView() {
           onClose={() => setWeekCalendar(false)}
         />
       )}
+      <GymnastPageTour tab="plan" />
     </div>
   );
 }

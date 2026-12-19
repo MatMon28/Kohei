@@ -38,6 +38,33 @@ export interface PersistedCoachFilters {
   stats?: { timeframe?: string; groupFilterId?: string; athleteFilterId?: string };
 }
 
+export type GymnastTourStepId =
+  | 'training-intro'
+  | 'routines-add'
+  | 'training-log-nailed'
+  | 'training-log-missed'
+  | 'stats-intro'
+  | 'ready';
+
+export type GymnastPageTourId = 'plan' | 'prep' | 'competition' | 'focus';
+
+export interface GymnastTourAttemptRef {
+  kind: 'routine' | 'vault' | 'skill';
+  id: string;
+}
+
+export interface GymnastTourState {
+  phase: 'INTRO' | 'CHECKLIST' | 'DONE';
+  step: GymnastTourStepId;
+  trialAttempts: GymnastTourAttemptRef[];
+  loggedNailed?: boolean;
+  loggedMissed?: boolean;
+  pickedApparatus?: Apparatus;
+  checklistDone: string[];
+  checklistDismissed?: boolean;
+  pagesPromptAnswered?: boolean;
+}
+
 export interface PersistedUiState {
   activeTab?: TabId;
   expandedTiles?: string[];
@@ -48,6 +75,8 @@ export interface PersistedUiState {
   logDetailsExpanded?: boolean;
   seenPageTips?: string[];
   installGuideSeen?: boolean;
+  gymnastTour?: GymnastTourState;
+  seenGymnastPageTours?: GymnastPageTourId[];
 }
 
 export function readUiState(): PersistedUiState {
@@ -167,12 +196,13 @@ export function sanitizeStatsUi(raw: unknown): PersistedStatsUi | undefined {
 const trimStr = (v: unknown, max = 200): string | undefined =>
   typeof v === 'string' ? v.slice(0, max) : undefined;
 
+const isObj = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
 /** Validates and whitelists `PersistedCoachFilters` from untrusted backup JSON or storage. */
 function sanitizeCoachFilters(raw: unknown): PersistedCoachFilters | undefined {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-  const src = raw as Record<string, unknown>;
+  if (!isObj(raw)) return undefined;
+  const src = raw;
   const out: PersistedCoachFilters = {};
-  const isObj = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
   const sanitizeStrArray = (v: unknown): string[] | undefined =>
     Array.isArray(v)
       ? v
@@ -244,7 +274,43 @@ function sanitizeCoachFilters(raw: unknown): PersistedCoachFilters | undefined {
 
 const VALID_TABS = new Set<string>([...GYMNAST_TABS, ...COACH_TABS]);
 const COACH_TAB_SET = new Set<string>(COACH_TABS);
+const GYMNAST_TOUR_STEPS = new Set<string>([
+  'training-intro', 'routines-add', 'training-log-nailed', 'training-log-missed', 'stats-intro', 'ready',
+]);
+const GYMNAST_TOUR_PHASES = new Set<string>(['INTRO', 'CHECKLIST', 'DONE']);
+const GYMNAST_PAGE_TOUR_IDS = new Set<string>(['plan', 'prep', 'competition', 'focus']);
+const ATTEMPT_KINDS = new Set<string>(['routine', 'vault', 'skill']);
 const MAX_UI_PREF_CHARS = 20_000;
+
+function sanitizeGymnastTour(raw: unknown): GymnastTourState | undefined {
+  if (!isObj(raw)) return undefined;
+  const phase = typeof raw.phase === 'string' && GYMNAST_TOUR_PHASES.has(raw.phase)
+    ? (raw.phase as GymnastTourState['phase'])
+    : undefined;
+  const step = typeof raw.step === 'string' && GYMNAST_TOUR_STEPS.has(raw.step)
+    ? (raw.step as GymnastTourStepId)
+    : undefined;
+  if (!phase || !step) return undefined;
+  const trialAttempts: GymnastTourAttemptRef[] = Array.isArray(raw.trialAttempts)
+    ? raw.trialAttempts
+      .filter((item): item is GymnastTourAttemptRef => (
+        isObj(item) && typeof item.kind === 'string' && ATTEMPT_KINDS.has(item.kind) && typeof item.id === 'string'
+      ))
+      .slice(0, 50)
+    : [];
+  const checklistDone = Array.isArray(raw.checklistDone)
+    ? raw.checklistDone.filter((item): item is string => typeof item === 'string').slice(0, 20)
+    : [];
+  const out: GymnastTourState = { phase, step, trialAttempts, checklistDone };
+  if (typeof raw.loggedNailed === 'boolean') out.loggedNailed = raw.loggedNailed;
+  if (typeof raw.loggedMissed === 'boolean') out.loggedMissed = raw.loggedMissed;
+  if (typeof raw.pickedApparatus === 'string' && VALID_APPARATUS.has(raw.pickedApparatus)) {
+    out.pickedApparatus = raw.pickedApparatus as Apparatus;
+  }
+  if (typeof raw.checklistDismissed === 'boolean') out.checklistDismissed = raw.checklistDismissed;
+  if (typeof raw.pagesPromptAnswered === 'boolean') out.pagesPromptAnswered = raw.pagesPromptAnswered;
+  return out;
+}
 
 function sanitizeUiPreferences(raw: unknown): PersistedUiState {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
@@ -277,6 +343,13 @@ function sanitizeUiPreferences(raw: unknown): PersistedUiState {
   }
   if (typeof src.installGuideSeen === 'boolean') {
     out.installGuideSeen = src.installGuideSeen;
+  }
+  const gymnastTour = sanitizeGymnastTour(src.gymnastTour);
+  if (gymnastTour) out.gymnastTour = gymnastTour;
+  if (Array.isArray(src.seenGymnastPageTours)) {
+    out.seenGymnastPageTours = src.seenGymnastPageTours.filter(
+      (id): id is GymnastPageTourId => typeof id === 'string' && GYMNAST_PAGE_TOUR_IDS.has(id),
+    );
   }
   return out;
 }

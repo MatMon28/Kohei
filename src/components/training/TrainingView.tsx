@@ -15,6 +15,7 @@ import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Segmented } from '../common/Controls';
 import { PrepIcon } from '../common/PrepIcon';
 import { BackupReminderBanner } from '../modals/BackupReminderBanner';
+import { GymnastChecklistCard } from '../onboarding/GymnastChecklistCard';
 import { ApparatusDayTile, type PlannedApparatusSessionEntry } from './ApparatusDayTile';
 import { DayNavigator } from './DayNavigator';
 import { PrepCategoryDayTile } from './PrepCategoryDayTile';
@@ -296,6 +297,8 @@ export function TrainingView() {
     <div className="anim-stagger space-y-2.5">
       <DayNavigator />
 
+      <GymnastChecklistCard />
+
       <BackupReminderBanner />
 
       <TrainingPlanSummaryCard
@@ -319,7 +322,7 @@ export function TrainingView() {
         />
       </div>
 
-      <div className={isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'}>
+      <div data-tour-id="training-apparatus-list" className={isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'}>
         {effectiveRest ? (
           <>
             <section className={cn('kh-tile flex items-center gap-3 px-4 py-3.5', isGrid && 'col-span-2')} data-tone="DAILY">

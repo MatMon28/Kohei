@@ -2,6 +2,7 @@ import { Sparkles, X } from 'lucide-react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { TAB_TONE } from '../../data/apparatus';
 import type { CoachTabId, GymnastTabId, TabId } from '../../types';
+import { useGymnastTour } from '../onboarding/gymnastTourState';
 
 function PageFirstVisitTipCard({ tab, isCoach, onDismiss }: { tab: TabId; isCoach: boolean; onDismiss: () => void }) {
   const { t } = useAppState();
@@ -60,6 +61,12 @@ function PageFirstVisitTipCard({ tab, isCoach, onDismiss }: { tab: TabId; isCoac
 export function PageFirstVisitTip({ tab }: { tab: TabId }) {
   const { isCoach } = useAppState();
   const { seenPageTips, dismissPageTip } = useAppUi();
+  const gymnastTour = useGymnastTour();
+  if (!isCoach) {
+    if (gymnastTour?.phase === 'INTRO') return null;
+    if (tab === 'plan' || tab === 'prep' || tab === 'competition') return null;
+    if (gymnastTour?.phase === 'CHECKLIST' && !gymnastTour.checklistDismissed && tab === 'training') return null;
+  }
   const key = isCoach ? `coach:${tab}` : tab;
   if (seenPageTips.includes(key)) return null;
   return <PageFirstVisitTipCard tab={tab} isCoach={isCoach} onDismiss={() => dismissPageTip(key)} />;

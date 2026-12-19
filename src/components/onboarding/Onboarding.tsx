@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { defaultSettings, isGoldAllieveProfile, shouldShowMiniTrampoline } from '../../context/appStorage';
 import { DISCIPLINE_APPARATUS } from '../../data/apparatus';
@@ -16,6 +16,7 @@ import { Wordmark } from '../common/Brand';
 import { Field, Segmented } from '../common/Controls';
 import { gamAgeGroupToCategory } from '../common/GamProfileFields';
 import { SilverProfileFields } from '../common/SilverProfileFields';
+import { startGymnastIntroTour } from './gymnastTourState';
 
 /** One-screen first-launch setup: role (Gymnast / Coach), language, name, and optional sample data. */
 export function Onboarding({ initialLanguage }: { initialLanguage?: Language } = {}) {
@@ -35,7 +36,15 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
   const [gamSilverLevel, setGamSilverLevel] = useState<GamSilverLevel>('LA');
   const [gamSilverAgeGroup, setGamSilverAgeGroup] = useState<GamSilverAgeGroup>('A3');
   const [busy, setBusy] = useState(false);
+  const programTouchedRef = useRef(false);
   const t = useLocale(language);
+
+  const handleLanguageChange = (nextLanguage: Language) => {
+    setLanguage(nextLanguage);
+    if (!programTouchedRef.current) {
+      setRegionalProgram(nextLanguage === 'it' ? 'FGI' : 'NONE');
+    }
+  };
 
   const isFgi = regionalProgram !== 'NONE';
   const isWagSilver = role === 'GYMNAST' && isFgi && discipline === 'WAG' && track === 'SILVER';
@@ -131,12 +140,34 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
       return;
     }
 
-    replaceState(base);
+    startGymnastIntroTour();
+    replaceState({
+      ...base,
+      settings: {
+        ...base.settings,
+        hiddenPages: ['plan', 'prep', 'competition'],
+      },
+    });
   };
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-8">
       <div className="anim-stagger">
+        <div className="mb-2 flex justify-end">
+          <Segmented
+            value={language}
+            onChange={handleLanguageChange}
+            label={t.onboarding.language}
+            variant="pill"
+            tone={profileTone}
+            className="!p-0.5"
+            options={[
+              { value: 'en', label: 'EN', ariaLabel: 'English', className: '!min-h-8 !px-3 !text-xs' },
+              { value: 'it', label: 'IT', ariaLabel: 'Italiano', className: '!min-h-8 !px-3 !text-xs' },
+            ]}
+          />
+        </div>
+
         <div className="mb-6 text-center">
           <Wordmark className="h-16 sm:h-20 mx-auto" />
           <p className="mt-3 text-[0.9375rem] font-semibold text-muted">{t.onboarding.tagline}</p>
@@ -153,40 +184,26 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
         </div>
 
         <form className="kh-card space-y-4 p-5" onSubmit={(event) => { event.preventDefault(); start(false); }}>
-          <Field label={t.onboarding.language}>
-            <Segmented
-              value={language}
-              onChange={setLanguage}
-              label={t.onboarding.language}
-              tone={profileTone}
-              options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]}
-            />
-          </Field>
+          <Segmented
+            value={role}
+            onChange={setRole}
+            label={t.onboarding.role}
+            tone={profileTone}
+            options={[
+              { value: 'GYMNAST', label: t.onboarding.roleGymnast },
+              { value: 'COACH', label: t.onboarding.roleCoach },
+            ]}
+          />
 
-          <Field label={t.onboarding.role}>
-            <Segmented
-              value={role}
-              onChange={setRole}
-              label={t.onboarding.role}
-              tone={profileTone}
-              options={[
-                { value: 'GYMNAST', label: t.onboarding.roleGymnast },
-                { value: 'COACH', label: t.onboarding.roleCoach },
-              ]}
-            />
-          </Field>
-
-          <Field label={role === 'COACH' ? t.onboarding.coachName : t.onboarding.athleteName}>
-            <input
-              className="kh-input"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder={role === 'COACH' ? t.onboarding.coachNamePlaceholder : t.onboarding.namePlaceholder}
-              autoComplete="given-name"
-              maxLength={40}
-              aria-label={role === 'COACH' ? t.onboarding.coachName : t.onboarding.athleteName}
-            />
-          </Field>
+          <input
+            className="kh-input"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder={t.onboarding.yourNamePlaceholder}
+            autoComplete="given-name"
+            maxLength={40}
+            aria-label={t.onboarding.yourNamePlaceholder}
+          />
 
           {role === 'GYMNAST' && (
             <>
@@ -214,7 +231,10 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
                 gamSilverAgeGroup={gamSilverAgeGroup}
                 tone={profileTone}
                 onChange={(patch) => {
-                  if (patch.regionalProgram !== undefined) setRegionalProgram(patch.regionalProgram);
+                  if (patch.regionalProgram !== undefined) {
+                    programTouchedRef.current = true;
+                    setRegionalProgram(patch.regionalProgram);
+                  }
                   if (patch.category !== undefined) setCategory(patch.category);
                   if (patch.track !== undefined) setTrack(patch.track);
                   if (patch.silverLevel !== undefined) setSilverLevel(patch.silverLevel);

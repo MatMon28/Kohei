@@ -10,6 +10,7 @@ import { useTileExpanded } from '../../utils/expandedStore';
 import { fmt, formatScore } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
+import { GymnastPageTour } from '../onboarding/GymnastPageTour';
 import { computeDisciplinePersonalBests, EventScoreGrid } from './EventScoreGrid';
 
 /** Full-width meet card: date, name, All-Around total, apparatus score grid, and expanded footer. */
@@ -169,49 +170,51 @@ export function CompetitionView() {
 
   return (
     <div className="anim-stagger space-y-2.5">
-      {!meets.length && (
-        <div data-tone="PB" className="kh-tile px-5 py-10 text-center">
-          <span className="kh-tile-icon mx-auto mb-3 !size-14">
-            <Trophy size={26} />
-          </span>
-          <p className="text-lg font-extrabold">{t.comp.empty}</p>
-          <p className="mx-auto mt-1 max-w-xs text-sm font-medium opacity-80">{t.comp.emptyHint}</p>
-          <button
-            type="button"
-            className="kh-btn pressable mt-4"
-            data-variant="solid"
-            onClick={() => openModal({ type: 'meet', dockId: 'new-meet' })}
-          >
-            <Plus size={16} strokeWidth={2.8} /> {t.comp.newMeet}
-          </button>
-        </div>
-      )}
-      {meets.map((meet) => {
-        const { allAroundTotal, droppedApparatus } = computeCompetitionAllAround(meet.events, {
-          discipline: meet.discipline,
-          category: meet.category,
-          goldLevel: meet.goldLevel,
-          competitionContext: meet.competitionContext,
-        });
-        const pbApparatusSet = new Set<Apparatus>();
-        for (const event of meet.events) {
-          if (event.apparatus === droppedApparatus) continue;
-          const pb = pbByApparatus.get(event.apparatus);
-          if (pb !== undefined && event.finalScore === pb) {
-            pbApparatusSet.add(event.apparatus);
+      <div className="space-y-2.5" data-tour-id="gymnast-competition-header">
+        {!meets.length && (
+          <div data-tone="PB" className="kh-tile px-5 py-10 text-center">
+            <span className="kh-tile-icon mx-auto mb-3 !size-14">
+              <Trophy size={26} />
+            </span>
+            <p className="text-lg font-extrabold">{t.comp.empty}</p>
+            <p className="mx-auto mt-1 max-w-xs text-sm font-medium opacity-80">{t.comp.emptyHint}</p>
+            <button
+              type="button"
+              className="kh-btn pressable mt-4"
+              data-variant="solid"
+              onClick={() => openModal({ type: 'meet', dockId: 'new-meet' })}
+            >
+              <Plus size={16} strokeWidth={2.8} /> {t.comp.newMeet}
+            </button>
+          </div>
+        )}
+        {meets.map((meet) => {
+          const { allAroundTotal, droppedApparatus } = computeCompetitionAllAround(meet.events, {
+            discipline: meet.discipline,
+            category: meet.category,
+            goldLevel: meet.goldLevel,
+            competitionContext: meet.competitionContext,
+          });
+          const pbApparatusSet = new Set<Apparatus>();
+          for (const event of meet.events) {
+            if (event.apparatus === droppedApparatus) continue;
+            const pb = pbByApparatus.get(event.apparatus);
+            if (pb !== undefined && event.finalScore === pb) {
+              pbApparatusSet.add(event.apparatus);
+            }
           }
-        }
-        return (
-          <MeetCard
-            key={meet.id}
-            meet={meet}
-            allAroundTotal={allAroundTotal}
-            droppedApparatus={droppedApparatus}
-            pbApparatusSet={pbApparatusSet}
-            isBestAA={meet.id === bestAAMeetId}
-          />
-        );
-      })}
+          return (
+            <MeetCard
+              key={meet.id}
+              meet={meet}
+              allAroundTotal={allAroundTotal}
+              droppedApparatus={droppedApparatus}
+              pbApparatusSet={pbApparatusSet}
+              isBestAA={meet.id === bestAAMeetId}
+            />
+          );
+        })}
+      </div>
       <ActionDock
         tab="competition"
         label={t.nav.competition}
@@ -225,6 +228,7 @@ export function CompetitionView() {
           },
         ]}
       />
+      <GymnastPageTour tab="competition" />
     </div>
   );
 }

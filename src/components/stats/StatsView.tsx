@@ -378,7 +378,7 @@ export function StatsView() {
     : fmt(t.stats.prepSessionsLogged, { n: prep.totalSessions, time: formatMinutes(prep.totalMinutes) });
 
   return (
-    <div className="anim-stagger space-y-3">
+    <div data-tour-id="stats-overview" className="anim-stagger space-y-3">
       <div className="space-y-2.5">
         <div className="flex justify-center">
           <Segmented

@@ -1,4 +1,5 @@
-import { Info } from 'lucide-react';
+import { Check, ChevronDown, Info } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import {
   buildGoldLevelId,
   buildSilverLevelId,
@@ -30,6 +31,104 @@ import type {
 } from '../../types';
 import { Field, Segmented } from './Controls';
 import { GamProfileFields } from './GamProfileFields';
+
+const REGIONAL_PROGRAMS: ReadonlyArray<{ value: RegionalProgram; labelKey: 'programFgi' | 'programCopOnly' }> = [
+  { value: 'FGI', labelKey: 'programFgi' },
+  { value: 'NONE', labelKey: 'programCopOnly' },
+];
+
+function RegionalProgramPicker({
+  value,
+  onChange,
+  label,
+  labels,
+  tone,
+}: {
+  value: RegionalProgram;
+  onChange: (value: RegionalProgram) => void;
+  label: string;
+  labels: Record<'programFgi' | 'programCopOnly', string>;
+  tone?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (containerRef.current && event.target instanceof Node && !containerRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const activeItem = REGIONAL_PROGRAMS.find((item) => item.value === value) ?? REGIONAL_PROGRAMS[0];
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        className="kh-input pressable flex w-full items-center justify-between gap-2 text-left"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={label}
+        data-tone={tone}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="min-w-0 flex-1 truncate">{labels[activeItem.labelKey]}</span>
+        <ChevronDown
+          size={16}
+          className={`flex-none text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-label={label}
+          className="kh-card absolute left-0 right-0 z-30 mt-1.5 space-y-0.5 p-1.5 shadow-lg"
+        >
+          {REGIONAL_PROGRAMS.map((item) => {
+            const selected = item.value === value;
+            return (
+              <li key={item.value} role="none">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  data-tone={tone}
+                  onClick={() => {
+                    onChange(item.value);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-hover ${
+                    selected ? 'bg-inset font-bold text-ink' : 'font-semibold text-ink'
+                  }`}
+                >
+                  <span className="min-w-0 flex-1 truncate">{labels[item.labelKey]}</span>
+                  {selected && <Check size={15} className="flex-none text-ink" aria-hidden="true" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 const AGE_GROUPS: readonly SilverAgeGroup[] = ['A1', 'A2', 'A3_A5', 'JUNIOR', 'SENIOR'];
 
@@ -124,15 +223,12 @@ export function SilverProfileFields({
     return (
       <div className="space-y-3.5">
         <Field label={t.onboarding.regionalProgram}>
-          <Segmented
+          <RegionalProgramPicker
             value={regionalProgram}
             onChange={handleRegionalProgramChange}
             label={t.onboarding.regionalProgram}
+            labels={{ programFgi: t.onboarding.programFgi, programCopOnly: t.onboarding.programCopOnly }}
             tone={tone}
-            options={[
-              { value: 'NONE', label: t.onboarding.programCopOnly },
-              { value: 'FGI', label: t.onboarding.programFgi },
-            ]}
           />
         </Field>
         <Field label={t.category.title}>
@@ -236,15 +332,12 @@ export function SilverProfileFields({
   return (
     <div className="space-y-3.5">
       <Field label={t.onboarding.regionalProgram}>
-        <Segmented
+        <RegionalProgramPicker
           value={regionalProgram}
           onChange={handleRegionalProgramChange}
           label={t.onboarding.regionalProgram}
+          labels={{ programFgi: t.onboarding.programFgi, programCopOnly: t.onboarding.programCopOnly }}
           tone={tone}
-          options={[
-            { value: 'NONE', label: t.onboarding.programCopOnly },
-            { value: 'FGI', label: t.onboarding.programFgi },
-          ]}
         />
       </Field>
 

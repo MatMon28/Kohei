@@ -13,6 +13,7 @@ import {
   isWidgetHeightAnimating,
 } from '../../utils/widgetResizeSnap';
 import { WidgetResizeHandle } from '../common/WidgetResizeHandle';
+import { GymnastFocusTour } from '../onboarding/GymnastPageTour';
 import { FocusChallengeWidget } from './FocusChallengeWidget';
 import { FocusCounterWidget } from './FocusCounterWidget';
 import { FocusTimerWidget } from './FocusTimerWidget';
@@ -226,46 +227,51 @@ export function FocusWorkspace() {
     prevFillWorkspaceRef.current = fillWorkspace;
   }, [hasOpenTools, layoutKey, coexist, fillWorkspace]);
 
-  if (!hasOpenTools) return null;
+  if (!hasOpenTools) return focusActive ? <GymnastFocusTour /> : null;
 
   // Coexistence layout when LogAttemptModal is open:
   // 1. All STRIP -> stay as strips at the top.
   // 2. Any HALF/FULL -> single resizable HALF widget (coexistPrimary) with all others collapsed to STRIP above it.
   if (coexist) {
     const defaultCoexistH = 'clamp(180px, 28dvh, 60dvh)';
-    return createPortal(
-      <div
-        ref={paneRef}
-        data-focus-pane
-        data-no-swipe
-        style={{ top: 'calc(var(--focus-header-h, 56px) - 1px)' }}
-        className="fixed left-0 right-0 z-[58] flex flex-col bg-canvas border-b border-line px-3 pt-1.5 pb-0.5 sm:px-4"
-      >
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
-          {coexistStrips.length > 0 && (
-            <div className="flex flex-none flex-col gap-1">
-              {coexistStrips.map((id) => renderTool(id, 'STRIP'))}
+    return (
+      <>
+        {createPortal(
+          <div
+            ref={paneRef}
+            data-focus-pane
+            data-no-swipe
+            style={{ top: 'calc(var(--focus-header-h, 56px) - 1px)' }}
+            className="fixed left-0 right-0 z-[58] flex flex-col bg-canvas border-b border-line px-3 pt-1.5 pb-0.5 sm:px-4"
+          >
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
+              {coexistStrips.length > 0 && (
+                <div className="flex flex-none flex-col gap-1">
+                  {coexistStrips.map((id) => renderTool(id, 'STRIP'))}
+                </div>
+              )}
+              {coexistPrimary && (
+                <div className="flex flex-col gap-0.5">
+                  <div
+                    ref={halfBoxRef}
+                    style={{
+                      height: session.coexistHeightPx ? `${session.coexistHeightPx}px` : defaultCoexistH,
+                      minHeight: `${MIN_HALF_HEIGHT_PX}px`,
+                      maxHeight: '60dvh',
+                    }}
+                    className="min-h-0"
+                  >
+                    {renderTool(coexistPrimary, 'HALF', true)}
+                  </div>
+                  <WidgetResizeHandle snapHint={snapHint} {...handleProps} />
+                </div>
+              )}
             </div>
-          )}
-          {coexistPrimary && (
-            <div className="flex flex-col gap-0.5">
-              <div
-                ref={halfBoxRef}
-                style={{
-                  height: session.coexistHeightPx ? `${session.coexistHeightPx}px` : defaultCoexistH,
-                  minHeight: `${MIN_HALF_HEIGHT_PX}px`,
-                  maxHeight: '60dvh',
-                }}
-                className="min-h-0"
-              >
-                {renderTool(coexistPrimary, 'HALF', true)}
-              </div>
-              <WidgetResizeHandle snapHint={snapHint} {...handleProps} />
-            </div>
-          )}
-        </div>
-      </div>,
-      document.body,
+          </div>,
+          document.body,
+        )}
+        <GymnastFocusTour />
+      </>
     );
   }
 
@@ -276,66 +282,71 @@ export function FocusWorkspace() {
   // - STRIP tools only: compact bars pinned above scrollable Training list
   const defaultHalfH = 'calc((100dvh - var(--focus-header-h, 56px) - var(--focus-dock-h, 84px)) * 0.5)';
 
-  return createPortal(
-    <div
-      ref={paneRef}
-      data-focus-pane
-      data-no-swipe
-      style={{
-        top: 0,
-        paddingTop: 'calc(var(--focus-header-h, 56px) + 0.375rem)',
-        ...(fillWorkspace
-          ? { bottom: 0, paddingBottom: 'calc(var(--focus-dock-h, 84px) + 0.375rem)' }
-          : {}),
-      }}
-      className={cn(
-        'fixed left-0 right-0 z-[25] flex flex-col bg-canvas px-3 sm:px-4',
-        fillWorkspace ? '' : 'border-b border-line pb-0.5',
-      )}
-    >
-      <div
-        className={cn(
-          'mx-auto flex w-full max-w-3xl flex-col gap-2',
-          fillWorkspace && 'h-full min-h-0',
-        )}
-      >
-        {fullTool ? (
-          <div className="min-h-0 flex-1">{renderTool(fullTool, 'FULL')}</div>
-        ) : (
-          <>
-            {stripTools.length > 0 && (
-              <div className="flex flex-none flex-col gap-1.5">
-                {stripTools.map((id) => renderTool(id, 'STRIP'))}
-              </div>
+  return (
+    <>
+      {createPortal(
+        <div
+          ref={paneRef}
+          data-focus-pane
+          data-no-swipe
+          style={{
+            top: 0,
+            paddingTop: 'calc(var(--focus-header-h, 56px) + 0.375rem)',
+            ...(fillWorkspace
+              ? { bottom: 0, paddingBottom: 'calc(var(--focus-dock-h, 84px) + 0.375rem)' }
+              : {}),
+          }}
+          className={cn(
+            'fixed left-0 right-0 z-[25] flex flex-col bg-canvas px-3 sm:px-4',
+            fillWorkspace ? '' : 'border-b border-line pb-0.5',
+          )}
+        >
+          <div
+            className={cn(
+              'mx-auto flex w-full max-w-3xl flex-col gap-2',
+              fillWorkspace && 'h-full min-h-0',
             )}
-            {halfTools.length >= 2 && (
-              <div className={cn('grid min-h-0 flex-1 gap-2', halfTools.length >= 3 ? 'grid-rows-3' : 'grid-cols-1 grid-rows-2')}>
-                {halfTools.map((id) => (
-                  <div key={id} className="min-h-0">
-                    {renderTool(id, 'HALF')}
+          >
+            {fullTool ? (
+              <div className="min-h-0 flex-1">{renderTool(fullTool, 'FULL')}</div>
+            ) : (
+              <>
+                {stripTools.length > 0 && (
+                  <div className="flex flex-none flex-col gap-1.5">
+                    {stripTools.map((id) => renderTool(id, 'STRIP'))}
                   </div>
-                ))}
-              </div>
+                )}
+                {halfTools.length >= 2 && (
+                  <div className={cn('grid min-h-0 flex-1 gap-2', halfTools.length >= 3 ? 'grid-rows-3' : 'grid-cols-1 grid-rows-2')}>
+                    {halfTools.map((id) => (
+                      <div key={id} className="min-h-0">
+                        {renderTool(id, 'HALF')}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {oneHalfMode && (
+                  <div className="flex flex-col gap-0.5">
+                    <div
+                      ref={halfBoxRef}
+                      style={{
+                        height: session.halfHeightPx ? `${session.halfHeightPx}px` : defaultHalfH,
+                        minHeight: `${MIN_HALF_HEIGHT_PX}px`,
+                        maxHeight: '72dvh',
+                      }}
+                    >
+                      {renderTool(halfTools[0], 'HALF')}
+                    </div>
+                    <WidgetResizeHandle snapHint={snapHint} {...handleProps} />
+                  </div>
+                )}
+              </>
             )}
-            {oneHalfMode && (
-              <div className="flex flex-col gap-0.5">
-                <div
-                  ref={halfBoxRef}
-                  style={{
-                    height: session.halfHeightPx ? `${session.halfHeightPx}px` : defaultHalfH,
-                    minHeight: `${MIN_HALF_HEIGHT_PX}px`,
-                    maxHeight: '72dvh',
-                  }}
-                >
-                  {renderTool(halfTools[0], 'HALF')}
-                </div>
-                <WidgetResizeHandle snapHint={snapHint} {...handleProps} />
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>,
-    document.body,
+          </div>
+        </div>,
+        document.body,
+      )}
+      <GymnastFocusTour />
+    </>
   );
 }

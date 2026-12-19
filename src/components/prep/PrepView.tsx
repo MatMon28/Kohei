@@ -23,6 +23,7 @@ import { DateRangePills } from '../common/DateRangePills';
 import { CoachSpotlightTour, useCoachPageTour } from '../coach/CoachSpotlightTour';
 import { PrepIcon } from '../common/PrepIcon';
 import { ArchivedDisclosure, EmptyHint, ExpandRow, Tile } from '../common/Tile';
+import { GymnastPageTour } from '../onboarding/GymnastPageTour';
 import { PrepFullscreenSheet } from './PrepFullscreenSheet';
 import { FocusChallengeLogCard, FocusCounterLogCard, PrepLogCard } from './PrepLogCard';
 
@@ -660,17 +661,19 @@ export function PrepView() {
   return (
     <div className="space-y-4">
       <div className="flex justify-center" data-tour-id="coach-prep-header">
-        <Segmented
-          value={subview}
-          onChange={setSubview}
-          label={t.nav.prep}
-          uniform
-          variant="pill"
-          options={[
-            { value: 'plans', label: t.prep.subPlans },
-            { value: 'history', label: t.prep.subHistory },
-          ]}
-        />
+        <div data-tour-id="gymnast-prep-header">
+          <Segmented
+            value={subview}
+            onChange={setSubview}
+            label={t.nav.prep}
+            uniform
+            variant="pill"
+            options={[
+              { value: 'plans', label: t.prep.subPlans },
+              { value: 'history', label: t.prep.subHistory },
+            ]}
+          />
+        </div>
       </div>
 
       {subview === 'plans' ? (
@@ -722,6 +725,7 @@ export function PrepView() {
           ]}
         />
       )}
+      {!isCoach && <GymnastPageTour tab="prep" />}
     </div>
   );
 }

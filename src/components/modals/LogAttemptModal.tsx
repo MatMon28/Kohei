@@ -17,6 +17,7 @@ import { Modal } from '../common/Modal';
 import { SearchPicker, type PickerItem } from '../common/SearchPicker';
 import { SwipeTabs } from '../common/SwipeTabs';
 import { useTargetItems } from '../common/targetItems';
+import { recordTourAttempt } from '../onboarding/gymnastTourState';
 
 function prioritizeYesterdayTargets(
   rawList: PickerItem[],
@@ -146,6 +147,7 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
       }),
       apparatus, mode, target.id,
     ));
+    recordTourAttempt({ kind, id, nailed });
     setSelectedId(id);
     haptic(nailed ? 'success' : 'light');
     triggerAutoRest();

@@ -186,6 +186,7 @@ export function Header({ coachInfoAction }: { coachInfoAction?: ReactNode } = {}
             <div className="flex items-center">
               <button
                 type="button"
+                data-tour-id="focus-exit-btn"
                 data-tone="FX"
                 data-active="true"
                 className="kh-icon-btn pressable"
@@ -221,7 +222,7 @@ export function Header({ coachInfoAction }: { coachInfoAction?: ReactNode } = {}
               </span>
             </div>
 
-            <div className="flex items-center justify-end gap-1.5">
+            <div data-tour-id="focus-tools" className="flex items-center justify-end gap-1.5">
               {enabledWidgets.includes('timer') && (
                 <span className="relative inline-flex">
                   <button
@@ -304,7 +305,7 @@ export function Header({ coachInfoAction }: { coachInfoAction?: ReactNode } = {}
                 <User size={21} />
               </button>
               {isCoach ? coachInfoAction : (
-                <button type="button" className="kh-icon-btn pressable" onClick={enterFocusMode} aria-label={t.focus.enterFocus} title={t.focus.enterFocus}>
+                <button type="button" data-tour-id="header-focus-btn" className="kh-icon-btn pressable" onClick={enterFocusMode} aria-label={t.focus.enterFocus} title={t.focus.enterFocus}>
                   <GymnasticsGripIcon size={21} />
                 </button>
               )}

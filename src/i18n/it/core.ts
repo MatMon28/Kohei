@@ -107,7 +107,7 @@ export const itCore: typeof enCore = {
   },
   onboarding: {
     tagline: 'Il tuo diario di allenamento e gara per la ginnastica.', language: 'Lingua', athleteName: 'Nome atleta',
-    namePlaceholder: 'es. Alex', start: 'Inizia ad allenarti', sample: 'Inizia con dati di esempio',
+    namePlaceholder: 'es. Alex', yourNamePlaceholder: 'Il tuo nome', start: 'Inizia ad allenarti', sample: 'Inizia con dati di esempio',
     privacy: 'Funziona offline. Nessun account. Tutto resta su questo dispositivo.',
     role: 'Tipo di account', roleGymnast: 'Ginnasta', roleCoach: 'Allenatore',
     coachName: 'Nome allenatore', coachNamePlaceholder: 'es. Allenatore Marco',
@@ -126,7 +126,7 @@ export const itCore: typeof enCore = {
     gotIt: 'Ho capito',
     tips: {
       training: { title: 'Allenamento del giorno', body: 'Tocca un attrezzo o + nella barra in basso per registrare i tentativi con un tocco.' },
-      routines: { title: 'Attrezzi ed elementi', body: 'Componi esercizi con Nota D in tempo reale o aggiungi elementi dal Codice CdP 2025–2028.' },
+      routines: { title: 'Attrezzi ed elementi', body: 'Componi esercizi con Nota D in tempo reale o aggiungi elementi dal catalogo.' },
       plan: { title: 'Piano settimanale', body: 'Organizza le sessioni giorno per giorno, imposta i riposi o salva e riutilizza i tuoi piani.' },
       prep: { title: 'Preparazione fisica', body: 'Crea piani di forza, condizionamento o mobilità e tieni traccia delle sessioni svolte.' },
       competition: { title: 'Gare', body: 'Registra le gare con note D/E, penalità neutre e totale AA.' },
@@ -196,5 +196,122 @@ export const itCore: typeof enCore = {
       { title: 'Schermo intero', body: 'Niente barra degli indirizzi o schede: solo l’app con la sua icona.' },
     ],
     stepPrefix: 'Passaggio {n}',
+  },
+  gymnastTour: {
+    skip: 'Salta',
+    next: 'Avanti',
+    back: 'Indietro',
+    continue: 'Continua',
+    stepOf: '{n} / {total}',
+    steps: {
+      trainingIntro: {
+        title: 'Il tuo diario del giorno',
+        body: 'Qui registri i tentativi giorno per giorno. Partiamo aggiungendo il tuo primo elemento o esercizio da tracciare.',
+        cta: 'Vai ad Attrezzi',
+      },
+      routinesAdd: {
+        title: 'Aggiungi un elemento da tracciare',
+        body: 'Tocca + nella barra in basso (o dentro un attrezzo) per aggiungere un elemento o un esercizio.',
+      },
+      routinesAdded: {
+        title: 'Ottimo, salvato!',
+        body: 'Ora torniamo in Allenamento per registrare due tentativi di prova.',
+        cta: 'Torna ad Allenamento',
+      },
+      logNailed: {
+        title: 'Registra 1 riuscito',
+        body: 'Tocca un attrezzo nella barra in basso, scegli la voce e premi ✓ Riuscito.',
+      },
+      logMissed: {
+        title: 'Ora registra 1 fallito',
+        body: 'Tocca ✗ Sbagliato per vedere come vengono tracciati insieme.',
+      },
+      logBothDone: {
+        title: 'Prove registrate!',
+        body: 'Andiamo in Statistiche per vedere come funzionano i grafici.',
+        cta: 'Vai a Statistiche',
+      },
+      statsIntro: {
+        title: 'I tuoi progressi a colpo d’occhio',
+        body: 'Filtra per periodo o attrezzo per seguire percentuali di riuscita e trend. Le due prove fatte ora appaiono qui!',
+        cta: 'Continua',
+      },
+      ready: {
+        title: 'Sei pronto!',
+        body: 'Continuando, i log di prova creati durante il tour verranno eliminati. Gli elementi che hai aggiunto resteranno salvati.',
+        warning: 'I log di prova verranno rimossi automaticamente.',
+        unlockCta: 'Sono pronto · Sblocca tutto',
+        essentialCta: 'Sono pronto · Resta essenziale',
+      },
+    },
+    checklist: {
+      title: 'Prossimi passi',
+      progress: '{done}/{total}',
+      unlockAll: 'Sblocca Piano, Prep e Gare',
+      dismiss: 'Chiudi elenco',
+      doneLabel: 'Fatto',
+      items: {
+        plan: { title: 'Piano settimanale', body: 'Organizza sessioni e giorni di riposo' },
+        prep: { title: 'Preparazione fisica', body: 'Traccia forza, circuiti e mobilità' },
+        competition: { title: 'Gare', body: 'Registra gare, note D/E e totali' },
+        routine: { title: 'Aggiungi un esercizio completo', body: 'Componi un esercizio con Nota D' },
+        focus: { title: 'Modalità Focus', body: 'Icona paracalli: Timer, Contatore e Sfide' },
+      },
+    },
+    pageTours: {
+      plan: [
+        {
+          targetId: 'gymnast-plan-header',
+          title: 'Organizza la settimana',
+          body: 'Passa tra vista Giorno per giorno e Settimanale, imposta i riposi o salva piani riutilizzabili.',
+        },
+        {
+          targetId: 'gymnast-plan-header',
+          title: 'Sincronizzato con Allenamento',
+          body: 'I blocchi pianificati compaiono in automatico nella pagina Allenamento di quel giorno.',
+        },
+      ],
+      prep: [
+        {
+          targetId: 'gymnast-prep-header',
+          title: 'Piani e Storico',
+          body: 'Alterna i tuoi piani di preparazione fisica e lo storico delle sessioni svolte.',
+        },
+        {
+          targetId: 'gymnast-prep-dock',
+          title: 'Aggiunta rapida',
+          body: 'Usa la barra in basso per creare un nuovo piano in qualsiasi categoria.',
+        },
+      ],
+      competition: [
+        {
+          targetId: 'gymnast-competition-header',
+          title: 'Le tue gare',
+          body: 'Registra gare, totale All-Around, record personali e dettaglio D/E per attrezzo.',
+        },
+        {
+          targetId: 'gymnast-competition-dock',
+          title: 'Nuova gara',
+          body: 'Tocca il trofeo in basso ogni volta che vuoi aggiungere una gara.',
+        },
+      ],
+      focus: [
+        {
+          targetId: 'focus-tools',
+          title: 'Widget di allenamento',
+          body: 'Attiva Timer (Cronometro/Countdown/Tabata), Contatore e Sfide dalla barra in alto.',
+        },
+        {
+          targetId: 'focus-tools',
+          title: 'Layout flessibile',
+          body: 'Ogni widget si ridimensiona (Striscia, Metà, Pieno) e resta aperto mentre registri i tentativi.',
+        },
+        {
+          targetId: 'focus-exit-btn',
+          title: 'Torna alla vista normale',
+          body: 'Tocca di nuovo l’icona paracalli quando vuoi uscire dalla Modalità Focus.',
+        },
+      ],
+    },
   },
 };

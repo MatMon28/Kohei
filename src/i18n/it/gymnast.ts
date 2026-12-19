@@ -6,6 +6,8 @@ export const itGymnast: typeof enGymnast = {
     emptyRoutines: 'Nessun esercizio registrato in questo giorno. Tocca + per registrarne uno.',
     emptyVaults: 'Nessun esercizio registrato in questo giorno. Tocca + per registrarne uno.',
     emptySkills: 'Nessun elemento registrato in questo giorno. Tocca + per registrarne uno.',
+    noAttemptsToday: 'Nessun tentativo registrato oggi.',
+    noAttemptsTodayShort: 'Nessun tentativo',
     logFor: 'Registra {name}', quickNailed: 'Registra un tentativo riuscito', quickMissed: 'Registra un tentativo sbagliato', dock: 'Registrazione rapida',
     sessions: '{n} sessioni', session: '1 sessione', noSessions: 'Nessuna sessione', hasLogs: 'Con registrazioni',
     fromYesterday: 'Da ieri', suggested: '{n} da ieri',
