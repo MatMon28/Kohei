@@ -156,11 +156,16 @@ describe('scrubGestures', () => {
     expect(screen.getByText('0:30')).toBeTruthy();
     expect(mockSeek).not.toHaveBeenCalled();
 
-    // Drag to 75% -> previews 1:30 live
+    // Drag to 75% -> previews 1:30 live and fill bar stays locked to cursor with no width transition lag
     act(() => {
       dispatchPointer(timeline, 'pointermove', { pointerId: 1, clientX: 200, clientY: 16 });
     });
     expect(screen.getByText('1:30')).toBeTruthy();
+    const fillBar = timeline.querySelector<HTMLElement>('[style*="width: 75%"]');
+    const cursorLine = timeline.querySelector<HTMLElement>('[style*="left: 75%"]');
+    expect(fillBar).toBeTruthy();
+    expect(cursorLine).toBeTruthy();
+    expect(fillBar?.className).not.toContain('transition-');
     expect(mockSeek).not.toHaveBeenCalled();
 
     // Release -> seeks to 90s and restores live readout

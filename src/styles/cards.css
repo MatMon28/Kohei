@@ -470,7 +470,6 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   height: 100%;
   border-radius: 999px;
   background: var(--tone-accent);
-  transition: width 80ms linear;
 }
 .kh-music-zone-beep {
   background: var(--pal-gold-bg);

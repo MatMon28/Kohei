@@ -418,6 +418,7 @@ export class CoachMusicEngine {
     if (!this.currentItem) return;
     const clamped = Math.max(0, Math.min(effectiveSec, this.effectiveDurationSec));
     this.effectiveTimeSec = clamped;
+    this.emit();
 
     if (isAndroidApp()) {
       await KoheiMusicPlayer.seekTo({ effectiveSec: clamped });

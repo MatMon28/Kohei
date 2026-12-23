@@ -168,7 +168,7 @@ function MusicScrubBar({
         }
       >
         <div
-          className="pointer-events-none absolute top-0 bottom-0 left-0 bg-tone-accent transition-[width] duration-75"
+          className="pointer-events-none absolute top-0 bottom-0 left-0 bg-tone-accent"
           data-tone="PH"
           style={{ width: `${playheadPct}%` }}
         />
