@@ -117,11 +117,13 @@ export function CoachBlockDetailModal({
     kind: 'APPARATUS' | 'PREP',
     prepPlanId?: string,
     title?: string,
+    inlinePrepPlan?: PrepPlan,
   ): PrepPlan | undefined => {
     if (prepPlanId) {
       const byId = prepPlanMap.get(prepPlanId);
       if (byId) return byId;
     }
+    if (inlinePrepPlan) return inlinePrepPlan;
     if (kind === 'PREP' && !prepPlanId) {
       const needle = title?.trim().toLowerCase();
       if (needle) {
@@ -364,7 +366,12 @@ export function CoachBlockDetailModal({
     const coaches = resolveCoaches([
       lane?.detail?.coachIdOverride ?? block.coachIdOverride ?? lane?.defaultCoachId,
     ]);
-    const prepPlan = resolveLinkedPrepPlan(laneKind, lane?.detail?.prepPlanId, lane?.detail?.title);
+    const prepPlan = resolveLinkedPrepPlan(
+      laneKind,
+      lane?.detail?.prepPlanId,
+      lane?.detail?.title,
+      lane?.detail?.inlinePrepPlan,
+    );
 
     modalNode = (
       <Modal
@@ -414,7 +421,12 @@ export function CoachBlockDetailModal({
             const coaches = resolveCoaches([
               lane.detail?.coachIdOverride ?? block.coachIdOverride ?? lane.defaultCoachId,
             ]);
-            const prepPlan = resolveLinkedPrepPlan(laneKind, lane.detail?.prepPlanId, lane.detail?.title);
+            const prepPlan = resolveLinkedPrepPlan(
+              laneKind,
+              lane.detail?.prepPlanId,
+              lane.detail?.title,
+              lane.detail?.inlinePrepPlan,
+            );
             const lines = parseNoteLines(lane.detail?.notes);
 
             return (
@@ -459,7 +471,7 @@ export function CoachBlockDetailModal({
     // Case 2: Shared (non-split) block
     const info = resolveActivity(block.kind, block.activity, block.title);
     const coaches = resolveCoaches([block.coachIdOverride]);
-    const prepPlan = resolveLinkedPrepPlan(block.kind, block.prepPlanId, block.title);
+    const prepPlan = resolveLinkedPrepPlan(block.kind, block.prepPlanId, block.title, block.inlinePrepPlan);
 
     modalNode = (
       <Modal

@@ -23,7 +23,7 @@ import {
   setTilesExpandedMany,
   toggleTileExpanded,
 } from '../utils/expandedStore';
-import type { Apparatus, AppState, CoachMusicTargetType, CopCatalogSkill, DayPlan, GymnastProfile, Language, LearningSkill, PrepCircuitConfig, PrepExerciseItem, PrepPlanMode, PrepTabataConfig, Skill, TabId, TrainingDayMeta } from '../types';
+import type { Apparatus, AppState, CoachMusicTargetType, CopCatalogSkill, DayPlan, GymnastProfile, Language, LearningSkill, PrepCircuitConfig, PrepExerciseItem, PrepPlanMode, PrepTabataConfig, SharedPlanScope, Skill, TabId, TrainingDayMeta } from '../types';
 import type { AttemptKind } from '../utils/attempts';
 import type { DraftImportFile } from '../utils/musicImportLogic';
 import { todayKey } from '../utils/dates';
@@ -95,6 +95,20 @@ export type ModalSpec =
   | { type: 'coachHours'; personId: string }
   | { type: 'coachPlanTemplates'; groupId: string; weekStart: string }
   | { type: 'coachCopyWeek'; groupId: string; toWeekStart: string }
+  | {
+      type: 'coachSharePlan';
+      groupId?: string;
+      weekStart: string;
+      date?: string;
+      scope?: SharedPlanScope;
+      dockId?: string;
+    }
+  | {
+      type: 'coachImportPlan';
+      initialRaw?: string;
+      defaultWeekStart?: string;
+      onImported?: (result: { targetGroupId: string; focusDate: string }) => void;
+    }
   | { type: 'musicImport'; initialItems: DraftImportFile[]; source?: 'whatsapp' | 'share' | 'files'; pendingShare?: 'pwa' | 'native' }
   | { type: 'musicNewFolder'; folderId?: string }
   | { type: 'musicAddSong'; targetType: CoachMusicTargetType; targetId: string }

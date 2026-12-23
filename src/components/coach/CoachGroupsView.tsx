@@ -49,6 +49,7 @@ export function CoachGroupsView() {
   // Inline place form toggle (driven by Tile header + button)
   const [placeFormOpen, setPlaceFormOpen] = useState(false);
 
+  const savedGroups = useMemo(() => state.coachGroups.filter((g) => !g.isTemporary), [state.coachGroups]);
   const placeMap = useMemo(() => new Map(state.coachPlaces.map((p) => [p.id, p])), [state.coachPlaces]);
   const personMap = useMemo(() => new Map(state.coachPeople.map((p) => [p.id, p])), [state.coachPeople]);
   const categoryMap = useMemo(() => new Map(state.coachCategories.map((c) => [c.id, c])), [state.coachCategories]);
@@ -155,7 +156,7 @@ export function CoachGroupsView() {
     return undefined;
   })();
 
-  const groupsTourPreview = useMemo(() => (tourOpen && state.coachGroups.length === 0 ? getCoachTourPreview(lang) : null), [tourOpen, state.coachGroups.length, lang]);
+  const groupsTourPreview = useMemo(() => (tourOpen && savedGroups.length === 0 ? getCoachTourPreview(lang) : null), [tourOpen, savedGroups.length, lang]);
 
   return (
     <div className="space-y-3">
@@ -182,8 +183,8 @@ export function CoachGroupsView() {
                         </div>
                       </section>
                     )}
-                    {state.coachGroups.length > 0 ? (
-                      state.coachGroups.map((group) => {
+                    {savedGroups.length > 0 ? (
+                      savedGroups.map((group) => {
                         const members = membersByGroupId.get(group.id) ?? [];
                         const place = group.defaultPlaceId ? placeMap.get(group.defaultPlaceId) : undefined;
                         const coaches = group.coachIds.map((id) => personMap.get(id)).filter(Boolean);
@@ -302,7 +303,7 @@ export function CoachGroupsView() {
                           <RotateCcw size={16} />
                         </button>
                       )}
-                      {state.coachGroups.length > 0 && (
+                      {savedGroups.length > 0 && (
                         <FilterToggleButton
                           open={athleteFiltersOpen}
                           onToggle={() => setAthleteFiltersOpen((v) => !v)}
@@ -311,7 +312,7 @@ export function CoachGroupsView() {
                       )}
                     </div>
 
-                    {state.coachGroups.length > 0 && (
+                    {savedGroups.length > 0 && (
                       <Collapse open={athleteFiltersOpen}>
                         <div className="kh-card space-y-2 p-2.5">
                           <div className="flex flex-wrap gap-1.5">
@@ -323,7 +324,7 @@ export function CoachGroupsView() {
                             >
                               {t.coach.schedule.allGroupsChip}
                             </button>
-                            {state.coachGroups.map((g) => (
+                            {savedGroups.map((g) => (
                               <button
                                 key={g.id}
                                 type="button"

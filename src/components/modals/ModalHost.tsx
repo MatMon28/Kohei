@@ -29,6 +29,8 @@ const CoachHoursModal = lazy(() => import('../coach/modals/CoachHoursModal').the
 const CoachInjuryModal = lazy(() => import('../coach/modals/CoachInjuryModal').then((m) => ({ default: m.CoachInjuryModal })));
 const CoachPersonModal = lazy(() => import('../coach/modals/CoachPersonModal').then((m) => ({ default: m.CoachPersonModal })));
 const CoachPlanTemplatesModal = lazy(() => import('../coach/modals/CoachPlanTemplatesModal').then((m) => ({ default: m.CoachPlanTemplatesModal })));
+const CoachSharePlanModal = lazy(() => import('../coach/modals/CoachSharePlanModal').then((m) => ({ default: m.CoachSharePlanModal })));
+const CoachImportPlanModal = lazy(() => import('../coach/modals/CoachImportPlanModal').then((m) => ({ default: m.CoachImportPlanModal })));
 
 const AddSongToFolderModal = lazy(() => import('./AddSongToFolderModal').then((m) => ({ default: m.AddSongToFolderModal })));
 const CopyMusicModal = lazy(() => import('./CopyMusicModal').then((m) => ({ default: m.CopyMusicModal })));
@@ -143,6 +145,30 @@ export function ModalHost() {
             return <Suspense fallback={null} key={modal.id}><CoachPlanTemplatesModal groupId={modal.groupId} weekStart={modal.weekStart} onClose={onClose} /></Suspense>;
           case 'coachCopyWeek':
             return <Suspense fallback={null} key={modal.id}><CoachCopyWeekModal groupId={modal.groupId} toWeekStart={modal.toWeekStart} onClose={onClose} /></Suspense>;
+          case 'coachSharePlan':
+            return (
+              <Suspense fallback={null} key={modal.id}>
+                <CoachSharePlanModal
+                  initialGroupId={modal.groupId}
+                  initialWeekStart={modal.weekStart}
+                  initialDate={modal.date}
+                  initialScope={modal.scope}
+                  dockId={modal.dockId}
+                  onClose={onClose}
+                />
+              </Suspense>
+            );
+          case 'coachImportPlan':
+            return (
+              <Suspense fallback={null} key={modal.id}>
+                <CoachImportPlanModal
+                  initialRaw={modal.initialRaw}
+                  defaultWeekStart={modal.defaultWeekStart}
+                  onImported={modal.onImported}
+                  onClose={onClose}
+                />
+              </Suspense>
+            );
           case 'musicImport':
             return <Suspense fallback={null} key={modal.id}><MusicImportModal initialItems={modal.initialItems} source={modal.source} pendingShare={modal.pendingShare} onClose={onClose} /></Suspense>;
           case 'musicNewFolder':

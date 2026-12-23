@@ -1,4 +1,4 @@
-import { FileDown, LayoutGrid, MapPin, Plus, RotateCcw, Rows3, User } from 'lucide-react';
+import { LayoutGrid, MapPin, Plus, RotateCcw, Rows3, Share2, User } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { restoreCoachBlockDelete, snapshotCoachBlockDelete } from '../../context/coachUndoActions';
@@ -13,7 +13,7 @@ import {
   resolveEffectiveGroupDay,
 } from '../../utils/coachSchedule';
 import { formatDay, shiftDay, todayKey } from '../../utils/dates';
-import { weekStartOf } from '../../utils/planning';
+import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useCoachScheduleDrag } from '../../utils/useCoachScheduleDrag';
 import { ActionDock } from '../common/ActionDock';
@@ -31,6 +31,9 @@ import { CoachShiftSessionModal } from './modals/CoachShiftSessionModal';
 
 const LazyCoachSchedulePdfModal = lazy(() =>
   import('./modals/CoachSchedulePdfModal').then((m) => ({ default: m.CoachSchedulePdfModal })),
+);
+const LazyCoachShareChooserModal = lazy(() =>
+  import('./modals/CoachShareChooserModal').then((m) => ({ default: m.CoachShareChooserModal })),
 );
 
 interface DetailTarget {
@@ -78,6 +81,7 @@ export function CoachScheduleView() {
   const weekStart = weekStartOf(selectedDate, monday);
   const currentWeekStart = weekStartOf(today, monday);
   const [weekCalendarOpen, setWeekCalendarOpen] = useState(false);
+  const [shareChooserOpen, setShareChooserOpen] = useState(false);
   const [pdfExportOpen, setPdfExportOpen] = useState(false);
   const [externalWeekDir, setExternalWeekDir] = useState<'next' | 'prev' | null>(null);
 
@@ -138,10 +142,16 @@ export function CoachScheduleView() {
     [tourOpen, state.coachGroups.length, lang],
   );
 
-  const sourceGroups = useMemo(
-    () => (preview ? [preview.group] : state.coachGroups),
-    [preview, state.coachGroups],
-  );
+  const sourceGroups = useMemo(() => {
+    if (preview) return [preview.group];
+    const dateSet = viewMode === 'DAY' ? new Set([selectedDate]) : new Set(weekDaysOf(weekStart));
+    return state.coachGroups.filter((g) => {
+      if (!g.isTemporary) return true;
+      return state.coachDayPlans.some(
+        (dp) => dp.groupId === g.id && !dp.isRest && dateSet.has(dp.date),
+      );
+    });
+  }, [preview, state.coachGroups, state.coachDayPlans, viewMode, selectedDate, weekStart]);
 
   const myCoachId = useMemo(() => state.coachPeople.find((p) => p.isMe)?.id, [state.coachPeople]);
 
@@ -648,13 +658,36 @@ export function CoachScheduleView() {
         />
       )}
 
+      {shareChooserOpen && (
+        <Suspense fallback={null}>
+          <LazyCoachShareChooserModal
+            onShareLink={() => {
+              setShareChooserOpen(false);
+              openModal({
+                type: 'coachSharePlan',
+                groupId: visibleGroups[0]?.id,
+                weekStart,
+                date: viewMode === 'DAY' ? selectedDate : undefined,
+                scope: viewMode === 'DAY' ? 'DAY' : 'WEEK',
+                dockId: 'share-schedule',
+              });
+            }}
+            onSharePdf={() => {
+              setShareChooserOpen(false);
+              setPdfExportOpen(true);
+            }}
+            onClose={() => setShareChooserOpen(false)}
+          />
+        </Suspense>
+      )}
+
       {pdfExportOpen && (
         <Suspense fallback={null}>
           <LazyCoachSchedulePdfModal
             initialMode={viewMode}
             initialDate={selectedDate}
             initialGroupIds={visibleGroups.map((g) => g.id)}
-            dockId="export-pdf"
+            dockId="share-schedule"
             onClose={() => setPdfExportOpen(false)}
           />
         </Suspense>
@@ -666,11 +699,11 @@ export function CoachScheduleView() {
         label={t.coach.nav.schedule}
         actions={[
           {
-            id: 'export-pdf',
-            icon: <FileDown size={20} strokeWidth={2.2} />,
-            label: t.coach.pdf.exportBtn,
+            id: 'share-schedule',
+            icon: <Share2 size={20} strokeWidth={2.2} />,
+            label: t.coach.share.shareBtn,
             tone: 'COND',
-            onClick: () => setPdfExportOpen(true),
+            onClick: () => setShareChooserOpen(true),
           },
           {
             id: 'add-slot',
@@ -708,7 +741,7 @@ export function CoachScheduleView() {
             body: t.coach.tour.schedule.dockAddBody,
           },
           {
-            targetSelector: '[data-dock-action="export-pdf"]',
+            targetSelector: '[data-dock-action="share-schedule"]',
             fallbackSelectors: ['[data-dock]'],
             title: t.coach.tour.schedule.dockPdfTitle,
             body: t.coach.tour.schedule.dockPdfBody,

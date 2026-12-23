@@ -156,18 +156,29 @@ export function CoachTrainingView() {
     [state.coachPlaces],
   );
 
-  // Groups active on selectedDate (or all groups if none scheduled)
+  // Show permanent groups plus temporary groups with an active day plan on selectedDate
+  const visibleGroups = useMemo(
+    () =>
+      state.coachGroups.filter((g) => {
+        if (!g.isTemporary) return true;
+        const dp = state.coachDayPlans.find((d) => d.date === selectedDate && d.groupId === g.id);
+        return Boolean(dp && !dp.isRest && dp.sessions.some((s) => !s.isRest && s.blocks.length > 0));
+      }),
+    [state.coachGroups, state.coachDayPlans, selectedDate],
+  );
+
+  // Groups active on selectedDate (or all visible groups if none scheduled)
   const dayGroups = useMemo(() => {
-    const active = state.coachGroups.filter((g) => {
+    const active = visibleGroups.filter((g) => {
       const res = resolveEffectiveGroupDay(state, g, selectedDate);
       return !res.isRest && res.sessions.length > 0;
     });
-    return active.length > 0 ? active : state.coachGroups;
-  }, [state, selectedDate]);
+    return active.length > 0 ? active : visibleGroups;
+  }, [state, visibleGroups, selectedDate]);
 
   const activeGroup: CoachGroup | undefined = useMemo(
-    () => dayGroups.find((g) => g.id === selectedGroupId) ?? state.coachGroups.find((g) => g.id === selectedGroupId) ?? dayGroups[0],
-    [dayGroups, state.coachGroups, selectedGroupId],
+    () => dayGroups.find((g) => g.id === selectedGroupId) ?? visibleGroups.find((g) => g.id === selectedGroupId) ?? dayGroups[0],
+    [dayGroups, visibleGroups, selectedGroupId],
   );
 
   const myCoachId = useMemo(
@@ -461,9 +472,9 @@ export function CoachTrainingView() {
       />
 
       {/* Group Switcher */}
-      {state.coachGroups.length > 0 ? (
+      {visibleGroups.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.coach.nav.groups} data-tour-id="coach-training-groups">
-          {state.coachGroups.map((group) => {
+          {visibleGroups.map((group) => {
             const selected = activeGroup?.id === group.id;
             const isTodayActive = dayGroups.some((g) => g.id === group.id);
             return (
