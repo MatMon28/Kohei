@@ -301,4 +301,63 @@ describe('interruptible transitions', () => {
     expect(animRecords[0].cancelSpy).toHaveBeenCalled();
     expect(overlayFast.isConnected).toBe(false);
   });
+
+  it('pre-mounts unvisited PageSwiper tabs nearest-first once ready without running hidden effects', () => {
+    vi.useFakeTimers();
+    const mountOrder: string[] = [];
+    const tabs = ['training', 'routines', 'plan', 'stats'] as const;
+    const renderTab = (tab: (typeof tabs)[number]) => {
+      mountOrder.push(tab);
+      return <div>Page {tab}</div>;
+    };
+
+    const { container, rerender } = render(
+      <PageSwiper
+        tabs={[...tabs]}
+        active="routines"
+        ready={false}
+        onChange={vi.fn()}
+        render={renderTab}
+      />,
+    );
+
+    expect(container.querySelectorAll('[data-page]')).toHaveLength(1);
+    act(() => { vi.runAllTimers(); });
+    expect(container.querySelectorAll('[data-page]')).toHaveLength(1);
+
+    rerender(
+      <PageSwiper
+        tabs={[...tabs]}
+        active="routines"
+        ready
+        onChange={vi.fn()}
+        render={renderTab}
+      />,
+    );
+
+    // Step 1: immediate neighbour mounted offscreen
+    act(() => { vi.advanceTimersByTime(60); });
+    expect(Array.from(container.querySelectorAll('[data-page]')).map((el) => el.getAttribute('data-page'))).toEqual([
+      'routines',
+      'training',
+    ]);
+    expect(container.querySelector('[data-page="training"]')?.hasAttribute('hidden')).toBe(true);
+    expect(container.querySelector('[data-page="training"]')?.hasAttribute('inert')).toBe(true);
+
+    // Remaining tabs mount strictly one per subsequent idle slice
+    act(() => { vi.advanceTimersByTime(60); });
+    expect(Array.from(container.querySelectorAll('[data-page]')).map((el) => el.getAttribute('data-page'))).toEqual([
+      'routines',
+      'training',
+      'plan',
+    ]);
+    act(() => { vi.advanceTimersByTime(60); });
+    expect(Array.from(container.querySelectorAll('[data-page]')).map((el) => el.getAttribute('data-page'))).toEqual([
+      'routines',
+      'training',
+      'plan',
+      'stats',
+    ]);
+    expect(mountOrder.slice(0, 4)).toEqual(['routines', 'training', 'plan', 'stats']);
+  });
 });

@@ -299,7 +299,7 @@ export function CoachPlanDayEditor({
           {scopeTag && (
             <span className="kh-tag" data-tone={scopeTag.tone}>{scopeTag.label}</span>
           )}
-          {scopeTag && daySource !== 'RECURRING' && onSetAsRecurring && (
+          {!group.isTemporary && scopeTag && daySource !== 'RECURRING' && onSetAsRecurring && (
             <button type="button" className="kh-btn pressable" data-size="sm" onClick={onSetAsRecurring}>
               <Repeat size={13} /> {t.coach.plan.setAsRecurring}
             </button>

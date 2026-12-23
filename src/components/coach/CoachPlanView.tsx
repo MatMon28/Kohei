@@ -1,5 +1,5 @@
 import {
-  BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Moon, Plus,
+  BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Download, Moon, Plus, Share2,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -83,7 +83,7 @@ function CoachWeekCalendarModal({
 }
 
 export function CoachPlanView() {
-  const { state, mutate, openModal, t, lang, apparatusName } = useApp();
+  const { state, mutate, openModal, t, lang, apparatusName, planFocusDate, clearPlanFocusDate } = useApp();
   const { open: tourOpen, closeTour } = useCoachPageTour('plan');
   const coachTour = useCoachTour();
   const monday = state.settings.weekStartsOnMonday;
@@ -98,6 +98,7 @@ export function CoachPlanView() {
   const [selectedGroupId, setSelectedGroupId] = useState<string>(() => state.coachGroups[0]?.id ?? '');
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
   const [expandedBlockByDay, setExpandedBlockByDay] = useState<Record<string, string | null>>({});
+  const [seenFocusDate, setSeenFocusDate] = useState<string | null>(null);
 
   const dayEls = useRef<Record<string, HTMLElement | null>>({});
   const blockEls = useRef<Record<string, HTMLElement | null>>({});
@@ -107,12 +108,43 @@ export function CoachPlanView() {
     cancelScrollRef.current?.();
   }, []);
 
-  const activeGroup: CoachGroup | undefined = useMemo(
-    () => state.coachGroups.find((g) => g.id === selectedGroupId) ?? state.coachGroups[0],
-    [state.coachGroups, selectedGroupId],
-  );
+  // Sync view when jumping from an imported plan via openPlanForDate.
+  if (planFocusDate !== seenFocusDate) {
+    setSeenFocusDate(planFocusDate);
+    if (planFocusDate) {
+      setWeekStart(weekStartOf(planFocusDate, monday));
+      const matching = state.coachDayPlans
+        .filter((dp) => dp.date === planFocusDate)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      const targetGroupId = matching.find((dp) => state.coachGroups.some((g) => g.id === dp.groupId))?.groupId;
+      if (targetGroupId) setSelectedGroupId(targetGroupId);
+      setExpandedDay(planFocusDate);
+    }
+  }
+
+  useEffect(() => {
+    if (!planFocusDate) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => scrollToTileTop(dayEls.current[planFocusDate])));
+    clearPlanFocusDate();
+  }, [planFocusDate, clearPlanFocusDate]);
 
   const weekDates = useMemo(() => weekDaysOf(weekStart), [weekStart]);
+
+  const visibleGroups = useMemo(() => {
+    const weekDateSet = new Set(weekDates);
+    return state.coachGroups.filter((g) => {
+      if (!g.isTemporary) return true;
+      return state.coachDayPlans.some(
+        (dp) => dp.groupId === g.id && (weekDateSet.has(dp.date) || g.id === selectedGroupId),
+      );
+    });
+  }, [state.coachGroups, state.coachDayPlans, weekDates, selectedGroupId]);
+
+  const activeGroup: CoachGroup | undefined = useMemo(
+    () => visibleGroups.find((g) => g.id === selectedGroupId) ?? visibleGroups[0],
+    [visibleGroups, selectedGroupId],
+  );
+
   const prepCatMap = useMemo(() => new Map(state.prepCategories.map((c) => [c.id, c])), [state.prepCategories]);
 
   const weekOffsetWeeks = Math.round((parseDay(weekStart).getTime() - parseDay(currentWeekStart).getTime()) / (7 * 86_400_000));
@@ -322,7 +354,7 @@ export function CoachPlanView() {
             className="kh-chip pressable"
             onClick={() => setSaveWeekOpen(true)}
           >
-            <BookmarkPlus size={14} /> {t.plan.saveWeekAsPlan}
+            <BookmarkPlus size={14} /> {t.coach.plan.savePlan}
           </button>
         )}
         <button
@@ -332,11 +364,41 @@ export function CoachPlanView() {
         >
           <Copy size={14} /> {t.plan.copyPastWeek}
         </button>
+        {weekHasBlocks && (
+          <button
+            type="button"
+            className="kh-chip pressable"
+            onClick={() => openModal({
+              type: 'coachSharePlan',
+              groupId: activeGroup.id,
+              weekStart,
+              date: expandedDay ?? undefined,
+              scope: expandedDay ? 'DAY' : 'WEEK',
+            })}
+          >
+            <Share2 size={14} /> {t.coach.share.shareBtn}
+          </button>
+        )}
+        <button
+          type="button"
+          className="kh-chip pressable"
+          onClick={() => openModal({
+            type: 'coachImportPlan',
+            defaultWeekStart: weekStart,
+            onImported: ({ targetGroupId, focusDate }) => {
+              setSelectedGroupId(targetGroupId);
+              setWeekStart(weekStartOf(focusDate, monday));
+              setExpandedDay(focusDate);
+            },
+          })}
+        >
+          <Download size={14} /> {t.coach.share.importBtn}
+        </button>
       </div>
 
       {/* 3. Centered Group Selector Chips */}
       <div className="flex flex-wrap justify-center gap-1.5" data-tour-id="coach-plan-groups">
-        {state.coachGroups.map((g) => (
+        {visibleGroups.map((g) => (
           <button
             key={g.id}
             type="button"
@@ -348,7 +410,7 @@ export function CoachPlanView() {
             }}
             className="kh-chip pressable"
           >
-            {g.name}
+            {g.isTemporary ? `${g.name} (${t.coach.share.temporarySuffix})` : g.name}
           </button>
         ))}
       </div>
@@ -426,6 +488,24 @@ export function CoachPlanView() {
                   </button>
                 )}
 
+                {!isRest && activeSessions.length > 0 && (
+                  <button
+                    type="button"
+                    className="kh-chip pressable !min-h-9 !px-2.5"
+                    aria-label={t.coach.share.shareDay}
+                    title={t.coach.share.shareDay}
+                    onClick={() => openModal({
+                      type: 'coachSharePlan',
+                      groupId: activeGroup.id,
+                      weekStart,
+                      date,
+                      scope: 'DAY',
+                    })}
+                  >
+                    <Share2 size={15} />
+                  </button>
+                )}
+
                 <button
                   type="button"
                   className="kh-chip pressable !min-h-9 !px-2.5"
@@ -479,7 +559,7 @@ export function CoachPlanView() {
                         const shallow = nextSessions.map((sess) => ({ ...sess, blocks: sess.blocks.map((b) => ({ ...b })) }));
                         mutate((s) => saveCoachDayOverride(s, activeGroup.id, date, false, shallow));
                       }}
-                      onSetAsRecurring={() => handleSetAsRecurring(date, resolved)}
+                      onSetAsRecurring={activeGroup.isTemporary ? undefined : () => handleSetAsRecurring(date, resolved)}
                       onResetToRecurring={() => handleResetToRecurring(date)}
                       onNextBlock={(nextBlockId) => {
                         const prevExpanded = expandedBlockByDay[date] ?? null;

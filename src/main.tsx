@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
-import App from './App';
+import App, { loadCoachTabs } from './App';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { readBootCache } from './storage/bootCache';
 import { buildEmergencyBackup } from './storage/emergencyBackup';
@@ -91,8 +91,10 @@ function mountApp(root: ReturnType<typeof createRoot>) {
       const bootLang =
         initial.profile?.language ??
         (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('it') ? 'it' : 'en');
-      await loadLocale(bootLang);
-      if (initial.profile?.role !== 'COACH') {
+      if (initial.profile?.role === 'COACH') {
+        await Promise.all([loadLocale(bootLang), loadCoachTabs()]);
+      } else {
+        await loadLocale(bootLang);
         const discipline = initial.profile?.discipline ?? 'MAG';
         void loadCopCatalog(discipline).catch(() => undefined);
         void loadFgiCatalogs(discipline).catch(() => undefined);

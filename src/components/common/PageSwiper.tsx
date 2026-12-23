@@ -1,4 +1,4 @@
-import { Activity, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Activity, memo, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { TabId } from '../../types';
 import { setPagePosition } from '../../utils/pagePosition';
@@ -22,6 +22,8 @@ interface PageSwiperProps<T extends string = TabId> {
   onChange: (tab: T) => void;
   render: (tab: T) => ReactNode;
   disabled?: boolean;
+  /** When false, background pre-mounting waits until tab renderers are ready. */
+  ready?: boolean;
 }
 
 /** The neighbour page shown beside the rail while a swipe is in flight (or the page a swipe just left). */
@@ -56,7 +58,7 @@ const TabPane = memo(TabPaneInner, (prev, next) => {
  * Visited tabs stay mounted (hidden with `display: none` when inactive) to preserve state and scroll position.
  */
 export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) {
-  const { active, render } = props;
+  const { tabs, active, render, ready = true } = props;
   const latest = useRef(props);
   useLayoutEffect(() => { latest.current = props; });
   const rail = useRef<HTMLDivElement>(null);
@@ -87,6 +89,37 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
       return next;
     });
   }
+
+  // Pre-mount unvisited tabs offscreen inside <Activity mode="hidden"> (nearest neighbours first,
+  // one per idle slice) so the very first tap or swipe to any page after reload is immediate.
+  useEffect(() => {
+    if (!ready) return;
+    const activeIdx = tabs.indexOf(active);
+    const nextTab = tabs
+      .filter((t) => !mountedTabs.includes(t))
+      .sort((a, b) => {
+        if (activeIdx < 0) return 0;
+        return Math.abs(tabs.indexOf(a) - activeIdx) - Math.abs(tabs.indexOf(b) - activeIdx);
+      })[0];
+    if (!nextTab) return;
+    let cancelled = false;
+    const mountNext = () => {
+      if (cancelled) return;
+      startTransition(() => {
+        setMountedTabs((prev) => (prev.includes(nextTab) ? prev : [...prev, nextTab]));
+      });
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(mountNext, { timeout: 150 });
+      return () => { cancelled = true; w.cancelIdleCallback?.(id); };
+    }
+    const timer = window.setTimeout(mountNext, 50);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [tabs, active, ready, mountedTabs]);
 
   const rest = useCallback(() => {
     cancelAnimationFrame(frame.current);

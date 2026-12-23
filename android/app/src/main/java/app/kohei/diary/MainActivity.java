@@ -24,11 +24,13 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(HapticsPlugin.class);
         registerPlugin(ExportPlugin.class);
         registerPlugin(MusicImportPlugin.class);
+        registerPlugin(PlanImportPlugin.class);
         registerPlugin(MusicPlayerPlugin.class);
         registerPlugin(CoachWidgetPlugin.class);
         super.onCreate(savedInstanceState);
         Intent launchIntent = getIntent();
         if (launchIntent != null && (launchIntent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            PlanImportPlugin.stageIncomingIntent(getApplicationContext(), launchIntent, getBridge());
             MusicImportPlugin.stageIncomingIntent(getApplicationContext(), launchIntent, getBridge());
         }
         int canvasColor = ContextCompat.getColor(this, R.color.canvas_color);
@@ -54,6 +56,7 @@ public class MainActivity extends BridgeActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        PlanImportPlugin.stageIncomingIntent(getApplicationContext(), intent, getBridge());
         MusicImportPlugin.stageIncomingIntent(getApplicationContext(), intent, getBridge());
     }
 

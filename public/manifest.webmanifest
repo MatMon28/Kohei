@@ -33,12 +33,23 @@
     "method": "POST",
     "enctype": "multipart/form-data",
     "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
       "files": [
         {
           "name": "audio",
-          "accept": ["audio/*", ".mp3", ".m4a", ".wav", ".ogg", ".aac", ".opus"]
+          "accept": ["audio/*", ".mp3", ".m4a", ".wav", ".ogg", ".aac", ".opus", "application/json", ".json"]
         }
       ]
     }
-  }
+  },
+  "file_handlers": [
+    {
+      "action": "./?import-plan=file",
+      "accept": {
+        "application/json": [".kohei-plan.json", ".json"]
+      }
+    }
+  ]
 }
