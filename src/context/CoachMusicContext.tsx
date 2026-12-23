@@ -24,7 +24,6 @@ import {
   buildSingleAssignmentQueue,
   effectiveDurationOf,
   reorderGymnastOrder,
-  swapGymnastQueueSong,
   type MusicQueueItem,
   type MusicQueueState,
 } from '../utils/musicQueue';
@@ -56,8 +55,6 @@ interface CoachMusicContextValue {
   prev: () => void;
   seek: (effectiveSec: number) => void;
   jumpToQueueIndex: (index: number) => void;
-  swapCurrentGymnastSong: () => void;
-  swapQueueGymnastSong: (index: number) => void;
   reorderQueue: (fromIdx: number, toIdx: number) => void;
   addMarkToCurrent: (label: string, timeSec?: number) => void;
   deleteMarkFromCurrent: (markId: string) => void;
@@ -445,25 +442,6 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
     [loadQueueItem],
   );
 
-  const swapQueueGymnastSong = useCallback(
-    (index: number) => {
-      const cur = queueRef.current;
-      if (!cur) return;
-      const updated = swapGymnastQueueSong(stateRef.current, cur, index);
-      setQueue(updated);
-      if (index === updated.currentIndex) {
-        loadQueueItem({ ...updated, cuedPaused: false }, true);
-      }
-    },
-    [loadQueueItem],
-  );
-
-  const swapCurrentGymnastSong = useCallback(() => {
-    const cur = queueRef.current;
-    if (!cur) return;
-    swapQueueGymnastSong(cur.currentIndex);
-  }, [swapQueueGymnastSong]);
-
   const reorderQueue = useCallback(
     (fromIdx: number, toIdx: number) => {
       const cur = queueRef.current;
@@ -605,8 +583,6 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       prev,
       seek,
       jumpToQueueIndex,
-      swapCurrentGymnastSong,
-      swapQueueGymnastSong,
       reorderQueue,
       addMarkToCurrent,
       deleteMarkFromCurrent,
@@ -637,8 +613,6 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       prev,
       seek,
       jumpToQueueIndex,
-      swapCurrentGymnastSong,
-      swapQueueGymnastSong,
       reorderQueue,
       addMarkToCurrent,
       deleteMarkFromCurrent,

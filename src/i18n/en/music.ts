@@ -10,7 +10,6 @@ export const enMusic = {
     unassignedGroup: 'Unassigned',
     showArchived: 'Show archived',
     readyFor: 'Ready for {name} — tap Play',
-    swapSong: 'Swap song',
     delayedStart: 'Delayed start',
     upNext: 'Up next',
     noSongsYet: 'No music imported yet.',

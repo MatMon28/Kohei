@@ -12,7 +12,6 @@ export const itMusic: typeof enMusic = {
     unassignedGroup: 'Senza gruppo',
     showArchived: 'Mostra archiviati',
     readyFor: 'Pronto per {name} — premi Play',
-    swapSong: 'Cambia brano',
     delayedStart: 'Partenza ritardata',
     upNext: 'Prossimi brani',
     noSongsYet: 'Nessuna musica importata.',

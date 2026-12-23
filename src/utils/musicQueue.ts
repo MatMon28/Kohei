@@ -1,9 +1,9 @@
 import type { AppState, CoachMusicAssignment, CoachMusicMark, CoachMusicTrack } from '../types';
 
 export const START_BEEP_PRE_SILENCE_SEC = 0.5;
-export const START_BEEP_TONE_SEC = 0.45;
-export const START_BEEP_POST_SILENCE_SEC = 0.5;
-export const START_BEEP_TOTAL_SEC = 1.45;
+const START_BEEP_TONE_SEC = 0.45;
+const START_BEEP_POST_SILENCE_SEC = 0.5;
+export const START_BEEP_TOTAL_SEC = START_BEEP_PRE_SILENCE_SEC + START_BEEP_TONE_SEC + START_BEEP_POST_SILENCE_SEC;
 
 export function preAudioDurationOf(item: { startBeep?: boolean; leadInSilenceSec: number }): number {
   return (item.startBeep ? START_BEEP_TOTAL_SEC : 0) + Math.max(0, item.leadInSilenceSec);
