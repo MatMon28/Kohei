@@ -44,6 +44,7 @@ export * from './planning';
 export * from './focus';
 export * from './settings';
 export * from './coach';
+export * from './planShare';
 
 /** Everything below `profile` belongs to that athlete (namespaced for future multi-athlete support). */
 export interface AppState {

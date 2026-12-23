@@ -1,5 +1,5 @@
 import type { Apparatus, Discipline, LearningStatus, WeekdayKey } from './core';
-import type { PrepTone } from './prep';
+import type { PrepPlan, PrepTone } from './prep';
 
 export type ProfileRole = 'GYMNAST' | 'COACH';
 export type CoachDiscipline = 'MAG' | 'WAG' | 'BOTH';
@@ -53,6 +53,7 @@ export interface CoachGroup {
   startTime: string;
   endTime: string;
   subgroups: CoachSubgroup[];
+  isTemporary?: boolean;
   updatedAt: string;
 }
 
@@ -113,6 +114,7 @@ export interface CoachSubgroupBlockDetail {
   /** Apparatus id (e.g. 'FX') or PrepCategory id (e.g. 'conditioning'). */
   activity: string;
   prepPlanId?: string;
+  inlinePrepPlan?: PrepPlan;
   title?: string;
   notes?: string;
   coachIdOverride?: string;
@@ -132,6 +134,7 @@ export interface CoachPlannedBlock {
   /** Apparatus id or PrepCategory id when splitBySubgroup === false. */
   activity: string;
   prepPlanId?: string;
+  inlinePrepPlan?: PrepPlan;
   title?: string;
   notes?: string;
   bySubgroup?: Record<string, CoachSubgroupBlockDetail>;
