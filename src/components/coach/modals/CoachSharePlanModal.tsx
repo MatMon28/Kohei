@@ -412,6 +412,8 @@ export function CoachSharePlanModal({
         title={t.coach.share.exportTitle}
         eyebrow={activeGroup?.name}
         dockId={dockId}
+        wide
+        fitContent
         onClose={onClose}
         footer={renderFooter()}
       >

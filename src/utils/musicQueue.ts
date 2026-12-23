@@ -1,4 +1,13 @@
-import type { AppState, CoachMusicAssignment, CoachMusicTrack } from '../types';
+import type { AppState, CoachMusicAssignment, CoachMusicMark, CoachMusicTrack } from '../types';
+
+export const START_BEEP_PRE_SILENCE_SEC = 0.5;
+const START_BEEP_TONE_SEC = 0.45;
+const START_BEEP_POST_SILENCE_SEC = 0.5;
+export const START_BEEP_TOTAL_SEC = START_BEEP_PRE_SILENCE_SEC + START_BEEP_TONE_SEC + START_BEEP_POST_SILENCE_SEC;
+
+export function preAudioDurationOf(item: { startBeep?: boolean; leadInSilenceSec: number }): number {
+  return (item.startBeep ? START_BEEP_TOTAL_SEC : 0) + Math.max(0, item.leadInSilenceSec);
+}
 
 export type MusicQueueKind = 'GYMNAST_GROUP' | 'PREP_PLAN' | 'FOLDER' | 'SINGLE';
 
@@ -15,6 +24,8 @@ export interface MusicQueueItem {
   trimStartSec: number;
   trimEndSec: number;
   leadInSilenceSec: number;
+  startBeep?: boolean;
+  marks?: CoachMusicMark[];
   durationSeconds: number;
   mimeType: string;
   nativeFilePath?: string;
@@ -53,10 +64,12 @@ export function formatAudioTenths(sec: number): string {
   return `${m}:${rem < 10 ? '0' : ''}${rem.toFixed(1)}`;
 }
 
-export function effectiveDurationOf(item: Pick<MusicQueueItem, 'trimStartSec' | 'trimEndSec' | 'leadInSilenceSec' | 'durationSeconds'>): number {
+export function effectiveDurationOf(
+  item: Pick<MusicQueueItem, 'trimStartSec' | 'trimEndSec' | 'leadInSilenceSec' | 'startBeep' | 'durationSeconds'>,
+): number {
   const end = item.trimEndSec > 0 ? item.trimEndSec : item.durationSeconds;
   const active = Math.max(0, end - Math.max(0, item.trimStartSec));
-  return Math.max(0, item.leadInSilenceSec) + active;
+  return preAudioDurationOf(item) + active;
 }
 
 function toQueueItem(
@@ -78,6 +91,8 @@ function toQueueItem(
     trimStartSec: Math.max(0, assignment.trimStartSec),
     trimEndSec: Math.max(0, trimEndSec),
     leadInSilenceSec: Math.max(0, assignment.leadInSilenceSec),
+    startBeep: Boolean(assignment.startBeep),
+    marks: assignment.marks ? [...assignment.marks].sort((a, b) => a.timeSec - b.timeSec) : [],
     durationSeconds: track.durationSeconds,
     mimeType: track.mimeType,
     nativeFilePath: track.nativeFilePath,

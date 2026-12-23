@@ -22,7 +22,7 @@ import {
   type ImportAssignMode,
 } from '../../utils/musicImportLogic';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
-import { ChipChoice } from '../common/Controls';
+import { ChipChoice, Field, Segmented } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SearchSelectField } from '../common/SearchSelectField';
 
@@ -261,6 +261,7 @@ export function MusicImportModal({
       title={t.music.importTitle}
       tone="PH"
       wide
+      fitContent
       onClose={() => void handleCancelClose()}
       unsaved={{ dirty, onSave: () => void handleSave(), canSave }}
       footer={
@@ -294,17 +295,18 @@ export function MusicImportModal({
         )}
 
         {isMulti && (
-          <div className="kh-inner space-y-1.5 p-3">
-            <label className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
-              <FolderPlus size={14} />
-              <span>{t.music.batchFolderLabel}</span>
-            </label>
-            <input
-              type="text"
-              className="kh-input w-full"
-              value={batchFolderName}
-              onChange={(e) => setBatchFolderName(e.target.value)}
-            />
+          <div className="kh-inner p-3">
+            <Field label={t.music.batchFolderLabel}>
+              <div className="flex items-center gap-2">
+                <FolderPlus size={15} className="shrink-0 text-tone-accent" data-tone="PH" data-tone-ink aria-hidden="true" />
+                <input
+                  type="text"
+                  className="kh-input min-w-0 flex-1"
+                  value={batchFolderName}
+                  onChange={(e) => setBatchFolderName(e.target.value)}
+                />
+              </div>
+            </Field>
           </div>
         )}
 
@@ -343,23 +345,15 @@ export function MusicImportModal({
                   )}
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {modeChips.map((chip) => {
-                    const active = item.assignMode === chip.id;
-                    return (
-                      <button
-                        key={chip.id}
-                        type="button"
-                        className="kh-chip pressable"
-                        aria-pressed={active}
-                        data-tone="PH"
-                        onClick={() => updateItem(idx, { assignMode: chip.id })}
-                      >
-                        {chip.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <Segmented<ImportAssignMode>
+                  uniform
+                  onTile
+                  tone="PH"
+                  label={t.music.importTitle}
+                  value={item.assignMode}
+                  onChange={(mode) => updateItem(idx, { assignMode: mode })}
+                  options={modeChips.map((chip) => ({ value: chip.id, label: chip.label }))}
+                />
 
                 {item.assignMode === 'gymnast' && (
                   <div className="space-y-2">

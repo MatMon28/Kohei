@@ -174,12 +174,15 @@ export function CoachBlockTile({
           )}
         >
           {leadingBadge && (
-            <span className="kh-tag absolute left-1.5 top-1.5 !px-1.5 !py-0 text-[10px]" data-tone={leadingBadge.tone}>
+            <span className="kh-tag absolute left-2.5 top-2 !px-1.5 !py-0 text-[10px]" data-tone={leadingBadge.tone}>
               {leadingBadge.label}
             </span>
           )}
           <span
-            className="pointer-events-none absolute right-1.5 top-1 text-[10px] font-extrabold tabular-nums leading-none opacity-80"
+            className={cn(
+              'pointer-events-none absolute text-[10px] font-extrabold tabular-nums leading-none opacity-80',
+              compact || isShort ? 'right-2.5 top-1.5' : 'right-3 top-2',
+            )}
             data-tone-ink
           >
             {formatMinutes(block.minutes)}
@@ -234,8 +237,8 @@ export function CoachBlockTile({
         const durationBadge = (
           <span
             className={cn(
-              'pointer-events-none absolute right-1.5 top-1 font-extrabold tabular-nums leading-none opacity-75',
-              isShort || compact ? 'text-[9px]' : 'text-[10px]',
+              'pointer-events-none absolute font-extrabold tabular-nums leading-none opacity-75',
+              isShort || compact ? 'right-2 top-1.5 text-[9px]' : 'right-2.5 top-2 text-[10px]',
             )}
             data-tone-ink
           >
@@ -270,7 +273,7 @@ export function CoachBlockTile({
               )}
             >
               {idx === 0 && leadingBadge && (
-                <span className="kh-tag absolute left-1.5 top-1.5 !px-1.5 !py-0 text-[10px]" data-tone={leadingBadge.tone}>
+                <span className="kh-tag absolute left-2 top-2 !px-1.5 !py-0 text-[10px]" data-tone={leadingBadge.tone}>
                   {leadingBadge.label}
                 </span>
               )}
@@ -321,7 +324,7 @@ export function CoachBlockTile({
             )}
           >
             {idx === 0 && leadingBadge && (
-              <span className="kh-tag absolute left-1.5 top-1.5 !px-1.5 !py-0 text-[10px]" data-tone={leadingBadge.tone}>
+              <span className="kh-tag absolute left-2 top-2 !px-1.5 !py-0 text-[10px]" data-tone={leadingBadge.tone}>
                 {leadingBadge.label}
               </span>
             )}

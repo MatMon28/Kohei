@@ -1,6 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useAppState, useAppUi } from './AppContext';
 import {
+  addMusicAssignmentMark,
+  deleteMusicAssignmentMark,
+  setMusicAssignmentArchived,
+} from './actions/music';
+import {
   clearPendingPwaAudioImports,
   onNativeMusicImportPending,
   peekPendingNativeAudioImports,
@@ -8,6 +13,7 @@ import {
   probeAudioDuration,
 } from '../storage/audioStore';
 import { setExternalAudioMuted } from '../utils/focusAudio';
+import { uid } from '../utils/ids';
 import { createDraftImportItems, type DraftImportFile } from '../utils/musicImportLogic';
 import { CoachMusicEngine, type MusicPlaybackStatus, type MusicPlayerClock } from '../utils/musicPlayer';
 import {
@@ -16,8 +22,8 @@ import {
   buildGymnastGroupQueue,
   buildPrepPlanQueue,
   buildSingleAssignmentQueue,
+  effectiveDurationOf,
   reorderGymnastOrder,
-  swapGymnastQueueSong,
   type MusicQueueItem,
   type MusicQueueState,
 } from '../utils/musicQueue';
@@ -49,9 +55,10 @@ interface CoachMusicContextValue {
   prev: () => void;
   seek: (effectiveSec: number) => void;
   jumpToQueueIndex: (index: number) => void;
-  swapCurrentGymnastSong: () => void;
-  swapQueueGymnastSong: (index: number) => void;
   reorderQueue: (fromIdx: number, toIdx: number) => void;
+  addMarkToCurrent: (label: string, timeSec?: number) => void;
+  deleteMarkFromCurrent: (markId: string) => void;
+  archiveCurrentAssignment: () => void;
   openFullPlayer: () => void;
   openImportWithFiles: (files: File[], source?: 'whatsapp' | 'share' | 'files') => Promise<void>;
 }
@@ -81,20 +88,82 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
   const { openModal } = useAppUi();
   const [queue, setQueue] = useState<MusicQueueState | null>(null);
   const [status, setStatus] = useState<MusicPlaybackStatus>('idle');
-  const [effectiveDurationSec, setEffectiveDurationSec] = useState(0);
+  const [engineEffectiveDurationSec, setEngineEffectiveDurationSec] = useState(0);
   const [delayedStartEnabled, setDelayedStartEnabled] = useState(false);
   const [delayedStartSec, setDelayedStartSec] = useState<DelayedStartSec>(5);
   const [widgetMode, setWidgetMode] = useState<MusicWidgetMode>('closed');
   const [clockStore] = useState(() => new MusicClockStore());
 
-  const queueRef = useRef<MusicQueueState | null>(queue);
+  const liveQueue = useMemo<MusicQueueState | null>(() => {
+    if (!queue) return null;
+    const assignmentById = new Map(state.coachMusicAssignments.map((a) => [a.id, a]));
+    const trackById = new Map(state.coachMusicTracks.map((tr) => [tr.id, tr]));
+    const items: MusicQueueItem[] = [];
+    for (const it of queue.items) {
+      const assignment = assignmentById.get(it.assignmentId);
+      const track = assignment ? trackById.get(assignment.trackId) : undefined;
+      if (!assignment || !track) continue;
+      const trimEndSec = assignment.trimEndSec > 0 ? assignment.trimEndSec : track.durationSeconds;
+      items.push({
+        ...it,
+        trackId: track.id,
+        title: track.title,
+        trimStartSec: Math.max(0, assignment.trimStartSec),
+        trimEndSec: Math.max(0, trimEndSec),
+        leadInSilenceSec: Math.max(0, assignment.leadInSilenceSec),
+        startBeep: Boolean(assignment.startBeep),
+        marks: assignment.marks ? [...assignment.marks].sort((a, b) => a.timeSec - b.timeSec) : [],
+        durationSeconds: track.durationSeconds,
+        mimeType: track.mimeType,
+        nativeFilePath: track.nativeFilePath,
+      });
+    }
+    if (items.length === 0) return null;
+    const curItem = queue.items[queue.currentIndex];
+    const preservedIdx = curItem ? items.findIndex((i) => i.assignmentId === curItem.assignmentId) : -1;
+    const currentIndex = preservedIdx >= 0 ? preservedIdx : Math.min(queue.currentIndex, items.length - 1);
+    return { ...queue, items, currentIndex };
+  }, [queue, state.coachMusicAssignments, state.coachMusicTracks]);
+
+  const currentItem = liveQueue ? liveQueue.items[liveQueue.currentIndex] ?? null : null;
+  const effectiveDurationSec = currentItem ? effectiveDurationOf(currentItem) : engineEffectiveDurationSec;
+
+  const queueRef = useRef<MusicQueueState | null>(liveQueue);
+  const currentItemRef = useRef<MusicQueueItem | null>(currentItem);
   const stateRef = useRef(state);
   const delayRef = useRef({ enabled: delayedStartEnabled, sec: delayedStartSec });
-  useEffect(() => { queueRef.current = queue; }, [queue]);
+  const prevEngineAssignmentIdRef = useRef<string | null>(null);
+  useEffect(() => { queueRef.current = liveQueue; }, [liveQueue]);
+  useEffect(() => { currentItemRef.current = currentItem; }, [currentItem]);
   useEffect(() => { stateRef.current = state; }, [state]);
   useEffect(() => { delayRef.current = { enabled: delayedStartEnabled, sec: delayedStartSec }; }, [delayedStartEnabled, delayedStartSec]);
 
   const engineRef = useRef<CoachMusicEngine | null>(null);
+
+  // Keep engine metadata synced with live store updates without resetting playback
+  useEffect(() => {
+    if (!queue) {
+      prevEngineAssignmentIdRef.current = null;
+      return;
+    }
+    if (!currentItem) {
+      if (prevEngineAssignmentIdRef.current !== null) {
+        prevEngineAssignmentIdRef.current = null;
+        void engineRef.current?.stop();
+      }
+      return;
+    }
+    const prevId = prevEngineAssignmentIdRef.current;
+    prevEngineAssignmentIdRef.current = currentItem.assignmentId;
+    if (prevId && prevId !== currentItem.assignmentId) {
+      const prevStillInState = state.coachMusicAssignments.some((a) => a.id === prevId);
+      if (!prevStillInState) {
+        void engineRef.current?.loadAndPlay(currentItem, { delaySec: 0, autoPlay: false });
+        return;
+      }
+    }
+    engineRef.current?.syncCurrentItem(currentItem);
+  }, [queue, currentItem, state.coachMusicAssignments]);
 
   const loadQueueItem = useCallback((nextQueue: MusicQueueState, autoPlay: boolean) => {
     const item = nextQueue.items[nextQueue.currentIndex];
@@ -107,7 +176,7 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
     const engine = new CoachMusicEngine({
       onSnapshot: (snap) => {
         setStatus(snap.status);
-        setEffectiveDurationSec(snap.effectiveDurationSec);
+        setEngineEffectiveDurationSec(snap.effectiveDurationSec);
       },
       onClock: (clock) => {
         clockStore.set(clock);
@@ -373,25 +442,6 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
     [loadQueueItem],
   );
 
-  const swapQueueGymnastSong = useCallback(
-    (index: number) => {
-      const cur = queueRef.current;
-      if (!cur) return;
-      const updated = swapGymnastQueueSong(stateRef.current, cur, index);
-      setQueue(updated);
-      if (index === updated.currentIndex) {
-        loadQueueItem({ ...updated, cuedPaused: false }, true);
-      }
-    },
-    [loadQueueItem],
-  );
-
-  const swapCurrentGymnastSong = useCallback(() => {
-    const cur = queueRef.current;
-    if (!cur) return;
-    swapQueueGymnastSong(cur.currentIndex);
-  }, [swapQueueGymnastSong]);
-
   const reorderQueue = useCallback(
     (fromIdx: number, toIdx: number) => {
       const cur = queueRef.current;
@@ -439,6 +489,63 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
     [mutate],
   );
 
+  const addMarkToCurrent = useCallback(
+    (label: string, timeSec?: number) => {
+      const item = currentItemRef.current;
+      if (!item) return;
+      const rawTime = timeSec ?? clockStore.get().effectiveTimeSec;
+      const dur = effectiveDurationOf(item);
+      const clamped = Math.max(0, Math.min(dur, rawTime));
+      const defaultLabel = t.music.markDefaultLabel.replace('{n}', String((item.marks?.length ?? 0) + 1));
+      const finalLabel = label.trim() || defaultLabel;
+      mutate((prev) =>
+        addMusicAssignmentMark(prev, item.assignmentId, {
+          id: uid(),
+          timeSec: clamped,
+          label: finalLabel,
+        }),
+      );
+    },
+    [clockStore, mutate, t.music.markDefaultLabel],
+  );
+
+  const deleteMarkFromCurrent = useCallback(
+    (markId: string) => {
+      const item = currentItemRef.current;
+      if (!item) return;
+      mutate((prev) => deleteMusicAssignmentMark(prev, item.assignmentId, markId));
+    },
+    [mutate],
+  );
+
+  const archiveCurrentAssignment = useCallback(() => {
+    const cur = queueRef.current;
+    const item = currentItemRef.current;
+    if (!cur || !item) return;
+    const wasActive = status === 'playing' || status === 'lead-in' || status === 'delay';
+    mutate((prev) => setMusicAssignmentArchived(prev, item.assignmentId, true));
+    const remaining = cur.items.filter((_, idx) => idx !== cur.currentIndex);
+    if (remaining.length === 0) {
+      void engineRef.current?.stop();
+      setQueue(null);
+      return;
+    }
+    const nextIndex = Math.min(cur.currentIndex, remaining.length - 1);
+    const nextQ: MusicQueueState = {
+      ...cur,
+      items: remaining,
+      currentIndex: nextIndex,
+      cuedPaused: false,
+      shouldAutoPlay: false,
+    };
+    setQueue(nextQ);
+    const nextItem = remaining[nextIndex];
+    if (nextItem) {
+      const shouldContinue = wasActive && cur.kind !== 'GYMNAST_GROUP';
+      void engineRef.current?.loadAndPlay(nextItem, { delaySec: 0, autoPlay: shouldContinue });
+    }
+  }, [mutate, status]);
+
   const setDelayedStart = useCallback((enabled: boolean, sec?: DelayedStartSec) => {
     setDelayedStartEnabled(enabled);
     if (sec !== undefined) setDelayedStartSec(sec);
@@ -448,13 +555,12 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
     setWidgetMode('full');
   }, []);
 
-  const currentItem = queue ? queue.items[queue.currentIndex] ?? null : null;
-  const cuedNextLabel = queue?.cuedPaused && currentItem ? currentItem.targetLabel : null;
+  const cuedNextLabel = liveQueue?.cuedPaused && currentItem ? currentItem.targetLabel : null;
   const isPlaying = status === 'playing' || status === 'lead-in' || status === 'delay';
 
   const value = useMemo<CoachMusicContextValue>(
     () => ({
-      queue,
+      queue: liveQueue,
       currentItem,
       status,
       isPlaying,
@@ -477,14 +583,15 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       prev,
       seek,
       jumpToQueueIndex,
-      swapCurrentGymnastSong,
-      swapQueueGymnastSong,
       reorderQueue,
+      addMarkToCurrent,
+      deleteMarkFromCurrent,
+      archiveCurrentAssignment,
       openFullPlayer,
       openImportWithFiles,
     }),
     [
-      queue,
+      liveQueue,
       currentItem,
       status,
       isPlaying,
@@ -506,9 +613,10 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       prev,
       seek,
       jumpToQueueIndex,
-      swapCurrentGymnastSong,
-      swapQueueGymnastSong,
       reorderQueue,
+      addMarkToCurrent,
+      deleteMarkFromCurrent,
+      archiveCurrentAssignment,
       openFullPlayer,
       openImportWithFiles,
     ],

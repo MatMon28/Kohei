@@ -1,4 +1,4 @@
-import type { Apparatus, AppState, AttendanceStatus, CoachAthlete } from '../types';
+import type { Apparatus, AppState, AttendanceStatus, CoachAthlete, CoachGroup } from '../types';
 import { computeCoachRangeHours } from './coachHours';
 import { computeBlockMinutes, resolveEffectiveGroupDay } from './coachSchedule';
 import { parseDay } from './dates';
@@ -126,6 +126,99 @@ export function computeAttendanceStats(
     .sort((a, b) => (a.pct ?? 100) - (b.pct ?? 100));
 
   return { totalSlots, present, late, absent, pct, byGroup, byAthlete, dailyPctSeries };
+}
+
+export interface GroupAttendanceMatrixRow {
+  athleteId: string;
+  name: string;
+  present: number;
+  late: number;
+  absent: number;
+  total: number;
+  pct: number | null;
+  /** Parallel to `scheduledDates`. */
+  statuses: AttendanceStatus[];
+}
+
+export interface GroupAttendanceMatrix {
+  scheduledDates: string[];
+  attended: number;
+  present: number;
+  late: number;
+  absent: number;
+  total: number;
+  pct: number | null;
+  rows: GroupAttendanceMatrixRow[];
+}
+
+export function computeGroupAttendanceMatrix(
+  state: Pick<AppState, 'coachAthletes' | 'coachAttendance' | 'coachRecurringPlans' | 'coachDayPlans'>,
+  group: CoachGroup,
+  dates: string[],
+): GroupAttendanceMatrix {
+  const members = state.coachAthletes
+    .filter((a) => a.groupIds.includes(group.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const scheduledDates = dates.filter((date) => {
+    const resolved = resolveEffectiveGroupDay(state, group, date);
+    return !resolved.isRest && resolved.sessions.length > 0;
+  });
+
+  const attMap = new Map<string, AttendanceStatus>();
+  for (const rec of state.coachAttendance) {
+    if (rec.groupId === group.id) {
+      attMap.set(`${rec.date}:${rec.athleteId}`, rec.status);
+    }
+  }
+
+  let present = 0;
+  let late = 0;
+  let absent = 0;
+
+  const rows: GroupAttendanceMatrixRow[] = members.map((athlete) => {
+    let aPresent = 0;
+    let aLate = 0;
+    let aAbsent = 0;
+    const statuses: AttendanceStatus[] = scheduledDates.map((date) => {
+      const status = attMap.get(`${date}:${athlete.id}`) ?? 'PRESENT';
+      if (status === 'PRESENT') {
+        aPresent += 1;
+        present += 1;
+      } else if (status === 'LATE') {
+        aLate += 1;
+        late += 1;
+      } else {
+        aAbsent += 1;
+        absent += 1;
+      }
+      return status;
+    });
+    const aTotal = aPresent + aLate + aAbsent;
+    return {
+      athleteId: athlete.id,
+      name: athlete.name,
+      present: aPresent,
+      late: aLate,
+      absent: aAbsent,
+      total: aTotal,
+      pct: aTotal > 0 ? Math.round(((aPresent + aLate) / aTotal) * 100) : null,
+      statuses,
+    };
+  });
+
+  const total = present + late + absent;
+  const attended = present + late;
+  return {
+    scheduledDates,
+    attended,
+    present,
+    late,
+    absent,
+    total,
+    pct: total > 0 ? Math.round((attended / total) * 100) : null,
+    rows,
+  };
 }
 
 export interface CoachInjuryStats {

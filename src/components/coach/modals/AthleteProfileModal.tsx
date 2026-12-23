@@ -1,9 +1,10 @@
-import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import {
   archiveCoachInjury,
   deleteCoachAthlete,
+  formatInjuryLabel,
   unarchiveCoachInjury,
   upsertCoachAthlete,
 } from '../../../context/actions';
@@ -16,6 +17,7 @@ import { formatDay, shiftDay, timeOf, todayKey } from '../../../utils/dates';
 import { uid } from '../../../utils/ids';
 import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
+import { BodyPartIcon } from '../../common/BodyPartIcon';
 import { ChipChoice, ChipMulti, Field, Segmented } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 import { SwipeTabs } from '../../common/SwipeTabs';
@@ -308,7 +310,12 @@ export function AthleteProfileModal({
                           {activeInjuries.map((inj) => (
                             <div key={inj.id} className="kh-inner flex items-start justify-between gap-2 p-2.5">
                               <div className="min-w-0 flex-1">
-                                <div className="text-sm font-extrabold">{inj.title}</div>
+                                <div className="flex items-center gap-1.5 text-sm font-extrabold">
+                                  {(inj.bodyParts ?? []).slice(0, 2).map((part) => (
+                                    <BodyPartIcon key={part} area={part} size={14} className="flex-none text-muted" />
+                                  ))}
+                                  <span className="truncate">{formatInjuryLabel(inj, t.areas)}</span>
+                                </div>
                                 <div className="text-xs font-semibold text-muted tabular-nums">
                                   {formatDay(inj.fromDate, lang, 'short')}{inj.toDate ? ` → ${formatDay(inj.toDate, lang, 'short')}` : ''}
                                 </div>
@@ -333,11 +340,11 @@ export function AthleteProfileModal({
                                 <button
                                   type="button"
                                   className="kh-mini-btn pressable !size-8"
-                                  aria-label={t.common.archive}
-                                  title={t.common.archive}
+                                  aria-label={t.coach.injuries.markEnded}
+                                  title={t.coach.injuries.markEnded}
                                   onClick={() => mutate((s) => archiveCoachInjury(s, inj.id, todayKey()))}
                                 >
-                                  <Archive size={14} />
+                                  <CheckCircle2 size={14} />
                                 </button>
                               </div>
                             </div>
@@ -353,7 +360,12 @@ export function AthleteProfileModal({
                           {archivedInjuries.map((inj) => (
                             <div key={inj.id} className="kh-inner flex items-start justify-between gap-2 p-2.5 opacity-80">
                               <div className="min-w-0 flex-1">
-                                <div className="text-sm font-extrabold">{inj.title}</div>
+                                <div className="flex items-center gap-1.5 text-sm font-extrabold">
+                                  {(inj.bodyParts ?? []).slice(0, 2).map((part) => (
+                                    <BodyPartIcon key={part} area={part} size={14} className="flex-none text-muted" />
+                                  ))}
+                                  <span className="truncate">{formatInjuryLabel(inj, t.areas)}</span>
+                                </div>
                                 <div className="text-xs font-semibold text-muted tabular-nums">
                                   {formatDay(inj.fromDate, lang, 'short')} → {inj.toDate ? formatDay(inj.toDate, lang, 'short') : '—'}
                                 </div>
@@ -371,11 +383,11 @@ export function AthleteProfileModal({
                                 <button
                                   type="button"
                                   className="kh-mini-btn pressable !size-8"
-                                  aria-label={t.common.unarchive}
-                                  title={t.common.unarchive}
+                                  aria-label={t.coach.injuries.reopenInjury}
+                                  title={t.coach.injuries.reopenInjury}
                                   onClick={() => mutate((s) => unarchiveCoachInjury(s, inj.id))}
                                 >
-                                  <ArchiveRestore size={14} />
+                                  <RotateCcw size={14} />
                                 </button>
                               </div>
                             </div>

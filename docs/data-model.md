@@ -43,7 +43,7 @@ Conventions: UUID ids, `YYYY-MM-DD` local day keys, ISO timestamps. Schemas are 
 | `CoachPlace` | `id`, `name`, `tone?`, `order`, `updatedAt?` |
 | `CoachGroup` | `id`, `name`, `discipline ('MAG'\|'WAG'\|'BOTH')`, `categoryIds[]`, `tone`, `coachIds[]`, `defaultPlaceId?`, `trainingDays[]`, `startTime`, `endTime`, `subgroups[]` (`id`, `name`, `short`, `defaultCoachId?`), `isTemporary?`, `updatedAt` |
 | `CoachAthlete` | `id`, `name`, `discipline ('MAG'\|'WAG')`, `categoryId?`, `groupIds[]`, `subgroupByGroup` (`Record<groupId, subgroupId?>`), `skillsToLearn[]` (`id`, `apparatus`, `name`, `status`, `notes?`), `notes`, `updatedAt` |
-| `CoachInjury` | `id`, `athleteId`, `title`, `restrictedApparatus[]`, `fromDate`, `toDate?`, `notes?`, `archived`, `updatedAt` |
+| `CoachInjury` | `id`, `athleteId`, `title?`, `bodyParts?[]`, `restrictedApparatus[]`, `fromDate`, `toDate?`, `notes?`, `archived`, `updatedAt` |
 | `CoachAttendanceRecord` | `id` (`<date>:<groupId>:<athleteId>`), `date`, `groupId`, `athleteId`, `status ('PRESENT'\|'ABSENT'\|'LATE')`, `updatedAt` |
 | `CoachNote` | `id`, `date`, `loggedAt`, `groupId`, `athleteId?`, `text`, `updatedAt` |
 | `CoachRecurringPlan` | `id` (`<groupId>:<weekday>`), `groupId`, `weekday`, `isRest`, `sessions[]` (`CoachPlannedSession[]`), `updatedAt` |
@@ -83,7 +83,8 @@ Every logged attempt stores a boolean `nailed` (`✓` vs `✗`), which `utils/st
 
 - **`CoachMusicTrack`:** `id`, `title`, `mimeType`, `durationSeconds`, `sizeBytes`, optional `nativeFilePath` (Android `filesDir/audio/<id>.<ext>`), `createdAt`.
 - **`CoachMusicFolder`:** `id`, `name`, `tone`, `createdAt`, `updatedAt`.
-- **`CoachMusicAssignment`:** `id`, `trackId`, `targetType` (`'GYMNAST' | 'PREP_PLAN' | 'FOLDER'`), `targetId`, `trimStartSec`, `trimEndSec`, `leadInSilenceSec`, `isPrimary?`, `archived` (per-assignment), `order`, `addedAt`. Raw audio binaries are never stored in `AppState` or JSON backups.
+- **`CoachMusicMark`:** `id`, `timeSec`, `label?`.
+- **`CoachMusicAssignment`:** `id`, `trackId`, `targetType` (`'GYMNAST' | 'PREP_PLAN' | 'FOLDER'`), `targetId`, `trimStartSec`, `trimEndSec`, `leadInSilenceSec`, `startBeep?`, `marks?` (`CoachMusicMark[]`), `isPrimary?`, `archived` (per-assignment), `order`, `addedAt`. Raw audio binaries are never stored in `AppState` or JSON backups.
 
 ## Stats (`src/utils/stats.ts`)
 

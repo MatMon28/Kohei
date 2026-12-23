@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { copyMusicAssignment } from '../../context/actions';
 import type { CoachMusicTargetType } from '../../types';
 import { uid } from '../../utils/ids';
-import { ChipChoice } from '../common/Controls';
+import { ChipChoice, Field, Segmented } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SearchSelectField } from '../common/SearchSelectField';
 
@@ -40,6 +40,7 @@ export function CopyMusicModal({
     <Modal
       title={t.music.copyModalTitle}
       tone="PH"
+      fitContent
       onClose={onClose}
       footer={
         <div className="flex items-center justify-end gap-2">
@@ -64,69 +65,78 @@ export function CopyMusicModal({
           <div className="kh-inner px-3 py-2 text-sm font-bold text-ink">{track.title}</div>
         )}
 
-        <ChipChoice
-          allowDeselect={false}
-          tone="PH"
-          label={t.music.copyModalTitle}
-          value={targetType}
-          onChange={(id) => {
-            if (id) {
+        <Field label={t.music.copyModalTitle}>
+          <Segmented<CoachMusicTargetType>
+            uniform
+            tone="PH"
+            className="w-full"
+            label={t.music.copyModalTitle}
+            value={targetType}
+            onChange={(id) => {
               setTargetType(id);
               setTargetId('');
-            }
-          }}
-          options={[
-            { value: 'GYMNAST', label: t.music.sectionGymnasts },
-            { value: 'PREP_PLAN', label: t.music.sectionPrepPlans },
-            { value: 'FOLDER', label: t.music.sectionFolders },
-          ]}
-        />
+            }}
+            options={[
+              { value: 'GYMNAST', label: t.music.sectionGymnasts },
+              { value: 'PREP_PLAN', label: t.music.sectionPrepPlans },
+              { value: 'FOLDER', label: t.music.sectionFolders },
+            ]}
+          />
+        </Field>
 
         {targetType === 'GYMNAST' && (
-          <div className="space-y-2">
-            <ChipChoice
-              compact
-              value={groupId || undefined}
-              onChange={(id) => {
-                setGroupId(id ?? '');
-                setTargetId('');
-              }}
-              label={t.music.pickGroup}
-              options={[
-                ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
-                { value: 'UNASSIGNED', label: t.music.unassignedGroup },
-              ]}
-            />
+          <div className="space-y-3">
+            <Field label={t.music.pickGroup}>
+              <ChipChoice
+                compact
+                value={groupId || undefined}
+                onChange={(id) => {
+                  setGroupId(id ?? '');
+                  setTargetId('');
+                }}
+                label={t.music.pickGroup}
+                options={[
+                  ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
+                  { value: 'UNASSIGNED', label: t.music.unassignedGroup },
+                ]}
+              />
+            </Field>
 
-            <SearchSelectField
-              value={targetId || undefined}
-              onChange={(id) => setTargetId(id ?? '')}
-              placeholder={t.music.pickGymnast}
-              ariaLabel={t.music.pickGymnast}
-              disabled={!groupId}
-              options={groupAthletes.map((a) => ({ id: a.id, label: a.name }))}
-            />
+            <Field label={t.music.pickGymnast}>
+              <SearchSelectField
+                value={targetId || undefined}
+                onChange={(id) => setTargetId(id ?? '')}
+                placeholder={t.music.pickGymnast}
+                ariaLabel={t.music.pickGymnast}
+                disabled={!groupId}
+                options={groupAthletes.map((a) => ({ id: a.id, label: a.name }))}
+              />
+            </Field>
           </div>
         )}
 
         {targetType === 'PREP_PLAN' && (
-          <SearchSelectField
-            value={targetId || undefined}
-            onChange={(id) => setTargetId(id ?? '')}
-            placeholder={t.music.pickPrepPlan}
-            ariaLabel={t.music.pickPrepPlan}
-            options={state.prepPlans.filter((p) => !p.isArchived).map((p) => ({ id: p.id, label: p.name }))}
-          />
+          <Field label={t.music.pickPrepPlan}>
+            <SearchSelectField
+              value={targetId || undefined}
+              onChange={(id) => setTargetId(id ?? '')}
+              placeholder={t.music.pickPrepPlan}
+              ariaLabel={t.music.pickPrepPlan}
+              options={state.prepPlans.filter((p) => !p.isArchived).map((p) => ({ id: p.id, label: p.name }))}
+            />
+          </Field>
         )}
 
         {targetType === 'FOLDER' && (
-          <SearchSelectField
-            value={targetId || undefined}
-            onChange={(id) => setTargetId(id ?? '')}
-            placeholder={t.music.sectionFolders}
-            ariaLabel={t.music.sectionFolders}
-            options={state.coachMusicFolders.map((f) => ({ id: f.id, label: f.name }))}
-          />
+          <Field label={t.music.sectionFolders}>
+            <SearchSelectField
+              value={targetId || undefined}
+              onChange={(id) => setTargetId(id ?? '')}
+              placeholder={t.music.sectionFolders}
+              ariaLabel={t.music.sectionFolders}
+              options={state.coachMusicFolders.map((f) => ({ id: f.id, label: f.name }))}
+            />
+          </Field>
         )}
       </div>
     </Modal>

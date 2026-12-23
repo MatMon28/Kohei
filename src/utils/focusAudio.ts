@@ -98,6 +98,44 @@ export function playCountdownBeep(muted: boolean, ignoreExternalMute = false): v
   } catch { /* ignore audio errors in restricted environments */ }
 }
 
+/** Plays a crisp 0.45s 1000 Hz floor-music start beep (sine + subtle triangle blend). */
+export function playFloorMusicBeep(ignoreExternalMute = true): void {
+  if (!ignoreExternalMute && externalAudioMuted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const dest = getMasterDestination(ctx);
+    const now = ctx.currentTime;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.exponentialRampToValueAtTime(0.55, now + 0.008);
+    env.gain.setValueAtTime(0.55, now + 0.43);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+    env.connect(dest);
+
+    const sineOsc = ctx.createOscillator();
+    const sineGain = ctx.createGain();
+    sineOsc.type = 'sine';
+    sineOsc.frequency.setValueAtTime(1000, now);
+    sineGain.gain.value = 0.85;
+    sineOsc.connect(sineGain);
+    sineGain.connect(env);
+
+    const triOsc = ctx.createOscillator();
+    const triGain = ctx.createGain();
+    triOsc.type = 'triangle';
+    triOsc.frequency.setValueAtTime(1000, now);
+    triGain.gain.value = 0.15;
+    triOsc.connect(triGain);
+    triGain.connect(env);
+
+    sineOsc.start(now);
+    triOsc.start(now);
+    sineOsc.stop(now + 0.46);
+    triOsc.stop(now + 0.46);
+  } catch { /* ignore audio errors in restricted environments */ }
+}
+
 function ensureBufferLoaded(ctx: AudioContext, key: SoundKey): Promise<AudioBuffer | null> {
   if (decodedBuffers[key]) return Promise.resolve(decodedBuffers[key]);
   const existing = pendingDecodes[key];

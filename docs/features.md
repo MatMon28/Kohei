@@ -91,3 +91,10 @@
   3. **Physical prep:** total prep sessions, average set-level completion % with period-over-period delta, per-category `ExpandableBreakdownRow` breakdown, and `EvolutionChartBlock`.
   4. **Wellness:** toggleable Energy, Satisfaction, and Soreness averages with `InteractiveLineChart` trends and the interactive body-part × time-bucket `SorenessHeatmap` (including custom user-added body parts, also exported in `.xlsx`).
   5. **Training time:** `SwipeTabs` (`Total`, `Avg / day`, and `Avg / week` when > 14 days) with `VerticalTimeBarChart` per-apparatus bars and *Other* remainder.
+
+## Coach Mode Highlights
+
+See [coach-mode.md](coach-mode.md) for full Coach Mode documentation. Recent Coach highlights include:
+- **Per-group Attendance panel:** Group cards include an Attendance panel with editable **Day** mode and **Month** / **Custom** color-tile matrices displaying `%` and `X/Y` totals.
+- **Body-part injuries & history:** `CoachInjuryModal` supports multi body-part selection (`BodyPartIcon`, with title and body parts mutually optional), date-aware `[fromDate, toDate]` evaluation, and a **Mark injury ended** / **Past injuries** workflow.
+- **Music cue marks, start beep & precision trim:** per-assignment song cue marks with smart drag scrubber tooltips, an optional floor-music start beep (`0.5s` silence + `0.45s` beep + `0.5s` silence before added silence and trimmed audio), half-song precision trimming, and playable synthesized WAV demo tracks.

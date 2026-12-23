@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { canShareFile, saveLocalFile, shareLocalFile } from '../../utils/fileExport';
 import { exportMusicBundleZip, importMusicBundleZip } from '../../utils/musicBundle';
+import { Field } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SaveOrShareModal } from './SaveOrShareModal';
 
@@ -81,8 +82,8 @@ export function MusicBundleModal({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <Modal title={t.music.bundleModalTitle} tone="PH" onClose={onClose}>
-        <div className="space-y-4">
+      <Modal title={t.music.bundleModalTitle} tone="PH" fitContent onClose={onClose}>
+        <div className="space-y-3">
           {notice && (
             <div
               role={notice.error ? 'alert' : 'status'}
@@ -97,39 +98,43 @@ export function MusicBundleModal({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          <div className="kh-inner space-y-2 p-3">
-            <p className="text-xs font-semibold text-muted">{t.music.bundleExportDesc}</p>
-            <button
-              type="button"
-              className="kh-btn pressable w-full"
-              data-variant="tone"
-              data-tone="PH"
-              disabled={busy}
-              onClick={() => void handleExport()}
-            >
-              <Download size={15} />
-              <span>{t.music.bundleExportBtn}</span>
-            </button>
+          <div className="kh-inner p-3">
+            <Field label={t.music.bundleExportBtn} className="space-y-2.5">
+              <p className="text-xs font-semibold leading-relaxed text-muted">{t.music.bundleExportDesc}</p>
+              <button
+                type="button"
+                className="kh-btn pressable w-full justify-center"
+                data-variant="tone"
+                data-tone="PH"
+                disabled={busy}
+                onClick={() => void handleExport()}
+              >
+                <Download size={15} />
+                <span>{t.music.bundleExportBtn}</span>
+              </button>
+            </Field>
           </div>
 
-          <div className="kh-inner space-y-2 p-3">
-            <p className="text-xs font-semibold text-muted">{t.music.bundleImportDesc}</p>
-            <button
-              type="button"
-              className="kh-btn pressable w-full"
-              disabled={busy}
-              onClick={() => fileRef.current?.click()}
-            >
-              <Upload size={15} />
-              <span>{t.music.bundleImportBtn}</span>
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".zip,application/zip"
-              className="hidden"
-              onChange={(e) => void handleImportPick(e)}
-            />
+          <div className="kh-inner p-3">
+            <Field label={t.music.bundleImportBtn} className="space-y-2.5">
+              <p className="text-xs font-semibold leading-relaxed text-muted">{t.music.bundleImportDesc}</p>
+              <button
+                type="button"
+                className="kh-btn pressable w-full justify-center"
+                disabled={busy}
+                onClick={() => fileRef.current?.click()}
+              >
+                <Upload size={15} />
+                <span>{t.music.bundleImportBtn}</span>
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".zip,application/zip"
+                className="hidden"
+                onChange={(e) => void handleImportPick(e)}
+              />
+            </Field>
           </div>
         </div>
       </Modal>

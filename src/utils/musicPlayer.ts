@@ -1,8 +1,13 @@
 import { registerPlugin } from '@capacitor/core';
 import { getAudioBlob } from '../storage/audioStore';
 import { isAndroidApp } from './android';
-import { playCountdownBeep } from './focusAudio';
-import { effectiveDurationOf, type MusicQueueItem } from './musicQueue';
+import { playCountdownBeep, playFloorMusicBeep } from './focusAudio';
+import {
+  START_BEEP_PRE_SILENCE_SEC,
+  effectiveDurationOf,
+  preAudioDurationOf,
+  type MusicQueueItem,
+} from './musicQueue';
 
 export type MusicPlaybackStatus = 'idle' | 'delay' | 'lead-in' | 'playing' | 'paused';
 
@@ -24,6 +29,7 @@ interface KoheiMusicPlayerPlugin {
     trimStartSec: number;
     trimEndSec: number;
     leadInSilenceSec: number;
+    startBeep?: boolean;
   }): Promise<void>;
   pause(): Promise<void>;
   resume(): Promise<void>;
@@ -64,6 +70,7 @@ export class CoachMusicEngine {
   private leadInTimer: ReturnType<typeof setInterval> | null = null;
   private leadInStartedAt = 0;
   private leadInPausedElapsed = 0;
+  private beepTriggered = false;
   private rafId: number | null = null;
   private lastClockEmitAt = 0;
   private callbacks: MusicPlayerCallbacks;
@@ -178,12 +185,19 @@ export class CoachMusicEngine {
     }
   }
 
+  syncCurrentItem(item: MusicQueueItem) {
+    if (!this.currentItem || this.currentItem.assignmentId !== item.assignmentId) return;
+    this.currentItem = item;
+    this.effectiveDurationSec = effectiveDurationOf(item);
+  }
+
   async loadAndPlay(item: MusicQueueItem, options?: { delaySec?: number; autoPlay?: boolean }): Promise<void> {
     this.clearTimers();
     this.currentItem = item;
     this.effectiveDurationSec = effectiveDurationOf(item);
     this.effectiveTimeSec = 0;
     this.leadInPausedElapsed = 0;
+    this.beepTriggered = false;
 
     const autoPlay = options?.autoPlay ?? true;
     const delaySec = autoPlay ? Math.max(0, Math.round(options?.delaySec ?? 0)) : 0;
@@ -244,8 +258,9 @@ export class CoachMusicEngine {
   }
 
   private async startTrackNow(item: MusicQueueItem): Promise<void> {
+    const preAudioDur = preAudioDurationOf(item);
     if (isAndroidApp() && item.nativeFilePath) {
-      this.status = item.leadInSilenceSec > 0 ? 'lead-in' : 'playing';
+      this.status = preAudioDur > 0 ? 'lead-in' : 'playing';
       this.emit();
       await KoheiMusicPlayer.play({
         relativePath: item.nativeFilePath,
@@ -254,6 +269,7 @@ export class CoachMusicEngine {
         trimStartSec: item.trimStartSec,
         trimEndSec: item.trimEndSec,
         leadInSilenceSec: item.leadInSilenceSec,
+        startBeep: Boolean(item.startBeep),
       });
       return;
     }
@@ -265,22 +281,27 @@ export class CoachMusicEngine {
       return;
     }
 
-    if (item.leadInSilenceSec > 0 && this.leadInPausedElapsed < item.leadInSilenceSec) {
+    if (preAudioDur > 0 && this.leadInPausedElapsed < preAudioDur) {
       this.status = 'lead-in';
+      this.beepTriggered = this.leadInPausedElapsed >= START_BEEP_PRE_SILENCE_SEC;
       this.leadInStartedAt = performance.now() - this.leadInPausedElapsed * 1000;
       this.updateMediaSession(item, true);
       this.emit();
       this.leadInTimer = setInterval(() => {
         const elapsed = (performance.now() - this.leadInStartedAt) / 1000;
-        this.effectiveTimeSec = Math.min(item.leadInSilenceSec, elapsed);
-        if (elapsed >= item.leadInSilenceSec) {
+        if (item.startBeep && !this.beepTriggered && elapsed >= START_BEEP_PRE_SILENCE_SEC) {
+          this.beepTriggered = true;
+          playFloorMusicBeep(true);
+        }
+        this.effectiveTimeSec = Math.min(preAudioDur, elapsed);
+        if (elapsed >= preAudioDur) {
           this.clearTimers();
-          this.leadInPausedElapsed = item.leadInSilenceSec;
+          this.leadInPausedElapsed = preAudioDur;
           void this.beginWebAudioElement(item, item.trimStartSec);
         } else {
           this.emitClock(false);
         }
-      }, 50);
+      }, 40);
       return;
     }
 
@@ -316,6 +337,7 @@ export class CoachMusicEngine {
   private syncWebTime() {
     if (!this.audio || !this.currentItem) return;
     const item = this.currentItem;
+    const preAudioDur = preAudioDurationOf(item);
     const end = item.trimEndSec > 0 ? item.trimEndSec : item.durationSeconds;
     const rawTime = this.audio.currentTime;
     if (end > 0 && rawTime >= end) {
@@ -323,7 +345,7 @@ export class CoachMusicEngine {
       this.handleTrackFinished();
       return;
     }
-    this.effectiveTimeSec = item.leadInSilenceSec + Math.max(0, rawTime - item.trimStartSec);
+    this.effectiveTimeSec = preAudioDur + Math.max(0, rawTime - item.trimStartSec);
     this.emitClock(false);
   }
 
@@ -344,7 +366,8 @@ export class CoachMusicEngine {
       return;
     }
     if (this.status === 'lead-in') {
-      this.leadInPausedElapsed = (performance.now() - this.leadInStartedAt) / 1000;
+      this.leadInPausedElapsed = Math.max(0, (performance.now() - this.leadInStartedAt) / 1000);
+      this.beepTriggered = this.leadInPausedElapsed >= START_BEEP_PRE_SILENCE_SEC;
       this.clearTimers();
       this.status = 'paused';
       if (this.currentItem) this.updateMediaSession(this.currentItem, false);
@@ -374,7 +397,8 @@ export class CoachMusicEngine {
       await KoheiMusicPlayer.resume();
       return;
     }
-    if (this.currentItem.leadInSilenceSec > 0 && this.leadInPausedElapsed < this.currentItem.leadInSilenceSec) {
+    const preAudioDur = preAudioDurationOf(this.currentItem);
+    if (preAudioDur > 0 && this.leadInPausedElapsed < preAudioDur) {
       await this.startTrackNow(this.currentItem);
       return;
     }
@@ -402,8 +426,10 @@ export class CoachMusicEngine {
     }
 
     const item = this.currentItem;
-    if (clamped < item.leadInSilenceSec) {
+    const preAudioDur = preAudioDurationOf(item);
+    if (clamped < preAudioDur) {
       this.leadInPausedElapsed = clamped;
+      this.beepTriggered = clamped >= START_BEEP_PRE_SILENCE_SEC;
       this.audio?.pause();
       if (this.audio) this.audio.currentTime = item.trimStartSec;
       if (this.status === 'playing' || this.status === 'lead-in') {
@@ -415,8 +441,9 @@ export class CoachMusicEngine {
       return;
     }
 
-    this.leadInPausedElapsed = item.leadInSilenceSec;
-    const rawTarget = item.trimStartSec + (clamped - item.leadInSilenceSec);
+    this.leadInPausedElapsed = preAudioDur;
+    this.beepTriggered = preAudioDur > 0 && clamped >= START_BEEP_PRE_SILENCE_SEC;
+    const rawTarget = item.trimStartSec + (clamped - preAudioDur);
     if (this.audio) {
       this.audio.currentTime = Math.max(item.trimStartSec, rawTarget);
       if (this.status === 'lead-in') {
@@ -442,6 +469,8 @@ export class CoachMusicEngine {
     this.delayRemainingSec = 0;
     this.effectiveTimeSec = 0;
     this.effectiveDurationSec = 0;
+    this.leadInPausedElapsed = 0;
+    this.beepTriggered = false;
     this.emit();
   }
 
