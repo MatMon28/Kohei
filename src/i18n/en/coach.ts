@@ -364,7 +364,6 @@ export const enCoach = {
       importAsNew: 'Import as new',
       ignoreMapping: 'None',
       importAction: 'Import into {name}',
-      importedNotice: 'Plan imported.',
 
       // Cross-role intake prompt
       switchToCoachTitle: 'Open in Coach mode?',

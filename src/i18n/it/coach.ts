@@ -366,7 +366,6 @@ export const itCoach: typeof enCoach = {
       importAsNew: 'Importa come nuovo',
       ignoreMapping: 'Nessuno',
       importAction: 'Importa in {name}',
-      importedNotice: 'Piano importato.',
 
       // Cross-role intake prompt
       switchToCoachTitle: 'Aprire in modalità Allenatore?',
