@@ -75,6 +75,8 @@
 | `../coach/modals/CoachSaveWeekModal.tsx` | (local in `CoachPlanView`) | Smart Save Week modal offering replace-existing-template or create-new-template flow from a group's current week plan. |
 | `../coach/modals/CoachCopyWeekModal.tsx` | `{ type: 'coachCopyWeek', groupId, toWeekStart }` | Pull-only copy of a past week's schedule/plan for a Coach group. |
 | `../coach/modals/CoachSchedulePdfModal.tsx` | (local in `CoachScheduleView`, lazy) | Classic Light A4 Landscape Day/Week schedule PDF export modal (`Segmented`, `DatePickerField`, group chips, `Hide date`, `Separate timetable per group` / `Show rest days` / optional Location & Coach `SwitchRow`s, live rotation/plan summary, and `SaveOrShareModal`). |
+| `../coach/modals/CoachShareChooserModal.tsx` | (chooser from `CoachScheduleView`) | Chooses between sharing an importable Coach plan link (`data-variant="solid"`) or exporting a printable Schedule PDF (`border border-line`). |
+| `../coach/modals/CoachSharePlanModal.tsx` | (wired in Stage 5) | Share a group's single day, selected multi-days, or full week as a compressed link (with automatic `.kohei-plan.json` file fallback via `SaveOrShareModal` when oversized), group/scope/week/day pickers, and apparatus/prep icon summary. |
 
 ## Coach Music modals (`src/components/modals/`)
 
