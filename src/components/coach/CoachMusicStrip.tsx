@@ -1,5 +1,5 @@
 import {
-  Archive, Copy, Maximize2, Music, Pause, Pencil, Play,
+  Archive, Copy, Flag, Maximize2, Music, Pause, Pencil, Play,
   RectangleHorizontal, RotateCcw, SkipBack, SkipForward, SquareSplitVertical, Timer, X,
 } from 'lucide-react';
 import {
@@ -11,9 +11,7 @@ import { useCoachMusic, useCoachMusicClock, type DelayedStartSec } from '../../c
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import type { CoachMusicMark } from '../../types';
 import {
-  START_BEEP_TOTAL_SEC,
   formatAudioPlayhead,
-  preAudioDurationOf,
   type MusicQueueItem,
 } from '../../utils/musicQueue';
 import { matches } from '../../utils/search';
@@ -73,11 +71,6 @@ function MusicScrubBar({
   const scrubRef = useRef<{ pointerId: number; sec: number } | null>(null);
 
   const dur = Math.max(0.1, durationSec);
-  const preSec = preAudioDurationOf(item);
-  const beepSec = item.startBeep ? Math.min(preSec, START_BEEP_TOTAL_SEC) : 0;
-  const leadSec = Math.max(0, preSec - beepSec);
-  const beepPct = Math.min(100, (beepSec / dur) * 100);
-  const leadPct = Math.min(100 - beepPct, (leadSec / dur) * 100);
   const displayTimeSec = scrubTimeSec ?? currentTimeSec;
   const playheadPct = Math.min(100, Math.max(0, (displayTimeSec / dur) * 100));
   const nearMark = scrubTimeSec !== null ? findNearestMark(item.marks, scrubTimeSec, durationSec) : null;
@@ -174,18 +167,6 @@ function MusicScrubBar({
             : 'relative h-8 w-full overflow-hidden rounded-xl border border-line bg-card'
         }
       >
-        {beepPct > 0 && (
-          <div
-            className="kh-music-zone-beep pointer-events-none absolute top-0 bottom-0 left-0"
-            style={{ width: `${beepPct}%` }}
-          />
-        )}
-        {leadPct > 0 && (
-          <div
-            className="kh-music-zone-silence kh-music-silence-stripe pointer-events-none absolute top-0 bottom-0 border-r border-line"
-            style={{ left: `${beepPct}%`, width: `${leadPct}%` }}
-          />
-        )}
         <div
           className="pointer-events-none absolute top-0 bottom-0 left-0 bg-tone-accent transition-[width] duration-75"
           data-tone="PH"
@@ -245,6 +226,7 @@ export function CoachMusicStrip(): ReactElement | null {
   );
   const [groupFilter, setGroupFilter] = useState<string>(() => readUiState().coachFilters?.musicStrip?.groupFilter ?? 'ALL');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [marksOpen, setMarksOpen] = useState(false);
 
   const persistStripFilters = (nextVal: { query?: string; facet?: 'ALL' | 'GYMNAST' | 'PREP_PLAN' | 'FOLDER'; groupFilter?: string }) => {
     patchCoachFilters('musicStrip', {
@@ -631,7 +613,7 @@ export function CoachMusicStrip(): ReactElement | null {
                   </button>
                 </div>
 
-                {/* Modify / Copy / Archive + Delayed Start */}
+                {/* Modify / Copy / Marks / Archive + Delayed Start */}
                 <div className="kh-inner flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                   <div className="flex items-center gap-1">
                     <button
@@ -651,6 +633,22 @@ export function CoachMusicStrip(): ReactElement | null {
                       title={t.music.copyLink}
                     >
                       <Copy size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={marksOpen}
+                      data-tone="PH"
+                      className={`kh-mini-btn pressable !h-8 !w-auto gap-1 px-2 ${
+                        marksOpen ? 'bg-tone text-tone-ink ring-1 ring-tone-border' : ''
+                      }`}
+                      onClick={() => setMarksOpen((v) => !v)}
+                      aria-label={t.music.toggleMarks}
+                      title={t.music.toggleMarks}
+                    >
+                      <Flag size={13} aria-hidden="true" />
+                      <span className="text-[11px] font-extrabold tabular-nums">
+                        {currentItem.marks?.length ?? 0}
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -690,17 +688,19 @@ export function CoachMusicStrip(): ReactElement | null {
                   </div>
                 </div>
 
-                {/* Song Marks (Full mode only) */}
-                <div className="kh-inner p-3">
-                  <MusicMarksSection
-                    marks={currentItem.marks ?? []}
-                    currentTimeSec={effectiveTimeSec}
-                    durationSec={effectiveDurationSec}
-                    onJump={seek}
-                    onAdd={addMarkToCurrent}
-                    onDelete={deleteMarkFromCurrent}
-                  />
-                </div>
+                {/* On-demand Song Marks drawer (Full mode only) */}
+                <Collapse open={marksOpen}>
+                  <div className="kh-inner p-3">
+                    <MusicMarksSection
+                      marks={currentItem.marks ?? []}
+                      currentTimeSec={effectiveTimeSec}
+                      durationSec={effectiveDurationSec}
+                      onJump={seek}
+                      onAdd={addMarkToCurrent}
+                      onDelete={deleteMarkFromCurrent}
+                    />
+                  </div>
+                </Collapse>
 
                 {/* Up Next Queue (reorderable) */}
                 <div className="kh-inner p-3">

@@ -64,6 +64,7 @@
 | `utils/coachHours.ts` | Auto-calculated Coach gym hours (`computeCoachDayHours`, `computeCoachRangeHours`, `mergeMinuteIntervals`, `parseHourOverride`). |
 | `utils/coachStats.ts` | Coach Stats aggregations (`computeAttendanceStats`, `computeInjuryStats`, `computePlannedHoursStats`, `computeCoachedHoursStats`). |
 | `utils/musicQueue.ts` | Pure Coach Music queue builders (`buildGymnastGroupQueue`, `buildPrepPlanQueue`, `buildFolderQueue`), auto-advance vs. gymnast cue-next, song swap, and audio time/duration formatters (`formatAudioPlayhead`, `formatAudioDuration`, `formatAudioTenths`). |
+| `utils/musicWaveform.ts` | Memory-cached Web Audio peak sampler (`extractWaveformPeaksFromChannel`, `loadTrackWaveformPeaks`, `FALLBACK_WAVEFORM_PEAKS`) for `TrimSilenceModal`'s sampled waveform timeline. |
 | `utils/musicImportLogic.ts` | Draft import state helpers, batch folder naming, and sticky group memory for multi-track imports. |
 | `utils/musicPlayer.ts` | Unified Web `HTMLAudioElement` + `MediaSession` and Android `KoheiMusicPlayer` engine with lead-in silence, trim bounds, and delayed start. |
 | `utils/musicBundle.ts` | Dedicated `.zip` Music Bundle export/import planner with track deduplication, ID/name matching, and unmatched fallback folder. |

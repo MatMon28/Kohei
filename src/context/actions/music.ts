@@ -77,11 +77,17 @@ export function renameMusicTrack(state: AppState, trackId: string, title: string
   };
 }
 
-/** Fork-on-edit: updates trim, lead-in silence, and optional start beep for ONLY the specified assignment. */
+/** Fork-on-edit: updates trim, lead-in silence, optional start beep, and optional cue marks for ONLY the specified assignment. */
 export function forkUpdateAssignmentTrim(
   state: AppState,
   assignmentId: string,
-  patch: { trimStartSec: number; trimEndSec: number; leadInSilenceSec: number; startBeep?: boolean },
+  patch: {
+    trimStartSec: number;
+    trimEndSec: number;
+    leadInSilenceSec: number;
+    startBeep?: boolean;
+    marks?: CoachMusicMark[];
+  },
 ): AppState {
   const target = state.coachMusicAssignments.find((a) => a.id === assignmentId);
   if (!target) return state;
@@ -97,18 +103,33 @@ export function forkUpdateAssignmentTrim(
     ...state,
     coachMusicAssignments: state.coachMusicAssignments.map((a) => {
       if (a.id !== assignmentId) return a;
-      const marks = a.marks?.map((m) => ({
-        ...m,
-        timeSec: Math.max(0, Math.min(m.timeSec, newEffectiveDur)),
-      }));
-      return {
+      let nextMarks: CoachMusicMark[] | undefined;
+      if (patch.marks !== undefined) {
+        const sanitized = patch.marks
+          .map((m) => ({
+            id: m.id,
+            timeSec: Math.max(0, Math.min(Math.round(m.timeSec * 10) / 10, newEffectiveDur)),
+            label: m.label.trim(),
+          }))
+          .filter((m) => m.label.length > 0)
+          .sort((x, y) => x.timeSec - y.timeSec);
+        nextMarks = sanitized.length > 0 ? sanitized : undefined;
+      } else {
+        nextMarks = a.marks?.map((m) => ({
+          ...m,
+          timeSec: Math.max(0, Math.min(m.timeSec, newEffectiveDur)),
+        }));
+      }
+      const next: CoachMusicAssignment = {
         ...a,
         trimStartSec,
         trimEndSec,
         leadInSilenceSec,
         ...(patch.startBeep !== undefined ? { startBeep: patch.startBeep } : {}),
-        ...(marks !== undefined ? { marks } : {}),
       };
+      if (nextMarks !== undefined) next.marks = nextMarks;
+      else if (patch.marks !== undefined) delete next.marks;
+      return next;
     }),
   };
 }

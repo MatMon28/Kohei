@@ -459,14 +459,7 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   }
 }
 
-/* Coach Music timeline: striped lead-in silence & progress track */
-.kh-music-silence-stripe {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    color-mix(in srgb, var(--tone-accent) 26%, transparent) 0 4px,
-    transparent 4px 8px
-  );
-}
+/* Coach Music timeline & progress track */
 .kh-music-progress {
   height: 0.375rem;
   border-radius: 999px;
@@ -569,6 +562,34 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   white-space: nowrap;
   pointer-events: none;
   z-index: 10;
+}
+.kh-music-title-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.125rem 0.375rem 0.125rem 0.125rem;
+  margin-left: -0.125rem;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  outline: none;
+  transition: background var(--dur-micro) ease, border-color var(--dur-micro) ease;
+}
+.kh-music-title-input:hover {
+  background: var(--bg-inset);
+  border-color: var(--border-default);
+  padding-left: 0.375rem;
+  margin-left: 0;
+}
+.kh-music-title-input:focus {
+  background: var(--bg-inset);
+  border-color: var(--tone-accent);
+  padding-left: 0.375rem;
+  margin-left: 0;
 }
 
 /* Hold-to-peek floating label for icon toggles (ToggleIconTooltip.tsx) */

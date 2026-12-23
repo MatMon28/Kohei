@@ -9,6 +9,8 @@ import { UndoRemovalNotice } from './UndoRemovalNotice';
 
 interface ModalProps {
   title: string;
+  /** Optional interactive replacement for the visible header title (keeps `title` as accessible dialog label). */
+  titleContent?: ReactNode;
   eyebrow?: string;
   subtitle?: ReactNode;
   headerLeading?: ReactNode;
@@ -97,7 +99,7 @@ const SHOW_AFTER_UP = 7;
 const ALWAYS_SHOWN_ABOVE = 48;
 
 /** Bottom sheet on phones, centred card on wider screens. Supports swipe-down and dock-suck exit. */
-export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack, children, footer, tone, wide, fitContent, fullscreen, tall, hideHeaderOnScroll, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
+export function Modal({ title, titleContent, eyebrow, subtitle, headerLeading, onClose, onBack, children, footer, tone, wide, fitContent, fullscreen, tall, hideHeaderOnScroll, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
   const { t } = useApp();
   const top = useSyncExternalStore(subscribeToModals, getTopModal, getTopModal);
   const titleId = useId();
@@ -366,7 +368,7 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
 
   const dragHandlers = {
     onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
-      if (!event.isPrimary || event.button !== 0 || swipedRef.current || (event.target as Element).closest('button')) return;
+      if (!event.isPrimary || event.button !== 0 || swipedRef.current || (event.target as Element).closest('button, input, textarea')) return;
       const panel = panelRef.current;
       const scrim = backdropRef.current;
       if (!panel || !scrim) return;
@@ -422,7 +424,14 @@ export function Modal({ title, eyebrow, subtitle, headerLeading, onClose, onBack
       {headerLeading}
       <div className="min-w-0 flex-1">
         {eyebrow && <div className="truncate text-[0.6875rem] font-extrabold uppercase tracking-[0.08em] text-muted">{eyebrow}</div>}
-        <h2 id={titleId} className={fullscreen ? 'truncate text-base font-extrabold leading-tight' : 'truncate text-xl font-extrabold leading-tight tracking-tight'}>{title}</h2>
+        {titleContent ? (
+          <>
+            <h2 id={titleId} className="sr-only">{title}</h2>
+            {titleContent}
+          </>
+        ) : (
+          <h2 id={titleId} className={fullscreen ? 'truncate text-base font-extrabold leading-tight' : 'truncate text-xl font-extrabold leading-tight tracking-tight'}>{title}</h2>
+        )}
         {subtitle && <p className="truncate text-xs font-semibold text-muted tabular-nums">{subtitle}</p>}
       </div>
       {headerAction}

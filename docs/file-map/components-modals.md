@@ -87,7 +87,8 @@
 | `MusicImportModal.tsx` | `{ type: 'musicImport', initialItems, source?, pendingShare? }` | Single/multi-track audio import with editable titles, batch folder creation, `kh-chip` target mode, `ChipChoice` Group selector, and `SearchSelectField` Gymnast / Prep Plan pickers with sticky group memory. |
 | `NewFolderModal.tsx` | `{ type: 'musicNewFolder', folderId? }` | Create/edit `CoachMusicFolder` with `ChipChoice` Quick import from a Group (select all or cherry-pick gymnasts & songs). |
 | `AddSongToFolderModal.tsx` | `{ type: 'musicAddSong', targetType, targetId }` | Rich song picker with search bar, `ChipChoice` Group filter, and `SearchSelectField` Prep Plan & Folder filters. |
-| `TrimSilenceModal.tsx` | `{ type: 'musicTrim', assignmentId }` | Fork-on-edit visual lead-in silence & trim editor with track title rename (`renameMusicTrack`), per-assignment archive/unarchive toggle, live audio preview (`Play`, `Preview start`, `Preview last 3s`), and `useUnsavedGuard`. |
+| `TrimSilenceModal.tsx` | `{ type: 'musicTrim', assignmentId }` | Fork-on-edit timeline-first workbench with inline editable title, sampled waveform timeline (`musicWaveform.ts`), Play/Pause/Start/+Mark transport, single-mode `Intro \| Trim \| Marks` inspector (`Segmented`), session `Reset`, and `useUnsavedGuard`. |
+| `TrimSilenceParts.tsx` | (shared in `TrimSilenceModal`) | Presentational `TrimHeroTimeline`, `TrimIntroInspector`, `TrimCutInspector`, and `TrimMarksInspector` subcomponents for `TrimSilenceModal`. |
 | `CopyMusicModal.tsx` | `{ type: 'musicCopy', sourceAssignmentId }` | Zero-duplication link/copy of a track assignment to another Gymnast, Prep Plan, or Folder using `ChipChoice` and `SearchSelectField` target pickers. |
 | `MusicBundleModal.tsx` | `{ type: 'musicBundle' }` | Dedicated `.zip` Music Bundle export (`SaveOrShareModal`) and import with track deduplication and ID/name matching. |
 

@@ -160,7 +160,7 @@ export const MODULES = [
     keyPaths: 'src/components/coach/CoachMusic*.tsx, src/context/CoachMusicContext.tsx, src/utils/{music*,zipStore}.ts',
     include: [
       'src/components/coach/{CoachMusicView,CoachMusicStrip}.tsx',
-      'src/components/modals/{AddSongToFolderModal,CopyMusicModal,MusicBundleModal,MusicImportModal,NewFolderModal,TrimSilenceModal}.tsx',
+      'src/components/modals/{AddSongToFolderModal,CopyMusicModal,MusicBundleModal,MusicImportModal,NewFolderModal,TrimSilenceModal,TrimSilenceParts}.tsx',
       'src/context/CoachMusicContext.tsx',
       'src/context/actions/music.ts',
       'src/utils/{music*,zipStore}.ts',

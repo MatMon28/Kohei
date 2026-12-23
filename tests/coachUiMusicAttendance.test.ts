@@ -356,6 +356,32 @@ describe('Coach UI, Music Timeline & Attendance Helpers', () => {
         startBeep: true,
       });
       expect(withBeep.coachMusicAssignments[0].marks?.map((m) => m.timeSec)).toEqual([10.5, 52.45]);
+
+      // Replacing marks atomically sorts, clamps, trims labels, and clears when empty
+      const withReplaced = forkUpdateAssignmentTrim(state, 'asg-1', {
+        trimStartSec: 0,
+        trimEndSec: 30,
+        leadInSilenceSec: 0,
+        startBeep: false,
+        marks: [
+          { id: 'm-late', timeSec: 45, label: '  Finish  ' },
+          { id: 'm-early', timeSec: 4.24, label: 'Start' },
+          { id: 'm-blank', timeSec: 10, label: '   ' },
+        ],
+      });
+      expect(withReplaced.coachMusicAssignments[0].marks).toEqual([
+        { id: 'm-early', timeSec: 4.2, label: 'Start' },
+        { id: 'm-late', timeSec: 30, label: 'Finish' },
+      ]);
+
+      const cleared = forkUpdateAssignmentTrim(withReplaced, 'asg-1', {
+        trimStartSec: 0,
+        trimEndSec: 30,
+        leadInSilenceSec: 0,
+        startBeep: false,
+        marks: [],
+      });
+      expect(cleared.coachMusicAssignments[0].marks).toBeUndefined();
     });
 
     it('round-trips startBeep and marks through buildMusicBundleManifest and planMusicBundleImport', () => {

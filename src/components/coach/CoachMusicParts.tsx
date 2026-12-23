@@ -566,94 +566,53 @@ export function MusicMarksSection({
   onDelete: (markId: string) => void;
 }): ReactElement {
   const { t } = useApp();
-  const [adding, setAdding] = useState(false);
-  const [stampSec, setStampSec] = useState(0);
   const [label, setLabel] = useState('');
-
-  const openAdd = () => {
-    const clamped = Math.max(0, Math.min(Math.max(0, durationSec), currentTimeSec));
-    setStampSec(clamped);
-    setLabel('');
-    setAdding(true);
-  };
-
-  const cancelAdd = () => {
-    setAdding(false);
-    setLabel('');
-  };
+  const clampedNow = Math.max(0, Math.min(Math.max(0, durationSec), currentTimeSec));
 
   const commitAdd = () => {
     const fallback = t.music.markDefaultLabel.replace('{n}', String(marks.length + 1));
-    onAdd(label.trim() || fallback, stampSec);
-    setAdding(false);
+    onAdd(label.trim() || fallback, clampedNow);
     setLabel('');
   };
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
-          {t.music.marksTitle}
-        </div>
-        <button
-          type="button"
-          className="kh-btn pressable !min-h-7 !gap-1 !rounded-full !px-2.5 !text-xs"
-          data-size="sm"
-          data-tone="PH"
-          onClick={adding ? cancelAdd : openAdd}
-        >
-          <Plus size={12} />
-          <span>{t.music.addMark}</span>
-        </button>
+    <div className="space-y-2.5">
+      <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
+        {t.music.marksTitle}
       </div>
 
-      {adding && (
-        <form
-          className="flex flex-wrap items-center gap-1.5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            commitAdd();
-          }}
+      <form
+        className="flex items-center gap-1.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          commitAdd();
+        }}
+      >
+        <input
+          type="text"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          placeholder={t.music.markPlaceholder}
+          aria-label={t.music.markPlaceholder}
+          className="kh-input min-w-0 flex-1 !py-1.5 !text-xs"
+        />
+        <button
+          type="submit"
+          className="kh-btn pressable !min-h-8 shrink-0 !gap-1 !px-2.5 !text-xs tabular-nums"
+          data-size="sm"
+          data-variant="tone"
+          data-tone="PH"
+          aria-label={t.music.addMark}
+          title={t.music.addMark}
         >
-          <span className="kh-tag shrink-0 tabular-nums" data-tone="PH">
-            {formatAudioPlayhead(stampSec)}
-          </span>
-          <input
-            type="text"
-            autoFocus
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                cancelAdd();
-              }
-            }}
-            placeholder={t.music.markPlaceholder}
-            aria-label={t.music.markPlaceholder}
-            className="kh-input min-w-0 flex-1 !py-1.5 !text-xs"
-          />
-          <button
-            type="submit"
-            className="kh-btn pressable !min-h-7 !px-2.5 !text-xs"
-            data-size="sm"
-            data-variant="tone"
-            data-tone="PH"
-          >
-            {t.common.save}
-          </button>
-          <button
-            type="button"
-            className="kh-btn pressable !min-h-7 !px-2.5 !text-xs"
-            data-size="sm"
-            onClick={cancelAdd}
-          >
-            {t.common.cancel}
-          </button>
-        </form>
-      )}
+          <Plus size={12} aria-hidden="true" />
+          <span>{formatAudioPlayhead(clampedNow)}</span>
+        </button>
+      </form>
 
-      {marks.length > 0 && (
+      {marks.length === 0 ? (
+        <p className="text-center text-xs font-semibold text-muted">{t.music.noMarksYet}</p>
+      ) : (
         <div className="flex flex-wrap gap-1.5">
           {marks.map((m) => (
             <div
