@@ -90,7 +90,7 @@ export type ModalSpec =
   | { type: 'coachBlock'; groupId?: string; date: string; sessionId?: string; blockId?: string; defaultStartTime?: string; defaultScope?: 'DAY' | 'RECURRING'; dockId?: string }
   | { type: 'coachGroup'; groupId?: string; dockId?: string }
   | { type: 'coachAthlete'; athleteId?: string; initialTab?: 'attendance' | 'injuries' | 'skills' | 'notes'; defaultGroupId?: string; dockId?: string }
-  | { type: 'coachInjury'; athleteId: string; injuryId?: string; dockId?: string }
+  | { type: 'coachInjury'; athleteId: string; injuryId?: string; date?: string; dockId?: string }
   | { type: 'coachPerson'; personId?: string; dockId?: string }
   | { type: 'coachHours'; personId: string }
   | { type: 'coachPlanTemplates'; groupId: string; weekStart: string }

@@ -100,8 +100,9 @@ export function SettingsDataSection({
   const loadSample = async () => {
     if (await confirm({ title: t.confirm.sampleTitle, message: t.confirm.sampleMsg, confirmLabel: t.confirm.sampleConfirm, danger: false })) {
       if (isCoach) {
-        const { buildCoachDemoState } = await import('../../../data/coachDemoData');
-        replaceState(buildCoachDemoState(state));
+        const { buildCoachDemoState, seedCoachDemoAudio } = await import('../../../data/coachDemoData');
+        const demo = await seedCoachDemoAudio(buildCoachDemoState(state));
+        replaceState(demo);
       } else {
         const { buildDemoState } = await import('../../../data/demoData');
         replaceState(buildDemoState(state));

@@ -12,6 +12,7 @@ import type {
   AppState,
   CoachMusicAssignment,
   CoachMusicFolder,
+  CoachMusicMark,
   CoachMusicTrack,
 } from '../types';
 import { isAndroidApp } from './android';
@@ -55,6 +56,22 @@ export interface MusicBundleImportPlan {
   };
 }
 
+function sanitizeMarks(rawMarks: unknown): CoachMusicMark[] | undefined {
+  if (!Array.isArray(rawMarks)) return undefined;
+  const cleaned: CoachMusicMark[] = [];
+  for (const item of rawMarks) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as { id?: unknown; timeSec?: unknown; label?: unknown };
+    if (typeof rec.timeSec !== 'number' || !Number.isFinite(rec.timeSec)) continue;
+    const timeSec = Math.max(0, Math.round(rec.timeSec * 10) / 10);
+    const id = typeof rec.id === 'string' && rec.id.trim() ? rec.id.trim() : uid();
+    const label = typeof rec.label === 'string' ? rec.label.trim() : '';
+    cleaned.push({ id, timeSec, label });
+  }
+  if (cleaned.length === 0) return undefined;
+  return cleaned.sort((a, b) => a.timeSec - b.timeSec);
+}
+
 export function buildMusicBundleManifest(state: AppState): MusicBundleManifest {
   const athleteNameById = new Map(state.coachAthletes.map((a) => [a.id, a.name]));
   const planNameById = new Map(state.prepPlans.map((p) => [p.id, p.name]));
@@ -76,7 +93,14 @@ export function buildMusicBundleManifest(state: AppState): MusicBundleManifest {
         : a.targetType === 'PREP_PLAN'
           ? planNameById.get(a.targetId)
           : folderNameById.get(a.targetId);
-    return { ...a, targetName };
+    const { marks: rawMarks, ...rest } = a;
+    const marks = sanitizeMarks(rawMarks);
+    return {
+      ...rest,
+      startBeep: Boolean(a.startBeep),
+      ...(marks ? { marks } : {}),
+      targetName,
+    };
   });
 
   return {
@@ -211,7 +235,8 @@ export function planMusicBundleImport(
 
   for (const rawAssign of manifest.assignments) {
     if (!existingTrackMap.has(rawAssign.trackId)) continue;
-    const { targetName, ...cleanAssign } = rawAssign;
+    const { targetName, marks: rawMarks, ...cleanAssign } = rawAssign;
+    const sanitizedMarks = sanitizeMarks(rawMarks);
     let resolvedType = cleanAssign.targetType;
     let resolvedTargetId = cleanAssign.targetId;
     let matched = false;
@@ -263,6 +288,8 @@ export function planMusicBundleImport(
       id: finalId,
       targetType: resolvedType,
       targetId: resolvedTargetId,
+      ...(cleanAssign.startBeep !== undefined ? { startBeep: Boolean(cleanAssign.startBeep) } : {}),
+      ...(sanitizedMarks ? { marks: sanitizedMarks } : {}),
     });
     addedAssignments += 1;
   }

@@ -106,8 +106,9 @@ export function Onboarding({ initialLanguage }: { initialLanguage?: Language } =
       if (withSample) {
         setBusy(true);
         try {
-          const { buildCoachDemoState } = await import('../../data/coachDemoData');
-          replaceState(buildCoachDemoState(base));
+          const { buildCoachDemoState, seedCoachDemoAudio } = await import('../../data/coachDemoData');
+          const demo = await seedCoachDemoAudio(buildCoachDemoState(base));
+          replaceState(demo);
         } finally {
           setBusy(false);
         }

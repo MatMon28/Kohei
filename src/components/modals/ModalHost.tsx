@@ -132,6 +132,7 @@ export function ModalHost() {
                 <CoachInjuryModal
                   athleteId={modal.athleteId}
                   injuryId={modal.injuryId}
+                  contextDate={modal.date}
                   dockId={modal.dockId}
                   onClose={onClose}
                 />

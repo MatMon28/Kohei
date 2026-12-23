@@ -1,4 +1,5 @@
 import { BUILTIN_COACH_CATEGORIES } from './coachDefaults';
+import { saveAudioBlob, saveNativeAudioFile } from '../storage/audioStore';
 import type {
   AppState,
   CoachAthlete,
@@ -6,6 +7,11 @@ import type {
   CoachCategory,
   CoachGroup,
   CoachInjury,
+  CoachMusicAssignment,
+  CoachMusicFolder,
+  CoachMusicMark,
+  CoachMusicTargetType,
+  CoachMusicTrack,
   CoachNote,
   CoachPerson,
   CoachPlace,
@@ -15,10 +21,128 @@ import type {
   PrepPlan,
   WeekdayKey,
 } from '../types';
+import { isAndroidApp } from '../utils/android';
 import { shiftDay, todayKey } from '../utils/dates';
+import { blobToBase64 } from '../utils/fileExport';
 import { uid } from '../utils/ids';
 import { WEEKDAYS_MON_FIRST } from '../utils/planning';
 import { initialsOf } from '../utils/search';
+
+export type DemoAudioPreset = 'floor_upbeat' | 'floor_lyrical' | 'warmup_beat';
+
+const WAV_SAMPLE_RATE = 11025;
+const DEMO_TRACK_PRESETS: Record<string, DemoAudioPreset> = {
+  demo_tr_upbeat: 'floor_upbeat',
+  demo_tr_lyrical: 'floor_lyrical',
+  demo_tr_warmup: 'warmup_beat',
+};
+const DEMO_PRESET_DURATIONS: Record<DemoAudioPreset, number> = {
+  floor_upbeat: 16,
+  floor_lyrical: 14,
+  warmup_beat: 12,
+};
+const PRESET_CHORDS: Record<'floor_upbeat' | 'floor_lyrical', number[][]> = {
+  floor_upbeat: [[261.63, 329.63, 392], [196, 246.94, 293.66], [220, 261.63, 329.63], [174.61, 220, 261.63]],
+  floor_lyrical: [[293.66, 349.23, 440], [233.08, 293.66, 349.23], [174.61, 261.63, 349.23], [261.63, 329.63, 392]],
+};
+
+const demoWavSizeBytes = (preset: DemoAudioPreset): number =>
+  DEMO_PRESET_DURATIONS[preset] * WAV_SAMPLE_RATE * 2 + 44;
+
+const writeAscii = (view: DataView, offset: number, text: string): void => {
+  for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
+};
+
+const synthPresetSample = (preset: DemoAudioPreset, t: number): number => {
+  const twoPi = Math.PI * 2;
+  const beatLen = preset === 'floor_lyrical' ? 0.7 : 0.5;
+  const beat = Math.floor(t / beatLen);
+  const local = t % beatLen;
+  const bar = Math.floor(beat / 4) % 4;
+  if (preset === 'warmup_beat') {
+    const bassHz = [110, 110, 130.81, 146.83][Math.floor(beat / 2) % 4];
+    const kickEnv = Math.exp(-local * 18);
+    const kick = Math.sin(twoPi * (54 + 85 * kickEnv) * local) * kickEnv * 0.45;
+    const hat = Math.sin(twoPi * 3600 * t) * Math.sin(twoPi * 5111 * t) * Math.exp(-(local >= 0.25 ? local - 0.25 : 99) * 48) * 0.16;
+    return kick + hat + Math.sin(twoPi * bassHz * t) * Math.exp(-local * 6) * 0.25;
+  }
+  const chord = PRESET_CHORDS[preset][bar];
+  const pad = (Math.sin(twoPi * chord[0] * t) + Math.sin(twoPi * chord[1] * t) + Math.sin(twoPi * chord[2] * t)) * (preset === 'floor_lyrical' ? 0.1 : 0.08);
+  if (preset === 'floor_upbeat') {
+    const melodyHz = chord[(beat * 2 + Math.floor(local / 0.25)) % 3] * 2;
+    const kickEnv = Math.exp(-local * 16);
+    const kick = Math.sin(twoPi * (58 + 75 * kickEnv) * local) * kickEnv * 0.42;
+    return kick + Math.sin(twoPi * melodyHz * t) * Math.exp(-(local % 0.25) * 9) * 0.26 + pad;
+  }
+  const noteHz = chord[beat % 3] * (beat % 4 === 2 ? 2 : 1);
+  const env = Math.min(1, local / 0.06) * Math.exp(-local * 2.4);
+  return (Math.sin(twoPi * noteHz * t) + 0.25 * Math.sin(twoPi * noteHz * 2 * t)) * env * 0.3 + pad;
+};
+
+/** Generates a short mono 16-bit PCM WAV blob (11025 Hz) with distinct musical phrasing per preset. */
+export function generateDemoWavBlob(preset: DemoAudioPreset): Blob {
+  const durationSec = DEMO_PRESET_DURATIONS[preset];
+  const numSamples = Math.round(durationSec * WAV_SAMPLE_RATE);
+  const dataSize = numSamples * 2;
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+
+  writeAscii(view, 0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeAscii(view, 8, 'WAVE');
+  writeAscii(view, 12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, WAV_SAMPLE_RATE, true);
+  view.setUint32(28, WAV_SAMPLE_RATE * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeAscii(view, 36, 'data');
+  view.setUint32(40, dataSize, true);
+
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / WAV_SAMPLE_RATE;
+    const env = Math.min(1, t / 0.05) * Math.min(1, (durationSec - t) / 0.25);
+    const sample = Math.max(-1, Math.min(1, synthPresetSample(preset, t) * env));
+    view.setInt16(44 + i * 2, Math.round(sample * 0x7fff), true);
+  }
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+/** Synthesizes and persists WAV binaries for known Coach demo tracks in IndexedDB (Web) or native storage (Android). */
+export async function seedCoachDemoAudio(state: AppState): Promise<AppState> {
+  if (!state.coachMusicTracks.length) return state;
+  let changed = false;
+  const nextTracks: CoachMusicTrack[] = [];
+
+  for (const track of state.coachMusicTracks) {
+    const preset = DEMO_TRACK_PRESETS[track.id];
+    if (!preset) {
+      nextTracks.push(track);
+      continue;
+    }
+    const blob = generateDemoWavBlob(preset);
+    let nativeFilePath = track.nativeFilePath;
+    try {
+      if (isAndroidApp()) {
+        nativeFilePath = await saveNativeAudioFile(track.id, 'wav', await blobToBase64(blob));
+      } else {
+        await saveAudioBlob(track.id, blob);
+      }
+    } catch {
+      /* ignore storage errors in tests / jsdom without IndexedDB */
+    }
+    changed = true;
+    nextTracks.push({
+      ...track,
+      sizeBytes: blob.size,
+      ...(nativeFilePath ? { nativeFilePath } : {}),
+    });
+  }
+
+  return changed ? { ...state, coachMusicTracks: nextTracks } : state;
+}
 
 export function buildCoachDemoState(base: AppState): AppState {
   const lang = base.profile?.language ?? 'en';
@@ -208,6 +332,7 @@ export function buildCoachDemoState(base: AppState): AppState {
       id: 'inj_1',
       athleteId: 'ath_1',
       title: it ? 'Fastidio polso destro' : 'Right wrist soreness',
+      bodyParts: ['WRISTS'],
       restrictedApparatus: ['PH', 'PB'],
       fromDate: shiftDay(today, -6),
       notes: it ? 'Evitare carichi massimali sulle maniglie.' : 'Avoid heavy pommel load.',
@@ -218,6 +343,7 @@ export function buildCoachDemoState(base: AppState): AppState {
       id: 'inj_2',
       athleteId: 'ath_5',
       title: it ? 'Distorsione caviglia' : 'Ankle sprain',
+      bodyParts: ['ANKLES'],
       restrictedApparatus: ['FX', 'VT'],
       fromDate: shiftDay(today, -28),
       toDate: shiftDay(today, -12),
@@ -479,9 +605,77 @@ export function buildCoachDemoState(base: AppState): AppState {
     updatedAt: now,
   };
 
-  const attendance: CoachAttendanceRecord[] = [
-    { id: `${yesterday}:${gMag.id}:ath_3`, date: yesterday, groupId: gMag.id, athleteId: 'ath_3', status: 'LATE', updatedAt: now },
-    { id: `${yesterday}:${gMag.id}:ath_4`, date: yesterday, groupId: gMag.id, athleteId: 'ath_4', status: 'ABSENT', updatedAt: now },
+  const pickTrainingDay = (daysAgo: number, groupId: string): string => {
+    const allowed = groupId === gWag.id ? [1, 2, 4, 5, 6] : [1, 2, 3, 4, 5, 6];
+    let day = shiftDay(today, -daysAgo);
+    for (let i = 0; i < 7; i++) {
+      const [y, m, d] = day.split('-').map(Number);
+      if (allowed.includes(new Date(y, m - 1, d).getDay())) return day;
+      day = shiftDay(day, -1);
+    }
+    return day;
+  };
+  const attendanceSpecs: Array<[number, string, string, 'LATE' | 'ABSENT']> = [
+    [1, gMag.id, 'ath_3', 'LATE'],
+    [1, gMag.id, 'ath_4', 'ABSENT'],
+    [3, gWag.id, 'ath_5', 'LATE'],
+    [5, gMag.id, 'ath_2', 'LATE'],
+    [6, gWag.id, 'ath_6', 'ABSENT'],
+    [8, gMag.id, 'ath_1', 'ABSENT'],
+    [10, gMag.id, 'ath_4', 'LATE'],
+    [12, gWag.id, 'ath_5', 'ABSENT'],
+    [14, gMag.id, 'ath_3', 'ABSENT'],
+    [15, gWag.id, 'ath_6', 'LATE'],
+    [17, gMag.id, 'ath_2', 'ABSENT'],
+    [19, gMag.id, 'ath_4', 'ABSENT'],
+    [20, gWag.id, 'ath_5', 'LATE'],
+  ];
+  const seenAtt = new Set<string>();
+  const attendance: CoachAttendanceRecord[] = [];
+  for (const [daysAgo, groupId, athleteId, status] of attendanceSpecs) {
+    const date = pickTrainingDay(daysAgo, groupId);
+    const id = `${date}:${groupId}:${athleteId}`;
+    if (seenAtt.has(id)) continue;
+    seenAtt.add(id);
+    attendance.push({ id, date, groupId, athleteId, status, updatedAt: now });
+  }
+
+  const coachMusicTracks: CoachMusicTrack[] = [
+    { id: 'demo_tr_upbeat', title: it ? 'Corpo Libero Ritmico' : 'Floor Upbeat Mix', mimeType: 'audio/wav', durationSeconds: 16, sizeBytes: demoWavSizeBytes('floor_upbeat'), createdAt: now },
+    { id: 'demo_tr_lyrical', title: it ? 'Corpo Libero Lirico' : 'Lyrical Floor Theme', mimeType: 'audio/wav', durationSeconds: 14, sizeBytes: demoWavSizeBytes('floor_lyrical'), createdAt: now },
+    { id: 'demo_tr_warmup', title: it ? 'Beat Riscaldamento' : 'Warm-up Rhythm', mimeType: 'audio/wav', durationSeconds: 12, sizeBytes: demoWavSizeBytes('warmup_beat'), createdAt: now },
+  ];
+  const coachMusicFolders: CoachMusicFolder[] = [
+    { id: 'demo_mf_floor', name: it ? 'Gara Corpo Libero' : 'Competition Floor', tone: 'PH', createdAt: now, updatedAt: now },
+    { id: 'demo_mf_warmup', name: it ? 'Mix Riscaldamento' : 'Warm-up Mix', tone: 'COND', createdAt: now, updatedAt: now },
+  ];
+  const assign = (
+    id: string, trackId: string, duration: number, targetType: CoachMusicTargetType, targetId: string, order: number,
+    extra: Partial<Pick<CoachMusicAssignment, 'isPrimary' | 'leadInSilenceSec' | 'startBeep' | 'marks'>> = {},
+  ): CoachMusicAssignment => ({
+    id, trackId, targetType, targetId, trimStartSec: 0, trimEndSec: duration,
+    leadInSilenceSec: extra.leadInSilenceSec ?? 0,
+    ...(extra.startBeep ? { startBeep: true } : {}),
+    ...(extra.marks ? { marks: extra.marks } : {}),
+    ...(extra.isPrimary !== undefined ? { isPrimary: extra.isPrimary } : {}),
+    archived: false, order, addedAt: now,
+  });
+  const ath5Marks: CoachMusicMark[] = [
+    { id: 'demo_mk_1', timeSec: 4.5, label: it ? 'Prima diagonale' : 'First pass' },
+    { id: 'demo_mk_2', timeSec: 11.2, label: it ? 'Finale' : 'Ending pose' },
+  ];
+  const coachMusicAssignments: CoachMusicAssignment[] = [
+    assign('demo_ma_1', 'demo_tr_upbeat', 16, 'GYMNAST', 'ath_5', 0, { isPrimary: true, leadInSilenceSec: 1.5, startBeep: true, marks: ath5Marks }),
+    assign('demo_ma_2', 'demo_tr_lyrical', 14, 'GYMNAST', 'ath_5', 1, { isPrimary: false }),
+    assign('demo_ma_3', 'demo_tr_lyrical', 14, 'GYMNAST', 'ath_6', 0, { isPrimary: true, marks: [{ id: 'demo_mk_3', timeSec: 6, label: it ? 'Passaggio danza' : 'Dance leap' }] }),
+    assign('demo_ma_4', 'demo_tr_upbeat', 16, 'GYMNAST', 'ath_1', 0, { isPrimary: true }),
+    assign('demo_ma_5', 'demo_tr_warmup', 12, 'GYMNAST', 'ath_7', 0, { isPrimary: true }),
+    assign('demo_ma_6', 'demo_tr_warmup', 12, 'PREP_PLAN', 'cprep_1', 0),
+    assign('demo_ma_7', 'demo_tr_upbeat', 16, 'PREP_PLAN', 'cprep_1', 1),
+    assign('demo_ma_8', 'demo_tr_upbeat', 16, 'FOLDER', 'demo_mf_floor', 0),
+    assign('demo_ma_9', 'demo_tr_lyrical', 14, 'FOLDER', 'demo_mf_floor', 1),
+    assign('demo_ma_10', 'demo_tr_warmup', 12, 'FOLDER', 'demo_mf_warmup', 0),
+    assign('demo_ma_11', 'demo_tr_upbeat', 16, 'FOLDER', 'demo_mf_warmup', 1),
   ];
 
   const notes: CoachNote[] = [
@@ -539,5 +733,8 @@ export function buildCoachDemoState(base: AppState): AppState {
     coachRecurringPlans: recurringPlans,
     coachDayPlans: [],
     coachPlanTemplates: [template],
+    coachMusicTracks,
+    coachMusicFolders,
+    coachMusicAssignments,
   };
 }
