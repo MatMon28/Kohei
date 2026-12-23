@@ -252,6 +252,39 @@ public class ExportPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void shareText(PluginCall call) {
+        rememberLanguage(call);
+        String text = call.getString("text");
+        if (text == null || text.trim().isEmpty()) {
+            call.reject("Nothing to share");
+            return;
+        }
+        String title = call.getString("title");
+        call.getData().remove("text");
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("No share sheet available");
+            return;
+        }
+        Intent send = new Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text);
+        if (title != null && !title.trim().isEmpty()) {
+            send.putExtra(Intent.EXTRA_SUBJECT, title);
+        }
+        Intent chooser = Intent.createChooser(send, null);
+        activity.runOnUiThread(() -> {
+            try {
+                activity.startActivity(chooser);
+                call.resolve(new JSObject());
+            } catch (RuntimeException error) {
+                Log.e(ExportStore.TAG, "could not open the share sheet", error);
+                call.reject("No share sheet available: " + error.getClass().getSimpleName() + ": " + error.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
     public void takeLastExport(PluginCall call) {
         try {
             JSObject result = new JSObject();

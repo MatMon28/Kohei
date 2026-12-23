@@ -22,6 +22,7 @@ export interface KoheiExportPlugin {
   exportBackup: (options: { json: string; filename?: string; language?: Language }) => Promise<ExportResult>;
   exportFile: (options: { base64: string; filename?: string; kind: ExportKind; language?: Language }) => Promise<ExportResult>;
   shareFile: (options: { text?: string; base64?: string; filename?: string; kind: ExportKind; language?: Language }) => Promise<ExportResult>;
+  shareText: (options: { text: string; title?: string; language?: Language }) => Promise<{ cancelled?: boolean }>;
   takeLastExport: () => Promise<{ exports: NativeExportRecord[] }>;
   addListener: (eventName: 'exportFinished', listenerFunc: () => void) => Promise<PluginListenerHandle>;
 }
@@ -172,6 +173,38 @@ export async function shareLocalFile(content: Blob | string, filename: string, t
     kind,
     language,
   }));
+}
+
+/**
+ * Cross-platform link/text share helper:
+ * - Android APK: calls `KoheiExport.shareText` (`ACTION_SEND` `text/plain` chooser).
+ * - Web/PWA: calls `navigator.share({ text, title })` when available, otherwise copies to clipboard.
+ */
+export async function shareLinkText(
+  text: string,
+  title = 'Kohei',
+): Promise<{ shared: boolean; copied?: boolean; cancelled?: boolean }> {
+  if (isAndroidApp()) {
+    const result = await KoheiExport.shareText({ text, title, language: currentLanguage() });
+    if (result?.cancelled) return { shared: false, cancelled: true };
+    return { shared: true };
+  }
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ text, title });
+      return { shared: true };
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name === 'AbortError') {
+        return { shared: false, cancelled: true };
+      }
+      throw error;
+    }
+  }
+  if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
+    await navigator.clipboard.writeText(text);
+    return { shared: false, copied: true };
+  }
+  return { shared: false, copied: false };
 }
 
 /** Exports the native side finished after the PluginCall was lost. Never rejects. */

@@ -99,6 +99,52 @@ async function storeSharedAudioFiles(files) {
   });
 }
 
+async function storeSharedPlanPayload(raw) {
+  if (!raw || typeof raw !== 'string' || !raw.trim()) return false;
+  return new Promise((resolve) => {
+    const req = indexedDB.open('kohei-plan-share-inbox', 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('pendingPlanImports')) {
+        db.createObjectStore('pendingPlanImports', { autoIncrement: true });
+      }
+    };
+    req.onerror = () => resolve(false);
+    req.onsuccess = () => {
+      const db = req.result;
+      try {
+        const tx = db.transaction('pendingPlanImports', 'readwrite');
+        const store = tx.objectStore('pendingPlanImports');
+        store.add({ raw, createdAt: Date.now() });
+        tx.oncomplete = () => { db.close(); resolve(true); };
+        tx.onerror = () => { db.close(); resolve(false); };
+        tx.onabort = () => { db.close(); resolve(false); };
+      } catch {
+        db.close();
+        resolve(false);
+      }
+    };
+  });
+}
+
+function isJsonShareFile(file) {
+  if (!file || typeof file.text !== 'function') return false;
+  const name = typeof file.name === 'string' ? file.name.toLowerCase() : '';
+  return name.endsWith('.json') || file.type === 'application/json';
+}
+
+function looksLikeKoheiPlanText(value) {
+  if (!value || typeof value !== 'string') return false;
+  return (
+    value.includes('#plan=') ||
+    value.includes('?plan=') ||
+    value.includes('kohei://plan') ||
+    value.includes('KP1:') ||
+    value.includes('KP1U:') ||
+    value.includes('"kohei-plan"')
+  );
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method === 'POST') {
@@ -108,8 +154,32 @@ self.addEventListener('fetch', (event) => {
         let stored = false;
         try {
           const formData = await request.formData();
-          const files = formData.getAll('audio');
-          stored = await storeSharedAudioFiles(files);
+          const uploaded = formData.getAll('audio');
+          const jsonFiles = [];
+          const audioFiles = [];
+          for (const f of uploaded) {
+            if (isJsonShareFile(f)) {
+              jsonFiles.push(f);
+            } else if (f && typeof f.arrayBuffer === 'function') {
+              audioFiles.push(f);
+            }
+          }
+          const rawText = formData.get('text');
+          const rawUrl = formData.get('url');
+          const textPart = typeof rawText === 'string' ? rawText.trim() : '';
+          const urlPart = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+          const combined = [urlPart, textPart].filter(Boolean).join('\n');
+
+          if (jsonFiles.length > 0 && audioFiles.length === 0) {
+            const payload = await jsonFiles[0].text();
+            const storedPlan = await storeSharedPlanPayload(payload);
+            return Response.redirect(storedPlan ? './?import-plan=1' : './?import-plan=error', 303);
+          }
+          if (audioFiles.length === 0 && looksLikeKoheiPlanText(combined)) {
+            const storedPlan = await storeSharedPlanPayload(combined);
+            return Response.redirect(storedPlan ? './?import-plan=1' : './?import-plan=error', 303);
+          }
+          stored = await storeSharedAudioFiles(audioFiles);
         } catch {
           stored = false;
         }
