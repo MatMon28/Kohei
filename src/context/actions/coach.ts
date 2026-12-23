@@ -30,6 +30,20 @@ export function cycleCoachAttendance(state: AppState, date: string, groupId: str
   };
 }
 
+export function isInjuryActiveOnDate(injury: CoachInjury, date: string): boolean {
+  if (date < injury.fromDate) return false;
+  if (injury.archived) {
+    return Boolean(injury.toDate && date < injury.toDate);
+  }
+  return !injury.toDate || date <= injury.toDate;
+}
+
+export function formatInjuryLabel(injury: CoachInjury, areaLabels: Record<string, string>): string {
+  const trimmed = injury.title.trim();
+  if (trimmed) return trimmed;
+  return (injury.bodyParts ?? []).map((p) => areaLabels[p] ?? p).join(', ');
+}
+
 export function upsertCoachInjury(state: AppState, injury: CoachInjury): AppState {
   return { ...state, coachInjuries: upsert(state.coachInjuries, injury) };
 }

@@ -18,6 +18,8 @@ interface TileProps {
   compactSummary?: ReactNode;
   /** Enables 2-column grid behaviour (`col-span-1` collapsed, `col-span-2` expanded). */
   compact?: boolean;
+  /** When true, header stays tinted with `tone` while expanded body uses neutral card surface. */
+  neutralBody?: boolean;
   expanded: boolean;
   onToggle: () => void;
   onAdd?: () => void;
@@ -31,7 +33,7 @@ interface TileProps {
  * `+` sits directly next to the expand chevron on the right.
  */
 export function Tile({
-  tone, icon, code, label, summary, compactSummary, compact = false, expanded, onToggle, onAdd, addLabel, children, id,
+  tone, icon, code, label, summary, compactSummary, compact = false, neutralBody = false, expanded, onToggle, onAdd, addLabel, children, id,
 }: TileProps) {
   const { t } = useAppState();
   const isHalf = compact && !expanded;
@@ -39,7 +41,12 @@ export function Tile({
     <section
       id={id}
       data-tone={tone}
-      className={cn('kh-tile w-full', compact && (expanded ? 'col-span-2' : 'col-span-1'))}
+      data-neutral-body={neutralBody ? 'true' : undefined}
+      className={cn(
+        'kh-tile w-full',
+        neutralBody && 'overflow-hidden',
+        compact && (expanded ? 'col-span-2' : 'col-span-1'),
+      )}
       aria-label={label}
     >
       <div className={cn('flex items-center', isHalf ? 'min-h-[3.75rem] gap-0.5 pl-2 pr-1' : 'min-h-[4.25rem] gap-1 pl-3 pr-2')}>
@@ -83,7 +90,15 @@ export function Tile({
         </span>
       </div>
       <Collapse open={expanded}>
-        <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3">{children}</div>
+        <div
+          className={
+            neutralBody
+              ? 'kh-tile-neutral-body border-t border-line px-2.5 py-2.5 sm:px-3 sm:py-3'
+              : 'px-2.5 pb-2.5 sm:px-3 sm:pb-3'
+          }
+        >
+          {children}
+        </div>
       </Collapse>
     </section>
   );

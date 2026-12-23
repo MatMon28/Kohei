@@ -81,6 +81,8 @@ export interface CoachInjury {
   id: string;
   athleteId: string;
   title: string;
+  /** Optional body-part keys from SORENESS_AREAS or custom strings (e.g. 'WRISTS', 'ANKLES'). */
+  bodyParts?: string[];
   restrictedApparatus: Apparatus[];
   fromDate: string;
   toDate?: string;
@@ -219,6 +221,13 @@ export interface CoachMusicFolder {
   updatedAt: string;
 }
 
+export interface CoachMusicMark {
+  id: string;
+  /** Effective timeline position in seconds (0..effectiveDurationSec). */
+  timeSec: number;
+  label: string;
+}
+
 export interface CoachMusicAssignment {
   id: string;
   trackId: string;
@@ -227,6 +236,10 @@ export interface CoachMusicAssignment {
   trimStartSec: number;
   trimEndSec: number;
   leadInSilenceSec: number;
+  /** Optional gymnastics floor-music start beep (0.5s silence + 0.45s 1000Hz beep + 0.5s silence before lead-in & music). */
+  startBeep?: boolean;
+  /** Per-assignment cue marks sorted by timeSec. */
+  marks?: CoachMusicMark[];
   /** For GYMNAST assignments when an athlete has multiple active songs. */
   isPrimary?: boolean;
   /** Per-assignment archive flag; archiving on one target never archives elsewhere. */

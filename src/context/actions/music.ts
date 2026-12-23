@@ -1,5 +1,5 @@
 import type {
-  AppState, CoachMusicAssignment, CoachMusicFolder, CoachMusicTargetType, CoachMusicTrack,
+  AppState, CoachMusicAssignment, CoachMusicFolder, CoachMusicMark, CoachMusicTargetType, CoachMusicTrack,
 } from '../../types';
 
 /** Removes any CoachMusicTrack no longer referenced by any assignment, returning removed tracks for binary GC. */
@@ -53,6 +53,8 @@ export function copyMusicAssignment(
     trimStartSec: source.trimStartSec,
     trimEndSec: source.trimEndSec,
     leadInSilenceSec: source.leadInSilenceSec,
+    startBeep: source.startBeep,
+    marks: source.marks?.map((m) => ({ ...m })),
     isPrimary: targetType === 'GYMNAST' ? !hasPrimary : undefined,
     archived: false,
     order: nextOrder,
@@ -75,11 +77,11 @@ export function renameMusicTrack(state: AppState, trackId: string, title: string
   };
 }
 
-/** Fork-on-edit: updates trim & lead-in silence for ONLY the specified assignment. */
+/** Fork-on-edit: updates trim, lead-in silence, and optional start beep for ONLY the specified assignment. */
 export function forkUpdateAssignmentTrim(
   state: AppState,
   assignmentId: string,
-  patch: { trimStartSec: number; trimEndSec: number; leadInSilenceSec: number },
+  patch: { trimStartSec: number; trimEndSec: number; leadInSilenceSec: number; startBeep?: boolean },
 ): AppState {
   const target = state.coachMusicAssignments.find((a) => a.id === assignmentId);
   if (!target) return state;
@@ -88,13 +90,65 @@ export function forkUpdateAssignmentTrim(
   const trimStartSec = Math.max(0, Math.min(patch.trimStartSec, maxDur));
   const trimEndSec = Math.max(trimStartSec, Math.min(patch.trimEndSec, maxDur));
   const leadInSilenceSec = Math.max(0, Math.round(patch.leadInSilenceSec * 10) / 10);
+  const nextStartBeep = patch.startBeep !== undefined ? patch.startBeep : target.startBeep;
+  const beepDur = nextStartBeep ? 1.45 : 0;
+  const newEffectiveDur = beepDur + leadInSilenceSec + Math.max(0, trimEndSec - trimStartSec);
   return {
     ...state,
-    coachMusicAssignments: state.coachMusicAssignments.map((a) =>
-      a.id === assignmentId
-        ? { ...a, trimStartSec, trimEndSec, leadInSilenceSec }
-        : a,
-    ),
+    coachMusicAssignments: state.coachMusicAssignments.map((a) => {
+      if (a.id !== assignmentId) return a;
+      const marks = a.marks?.map((m) => ({
+        ...m,
+        timeSec: Math.max(0, Math.min(m.timeSec, newEffectiveDur)),
+      }));
+      return {
+        ...a,
+        trimStartSec,
+        trimEndSec,
+        leadInSilenceSec,
+        ...(patch.startBeep !== undefined ? { startBeep: patch.startBeep } : {}),
+        ...(marks !== undefined ? { marks } : {}),
+      };
+    }),
+  };
+}
+
+export function addMusicAssignmentMark(
+  state: AppState,
+  assignmentId: string,
+  mark: CoachMusicMark,
+): AppState {
+  const target = state.coachMusicAssignments.find((a) => a.id === assignmentId);
+  if (!target) return state;
+  const nextMark: CoachMusicMark = {
+    id: mark.id,
+    timeSec: Math.max(0, Math.round(mark.timeSec * 10) / 10),
+    label: mark.label.trim(),
+  };
+  return {
+    ...state,
+    coachMusicAssignments: state.coachMusicAssignments.map((a) => {
+      if (a.id !== assignmentId) return a;
+      const marks = [...(a.marks ?? []), nextMark].sort((x, y) => x.timeSec - y.timeSec);
+      return { ...a, marks };
+    }),
+  };
+}
+
+export function deleteMusicAssignmentMark(
+  state: AppState,
+  assignmentId: string,
+  markId: string,
+): AppState {
+  const target = state.coachMusicAssignments.find((a) => a.id === assignmentId);
+  if (!target) return state;
+  return {
+    ...state,
+    coachMusicAssignments: state.coachMusicAssignments.map((a) => {
+      if (a.id !== assignmentId) return a;
+      const marks = (a.marks ?? []).filter((m) => m.id !== markId);
+      return { ...a, marks: marks.length > 0 ? marks : undefined };
+    }),
   };
 }
 
