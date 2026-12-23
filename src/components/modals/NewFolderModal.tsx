@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Star } from 'lucide-react';
+import { ChevronDown, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { CoachMusicAssignment, CoachMusicFolder, PrepTone } from '../../types';
@@ -8,8 +8,9 @@ import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { COACH_TONES } from '../../data/coachDefaults';
 import { Collapse } from '../common/Collapse';
 import { ColorSwatchPicker } from '../common/ColorSwatchPicker';
-import { ChipChoice } from '../common/Controls';
+import { ChipChoice, Field } from '../common/Controls';
 import { Modal } from '../common/Modal';
+import { TaskCheckBox } from '../common/TaskCheckBox';
 
 const FOLDER_TONES: PrepTone[] = ['PH', ...COACH_TONES.filter((tn) => tn !== 'PH')];
 
@@ -139,6 +140,8 @@ export function NewFolderModal({
           trimStartSec: src.trimStartSec,
           trimEndSec: src.trimEndSec,
           leadInSilenceSec: src.leadInSilenceSec,
+          startBeep: src.startBeep,
+          marks: src.marks?.map((m) => ({ ...m })),
           archived: false,
           order: nextOrder++,
           addedAt: nowIso,
@@ -158,6 +161,7 @@ export function NewFolderModal({
     <Modal
       title={existing ? t.music.editFolderTitle : t.music.newFolderTitle}
       tone={tone}
+      fitContent
       onClose={onClose}
       unsaved={{ dirty, onSave: handleSave, canSave: Boolean(name.trim()) }}
       footer={
@@ -179,10 +183,7 @@ export function NewFolderModal({
       }
     >
       <div className="space-y-4">
-        <div className="space-y-1.5">
-          <label className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
-            {t.music.folderName}
-          </label>
+        <Field label={t.music.folderName}>
           <input
             type="text"
             className="kh-input w-full"
@@ -190,51 +191,47 @@ export function NewFolderModal({
             onChange={(e) => setName(e.target.value)}
             autoFocus
           />
-        </div>
+        </Field>
 
-        <div className="space-y-1.5">
-          <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
-            {t.music.folderTone}
-          </span>
+        <Field label={t.music.folderTone}>
           <ColorSwatchPicker tones={FOLDER_TONES} value={tone} onChange={setTone} ariaLabel={t.music.folderTone} />
-        </div>
+        </Field>
 
         <div className="kh-inner space-y-2.5 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
-              {t.music.quickImportGroup}
-            </span>
-            {groupGymnastsWithSongs.length > 0 && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  className="kh-chip pressable"
-                  data-tone={tone}
-                  onClick={selectAllInGroup}
-                >
-                  {t.music.selectAllGroup.replace('{n}', String(groupGymnastsWithSongs.length))}
-                </button>
-                <button
-                  type="button"
-                  className="kh-chip pressable"
-                  onClick={clearGroupSelection}
-                >
-                  {t.music.clearGroupSelection}
-                </button>
-              </div>
-            )}
-          </div>
+          <Field label={t.music.quickImportGroup}>
+            <div className="space-y-2.5">
+              {groupGymnastsWithSongs.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    className="kh-chip pressable"
+                    data-tone={tone}
+                    onClick={selectAllInGroup}
+                  >
+                    {t.music.selectAllGroup.replace('{n}', String(groupGymnastsWithSongs.length))}
+                  </button>
+                  <button
+                    type="button"
+                    className="kh-chip pressable"
+                    onClick={clearGroupSelection}
+                  >
+                    {t.music.clearGroupSelection}
+                  </button>
+                </div>
+              )}
 
-          <ChipChoice
-            compact
-            value={selectedGroupId || undefined}
-            onChange={(id) => setSelectedGroupId(id ?? '')}
-            label={t.music.pickGroup}
-            options={[
-              ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
-              { value: 'UNASSIGNED', label: t.music.unassignedGroup },
-            ]}
-          />
+              <ChipChoice
+                compact
+                value={selectedGroupId || undefined}
+                onChange={(id) => setSelectedGroupId(id ?? '')}
+                label={t.music.pickGroup}
+                options={[
+                  ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
+                  { value: 'UNASSIGNED', label: t.music.unassignedGroup },
+                ]}
+              />
+            </div>
+          </Field>
 
           {groupGymnastsWithSongs.length > 0 && (
             <div className="max-h-56 space-y-1.5 overflow-y-auto pt-1">
@@ -247,12 +244,12 @@ export function NewFolderModal({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line bg-inset text-ink"
-                        data-tone={checkedCount > 0 ? tone : undefined}
+                        className="shrink-0"
                         onClick={() => toggleAthlete(athlete.id, songs, defaultSong)}
                         aria-label={athlete.name}
+                        aria-pressed={checkedCount > 0}
                       >
-                        {checkedCount > 0 && <Check size={13} strokeWidth={2.6} />}
+                        <TaskCheckBox checked={checkedCount > 0} />
                       </button>
                       <button
                         type="button"
@@ -301,12 +298,11 @@ export function NewFolderModal({
                               <button
                                 key={s.id}
                                 type="button"
+                                aria-pressed={checked}
                                 className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs font-semibold hover:bg-hover"
                                 onClick={() => toggleSingleSong(s.id)}
                               >
-                                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-line bg-inset">
-                                  {checked && <Check size={11} strokeWidth={2.6} />}
-                                </span>
+                                <TaskCheckBox checked={checked} />
                                 <span className="min-w-0 flex-1 truncate text-ink">{tr.title}</span>
                                 {s.isPrimary && <Star size={12} className="shrink-0 text-tone-accent" data-tone="PH" data-tone-ink />}
                               </button>

@@ -15,7 +15,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { normalizeCoachSettings } from '../../context/appStorage';
-import { addCoachNote, cycleCoachAttendance, deleteCoachNote, restoreCoachNote } from '../../context/actions';
+import {
+  addCoachNote,
+  cycleCoachAttendance,
+  deleteCoachNote,
+  isInjuryActiveOnDate,
+  restoreCoachNote,
+} from '../../context/actions';
 import { useCoachWidgets } from '../../context/CoachWidgetsContext';
 import { useCoachMusic } from '../../context/CoachMusicContext';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
@@ -188,9 +194,14 @@ export function CoachTrainingView() {
 
   const liveRotations = useMemo(() => {
     if (!isToday) return [];
+    if (activeGroup) {
+      return resolveLiveCoachRotations(state, today, nowMinutes).filter(
+        (entry) => entry.group.id === activeGroup.id,
+      );
+    }
     const mine = resolveLiveCoachRotations(state, today, nowMinutes, myCoachId);
     return mine.length > 0 ? mine : resolveLiveCoachRotations(state, today, nowMinutes);
-  }, [isToday, state, today, nowMinutes, myCoachId]);
+  }, [isToday, state, today, nowMinutes, myCoachId, activeGroup]);
 
   const activeResolved = useMemo(
     () => (activeGroup ? resolveEffectiveGroupDay(state, activeGroup, selectedDate) : null),
@@ -208,13 +219,13 @@ export function CoachTrainingView() {
   const activeInjuriesByAthlete = useMemo(() => {
     const map = new Map<string, CoachInjury[]>();
     for (const inj of state.coachInjuries) {
-      if (inj.archived) continue;
+      if (!isInjuryActiveOnDate(inj, selectedDate)) continue;
       const list = map.get(inj.athleteId) ?? [];
       list.push(inj);
       map.set(inj.athleteId, list);
     }
     return map;
-  }, [state.coachInjuries]);
+  }, [state.coachInjuries, selectedDate]);
 
   const attendanceMap = useMemo(() => {
     const map = new Map<string, AttendanceStatus>();
@@ -397,6 +408,45 @@ export function CoachTrainingView() {
       <div data-tour-id="coach-training-day">
         <DayNavigator markedDates={markedDates} ignoreFocus />
       </div>
+
+      {/* Group Switcher */}
+      {visibleGroups.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.coach.nav.groups} data-tour-id="coach-training-groups">
+          {visibleGroups.map((group) => {
+            const selected = activeGroup?.id === group.id;
+            const isTodayActive = dayGroups.some((g) => g.id === group.id);
+            return (
+              <button
+                key={group.id}
+                type="button"
+                data-tone={group.tone}
+                aria-pressed={selected}
+                onClick={() => setSelectedGroupId(group.id)}
+                className={cn(
+                  'kh-chip pressable',
+                  !isTodayActive && !selected && 'opacity-65',
+                )}
+              >
+                <Users size={13} />
+                <span>{group.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <section className="kh-card p-4" data-tour-id="coach-training-groups">
+          <EmptyHint
+            action={
+              <button type="button" className="kh-btn pressable" data-variant="solid" onClick={() => setActiveTab('groups')}>
+                <Plus size={16} /> {t.coach.groups.createGroup}
+              </button>
+            }
+          >
+            {t.coach.training.noGroupsYet}
+          </EmptyHint>
+        </section>
+      )}
+
       <BackupReminderBanner />
 
       {showQuickStart && (
@@ -471,44 +521,6 @@ export function CoachTrainingView() {
         onSelectDetail={setDetailTarget}
       />
 
-      {/* Group Switcher */}
-      {visibleGroups.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.coach.nav.groups} data-tour-id="coach-training-groups">
-          {visibleGroups.map((group) => {
-            const selected = activeGroup?.id === group.id;
-            const isTodayActive = dayGroups.some((g) => g.id === group.id);
-            return (
-              <button
-                key={group.id}
-                type="button"
-                data-tone={group.tone}
-                aria-pressed={selected}
-                onClick={() => setSelectedGroupId(group.id)}
-                className={cn(
-                  'kh-chip pressable',
-                  !isTodayActive && !selected && 'opacity-65',
-                )}
-              >
-                <Users size={13} />
-                <span>{group.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : (
-        <section className="kh-card p-4" data-tour-id="coach-training-groups">
-          <EmptyHint
-            action={
-              <button type="button" className="kh-btn pressable" data-variant="solid" onClick={() => setActiveTab('groups')}>
-                <Plus size={16} /> {t.coach.groups.createGroup}
-              </button>
-            }
-          >
-            {t.coach.training.noGroupsYet}
-          </EmptyHint>
-        </section>
-      )}
-
       {/* Training Content */}
       <div className="space-y-3">
         <div className="space-y-3 min-w-0">
@@ -522,6 +534,7 @@ export function CoachTrainingView() {
                   code={t.coach.training.rotationsTitle}
                   label={tourPreview.group.name}
                   summary={`${tourPreview.session.blocks.length} ${t.coach.training.blocksCount}`}
+                  neutralBody
                   expanded
                   onToggle={() => {}}
                 >
@@ -575,6 +588,7 @@ export function CoachTrainingView() {
                     ? t.plan.rest
                     : `${activeResolved?.sessions.reduce((sum, s) => sum + s.blocks.length, 0) ?? 0} ${t.coach.training.blocksCount}`
                 }
+                neutralBody
                 onAdd={() => openModal({ type: 'coachBlock', groupId: activeGroup.id, date: selectedDate })}
                 addLabel={t.coach.schedule.addSlot}
               >
@@ -641,7 +655,7 @@ export function CoachTrainingView() {
                 activeInjuriesByAthlete={activeInjuriesByAthlete}
                 onCycleAttendance={(athleteId) => mutate((s) => cycleCoachAttendance(s, selectedDate, activeGroup.id, athleteId))}
                 onOpenAthlete={(athleteId) => openModal({ type: 'coachAthlete', athleteId })}
-                onOpenInjury={(athleteId, injuryId) => openModal({ type: 'coachInjury', athleteId, injuryId })}
+                onOpenInjury={(athleteId, injuryId) => openModal({ type: 'coachInjury', athleteId, injuryId, date: selectedDate })}
               />
 
               {/* Coach Notes Tile */}

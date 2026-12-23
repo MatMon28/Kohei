@@ -1,14 +1,16 @@
 import {
-  Archive, ArchiveRestore, ArrowLeftRight, Copy, GripVertical, ListMusic, Pencil, Play, Plus, Star, Trash2, Users,
+  Archive, ArchiveRestore, Copy, GripVertical, ListMusic, Pencil, Play, Plus, Star, Trash2, Users, X,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   reorderMusicAssignments,
   setMusicAssignmentArchived,
   setPrimaryGymnastSong,
 } from '../../context/actions';
-import type { CoachAthlete, CoachGroup, CoachMusicAssignment, CoachMusicTrack, PrepPlan } from '../../types';
+import type {
+  CoachAthlete, CoachGroup, CoachMusicAssignment, CoachMusicMark, CoachMusicTrack, PrepPlan,
+} from '../../types';
 import { effectiveDurationOf, formatAudioDuration, formatAudioPlayhead, type MusicQueueItem } from '../../utils/musicQueue';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ArchivedDisclosure, ExpandRow, StoredTile } from '../common/Tile';
@@ -548,18 +550,154 @@ export function PrepPlanMusicSection({
   );
 }
 
+export function MusicMarksSection({
+  marks,
+  currentTimeSec,
+  durationSec,
+  onJump,
+  onAdd,
+  onDelete,
+}: {
+  marks: CoachMusicMark[];
+  currentTimeSec: number;
+  durationSec: number;
+  onJump: (timeSec: number) => void;
+  onAdd: (label: string, timeSec: number) => void;
+  onDelete: (markId: string) => void;
+}): ReactElement {
+  const { t } = useApp();
+  const [adding, setAdding] = useState(false);
+  const [stampSec, setStampSec] = useState(0);
+  const [label, setLabel] = useState('');
+
+  const openAdd = () => {
+    const clamped = Math.max(0, Math.min(Math.max(0, durationSec), currentTimeSec));
+    setStampSec(clamped);
+    setLabel('');
+    setAdding(true);
+  };
+
+  const cancelAdd = () => {
+    setAdding(false);
+    setLabel('');
+  };
+
+  const commitAdd = () => {
+    const fallback = t.music.markDefaultLabel.replace('{n}', String(marks.length + 1));
+    onAdd(label.trim() || fallback, stampSec);
+    setAdding(false);
+    setLabel('');
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
+          {t.music.marksTitle}
+        </div>
+        <button
+          type="button"
+          className="kh-btn pressable !min-h-7 !gap-1 !rounded-full !px-2.5 !text-xs"
+          data-size="sm"
+          data-tone="PH"
+          onClick={adding ? cancelAdd : openAdd}
+        >
+          <Plus size={12} />
+          <span>{t.music.addMark}</span>
+        </button>
+      </div>
+
+      {adding && (
+        <form
+          className="flex flex-wrap items-center gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            commitAdd();
+          }}
+        >
+          <span className="kh-tag shrink-0 tabular-nums" data-tone="PH">
+            {formatAudioPlayhead(stampSec)}
+          </span>
+          <input
+            type="text"
+            autoFocus
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelAdd();
+              }
+            }}
+            placeholder={t.music.markPlaceholder}
+            aria-label={t.music.markPlaceholder}
+            className="kh-input min-w-0 flex-1 !py-1.5 !text-xs"
+          />
+          <button
+            type="submit"
+            className="kh-btn pressable !min-h-7 !px-2.5 !text-xs"
+            data-size="sm"
+            data-variant="tone"
+            data-tone="PH"
+          >
+            {t.common.save}
+          </button>
+          <button
+            type="button"
+            className="kh-btn pressable !min-h-7 !px-2.5 !text-xs"
+            data-size="sm"
+            onClick={cancelAdd}
+          >
+            {t.common.cancel}
+          </button>
+        </form>
+      )}
+
+      {marks.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {marks.map((m) => (
+            <div
+              key={m.id}
+              className="flex max-w-full items-center overflow-hidden rounded-full border border-line bg-card"
+            >
+              <button
+                type="button"
+                className="pressable flex min-w-0 items-center gap-1.5 py-1 pl-2.5 pr-1.5 text-left text-xs font-bold text-ink hover:bg-hover"
+                title={t.music.jumpToMark}
+                onClick={() => onJump(m.timeSec)}
+              >
+                <span className="shrink-0 tabular-nums text-tone-accent" data-tone="PH">
+                  {formatAudioPlayhead(m.timeSec)}
+                </span>
+                <span className="truncate">{m.label}</span>
+              </button>
+              <button
+                type="button"
+                className="pressable grid size-6 shrink-0 place-items-center text-muted hover:bg-hover hover:text-ink"
+                aria-label={t.music.deleteMark}
+                title={t.music.deleteMark}
+                onClick={() => onDelete(m.id)}
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MusicQueueList({
   items,
   currentIndex,
   onReorder,
   onJumpToIndex,
-  onSwapSong,
 }: {
   items: MusicQueueItem[];
   currentIndex: number;
   onReorder: (from: number, to: number) => void;
   onJumpToIndex: (idx: number) => void;
-  onSwapSong: (idx: number) => void;
 }) {
   const { t } = useApp();
   const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(items.length, onReorder);
@@ -572,7 +710,6 @@ export function MusicQueueList({
       <div className="max-h-56 space-y-1 overflow-y-auto">
         {items.map((item, idx) => {
           const isCurrent = idx === currentIndex;
-          const canSwapRow = Boolean(item.alternateAssignmentIds && item.alternateAssignmentIds.length > 1);
           return (
             <div
               key={`${item.assignmentId}-${idx}`}
@@ -602,17 +739,6 @@ export function MusicQueueList({
                   {item.title} · {formatAudioPlayhead(effectiveDurationOf(item))}
                 </div>
               </button>
-              {canSwapRow && (
-                <button
-                  type="button"
-                  className="kh-mini-btn pressable !size-8"
-                  title={t.music.swapSong}
-                  aria-label={t.music.swapSong}
-                  onClick={() => onSwapSong(idx)}
-                >
-                  <ArrowLeftRight size={14} />
-                </button>
-              )}
             </div>
           );
         })}

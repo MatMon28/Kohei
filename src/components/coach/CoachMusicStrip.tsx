@@ -1,17 +1,26 @@
 import {
-  ArrowLeftRight, Copy, Maximize2, Music, Pause, Pencil, Play,
+  Archive, Copy, Maximize2, Music, Pause, Pencil, Play,
   RectangleHorizontal, RotateCcw, SkipBack, SkipForward, SquareSplitVertical, Timer, X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect, useMemo, useRef, useState,
+  type PointerEvent as ReactPointerEvent, type ReactElement,
+} from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { useCoachMusic, useCoachMusicClock, type DelayedStartSec } from '../../context/CoachMusicContext';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
-import { formatAudioPlayhead } from '../../utils/musicQueue';
+import type { CoachMusicMark } from '../../types';
+import {
+  START_BEEP_TOTAL_SEC,
+  formatAudioPlayhead,
+  preAudioDurationOf,
+  type MusicQueueItem,
+} from '../../utils/musicQueue';
 import { matches } from '../../utils/search';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput, Switch } from '../common/Controls';
 import { EmptyHint } from '../common/Tile';
-import { MusicGroupChips, MusicQueueList } from './CoachMusicParts';
+import { MusicGroupChips, MusicMarksSection, MusicQueueList } from './CoachMusicParts';
 
 /** Maps a horizontal pointer coordinate onto a timeline timestamp in seconds `[0, durationSec]`. */
 export function timelineSecFromClientX(
@@ -24,11 +33,199 @@ export function timelineSecFromClientX(
   return ratio * durationSec;
 }
 
+function findNearestMark(
+  marks: CoachMusicMark[] | undefined,
+  timeSec: number,
+  durationSec: number,
+): CoachMusicMark | null {
+  if (!marks || marks.length === 0) return null;
+  const threshold = Math.max(1.5, Math.min(2.5, durationSec * 0.04));
+  let best: CoachMusicMark | null = null;
+  let bestDist = Infinity;
+  for (const m of marks) {
+    const dist = Math.abs(m.timeSec - timeSec);
+    if (dist <= threshold && dist < bestDist) {
+      best = m;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
+function MusicScrubBar({
+  item,
+  currentTimeSec,
+  durationSec,
+  onSeek,
+  ariaLabel,
+  compact = false,
+  interactiveTestAttr = false,
+}: {
+  item: MusicQueueItem;
+  currentTimeSec: number;
+  durationSec: number;
+  onSeek: (sec: number) => void;
+  ariaLabel: string;
+  compact?: boolean;
+  interactiveTestAttr?: boolean;
+}): ReactElement {
+  const [scrubTimeSec, setScrubTimeSec] = useState<number | null>(null);
+  const scrubRef = useRef<{ pointerId: number; sec: number } | null>(null);
+
+  const dur = Math.max(0.1, durationSec);
+  const preSec = preAudioDurationOf(item);
+  const beepSec = item.startBeep ? Math.min(preSec, START_BEEP_TOTAL_SEC) : 0;
+  const leadSec = Math.max(0, preSec - beepSec);
+  const beepPct = Math.min(100, (beepSec / dur) * 100);
+  const leadPct = Math.min(100 - beepPct, (leadSec / dur) * 100);
+  const displayTimeSec = scrubTimeSec ?? currentTimeSec;
+  const playheadPct = Math.min(100, Math.max(0, (displayTimeSec / dur) * 100));
+  const nearMark = scrubTimeSec !== null ? findNearestMark(item.marks, scrubTimeSec, durationSec) : null;
+  const tooltipText = scrubTimeSec !== null
+    ? (nearMark ? `${formatAudioPlayhead(scrubTimeSec)} · ${nearMark.label}` : formatAudioPlayhead(scrubTimeSec))
+    : null;
+
+  const finishScrub = (event: ReactPointerEvent<HTMLDivElement>, commit: boolean) => {
+    const scrub = scrubRef.current;
+    if (!scrub || scrub.pointerId !== event.pointerId) return;
+    scrubRef.current = null;
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch { /* ignore */ }
+    if (commit) onSeek(scrub.sec);
+    setScrubTimeSec(null);
+  };
+
+  return (
+    <div
+      {...(interactiveTestAttr ? { 'data-music-timeline': '' } : {})}
+      role="slider"
+      tabIndex={0}
+      aria-label={ariaLabel}
+      aria-valuemin={0}
+      aria-valuemax={Math.max(0, Math.round(durationSec))}
+      aria-valuenow={Math.round(displayTimeSec)}
+      aria-valuetext={`${formatAudioPlayhead(displayTimeSec)} / ${formatAudioPlayhead(durationSec)}`}
+      data-tone="PH"
+      className={
+        compact
+          ? 'relative -my-1.5 w-full cursor-pointer touch-none select-none py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tone-border focus-visible:rounded-full'
+          : 'relative w-full cursor-pointer touch-none select-none rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tone-border'
+      }
+      onKeyDown={(e) => {
+        if (durationSec <= 0) return;
+        const step = e.shiftKey ? 15 : 5;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          onSeek(Math.min(durationSec, displayTimeSec + step));
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          onSeek(Math.max(0, displayTimeSec - step));
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          onSeek(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          onSeek(durationSec);
+        }
+      }}
+      onPointerDown={(e) => {
+        if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        const sec = timelineSecFromClientX(e.clientX, e.currentTarget.getBoundingClientRect(), durationSec);
+        scrubRef.current = { pointerId: e.pointerId, sec };
+        setScrubTimeSec(sec);
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch { /* pointer capture unavailable */ }
+      }}
+      onPointerMove={(e) => {
+        const scrub = scrubRef.current;
+        if (!scrub || scrub.pointerId !== e.pointerId) return;
+        const sec = timelineSecFromClientX(e.clientX, e.currentTarget.getBoundingClientRect(), durationSec);
+        scrub.sec = sec;
+        setScrubTimeSec(sec);
+      }}
+      onPointerUp={(e) => {
+        const scrub = scrubRef.current;
+        if (!scrub || scrub.pointerId !== e.pointerId) return;
+        scrub.sec = timelineSecFromClientX(e.clientX, e.currentTarget.getBoundingClientRect(), durationSec);
+        finishScrub(e, true);
+      }}
+      onPointerCancel={(e) => finishScrub(e, false)}
+      onLostPointerCapture={(e) => {
+        if (e.target === e.currentTarget) finishScrub(e, false);
+      }}
+    >
+      {tooltipText !== null && (
+        <div
+          className="kh-music-scrub-tooltip"
+          style={{ left: `clamp(10%, ${playheadPct}%, 90%)` }}
+        >
+          {tooltipText}
+        </div>
+      )}
+
+      <div
+        className={
+          compact
+            ? 'relative h-1.5 w-full overflow-hidden rounded-full bg-inset ring-1 ring-tone-border'
+            : 'relative h-8 w-full overflow-hidden rounded-xl border border-line bg-card'
+        }
+      >
+        {beepPct > 0 && (
+          <div
+            className="kh-music-zone-beep pointer-events-none absolute top-0 bottom-0 left-0"
+            style={{ width: `${beepPct}%` }}
+          />
+        )}
+        {leadPct > 0 && (
+          <div
+            className="kh-music-zone-silence kh-music-silence-stripe pointer-events-none absolute top-0 bottom-0 border-r border-line"
+            style={{ left: `${beepPct}%`, width: `${leadPct}%` }}
+          />
+        )}
+        <div
+          className="pointer-events-none absolute top-0 bottom-0 left-0 bg-tone-accent transition-[width] duration-75"
+          data-tone="PH"
+          style={{ width: `${playheadPct}%` }}
+        />
+        {item.marks?.map((m) => {
+          const mPct = Math.min(100, Math.max(0, (m.timeSec / dur) * 100));
+          const isNear = nearMark?.id === m.id;
+          return (
+            <div
+              key={m.id}
+              aria-hidden="true"
+              className={
+                isNear
+                  ? 'pointer-events-none absolute top-0 bottom-0 z-[2] w-1 -translate-x-1/2 bg-ink'
+                  : 'pointer-events-none absolute top-0 bottom-0 z-[1] w-0.5 -translate-x-1/2 bg-ink opacity-50'
+              }
+              style={{ left: `${mPct}%` }}
+            />
+          );
+        })}
+        <div
+          className={
+            compact
+              ? 'pointer-events-none absolute top-0 bottom-0 z-[3] w-0.5 -translate-x-1/2 bg-ink'
+              : 'pointer-events-none absolute top-0 bottom-0 z-[3] w-0.5 -translate-x-1/2 bg-tone-accent'
+          }
+          data-tone="PH"
+          style={{ left: `${playheadPct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Unified Top Music Widget across all Coach Mode pages (`strip` | `half` | `full`).
  * Closing (`×`) always stops playback, clears the active queue, and hides the widget.
  */
-export function CoachMusicStrip() {
+export function CoachMusicStrip(): ReactElement | null {
   const { state, t } = useAppState();
   const { activeTab, openModal } = useAppUi();
   const {
@@ -36,8 +233,9 @@ export function CoachMusicStrip() {
     effectiveDurationSec, cuedNextLabel,
     delayedStartEnabled, delayedStartSec, widgetMode,
     setWidgetMode, setDelayedStart, togglePlayPause, closeWidget,
-    next, prev, seek, jumpToQueueIndex, swapCurrentGymnastSong,
-    swapQueueGymnastSong, reorderQueue, playGymnast, playPrepPlan, playFolder,
+    next, prev, seek, jumpToQueueIndex,
+    reorderQueue, addMarkToCurrent, deleteMarkFromCurrent,
+    archiveCurrentAssignment, playGymnast, playPrepPlan, playFolder,
   } = useCoachMusic();
   const { delayRemainingSec, effectiveTimeSec } = useCoachMusicClock();
 
@@ -47,8 +245,6 @@ export function CoachMusicStrip() {
   );
   const [groupFilter, setGroupFilter] = useState<string>(() => readUiState().coachFilters?.musicStrip?.groupFilter ?? 'ALL');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [scrubTimeSec, setScrubTimeSec] = useState<number | null>(null);
-  const scrubRef = useRef<{ pointerId: number; sec: number } | null>(null);
 
   const persistStripFilters = (nextVal: { query?: string; facet?: 'ALL' | 'GYMNAST' | 'PREP_PLAN' | 'FOLDER'; groupFilter?: string }) => {
     patchCoachFilters('musicStrip', {
@@ -145,34 +341,17 @@ export function CoachMusicStrip() {
 
   if (!visible) return null;
 
-  const pct = effectiveDurationSec > 0 ? Math.min(100, Math.max(0, (effectiveTimeSec / effectiveDurationSec) * 100)) : 0;
   const canNext = Boolean(queue && queue.currentIndex + 1 < queue.items.length);
-  const canSwap = Boolean(currentItem?.alternateAssignmentIds && currentItem.alternateAssignmentIds.length > 1);
-  const dur = Math.max(0.1, effectiveDurationSec);
-  const leadPct = currentItem ? (currentItem.leadInSilenceSec / dur) * 100 : 0;
-  const displayTimeSec = scrubTimeSec ?? effectiveTimeSec;
-  const playheadPct = Math.min(100, Math.max(0, (displayTimeSec / dur) * 100));
-
-  const finishScrub = (event: ReactPointerEvent<HTMLDivElement>, commit: boolean) => {
-    const scrub = scrubRef.current;
-    if (!scrub || scrub.pointerId !== event.pointerId) return;
-    scrubRef.current = null;
-    try {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }
-    } catch { /* ignore */ }
-    if (commit) seek(scrub.sec);
-    setScrubTimeSec(null);
-  };
 
   const layoutControls = (
-    <div className="flex items-center gap-0.5 rounded-full bg-inset p-0.5">
+    <div className="flex flex-none items-center gap-0.5" role="group" aria-label={t.focus.layoutControls}>
       <button
         type="button"
         aria-pressed={widgetMode === 'strip'}
         onClick={() => setWidgetMode('strip')}
-        className={`pressable grid size-7 place-items-center rounded-full ${widgetMode === 'strip' ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
+        className={`kh-tile-btn pressable !size-7 ${
+          widgetMode === 'strip' ? 'bg-card text-ink ring-1 ring-tone-border' : ''
+        }`}
         aria-label={t.focus.layoutStrip}
         title={t.focus.layoutStrip}
         data-toggle-hold-label={t.focus.layoutStrip}
@@ -184,7 +363,9 @@ export function CoachMusicStrip() {
           type="button"
           aria-pressed={widgetMode === 'half'}
           onClick={() => setWidgetMode('half')}
-          className={`pressable grid size-7 place-items-center rounded-full ${widgetMode === 'half' ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
+          className={`kh-tile-btn pressable !size-7 ${
+            widgetMode === 'half' ? 'bg-card text-ink ring-1 ring-tone-border' : ''
+          }`}
           aria-label={t.focus.layoutHalf}
           title={t.focus.layoutHalf}
           data-toggle-hold-label={t.focus.layoutHalf}
@@ -196,7 +377,9 @@ export function CoachMusicStrip() {
         type="button"
         aria-pressed={widgetMode === 'full'}
         onClick={() => setWidgetMode('full')}
-        className={`pressable grid size-7 place-items-center rounded-full ${widgetMode === 'full' ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
+        className={`kh-tile-btn pressable !size-7 ${
+          widgetMode === 'full' ? 'bg-card text-ink ring-1 ring-tone-border' : ''
+        }`}
         aria-label={t.focus.layoutFull}
         title={t.focus.layoutFull}
         data-toggle-hold-label={t.focus.layoutFull}
@@ -206,7 +389,7 @@ export function CoachMusicStrip() {
       <button
         type="button"
         onClick={closeWidget}
-        className="pressable grid size-7 place-items-center rounded-full text-muted hover:text-ink"
+        className="kh-tile-btn pressable !size-7"
         aria-label={t.common.close}
         title={t.common.close}
       >
@@ -217,20 +400,20 @@ export function CoachMusicStrip() {
 
   return (
     <div data-coach-music-strip className={`mx-auto ${wideCoachMain ? 'max-w-3xl md:max-w-6xl' : 'max-w-3xl'} px-3 pt-2 sm:px-4`} data-no-swipe>
-      <div className="kh-card overflow-hidden p-2.5" data-tone="PH">
-        {/* Compact Strip Header */}
+      <section className="kh-tile overflow-visible p-2.5" data-tone="PH">
+        {/* Compact 1-line Strip Header */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             className="flex min-w-0 flex-1 items-center gap-2 text-left"
             onClick={() => setWidgetMode(showFull ? 'strip' : 'full')}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-tone text-tone-ink" data-tone="PH" data-tone-ink>
+            <span className="grid size-6 shrink-0 place-items-center" data-tone-ink aria-hidden="true">
               <Music size={16} />
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className="truncate text-xs font-extrabold text-ink">
+                <span className="truncate text-xs font-extrabold" data-tone-ink>
                   {currentItem ? currentItem.title : t.music.title}
                 </span>
                 {status === 'delay' && (
@@ -239,7 +422,7 @@ export function CoachMusicStrip() {
                   </span>
                 )}
               </div>
-              <div className="truncate text-[11px] font-semibold text-muted">
+              <div className="truncate text-[11px] font-semibold opacity-80" data-tone-ink>
                 {cuedNextLabel
                   ? t.music.readyFor.replace('{name}', cuedNextLabel)
                   : currentItem
@@ -250,37 +433,23 @@ export function CoachMusicStrip() {
           </button>
 
           <div className="flex shrink-0 items-center gap-1">
-            {!showFull && canSwap && (
-              <button
-                type="button"
-                className="kh-btn pressable !px-2"
-                data-size="sm"
-                title={t.music.swapSong}
-                aria-label={t.music.swapSong}
-                onClick={swapCurrentGymnastSong}
-              >
-                <ArrowLeftRight size={14} />
-              </button>
-            )}
             {!showFull && currentItem && (
               <button
                 type="button"
-                className="kh-btn pressable !px-2.5"
-                data-size="sm"
-                data-variant="tone"
+                className="kh-btn pressable !size-7 !min-h-0 !rounded-full !p-0"
+                data-on-tile="true"
                 data-tone="PH"
                 aria-label={isPlaying ? t.music.pause : t.music.play}
                 title={isPlaying ? t.music.pause : t.music.play}
                 onClick={togglePlayPause}
               >
-                {isPlaying ? <Pause size={15} /> : <Play size={15} />}
+                {isPlaying ? <Pause size={14} /> : <Play size={14} />}
               </button>
             )}
             {!showFull && canNext && (
               <button
                 type="button"
-                className="kh-btn pressable !px-2"
-                data-size="sm"
+                className="kh-tile-btn pressable !size-7"
                 aria-label={t.common.next}
                 title={t.common.next}
                 onClick={next}
@@ -293,8 +462,15 @@ export function CoachMusicStrip() {
         </div>
 
         {currentItem && !showFull && (
-          <div className="kh-music-progress mt-2" data-tone="PH">
-            <div className="kh-music-progress-fill" style={{ width: `${pct}%` }} />
+          <div className="mt-1.5">
+            <MusicScrubBar
+              item={currentItem}
+              currentTimeSec={effectiveTimeSec}
+              durationSec={effectiveDurationSec}
+              onSeek={seek}
+              ariaLabel={currentItem.title || t.music.scrubTimeline}
+              compact
+            />
           </div>
         )}
 
@@ -366,7 +542,7 @@ export function CoachMusicStrip() {
               </div>
             </Collapse>
 
-            <div className="max-h-48 space-y-1 overflow-y-auto">
+            <div className="kh-inner max-h-48 space-y-1 overflow-y-auto p-1.5">
               {quickResults.length === 0 ? (
                 <EmptyHint variant="plain">{t.music.noSongsYet}</EmptyHint>
               ) : (
@@ -374,7 +550,7 @@ export function CoachMusicStrip() {
                   <button
                     key={row.id}
                     type="button"
-                    className="flex w-full items-center gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover pressable"
+                    className="pressable flex w-full items-center gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-left hover:bg-hover"
                     onClick={row.onPlay}
                   >
                     <Play size={13} className="shrink-0 text-tone-accent" data-tone="PH" />
@@ -389,95 +565,33 @@ export function CoachMusicStrip() {
           </div>
         )}
 
-        {/* Full Mode: Timeline, Transport, Delayed Start, Up Next Queue */}
+        {/* Full Mode: Timeline, Transport, Quick Actions, Delayed Start, Marks, Up Next Queue */}
         {showFull && (
           <div className="mt-3 space-y-3 border-t border-line pt-3">
             {!currentItem || !queue ? (
-              <EmptyHint variant="plain">{t.music.emptyQueue}</EmptyHint>
+              <div className="kh-inner p-3">
+                <EmptyHint variant="plain">{t.music.emptyQueue}</EmptyHint>
+              </div>
             ) : (
               <>
                 {queue.contextLabel && (
-                  <div className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">
+                  <div className="text-[11px] font-extrabold uppercase tracking-[0.06em] opacity-80" data-tone-ink>
                     {queue.contextLabel}
                   </div>
                 )}
 
-                {/* Visual Silence + Active Timeline + Scrub */}
+                {/* Visual Beep + Silence + Active Timeline + Cue Marks + Scrub */}
                 <div className="kh-inner space-y-2 p-3">
-                  <div
-                    data-music-timeline
-                    role="slider"
-                    tabIndex={0}
-                    aria-label={currentItem.title || t.music.title}
-                    aria-valuemin={0}
-                    aria-valuemax={Math.max(0, Math.round(effectiveDurationSec))}
-                    aria-valuenow={Math.round(displayTimeSec)}
-                    aria-valuetext={`${formatAudioPlayhead(displayTimeSec)} / ${formatAudioPlayhead(effectiveDurationSec)}`}
-                    className="relative flex h-8 w-full cursor-pointer touch-none select-none overflow-hidden rounded-xl border border-line bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tone-border"
-                    data-tone="PH"
-                    onKeyDown={(e) => {
-                      if (effectiveDurationSec <= 0) return;
-                      const step = e.shiftKey ? 15 : 5;
-                      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
-                        e.preventDefault();
-                        seek(Math.min(effectiveDurationSec, displayTimeSec + step));
-                      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-                        e.preventDefault();
-                        seek(Math.max(0, displayTimeSec - step));
-                      } else if (e.key === 'Home') {
-                        e.preventDefault();
-                        seek(0);
-                      } else if (e.key === 'End') {
-                        e.preventDefault();
-                        seek(effectiveDurationSec);
-                      }
-                    }}
-                    onPointerDown={(e) => {
-                      if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
-                      const sec = timelineSecFromClientX(e.clientX, e.currentTarget.getBoundingClientRect(), effectiveDurationSec);
-                      scrubRef.current = { pointerId: e.pointerId, sec };
-                      setScrubTimeSec(sec);
-                      try {
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                      } catch { /* pointer capture unavailable */ }
-                    }}
-                    onPointerMove={(e) => {
-                      const scrub = scrubRef.current;
-                      if (!scrub || scrub.pointerId !== e.pointerId) return;
-                      const sec = timelineSecFromClientX(e.clientX, e.currentTarget.getBoundingClientRect(), effectiveDurationSec);
-                      scrub.sec = sec;
-                      setScrubTimeSec(sec);
-                    }}
-                    onPointerUp={(e) => {
-                      const scrub = scrubRef.current;
-                      if (!scrub || scrub.pointerId !== e.pointerId) return;
-                      scrub.sec = timelineSecFromClientX(e.clientX, e.currentTarget.getBoundingClientRect(), effectiveDurationSec);
-                      finishScrub(e, true);
-                    }}
-                    onPointerCancel={(e) => finishScrub(e, false)}
-                    onLostPointerCapture={(e) => {
-                      if (e.target === e.currentTarget) finishScrub(e, false);
-                    }}
-                  >
-                    {leadPct > 0 && (
-                      <div
-                        className="kh-music-silence-stripe h-full border-r border-line"
-                        style={{ width: `${leadPct}%` }}
-                      />
-                    )}
-                    <div
-                      className="h-full bg-tone-accent"
-                      data-tone="PH"
-                      style={{ width: `${playheadPct}%` }}
-                    />
-                    <div
-                      className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-tone-accent"
-                      data-tone="PH"
-                      style={{ left: `${playheadPct}%` }}
-                    />
-                  </div>
+                  <MusicScrubBar
+                    item={currentItem}
+                    currentTimeSec={effectiveTimeSec}
+                    durationSec={effectiveDurationSec}
+                    onSeek={seek}
+                    ariaLabel={currentItem.title || t.music.scrubTimeline}
+                    interactiveTestAttr
+                  />
                   <div className="flex items-center justify-between text-xs font-bold tabular-nums text-muted">
-                    <span>{formatAudioPlayhead(displayTimeSec)}</span>
+                    <span>{formatAudioPlayhead(effectiveTimeSec)}</span>
                     <span>{formatAudioPlayhead(effectiveDurationSec)}</span>
                   </div>
                 </div>
@@ -497,7 +611,7 @@ export function CoachMusicStrip() {
                   <button
                     type="button"
                     className="kh-btn pressable !px-6"
-                    data-variant="tone"
+                    data-on-tile="true"
                     data-tone="PH"
                     onClick={togglePlayPause}
                     aria-label={isPlaying ? t.music.pause : t.music.play}
@@ -517,15 +631,9 @@ export function CoachMusicStrip() {
                   </button>
                 </div>
 
-                {/* Quick Actions + Delayed Start */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-y border-line py-2.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {canSwap && (
-                      <button type="button" className="kh-btn pressable" data-size="sm" onClick={swapCurrentGymnastSong}>
-                        <ArrowLeftRight size={14} />
-                        <span>{t.music.swapSong}</span>
-                      </button>
-                    )}
+                {/* Modify / Copy / Archive + Delayed Start */}
+                <div className="kh-inner flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
                       className="kh-mini-btn pressable !size-8"
@@ -544,14 +652,23 @@ export function CoachMusicStrip() {
                     >
                       <Copy size={14} />
                     </button>
+                    <button
+                      type="button"
+                      className="kh-mini-btn pressable !size-8"
+                      onClick={archiveCurrentAssignment}
+                      aria-label={t.music.archive}
+                      title={t.music.archive}
+                    >
+                      <Archive size={14} />
+                    </button>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <Timer size={14} className="text-muted" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Timer size={14} className="text-muted" aria-hidden="true" />
                     <span className="text-xs font-bold text-ink">{t.music.delayedStart}</span>
                     <Switch
                       checked={delayedStartEnabled}
-                      onChange={(next) => setDelayedStart(next)}
+                      onChange={(nextVal) => setDelayedStart(nextVal)}
                       label={t.music.delayedStart}
                     />
                     {delayedStartEnabled && (
@@ -573,19 +690,32 @@ export function CoachMusicStrip() {
                   </div>
                 </div>
 
+                {/* Song Marks (Full mode only) */}
+                <div className="kh-inner p-3">
+                  <MusicMarksSection
+                    marks={currentItem.marks ?? []}
+                    currentTimeSec={effectiveTimeSec}
+                    durationSec={effectiveDurationSec}
+                    onJump={seek}
+                    onAdd={addMarkToCurrent}
+                    onDelete={deleteMarkFromCurrent}
+                  />
+                </div>
+
                 {/* Up Next Queue (reorderable) */}
-                <MusicQueueList
-                  items={items}
-                  currentIndex={queue.currentIndex}
-                  onReorder={reorderQueue}
-                  onJumpToIndex={jumpToQueueIndex}
-                  onSwapSong={swapQueueGymnastSong}
-                />
+                <div className="kh-inner p-3">
+                  <MusicQueueList
+                    items={items}
+                    currentIndex={queue.currentIndex}
+                    onReorder={reorderQueue}
+                    onJumpToIndex={jumpToQueueIndex}
+                  />
+                </div>
               </>
             )}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

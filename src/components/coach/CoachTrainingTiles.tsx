@@ -1,10 +1,12 @@
 import { AlertTriangle, Check, ChevronRight, ClipboardCheck, NotebookPen, Send, Trash2, X } from 'lucide-react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
+import { formatInjuryLabel } from '../../context/actions';
 import { useApp } from '../../context/AppContext';
 import type { AttendanceStatus, CoachAthlete, CoachInjury, CoachNote } from '../../types';
 import { cn } from '../../utils/cn';
 import { timeOf } from '../../utils/dates';
 import { fmt } from '../../utils/search';
+import { BodyPartIcon } from '../common/BodyPartIcon';
 import { EmptyHint, StoredTile } from '../common/Tile';
 
 export interface QuickStartStep {
@@ -166,19 +168,36 @@ export function CoachAttendanceTile({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1">
-                        {injuries.map((inj) => (
-                          <button
-                            key={inj.id}
-                            type="button"
-                            data-tone="FAIL"
-                            onClick={() => onOpenInjury(athlete.id, inj.id)}
-                            className="kh-tag pressable"
-                            title={inj.title}
-                          >
-                            <AlertTriangle size={11} />
-                            <span className="max-w-[7rem] truncate">{inj.title}</span>
-                          </button>
-                        ))}
+                        {injuries.map((inj) => {
+                          const parts = inj.bodyParts ?? [];
+                          const label = formatInjuryLabel(inj, t.areas);
+                          return (
+                            <button
+                              key={inj.id}
+                              type="button"
+                              data-tone="FAIL"
+                              onClick={() => onOpenInjury(athlete.id, inj.id)}
+                              className="kh-tag pressable"
+                              title={label}
+                            >
+                              {parts.length > 0 ? (
+                                <span className="inline-flex flex-none items-center gap-0.5">
+                                  {parts.slice(0, 2).map((part) => (
+                                    <BodyPartIcon key={part} area={part} size={12} />
+                                  ))}
+                                  {parts.length > 2 && (
+                                    <span className="text-[10px] font-extrabold leading-none">
+                                      +{parts.length - 2}
+                                    </span>
+                                  )}
+                                </span>
+                              ) : (
+                                <AlertTriangle size={11} />
+                              )}
+                              <span className="max-w-[8rem] truncate">{label}</span>
+                            </button>
+                          );
+                        })}
                         <button
                           type="button"
                           className="kh-mini-btn pressable !size-7"

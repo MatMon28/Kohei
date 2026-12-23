@@ -5,7 +5,7 @@ import { copyMusicAssignment } from '../../context/actions';
 import type { CoachMusicTargetType } from '../../types';
 import { uid } from '../../utils/ids';
 import { matches } from '../../utils/search';
-import { ChipChoice, SearchInput } from '../common/Controls';
+import { ChipChoice, Field, SearchInput } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SearchSelectField } from '../common/SearchSelectField';
 import { EmptyHint } from '../common/Tile';
@@ -123,7 +123,7 @@ export function AddSongToFolderModal({
   };
 
   return (
-    <Modal title={t.music.addSongModalTitle} tone="PH" wide onClose={onClose}>
+    <Modal title={t.music.addSongModalTitle} tone="PH" wide fitContent onClose={onClose}>
       <div className="space-y-3">
         <SearchInput
           value={query}
@@ -134,50 +134,56 @@ export function AddSongToFolderModal({
           autoFocus
         />
 
-        <div className="space-y-2">
-          <ChipChoice
-            compact
-            value={groupFilter === 'ALL' ? undefined : groupFilter}
-            onChange={(id) => {
-              setGroupFilter(id ?? 'ALL');
-              setPrepFilter('ALL');
-              setFolderFilter('ALL');
-            }}
-            label={t.music.filterByGroup}
-            options={[
-              ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
-              { value: 'UNASSIGNED', label: t.music.unassignedGroup },
-            ]}
-          />
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <SearchSelectField
-              size="sm"
-              value={prepFilter === 'ALL' ? undefined : prepFilter}
+        <div className="kh-inner space-y-3 p-3">
+          <Field label={t.music.filterByGroup}>
+            <ChipChoice
+              compact
+              value={groupFilter === 'ALL' ? undefined : groupFilter}
               onChange={(id) => {
-                setPrepFilter(id ?? 'ALL');
-                setGroupFilter('ALL');
+                setGroupFilter(id ?? 'ALL');
+                setPrepFilter('ALL');
                 setFolderFilter('ALL');
               }}
-              placeholder={t.music.sectionPrepPlans}
-              emptyOptionLabel={t.music.sectionPrepPlans}
-              ariaLabel={t.music.filterByPrep}
-              options={state.prepPlans.filter((p) => !p.isArchived).map((p) => ({ id: p.id, label: p.name }))}
+              label={t.music.filterByGroup}
+              options={[
+                ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
+                { value: 'UNASSIGNED', label: t.music.unassignedGroup },
+              ]}
             />
+          </Field>
 
-            <SearchSelectField
-              size="sm"
-              value={folderFilter === 'ALL' ? undefined : folderFilter}
-              onChange={(id) => {
-                setFolderFilter(id ?? 'ALL');
-                setGroupFilter('ALL');
-                setPrepFilter('ALL');
-              }}
-              placeholder={t.music.sectionFolders}
-              emptyOptionLabel={t.music.sectionFolders}
-              ariaLabel={t.music.filterByFolder}
-              options={state.coachMusicFolders.map((f) => ({ id: f.id, label: f.name }))}
-            />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Field label={t.music.filterByPrep}>
+              <SearchSelectField
+                size="sm"
+                value={prepFilter === 'ALL' ? undefined : prepFilter}
+                onChange={(id) => {
+                  setPrepFilter(id ?? 'ALL');
+                  setGroupFilter('ALL');
+                  setFolderFilter('ALL');
+                }}
+                placeholder={t.music.sectionPrepPlans}
+                emptyOptionLabel={t.music.sectionPrepPlans}
+                ariaLabel={t.music.filterByPrep}
+                options={state.prepPlans.filter((p) => !p.isArchived).map((p) => ({ id: p.id, label: p.name }))}
+              />
+            </Field>
+
+            <Field label={t.music.filterByFolder}>
+              <SearchSelectField
+                size="sm"
+                value={folderFilter === 'ALL' ? undefined : folderFilter}
+                onChange={(id) => {
+                  setFolderFilter(id ?? 'ALL');
+                  setGroupFilter('ALL');
+                  setPrepFilter('ALL');
+                }}
+                placeholder={t.music.sectionFolders}
+                emptyOptionLabel={t.music.sectionFolders}
+                ariaLabel={t.music.filterByFolder}
+                options={state.coachMusicFolders.map((f) => ({ id: f.id, label: f.name }))}
+              />
+            </Field>
           </div>
         </div>
 
@@ -189,7 +195,7 @@ export function AddSongToFolderModal({
               <button
                 key={c.assignmentId}
                 type="button"
-                className="flex w-full items-center gap-2 rounded-xl border border-line bg-inset px-3 py-2 text-left hover:bg-hover pressable"
+                className="kh-inner pressable flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-hover"
                 onClick={() => handleLink(c.assignmentId)}
               >
                 <div className="min-w-0 flex-1">
