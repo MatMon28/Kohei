@@ -4,14 +4,17 @@ import {
   getCountdownRemainingMs,
   getStopwatchElapsedMs,
   getTabataRemainingMs,
+  getTimerDelayRemainingMs,
   nextTabataStep,
   reconcileTimers,
+  sanitizeTimerStartDelay,
   type FocusTabataConfig,
   type FocusTimerState,
   type ReconcileResult,
 } from './focusTimers';
 
 export interface TimerCueTracker {
+  delay: number | null;
   cd: number | null;
   tabBeep: string | null;
   tabBell: string | null;
@@ -31,7 +34,7 @@ const DEFAULT_TIMER_AUDIO: TimerAudioCallbacks = {
 };
 
 export function createTimerCueTracker(): TimerCueTracker {
-  return { cd: null, tabBeep: null, tabBell: null, flexBeep: null };
+  return { delay: null, cd: null, tabBeep: null, tabBell: null, flexBeep: null };
 }
 
 export function resetTabataCueTracker(cues: TimerCueTracker): void {
@@ -40,9 +43,9 @@ export function resetTabataCueTracker(cues: TimerCueTracker): void {
 }
 
 export function needsSecondTimerClock(
-  timer: Pick<FocusTimerState, 'cdEndAt' | 'tabataEndAt' | 'flexTabata'>,
+  timer: Pick<FocusTimerState, 'cdEndAt' | 'tabataEndAt' | 'delayEndAt' | 'flexTabata'>,
 ): boolean {
-  return timer.cdEndAt !== null || timer.tabataEndAt !== null || Boolean(timer.flexTabata?.endAt);
+  return timer.cdEndAt !== null || timer.tabataEndAt !== null || timer.delayEndAt != null || Boolean(timer.flexTabata?.endAt);
 }
 
 /**
@@ -55,6 +58,20 @@ export function stepTimerCuesAndReconcile(
   now: number,
   audio: TimerAudioCallbacks = DEFAULT_TIMER_AUDIO,
 ): ReconcileResult {
+  // Delayed start 3-2-1 warning beeps
+  if (timer.delayEndAt != null) {
+    const rem = getTimerDelayRemainingMs(timer, now);
+    if (rem > 0) {
+      const sec = Math.ceil(rem / 1000);
+      if (sec >= 1 && sec <= 3 && cues.delay !== sec) {
+        cues.delay = sec;
+        audio.countdownBeep(timer.muted);
+      }
+    }
+  } else {
+    cues.delay = null;
+  }
+
   // Countdown 3-2-1 warning beeps
   if (timer.cdEndAt !== null) {
     const rem = getCountdownRemainingMs(timer, now);
@@ -93,6 +110,12 @@ export function stepTimerCuesAndReconcile(
   }
 
   const res = reconcileTimers(timer, now);
+  if (res.delayFinished) {
+    cues.delay = null;
+    if (!res.countdownFinished) {
+      audio.workStartBell(timer.muted);
+    }
+  }
   if (res.countdownFinished) {
     cues.cd = null;
     audio.workStartBell(timer.muted);
@@ -121,6 +144,9 @@ export function reconcileTimerAudioOnVisibility(
   audio: TimerAudioCallbacks = DEFAULT_TIMER_AUDIO,
 ): ReconcileResult {
   const res = reconcileTimers(timer, now);
+  if (res.delayFinished && !res.countdownFinished) {
+    audio.workStartBell(timer.muted);
+  }
   if (res.countdownFinished) {
     audio.workStartBell(timer.muted);
   }
@@ -137,6 +163,13 @@ export function reconcileTimerAudioOnVisibility(
 }
 
 export function applyToggleStopwatch(tmr: FocusTimerState, now: number): FocusTimerState {
+  if (tmr.delayEndAt != null && tmr.delayTarget === 'STOPWATCH') {
+    return {
+      ...tmr,
+      delayEndAt: null,
+      delayTarget: null,
+    };
+  }
   if (tmr.swStartedAt !== null) {
     return {
       ...tmr,
@@ -144,13 +177,30 @@ export function applyToggleStopwatch(tmr: FocusTimerState, now: number): FocusTi
       swStartedAt: null,
     };
   }
+  const delaySec = sanitizeTimerStartDelay(tmr.startDelaySeconds);
+  if (delaySec > 0 && tmr.swAccumMs === 0) {
+    return {
+      ...tmr,
+      delayTarget: 'STOPWATCH',
+      delayEndAt: now + delaySec * 1000,
+    };
+  }
   return {
     ...tmr,
     swStartedAt: now,
+    delayEndAt: null,
+    delayTarget: null,
   };
 }
 
 export function applyToggleCountdown(tmr: FocusTimerState, now: number): FocusTimerState {
+  if (tmr.delayEndAt != null && tmr.delayTarget === 'COUNTDOWN') {
+    return {
+      ...tmr,
+      delayEndAt: null,
+      delayTarget: null,
+    };
+  }
   if (tmr.cdEndAt !== null) {
     return {
       ...tmr,
@@ -159,10 +209,21 @@ export function applyToggleCountdown(tmr: FocusTimerState, now: number): FocusTi
     };
   }
   const rem = tmr.cdRemainingMs > 0 ? tmr.cdRemainingMs : tmr.cdDurationMs;
+  const delaySec = sanitizeTimerStartDelay(tmr.startDelaySeconds);
+  if (delaySec > 0 && rem === tmr.cdDurationMs) {
+    return {
+      ...tmr,
+      cdRemainingMs: rem,
+      delayTarget: 'COUNTDOWN',
+      delayEndAt: now + delaySec * 1000,
+    };
+  }
   return {
     ...tmr,
     cdRemainingMs: rem,
     cdEndAt: now + rem,
+    delayEndAt: null,
+    delayTarget: null,
   };
 }
 

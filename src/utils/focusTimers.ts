@@ -29,6 +29,12 @@ export interface FlexibleTabataState {
 }
 
 export type EarlyStartSeconds = 0 | 1 | 3 | 5;
+export type TimerStartDelaySeconds = 0 | 3 | 5 | 10;
+
+export function sanitizeTimerStartDelay(val?: number): TimerStartDelaySeconds {
+  if (val === 3 || val === 5 || val === 10) return val;
+  return 0;
+}
 
 export function clampEarlyStartSeconds(val?: number): EarlyStartSeconds {
   const n = Math.round(val ?? 0);
@@ -50,6 +56,9 @@ export interface FocusTimerState {
   mode: FocusTimerMode;
   autoRest: boolean;
   muted: boolean;
+  startDelaySeconds?: TimerStartDelaySeconds;
+  delayTarget?: 'STOPWATCH' | 'COUNTDOWN' | null;
+  delayEndAt?: number | null;
   swAccumMs: number;
   swStartedAt: number | null;
   cdDurationMs: number;
@@ -76,6 +85,9 @@ export function createInitialTimerState(): FocusTimerState {
     mode: 'STOPWATCH',
     autoRest: false,
     muted: false,
+    startDelaySeconds: 0,
+    delayTarget: null,
+    delayEndAt: null,
     swAccumMs: 0,
     swStartedAt: null,
     cdDurationMs: 60_000,
@@ -87,6 +99,12 @@ export function createInitialTimerState(): FocusTimerState {
     tabataRemainingMs: DEFAULT_TABATA_CONFIG.prepSeconds * 1000,
     tabataEndAt: null,
   };
+}
+
+/** Current delayed-start remaining ms at `now`. */
+export function getTimerDelayRemainingMs(timer: Pick<FocusTimerState, 'delayEndAt'>, now: number): number {
+  if (timer.delayEndAt == null) return 0;
+  return Math.max(0, timer.delayEndAt - now);
 }
 
 /** Current Stopwatch elapsed ms at `now`. */
@@ -114,7 +132,13 @@ export function getFlexTabataRemainingMs(flex: FlexibleTabataState | null | unde
 }
 
 export function isAnyTimerRunning(timer: FocusTimerState): boolean {
-  return timer.swStartedAt !== null || timer.cdEndAt !== null || timer.tabataEndAt !== null || Boolean(timer.flexTabata?.endAt);
+  return (
+    timer.swStartedAt !== null ||
+    timer.cdEndAt !== null ||
+    timer.tabataEndAt !== null ||
+    timer.delayEndAt != null ||
+    Boolean(timer.flexTabata?.endAt)
+  );
 }
 
 /** Computes the next Tabata phase & round after `phase` at `round` finishes. */
@@ -153,6 +177,7 @@ export function nextTabataStep(
 
 export interface ReconcileResult {
   timer: FocusTimerState;
+  delayFinished: boolean;
   countdownFinished: boolean;
   tabataPhaseChanged: boolean;
   tabataFinished: boolean;
@@ -161,16 +186,46 @@ export interface ReconcileResult {
 }
 
 /**
- * Reconciles running countdown and Tabata timers against `now` (used every animation frame and on boot/visibility resume).
+ * Reconciles running delayed-start, countdown, and Tabata timers against `now` (used every animation frame and on boot/visibility resume).
  * Countdown resets cleanly to `cdDurationMs` when finished so it is immediately ready for one-tap repeat.
  */
 export function reconcileTimers(timer: FocusTimerState, now: number): ReconcileResult {
   let next = timer;
+  let delayFinished = false;
   let countdownFinished = false;
   let tabataPhaseChanged = false;
   let tabataFinished = false;
   let tabataWorkEnded = false;
   let tabataEnteredWorkFrom: { phase: 'PREP' | 'REST'; round: number } | null = null;
+
+  if (next.delayEndAt != null && now >= next.delayEndAt) {
+    const finishedAt = next.delayEndAt;
+    const target = next.delayTarget;
+    delayFinished = true;
+    if (target === 'STOPWATCH') {
+      next = {
+        ...next,
+        delayEndAt: null,
+        delayTarget: null,
+        swStartedAt: finishedAt,
+      };
+    } else if (target === 'COUNTDOWN') {
+      const rem = next.cdRemainingMs > 0 ? next.cdRemainingMs : next.cdDurationMs;
+      next = {
+        ...next,
+        delayEndAt: null,
+        delayTarget: null,
+        cdRemainingMs: rem,
+        cdEndAt: finishedAt + rem,
+      };
+    } else {
+      next = {
+        ...next,
+        delayEndAt: null,
+        delayTarget: null,
+      };
+    }
+  }
 
   if (next.cdEndAt !== null && now >= next.cdEndAt) {
     countdownFinished = true;
@@ -225,7 +280,7 @@ export function reconcileTimers(timer: FocusTimerState, now: number): ReconcileR
     };
   }
 
-  return { timer: next, countdownFinished, tabataPhaseChanged, tabataFinished, tabataWorkEnded, tabataEnteredWorkFrom };
+  return { timer: next, delayFinished, countdownFinished, tabataPhaseChanged, tabataFinished, tabataWorkEnded, tabataEnteredWorkFrom };
 }
 
 /** Computes elapsed work seconds on stop-early so displayedRemaining + elapsed === workSeconds. */

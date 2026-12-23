@@ -6,6 +6,7 @@ import {
   createInitialTimerState,
   reconcileFlexibleTabata,
   reconcileTimers,
+  sanitizeTimerStartDelay,
   type FocusTimerState,
 } from '../utils/focusTimers';
 
@@ -154,6 +155,7 @@ export function readFocusSession(
     const mergedTimer: FocusTimerState = {
       ...defaults.timer,
       ...(parsed.timer ?? {}),
+      startDelaySeconds: sanitizeTimerStartDelay(parsed.timer?.startDelaySeconds),
       tabataConfig: {
         ...defaults.timer.tabataConfig,
         ...(parsed.timer?.tabataConfig ?? {}),
@@ -262,6 +264,7 @@ export function readPersistedCoachWidgets(
         {
           ...base,
           ...(inc ?? {}),
+          startDelaySeconds: sanitizeTimerStartDelay(inc?.startDelaySeconds),
           tabataConfig: { ...base.tabataConfig, ...(inc?.tabataConfig ?? {}) },
         },
         now,

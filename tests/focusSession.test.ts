@@ -163,15 +163,15 @@ describe('focusPresetActions & expandedStore', () => {
     expect(state.settings.focusTabataPresets?.map((p) => p.id)).toEqual(['p1', 'p2']);
   });
 
-  it('keeps training: tile expansion in memory only while persisting other expanded keys to uiState', () => {
+  it('keeps all tile expansion in memory only so tiles reset to default on reopen', () => {
     setTileExpanded('training:FX', true);
     setTileExpanded('routines:FX', true);
-    expect(readUiState().expandedTiles).toEqual(['routines:FX']);
+    expect(readUiState().expandedTiles).toBeUndefined();
 
     setTilesExpandedMany([['training:PH', true], ['prep:conditioning', true]]);
-    expect(readUiState().expandedTiles?.sort()).toEqual(['prep:conditioning', 'routines:FX']);
+    expect(readUiState().expandedTiles).toBeUndefined();
 
     clearTrainingTilesExpanded();
-    expect(readUiState().expandedTiles?.sort()).toEqual(['prep:conditioning', 'routines:FX']);
+    expect(readUiState().expandedTiles).toBeUndefined();
   });
 });

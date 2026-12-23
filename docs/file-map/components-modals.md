@@ -84,7 +84,7 @@
 
 | File | Opened with | Role |
 | --- | --- | --- |
-| `MusicImportModal.tsx` | `{ type: 'musicImport', initialItems, source?, pendingShare? }` | Single/multi-track audio import with editable titles, batch folder creation, `kh-chip` target mode, `ChipChoice` Group selector, and `SearchSelectField` Gymnast / Prep Plan pickers with sticky group memory. |
+| `MusicImportModal.tsx` | `{ type: 'musicImport', initialItems, source?, pendingShare? }` | Mobile-friendly single/multi-track audio import with editable titles, batch folder creation, full-width `Segmented` target mode, optional `ChipChoice` Group filter, `SearchSelectField` Gymnast / Prep Plan pickers with sticky group memory, and inline `+ New gymnast` creation & assignment. |
 | `NewFolderModal.tsx` | `{ type: 'musicNewFolder', folderId? }` | Create/edit `CoachMusicFolder` with `ChipChoice` Quick import from a Group (select all or cherry-pick gymnasts & songs). |
 | `AddSongToFolderModal.tsx` | `{ type: 'musicAddSong', targetType, targetId }` | Rich song picker with search bar, `ChipChoice` Group filter, and `SearchSelectField` Prep Plan & Folder filters. |
 | `TrimSilenceModal.tsx` | `{ type: 'musicTrim', assignmentId }` | Fork-on-edit timeline-first workbench with inline editable title, sampled waveform timeline (`musicWaveform.ts`), Play/Pause/Start/+Mark transport, single-mode `Intro \| Trim \| Marks` inspector (`Segmented`), session `Reset`, and `useUnsavedGuard`. |

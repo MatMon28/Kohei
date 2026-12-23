@@ -62,9 +62,11 @@ import {
 import {
   clampEarlyStartSeconds,
   reconcileTimers,
+  sanitizeTimerStartDelay,
   type FlexibleTabataBlockTarget,
   type FocusTabataConfig,
   type FocusTimerMode,
+  type TimerStartDelaySeconds,
 } from '../utils/focusTimers';
 import { createWakeLockController, type WakeLockController } from '../utils/focusWakeLock';
 import { todayKey } from '../utils/dates';
@@ -98,6 +100,7 @@ interface FocusContextValue {
   setTimerMode: (mode: FocusTimerMode) => void;
   toggleMute: () => void;
   toggleAutoRest: () => void;
+  setStartDelay: (seconds: TimerStartDelaySeconds) => void;
   toggleStopwatch: () => void;
   resetStopwatch: () => void;
   selectCountdownPreset: (seconds: number) => void;
@@ -317,7 +320,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       const reconciled = stepTimerCuesAndReconcile(timer, cues, now);
       const flexRec = stepFlexTabataCuesAndReconcile(timer, cues, now);
 
-      if (reconciled.countdownFinished || reconciled.tabataPhaseChanged || flexRec?.changed) {
+      if (reconciled.delayFinished || reconciled.countdownFinished || reconciled.tabataPhaseChanged || flexRec?.changed) {
         if (flexRec?.changed && flexRec.completedWorkSteps.length > 0 && timer.flexTabata) {
           applyFlexStepMarks(
             timer.flexTabata.sourceKey,
@@ -368,7 +371,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       const cur = sessionRef.current;
       const res = reconcileTimerAudioOnVisibility(cur.timer, cuesRef.current, now);
       const flexRec = reconcileFlexTabataOnVisibility(cur.timer, cuesRef.current, now);
-      if (res.countdownFinished || res.tabataPhaseChanged || flexRec?.changed) {
+      if (res.delayFinished || res.countdownFinished || res.tabataPhaseChanged || flexRec?.changed) {
         if (flexRec?.completedWorkSteps.length && cur.timer.flexTabata) {
           applyFlexStepMarks(
             cur.timer.flexTabata.sourceKey,
@@ -599,41 +602,67 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     setSession((prev) => ({ ...prev, timer: { ...prev.timer, autoRest: !prev.timer.autoRest } }));
   }, []);
 
+  const setStartDelay = useCallback((seconds: TimerStartDelaySeconds) => {
+    const safe = sanitizeTimerStartDelay(seconds);
+    setSession((prev) => ({ ...prev, timer: { ...prev.timer, startDelaySeconds: safe } }));
+  }, []);
+
   const toggleStopwatch = useCallback(() => {
     unlockFocusAudio();
     const now = Date.now();
+    cuesRef.current.delay = null;
     focusClock.emit(now);
     setSession((prev) => ({ ...prev, timer: applyToggleStopwatch(prev.timer, now) }));
   }, []);
 
   const resetStopwatch = useCallback(() => {
+    cuesRef.current.delay = null;
     setSession((prev) => ({
       ...prev,
-      timer: { ...prev.timer, swAccumMs: 0, swStartedAt: null },
+      timer: {
+        ...prev.timer,
+        swAccumMs: 0,
+        swStartedAt: null,
+        ...(prev.timer.delayTarget === 'STOPWATCH' ? { delayEndAt: null, delayTarget: null } : {}),
+      },
     }));
   }, []);
 
   const selectCountdownPreset = useCallback((seconds: number) => {
     const durationMs = Math.max(1, Math.round(seconds)) * 1000;
     cuesRef.current.cd = null;
+    cuesRef.current.delay = null;
     setSession((prev) => ({
       ...prev,
-      timer: { ...prev.timer, cdDurationMs: durationMs, cdRemainingMs: durationMs, cdEndAt: null },
+      timer: {
+        ...prev.timer,
+        cdDurationMs: durationMs,
+        cdRemainingMs: durationMs,
+        cdEndAt: null,
+        ...(prev.timer.delayTarget === 'COUNTDOWN' ? { delayEndAt: null, delayTarget: null } : {}),
+      },
     }));
   }, []);
 
   const toggleCountdown = useCallback(() => {
     unlockFocusAudio();
     const now = Date.now();
+    cuesRef.current.delay = null;
     focusClock.emit(now);
     setSession((prev) => ({ ...prev, timer: applyToggleCountdown(prev.timer, now) }));
   }, []);
 
   const resetCountdown = useCallback(() => {
     cuesRef.current.cd = null;
+    cuesRef.current.delay = null;
     setSession((prev) => ({
       ...prev,
-      timer: { ...prev.timer, cdRemainingMs: prev.timer.cdDurationMs, cdEndAt: null },
+      timer: {
+        ...prev.timer,
+        cdRemainingMs: prev.timer.cdDurationMs,
+        cdEndAt: null,
+        ...(prev.timer.delayTarget === 'COUNTDOWN' ? { delayEndAt: null, delayTarget: null } : {}),
+      },
     }));
   }, []);
 
@@ -675,6 +704,8 @@ export function FocusProvider({ children }: { children: ReactNode }) {
           cdDurationMs: durationMs,
           cdRemainingMs: durationMs,
           cdEndAt: now + durationMs,
+          delayEndAt: null,
+          delayTarget: null,
         },
       };
     });
@@ -776,7 +807,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   const value = useMemo<FocusContextValue>(() => ({
     session, focusActive: session.active, wakeLockActive, enterFocusMode, launchTabataInFocus, launchCountdownInFocus,
     requestExitFocusMode, toggleTool, closeTool, setToolSize, setHalfHeightPx, setTimerMode, toggleMute, toggleAutoRest,
-    toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown, addCountdownPreset,
+    setStartDelay, toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown, addCountdownPreset,
     removeCountdownPreset, triggerAutoRest, lastStopEarly, registerFlexRunner, startFlexibleTabata,
     syncFlexibleTabataAfterItemsChange, toggleFlexibleTabata, skipFlexibleTabataPhase, stopEarlyFlexibleTabata,
     clearFlexibleTabata, setTabataConfig, toggleTabata, resetTabata,
@@ -787,7 +818,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     saveChallengeResult, rematchChallenge, newChallengeSetup,
   }), [
     session, wakeLockActive, enterFocusMode, launchTabataInFocus, launchCountdownInFocus, requestExitFocusMode,
-    toggleTool, closeTool, setToolSize, setHalfHeightPx, setTimerMode, toggleMute, toggleAutoRest, toggleStopwatch,
+    toggleTool, closeTool, setToolSize, setHalfHeightPx, setTimerMode, toggleMute, toggleAutoRest, setStartDelay, toggleStopwatch,
     resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown, addCountdownPreset, removeCountdownPreset,
     triggerAutoRest, lastStopEarly, registerFlexRunner, startFlexibleTabata, syncFlexibleTabataAfterItemsChange,
     toggleFlexibleTabata, skipFlexibleTabataPhase, stopEarlyFlexibleTabata, clearFlexibleTabata, setTabataConfig,

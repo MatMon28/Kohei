@@ -68,6 +68,17 @@ export function CoachMusicView() {
 
   const hasQuery = Boolean(query.trim());
 
+  const handleToggleArchive = async (assignmentId: string, archived: boolean) => {
+    if (archived) {
+      const title = trackById.get(
+        state.coachMusicAssignments.find((a) => a.id === assignmentId)?.trackId ?? '',
+      )?.title;
+      if (!(await confirm({ title: t.music.archiveConfirmTitle, message: title, confirmLabel: t.music.archive, danger: false }))) return;
+      if (currentItem?.assignmentId === assignmentId) stop();
+    }
+    mutate((prev) => setMusicAssignmentArchived(prev, assignmentId, archived));
+  };
+
   const handleDeleteAssignment = async (assignmentId: string) => {
     const title = trackById.get(
       state.coachMusicAssignments.find((a) => a.id === assignmentId)?.trackId ?? '',
@@ -396,6 +407,7 @@ export function CoachMusicView() {
                   onToggleAthlete={(key, next) => setOpenAthletes((p) => ({ ...p, [key]: next }))}
                   onToggleArchived={(key, next) => setOpenArchivedStrip((p) => ({ ...p, [key]: next }))}
                   onPlayGymnast={playGymnast}
+                  onToggleArchive={handleToggleArchive}
                   onDeleteAssignment={handleDeleteAssignment}
                 />
               )}
@@ -411,6 +423,7 @@ export function CoachMusicView() {
                   onToggleGroup={(key, next) => setOpenGroups((p) => ({ ...p, [key]: next }))}
                   onToggleArchived={(key, next) => setOpenArchivedStrip((p) => ({ ...p, [key]: next }))}
                   onPlayPrepPlan={playPrepPlan}
+                  onToggleArchive={handleToggleArchive}
                   onDeleteAssignment={handleDeleteAssignment}
                 />
               )}
@@ -475,7 +488,7 @@ export function CoachMusicView() {
                         onPlay={(aid) => playFolder(folder.id, aid)}
                         onTrim={(aid) => openModal({ type: 'musicTrim', assignmentId: aid })}
                         onCopy={(aid) => openModal({ type: 'musicCopy', sourceAssignmentId: aid })}
-                        onToggleArchive={(aid, arch) => mutate((prev) => setMusicAssignmentArchived(prev, aid, arch))}
+                        onToggleArchive={(aid, arch) => void handleToggleArchive(aid, arch)}
                         onDelete={handleDeleteAssignment}
                       />
                       <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">

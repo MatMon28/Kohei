@@ -192,4 +192,64 @@ describe('focusTimerRunner', () => {
     expect(tabReset.tabataPhase).toBe('IDLE');
     expect(tabReset.tabataEndAt).toBeNull();
   });
+
+  it('supports 3s/5s/10s delayed start for Stopwatch and Countdown with 3-2-1 beeps, start bell, and cancel', () => {
+    const audio = mockAudio();
+    const cues = createTimerCueTracker();
+    const base = { ...createInitialTimerState(), startDelaySeconds: 5 as const };
+
+    // Stopwatch starts with 5s delay when at 0
+    const swDelay = applyToggleStopwatch(base, 1000);
+    expect(swDelay.swStartedAt).toBeNull();
+    expect(swDelay.delayTarget).toBe('STOPWATCH');
+    expect(swDelay.delayEndAt).toBe(6000);
+    expect(needsSecondTimerClock(swDelay)).toBe(true);
+
+    // At 4.2s remaining -> no beep yet
+    stepTimerCuesAndReconcile(swDelay, cues, 1800, audio);
+    expect(audio.beeps).toHaveLength(0);
+
+    // At 3, 2, 1 seconds remaining -> 3 warning beeps
+    stepTimerCuesAndReconcile(swDelay, cues, 3200, audio); // 2.8s -> sec 3
+    stepTimerCuesAndReconcile(swDelay, cues, 4200, audio); // 1.8s -> sec 2
+    stepTimerCuesAndReconcile(swDelay, cues, 5200, audio); // 0.8s -> sec 1
+    expect(audio.beeps).toHaveLength(3);
+    expect(audio.bells).toHaveLength(0);
+
+    // Delay finishes at 6000 -> stopwatch anchored to 6000 and workStartBell plays
+    const swStarted = stepTimerCuesAndReconcile(swDelay, cues, 6050, audio);
+    expect(swStarted.delayFinished).toBe(true);
+    expect(swStarted.timer.delayEndAt).toBeNull();
+    expect(swStarted.timer.swStartedAt).toBe(6000);
+    expect(audio.bells).toHaveLength(1);
+
+    // Pausing and resuming mid-stopwatch skips delay
+    const swPaused = applyToggleStopwatch(swStarted.timer, 8500);
+    expect(swPaused.swAccumMs).toBe(2500);
+    const swResumed = applyToggleStopwatch(swPaused, 9000);
+    expect(swResumed.delayEndAt).toBeNull();
+    expect(swResumed.swStartedAt).toBe(9000);
+
+    // Toggling during delay cancels cleanly
+    const swDelay2 = applyToggleStopwatch({ ...base, startDelaySeconds: 3 }, 10_000);
+    expect(swDelay2.delayEndAt).toBe(13_000);
+    const swCancelled = applyToggleStopwatch(swDelay2, 11_000);
+    expect(swCancelled.delayEndAt).toBeNull();
+    expect(swCancelled.swStartedAt).toBeNull();
+
+    // Countdown with 10s delay transitions cleanly into countdown at exact delayEndAt
+    const cdAudio = mockAudio();
+    const cdCues = createTimerCueTracker();
+    const cdBase = { ...createInitialTimerState(), mode: 'COUNTDOWN' as const, startDelaySeconds: 10 as const, cdDurationMs: 30_000, cdRemainingMs: 30_000 };
+    const cdDelay = applyToggleCountdown(cdBase, 2000);
+    expect(cdDelay.cdEndAt).toBeNull();
+    expect(cdDelay.delayTarget).toBe('COUNTDOWN');
+    expect(cdDelay.delayEndAt).toBe(12_000);
+
+    const cdStarted = stepTimerCuesAndReconcile(cdDelay, cdCues, 12_000, cdAudio);
+    expect(cdStarted.delayFinished).toBe(true);
+    expect(cdStarted.timer.delayEndAt).toBeNull();
+    expect(cdStarted.timer.cdEndAt).toBe(42_000);
+    expect(cdAudio.bells).toHaveLength(1);
+  });
 });

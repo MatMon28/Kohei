@@ -42,7 +42,7 @@
 | `prep/PrepSetDetailEditor.tsx` | Shared set outcome/achieved stepper, skip/more-options controls, weight override, and note editor for `PrepLogModal` and `PrepSetRunner`. |
 | `prep/prepPlanModalHelpers.ts` | Pure record-building helpers (`buildPrepPlanRecord`, `buildTodayPrepLog`) for `PrepPlanModal`. |
 | `focus/FocusWorkspace.tsx` | Option A Focus Mode portal layout engine (`Strip`, `Half`, `Full`, draggable `WidgetResizeHandle`, and non-blocking `LogAttemptModal` + `PrepLogModal` coexistence). |
-| `focus/FocusTimerWidget.tsx` | Focus Timer widget: Stopwatch (tap-anywhere), Countdown (presets + Auto-rest), and Tabata (4-step keypad, Focus-only saved setups, phase tones). |
+| `focus/FocusTimerWidget.tsx` | Focus Timer widget: Stopwatch (tap-anywhere + optional 3s/5s/10s delayed start), Countdown (presets + Auto-rest + optional 3s/5s/10s delayed start), and Tabata (4-step keypad, Focus-only saved setups, phase tones). |
 | `focus/FocusTimerPanes.tsx` | Stopwatch, Countdown, and Tabata panes extracted for `FocusTimerWidget`. |
 | `focus/FocusTimerPresetStrips.tsx` | Single-line overflow preset strips (`...` expand to horizontal scroll, auto-compress on Start/Reset) for `FocusTimerWidget`. |
 | `focus/FocusTimerSubparts.tsx` | Extracted `TabataSetupModal` and `FocusTimerModals` for `FocusTimerWidget`. |

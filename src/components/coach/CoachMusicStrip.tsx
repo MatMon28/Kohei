@@ -208,7 +208,7 @@ function MusicScrubBar({
  */
 export function CoachMusicStrip(): ReactElement | null {
   const { state, t } = useAppState();
-  const { activeTab, openModal } = useAppUi();
+  const { activeTab, openModal, confirm } = useAppUi();
   const {
     queue, currentItem, status, isPlaying,
     effectiveDurationSec, cuedNextLabel,
@@ -653,7 +653,12 @@ export function CoachMusicStrip(): ReactElement | null {
                     <button
                       type="button"
                       className="kh-mini-btn pressable !size-8"
-                      onClick={archiveCurrentAssignment}
+                      onClick={() => {
+                        void (async () => {
+                          if (!(await confirm({ title: t.music.archiveConfirmTitle, message: currentItem.title, confirmLabel: t.music.archive, danger: false }))) return;
+                          archiveCurrentAssignment();
+                        })();
+                      }}
                       aria-label={t.music.archive}
                       title={t.music.archive}
                     >

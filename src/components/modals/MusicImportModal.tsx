@@ -1,4 +1,4 @@
-import { FolderPlus, Music, Trash2 } from 'lucide-react';
+import { FolderPlus, Music, Trash2, UserPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -22,6 +22,7 @@ import {
   type ImportAssignMode,
 } from '../../utils/musicImportLogic';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
+import { Collapse } from '../common/Collapse';
 import { ChipChoice, Field, Segmented } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { SearchSelectField } from '../common/SearchSelectField';
@@ -42,38 +43,98 @@ export function MusicImportModal({
   const [batchFolderName, setBatchFolderName] = useState(() =>
     defaultBatchFolderName(source ?? 'files', new Date(), lang),
   );
+  const [pendingAthletes, setPendingAthletes] = useState<CoachAthlete[]>([]);
+  const [creatingForTempId, setCreatingForTempId] = useState<string | null>(null);
+  const [newAthleteName, setNewAthleteName] = useState('');
+  const [newAthleteGroupId, setNewAthleteGroupId] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const { dirty } = useUnsavedGuard({ items, batchFolderName });
+  const { dirty } = useUnsavedGuard({ items, batchFolderName, pendingAthletes });
   const isMulti = items.length > 1;
   const iosTip = isIosBrowser();
+
+  const pendingAthleteIds = useMemo(() => new Set(pendingAthletes.map((a) => a.id)), [pendingAthletes]);
+  const allAthletes = useMemo(
+    () => [...state.coachAthletes, ...pendingAthletes].sort((a, b) => a.name.localeCompare(b.name)),
+    [state.coachAthletes, pendingAthletes],
+  );
+  const groupNameById = useMemo(
+    () => new Map(state.coachGroups.map((g) => [g.id, g.name])),
+    [state.coachGroups],
+  );
 
   const athletesByGroup = useMemo(() => {
     const map = new Map<string, CoachAthlete[]>();
     for (const g of state.coachGroups) {
       map.set(
         g.id,
-        state.coachAthletes.filter((a) => a.groupIds.includes(g.id)).sort((a, b) => a.name.localeCompare(b.name)),
+        allAthletes.filter((a) => a.groupIds.includes(g.id)),
       );
     }
     map.set(
       'UNASSIGNED',
-      state.coachAthletes.filter((a) => a.groupIds.length === 0).sort((a, b) => a.name.localeCompare(b.name)),
+      allAthletes.filter((a) => a.groupIds.length === 0),
     );
     return map;
-  }, [state.coachAthletes, state.coachGroups]);
+  }, [allAthletes, state.coachGroups]);
 
   const updateItem = (idx: number, patch: Partial<DraftImportFile>) => {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
   };
 
   const handleGroupChange = (idx: number, groupId: string) => {
-    const validIds = new Set((athletesByGroup.get(groupId) ?? []).map((a) => a.id));
+    const validIds = groupId
+      ? new Set((athletesByGroup.get(groupId) ?? []).map((a) => a.id))
+      : new Set(allAthletes.map((a) => a.id));
     setItems((prev) => applyStickyGroupSelection(prev, idx, groupId, validIds));
   };
 
+  const openCreateGymnast = (item: DraftImportFile) => {
+    setCreatingForTempId(item.tempId);
+    setNewAthleteName('');
+    setNewAthleteGroupId(item.groupId && item.groupId !== 'UNASSIGNED' ? item.groupId : '');
+  };
+
+  const commitNewGymnast = (idx: number) => {
+    const trimmed = newAthleteName.trim();
+    if (!trimmed) return;
+    const nowIso = new Date().toISOString();
+    const pickedGroup = newAthleteGroupId
+      ? state.coachGroups.find((g) => g.id === newAthleteGroupId)
+      : undefined;
+    const discipline =
+      pickedGroup?.discipline === 'WAG'
+        ? 'WAG'
+        : pickedGroup?.discipline === 'MAG'
+          ? 'MAG'
+          : (state.profile?.discipline ?? 'MAG');
+    const created: CoachAthlete = {
+      id: uid(),
+      name: trimmed,
+      discipline,
+      groupIds: newAthleteGroupId ? [newAthleteGroupId] : [],
+      subgroupByGroup: {},
+      skillsToLearn: [],
+      notes: '',
+      updatedAt: nowIso,
+    };
+    setPendingAthletes((prev) => [...prev, created]);
+    updateItem(idx, {
+      athleteId: created.id,
+      groupId: newAthleteGroupId || 'UNASSIGNED',
+      groupExplicitlySet: true,
+    });
+    setCreatingForTempId(null);
+    setNewAthleteName('');
+    setNewAthleteGroupId('');
+  };
+
   const removeItem = (idx: number) => {
+    const removedId = items[idx]?.tempId;
+    if (removedId && creatingForTempId === removedId) {
+      setCreatingForTempId(null);
+    }
     setItems((prev) => prev.filter((_, i) => i !== idx));
   };
 
@@ -229,8 +290,16 @@ export function MusicImportModal({
         }
       }
 
+      const usedAthleteIds = new Set(
+        items
+          .filter((d) => d.assignMode === 'gymnast' && d.athleteId)
+          .map((d) => d.athleteId),
+      );
+      const athletesToCreate = pendingAthletes.filter((a) => usedAthleteIds.has(a.id));
+
       mutate((prev) => ({
         ...prev,
+        coachAthletes: athletesToCreate.length > 0 ? [...prev.coachAthletes, ...athletesToCreate] : prev.coachAthletes,
         coachMusicTracks: [...prev.coachMusicTracks, ...newTracks],
         coachMusicFolders: [...prev.coachMusicFolders, ...newFolders],
         coachMusicAssignments: [...prev.coachMusicAssignments, ...newAssignments],
@@ -261,7 +330,8 @@ export function MusicImportModal({
       title={t.music.importTitle}
       tone="PH"
       wide
-      fitContent
+      fitContent={!isMulti}
+      tall={isMulti}
       onClose={() => void handleCancelClose()}
       unsaved={{ dirty, onSave: () => void handleSave(), canSave }}
       footer={
@@ -282,7 +352,7 @@ export function MusicImportModal({
         </div>
       }
     >
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-3.5">
         {saveError && (
           <div role="alert" className="rounded-xl border border-fail-border bg-fail p-2.5 text-xs font-bold text-fail-ink">
             {saveError}
@@ -295,13 +365,13 @@ export function MusicImportModal({
         )}
 
         {isMulti && (
-          <div className="kh-inner p-3">
+          <div className="kh-inner min-w-0 p-3">
             <Field label={t.music.batchFolderLabel}>
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 <FolderPlus size={15} className="shrink-0 text-tone-accent" data-tone="PH" data-tone-ink aria-hidden="true" />
                 <input
                   type="text"
-                  className="kh-input min-w-0 flex-1"
+                  className="kh-input !min-h-10 min-w-0 flex-1 !px-2.5 text-sm"
                   value={batchFolderName}
                   onChange={(e) => setBatchFolderName(e.target.value)}
                 />
@@ -310,32 +380,33 @@ export function MusicImportModal({
           </div>
         )}
 
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           {items.map((item, idx) => {
-            const groupAthletes = item.groupId ? athletesByGroup.get(item.groupId) ?? [] : [];
+            const visibleAthletes = item.groupId ? (athletesByGroup.get(item.groupId) ?? []) : allAthletes;
+            const isCreating = creatingForTempId === item.tempId;
             const modeChips: Array<{ id: ImportAssignMode; label: string }> = [
               { id: 'folder', label: t.music.assignFolderOnly },
               { id: 'gymnast', label: t.music.assignGymnast },
               { id: 'prepPlan', label: t.music.assignPrepPlan },
             ];
             return (
-              <div key={item.tempId} className="kh-inner space-y-2.5 p-3">
-                <div className="flex items-center gap-2">
-                  <Music size={15} className="shrink-0 text-tone-accent" data-tone="PH" data-tone-ink />
+              <div key={item.tempId} className="kh-inner min-w-0 space-y-2.5 p-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Music size={15} className="shrink-0 text-tone-accent" data-tone="PH" data-tone-ink aria-hidden="true" />
                   <input
                     type="text"
                     aria-label={t.music.trackTitleLabel}
-                    className="kh-input min-w-0 flex-1"
+                    className="kh-input !min-h-10 min-w-0 flex-1 !px-2.5 text-sm"
                     value={item.title}
                     onChange={(e) => updateItem(idx, { title: e.target.value })}
                   />
-                  <span className="text-xs font-bold tabular-nums text-muted">
+                  <span className="shrink-0 text-xs font-bold tabular-nums text-muted">
                     {formatAudioDuration(item.durationSeconds)}
                   </span>
                   {items.length > 1 && (
                     <button
                       type="button"
-                      className="kh-mini-btn pressable !size-8"
+                      className="kh-mini-btn pressable !size-8 shrink-0"
                       aria-label={t.common.delete}
                       title={t.common.delete}
                       onClick={() => removeItem(idx)}
@@ -346,36 +417,120 @@ export function MusicImportModal({
                 </div>
 
                 <Segmented<ImportAssignMode>
-                  uniform
-                  onTile
+                  className="w-full"
                   tone="PH"
                   label={t.music.importTitle}
                   value={item.assignMode}
-                  onChange={(mode) => updateItem(idx, { assignMode: mode })}
+                  onChange={(mode) => {
+                    if (mode !== 'gymnast' && isCreating) setCreatingForTempId(null);
+                    updateItem(idx, { assignMode: mode });
+                  }}
                   options={modeChips.map((chip) => ({ value: chip.id, label: chip.label }))}
                 />
 
                 {item.assignMode === 'gymnast' && (
-                  <div className="space-y-2">
-                    <ChipChoice
-                      compact
-                      value={item.groupId || undefined}
-                      onChange={(id) => handleGroupChange(idx, id ?? '')}
-                      label={t.music.pickGroup}
-                      options={[
-                        ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
-                        { value: 'UNASSIGNED', label: t.music.unassignedGroup },
-                      ]}
-                    />
+                  <div className="min-w-0 space-y-2">
+                    {state.coachGroups.length > 0 && (
+                      <ChipChoice
+                        compact
+                        value={item.groupId || undefined}
+                        onChange={(id) => handleGroupChange(idx, id ?? '')}
+                        label={t.music.pickGroup}
+                        options={[
+                          ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
+                          { value: 'UNASSIGNED', label: t.music.unassignedGroup },
+                        ]}
+                      />
+                    )}
                     <SearchSelectField
                       size="sm"
                       value={item.athleteId || undefined}
-                      onChange={(id) => updateItem(idx, { athleteId: id ?? '' })}
+                      onChange={(id) => {
+                        const chosen = id ? allAthletes.find((a) => a.id === id) : undefined;
+                        const inferredGroup =
+                          !item.groupId && chosen
+                            ? (chosen.groupIds.length === 1 ? chosen.groupIds[0] : chosen.groupIds.length === 0 ? 'UNASSIGNED' : '')
+                            : item.groupId;
+                        updateItem(idx, { athleteId: id ?? '', groupId: inferredGroup });
+                      }}
                       placeholder={t.music.pickGymnast}
                       ariaLabel={t.music.pickGymnast}
-                      disabled={!item.groupId}
-                      options={groupAthletes.map((a) => ({ id: a.id, label: a.name }))}
+                      options={visibleAthletes.map((a) => {
+                        const groupLabels = a.groupIds
+                          .map((gid) => groupNameById.get(gid))
+                          .filter((name): name is string => Boolean(name));
+                        return {
+                          id: a.id,
+                          label: a.name,
+                          sub: !item.groupId && groupLabels.length > 0 ? groupLabels.join(', ') : undefined,
+                          trailing: pendingAthleteIds.has(a.id) ? (
+                            <span className="kh-tag shrink-0" data-tone="PH">{t.music.newGymnastBadge}</span>
+                          ) : undefined,
+                        };
+                      })}
                     />
+
+                    {!isCreating && (
+                      <button
+                        type="button"
+                        className="kh-chip pressable !min-h-8 w-full justify-center gap-1.5 text-xs"
+                        data-tone="PH"
+                        onClick={() => openCreateGymnast(item)}
+                      >
+                        <UserPlus size={13} aria-hidden="true" />
+                        <span>{t.music.newGymnast}</span>
+                      </button>
+                    )}
+
+                    <Collapse open={isCreating}>
+                      <div className="kh-card min-w-0 space-y-2.5 p-3">
+                        <Field label={t.music.newGymnast}>
+                          <input
+                            type="text"
+                            className="kh-input !min-h-10 w-full !px-2.5 text-sm"
+                            placeholder={t.music.newGymnastNamePlaceholder}
+                            value={newAthleteName}
+                            onChange={(e) => setNewAthleteName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                commitNewGymnast(idx);
+                              }
+                            }}
+                          />
+                        </Field>
+                        {state.coachGroups.length > 0 && (
+                          <Field label={t.music.pickGroup}>
+                            <ChipChoice
+                              compact
+                              value={newAthleteGroupId || undefined}
+                              onChange={(id) => setNewAthleteGroupId(id ?? '')}
+                              label={t.music.pickGroup}
+                              options={state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone }))}
+                            />
+                          </Field>
+                        )}
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            className="kh-btn pressable !min-h-9 !px-3 text-xs"
+                            onClick={() => setCreatingForTempId(null)}
+                          >
+                            {t.common.cancel}
+                          </button>
+                          <button
+                            type="button"
+                            className="kh-btn pressable !min-h-9 !px-3 text-xs"
+                            data-variant="tone"
+                            data-tone="PH"
+                            disabled={!newAthleteName.trim()}
+                            onClick={() => commitNewGymnast(idx)}
+                          >
+                            {t.music.createAndAssign}
+                          </button>
+                        </div>
+                      </div>
+                    </Collapse>
                   </div>
                 )}
 

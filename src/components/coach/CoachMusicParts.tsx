@@ -317,6 +317,7 @@ export function GymnastMusicSection({
   onToggleAthlete,
   onToggleArchived,
   onPlayGymnast,
+  onToggleArchive,
   onDeleteAssignment,
 }: {
   gymnastGroups: GymnastGroupEntry[];
@@ -328,6 +329,7 @@ export function GymnastMusicSection({
   onToggleAthlete: (key: string, next: boolean) => void;
   onToggleArchived: (key: string, next: boolean) => void;
   onPlayGymnast: (athleteId: string, groupId: string, assignmentId: string) => void;
+  onToggleArchive: (assignmentId: string, archived: boolean) => void;
   onDeleteAssignment: (assignmentId: string) => void;
 }) {
   const { mutate, openModal, t } = useApp();
@@ -407,7 +409,7 @@ export function GymnastMusicSection({
                               onSetMain={() => mutate((prev) => setPrimaryGymnastSong(prev, athlete.id, a.id))}
                               onTrim={() => openModal({ type: 'musicTrim', assignmentId: a.id })}
                               onCopy={() => openModal({ type: 'musicCopy', sourceAssignmentId: a.id })}
-                              onToggleArchive={() => mutate((prev) => setMusicAssignmentArchived(prev, a.id, true))}
+                              onToggleArchive={() => onToggleArchive(a.id, true)}
                               onDelete={() => onDeleteAssignment(a.id)}
                             />
                           );
@@ -449,6 +451,7 @@ export function PrepPlanMusicSection({
   onToggleGroup,
   onToggleArchived,
   onPlayPrepPlan,
+  onToggleArchive,
   onDeleteAssignment,
 }: {
   prepPlanEntries: PrepPlanMusicEntry[];
@@ -459,9 +462,10 @@ export function PrepPlanMusicSection({
   onToggleGroup: (key: string, next: boolean) => void;
   onToggleArchived: (key: string, next: boolean) => void;
   onPlayPrepPlan: (planId: string, assignmentId?: string) => void;
+  onToggleArchive: (assignmentId: string, archived: boolean) => void;
   onDeleteAssignment: (assignmentId: string) => void;
 }) {
-  const { mutate, openModal, t } = useApp();
+  const { openModal, t } = useApp();
   return (
     <StoredTile
       id="coach-music-prep"
@@ -530,7 +534,7 @@ export function PrepPlanMusicSection({
                   onPlay={(aid) => onPlayPrepPlan(plan.id, aid)}
                   onTrim={(aid) => openModal({ type: 'musicTrim', assignmentId: aid })}
                   onCopy={(aid) => openModal({ type: 'musicCopy', sourceAssignmentId: aid })}
-                  onToggleArchive={(aid, arch) => mutate((prev) => setMusicAssignmentArchived(prev, aid, arch))}
+                  onToggleArchive={onToggleArchive}
                   onDelete={onDeleteAssignment}
                 />
                 <ArchivedAssignmentList

@@ -15,7 +15,6 @@ import {
 } from '../storage/repository';
 import { subscribeTabSync } from '../storage/tabSync';
 import { clearAllRemovals, setActiveUndoProfileId } from '../utils/undoRemoval';
-import { patchUiState, readUiState } from '../storage/uiState';
 import {
   clearTrainingTilesExpanded,
   resetExpandedTiles,
@@ -338,16 +337,13 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   }, []);
 
   const [activeTab, setActiveTabState] = useState<TabId>(() => {
-    const saved = readUiState().activeTab as string | undefined;
-    const normalized = saved === 'skills' ? 'routines' : saved === 'conditioning' ? 'prep' : saved;
     const allowed: readonly TabId[] = initial.profile?.role === 'COACH'
       ? getVisibleCoachTabs(initial.settings)
       : getVisibleGymnastTabs(initial.settings);
-    return normalized && (allowed as readonly string[]).includes(normalized) ? (normalized as TabId) : allowed[0];
+    return allowed[0];
   });
   const setActiveTab = useCallback((tab: TabId) => {
     setActiveTabState(tab);
-    patchUiState({ activeTab: tab });
   }, []);
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
   const [planFocusDate, setPlanFocusDate] = useState<string | null>(null);

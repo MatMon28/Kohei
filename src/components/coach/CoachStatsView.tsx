@@ -111,8 +111,8 @@ export function CoachStatsView() {
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2" data-tour-id="coach-stats-controls">
-        <div />
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" data-tour-id="coach-stats-controls">
+        <div className="hidden sm:block" />
         <Segmented
           uniform
           value={timeframe}
@@ -125,7 +125,7 @@ export function CoachStatsView() {
             { value: 'CUSTOM', label: t.stats.custom },
           ]}
         />
-        <div className="flex items-center justify-end gap-1.5">
+        <div className="flex shrink-0 items-center justify-end gap-1.5">
           {isDirty && (
             <button
               type="button"

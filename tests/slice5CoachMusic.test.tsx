@@ -10,13 +10,15 @@ import { CoachScheduleWeekView } from '../src/components/coach/CoachScheduleWeek
 import { CoachTrainingView } from '../src/components/coach/CoachTrainingView';
 import { ConfirmHost } from '../src/components/common/Modal';
 import { UndoRemovalNotice } from '../src/components/common/UndoRemovalNotice';
-import { AppProvider } from '../src/context/AppContext';
+import { MusicImportModal } from '../src/components/modals/MusicImportModal';
+import { AppProvider, useApp } from '../src/context/AppContext';
 import { emptyState } from '../src/context/appStorage';
 import { CoachMusicProvider } from '../src/context/CoachMusicContext';
 import { CoachWidgetsProvider } from '../src/context/CoachWidgetsContext';
 import { FocusProvider } from '../src/context/FocusContext';
 import { en } from '../src/i18n/en';
 import { COACH_WIDGETS_KEY } from '../src/storage/focusSession';
+import { writeUiState } from '../src/storage/uiState';
 import type { AppState, CoachGroup, CoachPlannedSession } from '../src/types';
 
 function makeCoachState(overrides: Partial<AppState> = {}): AppState {
@@ -226,7 +228,7 @@ describe('Coach & Music UI flows', () => {
     expect(screen.getByText('North Hall').textContent).toBe('North Hall');
   });
 
-  it('CoachMusicView AssignmentRow Archive button toggles archived directly and fuzzy search matches typos', () => {
+  it('CoachMusicView AssignmentRow Archive button asks for confirmation before archiving and fuzzy search matches typos', async () => {
     const now = '2026-06-15T00:00:00Z';
     const state = makeCoachState({
       coachGroups: [
@@ -301,9 +303,101 @@ describe('Coach & Music UI flows', () => {
     const archiveBtn = screen.getAllByRole('button', { name: en.music.archive })[0];
     fireEvent.click(archiveBtn);
 
-    expect(screen.queryByText(en.confirm.deleteTitle)).toBeNull();
+    // Confirmation dialog appears; cancelling keeps the song active
+    const cancelDialog = await screen.findByRole('dialog');
+    expect(within(cancelDialog).getByText(en.music.archiveConfirmTitle)).toBeTruthy();
+    fireEvent.click(within(cancelDialog).getByRole('button', { name: en.common.cancel }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // Confirming archives the song
+    fireEvent.click(screen.getAllByRole('button', { name: en.music.archive })[0]);
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: en.music.archive }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
     fireEvent.change(searchInput, { target: { value: '' } });
     expect(screen.getAllByText(en.music.archivedCount.replace('{n}', '1')).length).toBeGreaterThan(0);
+  });
+
+  it('MusicImportModal allows creating a new gymnast inline and assigning the imported song to them', async () => {
+    const now = '2026-06-15T00:00:00Z';
+    const state = makeCoachState({
+      coachGroups: [
+        {
+          id: 'g1',
+          name: 'Squad A',
+          discipline: 'WAG',
+          categoryIds: [],
+          tone: 'FX',
+          coachIds: [],
+          subgroups: [],
+          trainingDays: ['mon'],
+          startTime: '16:00',
+          endTime: '18:00',
+          updatedAt: now,
+        },
+      ],
+    });
+    const onClose = vi.fn();
+    function Probe() {
+      const app = useApp();
+      return (
+        <>
+          <div data-testid="athletes-json">{JSON.stringify(app.state.coachAthletes)}</div>
+          <div data-testid="assignments-json">{JSON.stringify(app.state.coachMusicAssignments)}</div>
+          <MusicImportModal
+            initialItems={[
+              {
+                tempId: 'tmp-1',
+                filename: 'floor-song.mp3',
+                title: 'Floor Song',
+                mimeType: 'audio/mpeg',
+                sizeBytes: 1024,
+                durationSeconds: 90,
+                assignMode: 'gymnast',
+                groupId: '',
+                groupExplicitlySet: false,
+                athleteId: '',
+                prepPlanId: '',
+              },
+            ]}
+            onClose={onClose}
+          />
+        </>
+      );
+    }
+
+    renderWithCoachProviders(<Probe />, state);
+
+    fireEvent.click(screen.getByRole('button', { name: en.music.newGymnast }));
+    fireEvent.change(screen.getByPlaceholderText(en.music.newGymnastNamePlaceholder), {
+      target: { value: 'Sofia Bianchi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: en.music.createAndAssign }));
+
+    // Save import
+    fireEvent.click(screen.getByRole('button', { name: en.music.saveImport.replace('{n}', '1') }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    const athletes = JSON.parse(screen.getByTestId('athletes-json').textContent || '[]');
+    const assignments = JSON.parse(screen.getByTestId('assignments-json').textContent || '[]');
+    expect(athletes).toHaveLength(1);
+    expect(athletes[0].name).toBe('Sofia Bianchi');
+    expect(assignments).toHaveLength(1);
+    expect(assignments[0].targetType).toBe('GYMNAST');
+    expect(assignments[0].targetId).toBe(athletes[0].id);
+  });
+
+  it('AppProvider always opens on the main tab even if another tab was previously stored in uiState', () => {
+    writeUiState({ activeTab: 'stats' });
+    function TabProbe() {
+      const { activeTab } = useApp();
+      return <div data-testid="active-tab">{activeTab}</div>;
+    }
+    renderWithCoachProviders(<TabProbe />, makeCoachState());
+    expect(screen.getByTestId('active-tab').textContent).toBe('training');
   });
 
   it('CoachTrainingView Widgets Picker shows SUM counter badge total (25, not 0)', () => {

@@ -393,9 +393,9 @@ export function StatsView() {
             onToChange={(to) => { if (to) setCustom((c) => ({ ...c, to })); }}
           />
         )}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-          <div />
-          <div role="group" aria-label={t.common.apparatus} className="flex flex-wrap items-center justify-center gap-1.5">
+        <div className="flex items-center gap-2 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          <div className="hidden sm:block" />
+          <div role="group" aria-label={t.common.apparatus} className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-1.5">
             {availableApparatus.map((ap) => (
               <button
                 key={ap} type="button" className="kh-ap-circle pressable" data-tone={ap}
@@ -405,7 +405,7 @@ export function StatsView() {
               ><ApparatusIcon apparatus={ap} size={18} /></button>
             ))}
           </div>
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="flex shrink-0 items-center justify-end gap-1.5">
             {isDirty && (
               <button type="button" className="kh-icon-btn pressable border border-line bg-card" aria-label={t.stats.reset} title={t.stats.reset} onClick={handleReset}>
                 <RotateCcw size={15} />

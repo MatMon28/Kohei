@@ -62,9 +62,11 @@ import {
   clampEarlyStartSeconds,
   isAnyTimerRunning,
   reconcileTimers,
+  sanitizeTimerStartDelay,
   type FocusTabataConfig,
   type FocusTimerMode,
   type FocusTimerState,
+  type TimerStartDelaySeconds,
 } from '../utils/focusTimers';
 import { createLiveClockStore } from '../utils/focusClock';
 import {
@@ -114,6 +116,7 @@ interface CoachWidgetsContextValue {
 
   setTimerMode: (slot: CoachTimerSlot, mode: FocusTimerMode) => void;
   toggleMute: (slot: CoachTimerSlot) => void;
+  setStartDelay: (slot: CoachTimerSlot, seconds: TimerStartDelaySeconds) => void;
   toggleStopwatch: (slot: CoachTimerSlot) => void;
   resetStopwatch: (slot: CoachTimerSlot) => void;
   selectCountdownPreset: (slot: CoachTimerSlot, seconds: number) => void;
@@ -264,7 +267,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
 
     const processSlot = (slot: CoachTimerSlot, timer: FocusTimerState, now: number): FocusTimerState | null => {
       const res = stepTimerCuesAndReconcile(timer, audioRefs.current[slot], now);
-      return res.countdownFinished || res.tabataPhaseChanged ? res.timer : null;
+      return res.delayFinished || res.countdownFinished || res.tabataPhaseChanged ? res.timer : null;
     };
 
     const tick = () => {
@@ -299,7 +302,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
       const cur = widgetsRef.current;
       const r1 = reconcileTimerAudioOnVisibility(cur.timer1, audioRefs.current.timer1, now);
       const r2 = reconcileTimerAudioOnVisibility(cur.timer2, audioRefs.current.timer2, now);
-      if (r1.countdownFinished || r1.tabataPhaseChanged || r2.countdownFinished || r2.tabataPhaseChanged) {
+      if (r1.delayFinished || r1.countdownFinished || r1.tabataPhaseChanged || r2.delayFinished || r2.countdownFinished || r2.tabataPhaseChanged) {
         setWidgets((prev) => ({
           ...prev,
           timer1: reconcileTimers(prev.timer1, now).timer,
@@ -359,33 +362,59 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     updateTimer(slot, (tmr) => ({ ...tmr, muted: !tmr.muted }));
   }, [updateTimer]);
 
+  const setStartDelay = useCallback((slot: CoachTimerSlot, seconds: TimerStartDelaySeconds) => {
+    const safe = sanitizeTimerStartDelay(seconds);
+    updateTimer(slot, (tmr) => ({ ...tmr, startDelaySeconds: safe }));
+  }, [updateTimer]);
+
   const toggleStopwatch = useCallback((slot: CoachTimerSlot) => {
     unlockFocusAudio();
     const now = Date.now();
+    audioRefs.current[slot].delay = null;
     emitClock(now);
     updateTimer(slot, (tmr) => applyToggleStopwatch(tmr, now));
   }, [updateTimer]);
 
   const resetStopwatch = useCallback((slot: CoachTimerSlot) => {
-    updateTimer(slot, (tmr) => ({ ...tmr, swAccumMs: 0, swStartedAt: null }));
+    audioRefs.current[slot].delay = null;
+    updateTimer(slot, (tmr) => ({
+      ...tmr,
+      swAccumMs: 0,
+      swStartedAt: null,
+      ...(tmr.delayTarget === 'STOPWATCH' ? { delayEndAt: null, delayTarget: null } : {}),
+    }));
   }, [updateTimer]);
 
   const selectCountdownPreset = useCallback((slot: CoachTimerSlot, seconds: number) => {
     const durationMs = Math.max(1, Math.round(seconds)) * 1000;
     audioRefs.current[slot].cd = null;
-    updateTimer(slot, (tmr) => ({ ...tmr, cdDurationMs: durationMs, cdRemainingMs: durationMs, cdEndAt: null }));
+    audioRefs.current[slot].delay = null;
+    updateTimer(slot, (tmr) => ({
+      ...tmr,
+      cdDurationMs: durationMs,
+      cdRemainingMs: durationMs,
+      cdEndAt: null,
+      ...(tmr.delayTarget === 'COUNTDOWN' ? { delayEndAt: null, delayTarget: null } : {}),
+    }));
   }, [updateTimer]);
 
   const toggleCountdown = useCallback((slot: CoachTimerSlot) => {
     unlockFocusAudio();
     const now = Date.now();
+    audioRefs.current[slot].delay = null;
     emitClock(now);
     updateTimer(slot, (tmr) => applyToggleCountdown(tmr, now));
   }, [updateTimer]);
 
   const resetCountdown = useCallback((slot: CoachTimerSlot) => {
     audioRefs.current[slot].cd = null;
-    updateTimer(slot, (tmr) => ({ ...tmr, cdRemainingMs: tmr.cdDurationMs, cdEndAt: null }));
+    audioRefs.current[slot].delay = null;
+    updateTimer(slot, (tmr) => ({
+      ...tmr,
+      cdRemainingMs: tmr.cdDurationMs,
+      cdEndAt: null,
+      ...(tmr.delayTarget === 'COUNTDOWN' ? { delayEndAt: null, delayTarget: null } : {}),
+    }));
   }, [updateTimer]);
 
   const addCountdownPreset = useCallback((seconds: number) => {
@@ -639,7 +668,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     halfHeightPx: widgets.halfHeightPx, timer1: widgets.timer1, timer2: widgets.timer2,
     counter: widgets.counter, challenge: widgets.challenge, isTimer1Running, isTimer2Running,
     isCounterActive, isChallengeActive, activeGroupId, setActiveGroupId, toggleWidget, openWidget, closeWidget, setWidgetSize, setHalfHeightPx,
-    setTimerMode, toggleMute, toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown,
+    setTimerMode, toggleMute, setStartDelay, toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown,
     resetCountdown, addCountdownPreset, removeCountdownPreset, setTabataConfig, toggleTabata, resetTabata,
     skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, applyExternalTimerSnapshot, incrementCounter,
     setCounterMode, addCounterEntry, removeCounterEntry, resetCounter, setCounterNote, saveAndNewCounter,
@@ -649,7 +678,7 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
     saveChallengeResult, rematchChallenge, newChallengeSetup,
   }), [
     widgets, isTimer1Running, isTimer2Running, isCounterActive, isChallengeActive, activeGroupId,
-    toggleWidget, openWidget, closeWidget, setWidgetSize, setHalfHeightPx, setTimerMode, toggleMute,
+    toggleWidget, openWidget, closeWidget, setWidgetSize, setHalfHeightPx, setTimerMode, toggleMute, setStartDelay,
     toggleStopwatch, resetStopwatch, selectCountdownPreset, toggleCountdown, resetCountdown,
     addCountdownPreset, removeCountdownPreset, setTabataConfig, toggleTabata, resetTabata,
     skipTabataPhase, saveTabataPreset, deleteTabataPreset, applyTabataPreset, applyExternalTimerSnapshot, incrementCounter,

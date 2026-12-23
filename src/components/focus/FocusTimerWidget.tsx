@@ -13,9 +13,12 @@ import {
   getFlexTabataRemainingMs,
   getStopwatchElapsedMs,
   getTabataRemainingMs,
+  getTimerDelayRemainingMs,
+  sanitizeTimerStartDelay,
   type FocusTabataConfig,
   type FocusTimerMode,
   type FocusTimerState,
+  type TimerStartDelaySeconds,
 } from '../../utils/focusTimers';
 import { SwipeTabs } from '../common/SwipeTabs';
 import { CountdownPane, StopwatchPane, TabataPane } from './FocusTimerPanes';
@@ -36,6 +39,7 @@ export interface TimerWidgetController {
   onClose: () => void;
   setTimerMode: (mode: FocusTimerMode) => void;
   toggleMute: () => void;
+  setStartDelay: (seconds: TimerStartDelaySeconds) => void;
   toggleStopwatch: () => void;
   resetStopwatch: () => void;
   selectCountdownPreset: (seconds: number) => void;
@@ -71,6 +75,7 @@ export function FocusTimerWidget({ size, coexistCompact = false, controller }: {
   const onClose = controller ? controller.onClose : () => focus.closeTool('timer');
   const setTimerMode = controller ? controller.setTimerMode : focus.setTimerMode;
   const toggleMute = controller ? controller.toggleMute : focus.toggleMute;
+  const setStartDelay = controller ? controller.setStartDelay : focus.setStartDelay;
   const toggleStopwatch = controller ? controller.toggleStopwatch : focus.toggleStopwatch;
   const resetStopwatch = controller ? controller.resetStopwatch : focus.resetStopwatch;
   const selectCountdownPreset = controller ? controller.selectCountdownPreset : focus.selectCountdownPreset;
@@ -102,14 +107,20 @@ export function FocusTimerWidget({ size, coexistCompact = false, controller }: {
   const isFlexMode = Boolean(!controller && flex && flex.phase !== 'IDLE' && flex.phase !== 'PAUSED_FOR_REPS');
   const flexStep = flex && isFlexMode ? flex.steps[flex.stepIndex] : undefined;
 
+  const swDelaying = timer.delayEndAt != null && timer.delayTarget === 'STOPWATCH';
+  const cdDelaying = timer.delayEndAt != null && timer.delayTarget === 'COUNTDOWN';
+  const delayRemaining = getTimerDelayRemainingMs(timer, now);
+  const startDelaySeconds = sanitizeTimerStartDelay(timer.startDelaySeconds);
+
   const isTabataRunningOrPaused =
     timer.mode === 'TABATA' && (isFlexMode ? flex!.phase !== 'DONE' : (timer.tabataPhase === 'PREP' || timer.tabataPhase === 'WORK' || timer.tabataPhase === 'REST'));
-  const isSwActive = timer.swStartedAt !== null || timer.swAccumMs > 0;
-  const isCdActive = timer.cdEndAt !== null || timer.cdRemainingMs < timer.cdDurationMs;
+  const isSwActive = timer.swStartedAt !== null || timer.swAccumMs > 0 || swDelaying;
+  const isCdActive = timer.cdEndAt !== null || timer.cdRemainingMs < timer.cdDurationMs || cdDelaying;
   const isTimerActive = (timer.mode === 'STOPWATCH' && isSwActive) || (timer.mode === 'COUNTDOWN' && isCdActive) || isTabataRunningOrPaused;
 
   const activeTabPhase = isFlexMode ? flex!.phase : timer.tabataPhase;
-  const cardTone = timer.mode !== 'TABATA' ? baseTone : activeTabPhase === 'PREP' ? 'PB' : activeTabPhase === 'WORK' ? 'OK' : activeTabPhase === 'REST' ? 'SR' : baseTone;
+  const isModeDelaying = (timer.mode === 'STOPWATCH' && swDelaying) || (timer.mode === 'COUNTDOWN' && cdDelaying);
+  const cardTone = isModeDelaying ? 'PB' : timer.mode !== 'TABATA' ? baseTone : activeTabPhase === 'PREP' ? 'PB' : activeTabPhase === 'WORK' ? 'OK' : activeTabPhase === 'REST' ? 'SR' : baseTone;
 
   const swElapsed = getStopwatchElapsedMs(timer, now);
   const swRunning = timer.swStartedAt !== null;
@@ -117,7 +128,7 @@ export function FocusTimerWidget({ size, coexistCompact = false, controller }: {
   const cdRunning = timer.cdEndAt !== null;
   const tabRemaining = isFlexMode ? getFlexTabataRemainingMs(flex, now) : getTabataRemainingMs(timer, now);
   const tabRunning = isFlexMode ? flex!.endAt !== null : timer.tabataEndAt !== null;
-  const isTimerRunning = (timer.mode === 'STOPWATCH' && swRunning) || (timer.mode === 'COUNTDOWN' && cdRunning) || (timer.mode === 'TABATA' && tabRunning);
+  const isTimerRunning = (timer.mode === 'STOPWATCH' && (swRunning || swDelaying)) || (timer.mode === 'COUNTDOWN' && (cdRunning || cdDelaying)) || (timer.mode === 'TABATA' && tabRunning);
   const isFull = size === 'FULL' && !coexistCompact;
 
   const handleStopwatchCardClick = (e: MouseEvent<HTMLElement>) => {
@@ -131,7 +142,13 @@ export function FocusTimerWidget({ size, coexistCompact = false, controller }: {
     activeTabPhase === 'PREP' ? t.focus.tabataPrep : activeTabPhase === 'WORK' ? t.focus.tabataWork : activeTabPhase === 'REST' ? t.focus.tabataRest : activeTabPhase === 'DONE' ? t.focus.tabataDone : t.focus.tabataReady;
 
   if (size === 'STRIP') {
-    const readout = timer.mode === 'STOPWATCH' ? formatStopwatchMs(swElapsed) : timer.mode === 'COUNTDOWN' ? formatCountdownMs(cdRemaining) : formatCountdownMs(tabRemaining);
+    const readout = isModeDelaying
+      ? formatCountdownMs(delayRemaining)
+      : timer.mode === 'STOPWATCH'
+        ? formatStopwatchMs(swElapsed)
+        : timer.mode === 'COUNTDOWN'
+          ? formatCountdownMs(cdRemaining)
+          : formatCountdownMs(tabRemaining);
     const running = timer.mode === 'STOPWATCH' ? swRunning : timer.mode === 'COUNTDOWN' ? cdRunning : tabRunning;
     const onToggle = timer.mode === 'STOPWATCH' ? toggleStopwatch : timer.mode === 'COUNTDOWN' ? toggleCountdown : isFlexMode ? focus.toggleFlexibleTabata : toggleTabata;
 
@@ -144,8 +161,8 @@ export function FocusTimerWidget({ size, coexistCompact = false, controller }: {
         onClose={onClose}
         actions={(
           <>
-            <button type="button" className="kh-btn pressable !min-h-8 !px-2.5 !text-xs" data-on-tile="true" onClick={onToggle} aria-label={running ? t.focus.pause : t.focus.start} title={running ? t.focus.pause : t.focus.start}>
-              {running ? <Pause size={13} /> : <Play size={13} />}
+            <button type="button" className="kh-btn pressable !min-h-8 !px-2.5 !text-xs" data-on-tile="true" onClick={onToggle} aria-label={isModeDelaying ? t.common.cancel : running ? t.focus.pause : t.focus.start} title={isModeDelaying ? t.common.cancel : running ? t.focus.pause : t.focus.start}>
+              {isModeDelaying ? <X size={13} /> : running ? <Pause size={13} /> : <Play size={13} />}
             </button>
             {isTabataRunningOrPaused && isFlexMode && flex?.phase === 'WORK' && (
               <button type="button" className="kh-btn pressable !min-h-8 !px-2 !text-xs" data-variant="tone" data-tone="FAIL" onClick={focus.stopEarlyFlexibleTabata} aria-label={t.focus.stopEarlyFail} title={t.focus.stopEarlyFail}>
@@ -173,7 +190,11 @@ export function FocusTimerWidget({ size, coexistCompact = false, controller }: {
           {timer.mode === 'STOPWATCH' ? t.focus.stopwatch : timer.mode === 'COUNTDOWN' ? t.focus.countdown : isFlexMode ? `${flexStep?.exerciseName || t.focus.flexTabataLabel} · ${flex!.stepIndex + 1}/${flex!.steps.length}` : `${t.focus.tabata} · ${timer.tabataRound}/${timer.tabataConfig.rounds}`}
         </button>
 
-        {showAutoRest && timer.mode === 'COUNTDOWN' && timer.autoRest && (
+        {isModeDelaying && (
+          <span className="kh-tag flex-none" data-tone="PB">{t.focus.startingIn}</span>
+        )}
+
+        {showAutoRest && !isModeDelaying && timer.mode === 'COUNTDOWN' && timer.autoRest && (
           <span className="kh-tag flex-none" data-tone="OK">{t.focus.autoShort}</span>
         )}
 
@@ -235,7 +256,22 @@ export function FocusTimerWidget({ size, coexistCompact = false, controller }: {
         className={cn('min-h-0 flex-1', coexistCompact ? 'gap-2 px-2.5 pb-2.5' : isFull ? 'gap-4 px-4 pb-6' : 'gap-2.5 px-3 pb-4')}
         renderPane={(mode) => {
           if (mode === 'STOPWATCH') {
-            return <StopwatchPane coexistCompact={coexistCompact} isFull={isFull} swElapsed={swElapsed} swRunning={swRunning} onCardClick={handleStopwatchCardClick} onToggle={toggleStopwatch} onReset={resetStopwatch} />;
+            return (
+              <StopwatchPane
+                coexistCompact={coexistCompact}
+                isFull={isFull}
+                isSwActive={isSwActive}
+                startDelaySeconds={startDelaySeconds}
+                swDelaying={swDelaying}
+                delayRemaining={delayRemaining}
+                swElapsed={swElapsed}
+                swRunning={swRunning}
+                onChangeStartDelay={setStartDelay}
+                onCardClick={handleStopwatchCardClick}
+                onToggle={toggleStopwatch}
+                onReset={resetStopwatch}
+              />
+            );
           }
           if (mode === 'COUNTDOWN') {
             return (
@@ -248,8 +284,11 @@ export function FocusTimerWidget({ size, coexistCompact = false, controller }: {
                 showAutoRest={showAutoRest}
                 presets={presets}
                 cdPresetsExpanded={cdPresetsExpanded}
+                cdDelaying={cdDelaying}
+                delayRemaining={delayRemaining}
                 cdRemaining={cdRemaining}
                 cdRunning={cdRunning}
+                onChangeStartDelay={setStartDelay}
                 onClearFlexibleTabata={focus.clearFlexibleTabata}
                 onToggleAutoRest={focus.toggleAutoRest}
                 onExpandPresets={() => setCdPresetsExpanded(true)}

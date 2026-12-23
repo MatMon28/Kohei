@@ -1,5 +1,4 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { patchUiState, readUiState } from '../storage/uiState';
 
 let expanded: Set<string> | null = null;
 const keyListeners = new Map<string, Set<() => void>>();
@@ -7,13 +6,9 @@ const globalListeners = new Set<() => void>();
 
 function getExpandedSet(): Set<string> {
   if (expanded === null) {
-    expanded = new Set((readUiState().expandedTiles ?? []).filter((k) => !k.startsWith('training:')));
+    expanded = new Set();
   }
   return expanded;
-}
-
-function persistExpanded(set: Set<string>): void {
-  patchUiState({ expandedTiles: [...set].filter((k) => !k.startsWith('training:')) });
 }
 
 function notifyKey(key: string): void {
@@ -30,7 +25,6 @@ export function setTileExpanded(key: string, open: boolean): void {
   const set = getExpandedSet();
   if (set.has(key) === open) return;
   if (open) set.add(key); else set.delete(key);
-  persistExpanded(set);
   notifyKey(key);
 }
 
@@ -43,7 +37,6 @@ export function setTilesExpandedMany(entries: Array<[string, boolean]>): void {
     changed.push(key);
   }
   if (changed.length === 0) return;
-  persistExpanded(set);
   for (const key of changed) notifyKey(key);
 }
 
@@ -55,14 +48,12 @@ export function clearTrainingTilesExpanded(): void {
   }
   if (removed.length === 0) return;
   for (const key of removed) set.delete(key);
-  persistExpanded(set);
   for (const key of removed) notifyKey(key);
 }
 
 export function toggleTileExpanded(key: string): void {
   const set = getExpandedSet();
   if (set.has(key)) set.delete(key); else set.add(key);
-  persistExpanded(set);
   notifyKey(key);
 }
 
