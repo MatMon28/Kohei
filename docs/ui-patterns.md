@@ -53,8 +53,9 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | Expanded row footers | Place `Maximize2` on the left and right-aligned icon-only actions under `border-t border-line`. |
 | Icon-only accessibility | Every icon-only button requires both `aria-label` and `title`. |
 | Minimal theme tinting | Tinted glyphs and titles inside `data-tone` surfaces carry `data-tone-ink`. |
+| Two-tone card bodies | `Tile` / `StoredTile` accept `neutralBody` to render a tinted header over a neutral card body (used on Coach Training's Today's Rotations tile). |
 | Modal footer variants | Use `data-variant="tone"` for primary Save/Apply/Export/Restore actions and `data-variant="solid"` for Done. |
-| Modal height & scroll header | `Modal` accepts `tall` for full-height sheet/dialog sizing and `hideHeaderOnScroll` to render a flush sticky dialog header (`[data-sticky-header="true"]` + `.kh-dialog-body-inner`) that hides on downward scroll (staying hidden at the bottom) and reappears on upward scroll or near the top. |
+| Modal sizing & scroll header | `Modal` accepts `tall` for full-height sheet/dialog sizing, `wide` + `fitContent` for compact wide dialogs (such as `CoachSharePlanModal`), and `hideHeaderOnScroll` to render a flush sticky dialog header (`[data-sticky-header="true"]` + `.kh-dialog-body-inner`) that hides on downward scroll (staying hidden at the bottom) and reappears on upward scroll or near the top. |
 | Unsaved changes guard | Editable modals wire `useUnsavedGuard` via `Modal`'s `unsaved={{ dirty, onSave, canSave }}` prop. |
 | Date & range formatting | Route all date, date-time, and date-range checks through `src/utils/dates.ts` (`formatDay`, `formatDateTime`, `normalizeDateRange`, `isDateInRange`). |
 | Duration formatting | Format durations with `formatMinutes(..., t.common.min)` (`min`, never `′`). |
