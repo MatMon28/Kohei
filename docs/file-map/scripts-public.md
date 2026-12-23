@@ -39,5 +39,4 @@
 | File | Role |
 | --- | --- |
 | `.github/workflows/ci.yml` | Runs `typecheck`, `lint`, `test`, `build`, and the service-worker stamp verification on pushes to `main` and all pull requests. |
-| `.github/workflows/android.yml` | Runs `npm run android:prepare` and `./gradlew compileDebugJavaWithJavac testDebugUnitTest --no-daemon` (JDK 21, Node 22) when Android/Capacitor/deps/workflow files change (plus `workflow_dispatch`). |
 | `.github/workflows/pages.yml` | Builds and deploys the PWA to GitHub Pages. |

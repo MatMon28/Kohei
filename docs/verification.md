@@ -17,7 +17,6 @@ npm run check:quiet   # compact output for agent runs (test:quiet + vite --logLe
 
 **GitHub Actions CI:**
 - `.github/workflows/ci.yml` (`verify`): runs on push to `main` and on pull requests to any branch; executes `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`, and a `"Service worker was stamped"` assertion verifying `dist/offline-worker.js` has no remaining `__BUILD_ID__` placeholder and references `assets/`.
-- `.github/workflows/android.yml` (`android-check`, JDK 21, Node 22): runs on push to `main` and pull requests when `android/**`, `capacitor.config.*`, `package.json`, `package-lock.json`, `scripts/prepare-android.mjs`, or `.github/workflows/android.yml` change (plus manual `workflow_dispatch`); executes `npm run android:prepare` and `./gradlew compileDebugJavaWithJavac testDebugUnitTest --no-daemon` in `android/` (compiling the Android Java layer and running JVM Robolectric unit tests such as `ExportStoreTest`).
 
 ### Browser smoke test (`npm run test:browser`)
 
