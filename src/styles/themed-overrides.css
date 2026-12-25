@@ -6,6 +6,9 @@ html[data-theme="angular"] .kh-tile,
 html[data-theme="angular"] .kh-card { clip-path: var(--clip-lg); }
 html[data-theme="angular"] .kh-dialog { clip-path: var(--clip-lg); }
 html[data-theme="angular"] .kh-inner,
+html[data-theme="angular"] .kh-tile-neutral-body,
+html[data-theme="angular"] .kh-tile[data-size="sm"],
+html[data-theme="angular"] .kh-tile[data-size="xs"],
 html[data-theme="angular"] .kh-soft { clip-path: var(--clip-sm); }
 html[data-theme="angular"] .kh-btn,
 html[data-theme="angular"] .kh-chip,

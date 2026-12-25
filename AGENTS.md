@@ -13,7 +13,7 @@
 - `package-lock.json`, `dist/`
 
 ## Large files (> 600 lines; grep symbol first, read only needed line range)
-`gamSilver.ts`, `PlanView.tsx`, `coachSchedule.ts`, `ElementSelectorModal.tsx`, `GamRoutineParts.tsx`, `planning.ts`, `excelExport.ts`, `backup.ts`, `RoutineBuilderModal.tsx`, `FocusContext.tsx`, `useCoachScheduleDrag.ts`, `gamGold.ts`, `CoachTrainingView.tsx`, `PrepView.tsx`, `ElementSelectorParts.tsx`, `demoData.ts`, `cards.css`, `CoachScheduleView.tsx`, `gamSilverCatalog.ts`, `RoutinesView.tsx`, `PlanDayEditor.tsx`, `QuickStatsModal.tsx`, `AppContext.tsx`, `CoachWidgetsContext.tsx`, `gamGoldCatalog.ts`, `StatsView.tsx`, `Controls.tsx`, `PrepLogModal.tsx`, `CoachMusicParts.tsx`, `ApplyPlanModal.tsx`.
+`cards.css`, `useCoachScheduleDrag.ts`, `PrepView.tsx`, `CoachScheduleView.tsx`, `gamGold.ts`, `PreviewSpotlightController.tsx`, `coachDemoData.ts`, `CoachMusicStrip.tsx`, `ElementSelectorParts.tsx`, `demoData.ts`, `CoachMusicParts.tsx`, `CoachWidgetsContext.tsx`, `RoutinesView.tsx`, `gamSilverCatalog.ts`, `CoachGroupModeContext.tsx`, `AppContext.tsx`, `QuickStatsModal.tsx`, `PlanDayEditor.tsx`, `GymnastSpotlightOverlay.tsx`, `TrimSilenceModal.tsx`, `CoachMusicContext.tsx`, `CoachSharePlanModal.tsx`, `PrepLogModal.tsx`, `StatsView.tsx`, `gamGoldCatalog.ts`, `Controls.tsx`, `PlanWeeklyView.tsx`, `RoutineBuilderModal.tsx`, `CoachPlanView.tsx`, `ApplyPlanModal.tsx`.
 
 ## Token efficiency
 - **Grep before reading:** Locate symbols first, then read only the needed line range.

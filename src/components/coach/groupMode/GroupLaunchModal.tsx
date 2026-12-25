@@ -1,9 +1,10 @@
-import { CalendarClock, Check, Lock, UsersRound } from 'lucide-react';
+import { CalendarClock, Check, KeyRound, Lock, UsersRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAppState } from '../../../context/AppContext';
 import { useCoachGroupMode } from '../../../context/CoachGroupModeContext';
 import { isAndroidApp } from '../../../utils/android';
 import { extractBlockActivityIcons, sortGroupAthletesForRoster } from '../../../utils/coachGroupMode';
+import { hasCoachPin, hasCoachRecovery, hashCoachPin, hashRecoveryAnswer } from '../../../utils/coachPin';
 import { resolveEffectiveGroupDay } from '../../../utils/coachSchedule';
 import { cn } from '../../../utils/cn';
 import { todayKey } from '../../../utils/dates';
@@ -11,6 +12,7 @@ import { SwitchRow } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 import { EmptyHint } from '../../common/Tile';
 import { GroupPinModal } from './GroupPinModal';
+import { GroupPinRecoveryModal, GroupRecoverySetupModal } from './GroupPinRecoveryModal';
 import { ActivityIconBadge } from './GroupScheduleModal';
 
 /**
@@ -20,7 +22,7 @@ import { ActivityIconBadge } from './GroupScheduleModal';
  */
 export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
   const { state, t } = useAppState();
-  const { groupModeSettings, launchGroupMode } = useCoachGroupMode();
+  const { groupModeSettings, launchGroupMode, updateSessionSettings, emergencyResetAll } = useCoachGroupMode();
   const gm = t.coach.groupMode;
   const today = todayKey();
 
@@ -36,11 +38,15 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
     }
     return allLaunchableGroups[0]?.id ?? '';
   });
-  const [pin, setPin] = useState<string>(groupModeSettings.pin ?? '');
   const [lockApparatusTab, setLockApparatusTab] = useState<boolean>(groupModeSettings.lockApparatusTab);
   const [keepScreenAwake, setKeepScreenAwake] = useState<boolean>(groupModeSettings.keepScreenAwake);
   const [androidPinScreen, setAndroidPinScreen] = useState<boolean>(groupModeSettings.androidPinScreen);
-  const [pinModal, setPinModal] = useState<'CREATE' | 'VERIFY_THEN_CHANGE' | 'CREATE_AND_LAUNCH' | null>(null);
+  const [pinModal, setPinModal] = useState<
+    'CREATE' | 'VERIFY_THEN_CHANGE' | 'VERIFY_THEN_RECOVERY' | 'CREATE_AND_LAUNCH' | 'RECOVERY_SETUP' | 'FORGOT_PIN' | null
+  >(null);
+
+  const hasPin = hasCoachPin(groupModeSettings);
+  const hasRecovery = hasCoachRecovery(groupModeSettings);
 
   const selectedGroup = allLaunchableGroups.find((g) => g.id === selectedGroupId) ?? null;
   const roster = useMemo(
@@ -66,13 +72,14 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
 
   const handleStart = () => {
     if (!canLaunchGroup || !selectedGroup) return;
-    if (!pin) {
+    if (!hasPin) {
       setPinModal('CREATE_AND_LAUNCH');
       return;
     }
     launchGroupMode({
       groupId: selectedGroup.id,
-      pin,
+      pinHash: groupModeSettings.pinHash,
+      pin: groupModeSettings.pin,
       lockApparatusTab,
       keepScreenAwake,
       androidPinScreen: showAndroidPin && androidPinScreen,
@@ -203,33 +210,65 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          {/* 3. Coach 4-digit PIN */}
-          <div className="kh-card flex items-center justify-between gap-3 p-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span
-                className="grid size-9 flex-none place-items-center rounded-xl bg-tone text-tone-ink"
-                data-tone={pin ? 'OK' : 'COND'}
-                data-tone-ink
-              >
-                <Lock size={17} />
-              </span>
-              <div className="min-w-0">
-                <div className="text-sm font-extrabold">{gm.pinSection}</div>
-                <div className="text-xs font-medium text-muted">
-                  {pin ? gm.pinSavedHint : gm.pinSetupHint}
+          {/* 3. Coach 4-digit PIN & Recovery Question */}
+          <div className="kh-card divide-y divide-line">
+            <div className="flex items-center justify-between gap-3 p-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span
+                  className="grid size-9 flex-none place-items-center rounded-xl bg-tone text-tone-ink"
+                  data-tone={hasPin ? 'OK' : 'COND'}
+                  data-tone-ink
+                >
+                  <Lock size={17} />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold">{gm.pinSection}</div>
+                  <div className="text-xs font-medium text-muted">
+                    {hasPin ? gm.pinSavedHint : gm.pinSetupHint}
+                  </div>
                 </div>
               </div>
+              <button
+                type="button"
+                className="kh-btn pressable flex-none"
+                data-size="sm"
+                data-variant={hasPin ? undefined : 'tone'}
+                data-tone="COND"
+                onClick={() => setPinModal(hasPin ? 'VERIFY_THEN_CHANGE' : 'CREATE')}
+              >
+                {hasPin ? gm.changePinBtn : gm.setPinBtn}
+              </button>
             </div>
-            <button
-              type="button"
-              className="kh-btn pressable flex-none"
-              data-size="sm"
-              data-variant={pin ? undefined : 'tone'}
-              data-tone="COND"
-              onClick={() => setPinModal(pin ? 'VERIFY_THEN_CHANGE' : 'CREATE')}
-            >
-              {pin ? gm.changePinBtn : gm.setPinBtn}
-            </button>
+
+            {hasPin && (
+              <div className="flex items-center justify-between gap-3 p-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className="grid size-9 flex-none place-items-center rounded-xl bg-tone text-tone-ink"
+                    data-tone={hasRecovery ? 'OK' : 'COND'}
+                    data-tone-ink
+                  >
+                    <KeyRound size={17} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-sm font-extrabold">{gm.recoverySection}</div>
+                    <div className="text-xs font-medium text-muted">
+                      {hasRecovery ? gm.recoverySavedHint : gm.recoveryMissingHint}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="kh-btn pressable flex-none"
+                  data-size="sm"
+                  data-variant={hasRecovery ? undefined : 'tone'}
+                  data-tone="COND"
+                  onClick={() => setPinModal(hasRecovery ? 'VERIFY_THEN_RECOVERY' : 'RECOVERY_SETUP')}
+                >
+                  {hasRecovery ? gm.recoveryEditBtn : gm.recoverySetBtn}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* 4. Safeguards */}
@@ -261,8 +300,19 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
       {pinModal === 'CREATE' && (
         <GroupPinModal
           mode="create"
+          requireRecovery={!hasRecovery}
+          initialRecoveryQuestion={groupModeSettings.recoveryQuestion}
           onCreated={(nextPin) => {
-            setPin(nextPin);
+            updateSessionSettings({ pin: undefined, pinHash: hashCoachPin(nextPin) });
+            setPinModal(null);
+          }}
+          onCreatedWithRecovery={({ pin: nextPin, recoveryQuestion, recoveryAnswer }) => {
+            updateSessionSettings({
+              pin: undefined,
+              pinHash: hashCoachPin(nextPin),
+              recoveryQuestion,
+              recoveryAnswerHash: hashRecoveryAnswer(recoveryAnswer),
+            });
             setPinModal(null);
           }}
           onClose={() => setPinModal(null)}
@@ -272,8 +322,45 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
       {pinModal === 'VERIFY_THEN_CHANGE' && (
         <GroupPinModal
           mode="verify"
-          expectedPin={pin}
+          settings={groupModeSettings}
           onVerified={() => setPinModal('CREATE')}
+          onForgotPin={() => setPinModal('FORGOT_PIN')}
+          onClose={() => setPinModal(null)}
+        />
+      )}
+
+      {pinModal === 'VERIFY_THEN_RECOVERY' && (
+        <GroupPinModal
+          mode="verify"
+          settings={groupModeSettings}
+          onVerified={() => setPinModal('RECOVERY_SETUP')}
+          onForgotPin={() => setPinModal('FORGOT_PIN')}
+          onClose={() => setPinModal(null)}
+        />
+      )}
+
+      {pinModal === 'RECOVERY_SETUP' && (
+        <GroupRecoverySetupModal
+          initialQuestion={groupModeSettings.recoveryQuestion}
+          onSave={({ question, answer }) => {
+            updateSessionSettings({
+              recoveryQuestion: question,
+              recoveryAnswerHash: hashRecoveryAnswer(answer),
+            });
+            setPinModal(null);
+          }}
+          onClose={() => setPinModal(null)}
+        />
+      )}
+
+      {pinModal === 'FORGOT_PIN' && (
+        <GroupPinRecoveryModal
+          settings={groupModeSettings}
+          onRecovered={(nextPin) => {
+            updateSessionSettings({ pin: undefined, pinHash: hashCoachPin(nextPin) });
+            setPinModal(null);
+          }}
+          onEmergencyReset={emergencyResetAll}
           onClose={() => setPinModal(null)}
         />
       )}
@@ -281,13 +368,26 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
       {pinModal === 'CREATE_AND_LAUNCH' && selectedGroup && (
         <GroupPinModal
           mode="create"
+          requireRecovery={!hasRecovery}
+          initialRecoveryQuestion={groupModeSettings.recoveryQuestion}
           prompt={gm.pinRequiredError}
           onCreated={(nextPin) => {
-            setPin(nextPin);
             setPinModal(null);
             launchGroupMode({
               groupId: selectedGroup.id,
-              pin: nextPin,
+              pinHash: hashCoachPin(nextPin),
+              lockApparatusTab,
+              keepScreenAwake,
+              androidPinScreen: showAndroidPin && androidPinScreen,
+            });
+          }}
+          onCreatedWithRecovery={({ pin: nextPin, recoveryQuestion, recoveryAnswer }) => {
+            setPinModal(null);
+            launchGroupMode({
+              groupId: selectedGroup.id,
+              pinHash: hashCoachPin(nextPin),
+              recoveryQuestion,
+              recoveryAnswerHash: hashRecoveryAnswer(recoveryAnswer),
               lockApparatusTab,
               keepScreenAwake,
               androidPinScreen: showAndroidPin && androidPinScreen,

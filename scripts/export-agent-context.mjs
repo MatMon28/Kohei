@@ -82,11 +82,11 @@ export const MODULES = [
     exclude: [
       'src/utils/themes.ts',
       'src/utils/{attempts,search,stats,itemStats}.ts',
-      'src/utils/{planning,prep}.ts',
+      'src/utils/{planning,planningCore,prep}.ts',
       'src/utils/focus*.ts',
       'src/utils/coach*.ts',
       'src/utils/{music*,zipStore}.ts',
-      'src/utils/{backup,excelExport,xlsxWriter,fileExport}.ts',
+      'src/utils/{backup,backupMerge,excelExport,excelExportSheets,xlsxWriter,fileExport}.ts',
     ],
   },
   {
@@ -96,7 +96,8 @@ export const MODULES = [
     keyPaths: 'src/components/{training,routines,competition,stats}/**, src/engine/dscore/**, src/data/{apparatus,copCatalog}.ts',
     include: [
       'src/components/{training,routines,competition,stats}/**',
-      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,ElementSelectorParts,SilverSelectorParts,GoldSelectorParts,GoldHybridCopModal,GamSelectorParts,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,RoutineSlotList,FgiRoutineShared,SilverRoutineParts,GoldRoutineParts,GamRoutineParts,MeetModal,NumericKeypadModal,QuickStatsModal}.tsx',
+      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,ElementSelectorParts,SilverSelectorParts,GoldSelectorParts,GoldHybridCopModal,GamSelectorParts,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,RoutineBuilderSections,RoutineSlotList,FgiRoutineShared,SilverRoutineParts,GoldRoutineParts,GamRoutineParts,GamRoutineVaultEditors,MeetModal,NumericKeypadModal,QuickStatsModal}.tsx',
+      'src/components/modals/ElementSelectorState.ts',
       'src/context/actions/{training,routines}.ts',
       'src/data/{apparatus,copCatalog}.ts',
       'src/utils/{attempts,search,stats,itemStats}.ts',
@@ -122,7 +123,7 @@ export const MODULES = [
       'src/components/modals/{ApplyPlanModal,CopyFromPastModal,PlanTemplatesModal,SaveWeekAsPlanModal,PrepCategoryModal,PrepLogModal,PrepPlanModal}.tsx',
       'src/context/actions/{planning,prep}.ts',
       'src/data/prepCategories.ts',
-      'src/utils/{planning,prep}.ts',
+      'src/utils/{planning,planningCore,prep}.ts',
     ],
   },
   {
@@ -171,11 +172,11 @@ export const MODULES = [
     id: 'settings-backup',
     title: 'Settings, Profile & Backup/Export',
     description: 'SettingsModal and sections, ProfileModal, backup/restore/delete/Excel export modals, and backup/export utilities.',
-    keyPaths: 'src/components/modals/{SettingsModal,settings/**,...}, src/utils/{backup,excelExport,xlsxWriter,fileExport}.ts',
+    keyPaths: 'src/components/modals/{SettingsModal,settings/**,...}, src/utils/{backup,backupMerge,excelExport,excelExportSheets,xlsxWriter,fileExport}.ts',
     include: [
       'src/components/modals/{SettingsModal,ProfileModal,BackupReminderBanner,DeleteDataModal,ExcelExportModal,RestorePreviewModal,SaveOrShareModal}.tsx',
       'src/components/modals/settings/**',
-      'src/utils/{backup,excelExport,xlsxWriter,fileExport}.ts',
+      'src/utils/{backup,backupMerge,excelExport,excelExportSheets,xlsxWriter,fileExport}.ts',
     ],
   },
   {

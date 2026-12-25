@@ -40,6 +40,7 @@ export function LandingAppFrame({
   const [initialSrc, setInitialSrc] = useState<string | null>(() => (
     eager ? buildPreviewUrl({ section, lang: language, mode, discipline, program, slide }) : null
   ));
+  const [loaded, setLoaded] = useState(false);
   const [ready, setReady] = useState(false);
 
   const latestRef = useRef({ section, lang: language, mode, discipline, program, slide });
@@ -84,22 +85,38 @@ export function LandingAppFrame({
     } catch { /* ignore detached frames */ }
   }, [language, mode, discipline, program, slide]);
 
+  const sendSyncRef = useRef(sendSync);
+  useEffect(() => {
+    sendSyncRef.current = sendSync;
+  }, [sendSync]);
+
   useEffect(() => {
     const onMessage = (event: MessageEvent<unknown>) => {
       if (event.origin !== window.location.origin) return;
+      const win = iframeRef.current?.contentWindow;
+      if (win && event.source && event.source !== win) return;
       const data = event.data as Partial<PreviewChildMessage> | null;
       if (data?.type === 'kh-preview-ready' && data.section === section) {
+        setLoaded(true);
         setReady(true);
+        sendSyncRef.current();
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [section]);
 
+  // Safety fallback: reveal the iframe if onLoad fired but kh-preview-ready was delayed.
   useEffect(() => {
-    if (!ready) return;
+    if (!loaded || ready) return;
+    const timer = window.setTimeout(() => setReady(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, [loaded, ready]);
+
+  useEffect(() => {
+    if (!loaded) return;
     sendSync();
-  }, [ready, sendSync]);
+  }, [loaded, sendSync]);
 
   return (
     <div ref={hostRef} className="kh-landing-phone mx-auto w-full max-w-[390px]">
@@ -117,7 +134,7 @@ export function LandingAppFrame({
           title={title}
           src={initialSrc}
           onLoad={() => {
-            setReady(true);
+            setLoaded(true);
             sendSync();
           }}
           className="kh-landing-iframe"

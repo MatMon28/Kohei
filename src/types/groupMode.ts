@@ -17,8 +17,14 @@ export type GroupModeTabId = 'training' | 'routines' | 'stats';
 export type GroupWidgetId = 'timer1' | 'timer2' | 'counter' | 'music' | 'challenge';
 
 export interface CoachGroupModeSettings {
-  /** 4-digit Coach PIN protecting exit and Group Mode settings. */
+  /** Legacy plaintext 4-digit Coach PIN (verified for backward compatibility until upgraded to `pinHash`). */
   pin?: string;
+  /** Salted SHA-256 hash of the 4-digit Coach PIN (`v1:<saltHex>:<hashHex>`), excluded from backups. */
+  pinHash?: string;
+  /** Coach-chosen recovery question shown when the Coach forgets the PIN (excluded from backups). */
+  recoveryQuestion?: string;
+  /** Salted SHA-256 hash of the normalized recovery answer (`v1:<saltHex>:<hashHex>`), excluded from backups. */
+  recoveryAnswerHash?: string;
   /** Lock Apparatus tab (read-only) so athletes can browse without editing (default true). */
   lockApparatusTab: boolean;
   /** Keep the shared tablet screen awake via Wake Lock (default true). */

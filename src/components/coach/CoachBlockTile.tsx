@@ -121,6 +121,7 @@ export function CoachBlockTile({
   const lanes = block.splitBySubgroup ? getBlockSubgroupLanes(block, group) : [];
   const timeRange = `${block.startTime}–${block.endTime}`;
   const isSplit = block.splitBySubgroup && lanes.length > 0;
+  const tileSize = isShort || compact ? 'xs' : 'sm';
   const resolvedFallback = fallbackTone ?? group.tone;
 
   const minHeightClass = isTimeline
@@ -153,6 +154,7 @@ export function CoachBlockTile({
         <button
           type="button"
           data-tone={tone}
+          data-size={tileSize}
           aria-label={`${label} ${timeRange}`}
           onClick={() => onSelect()}
           className={cn(
@@ -263,6 +265,7 @@ export function CoachBlockTile({
               key={lane.id}
               type="button"
               data-tone="NEUTRAL"
+              data-size={tileSize}
               aria-label={`${lane.label} ${timeRange}`}
               onClick={() => onSelect(lane.id)}
               className={cn(
@@ -314,6 +317,7 @@ export function CoachBlockTile({
             key={lane.id}
             type="button"
             data-tone={tone}
+            data-size={tileSize}
             aria-label={`${lane.label} ${label} ${timeRange}`}
             onClick={() => onSelect(lane.id)}
             className={cn(

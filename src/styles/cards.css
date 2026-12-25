@@ -13,13 +13,19 @@
 html[data-theme="classic"][data-mode="light"] .kh-tile {
   border: 1px solid color-mix(in srgb, var(--tone-ink) 10%, transparent);
 }
-.kh-tile[data-neutral-body="true"] {
-  overflow: hidden;
+.kh-tile[data-size="sm"] {
+  border-radius: var(--inner-radius);
+}
+.kh-tile[data-size="xs"] {
+  border-radius: min(var(--inner-radius), 12px);
 }
 .kh-tile-neutral-body {
   background: var(--bg-card);
   color: var(--text-primary);
-  border-top: 1px solid var(--border-default);
+  border-radius: var(--inner-radius);
+}
+html[data-theme="classic"][data-mode="light"] .kh-tile-neutral-body {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 10%, transparent);
 }
 .kh-tile-btn {
   position: relative;
@@ -802,9 +808,12 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   pointer-events: none;
   z-index: 80;
   opacity: 0.94;
-  border-radius: var(--card-radius);
+  border-radius: var(--inner-radius);
   box-shadow: var(--shadow-float), 0 0 0 2px var(--tone-border);
   will-change: transform;
+}
+.kh-schedule-drag-ghost[data-size="xs"] {
+  border-radius: min(var(--inner-radius), 12px);
 }
 .kh-schedule-drop-indicator {
   height: 3px;

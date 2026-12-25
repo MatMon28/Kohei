@@ -5,6 +5,7 @@ import { SCHEMA_VERSION } from '../storage/migrations';
 import { normalizeTabataConfig } from '../storage/focusSession';
 import { createEmptyEntityArrays } from '../storage/storeRegistry';
 import type { BootCache } from '../storage/bootCache';
+import { isValidCoachPin, isValidCoachSecretHash } from '../utils/coachPin';
 import { weekdayKeyOf } from '../utils/dates';
 import { PREP_PLAN_MODES } from '../utils/prep';
 import { DEFAULT_MONO_HUE, normalizeMonoHue, normalizeTheme } from '../utils/themes';
@@ -103,13 +104,26 @@ function normalizePrepDock(buttons: string[] | undefined, validCategoryIds?: str
 
 const VALID_COACH_WIDGETS = new Set<CoachWidgetId>(ALL_COACH_WIDGETS);
 
-const PIN_RE = /^\d{4}$/;
-
 export function normalizeCoachGroupModeSettings(stored?: Partial<CoachGroupModeSettings>): CoachGroupModeSettings {
-  const pin = typeof stored?.pin === 'string' && PIN_RE.test(stored.pin) ? stored.pin : undefined;
+  const pinHash =
+    typeof stored?.pinHash === 'string' && isValidCoachSecretHash(stored.pinHash)
+      ? stored.pinHash
+      : undefined;
+  const legacyPin =
+    !pinHash && typeof stored?.pin === 'string' && isValidCoachPin(stored.pin)
+      ? stored.pin
+      : undefined;
+  const recoveryQuestion =
+    typeof stored?.recoveryQuestion === 'string' ? stored.recoveryQuestion.trim().slice(0, 160) : '';
+  const recoveryAnswerHash =
+    typeof stored?.recoveryAnswerHash === 'string' && isValidCoachSecretHash(stored.recoveryAnswerHash)
+      ? stored.recoveryAnswerHash
+      : undefined;
+  const hasRecovery = Boolean(recoveryQuestion && recoveryAnswerHash);
   const lastGroupId = typeof stored?.lastGroupId === 'string' && stored.lastGroupId ? stored.lastGroupId : undefined;
   return {
-    ...(pin ? { pin } : {}),
+    ...(pinHash ? { pinHash } : legacyPin ? { pin: legacyPin } : {}),
+    ...(hasRecovery ? { recoveryQuestion, recoveryAnswerHash } : {}),
     lockApparatusTab: stored?.lockApparatusTab ?? true,
     keepScreenAwake: stored?.keepScreenAwake ?? true,
     androidPinScreen: Boolean(stored?.androidPinScreen),

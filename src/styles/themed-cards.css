@@ -9,12 +9,18 @@ html[data-theme] .kh-card { box-shadow: var(--card-shadow); }
 html[data-theme] .kh-dialog { box-shadow: var(--dock-shadow); }
 
 /* Nested cards: Classic stays borderless; the outlined styles outline them too. */
-html[data-theme="pop"] .kh-inner { border: 2px solid var(--border-default); }
+html[data-theme="pop"] .kh-inner,
+html[data-theme="pop"] .kh-tile-neutral-body { border: 2px solid var(--border-default); }
 html[data-theme="playful"] .kh-inner,
+html[data-theme="playful"] .kh-tile-neutral-body,
 html[data-theme="glass"] .kh-inner,
-html[data-theme="aurora"] .kh-inner { border: 1px solid var(--border-default); }
+html[data-theme="glass"] .kh-tile-neutral-body,
+html[data-theme="aurora"] .kh-inner,
+html[data-theme="aurora"] .kh-tile-neutral-body { border: 1px solid var(--border-default); }
 html[data-theme="minimal"] .kh-inner,
-html[data-theme="mono"] .kh-inner { border: 1px solid var(--border-default); background: var(--bg-inset); }
+html[data-theme="minimal"] .kh-tile-neutral-body,
+html[data-theme="mono"] .kh-inner,
+html[data-theme="mono"] .kh-tile-neutral-body { border: 1px solid var(--border-default); background: var(--bg-inset); }
 
 /* Controls take the outline token of the style (--pill-border: none in most, thick in Pop). */
 html[data-theme] .kh-btn,

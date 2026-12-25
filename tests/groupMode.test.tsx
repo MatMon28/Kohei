@@ -7,10 +7,12 @@ import { CoachWidgetsProvider, useCoachWidgets } from '../src/context/CoachWidge
 import { FocusProvider } from '../src/context/FocusContext';
 import { defaultSettings, emptyState } from '../src/context/appStorage';
 import { GroupPinModal } from '../src/components/coach/groupMode/GroupPinModal';
+import { GroupPinRecoveryModal } from '../src/components/coach/groupMode/GroupPinRecoveryModal';
 import { GroupRecapCard } from '../src/components/coach/GroupRecapCard';
 import { CoachGroupModeShell } from '../src/components/coach/groupMode/CoachGroupModeShell';
 import { clearGroupModeSession } from '../src/storage/focusSession';
 import type { AppState, CoachAthlete, CoachGroup, CoachInjury } from '../src/types';
+import { clearPinLockout, hashCoachPin, hashRecoveryAnswer } from '../src/utils/coachPin';
 import {
   buildAthleteDayPlanFromCoach,
   computeGroupRecapMatrix,
@@ -413,6 +415,7 @@ describe('Multi-Gymnast (Group) Mode domain logic', () => {
 describe('Multi-Gymnast (Group) Mode UI flows', () => {
   beforeEach(() => {
     clearGroupModeSession();
+    clearPinLockout();
     Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 1280 });
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 800 });
   });
@@ -420,6 +423,7 @@ describe('Multi-Gymnast (Group) Mode UI flows', () => {
   afterEach(() => {
     cleanup();
     clearGroupModeSession();
+    clearPinLockout();
   });
 
   it('keeps Timer 1/2 & Challenge shared across gymnast switches while isolating individual Counter per gymnast', () => {
@@ -525,6 +529,114 @@ describe('Multi-Gymnast (Group) Mode UI flows', () => {
       fireEvent.click(screen.getByRole('button', { name: d }));
     }
     expect(verifiedCount).toBe(1);
+  });
+
+  it('enforces retry cooldown after 5 wrong PIN attempts and blocks keypad entry during cooldown', () => {
+    const state = buildCoachFixtureState();
+    const settings = { pinHash: hashCoachPin('0420') };
+    let verifiedCount = 0;
+    render(
+      <Providers initial={state}>
+        <GroupPinModal
+          mode="verify"
+          settings={settings}
+          onVerified={() => { verifiedCount += 1; }}
+          onClose={() => {}}
+        />
+      </Providers>,
+    );
+
+    // 5 wrong attempts trigger 30s cooldown
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      for (const d of ['1', '2', '3', '4']) {
+        fireEvent.click(screen.getByRole('button', { name: d }));
+      }
+    }
+    expect(screen.getByRole('alert').textContent).toMatch(/Too many wrong attempts/i);
+
+    // Even entering the correct PIN while cooling down must NOT unlock
+    for (const d of ['0', '4', '2', '0']) {
+      fireEvent.click(screen.getByRole('button', { name: d }));
+    }
+    expect(verifiedCount).toBe(0);
+  });
+
+  it('walks through PIN + recovery question creation, verifies recovery answer, and supports emergency reset guard', async () => {
+    const state = buildCoachFixtureState();
+    let created: { pin: string; recoveryQuestion: string; recoveryAnswer: string } | null = null;
+    const { unmount } = render(
+      <Providers initial={state}>
+        <GroupPinModal
+          mode="create"
+          requireRecovery
+          onCreatedWithRecovery={(res) => { created = res; }}
+          onClose={() => {}}
+        />
+      </Providers>,
+    );
+
+    // Enter & confirm PIN 0420
+    for (const d of ['0', '4', '2', '0']) fireEvent.click(screen.getByRole('button', { name: d }));
+    for (const d of ['0', '4', '2', '0']) fireEvent.click(screen.getByRole('button', { name: d }));
+
+    // Step 3: pick a preset question and type answer
+    fireEvent.click(screen.getByRole('button', { name: /First gym where I coached/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Type your answer/i), { target: { value: 'Palestra Città' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save PIN & recovery/i }));
+    expect(created).toEqual({
+      pin: '0420',
+      recoveryQuestion: 'First gym where I coached',
+      recoveryAnswer: 'Palestra Città',
+    });
+    unmount();
+
+    // Now test recovery modal: answer question (case/accent insensitive) -> set new PIN 9876
+    const recoverySettings = {
+      pinHash: hashCoachPin('0420'),
+      recoveryQuestion: 'First gym where I coached',
+      recoveryAnswerHash: hashRecoveryAnswer('Palestra Città'),
+    };
+    let recoveredPin = '';
+    const r1 = render(
+      <Providers initial={state}>
+        <GroupPinRecoveryModal
+          settings={recoverySettings}
+          onRecovered={(pin) => { recoveredPin = pin; }}
+          onEmergencyReset={async () => {}}
+          onClose={() => {}}
+        />
+      </Providers>,
+    );
+    expect(screen.getByText('First gym where I coached')).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText(/Type your answer/i), { target: { value: 'palestra citta' } });
+    fireEvent.click(screen.getByRole('button', { name: /Verify answer/i }));
+    for (const d of ['9', '8', '7', '6']) fireEvent.click(screen.getByRole('button', { name: d }));
+    for (const d of ['9', '8', '7', '6']) fireEvent.click(screen.getByRole('button', { name: d }));
+    expect(recoveredPin).toBe('9876');
+    r1.unmount();
+
+    // Test emergency fallback: "Can't remember the answer?" -> Export backup button present & RESET keyword guards reset
+    let resetCalled = 0;
+    render(
+      <Providers initial={state}>
+        <GroupPinRecoveryModal
+          settings={recoverySettings}
+          onRecovered={() => {}}
+          onEmergencyReset={async () => { resetCalled += 1; }}
+          onClose={() => {}}
+        />
+      </Providers>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Can’t remember the answer/i }));
+    expect(screen.getByRole('button', { name: /Export backup/i })).toBeTruthy();
+    const resetBtn = screen.getByRole('button', { name: /Reset app data/i }) as HTMLButtonElement;
+    expect(resetBtn.disabled).toBe(true);
+    fireEvent.change(screen.getByPlaceholderText('RESET'), { target: { value: 'reset' } });
+    expect(resetBtn.disabled).toBe(false);
+    fireEvent.click(resetBtn);
+    await waitFor(() => {
+      expect(resetCalled).toBe(1);
+    });
   });
 
   it('enforces read-only Apparatus lock, shows non-blocking Injury reminders, and keeps sidebar uncovered in Full widget view', async () => {

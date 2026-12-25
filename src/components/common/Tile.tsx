@@ -44,7 +44,6 @@ export function Tile({
       data-neutral-body={neutralBody ? 'true' : undefined}
       className={cn(
         'kh-tile w-full',
-        neutralBody && 'overflow-hidden',
         compact && (expanded ? 'col-span-2' : 'col-span-1'),
       )}
       aria-label={label}
@@ -90,15 +89,17 @@ export function Tile({
         </span>
       </div>
       <Collapse open={expanded}>
-        <div
-          className={
-            neutralBody
-              ? 'kh-tile-neutral-body border-t border-line px-2.5 py-2.5 sm:px-3 sm:py-3'
-              : 'px-2.5 pb-2.5 sm:px-3 sm:pb-3'
-          }
-        >
-          {children}
-        </div>
+        {neutralBody ? (
+          <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3">
+            <div className="kh-tile-neutral-body p-2.5 sm:p-3">
+              {children}
+            </div>
+          </div>
+        ) : (
+          <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3">
+            {children}
+          </div>
+        )}
       </Collapse>
     </section>
   );

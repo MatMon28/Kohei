@@ -147,6 +147,12 @@ function createDragGhost(sourceEl: HTMLElement): HTMLElement {
   if (tone) {
     ghost.setAttribute('data-tone', tone);
   }
+  const tileSize =
+    sourceEl.getAttribute('data-size') ??
+    sourceEl.querySelector('[data-size]')?.getAttribute('data-size');
+  if (tileSize) {
+    ghost.setAttribute('data-size', tileSize);
+  }
   ghost.style.position = 'fixed';
   ghost.style.transition = 'none';
   ghost.style.width = `${rect.width}px`;

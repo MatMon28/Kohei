@@ -4,6 +4,7 @@ import { useAppState } from '../../../context/AppContext';
 import { useCoachGroupMode } from '../../../context/CoachGroupModeContext';
 import { ALL_GROUP_WIDGET_IDS } from '../../../storage/focusSession';
 import { useNowMinutes } from '../../../utils/coachClock';
+import { hashCoachPin } from '../../../utils/coachPin';
 import { resolveGroupLiveBlocks } from '../../../utils/coachGroupMode';
 import { ErrorBoundary } from '../../common/ErrorBoundary';
 import { ToggleIconTooltip } from '../../common/ToggleIconTooltip';
@@ -14,6 +15,7 @@ import { GroupMobileHeader } from './GroupMobileHeader';
 import { GroupModeNavPill } from './GroupModeNavPill';
 import { GroupModeSettingsModal } from './GroupModeSettingsModal';
 import { GroupPinModal } from './GroupPinModal';
+import { GroupPinRecoveryModal } from './GroupPinRecoveryModal';
 import { GroupFullScheduleModal, GroupPickerModal } from './GroupScheduleModal';
 import { GroupSidebar } from './GroupSidebar';
 import { GroupWidgetBar } from './GroupWidgetBar';
@@ -92,6 +94,8 @@ export function CoachGroupModeShell() {
     confirmPinVerified,
     settingsModalOpen,
     closeSettingsModal,
+    updateSessionSettings,
+    emergencyResetAll,
     switchGroup,
     setActiveTab,
   } = useCoachGroupMode();
@@ -119,6 +123,7 @@ export function CoachGroupModeShell() {
   const [portraitDrawerOpen, setPortraitDrawerOpen] = useState(false);
   const [groupPickerOpen, setGroupPickerOpen] = useState(false);
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [hasLogOrPrepModal, setHasLogOrPrepModal] = useState(false);
   const [dockHostEl, setDockHostEl] = useState<HTMLDivElement | null>(null);
 
@@ -299,13 +304,27 @@ export function CoachGroupModeShell() {
 
       {settingsModalOpen && <GroupModeSettingsModal onClose={closeSettingsModal} />}
 
-      {pinPrompt && (
+      {pinPrompt && !recoveryOpen && (
         <GroupPinModal
           mode="verify"
-          expectedPin={groupModeSettings.pin}
+          settings={groupModeSettings}
           prompt={pinPrompt.purpose === 'EXIT' ? gm.pinExitPrompt : gm.pinSettingsPrompt}
           onVerified={confirmPinVerified}
+          onForgotPin={() => setRecoveryOpen(true)}
           onClose={dismissPinPrompt}
+        />
+      )}
+
+      {pinPrompt && recoveryOpen && (
+        <GroupPinRecoveryModal
+          settings={groupModeSettings}
+          onRecovered={(newPin) => {
+            updateSessionSettings({ pin: undefined, pinHash: hashCoachPin(newPin) });
+            setRecoveryOpen(false);
+            confirmPinVerified();
+          }}
+          onEmergencyReset={emergencyResetAll}
+          onClose={() => setRecoveryOpen(false)}
         />
       )}
 

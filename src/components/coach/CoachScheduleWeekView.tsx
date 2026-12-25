@@ -121,6 +121,7 @@ export function CoachScheduleWeekView({
                 <button
                   type="button"
                   data-tone={isToday ? 'SR' : undefined}
+                  data-size={isToday ? 'xs' : undefined}
                   onClick={() => onSelectDay(date)}
                   className={cn(
                     'rounded-lg px-2.5 py-1 text-left text-xs font-extrabold capitalize',
@@ -177,6 +178,7 @@ export function CoachScheduleWeekView({
                 key={date}
                 type="button"
                 data-tone={isToday ? 'SR' : undefined}
+                data-size={isToday ? 'xs' : undefined}
                 onClick={() => onSelectDay(date)}
                 className={cn(
                   'w-full rounded-lg px-2 py-1 text-center text-xs font-extrabold capitalize',

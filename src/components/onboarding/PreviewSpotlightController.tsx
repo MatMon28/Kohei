@@ -381,6 +381,15 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
         program: data.program === 'FGI_GOLD' || data.program === 'FGI_SILVER' ? data.program : 'COP',
         slide: typeof data.slide === 'number' ? Math.max(0, Math.min(3, Math.floor(data.slide))) : prev.slide,
       };
+      if (
+        next.lang === prev.lang &&
+        next.mode === prev.mode &&
+        next.discipline === prev.discipline &&
+        next.program === prev.program &&
+        next.slide === prev.slide
+      ) {
+        return;
+      }
       setConfig(next);
 
       const needsStateRebuild =
@@ -514,6 +523,8 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
             groupId: firstGroup?.id,
             weekStart: weekStartOf(today, curState.settings.weekStartsOnMonday),
           }));
+        } else {
+          window.scrollTo({ top: 0, behavior: 'auto' });
         }
         break;
       }
@@ -555,7 +566,8 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
     };
   }, [section, slide, discipline, stateVersion, setActiveTab, setTrainingPlanSummaryOpen, openModal, closeAllModals]);
 
-  // Zero-lag direct-DOM spotlight tracker: synchronous on scroll/resize/ResizeObserver/MutationObserver,
+  // Zero-lag direct-DOM spotlight tracker: synchronous on scroll/resize, rAF-coalesced on
+  // ResizeObserver/MutationObserver (strictly ignoring mutations inside the spotlight overlay itself),
   // plus a short 60fps settle loop during slide transitions to follow modal & collapse animations seamlessly.
   useEffect(() => {
     const primaryAp: Apparatus = discipline === 'MAG' ? 'FX' : 'BB';
@@ -568,12 +580,31 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
     let scrolledForTarget = false;
     let observedTarget: HTMLElement | null = null;
     let rafLoopId = 0;
+    let pendingSyncRafId = 0;
+    let lastVisible = false;
+    let lastGeo: SpotlightGeometry | null = null;
 
     const hideOverlay = () => {
+      lastGeo = null;
+      if (!lastVisible) return;
+      lastVisible = false;
       if (layerRef.current) layerRef.current.style.opacity = '0';
     };
 
     const applyGeometry = (geo: SpotlightGeometry) => {
+      if (
+        lastVisible &&
+        lastGeo &&
+        lastGeo.left === geo.left &&
+        lastGeo.top === geo.top &&
+        lastGeo.width === geo.width &&
+        lastGeo.height === geo.height &&
+        lastGeo.borderRadius === geo.borderRadius &&
+        lastGeo.badgeInside === geo.badgeInside
+      ) {
+        return;
+      }
+      lastGeo = geo;
       const rightEdge = geo.left + geo.width;
       const bottomEdge = geo.top + geo.height;
       const topEl = scrimTopRef.current;
@@ -603,14 +634,16 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
         ringEl.style.borderRadius = geo.borderRadius;
       }
       if (badgeEl) {
-        badgeEl.setAttribute('data-badge-inside', geo.badgeInside ? 'true' : 'false');
+        const nextInside = geo.badgeInside ? 'true' : 'false';
+        if (badgeEl.getAttribute('data-badge-inside') !== nextInside) {
+          badgeEl.setAttribute('data-badge-inside', nextInside);
+        }
       }
-      if (layerRef.current) layerRef.current.style.opacity = '1';
+      if (!lastVisible) {
+        lastVisible = true;
+        if (layerRef.current) layerRef.current.style.opacity = '1';
+      }
     };
-
-    const resizeObserver = typeof ResizeObserver !== 'undefined'
-      ? new ResizeObserver(() => syncDom(false))
-      : null;
 
     const syncDom = (allowAutoScroll: boolean) => {
       if (allowAutoScroll && !scrolledForTarget) {
@@ -633,6 +666,31 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
       applyGeometry(result.geo);
     };
 
+    const scheduleSync = () => {
+      if (pendingSyncRafId) return;
+      pendingSyncRafId = window.requestAnimationFrame(() => {
+        pendingSyncRafId = 0;
+        syncDom(false);
+      });
+    };
+
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(scheduleSync)
+      : null;
+
+    const isInternalMutation = (record: MutationRecord): boolean => {
+      const overlay = layerRef.current;
+      if (!overlay) return false;
+      if (overlay.contains(record.target)) return true;
+      if (record.type === 'childList') {
+        const changed: Node[] = [...record.addedNodes, ...record.removedNodes];
+        if (changed.length > 0 && changed.every((node) => node === overlay || overlay.contains(node))) {
+          return true;
+        }
+      }
+      return false;
+    };
+
     const onScroll = () => syncDom(false);
     const onResize = () => syncDom(false);
 
@@ -649,12 +707,17 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
 
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     window.addEventListener('resize', onResize, { passive: true });
-    const mutationObserver = new MutationObserver(() => syncDom(false));
+    const mutationObserver = new MutationObserver((records) => {
+      if (records.some((record) => !isInternalMutation(record))) {
+        scheduleSync();
+      }
+    });
     mutationObserver.observe(document.body, { childList: true, subtree: true, attributes: true });
     rafLoopId = window.requestAnimationFrame(tick);
 
     return () => {
       if (rafLoopId) window.cancelAnimationFrame(rafLoopId);
+      if (pendingSyncRafId) window.cancelAnimationFrame(pendingSyncRafId);
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', onResize);
       resizeObserver?.disconnect();

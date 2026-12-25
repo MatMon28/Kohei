@@ -1,34 +1,41 @@
-import { defaultDock, defaultSettings } from '../context/appStorage';
-import { ALL_APPARATUS, DISCIPLINE_APPARATUS, apparatusForCoachDiscipline } from '../data/apparatus';
-import { createDefaultCounterState, sanitizeCounterState } from '../storage/focusSession';
-import { SCHEMA_VERSION } from '../storage/migrations';
-import { createEmptyEntityArrays } from '../storage/storeRegistry';
+import { ALL_APPARATUS, apparatusForCoachDiscipline } from '../data/apparatus';
 import type {
   Apparatus,
   AppState,
-  Category,
   CoachAthlete,
-  CoachAthleteDiary,
   CoachAttendanceRecord,
   CoachGroup,
   CoachInjury,
   CoachPlannedBlock,
   CoachPlannedSession,
   CoachSubgroup,
-  DayPlan,
-  FocusCounterState,
-  GroupCoachBlockMeta,
-  LearningSkill,
-  PlannedBlock,
   PrepLog,
-  PrepPlan,
-  Skill,
 } from '../types';
 import { unifiedAttempts, type UAttempt } from './attempts';
+import {
+  buildAthleteDayPlanFromCoach,
+  createEmptyAthleteDiary,
+  extractDiaryFromAthleteAppState,
+  getAthleteCounterState,
+  resolveAthleteBlockActivity,
+  syncCoachSkillsIntoDiary,
+  synthesizeAthleteAppState,
+  type AthleteAdaptedDayPlan,
+} from './coachGroupModeDiary';
 import { parseTimeMinutes, resolveEffectiveGroupDay } from './coachSchedule';
 import { getBlockSubgroupLanes } from './coachScheduleSplit';
 import { weekDaysOf, weekStartOf } from './planning';
 import { computePrepCompletionPct } from './prep';
+
+export {
+  buildAthleteDayPlanFromCoach,
+  createEmptyAthleteDiary,
+  extractDiaryFromAthleteAppState,
+  getAthleteCounterState,
+  syncCoachSkillsIntoDiary,
+  synthesizeAthleteAppState,
+  type AthleteAdaptedDayPlan,
+};
 
 export interface GroupRosterSection {
   id: string;
@@ -247,316 +254,6 @@ export function getActiveInjuriesForAthlete(
   date: string,
 ): CoachInjury[] {
   return injuries.filter((inj) => inj.athleteId === athleteId && isCoachInjuryActiveOnDate(inj, date));
-}
-
-function resolveAthleteBlockActivity(
-  block: CoachPlannedBlock,
-  group: CoachGroup,
-  subgroupId: string | undefined,
-): {
-  kind: 'APPARATUS' | 'PREP';
-  activity: string;
-  prepPlanId?: string;
-  inlinePrepPlan?: PrepPlan;
-  title?: string;
-  notes?: string;
-} {
-  if (!block.splitBySubgroup) {
-    return {
-      kind: block.kind,
-      activity: block.activity,
-      prepPlanId: block.prepPlanId,
-      inlinePrepPlan: block.inlinePrepPlan,
-      title: block.title,
-      notes: block.notes,
-    };
-  }
-  const lanes = getBlockSubgroupLanes(block, group);
-  const matched = (subgroupId ? lanes.find((l) => l.id === subgroupId) : undefined) ?? lanes[0];
-  if (!matched || !matched.detail) {
-    return {
-      kind: block.kind,
-      activity: block.activity,
-      prepPlanId: block.prepPlanId,
-      inlinePrepPlan: block.inlinePrepPlan,
-      title: block.title,
-      notes: block.notes,
-    };
-  }
-  return {
-    kind: matched.detail.kind,
-    activity: matched.detail.activity,
-    prepPlanId: matched.detail.prepPlanId,
-    inlinePrepPlan: matched.detail.inlinePrepPlan,
-    title: matched.detail.title ?? block.title,
-    notes: matched.detail.notes ?? block.notes,
-  };
-}
-
-export interface AthleteAdaptedDayPlan {
-  dayPlan: DayPlan | null;
-  inlinePrepPlans: PrepPlan[];
-  blockMeta: Record<string, GroupCoachBlockMeta>;
-}
-
-/**
- * Adapts today's Coach planned blocks (`resolveEffectiveGroupDay`) for a specific athlete & subgroup
- * into a read-only Gymnast `DayPlan` so `TrainingView`, `TrainingPlanSummaryCard`, `ApparatusDayTile`,
- * and `PrepCategoryDayTile` reuse their exact plan rendering logic.
- */
-export function buildAthleteDayPlanFromCoach(
-  state: Pick<AppState, 'coachRecurringPlans' | 'coachDayPlans' | 'prepPlans'>,
-  group: CoachGroup,
-  athlete: CoachAthlete,
-  date: string,
-): AthleteAdaptedDayPlan {
-  const effective = resolveEffectiveGroupDay(state, group, date);
-  const inlinePrepPlans: PrepPlan[] = [];
-  const blockMeta: Record<string, GroupCoachBlockMeta> = {};
-
-  if (effective.source === 'NONE') {
-    return { dayPlan: null, inlinePrepPlans, blockMeta };
-  }
-  if (effective.isRest) {
-    return {
-      dayPlan: { date, isRest: true, sessions: [] },
-      inlinePrepPlans,
-      blockMeta,
-    };
-  }
-
-  const subgroupId = athlete.subgroupByGroup[group.id];
-  const validApparatus = new Set<string>(DISCIPLINE_APPARATUS[athlete.discipline]);
-  const prepPlanById = new Map(state.prepPlans.map((p) => [p.id, p]));
-
-  const sessions = effective.sessions
-    .map((sess) => {
-      const blocks: PlannedBlock[] = [];
-      for (const blk of sess.blocks) {
-        const resolved = resolveAthleteBlockActivity(blk, group, subgroupId);
-        blockMeta[blk.id] = {
-          startTime: blk.startTime,
-          endTime: blk.endTime,
-          title: resolved.title,
-          notes: resolved.notes,
-        };
-        if (resolved.kind === 'APPARATUS') {
-          if (!validApparatus.has(resolved.activity)) continue;
-          blocks.push({
-            id: blk.id,
-            kind: 'APPARATUS',
-            apparatus: resolved.activity as Apparatus,
-            minutes: blk.minutes,
-            routines: [],
-            skills: [],
-          });
-        } else {
-          const linkedPlan =
-            resolved.inlinePrepPlan ??
-            (resolved.prepPlanId ? prepPlanById.get(resolved.prepPlanId) : undefined);
-          if (resolved.inlinePrepPlan) inlinePrepPlans.push(resolved.inlinePrepPlan);
-          blocks.push({
-            id: blk.id,
-            kind: 'PREP',
-            categoryId: resolved.activity,
-            planId: linkedPlan?.id ?? resolved.prepPlanId,
-            title: resolved.title ?? linkedPlan?.name ?? '',
-            mode: linkedPlan?.mode ?? 'SIMPLE',
-            items: linkedPlan?.items.map((i) => ({ ...i, sets: i.sets?.map((s) => ({ ...s })) })) ?? [],
-            tabata: linkedPlan?.tabata,
-            circuit: linkedPlan?.circuit,
-            durationMinutes: blk.minutes,
-          });
-        }
-      }
-      const totalMins = blocks.reduce(
-        (sum, b) => sum + (b.kind === 'APPARATUS' ? b.minutes : (b.durationMinutes ?? 0)),
-        0,
-      );
-      return {
-        id: sess.id,
-        name: sess.name || group.name,
-        durationMinutes: totalMins > 0 ? totalMins : Math.max(30, parseTimeMinutes(sess.endTime) - parseTimeMinutes(sess.startTime)),
-        blocks,
-      };
-    })
-    .filter((s) => s.blocks.length > 0);
-
-  if (sessions.length === 0) {
-    return { dayPlan: null, inlinePrepPlans, blockMeta };
-  }
-
-  return {
-    dayPlan: { date, isRest: false, sessions },
-    inlinePrepPlans,
-    blockMeta,
-  };
-}
-
-export function createEmptyAthleteDiary(athleteId: string, nowIso = new Date().toISOString()): CoachAthleteDiary {
-  return {
-    id: athleteId,
-    athleteId,
-    skills: [],
-    learningSkills: [],
-    routines: [],
-    routineAttempts: [],
-    vaultAttempts: [],
-    skillAttempts: [],
-    prepLogs: [],
-    dayMeta: [],
-    counter: createDefaultCounterState(),
-    lastLogPreferences: { byApparatus: {}, byTarget: {} },
-    updatedAt: nowIso,
-  };
-}
-
-/**
- * Ensures any skills recorded by the Coach on `athlete.skillsToLearn` are available in the
- * athlete's diary (`skills` + `learningSkills`) using deterministic `coach-skill:<id>` ids so
- * they are never duplicated across sessions.
- */
-export function syncCoachSkillsIntoDiary(
-  diary: CoachAthleteDiary,
-  athlete: CoachAthlete,
-  nowIso = new Date().toISOString(),
-): CoachAthleteDiary {
-  if (!athlete.skillsToLearn.length) return diary;
-  const existingSkillIds = new Set(diary.skills.map((s) => s.id));
-  const existingLearningIds = new Set(diary.learningSkills.map((ls) => ls.skillId));
-  const addedSkills: Skill[] = [];
-  const addedLearning: LearningSkill[] = [];
-
-  for (const cs of athlete.skillsToLearn) {
-    const skillId = `coach-skill:${cs.id}`;
-    if (!existingSkillIds.has(skillId)) {
-      addedSkills.push({
-        id: skillId,
-        source: 'CUSTOM',
-        discipline: athlete.discipline,
-        apparatus: cs.apparatus,
-        nameEn: cs.name,
-        hasLanding: cs.apparatus === 'VT',
-        shorthandSvgPath: null,
-        tags: [],
-        createdAt: nowIso,
-      });
-    }
-    if (!existingLearningIds.has(skillId)) {
-      addedLearning.push({
-        id: `coach-ls:${cs.id}`,
-        skillId,
-        status: cs.status,
-        environmentTags: [],
-        notes: cs.notes ?? '',
-      });
-    }
-  }
-
-  if (!addedSkills.length && !addedLearning.length) return diary;
-  return {
-    ...diary,
-    skills: [...diary.skills, ...addedSkills],
-    learningSkills: [...diary.learningSkills, ...addedLearning],
-    updatedAt: nowIso,
-  };
-}
-
-function inferGymnastCategory(coachState: AppState, athlete: CoachAthlete): Category {
-  const cat = athlete.categoryId ? coachState.coachCategories.find((c) => c.id === athlete.categoryId) : undefined;
-  const name = cat?.name.toLowerCase() ?? '';
-  if (name.includes('alliev')) return 'ALLIEVE';
-  if (name.includes('junior')) return 'JUNIOR';
-  return 'SENIOR';
-}
-
-/**
- * Synthesizes an isolated Gymnast `AppState` for the selected athlete inside Group Mode,
- * keeping Coach Mode theme/motion/language/prep library coherent while completely isolating
- * athlete records from the user's standalone personal Gymnast profile.
- */
-export function synthesizeAthleteAppState(
-  coachState: AppState,
-  athlete: CoachAthlete,
-  diary: CoachAthleteDiary,
-  injectedDayPlan: DayPlan | null,
-  inlinePrepPlans: PrepPlan[],
-): AppState {
-  const baseSettings = defaultSettings(athlete.discipline);
-  const prepPlans = inlinePrepPlans.length
-    ? [
-        ...coachState.prepPlans,
-        ...inlinePrepPlans.filter((ip) => !coachState.prepPlans.some((p) => p.id === ip.id)),
-      ]
-    : coachState.prepPlans;
-
-  return {
-    schemaVersion: SCHEMA_VERSION,
-    profile: {
-      id: `group-athlete:${athlete.id}`,
-      role: 'GYMNAST',
-      name: athlete.name,
-      discipline: athlete.discipline,
-      category: inferGymnastCategory(coachState, athlete),
-      language: coachState.profile?.language ?? 'en',
-      onboardingCompleted: true,
-    },
-    settings: {
-      ...baseSettings,
-      theme: coachState.settings.theme,
-      monoHue: coachState.settings.monoHue,
-      colorMode: coachState.settings.colorMode,
-      animationStyle: coachState.settings.animationStyle,
-      hapticsEnabled: coachState.settings.hapticsEnabled,
-      weekStartsOnMonday: coachState.settings.weekStartsOnMonday,
-      trainingDockButtons: defaultDock(athlete.discipline),
-      trainingTileLayout: 'LIST',
-      showDailyLog: true,
-      focusTimerPresets: coachState.settings.focusTimerPresets,
-      focusTabataPresets: coachState.settings.focusTabataPresets,
-      lastLogPreferences: diary.lastLogPreferences ?? { byApparatus: {}, byTarget: {} },
-      sorenessAreas: coachState.settings.sorenessAreas,
-      recentSorenessAreas: coachState.settings.recentSorenessAreas,
-    },
-    ...createEmptyEntityArrays(),
-    skills: diary.skills,
-    learningSkills: diary.learningSkills,
-    routines: diary.routines,
-    routineAttempts: diary.routineAttempts,
-    vaultAttempts: diary.vaultAttempts,
-    skillAttempts: diary.skillAttempts,
-    prepCategories: coachState.prepCategories,
-    prepPlans,
-    prepLogs: diary.prepLogs,
-    dayMeta: diary.dayMeta,
-    dayPlans: injectedDayPlan ? [injectedDayPlan] : [],
-  };
-}
-
-/** Extracts mutable athlete diary slices from a mutated synthesized `AppState`. */
-export function extractDiaryFromAthleteAppState(
-  prevDiary: CoachAthleteDiary,
-  nextSynth: AppState,
-  nowIso = new Date().toISOString(),
-): CoachAthleteDiary {
-  return {
-    ...prevDiary,
-    id: prevDiary.athleteId,
-    skills: nextSynth.skills,
-    learningSkills: nextSynth.learningSkills,
-    routines: nextSynth.routines,
-    routineAttempts: nextSynth.routineAttempts,
-    vaultAttempts: nextSynth.vaultAttempts,
-    skillAttempts: nextSynth.skillAttempts,
-    prepLogs: nextSynth.prepLogs,
-    dayMeta: nextSynth.dayMeta,
-    lastLogPreferences: nextSynth.settings.lastLogPreferences,
-    updatedAt: nowIso,
-  };
-}
-
-export function getAthleteCounterState(diary: CoachAthleteDiary | undefined): FocusCounterState {
-  return diary?.counter ? sanitizeCounterState(diary.counter) : createDefaultCounterState();
 }
 
 export type GroupRecapRangeMode = 'TODAY' | 'WEEK';

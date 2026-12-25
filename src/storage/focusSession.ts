@@ -457,3 +457,32 @@ export function clearGroupModeSession(): void {
     localStorage.removeItem(GROUP_MODE_SESSION_KEY);
   } catch { /* nothing to clear */ }
 }
+
+export const PIN_LOCKOUT_KEY = 'kohei_coach_pin_lockout';
+
+export function readPinLockoutRaw(): string | null {
+  if (isPreviewMode()) return null;
+  try {
+    return localStorage.getItem(PIN_LOCKOUT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function writePinLockoutRaw(raw: string | null): void {
+  if (isPreviewMode()) return;
+  try {
+    if (!raw) {
+      localStorage.removeItem(PIN_LOCKOUT_KEY);
+      return;
+    }
+    localStorage.setItem(PIN_LOCKOUT_KEY, raw);
+  } catch { /* storage full or blocked */ }
+}
+
+export function clearPinLockout(): void {
+  if (isPreviewMode()) return;
+  try {
+    localStorage.removeItem(PIN_LOCKOUT_KEY);
+  } catch { /* nothing to clear */ }
+}

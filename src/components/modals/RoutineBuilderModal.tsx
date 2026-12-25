@@ -1,13 +1,12 @@
-import { Copy, Plus, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { upsert } from '../../context/actions';
 import { isGoldAllieveProfile } from '../../context/appStorage';
-import { ROMAN, VAULT_GROUPS } from '../../data/apparatus';
+import { VAULT_GROUPS } from '../../data/apparatus';
 import { getGamA1CompulsorySlots, getGamGoldBonusesForApparatus } from '../../data/gamGoldCatalog';
 import { getGamSilverBonusesForApparatus } from '../../data/gamSilverCatalog';
-import { formatGoldLevelLabel, getGoldBaseSkillById } from '../../data/goldBaseCatalog';
-import { formatSilverLevelLabel, getSilverSkillById, isEccellenzaLevel } from '../../data/silverCatalog';
+import { getGoldBaseSkillById } from '../../data/goldBaseCatalog';
+import { getSilverSkillById, isEccellenzaLevel } from '../../data/silverCatalog';
 import { calculateDScore, effectiveDScore } from '../../engine/dscore';
 import type {
   Apparatus,
@@ -24,28 +23,21 @@ import type {
   SilverLevelId,
 } from '../../types';
 import { uid } from '../../utils/ids';
-import { fmt, formatScore } from '../../utils/search';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
-import { Collapse } from '../common/Collapse';
-import { Field, Segmented, SwitchRow } from '../common/Controls';
-import { ApparatusIcon } from '../common/ApparatusIcon';
-import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
+import { Field } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { ManualDScoreField } from './FgiRoutineShared';
 import {
-  GamA1CompulsoryCard,
   GamBonusToggleList,
-  GamPairOrVaultSection,
   RoutineDScoreBar,
 } from './GamRoutineParts';
-import { ElementSelectorModal } from './ElementSelectorModal';
 import {
-  GoldAvanzatoVaultEditor,
-  GoldBaseVaultEditor,
-} from './GoldRoutineParts';
-import { KeypadNumField } from './NumericKeypadModal';
+  RoutineChooseElementsField,
+  RoutineCopyPicker,
+  RoutineHeaderFields,
+  RoutineVaultOrMtSection,
+} from './RoutineBuilderSections';
 import { RoutineSlotList, type RoutineSlotDraft } from './RoutineSlotList';
-import { SilverVaultEditor } from './SilverRoutineParts';
 
 interface Props {
   routineId?: string;
@@ -57,13 +49,26 @@ interface Props {
   onClose: () => void;
 }
 
+function resolveInitialPairVaultId(existing: Routine | undefined, row: 1 | 2): string | undefined {
+  if (!existing || (!existing.isVault && existing.apparatus !== 'MT')) return undefined;
+  const sorted = [...existing.slots].sort((a, b) => a.order - b.order);
+  const idx = row - 1;
+  if (existing.discipline === 'WAG' && existing.track === 'SILVER') {
+    return sorted.find((s) => getSilverSkillById(s.skillId)?.silverMeta?.row === row)?.skillId ?? sorted[idx]?.skillId;
+  }
+  if (existing.goldProgram === 'BASE') {
+    return sorted.find((s) => getGoldBaseSkillById(s.skillId)?.goldBaseMeta?.row === row)?.skillId ?? sorted[idx]?.skillId;
+  }
+  return sorted[idx]?.skillId;
+}
+
 /**
  * Unified Routine & Vault Builder: ordered elements per apparatus (including VT), pointer-event
  * drag-and-drop reordering with arrow fallbacks, explicit `connectedToNext` link toggles, live FIG
  * 2025-2028 D-Score & CV/SB breakdown, and manual D-score override toggle.
  */
 export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockId, onSaved, onClose }: Props) {
-  const { state, mutate, t, lang, apparatusList, code, apparatusName, skillName, openModal, resolveSkill, allSkills } = useApp();
+  const { state, mutate, t, apparatusList, code, apparatusName, skillName, openModal, resolveSkill, allSkills } = useApp();
   const existing = routineId ? state.routines.find((routine) => routine.id === routineId) : undefined;
   const hiddenSet = new Set(state.settings.hiddenApparatus ?? []);
   const choices = existing ? apparatusList : apparatusList.filter((entry) => (entry !== 'SB' && entry !== 'MT') || !hiddenSet.has(entry));
@@ -113,28 +118,8 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
   const [title, setTitle] = useState(existing?.name ?? name ?? '');
   const [vaultGroup, setVaultGroup] = useState<Routine['vaultGroup']>(existing?.vaultGroup);
   const [vaultSkillId, setVaultSkillId] = useState<string | undefined>(existing?.isVault ? existing.slots[0]?.skillId : undefined);
-  const [silverVault1Id, setSilverVault1Id] = useState<string | undefined>(() => {
-    if (!existing || (!existing.isVault && existing.apparatus !== 'MT')) return undefined;
-    const sorted = [...existing.slots].sort((a, b) => a.order - b.order);
-    if (existing.discipline === 'WAG' && existing.track === 'SILVER') {
-      return sorted.find((s) => getSilverSkillById(s.skillId)?.silverMeta?.row === 1)?.skillId ?? sorted[0]?.skillId;
-    }
-    if (existing.goldProgram === 'BASE') {
-      return sorted.find((s) => getGoldBaseSkillById(s.skillId)?.goldBaseMeta?.row === 1)?.skillId ?? sorted[0]?.skillId;
-    }
-    return sorted[0]?.skillId;
-  });
-  const [silverVault2Id, setSilverVault2Id] = useState<string | undefined>(() => {
-    if (!existing || (!existing.isVault && existing.apparatus !== 'MT')) return undefined;
-    const sorted = [...existing.slots].sort((a, b) => a.order - b.order);
-    if (existing.discipline === 'WAG' && existing.track === 'SILVER') {
-      return sorted.find((s) => getSilverSkillById(s.skillId)?.silverMeta?.row === 2)?.skillId ?? sorted[1]?.skillId;
-    }
-    if (existing.goldProgram === 'BASE') {
-      return sorted.find((s) => getGoldBaseSkillById(s.skillId)?.goldBaseMeta?.row === 2)?.skillId ?? sorted[1]?.skillId;
-    }
-    return sorted[1]?.skillId;
-  });
+  const [silverVault1Id, setSilverVault1Id] = useState<string | undefined>(() => resolveInitialPairVaultId(existing, 1));
+  const [silverVault2Id, setSilverVault2Id] = useState<string | undefined>(() => resolveInitialPairVaultId(existing, 2));
   const [goldL5Bonus, setGoldL5Bonus] = useState<GoldL5Bonus>(() => existing?.goldL5Bonus ?? { copCrCount: 0, copCvCount: 0 });
   const [gamBonusIds, setGamBonusIds] = useState<string[]>(() => existing?.gamBonusIds ?? []);
   const [gamA1BonusEnabled, setGamA1BonusEnabled] = useState<boolean>(() => existing?.gamA1BonusEnabled ?? false);
@@ -245,8 +230,14 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     !isGamGoldA1 &&
     (!isGamGoldFree || ap === 'FX' || ap === 'HB');
 
-  const draftRoutine: Routine = useMemo(() => ({
-    id: existing?.id ?? 'draft',
+  const hasGamNationalExtra =
+    isGamGoldFree &&
+    ap === 'PH' &&
+    !gamPhNoPommels &&
+    (activeGamGoldLevel === 'A4' || activeGamGoldLevel === 'A5' || activeGamGoldLevel === 'A6');
+  const hasCopVaultGroup = isVT && !usesPairVault && !isGamGoldA1 && !isGamSilverEccellenza;
+
+  const commonFields = useMemo(() => ({
     name: title.trim(),
     discipline,
     category,
@@ -263,10 +254,17 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     gamSilverAgeGroup: isGamSilver ? activeGamSilverAge : undefined,
     gamBonusIds: (isGamGoldFree || isGamSilverFree) && !isVT && !isMT && gamBonusIds.length > 0 ? gamBonusIds : undefined,
     gamA1BonusEnabled: isGamGoldA1 ? gamA1BonusEnabled : undefined,
-    gamPhNoPommels: isGamRoutine && ap === 'PH' ? gamPhNoPommels : undefined,
-    gamNationalExtraBonus: isGamGoldFree && ap === 'PH' && !gamPhNoPommels && (activeGamGoldLevel === 'A4' || activeGamGoldLevel === 'A5' || activeGamGoldLevel === 'A6') ? gamNationalExtraBonus : undefined,
-    vaultGroup: isVT && !usesPairVault && !isGamGoldA1 && !isGamSilverEccellenza ? vaultGroup : undefined,
+    vaultGroup: hasCopVaultGroup ? vaultGroup : undefined,
     manualDScore: dScore,
+    notes: notes.trim(),
+    isArchived: existing?.isArchived ?? false,
+  }), [existing, title, discipline, category, ap, isVT, isMT, effectiveTrack, isSilver, activeSilverLevel, activeSilverAge, isGoldAllieve, activeGoldProgram, activeGoldLevel, isGoldAvanzato, goldL5Bonus, isGamGoldAllievi, isGamGoldA1, isGamGoldFree, activeGamGoldLevel, isGamSilver, isGamSilverFree, activeGamSilverLevel, activeGamSilverAge, gamBonusIds, gamA1BonusEnabled, hasCopVaultGroup, vaultGroup, dScore, notes]);
+
+  const draftRoutine: Routine = useMemo(() => ({
+    ...commonFields,
+    id: existing?.id ?? 'draft',
+    gamPhNoPommels: isGamRoutine && ap === 'PH' ? gamPhNoPommels : undefined,
+    gamNationalExtraBonus: hasGamNationalExtra ? gamNationalExtraBonus : undefined,
     useManualDScore,
     slots: usesPairSlotEditor
       ? [
@@ -286,26 +284,11 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
           autoConnectionBonus: allowCvLinks ? slot.auto : undefined,
           manualConnectionOverride: allowCvLinks && slot.cv !== undefined ? { enabled: true, value: slot.cv } : undefined,
         })),
-    notes: notes.trim(),
-    isArchived: existing?.isArchived ?? false,
     updatedAt: '',
-  }), [existing, title, discipline, category, ap, isVT, isMT, effectiveTrack, isSilver, activeSilverLevel, activeSilverAge, isGoldAllieve, activeGoldProgram, activeGoldLevel, isGoldAvanzato, goldL5Bonus, isGamGoldAllievi, isGamGoldA1, isGamGoldFree, activeGamGoldLevel, isGamSilver, isGamSilverFree, isGamSilverEccellenza, isGamRoutine, activeGamSilverLevel, activeGamSilverAge, gamBonusIds, gamA1BonusEnabled, gamPhNoPommels, gamNationalExtraBonus, usesPairVault, usesPairSlotEditor, allowCvLinks, vaultGroup, dScore, useManualDScore, vaultSkillId, silverVault1Id, silverVault2Id, slots, notes]);
+  }), [commonFields, existing, ap, isVT, isGoldAvanzato, isGamRoutine, gamPhNoPommels, hasGamNationalExtra, gamNationalExtraBonus, usesPairSlotEditor, allowCvLinks, useManualDScore, vaultSkillId, silverVault1Id, silverVault2Id, slots]);
 
   const dResult = useMemo(() => calculateDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
   const shownD = useMemo(() => effectiveDScore(draftRoutine, allSkills, { discipline, category }), [draftRoutine, allSkills, discipline, category]);
-
-  const pairEditorProps = {
-    vault1Id: silverVault1Id,
-    vault2Id: silverVault2Id,
-    onChangeVault1: setSilverVault1Id,
-    onChangeVault2: setSilverVault2Id,
-    dResult,
-    shownD,
-    useManualDScore,
-    onToggleManual: setUseManualDScore,
-    manualDScore: dScore,
-    onChangeManualD: setDScore,
-  };
 
   const save = () => {
     const id = existing?.id ?? uid();
@@ -332,32 +315,13 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
         });
 
     const routine: Routine = {
+      ...commonFields,
       id,
-      name: title.trim(),
-      discipline,
-      category,
-      apparatus: ap,
-      isVault: isVT,
-      track: effectiveTrack,
-      silverLevel: isSilver ? activeSilverLevel : undefined,
-      silverAgeGroup: isSilver ? activeSilverAge : undefined,
-      goldProgram: isGoldAllieve ? activeGoldProgram : undefined,
-      goldLevel: isGoldAllieve ? activeGoldLevel : undefined,
-      goldL5Bonus: isGoldAvanzato && activeGoldLevel === 'AVANZATO_L5' ? goldL5Bonus : undefined,
-      gamGoldLevel: isGamGoldAllievi ? activeGamGoldLevel : undefined,
-      gamSilverLevel: isGamSilver ? activeGamSilverLevel : undefined,
-      gamSilverAgeGroup: isGamSilver ? activeGamSilverAge : undefined,
-      gamBonusIds: (isGamGoldFree || isGamSilverFree) && !isVT && !isMT && gamBonusIds.length > 0 ? gamBonusIds : undefined,
-      gamA1BonusEnabled: isGamGoldA1 ? gamA1BonusEnabled : undefined,
       gamPhNoPommels: isGamRoutine && ap === 'PH' ? (gamPhNoPommels || undefined) : undefined,
-      gamNationalExtraBonus: isGamGoldFree && ap === 'PH' && !gamPhNoPommels && (activeGamGoldLevel === 'A4' || activeGamGoldLevel === 'A5' || activeGamGoldLevel === 'A6') ? (gamNationalExtraBonus || undefined) : undefined,
-      vaultGroup: isVT && !usesPairVault && !isGamGoldA1 && !isGamSilverEccellenza ? vaultGroup : undefined,
-      vaultGroupName: isVT && !usesPairVault && !isGamGoldA1 && !isGamSilverEccellenza && vaultGroup ? VAULT_GROUPS.find((entry) => entry.group === vaultGroup)?.name.en : undefined,
-      manualDScore: dScore,
+      gamNationalExtraBonus: hasGamNationalExtra ? (gamNationalExtraBonus || undefined) : undefined,
+      vaultGroupName: hasCopVaultGroup && vaultGroup ? VAULT_GROUPS.find((entry) => entry.group === vaultGroup)?.name.en : undefined,
       useManualDScore: useManualDScore || undefined,
       slots: finalSlots,
-      notes: notes.trim(),
-      isArchived: existing?.isArchived ?? false,
       updatedAt: new Date().toISOString(),
     };
     mutate((s) => ({ ...s, routines: upsert(s.routines, routine) }));
@@ -430,51 +394,33 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
     return [];
   }, [isVT, isMT, isGamGoldFree, activeGamGoldLevel, isGamSilverFree, activeGamSilverLevel, ap, gamPhNoPommels]);
 
-  const showGamNationalExtra =
-    isGamGoldFree &&
-    ap === 'PH' &&
-    !gamPhNoPommels &&
-    (activeGamGoldLevel === 'A4' || activeGamGoldLevel === 'A5' || activeGamGoldLevel === 'A6');
+  const isVaultOrGamMt = isVT || (isMT && isGamSilverFree);
 
-  const chooseElementsField = !isVT && !(isMT && isGamSilverFree) ? (
-    <Field label={t.routinesTab.addSkill}>
-      <button
-        type="button"
-        className="kh-btn pressable w-full"
-        data-variant="tone"
-        data-tone={ap}
-        onClick={() => setSelectorOpen(true)}
-      >
-        <Plus size={18} /> {t.selector.chooseElements}
-      </button>
-      {selectorOpen && (
-        <ElementSelectorModal
-          mode="routine"
-          apparatus={ap}
-          silverLevel={isSilver ? activeSilverLevel : undefined}
-          goldLevel={isGoldAllieve ? activeGoldLevel : undefined}
-          gamGoldLevel={isGamGoldAllievi ? activeGamGoldLevel : undefined}
-          gamSilverLevel={isGamSilver ? activeGamSilverLevel : undefined}
-          gamSilverAgeGroup={isGamSilver ? activeGamSilverAge : undefined}
-          gamPhNoPommels={isGamRoutine && ap === 'PH' ? gamPhNoPommels : undefined}
-          selectedCounts={selectedCounts}
-          onAdd={addSkill}
-          onRemove={(skillId) => {
-            setSlots((list) => {
-              const idx = list.map((entry) => entry.skillId).lastIndexOf(skillId);
-              if (idx === -1) return list;
-              return [...list.slice(0, idx), ...list.slice(idx + 1)];
-            });
-          }}
-          dScoreResult={dResult}
-          totalSelectedCount={slots.length}
-          shownDScore={shownD}
-          onCreateCustom={(typed) => openModal({ type: 'skill', apparatus: ap, name: typed, stacked: true, addToLearning: false, onSaved: addSkill })}
-          stacked
-          onClose={() => setSelectorOpen(false)}
-        />
-      )}
-    </Field>
+  const chooseElementsField = !isVaultOrGamMt ? (
+    <RoutineChooseElementsField
+      apparatus={ap}
+      silverLevel={isSilver ? activeSilverLevel : undefined}
+      goldLevel={isGoldAllieve ? activeGoldLevel : undefined}
+      gamGoldLevel={isGamGoldAllievi ? activeGamGoldLevel : undefined}
+      gamSilverLevel={isGamSilver ? activeGamSilverLevel : undefined}
+      gamSilverAgeGroup={isGamSilver ? activeGamSilverAge : undefined}
+      gamPhNoPommels={isGamRoutine && ap === 'PH' ? gamPhNoPommels : undefined}
+      selectorOpen={selectorOpen}
+      onSetSelectorOpen={setSelectorOpen}
+      selectedCounts={selectedCounts}
+      onAdd={addSkill}
+      onRemove={(skillId) => {
+        setSlots((list) => {
+          const idx = list.map((entry) => entry.skillId).lastIndexOf(skillId);
+          if (idx === -1) return list;
+          return [...list.slice(0, idx), ...list.slice(idx + 1)];
+        });
+      }}
+      dScoreResult={dResult}
+      totalSelectedCount={slots.length}
+      shownDScore={shownD}
+      onCreateCustom={(typed) => openModal({ type: 'skill', apparatus: ap, name: typed, stacked: true, addToLearning: false, onSaved: addSkill })}
+    />
   ) : null;
 
   return (
@@ -483,257 +429,111 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
       unsaved={{ dirty, onSave: save, canSave: Boolean(title.trim()) }}
       footer={<button type="button" className="kh-btn pressable w-full" data-variant="tone" data-size="lg" disabled={!title.trim()} onClick={save} title={title.trim() ? undefined : t.routinesTab.needName}>{t.common.save}</button>}>
       <div className="space-y-4">
-        {existing && (isSilver || isGoldAllieve || isGamRoutine) && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="kh-tag" data-tone={ap}>
-              {isEccellenza
-                ? fmt(t.goldDscore.pinnedEccellenzaBadge, { level: formatSilverLevelLabel(activeSilverLevel) })
-                : isSilver
-                  ? fmt(t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(activeSilverLevel) })
-                  : isGoldBase && activeGoldLevel
-                    ? fmt(t.goldDscore.pinnedBaseBadge, { level: formatGoldLevelLabel(activeGoldLevel) })
-                    : isGoldAllieve && activeGoldLevel
-                      ? fmt(t.goldDscore.pinnedAvanzatoBadge, { level: formatGoldLevelLabel(activeGoldLevel) })
-                      : isGamGoldAllievi && activeGamGoldLevel
-                        ? fmt(t.gamDscore.pinnedGoldBadge, { level: activeGamGoldLevel })
-                        : fmt(t.gamDscore.pinnedSilverBadge, { level: formatGamSilverLevelLabel(activeGamSilverLevel) })}
-            </span>
-          </div>
-        )}
-
-        {canChooseSilver && (
-          <Field label={t.silverDscore.trackField}>
-            <Segmented
-              value={effectiveTrack}
-              label={t.silverDscore.trackField}
-              onChange={(nextTrack) => {
-                if (nextTrack === effectiveTrack) return;
-                setTrack(nextTrack);
-                resetDraftFields();
-              }}
-              options={discipline === 'MAG'
-                ? [
-                    { value: 'SILVER', label: `${t.silver.silverShort} (${formatGamSilverLevelLabel(activeGamSilverLevel)})` },
-                    { value: 'GOLD', label: category === 'ALLIEVE' && activeGamGoldLevel ? `Gold (${activeGamGoldLevel})` : t.silver.copShort },
-                  ]
-                : [
-                    { value: 'SILVER', label: `${isEccellenzaLevel(activeSilverLevel) ? 'Eccellenza' : t.silver.silverShort} (${formatSilverLevelLabel(activeSilverLevel)})` },
-                    { value: 'GOLD', label: isGoldAllieve && activeGoldLevel ? `Gold (${formatGoldLevelLabel(activeGoldLevel)})` : t.silver.copShort },
-                  ]}
-            />
-          </Field>
-        )}
-
-        <Field label={isVT ? t.routinesTab.vaultName : t.routinesTab.routineName}>
-          <input className="kh-input" value={title} onChange={(event) => setTitle(event.target.value)}
-            placeholder={isVT ? t.routinesTab.vaultNamePlaceholder : t.routinesTab.routineNamePlaceholder} maxLength={80}
-            aria-label={isVT ? t.routinesTab.vaultName : t.routinesTab.routineName} autoFocus={!existing && !name} />
-        </Field>
-
-        {!existing && (
-          <Field label={t.common.apparatus}>
-            <div role="group" aria-label={t.common.apparatus} className="flex flex-wrap gap-1.5">
-              {choices.map((entry) => (
-                <button
-                  key={entry}
-                  type="button"
-                  className="kh-chip pressable"
-                  data-tone={entry}
-                  aria-pressed={entry === ap}
-                  aria-label={`${code(entry)} · ${apparatusName(entry)}`}
-                  title={`${code(entry)} · ${apparatusName(entry)}`}
-                  onClick={() => {
-                    if (entry !== ap) {
-                      setAp(entry);
-                      resetDraftFields();
-                    }
-                  }}
-                >
-                  <ApparatusIcon apparatus={entry} size={18} />
-                </button>
-              ))}
-            </div>
-          </Field>
-        )}
-
-        {isGamGoldA1 && (
-          <GamA1CompulsoryCard
-            apparatus={ap}
-            hasLoadedAll={hasLoadedA1All}
-            onLoadCompulsory={loadA1Compulsory}
-            a1BonusEnabled={gamA1BonusEnabled}
-            onToggleA1Bonus={setGamA1BonusEnabled}
-            isVT={isVT}
-          />
-        )}
-
-        {showGamPhNoPommelsToggle && (
-          <div className="rounded-2xl bg-inset p-3">
-            <SwitchRow
-              label={t.gamDscore.phNoPommelsLabel}
-              hint={isGamGoldFree ? t.gamDscore.phNoPommelsHintGold : t.gamDscore.phNoPommelsHintA3}
-              checked={gamPhNoPommels}
-              onChange={(next) => {
-                setGamPhNoPommels(next);
-                if (next && isGamGoldFree) {
-                  setGamBonusIds([]);
-                  setGamNationalExtraBonus(false);
-                }
-              }}
-            />
-          </div>
-        )}
+        <RoutineHeaderFields
+          existing={existing}
+          isVT={isVT}
+          ap={ap}
+          choices={choices}
+          discipline={discipline}
+          category={category}
+          canChooseSilver={canChooseSilver}
+          effectiveTrack={effectiveTrack}
+          onChangeTrack={(nextTrack) => {
+            if (nextTrack === effectiveTrack) return;
+            setTrack(nextTrack);
+            resetDraftFields();
+          }}
+          title={title}
+          onChangeTitle={setTitle}
+          initialName={name}
+          onChangeApparatus={(entry) => {
+            if (entry !== ap) {
+              setAp(entry);
+              resetDraftFields();
+            }
+          }}
+          isSilver={isSilver}
+          isEccellenza={isEccellenza}
+          isGoldAllieve={isGoldAllieve}
+          isGoldBase={isGoldBase}
+          isGamRoutine={isGamRoutine}
+          isGamGoldAllievi={isGamGoldAllievi}
+          isGamGoldA1={isGamGoldA1}
+          isGamGoldFree={isGamGoldFree}
+          activeSilverLevel={activeSilverLevel}
+          activeGoldLevel={activeGoldLevel}
+          activeGamGoldLevel={activeGamGoldLevel}
+          activeGamSilverLevel={activeGamSilverLevel}
+          hasLoadedA1All={hasLoadedA1All}
+          onLoadA1Compulsory={loadA1Compulsory}
+          gamA1BonusEnabled={gamA1BonusEnabled}
+          onToggleGamA1Bonus={setGamA1BonusEnabled}
+          showGamPhNoPommelsToggle={showGamPhNoPommelsToggle}
+          gamPhNoPommels={gamPhNoPommels}
+          onChangeGamPhNoPommels={(next) => {
+            setGamPhNoPommels(next);
+            if (next && isGamGoldFree) {
+              setGamBonusIds([]);
+              setGamNationalExtraBonus(false);
+            }
+          }}
+        />
 
         {!existing && chooseElementsField}
 
-        {!existing && copyableRoutines.length > 0 && (
-          <div>
-            <button
-              type="button"
-              className="kh-btn pressable w-full"
-              data-size="sm"
-              aria-expanded={copyPickerOpen}
-              onClick={() => setCopyPickerOpen((v) => !v)}
-            >
-              <Copy size={15} /> {t.routinesTab.copyFromExisting}
-            </button>
-            <Collapse open={copyPickerOpen}>
-              <div className="mt-2 space-y-1.5 rounded-2xl border border-line bg-inset p-2.5">
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <span className="kh-label !mb-0">
-                    {isVT ? t.routinesTab.copyVaultPick : t.routinesTab.copyRoutinePick}
-                  </span>
-                  <button
-                    type="button"
-                    className="kh-mini-btn pressable !size-6"
-                    aria-label={t.common.close}
-                    onClick={() => setCopyPickerOpen(false)}
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
-                <div className="max-h-48 space-y-1 overflow-y-auto">
-                  {copyableRoutines.map((src) => {
-                    const srcD = effectiveDScore(src, allSkills, { discipline: src.discipline, category: src.category });
-                    return (
-                      <button
-                        key={src.id}
-                        type="button"
-                        onClick={() => copyFromRoutine(src)}
-                        className="flex w-full items-center gap-2 rounded-xl bg-card px-3 py-2 text-left transition-colors hover:bg-hover"
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-bold text-ink">{src.name}</span>
-                          <span className="block truncate text-xs font-semibold text-muted">
-                            {src.isVault
-                              ? (src.vaultGroup ? `${t.routinesTab.group} ${ROMAN[src.vaultGroup]}` : t.terms.vault)
-                              : fmt(t.routinesTab.elementCount, { n: src.slots.length })}
-                            {src.isArchived ? ` · ${t.status.ARCHIVED}` : ''}
-                          </span>
-                        </span>
-                        {srcD !== undefined && (
-                          <span className="kh-tag flex-none tabular-nums" data-tone={ap}>
-                            D {formatScore(srcD, lang)}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </Collapse>
-          </div>
+        {!existing && (
+          <RoutineCopyPicker
+            apparatus={ap}
+            isVT={isVT}
+            copyableRoutines={copyableRoutines}
+            allSkills={allSkills}
+            open={copyPickerOpen}
+            onToggleOpen={setCopyPickerOpen}
+            onCopy={copyFromRoutine}
+          />
         )}
 
-        {isVT && isPureSilverGrid ? (
-          <SilverVaultEditor silverLevel={activeSilverLevel} silverAgeGroup={activeSilverAge} {...pairEditorProps} />
-        ) : isVT && isGoldBase && activeGoldLevel ? (
-          <GoldBaseVaultEditor goldLevel={activeGoldLevel} {...pairEditorProps} />
-        ) : isVT && isGoldAvanzato && activeGoldLevel ? (
-          <GoldAvanzatoVaultEditor goldLevel={activeGoldLevel} {...pairEditorProps} />
-        ) : (isVT && (isGamGoldFree || isGamSilverFree || isGamGoldA1)) || (isMT && isGamSilverFree) ? (
-          <GamPairOrVaultSection
+        {isVaultOrGamMt ? (
+          <RoutineVaultOrMtSection
             isVT={isVT}
             isMT={isMT}
+            discipline={discipline}
+            isSilver={isSilver}
+            isEccellenza={isEccellenza}
+            isPureSilverGrid={isPureSilverGrid}
+            isGoldBase={isGoldBase}
+            isGoldAvanzato={isGoldAvanzato}
+            isGamSilver={isGamSilver}
             isGamGoldA1={isGamGoldA1}
             isGamGoldFree={isGamGoldFree}
             isGamSilverFree={isGamSilverFree}
+            isGamSilverEccellenza={isGamSilverEccellenza}
+            activeSilverLevel={activeSilverLevel}
+            activeSilverAge={activeSilverAge}
+            activeGoldLevel={activeGoldLevel}
             activeGamGoldLevel={activeGamGoldLevel}
             activeGamSilverLevel={activeGamSilverLevel}
             activeGamSilverAge={activeGamSilverAge}
-            {...pairEditorProps}
+            vault1Id={silverVault1Id}
+            vault2Id={silverVault2Id}
+            onChangeVault1={setSilverVault1Id}
+            onChangeVault2={setSilverVault2Id}
+            dResult={dResult}
+            shownD={shownD}
+            useManualDScore={useManualDScore}
+            onToggleManual={setUseManualDScore}
+            manualDScore={dScore}
+            onChangeManualD={setDScore}
+            goldL5Bonus={goldL5Bonus}
+            onChangeGoldL5Bonus={setGoldL5Bonus}
+            selectorOpen={selectorOpen}
+            onSetSelectorOpen={setSelectorOpen}
+            selectedCounts={selectedCounts}
+            onPickCopVault={pickCopVault}
+            onClearVaultSkill={() => setVaultSkillId(undefined)}
+            vaultGroup={vaultGroup}
+            onChangeVaultGroup={setVaultGroup}
           />
-        ) : isVT ? (
-          <>
-            {(isEccellenza || isGamSilverEccellenza) && (
-              <RoutineDScoreBar
-                apparatus="VT"
-                discipline={discipline}
-                dResult={dResult}
-                shownD={shownD}
-                useManualDScore={useManualDScore}
-                isGamRoutine={isGamSilverEccellenza}
-                isGamGoldA1={false}
-                isGamSilverEccellenza={isGamSilverEccellenza}
-                isEccellenza={isEccellenza}
-                isPureSilverGrid={false}
-                isGoldBase={false}
-                isGoldAvanzato={false}
-                goldL5Bonus={goldL5Bonus}
-                onChangeGoldL5Bonus={setGoldL5Bonus}
-              />
-            )}
-            <Field label={t.routinesTab.pickCopVault} hint={t.common.optional}>
-              <button
-                type="button"
-                className="kh-btn pressable w-full"
-                data-variant="tone"
-                data-tone="VT"
-                onClick={() => setSelectorOpen(true)}
-              >
-                <Search size={17} /> {t.routinesTab.pickCopVault}
-              </button>
-              {selectorOpen && (
-                <ElementSelectorModal
-                  mode="vault"
-                  apparatus="VT"
-                  silverLevel={isSilver ? activeSilverLevel : undefined}
-                  gamSilverLevel={isGamSilver ? activeGamSilverLevel : undefined}
-                  selectedCounts={selectedCounts}
-                  onAdd={(skillId) => pickCopVault(skillId)}
-                  onRemove={() => setVaultSkillId(undefined)}
-                  stacked
-                  onClose={() => setSelectorOpen(false)}
-                />
-              )}
-            </Field>
-            {!isGamSilverEccellenza && (
-              <Field label={t.routinesTab.vaultGroup} hint={t.common.optional}>
-                <div role="group" aria-label={t.routinesTab.vaultGroup} className="grid gap-1.5 sm:grid-cols-2">
-                  {VAULT_GROUPS.map((entry) => (
-                    <button key={entry.group} type="button" className="kh-chip pressable !justify-start !rounded-2xl !px-3" data-tone="VT" aria-pressed={vaultGroup === entry.group}
-                      onClick={() => setVaultGroup(vaultGroup === entry.group ? undefined : entry.group)}>
-                      <span className="w-6 flex-none text-center font-extrabold">{ROMAN[entry.group]}</span>
-                      <span className="truncate">{entry.name[lang]}</span>
-                    </button>
-                  ))}
-                </div>
-              </Field>
-            )}
-            <Field label={t.routinesTab.dValue} hint={t.common.optional}>
-              <KeypadNumField
-                label={t.routinesTab.dValue}
-                value={dScore}
-                onChange={(val) => { setDScore(val); setVaultSkillId(undefined); }}
-                allowDecimal
-                min={0}
-                max={25}
-                placeholder="0.0"
-                tone="VT"
-                className="max-w-40"
-              />
-            </Field>
-          </>
         ) : (
           <>
             {/* Live D-Score Breakdown Bar */}
@@ -789,13 +589,13 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
 
             {existing && chooseElementsField}
 
-            {(gamBonuses.length > 0 || showGamNationalExtra) && (
+            {(gamBonuses.length > 0 || hasGamNationalExtra) && (
               <GamBonusToggleList
                 apparatus={ap}
                 bonuses={gamBonuses}
                 selectedIds={gamBonusIds}
                 onChange={setGamBonusIds}
-                showNationalExtraToggle={showGamNationalExtra}
+                showNationalExtraToggle={hasGamNationalExtra}
                 nationalExtraEnabled={gamNationalExtraBonus}
                 onToggleNationalExtra={setGamNationalExtraBonus}
                 disabled={isGamGoldFree && activeGamGoldLevel === 'A5' && ap === 'PH' && gamPhNoPommels}

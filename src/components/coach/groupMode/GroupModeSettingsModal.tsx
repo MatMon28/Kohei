@@ -3,19 +3,23 @@ import { useState } from 'react';
 import { useAppState } from '../../../context/AppContext';
 import { useCoachGroupMode } from '../../../context/CoachGroupModeContext';
 import { isAndroidApp } from '../../../utils/android';
+import { hasCoachRecovery, hashCoachPin, hashRecoveryAnswer } from '../../../utils/coachPin';
 import { SwitchRow } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 import { GroupPinModal } from './GroupPinModal';
+import { GroupRecoverySetupModal } from './GroupPinRecoveryModal';
 
 /**
  * PIN-protected in-session Group Mode settings sheet (opened only after verifying Coach PIN).
  */
 export function GroupModeSettingsModal({ onClose }: { onClose: () => void }) {
   const { t } = useAppState();
-  const { session, activeGroup, updateSessionSettings } = useCoachGroupMode();
+  const { session, groupModeSettings, activeGroup, updateSessionSettings } = useCoachGroupMode();
   const gm = t.coach.groupMode;
   const [changingPin, setChangingPin] = useState(false);
+  const [editingRecovery, setEditingRecovery] = useState(false);
   const showAndroidPin = isAndroidApp();
+  const hasRecovery = hasCoachRecovery(groupModeSettings);
 
   return (
     <>
@@ -59,19 +63,40 @@ export function GroupModeSettingsModal({ onClose }: { onClose: () => void }) {
             )}
           </div>
 
-          <div className="kh-card flex items-center justify-between gap-3 p-3">
-            <div className="min-w-0">
-              <div className="text-sm font-extrabold">{gm.pinSection}</div>
-              <div className="text-xs font-medium text-muted">{gm.pinSavedHint}</div>
+          <div className="kh-card divide-y divide-line">
+            <div className="flex items-center justify-between gap-3 p-3">
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold">{gm.pinSection}</div>
+                <div className="text-xs font-medium text-muted">{gm.pinSavedHint}</div>
+              </div>
+              <button
+                type="button"
+                className="kh-btn pressable flex-none"
+                data-size="sm"
+                onClick={() => setChangingPin(true)}
+              >
+                {gm.changePinBtn}
+              </button>
             </div>
-            <button
-              type="button"
-              className="kh-btn pressable flex-none"
-              data-size="sm"
-              onClick={() => setChangingPin(true)}
-            >
-              {gm.changePinBtn}
-            </button>
+
+            <div className="flex items-center justify-between gap-3 p-3">
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold">{gm.recoverySection}</div>
+                <div className="text-xs font-medium text-muted">
+                  {hasRecovery ? gm.recoverySavedHint : gm.recoveryMissingHint}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="kh-btn pressable flex-none"
+                data-size="sm"
+                data-variant={hasRecovery ? undefined : 'tone'}
+                data-tone="COND"
+                onClick={() => setEditingRecovery(true)}
+              >
+                {hasRecovery ? gm.recoveryEditBtn : gm.recoverySetBtn}
+              </button>
+            </div>
           </div>
         </div>
       </Modal>
@@ -79,11 +104,36 @@ export function GroupModeSettingsModal({ onClose }: { onClose: () => void }) {
       {changingPin && (
         <GroupPinModal
           mode="create"
+          requireRecovery={!hasRecovery}
+          initialRecoveryQuestion={groupModeSettings.recoveryQuestion}
           onCreated={(nextPin) => {
-            updateSessionSettings({ pin: nextPin });
+            updateSessionSettings({ pin: undefined, pinHash: hashCoachPin(nextPin) });
+            setChangingPin(false);
+          }}
+          onCreatedWithRecovery={({ pin: nextPin, recoveryQuestion, recoveryAnswer }) => {
+            updateSessionSettings({
+              pin: undefined,
+              pinHash: hashCoachPin(nextPin),
+              recoveryQuestion,
+              recoveryAnswerHash: hashRecoveryAnswer(recoveryAnswer),
+            });
             setChangingPin(false);
           }}
           onClose={() => setChangingPin(false)}
+        />
+      )}
+
+      {editingRecovery && (
+        <GroupRecoverySetupModal
+          initialQuestion={groupModeSettings.recoveryQuestion}
+          onSave={({ question, answer }) => {
+            updateSessionSettings({
+              recoveryQuestion: question,
+              recoveryAnswerHash: hashRecoveryAnswer(answer),
+            });
+            setEditingRecovery(false);
+          }}
+          onClose={() => setEditingRecovery(false)}
         />
       )}
     </>

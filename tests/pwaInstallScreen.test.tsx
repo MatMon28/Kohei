@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PreviewSpotlightController } from '../src/components/onboarding/PreviewSpotlightController';
 import { PwaInstallScreen } from '../src/components/onboarding/PwaInstallScreen';
 import { AppProvider } from '../src/context/AppContext';
 import { emptyState } from '../src/context/appStorage';
@@ -180,5 +181,97 @@ describe('previewMode URL codec & isolated buildPreviewState', () => {
     expect(coachState.profile?.role).toBe('COACH');
     expect(coachState.coachGroups.length).toBeGreaterThan(0);
     expect(coachState.coachMusicTracks.length).toBeGreaterThan(0);
+  });
+
+  it('reveals LandingAppFrame and re-syncs when kh-preview-ready arrives after onLoad', () => {
+    renderLanding();
+    const trainingArticle = document.getElementById('landing-gym-training')!;
+    const iframe = trainingArticle.querySelector('iframe')!;
+    const postMessageSpy = vi.fn();
+    const fakeWindow = { postMessage: postMessageSpy } as unknown as Window;
+    Object.defineProperty(iframe, 'contentWindow', { value: fakeWindow, configurable: true });
+
+    fireEvent.load(iframe);
+    expect(iframe.getAttribute('data-ready')).toBe('false');
+    const callsAfterLoad = postMessageSpy.mock.calls.length;
+    expect(callsAfterLoad).toBeGreaterThan(0);
+
+    fireEvent(window, new MessageEvent('message', {
+      origin: window.location.origin,
+      source: fakeWindow,
+      data: { type: 'kh-preview-ready', section: 'g-train' },
+    }));
+
+    expect(iframe.getAttribute('data-ready')).toBe('true');
+    expect(postMessageSpy.mock.calls.length).toBeGreaterThan(callsAfterLoad);
+  });
+
+  it('tracks spotlight targets without self-triggering MutationObserver loops', async () => {
+    const rafCallbacks: FrameRequestCallback[] = [];
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+
+    const dock = document.createElement('div');
+    dock.className = 'kh-dock';
+    dock.getBoundingClientRect = () => ({
+      left: 40,
+      top: 500,
+      right: 350,
+      bottom: 560,
+      width: 310,
+      height: 60,
+      x: 40,
+      y: 500,
+      toJSON: () => ({}),
+    });
+    document.body.appendChild(dock);
+
+    const view = render(
+      <AppProvider initial={emptyState()} ephemeral>
+        <PreviewSpotlightController
+          initial={{
+            section: 'g-train',
+            lang: 'en',
+            mode: 'light',
+            discipline: 'MAG',
+            program: 'COP',
+            slide: 0,
+          }}
+        />
+      </AppProvider>,
+    );
+
+    try {
+      expect(rafCallbacks.length).toBe(1);
+      // Advance past the 850ms settle window so the initial tick settles in a single frame.
+      now = 1000;
+      const firstTick = rafCallbacks.shift()!;
+      act(() => { firstTick(1000); });
+
+      const layer = document.body.querySelector<HTMLElement>('.kh-preview-spotlight-layer')!;
+      const ring = layer.querySelector<HTMLElement>('.kh-preview-ring')!;
+      expect(layer.style.opacity).toBe('1');
+      expect(ring.style.width).toBe('318px');
+      expect(ring.style.height).toBe('68px');
+
+      // Flush MutationObserver microtasks triggered by writing styles/attributes on the overlay itself.
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      // Overlay's own DOM mutations must NOT re-trigger MutationObserver / scheduleSync.
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+      expect(rafCallbacks.length).toBe(0);
+    } finally {
+      view.unmount();
+      dock.remove();
+    }
   });
 });

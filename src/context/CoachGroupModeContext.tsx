@@ -35,6 +35,13 @@ import {
   syncCoachSkillsIntoDiary,
   type SortedGroupRoster,
 } from '../utils/coachGroupMode';
+import {
+  clearPinLockout,
+  hasCoachPin,
+  hashCoachPin,
+  isValidCoachPin,
+  isValidCoachSecretHash,
+} from '../utils/coachPin';
 import { nowOn, todayKey } from '../utils/dates';
 import { resetExpandedTiles } from '../utils/expandedStore';
 import {
@@ -56,7 +63,11 @@ import { useCoachWidgets } from './CoachWidgetsContext';
 
 export interface LaunchGroupModeParams {
   groupId: string;
-  pin: string;
+  /** Raw 4-digit PIN (hashed immediately before persisting); optional when `pinHash` or an existing saved hash is used. */
+  pin?: string;
+  pinHash?: string;
+  recoveryQuestion?: string;
+  recoveryAnswerHash?: string;
   lockApparatusTab: boolean;
   keepScreenAwake: boolean;
   androidPinScreen: boolean;
@@ -98,6 +109,7 @@ interface CoachGroupModeContextValue {
   launchGroupMode: (params: LaunchGroupModeParams) => void;
   requestExitGroupMode: () => void;
   requestOpenSettings: () => void;
+  emergencyResetAll: () => Promise<void>;
   switchGroup: (groupId: string) => void;
   selectAthlete: (athleteId: string) => void;
   setActiveTab: (tab: GroupModeTabId) => void;
@@ -119,7 +131,7 @@ const clampPanelWidth = (px: number) => Math.max(280, Math.min(580, Math.round(p
 const clampWidgetHeight = (px: number) => Math.max(150, Math.min(720, Math.round(px)));
 
 export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
-  const { state, isCoach, mutate, t } = useAppState();
+  const { state, isCoach, mutate, resetAll, t } = useAppState();
   const { setActiveGroupId } = useCoachWidgets();
 
   const [session, setSession] = useState<GroupModeSessionState>(() => {
@@ -136,6 +148,18 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     () => normalizeCoachGroupModeSettings(state.settings.coach?.groupMode),
     [state.settings.coach?.groupMode],
   );
+
+  // Upgrade legacy plaintext Coach PINs to salted SHA-256 hashes automatically at rest
+  useEffect(() => {
+    if (!isCoach || groupModeSettings.pinHash || !groupModeSettings.pin) return;
+    const legacyPin = groupModeSettings.pin;
+    mutate((prev) =>
+      patchCoachGroupModeSettings(prev, {
+        pin: undefined,
+        pinHash: hashCoachPin(legacyPin),
+      }),
+    );
+  }, [isCoach, groupModeSettings.pinHash, groupModeSettings.pin, mutate]);
 
   // Persist active session so tablet reloads never bypass the Coach PIN lock
   useEffect(() => {
@@ -251,9 +275,19 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
       const firstAthlete = nextRoster.presentAthletes[0] ?? nextRoster.allOrdered[0];
       if (!firstAthlete) return;
 
+      const nextPinHash =
+        params.pinHash && isValidCoachSecretHash(params.pinHash)
+          ? params.pinHash
+          : params.pin && isValidCoachPin(params.pin)
+            ? hashCoachPin(params.pin)
+            : groupModeSettings.pinHash;
+
       mutate((prev) =>
         patchCoachGroupModeSettings(prev, {
-          pin: params.pin,
+          pin: undefined,
+          ...(nextPinHash ? { pinHash: nextPinHash } : {}),
+          ...(params.recoveryQuestion !== undefined ? { recoveryQuestion: params.recoveryQuestion } : {}),
+          ...(params.recoveryAnswerHash !== undefined ? { recoveryAnswerHash: params.recoveryAnswerHash } : {}),
           lockApparatusTab: params.lockApparatusTab,
           keepScreenAwake: params.keepScreenAwake,
           androidPinScreen: params.androidPinScreen,
@@ -282,13 +316,14 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
       });
       setLaunchSheetOpen(false);
     },
-    [state.coachGroups, state.coachAthletes, state.coachAttendance, mutate, seedGroupSkillsIntoDiaries, setActiveGroupId],
+    [state.coachGroups, state.coachAthletes, state.coachAttendance, groupModeSettings.pinHash, mutate, seedGroupSkillsIntoDiaries, setActiveGroupId],
   );
 
   const performExitGroupMode = useCallback(() => {
     wakeLockRef.current?.setActive(false);
     void stopFocusPinning();
     clearGroupModeSession();
+    clearPinLockout();
     clearAllRemovals(true);
     resetExpandedTiles();
     setSettingsModalOpen(false);
@@ -296,21 +331,35 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     setSession(createDefaultGroupModeSession(todayKey()));
   }, []);
 
+  const emergencyResetAll = useCallback(async () => {
+    wakeLockRef.current?.setActive(false);
+    await stopFocusPinning();
+    clearGroupModeSession();
+    clearPinLockout();
+    clearAllRemovals(true);
+    resetExpandedTiles();
+    setSettingsModalOpen(false);
+    setLaunchSheetOpen(false);
+    setPinPrompt(null);
+    setSession(createDefaultGroupModeSession(todayKey()));
+    await resetAll();
+  }, [resetAll]);
+
   const requestExitGroupMode = useCallback(() => {
-    if (!groupModeSettings.pin) {
+    if (!hasCoachPin(groupModeSettings)) {
       performExitGroupMode();
       return;
     }
     setPinPrompt({ purpose: 'EXIT' });
-  }, [groupModeSettings.pin, performExitGroupMode]);
+  }, [groupModeSettings, performExitGroupMode]);
 
   const requestOpenSettings = useCallback(() => {
-    if (!groupModeSettings.pin) {
+    if (!hasCoachPin(groupModeSettings)) {
       setSettingsModalOpen(true);
       return;
     }
     setPinPrompt({ purpose: 'SETTINGS' });
-  }, [groupModeSettings.pin]);
+  }, [groupModeSettings]);
 
   const dismissPinPrompt = useCallback(() => setPinPrompt(null), []);
 
@@ -562,6 +611,7 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     launchGroupMode,
     requestExitGroupMode,
     requestOpenSettings,
+    emergencyResetAll,
     switchGroup,
     selectAthlete,
     setActiveTab,
@@ -592,6 +642,7 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     launchGroupMode,
     requestExitGroupMode,
     requestOpenSettings,
+    emergencyResetAll,
     switchGroup,
     selectAthlete,
     setActiveTab,

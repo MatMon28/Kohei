@@ -243,7 +243,12 @@ describe('frozen historical backup fixtures', () => {
     const reparsed = parseBackupJson(createBackupJson(withDiary));
     expect(reparsed.ok).toBe(true);
     if (!reparsed.ok) return;
-    expect(reparsed.state.settings.coach?.groupMode?.pin).toBe('0420');
+    expect(reparsed.state.settings.coach?.groupMode?.pin).toBeUndefined();
+    expect(reparsed.state.settings.coach?.groupMode?.pinHash).toBeUndefined();
+    expect(reparsed.state.settings.coach?.groupMode?.recoveryQuestion).toBeUndefined();
+    expect(reparsed.state.settings.coach?.groupMode?.recoveryAnswerHash).toBeUndefined();
+    expect(reparsed.state.settings.coach?.groupMode?.lastGroupId).toBe('grp-v15');
+    expect(reparsed.state.settings.coach?.groupMode?.lockApparatusTab).toBe(true);
     expect(reparsed.state.coachAthleteDiaries).toHaveLength(1);
     expect(reparsed.state.coachAthleteDiaries[0].skills[0].shorthandSvgPath).toBeNull();
     expect(reparsed.state.coachAthleteDiaries[0].skillAttempts).toHaveLength(1);

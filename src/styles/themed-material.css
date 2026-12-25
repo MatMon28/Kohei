@@ -43,6 +43,7 @@ html[data-theme="material"] .kh-btn:active:not(:disabled) { background: color-mi
   html[data-theme="material"] .kh-tile,
   html[data-theme="material"] .kh-card,
   html[data-theme="material"] .kh-inner,
+  html[data-theme="material"] .kh-tile-neutral-body,
   html[data-theme="material"] .kh-nav-pill,
   html[data-theme="material"] .kh-tab-indicator,
   html[data-theme="material"] .kh-dock,

@@ -200,7 +200,7 @@ export function TrainingSessionBlocksList({
               wrapperProps={getRowDragProps(index)}
               wrapperClassName={cn(
                 'transition-shadow',
-                dragging && 'shadow-lg ring-2 ring-tone-border rounded-2xl',
+                dragging && 'shadow-lg ring-2 ring-tone-border rounded-[var(--inner-radius)]',
               )}
               renderDragHandle={
                 blocks.length > 1
