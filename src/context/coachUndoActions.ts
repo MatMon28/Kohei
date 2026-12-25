@@ -1,6 +1,7 @@
 import type {
   AppState,
   CoachAthlete,
+  CoachAthleteDiary,
   CoachAttendanceRecord,
   CoachCategory,
   CoachDayPlan,
@@ -29,6 +30,7 @@ export interface CoachAthleteDeleteSnapshot {
   injuries: CoachInjury[];
   attendance: CoachAttendanceRecord[];
   notes: CoachNote[];
+  diary?: CoachAthleteDiary;
   musicAssignments: CoachMusicAssignment[];
   orphanedTracks: CoachMusicTrack[];
 }
@@ -50,6 +52,7 @@ export function snapshotCoachAthleteDelete(state: AppState, athleteId: string): 
     injuries: state.coachInjuries.filter((i) => i.athleteId === athleteId),
     attendance: state.coachAttendance.filter((a) => a.athleteId === athleteId),
     notes: state.coachNotes.filter((n) => n.athleteId === athleteId),
+    diary: state.coachAthleteDiaries.find((d) => d.id === athleteId || d.athleteId === athleteId),
     musicAssignments,
     orphanedTracks,
   };
@@ -62,6 +65,7 @@ export function restoreCoachAthleteBundle(state: AppState, snap: CoachAthleteDel
     coachInjuries: snap.injuries.reduce((acc, item) => appendIfMissing(acc, item), state.coachInjuries),
     coachAttendance: snap.attendance.reduce((acc, item) => appendIfMissing(acc, item), state.coachAttendance),
     coachNotes: snap.notes.reduce((acc, item) => appendIfMissing(acc, item), state.coachNotes),
+    coachAthleteDiaries: snap.diary ? appendIfMissing(state.coachAthleteDiaries, snap.diary) : state.coachAthleteDiaries,
     coachMusicTracks: snap.orphanedTracks.reduce((acc, item) => appendIfMissing(acc, item), state.coachMusicTracks),
     coachMusicAssignments: snap.musicAssignments.reduce(
       (acc, item) => appendIfMissing(acc, item),

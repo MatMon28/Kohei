@@ -78,6 +78,7 @@ function makeBaseState(overrides: Partial<AppState> = {}): AppState {
     coachMusicTracks: [],
     coachMusicFolders: [],
     coachMusicAssignments: [],
+    coachAthleteDiaries: [],
     ...overrides,
   };
 }

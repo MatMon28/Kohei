@@ -1,4 +1,5 @@
 import type { Apparatus, Discipline, LearningStatus, WeekdayKey } from './core';
+import type { CoachGroupModeSettings } from './groupMode';
 import type { PrepPlan, PrepTone } from './prep';
 
 export type ProfileRole = 'GYMNAST' | 'COACH';
@@ -198,6 +199,8 @@ export interface CoachSettings {
   defaultBlockMinutes: number;
   /** Last-used split lane count (>= 2) when splitting blocks on Coach Plan. */
   lastSplitCount?: number;
+  /** Multi-Gymnast (Group) Mode preferences (PIN, read-only apparatus lock, Wake Lock, Android pinning). */
+  groupMode?: CoachGroupModeSettings;
 }
 
 export type CoachMusicTargetType = 'GYMNAST' | 'PREP_PLAN' | 'FOLDER';

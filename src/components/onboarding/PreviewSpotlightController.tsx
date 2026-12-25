@@ -13,100 +13,328 @@ import {
   type PreviewConfig,
   type PreviewSyncMessage,
 } from '../../utils/previewMode';
-import { prefersReducedMotion } from '../../utils/spring';
 
-interface SpotlightRect {
+interface SpotlightGeometry {
   left: number;
   top: number;
   width: number;
   height: number;
+  borderRadius: string;
+  badgeInside: boolean;
 }
 
-function isRectVisibleInViewport(rect: DOMRect): boolean {
-  return rect.width > 4 && rect.height > 4 && rect.right > 4 && rect.left < window.innerWidth - 4;
+interface SpotSpec {
+  /** Ordered selector candidates; first visible element wins. */
+  selectors: string[];
+  /** Optional sibling/related selectors whose visible bounds are unioned with the primary match. */
+  unionWith?: string[];
+  /** Padding around target bounds in px. */
+  pad?: number;
+  /** How to scroll target into view when initially entering the slide. */
+  scrollBlock?: 'center' | 'start' | 'none';
+  /** Clip page targets below sticky header/nav and above floating dock. */
+  clipToChrome?: boolean;
 }
 
-function findVisibleTarget(selectors: readonly string[]): HTMLElement | null {
+function isElementVisible(el: HTMLElement): boolean {
+  if (el.closest('[aria-hidden="true"], [inert]')) return false;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 4 || r.height <= 4) return false;
+  const visibleW = Math.min(r.right, window.innerWidth) - Math.max(r.left, 0);
+  if (visibleW < Math.min(r.width * 0.6, 40)) return false;
+  return window.getComputedStyle(el).visibility !== 'hidden';
+}
+
+function findVisibleTarget(selectors: readonly string[], root: ParentNode = document): HTMLElement | null {
   for (const selector of selectors) {
-    const matches = document.querySelectorAll<HTMLElement>(selector);
+    const matches = root.querySelectorAll<HTMLElement>(selector);
     for (const el of matches) {
-      if (isRectVisibleInViewport(el.getBoundingClientRect())) return el;
+      if (isElementVisible(el)) return el;
     }
   }
   return null;
 }
 
-function targetSelectorsFor(section: PreviewConfig['section'], slide: number, primaryAp: Apparatus): string[] {
-  if (slide >= 3) return [];
+function getSpotSpec(section: PreviewConfig['section'], slide: number, primaryAp: Apparatus): SpotSpec | null {
+  if (slide >= 3) return null;
   switch (section) {
     case 'g-train':
-      if (slide === 0) return ['.kh-dock', '[data-tour-id="training-apparatus-list"]'];
-      if (slide === 1) return ['[role="dialog"] .grid:has(.kh-verdict-lg)', '[role="dialog"] .kh-verdict-lg', '[role="dialog"]'];
-      return ['[data-tour-id="header-focus-btn"]', 'header'];
+      if (slide === 0) {
+        return { selectors: ['.kh-dock'], pad: 4, scrollBlock: 'none', clipToChrome: false };
+      }
+      if (slide === 1) {
+        return {
+          selectors: ['[role="dialog"] [data-tour-id="log-nailed-btn"]'],
+          unionWith: [
+            '[role="dialog"] [data-tour-id="log-missed-btn"]',
+            '[role="dialog"] [data-tour-id="log-attempt-strip"]',
+          ],
+          pad: 6,
+          scrollBlock: 'center',
+          clipToChrome: false,
+        };
+      }
+      return {
+        selectors: ['[data-tour-id="header-focus-btn"]'],
+        pad: 5,
+        scrollBlock: 'none',
+        clipToChrome: false,
+      };
+
     case 'g-dscore':
-      if (slide === 0) return ['[role="dialog"] [data-preview-target="dscore-card"]', '[role="dialog"]'];
-      if (slide === 1) return ['[role="dialog"] [data-dialog-scroll] .kh-card', '[role="dialog"] [data-dialog-scroll]'];
-      return ['[role="dialog"] [data-preview-target="routine-elements"]', '[role="dialog"]'];
+      if (slide === 0) {
+        return {
+          selectors: ['[role="dialog"] [data-preview-target="dscore-card"]'],
+          pad: 4,
+          scrollBlock: 'center',
+          clipToChrome: false,
+        };
+      }
+      if (slide === 1) {
+        return {
+          selectors: [
+            '[role="dialog"] [data-dialog-scroll] .grid.grid-cols-1 > :first-child',
+            '[role="dialog"] [data-dialog-scroll] .kh-card',
+          ],
+          pad: 4,
+          scrollBlock: 'center',
+          clipToChrome: false,
+        };
+      }
+      return {
+        selectors: ['[role="dialog"] [data-preview-target="routine-elements"] li:nth-child(1)'],
+        unionWith: ['[role="dialog"] [data-preview-target="routine-elements"] li:nth-child(2)'],
+        pad: 5,
+        scrollBlock: 'start',
+        clipToChrome: false,
+      };
+
     case 'g-planprep':
-      if (slide === 0) return ['[data-tour-id="gymnast-plan-first-day"]', '[data-tour-id="gymnast-plan-days"]'];
-      if (slide === 1) return ['[data-tour-id="gymnast-prep-first-category"]', '[data-tour-id="gymnast-prep-categories"]'];
-      return ['[role="dialog"] [data-dialog-scroll]', '[role="dialog"]'];
+      if (slide === 0) {
+        return { selectors: ['[data-tour-id="gymnast-plan-first-day"]'], pad: 4, scrollBlock: 'center' };
+      }
+      if (slide === 1) {
+        return { selectors: ['[data-tour-id="gymnast-prep-first-category"]'], pad: 4, scrollBlock: 'start' };
+      }
+      return {
+        selectors: ['[role="dialog"] [data-dialog-scroll] .kh-soft'],
+        unionWith: ['[role="dialog"] [data-dialog-scroll] .kh-soft + *'],
+        pad: 5,
+        scrollBlock: 'start',
+        clipToChrome: false,
+      };
+
     case 'g-compstats':
-      if (slide === 0) return ['main .kh-card'];
-      if (slide === 1) return [`main .kh-card [data-tone="${primaryAp}"]`, 'main .kh-card'];
-      return ['[data-tour-id="stats-primary-card"]', '[data-tour-id="stats-filters"]'];
+      if (slide === 0) {
+        return { selectors: ['main .kh-card'], pad: 4, scrollBlock: 'start' };
+      }
+      if (slide === 1) {
+        return { selectors: [`main .kh-card [data-tone="${primaryAp}"]`], pad: 4, scrollBlock: 'center' };
+      }
+      return { selectors: ['[data-tour-id="stats-primary-card"]'], pad: 4, scrollBlock: 'start' };
+
     case 'c-session':
-      if (slide === 0) return ['[data-tour-id="coach-training-rotations"]', '[data-tour-id="coach-training-groups"]'];
-      if (slide === 1) return ['#coach-tile-attendance', '[data-tour-id="coach-training-attendance"]'];
-      return ['.kh-dock', '[data-tour-id="coach-training-groups"]'];
+      if (slide === 0) {
+        return { selectors: ['#coach-tile-rotations', '[data-tour-id="coach-training-rotations"]'], pad: 4, scrollBlock: 'start' };
+      }
+      if (slide === 1) {
+        return { selectors: ['#coach-tile-attendance', '[data-tour-id="coach-training-attendance"]'], pad: 4, scrollBlock: 'center' };
+      }
+      return { selectors: ['.kh-dock'], pad: 4, scrollBlock: 'none', clipToChrome: false };
+
     case 'c-schedule':
-      if (slide === 0) return ['[data-tour-id="coach-schedule-grid"]'];
-      if (slide === 1) return ['[data-tour-id="coach-schedule-controls"]', '[data-tour-id="coach-schedule-day"]'];
-      return ['[role="dialog"] [data-dialog-scroll]', '.kh-dock'];
+      if (slide === 0) {
+        return { selectors: ['[data-tour-id="coach-schedule-grid"]'], pad: 4, scrollBlock: 'start' };
+      }
+      if (slide === 1) {
+        return { selectors: ['[data-tour-id="coach-schedule-controls"]'], pad: 4, scrollBlock: 'start' };
+      }
+      return { selectors: ['[role="dialog"] .kh-dialog-footer'], pad: 4, scrollBlock: 'none', clipToChrome: false };
+
     case 'c-music':
-      if (slide === 0) return ['[data-tour-id="coach-music-list"]'];
-      if (slide === 1) return ['[data-tour-id="coach-music-search"]', '[data-tour-id="coach-music-list"]'];
-      return ['[role="dialog"] [data-dialog-scroll]', '[role="dialog"]'];
+      if (slide === 0) {
+        return { selectors: ['[data-tour-id="coach-music-list"] .kh-tile'], pad: 4, scrollBlock: 'start' };
+      }
+      if (slide === 1) {
+        return { selectors: ['[data-tour-id="coach-music-search"]'], pad: 4, scrollBlock: 'start' };
+      }
+      return {
+        selectors: [
+          '[role="dialog"] .kh-dialog-body-inner > div > :first-child',
+          '[role="dialog"] [data-dialog-scroll] > div > :first-child',
+        ],
+        pad: 5,
+        scrollBlock: 'start',
+        clipToChrome: false,
+      };
+
     case 'c-groups':
-      if (slide === 0) return ['[data-tour-id="coach-groups-list"]'];
-      if (slide === 1) return ['[data-tour-id="coach-plan-days"]', '[data-tour-id="coach-plan-week"]'];
-      return ['[data-tour-id="coach-stats-cards"]'];
+      if (slide === 0) {
+        return { selectors: ['[data-tour-id="coach-groups-list"] .kh-tile'], pad: 4, scrollBlock: 'start' };
+      }
+      if (slide === 1) {
+        return { selectors: ['[data-tour-id="coach-plan-days"] > :first-child'], pad: 4, scrollBlock: 'center' };
+      }
+      return { selectors: ['[data-tour-id="coach-stats-cards"] > :first-child'], pad: 4, scrollBlock: 'start' };
   }
 }
 
-function expandTileIfCollapsed(selector: string): void {
-  const el = findVisibleTarget([selector]);
-  if (!el) return;
-  const trigger = el.querySelector<HTMLButtonElement>('button[aria-expanded="false"]');
-  if (trigger) trigger.click();
+function getStickyChromeBounds(): { minTop: number; maxBottom: number } {
+  const vh = window.innerHeight;
+  let minTop = 8;
+  const nav = document.querySelector<HTMLElement>('.kh-nav-wrap');
+  const header = document.querySelector<HTMLElement>('header');
+  for (const el of [header, nav]) {
+    if (!el) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height > 8 && r.bottom > 0 && r.bottom < vh * 0.45 && window.getComputedStyle(el).opacity !== '0') {
+      minTop = Math.max(minTop, Math.round(r.bottom + 6));
+    }
+  }
+  let maxBottom = vh - 8;
+  const dock = document.querySelector<HTMLElement>('.kh-dock');
+  if (dock) {
+    const dr = dock.getBoundingClientRect();
+    if (dr.height > 8 && dr.top > vh * 0.5 && dr.top < vh - 4) {
+      maxBottom = Math.min(maxBottom, Math.round(dr.top - 6));
+    }
+  }
+  return { minTop, maxBottom };
 }
 
-function padRect(rect: DOMRect): SpotlightRect {
-  const pad = 5;
-  const inset = 6;
-  const left = Math.max(inset, Math.round(rect.left - pad));
-  const top = Math.max(inset, Math.round(rect.top - pad));
-  const right = Math.min(window.innerWidth - inset, Math.round(rect.right + pad));
-  const bottom = Math.min(window.innerHeight - inset, Math.round(rect.bottom + pad));
+function computeTargetRadius(el: HTMLElement, rect: DOMRect, pad: number, isUnion: boolean): string {
+  if (isUnion) return 'calc(var(--inner-radius) + 4px)';
+  const raw = window.getComputedStyle(el).borderTopLeftRadius;
+  const px = Number.parseFloat(raw);
+  if (!Number.isFinite(px) || px <= 0) return 'calc(var(--inner-radius) + 2px)';
+  const halfMin = Math.min(rect.width, rect.height) / 2;
+  if (raw.includes('%') || px >= halfMin - 2) return '9999px';
+  return `${Math.round(px + pad)}px`;
+}
+
+function scrollTargetIntoViewInstant(el: HTMLElement, spec: SpotSpec): void {
+  if (spec.scrollBlock === 'none') return;
+  const scroller = el.closest<HTMLElement>('[data-dialog-scroll]');
+  const r = el.getBoundingClientRect();
+
+  if (scroller) {
+    const sr = scroller.getBoundingClientRect();
+    const margin = 12;
+    const fitsTop = r.top >= sr.top + margin;
+    const fitsBottom = r.bottom <= sr.bottom - margin;
+    if (!fitsTop || !fitsBottom) {
+      const delta = spec.scrollBlock === 'start'
+        ? (r.top - sr.top - margin)
+        : ((r.top + r.bottom) / 2 - (sr.top + sr.bottom) / 2);
+      scroller.scrollTop = Math.max(0, scroller.scrollTop + delta);
+    }
+    return;
+  }
+
+  const { minTop, maxBottom } = getStickyChromeBounds();
+  const fitsTop = r.top >= minTop + 4;
+  const fitsBottom = r.bottom <= maxBottom - 4;
+  if (!fitsTop || !fitsBottom) {
+    const delta = spec.scrollBlock === 'start'
+      ? (r.top - minTop - 6)
+      : ((r.top + r.bottom) / 2 - (minTop + maxBottom) / 2);
+    window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'auto' });
+  }
+}
+
+function measureSpotGeometry(spec: SpotSpec): { el: HTMLElement; geo: SpotlightGeometry } | null {
+  const el = findVisibleTarget(spec.selectors);
+  if (!el) return null;
+
+  const pad = spec.pad ?? 4;
+  const primaryRect = el.getBoundingClientRect();
+  let left = primaryRect.left;
+  let top = primaryRect.top;
+  let right = primaryRect.right;
+  let bottom = primaryRect.bottom;
+  let isUnion = false;
+
+  if (spec.unionWith?.length) {
+    const dialogRoot = el.closest('[role="dialog"]') ?? document;
+    for (const sel of spec.unionWith) {
+      const extra = findVisibleTarget([sel], dialogRoot);
+      if (!extra || extra === el) continue;
+      const er = extra.getBoundingClientRect();
+      left = Math.min(left, er.left);
+      top = Math.min(top, er.top);
+      right = Math.max(right, er.right);
+      bottom = Math.max(bottom, er.bottom);
+      isUnion = true;
+    }
+  }
+
+  left -= pad;
+  top -= pad;
+  right += pad;
+  bottom += pad;
+
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  let clipLeft = 4;
+  let clipRight = vw - 4;
+  let clipTop = 4;
+  let clipBottom = vh - 4;
+
+  const scroller = el.closest<HTMLElement>('[data-dialog-scroll]');
+  if (scroller) {
+    const sr = scroller.getBoundingClientRect();
+    clipLeft = Math.max(clipLeft, sr.left + 2);
+    clipRight = Math.min(clipRight, sr.right - 2);
+    clipTop = Math.max(clipTop, sr.top + 2);
+    clipBottom = Math.min(clipBottom, sr.bottom - 2);
+  } else if (spec.clipToChrome !== false && el.closest('main')) {
+    const { minTop, maxBottom } = getStickyChromeBounds();
+    clipTop = Math.max(clipTop, minTop);
+    clipBottom = Math.min(clipBottom, maxBottom);
+  }
+
+  const finalLeft = Math.max(clipLeft, left);
+  const finalRight = Math.min(clipRight, right);
+  const finalTop = Math.max(clipTop, top);
+  const finalBottom = Math.min(clipBottom, bottom);
+  const width = finalRight - finalLeft;
+  const height = finalBottom - finalTop;
+  if (width < 16 || height < 16) return null;
+
   return {
-    left,
-    top,
-    width: Math.max(24, right - left),
-    height: Math.max(24, bottom - top),
+    el,
+    geo: {
+      left: Math.round(finalLeft),
+      top: Math.round(finalTop),
+      width: Math.round(width),
+      height: Math.round(height),
+      borderRadius: computeTargetRadius(el, primaryRect, pad, isUnion),
+      badgeInside: finalTop < 16,
+    },
   };
+}
+
+function expandTileIfCollapsed(selector: string): boolean {
+  const el = findVisibleTarget([selector]);
+  if (!el) return false;
+  const trigger = el.querySelector<HTMLButtonElement>('button[aria-expanded="false"]');
+  if (trigger) {
+    trigger.click();
+    return true;
+  }
+  return Boolean(el.querySelector('button[aria-expanded="true"]'));
 }
 
 /**
  * Mounted ONLY when Kohei boots in `?preview=` mode inside PwaInstallScreen's phone frames.
- * Receives live sync messages from the parent landing page, drives the real app to each step's
- * tab/modal/tile state, and renders a non-blocking 4-panel spotlight cutout over the real UI.
+ * Drives the real app to each slide's tab/modal/tile state and tracks targets synchronously
+ * via direct DOM refs (zero CSS position transitions, zero scroll lag, scroll-container clipping).
  */
 export function PreviewSpotlightController({ initial }: { initial: PreviewConfig }) {
   const { state, mutate, replaceState } = useAppState();
   const { setActiveTab, setTrainingPlanSummaryOpen, modals, openModal, closeModal } = useAppUi();
 
   const [config, setConfig] = useState<PreviewConfig>(initial);
-  const [spotRect, setSpotRect] = useState<SpotlightRect | null>(null);
   const [stateVersion, setStateVersion] = useState(0);
 
   const stateRef = useRef(state);
@@ -115,6 +343,14 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
   useEffect(() => { stateRef.current = state; }, [state]);
   useEffect(() => { modalsRef.current = modals; }, [modals]);
   useEffect(() => { configRef.current = config; }, [config]);
+
+  const layerRef = useRef<HTMLDivElement>(null);
+  const scrimTopRef = useRef<HTMLDivElement>(null);
+  const scrimBottomRef = useRef<HTMLDivElement>(null);
+  const scrimLeftRef = useRef<HTMLDivElement>(null);
+  const scrimRightRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const badgeRef = useRef<HTMLSpanElement>(null);
 
   const closeAllModals = useCallback(() => {
     for (const m of modalsRef.current) closeModal(m.id);
@@ -127,12 +363,10 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
     } catch { /* ignore cross-origin or detached frames */ }
   }, []);
 
-  // Announce readiness to the parent landing frame once mounted.
   useEffect(() => {
     postToParent({ type: 'kh-preview-ready', section: initial.section });
   }, [initial.section, postToParent]);
 
-  // Listen for live sync messages (lang, mode, discipline, program, slide) without reloading the iframe.
   useEffect(() => {
     const onMessage = (event: MessageEvent<unknown>) => {
       if (event.origin !== window.location.origin) return;
@@ -185,6 +419,16 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
       timers.push(window.setTimeout(fn, ms));
     };
 
+    const tryUntil = (fn: () => boolean, attempts = 8, stepMs = 45) => {
+      let left = attempts;
+      const tick = () => {
+        if (fn() || left <= 0) return;
+        left -= 1;
+        later(stepMs, tick);
+      };
+      later(16, tick);
+    };
+
     switch (section) {
       case 'g-train': {
         setActiveTab('training');
@@ -192,7 +436,7 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
         setTileExpanded(`training:${primaryAp}`, true);
         if (slide === 1) {
           closeAllModals();
-          later(40, () => openModal({ type: 'log', apparatus: primaryAp, date: today }));
+          later(16, () => openModal({ type: 'log', apparatus: primaryAp, date: today }));
         } else {
           closeAllModals();
           window.scrollTo({ top: 0, behavior: 'auto' });
@@ -204,17 +448,9 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
         setTileExpanded(`routines:${primaryAp}`, true);
         closeAllModals();
         if (slide === 0 || slide === 2) {
-          later(50, () => {
-            openModal({ type: 'routine', routineId: PREVIEW_COP_ROUTINE_ID, apparatus: primaryAp });
-            if (slide === 2) {
-              later(240, () => {
-                const el = findVisibleTarget(['[role="dialog"] [data-preview-target="routine-elements"]']);
-                el?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
-              });
-            }
-          });
+          later(16, () => openModal({ type: 'routine', routineId: PREVIEW_COP_ROUTINE_ID, apparatus: primaryAp }));
         } else if (slide === 1) {
-          later(50, () => openModal({ type: 'copBrowser', apparatus: primaryAp }));
+          later(16, () => openModal({ type: 'copBrowser', apparatus: primaryAp }));
         } else {
           window.scrollTo({ top: 0, behavior: 'auto' });
         }
@@ -234,7 +470,7 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
           setActiveTab('prep');
           const firstPlan = curState.prepPlans.find((p) => !p.isArchived);
           if (firstPlan) {
-            later(60, () => openModal({ type: 'prepLog', categoryId: firstPlan.categoryId, planId: firstPlan.id, date: today }));
+            later(16, () => openModal({ type: 'prepLog', categoryId: firstPlan.categoryId, planId: firstPlan.id, date: today }));
           }
         }
         break;
@@ -245,9 +481,11 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
           setActiveTab('competition');
           window.scrollTo({ top: 0, behavior: 'auto' });
           if (slide === 1) {
-            later(220, () => {
+            tryUntil(() => {
               const eventBtn = findVisibleTarget([`main .kh-card button[data-tone="${primaryAp}"]`]);
-              if (eventBtn && eventBtn.getAttribute('aria-expanded') !== 'true') eventBtn.click();
+              if (!eventBtn) return false;
+              if (eventBtn.getAttribute('aria-expanded') !== 'true') eventBtn.click();
+              return true;
             });
           }
         } else if (slide === 2) {
@@ -259,12 +497,9 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
       case 'c-session': {
         closeAllModals();
         setActiveTab('training');
-        if (slide === 0) {
-          window.scrollTo({ top: 0, behavior: 'auto' });
-          later(180, () => expandTileIfCollapsed('#coach-tile-rotations'));
-        } else if (slide === 1) {
-          later(180, () => expandTileIfCollapsed('#coach-tile-attendance'));
-        } else {
+        setTileExpanded('coach-tr:rotations', true);
+        setTileExpanded('coach-tr:attendance', true);
+        if (slide === 0 || slide >= 2) {
           window.scrollTo({ top: 0, behavior: 'auto' });
         }
         break;
@@ -274,7 +509,7 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
         setActiveTab('schedule');
         if (slide === 2) {
           const firstGroup = curState.coachGroups[0];
-          later(80, () => openModal({
+          later(16, () => openModal({
             type: 'coachSharePlan',
             groupId: firstGroup?.id,
             weekStart: weekStartOf(today, curState.settings.weekStartsOnMonday),
@@ -286,11 +521,14 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
         closeAllModals();
         setActiveTab('music');
         if (slide === 0 || slide >= 3) {
-          later(200, () => expandTileIfCollapsed('[data-tour-id="coach-music-list"] .kh-tile'));
+          window.scrollTo({ top: 0, behavior: 'auto' });
+          tryUntil(() => expandTileIfCollapsed('[data-tour-id="coach-music-list"] .kh-tile'));
+        } else if (slide === 1) {
+          window.scrollTo({ top: 0, behavior: 'auto' });
         } else if (slide === 2) {
           const firstAssign = curState.coachMusicAssignments.find((a) => !a.archived);
           if (firstAssign) {
-            later(80, () => openModal({ type: 'musicTrim', assignmentId: firstAssign.id }));
+            later(16, () => openModal({ type: 'musicTrim', assignmentId: firstAssign.id }));
           }
         }
         break;
@@ -299,7 +537,8 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
         closeAllModals();
         if (slide === 0 || slide >= 3) {
           setActiveTab('groups');
-          later(200, () => expandTileIfCollapsed('[data-tour-id="coach-groups-list"] .kh-tile'));
+          window.scrollTo({ top: 0, behavior: 'auto' });
+          tryUntil(() => expandTileIfCollapsed('[data-tour-id="coach-groups-list"] .kh-tile'));
         } else if (slide === 1) {
           setActiveTab('plan');
           window.scrollTo({ top: 0, behavior: 'auto' });
@@ -316,69 +555,123 @@ export function PreviewSpotlightController({ initial }: { initial: PreviewConfig
     };
   }, [section, slide, discipline, stateVersion, setActiveTab, setTrainingPlanSummaryOpen, openModal, closeAllModals]);
 
-  // Measure and track the spotlight target DOMRect live.
+  // Zero-lag direct-DOM spotlight tracker: synchronous on scroll/resize/ResizeObserver/MutationObserver,
+  // plus a short 60fps settle loop during slide transitions to follow modal & collapse animations seamlessly.
   useEffect(() => {
-    if (slide >= 3) return;
     const primaryAp: Apparatus = discipline === 'MAG' ? 'FX' : 'BB';
-    const selectors = targetSelectorsFor(section, slide, primaryAp);
-    let scrolledOnce = false;
-    let rafId = 0;
+    const spec = getSpotSpec(section, slide, primaryAp);
+    if (!spec) return;
 
-    const measure = () => {
-      const target = findVisibleTarget(selectors);
-      if (!target) {
-        setSpotRect(null);
+    const layer = layerRef.current;
+    if (layer) layer.style.opacity = '0';
+
+    let scrolledForTarget = false;
+    let observedTarget: HTMLElement | null = null;
+    let rafLoopId = 0;
+
+    const hideOverlay = () => {
+      if (layerRef.current) layerRef.current.style.opacity = '0';
+    };
+
+    const applyGeometry = (geo: SpotlightGeometry) => {
+      const rightEdge = geo.left + geo.width;
+      const bottomEdge = geo.top + geo.height;
+      const topEl = scrimTopRef.current;
+      const bottomEl = scrimBottomRef.current;
+      const leftEl = scrimLeftRef.current;
+      const rightEl = scrimRightRef.current;
+      const ringEl = ringRef.current;
+      const badgeEl = badgeRef.current;
+
+      if (topEl) topEl.style.height = `${geo.top}px`;
+      if (bottomEl) bottomEl.style.top = `${bottomEdge}px`;
+      if (leftEl) {
+        leftEl.style.top = `${geo.top}px`;
+        leftEl.style.width = `${geo.left}px`;
+        leftEl.style.height = `${geo.height}px`;
+      }
+      if (rightEl) {
+        rightEl.style.top = `${geo.top}px`;
+        rightEl.style.left = `${rightEdge}px`;
+        rightEl.style.height = `${geo.height}px`;
+      }
+      if (ringEl) {
+        ringEl.style.left = `${geo.left}px`;
+        ringEl.style.top = `${geo.top}px`;
+        ringEl.style.width = `${geo.width}px`;
+        ringEl.style.height = `${geo.height}px`;
+        ringEl.style.borderRadius = geo.borderRadius;
+      }
+      if (badgeEl) {
+        badgeEl.setAttribute('data-badge-inside', geo.badgeInside ? 'true' : 'false');
+      }
+      if (layerRef.current) layerRef.current.style.opacity = '1';
+    };
+
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => syncDom(false))
+      : null;
+
+    const syncDom = (allowAutoScroll: boolean) => {
+      if (allowAutoScroll && !scrolledForTarget) {
+        const candidate = findVisibleTarget(spec.selectors);
+        if (candidate) {
+          scrolledForTarget = true;
+          scrollTargetIntoViewInstant(candidate, spec);
+        }
+      }
+      const result = measureSpotGeometry(spec);
+      if (!result) {
+        hideOverlay();
         return;
       }
-      const rect = target.getBoundingClientRect();
-      if (!scrolledOnce && (rect.top < 20 || rect.bottom > window.innerHeight - 20)) {
-        scrolledOnce = true;
-        target.scrollIntoView({
-          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-          block: 'center',
-        });
+      if (resizeObserver && observedTarget !== result.el) {
+        resizeObserver.disconnect();
+        resizeObserver.observe(result.el);
+        observedTarget = result.el;
       }
-      setSpotRect(padRect(target.getBoundingClientRect()));
+      applyGeometry(result.geo);
     };
 
-    const schedule = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(measure);
+    const onScroll = () => syncDom(false);
+    const onResize = () => syncDom(false);
+
+    // Track animations (modal slide-up, tile expand, tab swipe) at native frame rate for 850ms.
+    const settleUntil = performance.now() + 850;
+    const tick = () => {
+      syncDom(true);
+      if (performance.now() < settleUntil) {
+        rafLoopId = window.requestAnimationFrame(tick);
+      } else {
+        rafLoopId = 0;
+      }
     };
 
-    const settles = [60, 220, 420, 700].map((ms) => window.setTimeout(schedule, ms));
-    window.addEventListener('scroll', schedule, { capture: true, passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
-    const observer = new MutationObserver(schedule);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
-    schedule();
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    const mutationObserver = new MutationObserver(() => syncDom(false));
+    mutationObserver.observe(document.body, { childList: true, subtree: true, attributes: true });
+    rafLoopId = window.requestAnimationFrame(tick);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      for (const id of settles) window.clearTimeout(id);
-      window.removeEventListener('scroll', schedule, true);
-      window.removeEventListener('resize', schedule);
-      observer.disconnect();
+      if (rafLoopId) window.cancelAnimationFrame(rafLoopId);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
+      resizeObserver?.disconnect();
+      mutationObserver.disconnect();
     };
   }, [section, slide, discipline, stateVersion]);
 
-  if (config.slide >= 3 || !spotRect) return null;
-
-  const { left, top, width, height } = spotRect;
-  const rightEdge = left + width;
-  const bottomEdge = top + height;
+  if (slide >= 3) return null;
 
   return createPortal(
-    <div className="kh-preview-spotlight-layer" aria-hidden="true">
-      <div className="kh-preview-scrim" style={{ left: 0, top: 0, right: 0, height: `${top}px` }} />
-      <div className="kh-preview-scrim" style={{ left: 0, top: `${bottomEdge}px`, right: 0, bottom: 0 }} />
-      <div className="kh-preview-scrim" style={{ left: 0, top: `${top}px`, width: `${left}px`, height: `${height}px` }} />
-      <div className="kh-preview-scrim" style={{ left: `${rightEdge}px`, top: `${top}px`, right: 0, height: `${height}px` }} />
-      <div
-        className="kh-preview-ring"
-        style={{ left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` }}
-      >
-        <span className="kh-preview-ring-badge tabular-nums">{config.slide + 1}</span>
+    <div ref={layerRef} className="kh-preview-spotlight-layer" aria-hidden="true">
+      <div ref={scrimTopRef} className="kh-preview-scrim" style={{ left: 0, top: 0, right: 0, height: 0 }} />
+      <div ref={scrimBottomRef} className="kh-preview-scrim" style={{ left: 0, top: 0, right: 0, bottom: 0 }} />
+      <div ref={scrimLeftRef} className="kh-preview-scrim" style={{ left: 0, top: 0, width: 0, height: 0 }} />
+      <div ref={scrimRightRef} className="kh-preview-scrim" style={{ left: 0, top: 0, right: 0, height: 0 }} />
+      <div ref={ringRef} className="kh-preview-ring">
+        <span ref={badgeRef} className="kh-preview-ring-badge tabular-nums">{slide + 1}</span>
       </div>
     </div>,
     document.body,

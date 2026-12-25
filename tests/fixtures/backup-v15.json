@@ -1,0 +1,82 @@
+{
+  "format": "kohei-backup",
+  "version": "1.0",
+  "schemaVersion": 15,
+  "exportedAt": "2026-12-20T09:00:00.000Z",
+  "state": {
+    "schemaVersion": 15,
+    "profile": {
+      "id": "coach-v15",
+      "role": "COACH",
+      "name": "Coach Elena",
+      "discipline": "WAG",
+      "category": "SENIOR",
+      "language": "en",
+      "onboardingCompleted": true
+    },
+    "settings": {
+      "theme": "classic",
+      "colorMode": "light",
+      "focusTimerPresets": [30, 60, 120, 300],
+      "coach": {
+        "enabledWidgets": ["timer1", "timer2", "counter", "challenge"],
+        "defaultBlockMinutes": 30
+      }
+    },
+    "skills": [],
+    "learningSkills": [],
+    "routines": [],
+    "routineAttempts": [],
+    "vaultAttempts": [],
+    "skillAttempts": [],
+    "dayMeta": [],
+    "competitions": [],
+    "prepCategories": [],
+    "prepPlans": [],
+    "prepLogs": [],
+    "dayPlans": [],
+    "weekPlans": [],
+    "planTemplates": [],
+    "focusCounterLogs": [],
+    "focusChallengeLogs": [],
+    "coachPeople": [],
+    "coachCategories": [],
+    "coachPlaces": [],
+    "coachGroups": [
+      {
+        "id": "grp-v15",
+        "name": "WAG Gold",
+        "discipline": "WAG",
+        "categoryIds": ["senior"],
+        "tone": "FX",
+        "coachIds": [],
+        "trainingDays": ["mon", "wed", "fri"],
+        "startTime": "16:30",
+        "endTime": "19:00",
+        "subgroups": [],
+        "updatedAt": "2026-12-20T09:00:00.000Z"
+      }
+    ],
+    "coachAthletes": [
+      {
+        "id": "ath-v15-1",
+        "name": "Maya",
+        "discipline": "WAG",
+        "groupIds": ["grp-v15"],
+        "subgroupByGroup": {},
+        "skillsToLearn": [],
+        "notes": "",
+        "updatedAt": "2026-12-20T09:00:00.000Z"
+      }
+    ],
+    "coachInjuries": [],
+    "coachAttendance": [],
+    "coachNotes": [],
+    "coachRecurringPlans": [],
+    "coachDayPlans": [],
+    "coachPlanTemplates": [],
+    "coachMusicTracks": [],
+    "coachMusicFolders": [],
+    "coachMusicAssignments": []
+  }
+}

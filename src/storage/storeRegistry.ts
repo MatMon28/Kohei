@@ -45,6 +45,7 @@ export const STORE_REGISTRY = {
   coachMusicTracks: { keyField: 'id', domain: 'coach' },
   coachMusicFolders: { keyField: 'id', domain: 'coach' },
   coachMusicAssignments: { keyField: 'id', domain: 'coach' },
+  coachAthleteDiaries: { keyField: 'id', domain: 'coach' },
 } as const satisfies Record<EntityStore, StoreDescriptor>;
 
 export const ENTITY_STORES: readonly EntityStore[] = Object.keys(STORE_REGISTRY) as EntityStore[];

@@ -14,6 +14,7 @@ import { NumericKeypadModal } from '../modals/NumericKeypadModal';
 import { FocusWidgetHeader, FocusWidgetStrip } from './FocusWidgetHeader';
 
 export interface CounterWidgetController {
+  title?: string;
   mode?: FocusCounterMode;
   count: number;
   entries?: FocusCounterEntry[];
@@ -195,7 +196,7 @@ export function FocusCounterWidget({
         className="kh-tile flex min-h-0 h-full flex-col overflow-hidden"
       >
         <FocusWidgetHeader
-          title={t.focus.counterTitle}
+          title={controller?.title ?? t.focus.counterTitle}
           icon={<Hash size={15} />}
           size={size}
           onSizeChange={handleSizeChange}

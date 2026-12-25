@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { closeTopModal, ConfirmHost, PageUndoRemoval } from './components/common/Modal';
 import { Header } from './components/common/Header';
@@ -15,6 +15,7 @@ import { StatsView } from './components/stats/StatsView';
 import { TrainingView } from './components/training/TrainingView';
 import { AppProvider, useAppState, useAppUi } from './context/AppContext';
 import { CoachWidgetSync } from './components/coach/CoachWidgetSync';
+import { CoachGroupModeProvider, useCoachGroupMode } from './context/CoachGroupModeContext';
 import { CoachMusicProvider } from './context/CoachMusicContext';
 import { CoachWidgetsProvider } from './context/CoachWidgetsContext';
 import { FocusProvider, useFocus } from './context/FocusContext';
@@ -98,6 +99,58 @@ function renderCoachTab(tab: CoachTabId, mod: CoachTabsModule | null, onHome: ()
   return <ErrorBoundary key={tab} scope="tab" onHome={onHome}>{coachTabContent(tab, mod)}</ErrorBoundary>;
 }
 
+/** Coach-only wrapper reading `useCoachGroupMode()` to switch cleanly into Multi-Gymnast Group Mode or show the launcher/launch sheet. */
+function CoachShellHost({
+  coachTabsMod,
+  renderStandardShell,
+  backInterceptRef,
+}: {
+  coachTabsMod: CoachTabsModule | null;
+  renderStandardShell: (groupModeAction: ReactNode) => ReactNode;
+  backInterceptRef: MutableRefObject<(() => boolean) | null>;
+}) {
+  const { t } = useAppState();
+  const {
+    groupModeActive,
+    launchSheetOpen,
+    openLaunchSheet,
+    closeLaunchSheet,
+    requestExitGroupMode,
+  } = useCoachGroupMode();
+
+  useEffect(() => {
+    backInterceptRef.current = groupModeActive
+      ? () => {
+          requestExitGroupMode();
+          return true;
+        }
+      : null;
+    return () => {
+      backInterceptRef.current = null;
+    };
+  }, [groupModeActive, requestExitGroupMode, backInterceptRef]);
+
+  if (groupModeActive && coachTabsMod) {
+    return <coachTabsMod.CoachGroupModeShell />;
+  }
+
+  const groupModeAction = coachTabsMod ? (
+    <coachTabsMod.CoachGroupModeButton
+      onClick={openLaunchSheet}
+      label={t.coach.groupMode.launchBtn}
+    />
+  ) : undefined;
+
+  return (
+    <>
+      {renderStandardShell(groupModeAction)}
+      {launchSheetOpen && coachTabsMod && (
+        <coachTabsMod.GroupLaunchModal onClose={closeLaunchSheet} />
+      )}
+    </>
+  );
+}
+
 /** First launch shows the one-screen setup; afterwards the shell: header, six swipeable pages, dialogs. */
 function Shell({ preview }: { preview?: PreviewConfig }) {
   const { state, isCoach, profiles, switchProfile, persistenceError, retrySave, t } = useAppState();
@@ -106,6 +159,7 @@ function Shell({ preview }: { preview?: PreviewConfig }) {
   const tab = useRef(activeTab);
   const focusRef = useRef(focusActive);
   const exitFocusRef = useRef(requestExitFocusMode);
+  const coachBackInterceptRef = useRef<(() => boolean) | null>(null);
   useEffect(() => { tab.current = activeTab; }, [activeTab]);
   useEffect(() => { focusRef.current = focusActive; }, [focusActive]);
   useEffect(() => { exitFocusRef.current = requestExitFocusMode; }, [requestExitFocusMode]);
@@ -197,6 +251,7 @@ function Shell({ preview }: { preview?: PreviewConfig }) {
     void import('@capacitor/app').then(async ({ App: NativeApp }) => {
       const handle = await NativeApp.addListener('backButton', () => {
         if (closeTopModal()) return;
+        if (coachBackInterceptRef.current?.()) return;
         if (focusRef.current) { void exitFocusRef.current(); return; }
         if (tab.current !== homeTabRef.current) { setActiveTab(homeTabRef.current); return; }
         void NativeApp.exitApp();
@@ -246,9 +301,12 @@ function Shell({ preview }: { preview?: PreviewConfig }) {
 
   const profileKey = state.profile?.id ?? 'none';
 
-  const shellBody = (
+  const renderShellBody = (coachGroupModeAction?: ReactNode) => (
     <>
-      <Header coachInfoAction={isCoach && coachTabsMod ? <coachTabsMod.CoachInfoButton onClick={coachTabsMod.triggerCoachTour} label={t.coach.tour.infoBtn} /> : undefined} />
+      <Header
+        coachGroupModeAction={coachGroupModeAction}
+        coachInfoAction={isCoach && coachTabsMod ? <coachTabsMod.CoachInfoButton onClick={coachTabsMod.triggerCoachTour} label={t.coach.tour.infoBtn} /> : undefined}
+      />
       {isCoach && coachTabsMod && <coachTabsMod.CoachMusicStrip />}
       {isCoach && coachTabsMod && <coachTabsMod.CoachWidgetsPane />}
       {!preview && isCoach && coachTabsMod && <coachTabsMod.CoachTourOverlay />}
@@ -315,13 +373,19 @@ function Shell({ preview }: { preview?: PreviewConfig }) {
     return (
       <CoachWidgetsProvider>
         <CoachMusicProvider>
-          <CoachWidgetSync />
-          {shellBody}
+          <CoachGroupModeProvider>
+            <CoachWidgetSync />
+            <CoachShellHost
+              coachTabsMod={coachTabsMod}
+              renderStandardShell={renderShellBody}
+              backInterceptRef={coachBackInterceptRef}
+            />
+          </CoachGroupModeProvider>
         </CoachMusicProvider>
       </CoachWidgetsProvider>
     );
   }
-  return shellBody;
+  return renderShellBody();
 }
 
 export default function App({ initial, preview }: { initial: AppState; preview?: PreviewConfig }) {

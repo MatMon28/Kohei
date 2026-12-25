@@ -28,6 +28,18 @@ export interface FocusTabataPreset extends FocusTabataConfig {
 
 export type FocusCounterMode = 'TAP' | 'SUM';
 
+export interface FocusCounterEntry {
+  id: string;
+  value: number;
+}
+
+export interface FocusCounterState {
+  mode: FocusCounterMode;
+  count: number;
+  entries: FocusCounterEntry[];
+  note: string;
+}
+
 export interface FocusCounterLog {
   id: string;
   date: string;

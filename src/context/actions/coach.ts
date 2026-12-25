@@ -1,7 +1,8 @@
 import type {
-  AppState, AttendanceStatus, CoachAthlete, CoachCategory, CoachGroup, CoachInjury,
-  CoachNote, CoachPerson, CoachPlace,
+  AppState, AttendanceStatus, CoachAthlete, CoachAthleteDiary, CoachCategory, CoachGroup,
+  CoachGroupModeSettings, CoachInjury, CoachNote, CoachPerson, CoachPlace,
 } from '../../types';
+import { normalizeCoachGroupModeSettings, normalizeCoachSettings } from '../appStorage';
 import { todayKey } from '../../utils/dates';
 import { pruneOrphanedMusicTracks } from './music';
 import { appendIfMissing, removeById, upsert } from './shared';
@@ -129,11 +130,31 @@ export function deleteCoachAthlete(state: AppState, athleteId: string): AppState
     coachInjuries: state.coachInjuries.filter((i) => i.athleteId !== athleteId),
     coachAttendance: state.coachAttendance.filter((a) => a.athleteId !== athleteId),
     coachNotes: state.coachNotes.filter((n) => n.athleteId !== athleteId),
+    coachAthleteDiaries: state.coachAthleteDiaries.filter((d) => d.id !== athleteId && d.athleteId !== athleteId),
     coachMusicAssignments: state.coachMusicAssignments.filter(
       (a) => !(a.targetType === 'GYMNAST' && a.targetId === athleteId),
     ),
   };
   return pruneOrphanedMusicTracks(next).state;
+}
+
+export function upsertCoachAthleteDiary(state: AppState, diary: CoachAthleteDiary): AppState {
+  return { ...state, coachAthleteDiaries: upsert(state.coachAthleteDiaries, diary) };
+}
+
+export function patchCoachGroupModeSettings(
+  state: AppState,
+  patch: Partial<CoachGroupModeSettings>,
+): AppState {
+  const coach = normalizeCoachSettings(state.settings.coach);
+  const nextGroupMode = normalizeCoachGroupModeSettings({ ...coach.groupMode, ...patch });
+  return {
+    ...state,
+    settings: {
+      ...state.settings,
+      coach: { ...coach, groupMode: nextGroupMode },
+    },
+  };
 }
 
 export function upsertCoachPerson(state: AppState, person: CoachPerson): AppState {

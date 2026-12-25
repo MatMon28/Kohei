@@ -1,6 +1,6 @@
 import { Clock, HeartPulse, ListOrdered, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useAppState } from '../../context/AppContext';
+import { useAppState, useAppUi } from '../../context/AppContext';
 import { ROUTINE_TYPES } from '../../data/apparatus';
 import { prepCategoryName } from '../../data/prepCategories';
 import { patchUiState, readUiState, type StatsSectionId } from '../../storage/uiState';
@@ -120,8 +120,10 @@ function AttemptStatCard({
 /** Stats tab: pill timeframe, multi-select apparatus circles, inline filter drawer, and 5 Option-1 StatCards. */
 export function StatsView() {
   const { state, t, lang, apparatusList, code, apparatusName, dayMetaByDate } = useAppState();
+  const { groupSessionView } = useAppUi();
+  const persistUi = !groupSessionView?.hidePersonalChrome;
   const today = todayKey();
-  const savedStats = useMemo(() => readUiState().stats, []);
+  const savedStats = useMemo(() => (persistUi ? readUiState().stats : undefined), [persistUi]);
   const hiddenSet = useMemo(() => new Set(state.settings.hiddenApparatus ?? []), [state.settings.hiddenApparatus]);
   const hiddenApparatusList = useMemo(() => apparatusList.filter((ap) => hiddenSet.has(ap)), [apparatusList, hiddenSet]);
   const defaultVisibleApparatus = useMemo(() => apparatusList.filter((ap) => !hiddenSet.has(ap)), [apparatusList, hiddenSet]);
@@ -144,8 +146,9 @@ export function StatsView() {
   const [filterOpen, setFilterOpen] = useState(false);
 
   useEffect(() => {
+    if (!persistUi) return;
     patchUiState({ stats: { timeframe, custom, selectedApparatus, includedHiddenApparatus, visibleSections, filters } });
-  }, [timeframe, custom, selectedApparatus, includedHiddenApparatus, visibleSections, filters]);
+  }, [persistUi, timeframe, custom, selectedApparatus, includedHiddenApparatus, visibleSections, filters]);
 
   const availableApparatus = useMemo(
     () => apparatusList.filter((ap) => !hiddenSet.has(ap) || includedHiddenApparatus.includes(ap)),

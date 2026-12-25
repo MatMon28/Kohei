@@ -807,6 +807,12 @@ export function CoachTrainingView() {
             title: t.coach.tour.training.dockWidgetsTitle,
             body: t.coach.tour.training.dockWidgetsBody,
           },
+          {
+            targetId: 'header-group-mode-btn',
+            fallbackSelectors: ['header'],
+            title: t.coach.tour.training.groupModeTitle,
+            body: t.coach.tour.training.groupModeBody,
+          },
         ]}
       />
     </div>

@@ -21,6 +21,7 @@ import type {
   CoachRecurringPlan,
 } from './coach';
 import type { FocusChallengeLog, FocusCounterLog } from './focus';
+import type { CoachAthleteDiary } from './groupMode';
 import type {
   Competition,
   GymnastProfile,
@@ -44,6 +45,7 @@ export * from './planning';
 export * from './focus';
 export * from './settings';
 export * from './coach';
+export * from './groupMode';
 export * from './planShare';
 
 /** Everything below `profile` belongs to that athlete (namespaced for future multi-athlete support). */
@@ -81,4 +83,5 @@ export interface AppState {
   coachMusicTracks: CoachMusicTrack[];
   coachMusicFolders: CoachMusicFolder[];
   coachMusicAssignments: CoachMusicAssignment[];
+  coachAthleteDiaries: CoachAthleteDiary[];
 }

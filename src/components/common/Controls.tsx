@@ -600,29 +600,30 @@ export function IconCornerBadge({
   tone: string;
   dotVariant?: 'ok' | 'tone';
 }): ReactElement | null {
-  if (badge !== undefined) {
-    return (
-      <span
-        aria-hidden="true"
-        data-tone={tone}
-        data-tone-ink
-        className="pointer-events-none absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-tone px-1 text-[10px] font-extrabold leading-4 text-tone-ink ring-2 ring-card tabular-nums"
-      >
-        {badge}
-      </span>
-    );
-  }
-  if (dot) {
-    return (
-      <span
-        aria-hidden="true"
-        data-tone={dotVariant === 'ok' ? 'OK' : tone}
-        className={cn(
-          'pointer-events-none absolute right-1 top-1 size-2 rounded-full ring-2 ring-card',
-          dotVariant === 'ok' ? 'bg-ok-accent' : 'bg-tone-accent',
-        )}
-      />
-    );
-  }
-  return null;
+  if (badge === undefined && !dot) return null;
+  return (
+    <>
+      {badge !== undefined && (
+        <span
+          aria-hidden="true"
+          data-tone={tone}
+          data-tone-ink
+          className="pointer-events-none absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-tone px-1 text-[10px] font-extrabold leading-4 text-tone-ink ring-2 ring-card tabular-nums"
+        >
+          {badge}
+        </span>
+      )}
+      {dot && (
+        <span
+          aria-hidden="true"
+          data-tone={dotVariant === 'ok' ? 'OK' : tone}
+          className={cn(
+            'pointer-events-none absolute size-2 rounded-full ring-2 ring-card',
+            badge !== undefined ? 'left-0.5 top-0.5' : 'right-1 top-1',
+            dotVariant === 'ok' ? 'bg-ok-accent' : 'bg-tone-accent',
+          )}
+        />
+      )}
+    </>
+  );
 }

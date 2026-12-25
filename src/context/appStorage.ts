@@ -8,7 +8,7 @@ import type { BootCache } from '../storage/bootCache';
 import { weekdayKeyOf } from '../utils/dates';
 import { PREP_PLAN_MODES } from '../utils/prep';
 import { DEFAULT_MONO_HUE, normalizeMonoHue, normalizeTheme } from '../utils/themes';
-import type { Apparatus, AppState, CoachSettings, CoachWidgetId, Discipline, DockButton, FocusModeSettings, FocusWidgetId, GymnastProfile, PrepPlanMode, Settings } from '../types';
+import type { Apparatus, AppState, CoachGroupModeSettings, CoachSettings, CoachWidgetId, Discipline, DockButton, FocusModeSettings, FocusWidgetId, GymnastProfile, PrepPlanMode, Settings } from '../types';
 
 export const MAX_DOCK_BUTTONS = 6;
 const DEFAULT_SESSION_MINUTES = 120;
@@ -103,6 +103,20 @@ function normalizePrepDock(buttons: string[] | undefined, validCategoryIds?: str
 
 const VALID_COACH_WIDGETS = new Set<CoachWidgetId>(ALL_COACH_WIDGETS);
 
+const PIN_RE = /^\d{4}$/;
+
+export function normalizeCoachGroupModeSettings(stored?: Partial<CoachGroupModeSettings>): CoachGroupModeSettings {
+  const pin = typeof stored?.pin === 'string' && PIN_RE.test(stored.pin) ? stored.pin : undefined;
+  const lastGroupId = typeof stored?.lastGroupId === 'string' && stored.lastGroupId ? stored.lastGroupId : undefined;
+  return {
+    ...(pin ? { pin } : {}),
+    lockApparatusTab: stored?.lockApparatusTab ?? true,
+    keepScreenAwake: stored?.keepScreenAwake ?? true,
+    androidPinScreen: Boolean(stored?.androidPinScreen),
+    ...(lastGroupId ? { lastGroupId } : {}),
+  };
+}
+
 export function normalizeCoachSettings(stored?: Partial<CoachSettings>): CoachSettings {
   const enabledWidgets = Array.isArray(stored?.enabledWidgets)
     ? [...new Set(stored.enabledWidgets.filter((w): w is CoachWidgetId => VALID_COACH_WIDGETS.has(w)))]
@@ -115,9 +129,13 @@ export function normalizeCoachSettings(stored?: Partial<CoachSettings>): CoachSe
     typeof stored?.lastSplitCount === 'number' && Number.isFinite(stored.lastSplitCount) && stored.lastSplitCount >= 2
       ? Math.round(stored.lastSplitCount)
       : undefined;
-  return lastSplitCount !== undefined
-    ? { enabledWidgets, defaultBlockMinutes, lastSplitCount }
-    : { enabledWidgets, defaultBlockMinutes };
+  const groupMode = stored?.groupMode ? normalizeCoachGroupModeSettings(stored.groupMode) : undefined;
+  return {
+    enabledWidgets,
+    defaultBlockMinutes,
+    ...(lastSplitCount !== undefined ? { lastSplitCount } : {}),
+    ...(groupMode ? { groupMode } : {}),
+  };
 }
 
 export function defaultSettings(discipline: Discipline, showStrapBar = false, showMiniTrampoline = false): Settings {

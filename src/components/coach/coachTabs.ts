@@ -8,3 +8,5 @@ export { CoachMusicView } from './CoachMusicView';
 export { CoachStatsView } from './CoachStatsView';
 export { CoachInfoButton, triggerCoachTour } from './CoachSpotlightTour';
 export { CoachTourOverlay } from './CoachTourOverlay';
+export { CoachGroupModeShell, CoachGroupModeButton } from './groupMode/CoachGroupModeShell';
+export { GroupLaunchModal } from './groupMode/GroupLaunchModal';

@@ -148,7 +148,13 @@ function Tabs({ hidden }: { hidden: boolean }) {
 }
 
 /** Top shell: non-sticky Profile + Grip · `kohei` wordmark · (Quick Switch +) Settings, or Focus Header when Focus Mode is active. */
-export function Header({ coachInfoAction }: { coachInfoAction?: ReactNode } = {}): ReactElement {
+export function Header({
+  coachInfoAction,
+  coachGroupModeAction,
+}: {
+  coachInfoAction?: ReactNode;
+  coachGroupModeAction?: ReactNode;
+} = {}): ReactElement {
   const { state, isCoach, profiles, switchProfile, t, lang } = useAppState();
   const { openModal, activeTab, setActiveTab } = useAppUi();
   const {
@@ -303,11 +309,16 @@ export function Header({ coachInfoAction }: { coachInfoAction?: ReactNode } = {}
       <header className="px-4 sm:px-6 pt-[max(0.625rem,env(safe-area-inset-top))] pb-1">
         <div className="mx-auto max-w-3xl">
           <div className="grid min-h-12 grid-cols-[1fr_auto_1fr] items-center">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button type="button" className="kh-icon-btn pressable" onClick={() => openModal({ type: 'profile' })} aria-label={t.nav.profile} title={t.nav.profile}>
                 <User size={21} />
               </button>
-              {isCoach ? coachInfoAction : (
+              {isCoach ? (
+                <>
+                  {coachGroupModeAction}
+                  {coachInfoAction}
+                </>
+              ) : (
                 <button type="button" data-tour-id="header-focus-btn" className="kh-icon-btn pressable" onClick={enterFocusMode} aria-label={t.focus.enterFocus} title={t.focus.enterFocus}>
                   <GymnasticsGripIcon size={21} />
                 </button>

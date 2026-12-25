@@ -1,4 +1,4 @@
-import { Columns2, Eye, EyeOff, LayoutList, ListTree, Moon, NotebookPen } from 'lucide-react';
+import { AlertTriangle, Columns2, Eye, EyeOff, LayoutList, ListTree, Moon, NotebookPen } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
@@ -12,6 +12,7 @@ import { scrollToTileTop } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
+import { BodyPartIcon } from '../common/BodyPartIcon';
 import { Segmented } from '../common/Controls';
 import { PrepIcon } from '../common/PrepIcon';
 import { BackupReminderBanner } from '../modals/BackupReminderBanner';
@@ -30,10 +31,12 @@ export function TrainingView() {
     code, apparatusName, resolveSkill, skillName, dayPlanByDate,
   } = useAppState();
   const {
-    selectedDate, openModal,
+    selectedDate: uiSelectedDate, openModal,
     setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
-    openPlanForDate,
+    openPlanForDate, groupSessionView,
   } = useAppUi();
+  const selectedDate = groupSessionView?.lockedDate ?? uiSelectedDate;
+  const activeInjuries = groupSessionView?.activeInjuries ?? [];
   const { byDate } = getAttemptIndex(state);
   const dayAttempts = byDate.get(selectedDate) ?? EMPTY_ATTEMPTS;
   const attemptsByApparatus = useMemo(() => {
@@ -75,7 +78,9 @@ export function TrainingView() {
   const showDailyLog = state.settings.showDailyLog ?? true;
 
   const dayPlan = dayPlanByDate.get(selectedDate);
-  const effectiveRest = dayPlan ? dayPlan.isRest : isWeekdayDefaultRest(state.settings, selectedDate);
+  const effectiveRest = dayPlan
+    ? dayPlan.isRest
+    : (groupSessionView?.readOnlyPlan ? false : isWeekdayDefaultRest(state.settings, selectedDate));
   const hasActivePlan = Boolean(dayPlan && !effectiveRest && dayPlan.sessions.some((s) => s.blocks.length > 0));
 
   const validCategoryIds = useMemo(() => new Set(state.prepCategories.map((c) => c.id)), [state.prepCategories]);
@@ -295,11 +300,38 @@ export function TrainingView() {
 
   return (
     <div className="anim-stagger space-y-2.5">
-      <DayNavigator />
+      {!groupSessionView && <DayNavigator />}
 
-      <GymnastChecklistCard />
+      {!groupSessionView?.hidePersonalChrome && <GymnastChecklistCard />}
 
-      <BackupReminderBanner />
+      {!groupSessionView?.hidePersonalChrome && <BackupReminderBanner />}
+
+      {activeInjuries.length > 0 && (
+        <div
+          className="kh-card flex flex-wrap items-center gap-1.5 px-3 py-2"
+          data-tone="FAIL"
+          role="note"
+          aria-label={t.coach.groupMode.injuryReminderLabel}
+        >
+          {activeInjuries.map((inj) => {
+            const label =
+              inj.title.trim() ||
+              (inj.bodyParts ?? []).map((p) => t.areas[p as keyof typeof t.areas] ?? p).join(', ');
+            const firstPart = inj.bodyParts?.[0];
+            return (
+              <span key={inj.id} className="kh-tag inline-flex items-center gap-1 text-xs" data-tone="FAIL">
+                {firstPart ? <BodyPartIcon area={firstPart} size={12} /> : <AlertTriangle size={12} />}
+                <span data-tone-ink className="font-bold">{label}</span>
+                {inj.restrictedApparatus.length > 0 && (
+                  <span className="inline-flex items-center gap-0.5 opacity-80">
+                    ({inj.restrictedApparatus.map((ap) => code(ap)).join(', ')})
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </div>
+      )}
 
       <TrainingPlanSummaryCard
         date={selectedDate}
@@ -330,9 +362,11 @@ export function TrainingView() {
               <div className="min-w-0 flex-1">
                 <div className="text-base font-extrabold" data-tone-ink>{t.plan.restDay}</div>
               </div>
-              <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openPlanForDate(selectedDate)}>
-                {t.training.openPlan}
-              </button>
+              {!groupSessionView?.readOnlyPlan && (
+                <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => openPlanForDate(selectedDate)}>
+                  {t.training.openPlan}
+                </button>
+              )}
             </section>
             {unplannedLoggedApparatus.map((apparatus) => renderApparatusTile(apparatus))}
           </>

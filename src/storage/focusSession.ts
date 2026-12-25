@@ -1,4 +1,14 @@
-import type { CoachWidgetId, FocusChallengeSetup, FocusCounterMode, FocusTabataConfig } from '../types';
+import type {
+  CoachWidgetId,
+  FocusChallengeSetup,
+  FocusCounterEntry,
+  FocusCounterMode,
+  FocusCounterState,
+  FocusTabataConfig,
+  GroupModeTabId,
+  GroupWidgetId,
+} from '../types';
+export type { FocusCounterEntry, FocusCounterState };
 import { createInitialChallengeSession, type FocusChallengeSessionState } from '../utils/focusChallenge';
 import { applySetTabataConfig } from '../utils/focusTimerRunner';
 import { isPreviewMode } from '../utils/previewMode';
@@ -66,22 +76,11 @@ export const FOCUS_SESSION_KEY = 'kohei_focus_session';
 export type FocusToolId = 'timer' | 'counter' | 'challenge';
 export type FocusToolSize = 'STRIP' | 'HALF' | 'FULL';
 
-export interface FocusCounterEntry {
-  id: string;
-  value: number;
-}
-export interface FocusCounterState {
-  mode: FocusCounterMode;
-  count: number;
-  entries: FocusCounterEntry[];
-  note: string;
-}
-
-function createDefaultCounterState(): FocusCounterState {
+export function createDefaultCounterState(): FocusCounterState {
   return { mode: 'TAP', count: 0, entries: [], note: '' };
 }
 
-function sanitizeCounterState(raw: unknown): FocusCounterState {
+export function sanitizeCounterState(raw: unknown): FocusCounterState {
   if (!raw || typeof raw !== 'object') return createDefaultCounterState();
   const c = raw as Partial<FocusCounterState>;
   const mode: FocusCounterMode = c.mode === 'SUM' ? 'SUM' : 'TAP';
@@ -325,5 +324,136 @@ export function clearPersistedCoachWidgets(): void {
   if (isPreviewMode()) return;
   try {
     localStorage.removeItem(COACH_WIDGETS_KEY);
+  } catch { /* nothing to clear */ }
+}
+
+const GROUP_MODE_SESSION_KEY = 'kohei_group_mode_session';
+
+export const ALL_GROUP_WIDGET_IDS: readonly GroupWidgetId[] = ['timer1', 'timer2', 'counter', 'music', 'challenge'];
+
+export interface GroupModeSessionState {
+  active: boolean;
+  groupId: string;
+  selectedAthleteId: string;
+  activeTab: GroupModeTabId;
+  lockedDate: string;
+  lockApparatusTab: boolean;
+  keepScreenAwake: boolean;
+  androidPinScreen: boolean;
+  openWidgets: Record<GroupWidgetId, boolean>;
+  widgetSizes: Record<GroupWidgetId, FocusToolSize>;
+  lastExpandedWidget?: GroupWidgetId;
+  widgetPanelWidthPx?: number;
+  widgetPanelCollapsed?: boolean;
+  widgetHeightsPx?: Partial<Record<GroupWidgetId, number>>;
+  mobileHalfHeightPx?: number;
+  mobileCoexistHeightPx?: number;
+}
+
+export function createDefaultGroupModeSession(lockedDate: string): GroupModeSessionState {
+  return {
+    active: false,
+    groupId: '',
+    selectedAthleteId: '',
+    activeTab: 'training',
+    lockedDate,
+    lockApparatusTab: true,
+    keepScreenAwake: true,
+    androidPinScreen: false,
+    openWidgets: { timer1: false, timer2: false, counter: false, music: false, challenge: false },
+    widgetSizes: { timer1: 'HALF', timer2: 'HALF', counter: 'HALF', music: 'HALF', challenge: 'HALF' },
+  };
+}
+
+function isGroupWidgetId(v: unknown): v is GroupWidgetId {
+  return v === 'timer1' || v === 'timer2' || v === 'counter' || v === 'music' || v === 'challenge';
+}
+
+function isFocusToolSize(v: unknown): v is FocusToolSize {
+  return v === 'STRIP' || v === 'HALF' || v === 'FULL';
+}
+
+export function readGroupModeSession(fallbackDate: string): GroupModeSessionState | null {
+  if (isPreviewMode()) return null;
+  try {
+    const raw = localStorage.getItem(GROUP_MODE_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<GroupModeSessionState>;
+    if (!parsed || typeof parsed !== 'object' || !parsed.active || typeof parsed.groupId !== 'string' || !parsed.groupId) {
+      return null;
+    }
+    const defaults = createDefaultGroupModeSession(fallbackDate);
+    const activeTab: GroupModeTabId =
+      parsed.activeTab === 'routines' || parsed.activeTab === 'stats' ? parsed.activeTab : 'training';
+    const openWidgets: Record<GroupWidgetId, boolean> = {
+      timer1: Boolean(parsed.openWidgets?.timer1),
+      timer2: Boolean(parsed.openWidgets?.timer2),
+      counter: Boolean(parsed.openWidgets?.counter),
+      music: Boolean(parsed.openWidgets?.music),
+      challenge: Boolean(parsed.openWidgets?.challenge),
+    };
+    const widgetSizes: Record<GroupWidgetId, FocusToolSize> = {
+      timer1: isFocusToolSize(parsed.widgetSizes?.timer1) ? parsed.widgetSizes.timer1 : defaults.widgetSizes.timer1,
+      timer2: isFocusToolSize(parsed.widgetSizes?.timer2) ? parsed.widgetSizes.timer2 : defaults.widgetSizes.timer2,
+      counter: isFocusToolSize(parsed.widgetSizes?.counter) ? parsed.widgetSizes.counter : defaults.widgetSizes.counter,
+      music: isFocusToolSize(parsed.widgetSizes?.music) ? parsed.widgetSizes.music : defaults.widgetSizes.music,
+      challenge: isFocusToolSize(parsed.widgetSizes?.challenge) ? parsed.widgetSizes.challenge : defaults.widgetSizes.challenge,
+    };
+    const widgetHeightsPx: Partial<Record<GroupWidgetId, number>> = {};
+    if (parsed.widgetHeightsPx && typeof parsed.widgetHeightsPx === 'object') {
+      for (const id of ALL_GROUP_WIDGET_IDS) {
+        const val = parsed.widgetHeightsPx[id];
+        if (typeof val === 'number' && Number.isFinite(val) && val >= 140 && val <= 760) {
+          widgetHeightsPx[id] = Math.round(val);
+        }
+      }
+    }
+    return {
+      active: true,
+      groupId: parsed.groupId,
+      selectedAthleteId: typeof parsed.selectedAthleteId === 'string' ? parsed.selectedAthleteId : '',
+      activeTab,
+      lockedDate: typeof parsed.lockedDate === 'string' && parsed.lockedDate ? parsed.lockedDate : fallbackDate,
+      lockApparatusTab: parsed.lockApparatusTab !== false,
+      keepScreenAwake: parsed.keepScreenAwake !== false,
+      androidPinScreen: Boolean(parsed.androidPinScreen),
+      openWidgets,
+      widgetSizes,
+      lastExpandedWidget: isGroupWidgetId(parsed.lastExpandedWidget) ? parsed.lastExpandedWidget : undefined,
+      widgetPanelWidthPx:
+        typeof parsed.widgetPanelWidthPx === 'number' && Number.isFinite(parsed.widgetPanelWidthPx)
+          ? Math.max(280, Math.min(580, Math.round(parsed.widgetPanelWidthPx)))
+          : undefined,
+      widgetPanelCollapsed: Boolean(parsed.widgetPanelCollapsed),
+      widgetHeightsPx: Object.keys(widgetHeightsPx).length ? widgetHeightsPx : undefined,
+      mobileHalfHeightPx:
+        typeof parsed.mobileHalfHeightPx === 'number' && Number.isFinite(parsed.mobileHalfHeightPx)
+          ? parsed.mobileHalfHeightPx
+          : undefined,
+      mobileCoexistHeightPx:
+        typeof parsed.mobileCoexistHeightPx === 'number' && Number.isFinite(parsed.mobileCoexistHeightPx)
+          ? parsed.mobileCoexistHeightPx
+          : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeGroupModeSession(session: GroupModeSessionState): void {
+  if (isPreviewMode()) return;
+  try {
+    if (!session.active) {
+      localStorage.removeItem(GROUP_MODE_SESSION_KEY);
+      return;
+    }
+    localStorage.setItem(GROUP_MODE_SESSION_KEY, JSON.stringify(session));
+  } catch { /* storage full or blocked */ }
+}
+
+export function clearGroupModeSession(): void {
+  if (isPreviewMode()) return;
+  try {
+    localStorage.removeItem(GROUP_MODE_SESSION_KEY);
   } catch { /* nothing to clear */ }
 }

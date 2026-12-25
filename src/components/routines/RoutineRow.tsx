@@ -21,7 +21,8 @@ import { SilverColBadge } from '../modals/SilverSelectorParts';
 
 /** A saved routine: compressed name + D-score, expanded elements / notes / actions / history. */
 export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: UAttempt[] }) {
-  const { state, isCoach, t, lang, mutate, openModal, confirm, skillName, resolveSkill, allSkills } = useApp();
+  const { state, isCoach, t, lang, mutate, openModal, confirm, skillName, resolveSkill, allSkills, groupSessionView } = useApp();
+  const readOnly = Boolean(groupSessionView?.lockApparatusTab);
   const [open, setOpen] = useState(false);
   const engine = useMemo(
     () => calculateDScore(routine, allSkills, { discipline: routine.discipline, category: routine.category }),
@@ -253,26 +254,28 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
 
         <CollapsibleHistory attempts={attempts} showLength={!routine.isVault} />
 
-        <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">
-          <button type="button" className="kh-mini-btn pressable" onClick={edit} aria-label={t.common.edit} title={t.common.edit}>
-            <Pencil size={15} />
-          </button>
-          <button type="button" className="kh-mini-btn pressable" onClick={duplicate} aria-label={t.common.duplicate} title={t.common.duplicate}>
-            <Copy size={15} />
-          </button>
-          <button
-            type="button"
-            className="kh-mini-btn pressable"
-            onClick={toggleArchive}
-            aria-label={routine.isArchived ? t.common.unarchive : t.common.archive}
-            title={routine.isArchived ? t.common.unarchive : t.common.archive}
-          >
-            {routine.isArchived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
-          </button>
-          <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
-            <Trash2 size={15} />
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">
+            <button type="button" className="kh-mini-btn pressable" onClick={edit} aria-label={t.common.edit} title={t.common.edit}>
+              <Pencil size={15} />
+            </button>
+            <button type="button" className="kh-mini-btn pressable" onClick={duplicate} aria-label={t.common.duplicate} title={t.common.duplicate}>
+              <Copy size={15} />
+            </button>
+            <button
+              type="button"
+              className="kh-mini-btn pressable"
+              onClick={toggleArchive}
+              aria-label={routine.isArchived ? t.common.unarchive : t.common.archive}
+              title={routine.isArchived ? t.common.unarchive : t.common.archive}
+            >
+              {routine.isArchived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
+            </button>
+            <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
+              <Trash2 size={15} />
+            </button>
+          </div>
+        )}
       </div>
     </ExpandRow>
   );

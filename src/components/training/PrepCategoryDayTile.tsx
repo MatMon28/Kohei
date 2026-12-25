@@ -43,9 +43,12 @@ export function PrepCategoryDayTile({
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
-  const { state, isCoach, t, lang, toggleExpanded, mutate, openModal, confirm } = useApp();
+  const { state, isCoach, t, lang, toggleExpanded, mutate, openModal, confirm, groupSessionView } = useApp();
   const { focusActive, launchTabataInFocus, launchCountdownInFocus, startFlexibleTabata } = useFocus();
-  const timerWidgetAllowed = !isCoach && (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer');
+  const readOnlyPlan = Boolean(groupSessionView?.readOnlyPlan);
+  const timerWidgetAllowed = groupSessionView
+    ? Boolean(groupSessionView.onLaunchGroupTimer)
+    : (!isCoach && (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer'));
   const [fullscreenKey, setFullscreenKey] = useState<string | null>(null);
   const [collapsedEntries, setCollapsedEntries] = useState<Record<string, boolean>>({});
   const key = `training:prep:${category.id}`;
@@ -74,7 +77,7 @@ export function PrepCategoryDayTile({
       notes: entry.notes,
     };
     mutate((s) => upsertLivePrepLog(s, record, {
-      blockTarget: entry.blockRef ? { sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id } : undefined,
+      blockTarget: !readOnlyPlan && entry.blockRef ? { sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id } : undefined,
       done: markDone,
     }));
     return logId;
@@ -106,6 +109,22 @@ export function PrepCategoryDayTile({
     sourceKey: string,
     blockTarget?: { date: string; sessionId: string; blockId: string },
   ) => {
+    if (groupSessionView?.onLaunchGroupTimer) {
+      if (launchInfo.kind === 'TABATA') {
+        groupSessionView.onLaunchGroupTimer({
+          kind: 'TABATA',
+          tabata: {
+            workSeconds: launchInfo.tabata.workSeconds,
+            restSeconds: launchInfo.tabata.restSeconds,
+            rounds: launchInfo.tabata.rounds,
+            prepSeconds: 10,
+          },
+        });
+      } else if (launchInfo.kind === 'COUNTDOWN') {
+        groupSessionView.onLaunchGroupTimer({ kind: 'COUNTDOWN', seconds: launchInfo.restSeconds });
+      }
+      return;
+    }
     if (!focusActive) {
       const ok = await confirm({
         title: t.prep.enterTrainingModeTitle,
@@ -161,7 +180,8 @@ export function PrepCategoryDayTile({
     const blockTarget = entry.blockRef
       ? { date, sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id }
       : undefined;
-    const launchInfo = timerWidgetAllowed ? getPrepTimerLaunchInfo(entry) : null;
+    const rawLaunchInfo = timerWidgetAllowed ? getPrepTimerLaunchInfo(entry) : null;
+    const launchInfo = groupSessionView && rawLaunchInfo?.kind === 'FLEX_TABATA' ? null : rawLaunchInfo;
     const launchLabel = launchInfo?.kind === 'COUNTDOWN' ? t.prep.startTimerAction : t.focus.launchTabata;
 
     return (
@@ -213,35 +233,37 @@ export function PrepCategoryDayTile({
             >
               <Maximize2 size={14} />
             </button>
-            <button
-              type="button"
-              className="kh-mini-btn pressable"
-              onClick={() => openModal({
-                type: 'prepPlan',
-                planId: entry.planId,
-                categoryId: category.id,
-                trainingContext: {
-                  date,
-                  logId: entry.loggedId,
-                  blockTarget: entry.blockRef
-                    ? { sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id }
-                    : undefined,
-                  initialEntry: {
-                    title: entry.title,
-                    mode: entry.mode,
-                    items: entry.items,
-                    tabata: entry.tabata,
-                    circuit: entry.circuit,
-                    durationMinutes: entry.durationMinutes,
-                    notes: entry.notes,
+            {!readOnlyPlan && (
+              <button
+                type="button"
+                className="kh-mini-btn pressable"
+                onClick={() => openModal({
+                  type: 'prepPlan',
+                  planId: entry.planId,
+                  categoryId: category.id,
+                  trainingContext: {
+                    date,
+                    logId: entry.loggedId,
+                    blockTarget: entry.blockRef
+                      ? { sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id }
+                      : undefined,
+                    initialEntry: {
+                      title: entry.title,
+                      mode: entry.mode,
+                      items: entry.items,
+                      tabata: entry.tabata,
+                      circuit: entry.circuit,
+                      durationMinutes: entry.durationMinutes,
+                      notes: entry.notes,
+                    },
                   },
-                },
-              })}
-              aria-label={t.common.edit}
-              title={t.common.edit}
-            >
-              <Pencil size={14} />
-            </button>
+                })}
+                aria-label={t.common.edit}
+                title={t.common.edit}
+              >
+                <Pencil size={14} />
+              </button>
+            )}
             {entry.items.length > 0 && (
               <button
                 type="button"

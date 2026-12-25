@@ -22,7 +22,7 @@ import {
   setTilesExpandedMany,
   toggleTileExpanded,
 } from '../utils/expandedStore';
-import type { Apparatus, AppState, CoachMusicTargetType, CopCatalogSkill, DayPlan, GymnastProfile, Language, LearningSkill, PrepCircuitConfig, PrepExerciseItem, PrepPlanMode, PrepTabataConfig, SharedPlanScope, Skill, TabId, TrainingDayMeta } from '../types';
+import type { Apparatus, AppState, CoachMusicTargetType, CopCatalogSkill, DayPlan, GroupSessionViewConfig, GymnastProfile, Language, LearningSkill, PrepCircuitConfig, PrepExerciseItem, PrepPlanMode, PrepTabataConfig, SharedPlanScope, Skill, TabId, TrainingDayMeta } from '../types';
 import type { AttemptKind } from '../utils/attempts';
 import type { DraftImportFile } from '../utils/musicImportLogic';
 import { todayKey } from '../utils/dates';
@@ -173,12 +173,14 @@ export interface AppUiContextValue {
   confirm: (options: ConfirmOptions) => Promise<boolean>;
   pendingConfirm: PendingConfirm | null;
   resolveConfirm: (ok: boolean) => void;
+  /** Optional Multi-Gymnast (Group) Mode view overrides injected by ScopedAthleteProvider. */
+  groupSessionView?: GroupSessionViewConfig;
 }
 
 type AppContextValue = AppStateContextValue & AppUiContextValue;
 
-const AppStateContext = createContext<AppStateContextValue | null>(null);
-const AppUiContext = createContext<AppUiContextValue | null>(null);
+export const AppStateContext = createContext<AppStateContextValue | null>(null);
+export const AppUiContext = createContext<AppUiContextValue | null>(null);
 
 export function AppProvider({ initial, ephemeral = false, children }: { initial: AppState; ephemeral?: boolean; children: ReactNode }) {
   const [state, setState] = useState<AppState>(initial);

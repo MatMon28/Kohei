@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Plus, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Plus, X } from 'lucide-react';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
@@ -13,6 +13,7 @@ import { allocateApparatusSessionProgress, countMatchingRoutineAttempts, countMa
 import { createPlanNameResolvers } from '../../utils/planResolvers';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
+import { BodyPartIcon } from '../common/BodyPartIcon';
 import { AttemptLine, MarkStrip } from '../common/AttemptParts';
 import { Collapse } from '../common/Collapse';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
@@ -293,7 +294,19 @@ export const ApparatusDayTile = memo(function ApparatusDayTile({
   onToggleOverride?: (key: string) => void;
 }) {
   const { state, t, code, apparatusName, resolveSkill, skillName } = useAppState();
-  const { toggleExpanded, openModal } = useAppUi();
+  const { toggleExpanded, openModal, groupSessionView } = useAppUi();
+  const activeInjuries = groupSessionView?.activeInjuries;
+  const coachBlockMeta = groupSessionView?.coachBlockMeta;
+  const apInjuries = useMemo(
+    () => (activeInjuries ?? []).filter((inj) => inj.restrictedApparatus.includes(apparatus)),
+    [activeInjuries, apparatus],
+  );
+  const coachBlockNotes = useMemo(() => {
+    if (!coachBlockMeta || !plannedEntries?.length) return [];
+    return plannedEntries
+      .map((e) => coachBlockMeta[e.block.id])
+      .filter((m): m is NonNullable<typeof m> => Boolean(m && (m.startTime || m.notes)));
+  }, [coachBlockMeta, plannedEntries]);
   const isVT = apparatus === 'VT';
   const entries = useMemo(() => plannedEntries ?? [], [plannedEntries]);
   const hasPlannedRoutines = entries.some((e) => e.block.routines.length > 0);
@@ -413,8 +426,42 @@ export const ApparatusDayTile = memo(function ApparatusDayTile({
           {!attempts.length && !entries.length && suggestedTotal > 0 && (
             <span className="opacity-65">· {fmt(t.training.suggested, { n: suggestedTotal })}</span>
           )}
+          {apInjuries.length > 0 && (
+            <span className="kh-tag inline-flex items-center gap-1 !py-0.5 text-[11px]" data-tone="FAIL">
+              <AlertTriangle size={11} />
+              <span data-tone-ink className="truncate font-bold">
+                {apInjuries[0].title.trim() || (apInjuries[0].bodyParts ?? []).map((p) => t.areas[p as keyof typeof t.areas] ?? p).join(', ')}
+              </span>
+            </span>
+          )}
         </span>
       )}>
+      {apInjuries.length > 0 && (
+        <div className="mb-2 flex flex-wrap gap-1.5" role="note" aria-label={t.coach.groupMode.injuryReminderLabel}>
+          {apInjuries.map((inj) => {
+            const label =
+              inj.title.trim() ||
+              (inj.bodyParts ?? []).map((p) => t.areas[p as keyof typeof t.areas] ?? p).join(', ');
+            const firstPart = inj.bodyParts?.[0];
+            return (
+              <span key={inj.id} className="kh-tag inline-flex items-center gap-1 text-xs" data-tone="FAIL">
+                {firstPart ? <BodyPartIcon area={firstPart} size={12} /> : <AlertTriangle size={12} />}
+                <span data-tone-ink className="font-bold">{label}</span>
+              </span>
+            );
+          })}
+        </div>
+      )}
+      {coachBlockNotes.some((m) => m.notes) && (
+        <div className="kh-inner mb-2 space-y-1 px-3 py-2 text-xs text-muted">
+          {coachBlockNotes.map((m, idx) => (
+            <div key={idx} className="whitespace-pre-wrap break-words">
+              {m.startTime && m.endTime && <span className="mr-1.5 font-extrabold tabular-nums text-ink">{m.startTime}–{m.endTime}</span>}
+              {m.notes}
+            </div>
+          ))}
+        </div>
+      )}
       <SwipeTabs
         value={view}
         onChange={setView}

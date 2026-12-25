@@ -90,7 +90,9 @@ export function countDeletableRecords(
       state.weekPlans.filter((wp) => isDateInRange(wp.weekStart, range)).length +
       state.coachDayPlans.filter((dp) => isDateInRange(dp.date, range)).length +
       (range ? 0 : state.planTemplates.length + state.coachRecurringPlans.length + state.coachPlanTemplates.length),
-    prepLogs: state.prepLogs.filter((l) => isDateInRange(l.date, range)).length,
+    prepLogs:
+      state.prepLogs.filter((l) => isDateInRange(l.date, range)).length +
+      state.coachAthleteDiaries.reduce((sum, d) => sum + d.prepLogs.filter((l) => isDateInRange(l.date, range)).length, 0),
     prepPlansAndCategories: range
       ? 0
       : state.prepPlans.length + state.prepCategories.filter((c) => !c.isBuiltin).length,
@@ -225,6 +227,10 @@ export function deleteDataSubsections(
     next = {
       ...next,
       prepLogs: keepOutside(next.prepLogs, (l) => l.date),
+      coachAthleteDiaries: next.coachAthleteDiaries.map((d) => ({
+        ...d,
+        prepLogs: keepOutside(d.prepLogs, (l) => l.date),
+      })),
     };
   }
 
@@ -315,6 +321,7 @@ export function deleteDataSubsections(
       coachAttendance: [],
       coachInjuries: [],
       coachNotes: [],
+      coachAthleteDiaries: [],
       coachDayPlans: [],
       coachRecurringPlans: [],
       coachPlanTemplates: [],

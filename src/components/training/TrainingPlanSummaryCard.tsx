@@ -38,12 +38,15 @@ export function TrainingPlanSummaryCard({
   const {
     state, mutate, t, lang, apparatusList, openPlanForDate, resolveSkill, skillName,
     apparatusName, code, setExpanded, dayPlanByDate, trainingPlanSummaryOpen: open, setTrainingPlanSummaryOpen: setOpen,
+    groupSessionView,
   } = useApp();
+  const readOnlyPlan = Boolean(groupSessionView?.readOnlyPlan);
+  const coachBlockMeta = groupSessionView?.coachBlockMeta;
 
   const mondayFirst = state.settings.weekStartsOnMonday;
   const weekStart = weekStartOf(date, mondayFirst);
   const dayPlan = dayPlanByDate.get(date);
-  const effectiveRest = dayPlan ? dayPlan.isRest : isWeekdayDefaultRest(state.settings, date);
+  const effectiveRest = dayPlan ? dayPlan.isRest : (readOnlyPlan ? false : isWeekdayDefaultRest(state.settings, date));
   const weekMeta = state.weekPlans.find((w) => w.weekStart === weekStart);
 
   const { byDate } = getAttemptIndex(state);
@@ -94,6 +97,7 @@ export function TrainingPlanSummaryCard({
   }, [activeSessions, dayAttempts, date, resolveRoutineName, resolveSkillName]);
 
   const weeklyAnytimeItems = useMemo(() => {
+    if (readOnlyPlan) return [];
     const items: Array<
       | { kind: 'APPARATUS'; key: string; apparatus: Apparatus; label: string; left: number; done: boolean }
       | { kind: 'PREP'; key: string; categoryId: string; tone: string; icon: PrepIconId; label: string; left: number; done: boolean }
@@ -131,10 +135,10 @@ export function TrainingPlanSummaryCard({
       }
     }
     return items;
-  }, [weekSummary, state.prepCategories]);
+  }, [readOnlyPlan, weekSummary, state.prepCategories]);
 
   const patchBlock = (sessionId: string, blockId: string, updater: (b: PlannedBlock) => PlannedBlock) => {
-    if (!dayPlan) return;
+    if (!dayPlan || readOnlyPlan) return;
     const nextPlan: DayPlan = {
       ...dayPlan,
       sessions: dayPlan.sessions.map((sess) => (sess.id === sessionId
@@ -195,7 +199,14 @@ export function TrainingPlanSummaryCard({
           </span>
         ) : (
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-extrabold">{t.training.planSummaryTitle}</span>
+            <span className="flex items-center gap-1.5">
+              <span className="truncate text-sm font-extrabold">{t.training.planSummaryTitle}</span>
+              {readOnlyPlan && (
+                <span className="kh-tag flex-none !py-0 text-[10px]" data-tone="HB">
+                  <span data-tone-ink>{t.coach.groupMode.coachPlanReadOnly}</span>
+                </span>
+              )}
+            </span>
             {(daySummary.repsTarget > 0 || daySummary.tasksTotal > 0) && (
               <span className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs font-semibold text-muted tabular-nums">
                 {daySummary.repsTarget > 0 && (
@@ -229,23 +240,32 @@ export function TrainingPlanSummaryCard({
                       const sDone = block.skills.reduce((s, sk) => s + Math.min(sk.target, apProg?.skills.get(`${session.id}:${block.id}:${sk.id}`) ?? 0), 0);
                       const hasTargets = rTarget + sTarget > 0;
                       const allMet = hasTargets && rDone >= rTarget && sDone >= sTarget;
-                      const checked = Boolean(block.done) || allMet;
+                      const hasLoggedAp = readOnlyPlan && dayAttempts.some((a) => a.apparatus === block.apparatus);
+                      const checked = Boolean(block.done) || allMet || hasLoggedAp;
+                      const meta = coachBlockMeta?.[block.id];
                       const parts: string[] = [];
+                      if (meta?.startTime && meta?.endTime) parts.push(`${meta.startTime}–${meta.endTime}`);
                       if (rTarget > 0) parts.push(`${t.short.R} ${rDone}/${rTarget}`);
                       if (sTarget > 0) parts.push(`${t.short.S} ${sDone}/${sTarget}`);
-                      if (!parts.length) parts.push(`${block.minutes} ${t.common.min}`);
+                      if (!parts.length || (parts.length === 1 && meta?.startTime)) parts.push(`${block.minutes} ${t.common.min}`);
 
                       return (
                         <div key={block.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
-                          <button
-                            type="button"
-                            onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'APPARATUS' ? { ...b, done: !checked } : b))}
-                            aria-pressed={checked}
-                            aria-label={`${apparatusName(block.apparatus)} ${checked ? t.common.done : ''}`}
-                            className="flex-none p-0.5"
-                          >
-                            <TaskCheckBox checked={checked} />
-                          </button>
+                          {readOnlyPlan ? (
+                            <span className="flex-none p-0.5" aria-hidden="true">
+                              <TaskCheckBox checked={checked} />
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'APPARATUS' ? { ...b, done: !checked } : b))}
+                              aria-pressed={checked}
+                              aria-label={`${apparatusName(block.apparatus)} ${checked ? t.common.done : ''}`}
+                              className="flex-none p-0.5"
+                            >
+                              <TaskCheckBox checked={checked} />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => jumpToBlock(block)}
@@ -258,6 +278,7 @@ export function TrainingPlanSummaryCard({
                             <span className="min-w-0 flex-1">
                               <span className={cn('block truncate text-sm font-extrabold', checked && 'line-through opacity-65')}>{apparatusName(block.apparatus)}</span>
                               <span className="block truncate text-xs font-semibold text-muted tabular-nums">{parts.join(' · ')}</span>
+                              {meta?.notes && <span className="block truncate text-[11px] font-medium text-muted">{meta.notes}</span>}
                             </span>
                             <ArrowRight size={15} className="flex-none text-muted" aria-hidden="true" />
                           </button>
@@ -266,20 +287,30 @@ export function TrainingPlanSummaryCard({
                     }
 
                     const cat = state.prepCategories.find((c) => c.id === block.categoryId);
-                    const checked = Boolean(block.done || block.loggedId);
+                    const hasLoggedPrep = readOnlyPlan && state.prepLogs.some(
+                      (l) => l.date === date && l.categoryId === block.categoryId && (!block.planId || l.planId === block.planId),
+                    );
+                    const checked = Boolean(block.done || block.loggedId || hasLoggedPrep);
                     const title = block.title || (cat ? prepCategoryName(cat, lang) : t.nav.prep);
                     const tone = cat?.tone ?? 'COND';
+                    const meta = coachBlockMeta?.[block.id];
                     return (
                       <div key={block.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
-                        <button
-                          type="button"
-                          onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'PREP' ? { ...b, done: !checked } : b))}
-                          aria-pressed={checked}
-                          aria-label={`${title} ${checked ? t.common.done : ''}`}
-                          className="flex-none p-0.5"
-                        >
-                          <TaskCheckBox checked={checked} />
-                        </button>
+                        {readOnlyPlan ? (
+                          <span className="flex-none p-0.5" aria-hidden="true">
+                            <TaskCheckBox checked={checked} />
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'PREP' ? { ...b, done: !checked } : b))}
+                            aria-pressed={checked}
+                            aria-label={`${title} ${checked ? t.common.done : ''}`}
+                            className="flex-none p-0.5"
+                          >
+                            <TaskCheckBox checked={checked} />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => jumpToBlock(block)}
@@ -292,8 +323,9 @@ export function TrainingPlanSummaryCard({
                           <span className="min-w-0 flex-1">
                             <span className={cn('block break-words whitespace-normal text-sm font-extrabold leading-snug', checked && 'line-through opacity-65')}>{title}</span>
                             <span className="block break-words whitespace-normal text-xs font-semibold text-muted tabular-nums">
-                              {t.prep.modes[block.mode]} · {block.durationMinutes} {t.common.min}
+                              {meta?.startTime && meta?.endTime ? `${meta.startTime}–${meta.endTime} · ` : ''}{t.prep.modes[block.mode]} · {block.durationMinutes} {t.common.min}
                             </span>
+                            {meta?.notes && <span className="block truncate text-[11px] font-medium text-muted">{meta.notes}</span>}
                           </span>
                           <ArrowRight size={15} className="flex-none text-muted" aria-hidden="true" />
                         </button>
@@ -332,16 +364,18 @@ export function TrainingPlanSummaryCard({
             </div>
           )}
 
-          <button
-            type="button"
-            className="kh-btn pressable w-full"
-            data-size="sm"
-            data-variant="tone"
-            data-tone="HB"
-            onClick={() => openPlanForDate(date)}
-          >
-            <CalendarDays size={15} /> {t.training.openPlan}
-          </button>
+          {!readOnlyPlan && (
+            <button
+              type="button"
+              className="kh-btn pressable w-full"
+              data-size="sm"
+              data-variant="tone"
+              data-tone="HB"
+              onClick={() => openPlanForDate(date)}
+            >
+              <CalendarDays size={15} /> {t.training.openPlan}
+            </button>
+          )}
         </div>
       </Collapse>
     </section>

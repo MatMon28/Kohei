@@ -14,6 +14,12 @@ export interface NumericKeypadProps {
   tone?: string;
   replaceOnNextKey?: boolean;
   fillHeight?: boolean;
+  /** Keep leading zeros (e.g. for 4-digit PINs such as 0420). */
+  preserveLeadingZeros?: boolean;
+  /** Override maximum digit length (default 7, or 8 when allowSign). */
+  maxLength?: number;
+  /** Hide the bottom Submit button (e.g. auto-submit PINs). */
+  hideSubmit?: boolean;
 }
 
 /**
@@ -31,8 +37,12 @@ export function NumericKeypad({
   tone,
   replaceOnNextKey = false,
   fillHeight = false,
+  preserveLeadingZeros = false,
+  maxLength,
+  hideSubmit = false,
 }: NumericKeypadProps): ReactElement {
   const { t } = useApp();
+  const limit = maxLength ?? (allowSign ? 8 : 7);
 
   const appendDigit = (digit: string) => {
     if (replaceOnNextKey) {
@@ -53,15 +63,15 @@ export function NumericKeypad({
       onChange(`${value}.`);
       return;
     }
-    if (value === '0') {
+    if (!preserveLeadingZeros && value === '0') {
       onChange(digit);
       return;
     }
-    if (value === '-0') {
+    if (!preserveLeadingZeros && value === '-0') {
       onChange(`-${digit}`);
       return;
     }
-    if (value.length >= (allowSign ? 8 : 7)) return;
+    if (value.length >= limit) return;
     onChange(`${value}${digit}`);
   };
 
@@ -126,7 +136,7 @@ export function NumericKeypad({
         <Delete size={compact ? 15 : 17} />
       </button>
 
-      {allowSign ? (
+      {!hideSubmit && (allowSign ? (
         <>
           <button
             type="button"
@@ -187,7 +197,7 @@ export function NumericKeypad({
             {submitLabel ?? t.focus.enter}
           </button>
         </>
-      )}
+      ))}
     </div>
   );
 }

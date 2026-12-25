@@ -178,4 +178,80 @@ describe('frozen historical backup fixtures', () => {
       expect(reparsed.state.profile?.gamSilverAgeGroup).toBe('A2');
     }
   });
+
+  it('v15 -> v16: adds coachAthleteDiaries store and preserves Group Mode PIN settings & athlete diaries across backup round-trip', async () => {
+    const { state } = parseOk('backup-v15.json');
+    expect(state.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(state.coachAthleteDiaries).toEqual([]);
+    expect(state.coachGroups).toHaveLength(1);
+
+    const withDiary: AppState = {
+      ...state,
+      settings: {
+        ...state.settings,
+        coach: {
+          enabledWidgets: ['timer1', 'timer2', 'counter', 'challenge'],
+          defaultBlockMinutes: 30,
+          groupMode: {
+            pin: '0420',
+            lockApparatusTab: true,
+            keepScreenAwake: true,
+            androidPinScreen: false,
+            lastGroupId: 'grp-v15',
+          },
+        },
+      },
+      coachAthleteDiaries: [
+        {
+          id: 'ath-v15-1',
+          athleteId: 'ath-v15-1',
+          skills: [
+            {
+              id: 'sk-1',
+              source: 'CUSTOM',
+              discipline: 'WAG',
+              apparatus: 'BB',
+              nameEn: 'Back handspring',
+              hasLanding: false,
+              shorthandSvgPath: 'https://evil.example/x.svg',
+              tags: [],
+              createdAt: '2026-12-20T10:00:00.000Z',
+            },
+          ],
+          learningSkills: [],
+          routines: [],
+          routineAttempts: [],
+          vaultAttempts: [],
+          skillAttempts: [
+            {
+              id: 'att-1',
+              date: '2026-12-20',
+              loggedAt: '2026-12-20T10:05:00.000Z',
+              apparatus: 'BB',
+              skillId: 'sk-1',
+              nailed: true,
+            },
+          ],
+          prepLogs: [],
+          dayMeta: [],
+          counter: { mode: 'TAP', count: 7, entries: [], note: '' },
+          updatedAt: '2026-12-20T10:05:00.000Z',
+        },
+      ],
+    };
+
+    const reparsed = parseBackupJson(createBackupJson(withDiary));
+    expect(reparsed.ok).toBe(true);
+    if (!reparsed.ok) return;
+    expect(reparsed.state.settings.coach?.groupMode?.pin).toBe('0420');
+    expect(reparsed.state.coachAthleteDiaries).toHaveLength(1);
+    expect(reparsed.state.coachAthleteDiaries[0].skills[0].shorthandSvgPath).toBeNull();
+    expect(reparsed.state.coachAthleteDiaries[0].skillAttempts).toHaveLength(1);
+    expect(reparsed.state.coachAthleteDiaries[0].counter?.count).toBe(7);
+
+    await wipeStorage();
+    await saveProfileState(reparsed.state, { setActive: true, replaceAll: true });
+    const reloaded = await loadState();
+    expect(canonicalState(reloaded)).toEqual(canonicalState(reparsed.state));
+  });
 });

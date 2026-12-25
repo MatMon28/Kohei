@@ -1,4 +1,4 @@
-import { Check, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Check, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useFocus } from '../../context/FocusContext';
@@ -11,6 +11,7 @@ import { haptic } from '../../utils/haptics';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
+import { BodyPartIcon } from '../common/BodyPartIcon';
 import { AttemptFields, useDeleteAttemptWithUndo } from '../common/AttemptParts';
 import { Mark } from '../common/Controls';
 import { Modal } from '../common/Modal';
@@ -43,8 +44,13 @@ function prioritizeYesterdayTargets(
  * 3. Optional details of the selected attempt, trash in the top-right corner.
  */
 export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatus: Apparatus; date: string; dockId?: string; onClose: () => void }) {
-  const { state, mutate, t, lang, code, apparatusName, openModal, resolveSkill } = useApp();
+  const { state, mutate, t, lang, code, apparatusName, openModal, resolveSkill, groupSessionView } = useApp();
   const deleteAttemptWithUndo = useDeleteAttemptWithUndo();
+  const apInjuries = useMemo(
+    () => (groupSessionView?.activeInjuries ?? []).filter((inj) => inj.restrictedApparatus.includes(apparatus)),
+    [groupSessionView?.activeInjuries, apparatus],
+  );
+  const allowCreate = !groupSessionView?.lockApparatusTab;
   const { focusActive, session, triggerAutoRest } = useFocus();
   const hasOpenTools = session.toolOpen.timer || session.toolOpen.counter || session.toolOpen.challenge;
   const focusCoexist = focusActive && hasOpenTools;
@@ -149,7 +155,9 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
       }),
       apparatus, mode, target.id,
     ));
-    recordTourAttempt({ kind, id, nailed });
+    if (!groupSessionView?.hidePersonalChrome) {
+      recordTourAttempt({ kind, id, nailed });
+    }
     setSelectedId(id);
     haptic(nailed ? 'success' : 'light');
     triggerAutoRest();
@@ -158,6 +166,27 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
   return (
     <Modal title={apparatusName(apparatus)} eyebrow={`${code(apparatus)} · ${formatDay(date, lang)}`} onClose={onClose} tone={apparatus} dockId={dockId} tall={!focusCoexist} focusCoexist={focusCoexist}
       headerAction={<span className="kh-tile-icon" aria-hidden="true"><ApparatusIcon apparatus={apparatus} /></span>}>
+      {apInjuries.length > 0 && (
+        <div
+          className="mb-3 flex flex-wrap items-center gap-1.5 rounded-2xl border border-fail-border bg-fail px-3 py-2 text-xs text-fail-ink"
+          data-tone="FAIL"
+          role="note"
+          aria-label={t.coach.groupMode.injuryReminderLabel}
+        >
+          {apInjuries.map((inj) => {
+            const label =
+              inj.title.trim() ||
+              (inj.bodyParts ?? []).map((p) => t.areas[p as keyof typeof t.areas] ?? p).join(', ');
+            const firstPart = inj.bodyParts?.[0];
+            return (
+              <span key={inj.id} className="inline-flex items-center gap-1 font-bold">
+                {firstPart ? <BodyPartIcon area={firstPart} size={13} /> : <AlertTriangle size={13} />}
+                <span data-tone-ink>{label}</span>
+              </span>
+            );
+          })}
+        </div>
+      )}
       <div data-tour-id="log-mode-tabs">
       <SwipeTabs
         value={mode}
@@ -205,7 +234,7 @@ export function LogAttemptModal({ apparatus, date, dockId, onClose }: { apparatu
                     items={paneList}
                     typicalDV={tab === 'SKILL' ? items.typicalDV : undefined}
                     onPick={(id) => pickTarget(id, tab)}
-                    onCreate={(name) => create(name, tab)}
+                    onCreate={allowCreate ? (name) => create(name, tab) : undefined}
                     placeholder={panePlaceholder}
                     alwaysOpen
                   />

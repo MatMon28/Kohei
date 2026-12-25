@@ -11,12 +11,12 @@
 | File | Role |
 | --- | --- |
 | `storage/storeRegistry.ts` | `STORE_REGISTRY` (every persisted `AppState` entity store: `keyField` + `domain`), `ENTITY_STORES`, `recordKey()`, `createEmptyEntityArrays()`. Dependency-free; consumed by `idb.ts`, `repository.ts`, `migrations.ts`, `appStorage.ts`, and `utils/backup.ts`. |
-| `storage/idb.ts`, `storage/tabSync.ts` | IndexedDB wrapper (`DB_VERSION = 6`, `closeDb()`), Gymnast + Coach + `audioBlobs` binary stores, and `BroadcastChannel` cross-tab sync (`tabSync.ts`). |
+| `storage/idb.ts`, `storage/tabSync.ts` | IndexedDB wrapper (`DB_VERSION = 7`, `closeDb()`), Gymnast + Coach (`coachAthleteDiaries`) + `audioBlobs` binary stores, and `BroadcastChannel` cross-tab sync (`tabSync.ts`). |
 | `storage/repository.ts` | `loadStateDetailed`, `loadState`, `persistState` (reference diff), `flushPersistence`, `subscribePersistenceError`, `getPersistenceError`, `hasPendingWrites`, `retryPersistence`, `requestPersistentStorage`, `listProfiles`, `loadStateForProfile`, `saveProfileState`, `updateProfileSettings`, `deleteProfileData`, `switchActiveProfile`, `wipeStorage`, `getStorageInfo`, localStorage fallback. |
 | `storage/migrations.ts` | Exports `SCHEMA_VERSION` and `migrate()` backed by internal `MIGRATIONS` upgrade steps. |
 | `storage/bootCache.ts` | `kohei_boot` read / write / clear. |
 | `storage/uiState.ts` | `kohei_ui_state` persistence (`readUiState`, `writeUiState`, `patchUiState`, `patchCoachFilters`, `clearUiState`, `sanitizeStatsUi`, `collectUiPreferences`, `applyUiPreferences`) for active tab, expanded tiles, `logDetailsExpanded`, `installGuideSeen`, legacy `seenPageTips`, `gymnastTour`, `seenGymnastPageTours`, `coachTour`, `coachQuickStartDismissed`, `seenCoachTours`, `stats`, and `coachFilters` (the last two + prefs also flow into JSON backups). |
-| `storage/focusSession.ts` | `kohei_focus_session` persistence for active Focus Mode session across sleep/reloads, plus `kohei_coach_widgets` (`readPersistedCoachWidgets`, `writePersistedCoachWidgets`, `clearPersistedCoachWidgets`, `normalizeTabataConfig`). |
+| `storage/focusSession.ts` | `kohei_focus_session` persistence for active Focus Mode session, `kohei_coach_widgets` (`readPersistedCoachWidgets`, `writePersistedCoachWidgets`, `clearPersistedCoachWidgets`, `normalizeTabataConfig`), and `kohei_group_mode_session` (`readGroupModeSession`, `writeGroupModeSession`, `clearGroupModeSession`) for PIN-locked Multi-Gymnast Group Mode. |
 | `storage/audioStore.ts` | Platform-abstracted audio binary storage (`audioBlobs` IDB on Web/PWA, `KoheiMusicImport` filesDir on Android APK, PWA share inbox consumer). |
 | `storage/emergencyBackup.ts` | `buildEmergencyBackup()`: context-free backup for `ErrorBoundary` (`loadState()` -> backup envelope, else raw IndexedDB dump, else raw `kohei_state_fallback`). |
 
@@ -64,6 +64,7 @@
 | `utils/coachWidgetNative.ts` | Capacitor JS bridge (`KoheiCoachWidget`) pushing snapshots/music state and consuming dirty widget-originated timer updates on Android. |
 | `utils/coachHours.ts` | Auto-calculated Coach gym hours (`computeCoachDayHours`, `computeCoachRangeHours`, `mergeMinuteIntervals`, `parseHourOverride`). |
 | `utils/coachStats.ts` | Coach Stats aggregations (`computeAttendanceStats`, `computeInjuryStats`, `computePlannedHoursStats`, `computeCoachedHoursStats`). |
+| `utils/coachGroupMode.ts` | Pure Multi-Gymnast (Group) Mode helpers: fixed subgroup + bottom-Absent roster sorting (`sortGroupAthletesForRoster`), live NOW/NEXT & paired-subgroup icon resolution (`resolveGroupLiveBlocks`), Coach→Gymnast read-only `DayPlan` adapter (`buildAthleteDayPlanFromCoach`), active injury filter, isolated athlete diary synthesis/extraction, and Coach Stats Group Recap Matrix aggregation (`computeGroupRecapMatrix`, `hasGroupRecapActivity`). |
 | `utils/musicQueue.ts` | Pure Coach Music queue builders (`buildGymnastGroupQueue`, `buildPrepPlanQueue`, `buildFolderQueue`), auto-advance vs. gymnast cue-next, song swap, and audio time/duration formatters (`formatAudioPlayhead`, `formatAudioDuration`, `formatAudioTenths`). |
 | `utils/musicWaveform.ts` | Memory-cached Web Audio peak sampler (`extractWaveformPeaksFromChannel`, `loadTrackWaveformPeaks`, `FALLBACK_WAVEFORM_PEAKS`) for `TrimSilenceModal`'s sampled waveform timeline. |
 | `utils/musicImportLogic.ts` | Draft import state helpers, batch folder naming, and sticky group memory for multi-track imports. |

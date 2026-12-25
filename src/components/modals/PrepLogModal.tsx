@@ -7,7 +7,7 @@ import {
 } from '../../context/actions';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { PlannedBlock, PrepExerciseItem, PrepLog, PrepPlan, PrepPlanMode, PrepSet } from '../../types';
-import { isoAt, nowOn, timeOf, todayKey } from '../../utils/dates';
+import { formatDay, isoAt, nowOn, timeOf, todayKey } from '../../utils/dates';
 import { formatCountdownMs, getFlexTabataRemainingMs } from '../../utils/focusTimers';
 import { uid } from '../../utils/ids';
 import {
@@ -42,7 +42,9 @@ export function PrepLogModal({
   dockId?: string;
   onClose: () => void;
 }) {
-  const { state, isCoach, t, lang, mutate, dayPlanByDate } = useApp();
+  const { state, isCoach, t, lang, mutate, dayPlanByDate, groupSessionView } = useApp();
+  const lockedDate = groupSessionView?.lockedDate;
+  const readOnlyPlan = Boolean(groupSessionView?.readOnlyPlan);
   const {
     focusActive, session, lastStopEarly, triggerAutoRest,
     startFlexibleTabata, stopEarlyFlexibleTabata, clearFlexibleTabata, launchTabataInFocus,
@@ -56,7 +58,7 @@ export function PrepLogModal({
   const inTrainingFocus = focusActive && !isCoach && timerEnabled;
 
   const existingExplicit = logId ? state.prepLogs.find((l) => l.id === logId) : undefined;
-  const targetDay = existingExplicit?.date ?? date ?? todayKey();
+  const targetDay = lockedDate ?? existingExplicit?.date ?? date ?? todayKey();
   const initialCategory = existingExplicit?.categoryId ?? initialCategoryId ?? state.prepCategories[0]?.id ?? 'conditioning';
 
   // Full form vs Gymnast quick-log mode
@@ -393,10 +395,11 @@ export function PrepLogModal({
     const plan = selectedPlanId ? state.prepPlans.find((p) => p.id === selectedPlanId) : undefined;
     const cleanItems = items.map((i) => ({ ...i, name: i.name.trim() })).filter((i) => i.name.length > 0);
     const id = existingExplicit?.id ?? quickLogId ?? uid();
+    const effectiveDay = lockedDate ?? day;
     const record: PrepLog = {
       id,
-      date: day,
-      loggedAt: existingExplicit ? isoAt(day, timeOf(existingExplicit.loggedAt)) : nowOn(day),
+      date: effectiveDay,
+      loggedAt: existingExplicit ? isoAt(effectiveDay, timeOf(existingExplicit.loggedAt)) : nowOn(effectiveDay),
       categoryId,
       planId: selectedPlanId,
       title: trimmed,
@@ -408,7 +411,7 @@ export function PrepLogModal({
       notes: notes.trim() || undefined,
     };
     mutate((s) => {
-      let next = upsertLivePrepLog(s, record, { blockTarget: blockContext ?? quickBlockTarget });
+      let next = upsertLivePrepLog(s, record, { blockTarget: readOnlyPlan ? undefined : (blockContext ?? quickBlockTarget) });
       next = { ...next, settings: recordPrepMru(next.settings, categoryId, mode) };
       if (selectedPlanId) next = rememberPrepLog(next, categoryId, selectedPlanId);
       return next;
@@ -500,7 +503,13 @@ export function PrepLogModal({
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t.common.date}>
-            <DatePickerField value={day} onChange={setDay} label={t.common.date} />
+            {lockedDate ? (
+              <div className="kh-input flex items-center text-sm font-bold text-muted">
+                {formatDay(lockedDate, lang, 'short')}
+              </div>
+            ) : (
+              <DatePickerField value={day} onChange={setDay} label={t.common.date} />
+            )}
           </Field>
           <Field label={`${t.prep.durationMinutes} (${t.common.optional})`}>
             <KeypadNumField

@@ -1,7 +1,10 @@
 import { AlertTriangle, CalendarCheck2, Clock, RotateCcw, UserCheck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAppState } from '../../context/AppContext';
+import { normalizeCoachGroupModeSettings } from '../../context/appStorage';
+import { useCoachGroupModeOptional } from '../../context/CoachGroupModeContext';
 import { prepCategoryName } from '../../data/prepCategories';
+import { hasGroupRecapActivity } from '../../utils/coachGroupMode';
 import {
   computeAttendanceStats,
   computeCoachedHoursStats,
@@ -20,11 +23,18 @@ import { EmptyHint } from '../common/Tile';
 import { BarRow, InteractiveLineChart, type InteractiveChartBucket } from '../stats/charts';
 import { StatCard } from '../stats/StatCard';
 import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
+import { GroupRecapCard } from './GroupRecapCard';
 
 type CoachTimeframe = 'WEEK' | 'MONTH' | 'CUSTOM';
 
 export function CoachStatsView() {
   const { state, lang, code, t } = useAppState();
+  const groupModeCtx = useCoachGroupModeOptional();
+  const groupModeActive = groupModeCtx?.groupModeActive ?? false;
+  const groupModeSettings = useMemo(
+    () => groupModeCtx?.groupModeSettings ?? normalizeCoachGroupModeSettings(state.settings.coach?.groupMode),
+    [groupModeCtx?.groupModeSettings, state.settings.coach?.groupMode],
+  );
   const { open: tourOpen, closeTour } = useCoachPageTour('stats');
   const today = todayKey();
   const [timeframe, setTimeframe] = useState<CoachTimeframe>(() => (readUiState().coachFilters?.stats?.timeframe as CoachTimeframe) ?? 'WEEK');
@@ -108,6 +118,23 @@ export function CoachStatsView() {
   const maxCoachedHours = Math.max(1, ...coached.map((c) => c.hours));
   const maxApHours = Math.max(1, ...planned.apparatusHours.map((a) => a.hours), ...planned.prepHours.map((p) => p.hours));
   const maxInjAp = Math.max(1, ...inj.byApparatus.map((a) => a.count));
+
+  const hasRecapForFilter = useMemo(
+    () => hasGroupRecapActivity(state, groupFilterId || undefined),
+    [state, groupFilterId],
+  );
+  const lastGroupId = groupModeSettings.lastGroupId;
+  const showGroupRecap =
+    state.coachGroups.length > 0 &&
+    (groupModeActive ||
+      hasRecapForFilter ||
+      Boolean(lastGroupId && (!groupFilterId || groupFilterId === lastGroupId)));
+  const defaultRecapGroupId = useMemo(() => {
+    if (groupFilterId) return groupFilterId;
+    if (lastGroupId && state.coachGroups.some((g) => g.id === lastGroupId)) return lastGroupId;
+    const withLogs = state.coachGroups.find((g) => hasGroupRecapActivity(state, g.id));
+    return withLogs?.id ?? state.coachGroups[0]?.id;
+  }, [groupFilterId, lastGroupId, state]);
 
   return (
     <div className="space-y-3">
@@ -206,6 +233,14 @@ export function CoachStatsView() {
             )}
           </div>
         </Collapse>
+      )}
+
+      {/* 0. Multi-Gymnast Group Recap Matrix (shown when active or logs exist for selected group) */}
+      {showGroupRecap && (
+        <GroupRecapCard
+          forcedGroupId={groupFilterId || undefined}
+          defaultGroupId={defaultRecapGroupId}
+        />
       )}
 
       {/* 1. Attendance % */}
@@ -427,6 +462,9 @@ export function CoachStatsView() {
         onClose={closeTour}
         steps={[
           { targetId: 'coach-stats-controls', title: t.coach.tour.stats.controlsTitle, body: t.coach.tour.stats.controlsBody },
+          ...(showGroupRecap
+            ? [{ targetId: 'coach-stats-group-recap', fallbackSelectors: ['[data-tour-id="coach-stats-cards"]'], title: t.coach.tour.stats.groupRecapTitle, body: t.coach.tour.stats.groupRecapBody }]
+            : []),
           { targetId: 'coach-stats-cards', title: t.coach.tour.stats.cardsTitle, body: t.coach.tour.stats.cardsBody },
         ]}
       />

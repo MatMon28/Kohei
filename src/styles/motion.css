@@ -182,8 +182,7 @@ html.kh-sheet-open, .kh-sheet-open body { overscroll-behavior: none; }
   .kh-bar-fill,
   .kh-music-progress-fill,
   .kh-landing-iframe,
-  .kh-preview-scrim,
-  .kh-preview-ring,
+  .kh-preview-spotlight-layer,
   .kh-landing-track,
   .kh-landing-dot,
   .transition-transform.duration-200 { transition: none !important; }

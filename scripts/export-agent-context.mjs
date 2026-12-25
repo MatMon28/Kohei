@@ -144,6 +144,7 @@ export const MODULES = [
     include: [
       'src/components/coach/**',
       'src/context/CoachWidgetsContext.tsx',
+      'src/context/CoachGroupModeContext.tsx',
       'src/context/coachUndoActions.ts',
       'src/context/actions/coach.ts',
       'src/data/{coachDefaults,coachTourPreview}.ts',

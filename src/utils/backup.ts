@@ -175,6 +175,7 @@ function hasRequiredStoreFields(key: EntityStore, item: Record<string, unknown>)
   if (key === 'routines') return Array.isArray(item.slots);
   if (key === 'dayPlans' || key === 'coachDayPlans') return Array.isArray(item.sessions);
   if (key === 'competitions') return Array.isArray(item.events);
+  if (key === 'coachAthleteDiaries') return typeof item.athleteId === 'string' && Boolean(item.athleteId);
   return true;
 }
 
@@ -198,6 +199,36 @@ function sanitizeStoreArray<K extends EntityStore>(
         ...item,
         shorthandSvgPath: sanitizeLocalMediaPath(item.shorthandSvgPath),
         ...(item.skillImagePath !== undefined ? { skillImagePath: sanitizeLocalMediaPath(item.skillImagePath) } : {}),
+      });
+    } else if (key === 'coachAthleteDiaries') {
+      const skillsRes = sanitizeStoreArray('skills', item.skills);
+      const learningRes = sanitizeStoreArray('learningSkills', item.learningSkills);
+      const routinesRes = sanitizeStoreArray('routines', item.routines);
+      const routineAttRes = sanitizeStoreArray('routineAttempts', item.routineAttempts);
+      const vaultAttRes = sanitizeStoreArray('vaultAttempts', item.vaultAttempts);
+      const skillAttRes = sanitizeStoreArray('skillAttempts', item.skillAttempts);
+      const prepLogsRes = sanitizeStoreArray('prepLogs', item.prepLogs);
+      const dayMetaRes = sanitizeStoreArray('dayMeta', item.dayMeta);
+      dropped +=
+        skillsRes.dropped +
+        learningRes.dropped +
+        routinesRes.dropped +
+        routineAttRes.dropped +
+        vaultAttRes.dropped +
+        skillAttRes.dropped +
+        prepLogsRes.dropped +
+        dayMetaRes.dropped;
+      out.push({
+        ...item,
+        id: typeof item.athleteId === 'string' && item.athleteId ? item.athleteId : keyVal,
+        skills: skillsRes.items,
+        learningSkills: learningRes.items,
+        routines: routinesRes.items,
+        routineAttempts: routineAttRes.items,
+        vaultAttempts: vaultAttRes.items,
+        skillAttempts: skillAttRes.items,
+        prepLogs: prepLogsRes.items,
+        dayMeta: dayMetaRes.items,
       });
     } else {
       out.push(item);

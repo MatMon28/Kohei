@@ -50,7 +50,7 @@ function findNearestMark(
   return best;
 }
 
-function MusicScrubBar({
+export function MusicScrubBar({
   item,
   currentTimeSec,
   durationSec,

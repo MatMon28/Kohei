@@ -1,4 +1,4 @@
-import { BookOpen, ListOrdered, Pencil, Plus, RotateCcw, Trash2, TrendingUp } from 'lucide-react';
+import { BookOpen, ListOrdered, Lock, Pencil, Plus, RotateCcw, Trash2, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { useTileExpanded } from '../../utils/expandedStore';
@@ -35,7 +35,8 @@ const pct = (list: UAttempt[]) => (list.length ? Math.round((list.filter((a) => 
 /** One skill. Tapping its field expands quick phase switching and logged training history. */
 function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
   const { state, isCoach, t, mutate, skillName, learningSkillById } = useAppState();
-  const { openModal, confirm } = useAppUi();
+  const { openModal, confirm, groupSessionView } = useAppUi();
+  const readOnly = Boolean(groupSessionView?.lockApparatusTab);
   const [open, setOpen] = useState(false);
   const learning = learningSkillById.get(skill.id);
   const rate = pct(attempts);
@@ -87,28 +88,32 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
             {skill.isDismount && <span className="kh-tag">{t.skillsTab.isDismount}</span>}
           </div>
         )}
-        <div>
-          <div className="kh-label">{t.skillsTab.changePhase}</div>
-          <div role="group" aria-label={t.skillsTab.changePhase} className="flex flex-wrap gap-1.5">
-            {LEARNING_STATUSES.map((entry) => (
-              <button key={entry} type="button" className="kh-chip pressable" data-tone={STATUS_TONE[entry]}
-                aria-pressed={learning?.status === entry}
-                onClick={() => mutate((s) => changeSkillPhase(s, skill.id, entry, uid()))}>
-                {t.status[entry]}
-              </button>
-            ))}
+        {!readOnly && (
+          <div>
+            <div className="kh-label">{t.skillsTab.changePhase}</div>
+            <div role="group" aria-label={t.skillsTab.changePhase} className="flex flex-wrap gap-1.5">
+              {LEARNING_STATUSES.map((entry) => (
+                <button key={entry} type="button" className="kh-chip pressable" data-tone={STATUS_TONE[entry]}
+                  aria-pressed={learning?.status === entry}
+                  onClick={() => mutate((s) => changeSkillPhase(s, skill.id, entry, uid()))}>
+                  {t.status[entry]}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         {learning?.notes && <p className="whitespace-pre-wrap break-words text-[0.875rem] leading-snug text-muted">{learning.notes}</p>}
         <CollapsibleHistory attempts={attempts} />
-        <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">
-          <button type="button" className="kh-mini-btn pressable" onClick={() => openModal({ type: 'skill', skillId: skill.id })} aria-label={t.common.edit} title={t.common.edit}>
-            <Pencil size={15} />
-          </button>
-          <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
-            <Trash2 size={15} />
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">
+            <button type="button" className="kh-mini-btn pressable" onClick={() => openModal({ type: 'skill', skillId: skill.id })} aria-label={t.common.edit} title={t.common.edit}>
+              <Pencil size={15} />
+            </button>
+            <button type="button" className="kh-mini-btn pressable" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}>
+              <Trash2 size={15} />
+            </button>
+          </div>
+        )}
       </div>
     </ExpandRow>
   );
@@ -124,7 +129,8 @@ function ApparatusWorkTile({
   byTargetId: Map<string, UAttempt[]>;
 }) {
   const { t, lang, apparatusName, allSkills, skillName, learningSkillById } = useAppState();
-  const { toggleExpanded, openModal } = useAppUi();
+  const { toggleExpanded, openModal, groupSessionView } = useAppUi();
+  const readOnly = Boolean(groupSessionView?.lockApparatusTab);
   const isVT = apparatus === 'VT';
   const key = `routines:${apparatus}`;
   const expanded = useTileExpanded(key);
@@ -165,7 +171,7 @@ function ApparatusWorkTile({
   return (
     <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
       expanded={expanded} onToggle={() => toggleExpanded(key)}
-      onAdd={() => openModal(view === 'SKILL' ? { type: 'addSkill', apparatus } : { type: 'routine', apparatus })}
+      onAdd={readOnly ? undefined : () => openModal(view === 'SKILL' ? { type: 'addSkill', apparatus } : { type: 'routine', apparatus })}
       addLabel={view === 'SKILL'
         ? `${t.skillsTab.addSkillTitle} · ${apparatusName(apparatus)}`
         : `${isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor} · ${apparatusName(apparatus)}`}
@@ -207,7 +213,7 @@ function ApparatusWorkTile({
               </div>
             ) : (
               <EmptyHint
-                action={(
+                action={readOnly ? undefined : (
                   <button
                     type="button"
                     className="kh-btn pressable"
@@ -235,7 +241,7 @@ function ApparatusWorkTile({
           </div>
         ) : (
           <div>
-            {activeSkills.length > 0 && (
+            {!readOnly && activeSkills.length > 0 && (
               <div className="mb-2 flex justify-end">
                 <button type="button" className="kh-btn pressable" data-size="sm" data-variant="tone" data-tone={apparatus}
                   onClick={() => openModal({ type: 'copBrowser', apparatus })}>
@@ -249,7 +255,7 @@ function ApparatusWorkTile({
               </div>
             ) : (
               <EmptyHint
-                action={(
+                action={readOnly ? undefined : (
                   <div className="flex flex-wrap justify-center gap-2">
                     <button
                       type="button"
@@ -562,7 +568,8 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
 /** Unified Routines & Skills tab: Routines & Skills | History switcher. */
 export function RoutinesView() {
   const { state, t, apparatusList, code, resolveSkill } = useAppState();
-  const { openModal } = useAppUi();
+  const { openModal, groupSessionView } = useAppUi();
+  const readOnly = Boolean(groupSessionView?.lockApparatusTab);
   const [subview, setSubview] = useState<'routines' | 'history'>('routines');
   const [shownHiddenApparatus, setShownHiddenApparatus] = useState<Partial<Record<Apparatus, boolean>>>({});
   const discipline = state.profile?.discipline ?? 'MAG';
@@ -620,6 +627,16 @@ export function RoutinesView() {
 
   return (
     <div className="space-y-4">
+      {readOnly && (
+        <div
+          className="kh-card flex items-center gap-2 px-3 py-2 text-xs font-bold text-muted"
+          data-tone="NEUTRAL"
+          role="status"
+        >
+          <Lock size={14} className="flex-none text-muted" aria-hidden="true" />
+          <span>{t.coach.groupMode.readOnlyBanner}</span>
+        </div>
+      )}
       <div className="flex justify-center">
         <Segmented
           value={subview}
@@ -668,11 +685,13 @@ export function RoutinesView() {
         <RoutinesHistorySubview allAttempts={allAttempts} />
       )}
 
-      <ActionDock tab="routines" label={t.nav.routines}
-        actions={[
-          { id: 'new-routine', tone: 'SR', label: t.routinesTab.newRoutineFor, icon: <ListOrdered size={21} strokeWidth={2.2} />, onClick: () => openModal({ type: 'routine', dockId: 'new-routine' }) },
-          { id: 'new-skill', tone: 'HB', label: t.skillsTab.addSkillTitle, icon: <SkillStarIcon size={21} strokeWidth={2.2} />, onClick: () => openModal({ type: 'addSkill', dockId: 'new-skill' }) },
-        ]} />
+      {!readOnly && (
+        <ActionDock tab="routines" label={t.nav.routines}
+          actions={[
+            { id: 'new-routine', tone: 'SR', label: t.routinesTab.newRoutineFor, icon: <ListOrdered size={21} strokeWidth={2.2} />, onClick: () => openModal({ type: 'routine', dockId: 'new-routine' }) },
+            { id: 'new-skill', tone: 'HB', label: t.skillsTab.addSkillTitle, icon: <SkillStarIcon size={21} strokeWidth={2.2} />, onClick: () => openModal({ type: 'addSkill', dockId: 'new-skill' }) },
+          ]} />
+      )}
     </div>
   );
 }

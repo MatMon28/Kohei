@@ -3,7 +3,7 @@ import { emptyState } from '../context/appStorage';
 import { clearAllAudioBinaries, clearShareInboxDb } from './audioStore';
 export { clearAllAudioBinaries, clearShareInboxDb };
 import { clearBootCache, FALLBACK_KEY, readBootCache } from './bootCache';
-import { clearFocusSession, clearPersistedCoachWidgets } from './focusSession';
+import { clearFocusSession, clearGroupModeSession, clearPersistedCoachWidgets } from './focusSession';
 import { clearUiState } from './uiState';
 import {
   closeDb, deleteDatabase, ENTITY_STORES, openDb, requestResult, STORE_META, STORE_PROFILES, STORE_SETTINGS, withStores,
@@ -448,6 +448,7 @@ export async function wipeStorage(): Promise<void> {
   clearUiState();
   clearFocusSession();
   clearPersistedCoachWidgets();
+  clearGroupModeSession();
   await clearAllAudioBinaries();
   await clearShareInboxDb();
   const deleted = await deleteDatabase();
