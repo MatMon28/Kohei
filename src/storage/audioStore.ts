@@ -1,5 +1,6 @@
 import { registerPlugin } from '@capacitor/core';
 import { isAndroidApp } from '../utils/android';
+import { isPreviewMode } from '../utils/previewMode';
 import { isIosDevice } from '../utils/pwaInstall';
 import { requestResult, STORE_AUDIO_BLOBS, withStores } from './idb';
 
@@ -85,13 +86,22 @@ export function isIosBrowser(): boolean {
   return !isAndroidApp() && isIosDevice();
 }
 
+const previewAudioBlobs = new Map<string, Blob>();
+
 export async function saveAudioBlob(trackId: string, blob: Blob): Promise<void> {
+  if (isPreviewMode()) {
+    previewAudioBlobs.set(trackId, blob);
+    return;
+  }
   await withStores([STORE_AUDIO_BLOBS], 'readwrite', (tx) => {
     tx.objectStore(STORE_AUDIO_BLOBS).put(blob, trackId);
   });
 }
 
 export async function getAudioBlob(trackId: string): Promise<Blob | null> {
+  if (isPreviewMode()) {
+    return previewAudioBlobs.get(trackId) ?? null;
+  }
   try {
     return await withStores([STORE_AUDIO_BLOBS], 'readonly', async (tx) => {
       const result = await requestResult(tx.objectStore(STORE_AUDIO_BLOBS).get(trackId) as IDBRequest<Blob | undefined>);
@@ -108,6 +118,10 @@ export async function hasAudioBlob(trackId: string): Promise<boolean> {
 }
 
 export async function deleteAudioBlob(trackId: string): Promise<void> {
+  if (isPreviewMode()) {
+    previewAudioBlobs.delete(trackId);
+    return;
+  }
   try {
     await withStores([STORE_AUDIO_BLOBS], 'readwrite', (tx) => {
       tx.objectStore(STORE_AUDIO_BLOBS).delete(trackId);
@@ -118,6 +132,10 @@ export async function deleteAudioBlob(trackId: string): Promise<void> {
 }
 
 export async function clearAllAudioBlobs(): Promise<void> {
+  if (isPreviewMode()) {
+    previewAudioBlobs.clear();
+    return;
+  }
   try {
     await withStores([STORE_AUDIO_BLOBS], 'readwrite', (tx) => {
       tx.objectStore(STORE_AUDIO_BLOBS).clear();
@@ -128,6 +146,9 @@ export async function clearAllAudioBlobs(): Promise<void> {
 }
 
 export async function listAudioBlobIds(): Promise<string[]> {
+  if (isPreviewMode()) {
+    return Array.from(previewAudioBlobs.keys());
+  }
   try {
     return await withStores([STORE_AUDIO_BLOBS], 'readonly', async (tx) => {
       const keys = await requestResult(tx.objectStore(STORE_AUDIO_BLOBS).getAllKeys());
@@ -166,7 +187,7 @@ export async function clearAllAudioBinaries(): Promise<void> {
 
 /** Deletes the `kohei-share-inbox` IndexedDB used by the PWA share-target service worker. */
 export async function clearShareInboxDb(): Promise<void> {
-  if (typeof indexedDB === 'undefined') return;
+  if (isPreviewMode() || typeof indexedDB === 'undefined') return;
   await new Promise<void>((resolve) => {
     try {
       const req = indexedDB.deleteDatabase(SHARE_INBOX_DB);
@@ -181,7 +202,7 @@ export async function clearShareInboxDb(): Promise<void> {
 
 /** Reads files staged by the PWA Service Worker (`kohei-share-inbox`) without clearing until acknowledged. */
 export async function peekPendingPwaAudioImports(): Promise<File[]> {
-  if (typeof indexedDB === 'undefined' || isAndroidApp()) return [];
+  if (isPreviewMode() || typeof indexedDB === 'undefined' || isAndroidApp()) return [];
   return new Promise((resolve) => {
     let req: IDBOpenDBRequest;
     try {
@@ -231,7 +252,7 @@ export async function peekPendingPwaAudioImports(): Promise<File[]> {
 }
 
 export async function clearPendingPwaAudioImports(): Promise<void> {
-  if (typeof indexedDB === 'undefined' || isAndroidApp()) return;
+  if (isPreviewMode() || typeof indexedDB === 'undefined' || isAndroidApp()) return;
   await new Promise<void>((resolve) => {
     try {
       const req = indexedDB.open(SHARE_INBOX_DB, 1);

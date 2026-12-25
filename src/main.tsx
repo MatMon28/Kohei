@@ -11,14 +11,16 @@ import { loadFgiCatalogs } from './data/fgiCatalogLoader';
 import { loadLocale } from './i18n/loader';
 import { isAndroidApp } from './utils/android';
 import { saveLocalFile } from './utils/fileExport';
+import { isCoachPreviewSection, parsePreviewConfig } from './utils/previewMode';
 import { initPwaInstall } from './utils/pwaInstall';
 import { applyMotionTokens } from './utils/spring';
 
-applyMotionTokens(readBootCache().animationStyle);
-initPwaInstall();
+const previewConfig = parsePreviewConfig();
+applyMotionTokens(previewConfig ? 'normal' : readBootCache().animationStyle);
+if (!previewConfig) initPwaInstall();
 
 // Browser builds cache the app shell for offline reloads. The Android build uses its bundled assets instead.
-if (import.meta.env.PROD && import.meta.env.VITE_ANDROID_RELEASE !== 'true' && !isAndroidApp() &&
+if (!previewConfig && import.meta.env.PROD && import.meta.env.VITE_ANDROID_RELEASE !== 'true' && !isAndroidApp() &&
     'serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('./offline-worker.js').catch(() => {
@@ -77,6 +79,24 @@ function StorageRecoveryScreen({ message, onRetry }: { message: string; onRetry:
 }
 
 function mountApp(root: ReturnType<typeof createRoot>) {
+  if (previewConfig) {
+    void (async () => {
+      const { buildPreviewState } = await import('./data/previewState');
+      const [initial] = await Promise.all([
+        buildPreviewState(previewConfig),
+        loadLocale(previewConfig.lang),
+        isCoachPreviewSection(previewConfig.section) ? loadCoachTabs() : Promise.resolve(undefined),
+      ]);
+      root.render(
+        <StrictMode>
+          <ErrorBoundary scope="root"><App initial={initial} preview={previewConfig} /></ErrorBoundary>
+        </StrictMode>,
+      );
+      dismissSplash();
+    })();
+    return;
+  }
+
   void loadStateDetailed()
     .then(async ({ state: initial, loadError }) => {
       if (loadError) {

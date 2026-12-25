@@ -1,8 +1,6 @@
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { cn } from '../../utils/cn';
-import { fmt } from '../../utils/search';
-import { Wordmark } from '../common/Brand';
 
 export interface LandingSlidePoint {
   title: string;
@@ -13,57 +11,9 @@ export interface LandingSectionCopy {
   swipeHint: string;
   prevSlide: string;
   nextSlide: string;
-  pointAria: string;
   fullViewTitle: string;
   fullViewDesc: string;
   replayHighlights: string;
-}
-
-interface SpotZoneProps {
-  /** Current slide index of the parent section (0..pointCount-1 highlights that point; >= pointCount = full view). */
-  slide: number;
-  pointCount: number;
-  pointIndex: number;
-  onSelectPoint: (index: number) => void;
-  pointAriaTemplate: string;
-  className?: string;
-  children: ReactNode;
-}
-
-/**
- * Wraps an interactive control group inside a landing phone preview so the active slide
- * highlights one area at a time and lifts all dimming cleanly on the final full-view slide.
- */
-export function LandingSpotZone({
-  slide,
-  pointCount,
-  pointIndex,
-  onSelectPoint,
-  pointAriaTemplate,
-  className,
-  children,
-}: SpotZoneProps) {
-  const isFull = slide >= pointCount;
-  const spotState = isFull ? 'free' : slide === pointIndex ? 'lit' : 'dim';
-  const label = fmt(pointAriaTemplate, { n: pointIndex + 1 });
-
-  return (
-    <div className={cn('kh-landing-spot', className)} data-spot-state={spotState}>
-      {!isFull && (
-        <button
-          type="button"
-          className="kh-landing-pin pressable tabular-nums"
-          data-active={slide === pointIndex ? 'true' : 'false'}
-          onClick={() => onSelectPoint(pointIndex)}
-          aria-label={label}
-          title={label}
-        >
-          {pointIndex + 1}
-        </button>
-      )}
-      {children}
-    </div>
-  );
 }
 
 interface LandingFeatureSectionProps {
@@ -74,21 +24,21 @@ interface LandingFeatureSectionProps {
   icon: ReactNode;
   title: string;
   subtitle: string;
-  tabLabel: string;
   slides: readonly LandingSlidePoint[];
   slide: number;
   onSlideChange: (next: number) => void;
   copy: LandingSectionCopy;
+  controlsExtra?: ReactNode;
   children: ReactNode;
 }
 
 const SWIPE_THRESHOLD_PX = 42;
 
 /**
- * Scrollable feature showcase card:
- * - Primary sections use a tinted pastel header band + elevated card; secondary sections stay calmer.
- * - Users swipe/drag left (or use arrows/dots) to step through highlighted points 1..N, ending on
- *   a simple un-dimmed full view where every control inside the preview is freely playable.
+ * Scrollable feature showcase card wrapping a real embedded Kohei phone frame:
+ * - Primary workflows use a tinted pastel header band + elevated card; secondary workflows stay calmer.
+ * - Visitors swipe/drag left on the caption deck (or use arrows/dots) to step through highlights 1..N,
+ *   ending on a simple un-dimmed full view of the real app.
  */
 export function LandingFeatureSection({
   id,
@@ -98,29 +48,27 @@ export function LandingFeatureSection({
   icon,
   title,
   subtitle,
-  tabLabel,
   slides,
   slide,
   onSlideChange,
   copy,
+  controlsExtra,
   children,
 }: LandingFeatureSectionProps) {
   const pointCount = slides.length;
-  const maxSlide = pointCount; // index `pointCount` is the clean full-view slide
+  const maxSlide = pointCount;
   const isFull = slide >= pointCount;
   const isPrimary = tier === 'primary';
 
-  const dragRef = useRef<{ id: number; x: number; y: number; locked: 'h' | 'v' | null; width: number } | null>(null);
+  const dragRef = useRef<{ id: number; x: number; y: number; locked: 'h' | 'v' | null } | null>(null);
   const [dragPx, setDragPx] = useState(0);
   const [dragging, setDragging] = useState(false);
 
   const clampSlide = (next: number) => Math.max(0, Math.min(maxSlide, next));
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    // Allow interactive buttons inside the phone preview to receive clicks directly.
     if ((event.target as HTMLElement).closest('button, a, input')) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    dragRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY, locked: null, width: Math.max(rect.width, 240) };
+    dragRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY, locked: null };
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -194,31 +142,14 @@ export function LandingFeatureSection({
         </div>
       )}
 
-      <div className="grid grid-cols-1 items-center gap-4 p-3.5 sm:p-6 md:grid-cols-12 md:gap-6">
-        {/* Live Interactive Phone Frame */}
-        <div className="md:order-2 md:col-span-7">
-          <div
-            className="kh-landing-phone mx-auto max-w-[390px]"
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={finishDrag}
-            onPointerCancel={finishDrag}
-          >
-            <div className="flex items-center justify-between border-b border-line bg-card px-4 py-2">
-              <Wordmark className="h-5" />
-              <span
-                data-tone={tone}
-                className="rounded-full bg-tone px-2.5 py-0.5 text-[0.6875rem] font-extrabold text-tone-ink"
-              >
-                <span data-tone-ink="">{tabLabel}</span>
-              </span>
-            </div>
-            <div className="p-3.5">{children}</div>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 items-center gap-4 px-2 py-3.5 sm:p-6 md:grid-cols-12 md:gap-6">
+        {/* Live Embedded Real-App Phone Frame */}
+        <div className="md:order-2 md:col-span-7">{children}</div>
 
         {/* Horizontal Slide-Left Caption Deck */}
-        <div className="space-y-2.5 md:order-1 md:col-span-5">
+        <div className="space-y-3 md:order-1 md:col-span-5">
+          {controlsExtra}
+
           <div
             tabIndex={0}
             role="region"
@@ -251,7 +182,7 @@ export function LandingFeatureSection({
                 </div>
               ))}
 
-              {/* Simple, quiet Full-View slide after the last highlight point */}
+              {/* Simple, quiet Full-View slide after the last highlight */}
               <div className="flex w-full shrink-0 flex-col justify-between p-4">
                 <div>
                   <div className="flex items-center justify-between gap-2">

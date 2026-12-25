@@ -47,18 +47,21 @@
             glass: { light: '#eef2fa', 'lite-dark': '#2a2652', dark: '#14102b' },
             material: { light: '#f4f5f7', 'lite-dark': '#2b2930', dark: '#141218' }
           };
-          var boot = JSON.parse(localStorage.getItem('kohei_boot') || '{}');
-          var pref = boot.colorMode;
+          var params = new URLSearchParams(window.location.search);
+          var isPreview = params.has('preview');
+          var boot = isPreview ? {} : JSON.parse(localStorage.getItem('kohei_boot') || '{}');
+          var pref = isPreview ? (params.get('mode') === 'dark' ? 'dark' : 'light') : boot.colorMode;
           var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
           var mode = pref === 'lite-dark' ? 'lite-dark' : pref === 'dark' ? 'dark' : pref === 'system' ? (prefersDark ? 'dark' : 'light') : 'light';
-          var theme = BG_MAP[boot.theme] ? boot.theme : 'classic';
+          var theme = !isPreview && BG_MAP[boot.theme] ? boot.theme : 'classic';
           var motion = boot.animationStyle === 'fast' ? 'fast' : 'normal';
           var root = document.documentElement;
           root.setAttribute('data-theme', theme);
           root.setAttribute('data-mode', mode);
           root.setAttribute('data-motion', motion);
+          if (isPreview) root.setAttribute('data-preview', 'true');
           var detectedLang = (navigator.language || '').toLowerCase().indexOf('it') === 0 ? 'it' : 'en';
-          root.setAttribute('lang', boot.language || detectedLang);
+          root.setAttribute('lang', (isPreview ? params.get('lang') : boot.language) || detectedLang);
           var bg = (boot.theme === theme && boot.colorMode === mode && typeof boot.canvas === 'string' && /^#[0-9a-fA-F]{6}$/.test(boot.canvas))
             ? boot.canvas
             : BG_MAP[theme][mode];
@@ -82,7 +85,10 @@
         var light = mode === 'light';
         var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var img = document.getElementById('kh-splash-img');
-        if (img) {
+        var splashEl = document.getElementById('kh-splash');
+        if (splashEl && window.location.search.indexOf('preview=') !== -1) {
+          splashEl.style.display = 'none';
+        } else if (img) {
           img.src = reduced
             ? (light ? './kohei-logo-light.svg' : './kohei-logo-dark.svg')
             : (light ? './kohei-animation-light.svg' : './kohei-animation-dark.svg');

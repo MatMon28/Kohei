@@ -737,51 +737,55 @@ export function RoutineBuilderModal({ routineId, apparatus, name, stacked, dockI
         ) : (
           <>
             {/* Live D-Score Breakdown Bar */}
-            <RoutineDScoreBar
-              apparatus={ap}
-              discipline={discipline}
-              dResult={dResult}
-              shownD={shownD}
-              useManualDScore={useManualDScore}
-              isGamRoutine={isGamRoutine}
-              isGamGoldA1={isGamGoldA1}
-              isGamSilverEccellenza={isGamSilverEccellenza}
-              isEccellenza={isEccellenza}
-              isPureSilverGrid={isPureSilverGrid}
-              isGoldBase={isGoldBase}
-              isGoldAvanzato={isGoldAvanzato}
-              activeGoldLevel={activeGoldLevel}
-              goldL5Bonus={goldL5Bonus}
-              onChangeGoldL5Bonus={setGoldL5Bonus}
-            />
+            <div data-preview-target="dscore-card">
+              <RoutineDScoreBar
+                apparatus={ap}
+                discipline={discipline}
+                dResult={dResult}
+                shownD={shownD}
+                useManualDScore={useManualDScore}
+                isGamRoutine={isGamRoutine}
+                isGamGoldA1={isGamGoldA1}
+                isGamSilverEccellenza={isGamSilverEccellenza}
+                isEccellenza={isEccellenza}
+                isPureSilverGrid={isPureSilverGrid}
+                isGoldBase={isGoldBase}
+                isGoldAvanzato={isGoldAvanzato}
+                activeGoldLevel={activeGoldLevel}
+                goldL5Bonus={goldL5Bonus}
+                onChangeGoldL5Bonus={setGoldL5Bonus}
+              />
+            </div>
 
-            <RoutineSlotList
-              apparatus={ap}
-              slots={slots}
-              dResult={dResult}
-              allowCvLinks={allowCvLinks}
-              isEccellenza={isEccellenza}
-              isGoldAvanzato={isGoldAvanzato}
-              activeSilverLevel={activeSilverLevel}
-              activeGoldLevel={activeGoldLevel}
-              onReorder={(from, to) => setSlots((list) => {
-                if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
-                const next = [...list];
-                const [slot] = next.splice(from, 1);
-                next.splice(to, 0, slot);
-                return next;
-              })}
-              onRemoveSlot={(slotId) => setSlots((list) => list.filter((entry) => entry.slotId !== slotId))}
-              onToggleColJ={(slotId) => setSlots((list) => list.map((entry) => (
-                entry.slotId === slotId ? { ...entry, colJFaultOrFall: !entry.colJFaultOrFall } : entry
-              )))}
-              onToggleLink={(slotId) => setSlots((list) => list.map((entry) => (
-                entry.slotId === slotId ? { ...entry, connectedToNext: !entry.connectedToNext } : entry
-              )))}
-              onChangeCv={(slotId, cv) => setSlots((list) => list.map((entry) => (
-                entry.slotId === slotId ? { ...entry, cv } : entry
-              )))}
-            />
+            <div data-preview-target="routine-elements">
+              <RoutineSlotList
+                apparatus={ap}
+                slots={slots}
+                dResult={dResult}
+                allowCvLinks={allowCvLinks}
+                isEccellenza={isEccellenza}
+                isGoldAvanzato={isGoldAvanzato}
+                activeSilverLevel={activeSilverLevel}
+                activeGoldLevel={activeGoldLevel}
+                onReorder={(from, to) => setSlots((list) => {
+                  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
+                  const next = [...list];
+                  const [slot] = next.splice(from, 1);
+                  next.splice(to, 0, slot);
+                  return next;
+                })}
+                onRemoveSlot={(slotId) => setSlots((list) => list.filter((entry) => entry.slotId !== slotId))}
+                onToggleColJ={(slotId) => setSlots((list) => list.map((entry) => (
+                  entry.slotId === slotId ? { ...entry, colJFaultOrFall: !entry.colJFaultOrFall } : entry
+                )))}
+                onToggleLink={(slotId) => setSlots((list) => list.map((entry) => (
+                  entry.slotId === slotId ? { ...entry, connectedToNext: !entry.connectedToNext } : entry
+                )))}
+                onChangeCv={(slotId, cv) => setSlots((list) => list.map((entry) => (
+                  entry.slotId === slotId ? { ...entry, cv } : entry
+                )))}
+              />
+            </div>
 
             {existing && chooseElementsField}
 

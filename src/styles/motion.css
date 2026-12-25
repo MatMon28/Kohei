@@ -162,7 +162,7 @@ html.kh-sheet-open, .kh-sheet-open body { overscroll-behavior: none; }
   .anim-day-prev,
   .kh-tab-label,
   .anim-stagger > *,
-  .kh-landing-spot[data-spot-state="lit"]::after { animation: none !important; }
+  .kh-preview-ring::after { animation: none !important; }
   .pressable,
   .kh-collapse,
   .kh-collapse > div,
@@ -181,8 +181,9 @@ html.kh-sheet-open, .kh-sheet-open body { overscroll-behavior: none; }
   .kh-switch::after,
   .kh-bar-fill,
   .kh-music-progress-fill,
-  .kh-landing-spot,
-  .kh-landing-pin,
+  .kh-landing-iframe,
+  .kh-preview-scrim,
+  .kh-preview-ring,
   .kh-landing-track,
   .kh-landing-dot,
   .transition-transform.duration-200 { transition: none !important; }

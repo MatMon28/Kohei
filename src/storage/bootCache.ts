@@ -1,4 +1,5 @@
 import type { AnimationStyle, AppState, ColorMode, Discipline, DockButton, Language, ProfileRole, ThemeId } from '../types';
+import { isPreviewMode } from '../utils/previewMode';
 import { canvasFor, resolveMode } from '../utils/themes';
 
 /**
@@ -30,6 +31,7 @@ export function readBootCache(): BootCache {
 }
 
 export function writeBootCache(state: AppState): void {
+  if (isPreviewMode()) return;
   try {
     const cache: BootCache = {
       theme: state.settings.theme,
@@ -48,6 +50,7 @@ export function writeBootCache(state: AppState): void {
 }
 
 export function clearBootCache(): void {
+  if (isPreviewMode()) return;
   try {
     localStorage.removeItem(BOOT_KEY);
     localStorage.removeItem(FALLBACK_KEY);

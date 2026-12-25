@@ -1,12 +1,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PwaInstallScreen } from '../src/components/onboarding/PwaInstallScreen';
 import { AppProvider } from '../src/context/AppContext';
 import { emptyState } from '../src/context/appStorage';
+import { buildPreviewState, PREVIEW_COP_ROUTINE_ID } from '../src/data/previewState';
+import { buildPreviewUrl, parsePreviewConfig } from '../src/utils/previewMode';
 
 function renderLanding(onContinue = vi.fn(), onLanguageChange = vi.fn()) {
   return render(
-    <AppProvider initial={emptyState()}>
+    <AppProvider initial={emptyState()} ephemeral>
       <PwaInstallScreen
         language="en"
         onLanguageChange={onLanguageChange}
@@ -16,7 +18,11 @@ function renderLanding(onContinue = vi.fn(), onLanguageChange = vi.fn()) {
   );
 }
 
-describe('PwaInstallScreen pre-install presentation & install sheet', () => {
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('PwaInstallScreen pre-install presentation & live real-app frames', () => {
   it('opens the InstallGuideModal from the hero CTA and switches device tabs', () => {
     renderLanding();
     fireEvent.click(screen.getAllByRole('button', { name: 'Install Kohei' })[0]);
@@ -30,40 +36,79 @@ describe('PwaInstallScreen pre-install presentation & install sheet', () => {
     expect(within(dialog).getByText('Open the ⋮ menu')).toBeTruthy();
   });
 
-  it('steps through highlights to full view and recalculates D-Score when switching program', () => {
+  it('embeds the real Kohei app in isolated frames, advances to simple Full view, and syncs live via postMessage', () => {
     renderLanding();
-    const dScoreArticle = document.getElementById('landing-gym-dscore');
-    expect(dScoreArticle).toBeTruthy();
-    const section = within(dScoreArticle!);
+    const trainingArticle = document.getElementById('landing-gym-training');
+    expect(trainingArticle).toBeTruthy();
+    const section = within(trainingArticle!);
 
-    // Initial FIG CoP MAG Floor D-Score: DV 1.10 + EG 2.00 + CV 0.10 = 3.20
-    expect(section.getByText('3.20')).toBeTruthy();
+    const iframe = trainingArticle!.querySelector('iframe');
+    expect(iframe).toBeTruthy();
+    expect(iframe?.getAttribute('src')).toContain('?preview=g-train');
 
-    // Switch to FGI Silver -> DV capped at 1.00 + EG 1.50 + CV 0.10 = 2.60
-    fireEvent.click(section.getByRole('button', { name: 'FGI Silver' }));
-    expect(section.getByText('2.60')).toBeTruthy();
+    const postMessageSpy = vi.fn();
+    Object.defineProperty(iframe!, 'contentWindow', {
+      value: { postMessage: postMessageSpy },
+      configurable: true,
+    });
+    fireEvent.load(iframe!);
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'kh-preview-sync',
+        lang: 'en',
+        mode: 'light',
+        discipline: 'MAG',
+        program: 'COP',
+        slide: 0,
+      }),
+      window.location.origin,
+    );
 
-    // Advance 3 times to reach the simple Full view state (all spot zones free)
+    // Advance 3 times to reach the simple Full view slide and replay highlights
     const nextBtn = section.getByRole('button', { name: 'Next point' });
     fireEvent.click(nextBtn);
     fireEvent.click(nextBtn);
     fireEvent.click(nextBtn);
     expect(section.getByText('Full view')).toBeTruthy();
-    expect(dScoreArticle!.querySelectorAll('[data-spot-state="dim"]').length).toBe(0);
+    expect(postMessageSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'kh-preview-sync', slide: 3 }),
+      window.location.origin,
+    );
+
+    // Switch MAG -> WAG and verify live postMessage sync
+    fireEvent.click(screen.getByRole('button', { name: 'WAG' }));
+    expect(postMessageSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'kh-preview-sync', discipline: 'WAG' }),
+      window.location.origin,
+    );
+
+    // Switch program on Routines & Automatic D-Score section and verify sync
+    const dScoreArticle = document.getElementById('landing-gym-dscore')!;
+    fireEvent.click(within(dScoreArticle).getByRole('button', { name: 'FGI Silver' }));
+    expect(postMessageSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'kh-preview-sync', program: 'FGI_SILVER' }),
+      window.location.origin,
+    );
+
+    // Replay highlights returns to slide 0
+    fireEvent.click(section.getByRole('button', { name: 'Highlights' }));
+    expect(postMessageSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'kh-preview-sync', slide: 0 }),
+      window.location.origin,
+    );
   });
 
-  it('switches to Coach mode and supports live attendance cycling and time shifting', () => {
+  it('switches to Coach mode and mounts real Coach preview frames', () => {
     renderLanding();
     fireEvent.click(screen.getByRole('tab', { name: 'Coach' }));
 
-    const sessionArticle = document.getElementById('landing-coach-session')!;
-    const presentButtons = within(sessionArticle).getAllByRole('button', { name: 'Present' });
-    fireEvent.click(presentButtons[0]);
-    expect(within(sessionArticle).getByRole('button', { name: 'Absent' })).toBeTruthy();
-
-    const schedArticle = document.getElementById('landing-coach-schedule')!;
-    fireEvent.click(within(schedArticle).getByRole('button', { name: '+15m' }));
-    expect(within(schedArticle).getByText('16:15–16:45')).toBeTruthy();
+    const sessionArticle = document.getElementById('landing-coach-session');
+    expect(sessionArticle).toBeTruthy();
+    const iframe = sessionArticle!.querySelector('iframe');
+    expect(iframe?.getAttribute('src')).toContain('?preview=c-session');
+    expect(document.getElementById('landing-coach-schedule')).toBeTruthy();
+    expect(document.getElementById('landing-coach-music')).toBeTruthy();
+    expect(document.getElementById('landing-coach-groups')).toBeTruthy();
   });
 
   it('calls onContinue when clicking Continue to Kohei', () => {
@@ -71,5 +116,69 @@ describe('PwaInstallScreen pre-install presentation & install sheet', () => {
     renderLanding(onContinue);
     fireEvent.click(screen.getByRole('button', { name: 'Continue to Kohei' }));
     expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('previewMode URL codec & isolated buildPreviewState', () => {
+  it('round-trips preview URL parameters safely', () => {
+    const url = buildPreviewUrl({
+      section: 'g-dscore',
+      lang: 'it',
+      mode: 'dark',
+      discipline: 'WAG',
+      program: 'FGI_SILVER',
+      slide: 2,
+    });
+    const parsed = parsePreviewConfig(url.slice(url.indexOf('?')));
+    expect(parsed).toEqual({
+      section: 'g-dscore',
+      lang: 'it',
+      mode: 'dark',
+      discipline: 'WAG',
+      program: 'FGI_SILVER',
+      slide: 2,
+    });
+    expect(parsePreviewConfig('')).toBeNull();
+    expect(parsePreviewConfig('?preview=unknown')).toBeNull();
+  });
+
+  it('builds complete Gymnast (COP & FGI Silver) and Coach preview states in memory', async () => {
+    const gymCop = await buildPreviewState({
+      section: 'g-dscore',
+      lang: 'en',
+      mode: 'light',
+      discipline: 'MAG',
+      program: 'COP',
+      slide: 0,
+    });
+    expect(gymCop.profile?.role).toBe('GYMNAST');
+    expect(gymCop.profile?.regionalProgram).toBe('NONE');
+    expect(gymCop.routines.some((r) => r.id === PREVIEW_COP_ROUTINE_ID)).toBe(true);
+    expect(gymCop.routineAttempts.length).toBeGreaterThan(0);
+
+    const gymSilver = await buildPreviewState({
+      section: 'g-dscore',
+      lang: 'it',
+      mode: 'dark',
+      discipline: 'WAG',
+      program: 'FGI_SILVER',
+      slide: 0,
+    });
+    expect(gymSilver.profile?.regionalProgram).toBe('FGI');
+    expect(gymSilver.profile?.track).toBe('SILVER');
+    expect(gymSilver.profile?.silverLevel).toBe('LC_BASE');
+    expect(gymSilver.settings.colorMode).toBe('dark');
+
+    const coachState = await buildPreviewState({
+      section: 'c-session',
+      lang: 'en',
+      mode: 'light',
+      discipline: 'MAG',
+      program: 'COP',
+      slide: 0,
+    });
+    expect(coachState.profile?.role).toBe('COACH');
+    expect(coachState.coachGroups.length).toBeGreaterThan(0);
+    expect(coachState.coachMusicTracks.length).toBeGreaterThan(0);
   });
 });

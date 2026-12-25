@@ -14,37 +14,17 @@ import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { Discipline, Language } from '../../types';
 import { cn } from '../../utils/cn';
+import type { PreviewColorMode, PreviewProgram, PreviewSectionId } from '../../utils/previewMode';
 import { useLocale } from '../../utils/useLocale';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Wordmark } from '../common/Brand';
 import { InstallGuideModal } from './InstallGuideModal';
-import {
-  CoachGroupsPreview,
-  CoachMusicPreview,
-  CoachSchedulePreview,
-  CoachSessionPreview,
-} from './LandingCoachPreviews';
+import { LandingAppFrame } from './LandingAppFrame';
 import { LandingFeatureSection, type LandingSectionCopy } from './LandingFeatureSection';
-import {
-  GymnastCompStatsPreview,
-  GymnastDScorePreview,
-  GymnastPlanPrepPreview,
-  GymnastTrainingPreview,
-} from './LandingGymnastPreviews';
 
 type RoleTab = 'gymnast' | 'coach';
 
-type SectionKey =
-  | 'g-train'
-  | 'g-dscore'
-  | 'g-planprep'
-  | 'g-compstats'
-  | 'c-session'
-  | 'c-schedule'
-  | 'c-music'
-  | 'c-groups';
-
-const INITIAL_SLIDES: Record<SectionKey, number> = {
+const INITIAL_SLIDES: Record<PreviewSectionId, number> = {
   'g-train': 0,
   'g-dscore': 0,
   'g-planprep': 0,
@@ -57,8 +37,8 @@ const INITIAL_SLIDES: Record<SectionKey, number> = {
 
 /**
  * First-visit browser presentation page shown before Onboarding (outside standalone PWA / APK).
- * Lets visitors explore Kohei's Gymnast and Coach workflows interactively in the Classic theme
- * and open the device-specific PWA install sheet at any time.
+ * Embeds the real Kohei web app inside isolated 390px phone frames (`?preview=<section>`) with
+ * live highlights so every UI or rule change in the app is reflected automatically.
  */
 export function PwaInstallScreen({
   language,
@@ -76,10 +56,12 @@ export function PwaInstallScreen({
 
   const [role, setRole] = useState<RoleTab>('gymnast');
   const [discipline, setDiscipline] = useState<Discipline>('MAG');
-  const [slides, setSlides] = useState<Record<SectionKey, number>>(INITIAL_SLIDES);
+  const [program, setProgram] = useState<PreviewProgram>('COP');
+  const [slides, setSlides] = useState<Record<PreviewSectionId, number>>(INITIAL_SLIDES);
   const [installOpen, setInstallOpen] = useState(false);
 
   const isDark = state.settings.colorMode === 'dark' || state.settings.colorMode === 'lite-dark';
+  const previewMode: PreviewColorMode = isDark ? 'dark' : 'light';
   const toggleColorMode = () => {
     mutate((prev) => ({
       ...prev,
@@ -91,7 +73,7 @@ export function PwaInstallScreen({
     }));
   };
 
-  const setSlide = (key: SectionKey, next: number) => {
+  const setSlide = (key: PreviewSectionId, next: number) => {
     setSlides((prev) => (prev[key] === next ? prev : { ...prev, [key]: next }));
   };
 
@@ -99,7 +81,6 @@ export function PwaInstallScreen({
     swipeHint: ld.swipeHint,
     prevSlide: ld.prevSlide,
     nextSlide: ld.nextSlide,
-    pointAria: ld.pointAria,
     fullViewTitle: ld.fullViewTitle,
     fullViewDesc: ld.fullViewDesc,
     replayHighlights: ld.replayHighlights,
@@ -171,18 +152,18 @@ export function PwaInstallScreen({
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 pb-16 pt-6 sm:space-y-8 sm:pt-8">
+      <main className="mx-auto max-w-5xl space-y-6 px-2.5 pb-16 pt-6 sm:space-y-8 sm:px-4 sm:pt-8">
         {/* Compact Hero + prominent Install CTA */}
         <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-xl">
-            <h1 className="text-2xl font-extrabold tracking-tight leading-tight text-ink sm:text-3xl">
+            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">
               {ld.heroTitle}
             </h1>
             <p className="mt-1.5 text-sm font-medium leading-relaxed text-muted">
               {ld.heroSub}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <button
               type="button"
               data-tone="FX"
@@ -207,8 +188,8 @@ export function PwaInstallScreen({
           </div>
         </section>
 
-        {/* Gymnast | Coach Mode Switcher */}
-        <div className="flex items-center justify-between gap-2">
+        {/* Gymnast | Coach switcher (+ MAG | WAG switcher when in Gymnast view) */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div role="tablist" aria-label={ld.modeLabel} className="inline-flex rounded-full border border-line bg-card p-1">
             {([
               ['gymnast', t.onboarding.roleGymnast],
@@ -232,11 +213,33 @@ export function PwaInstallScreen({
               );
             })}
           </div>
+
+          {role === 'gymnast' && (
+            <div role="group" aria-label={t.discipline.title} className="inline-flex rounded-full border border-line bg-card p-1">
+              {(['MAG', 'WAG'] as const).map((d) => {
+                const active = discipline === d;
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setDiscipline(d)}
+                    className={cn(
+                      'pressable min-h-8 rounded-full px-3.5 text-xs font-extrabold transition-colors',
+                      active ? 'bg-ink text-on-ink' : 'text-muted hover:text-ink',
+                    )}
+                  >
+                    {t.discipline[d]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Vertically Scrollable Interactive Feature Stack */}
+        {/* Vertically Scrollable Stack of Real Embedded App Sections */}
         {role === 'gymnast' ? (
-          <div className="space-y-6 sm:space-y-7">
+          <div key="gymnast" className="space-y-6 sm:space-y-7">
             <LandingFeatureSection
               id="landing-gym-training"
               numberLabel="01"
@@ -245,7 +248,6 @@ export function PwaInstallScreen({
               icon={<ApparatusIcon apparatus="FX" size={20} />}
               title={gs.training.title}
               subtitle={gs.training.sub}
-              tabLabel={ld.gymnastTabs.training}
               slides={[
                 { title: gs.training.s1Title, desc: gs.training.s1Desc },
                 { title: gs.training.s2Title, desc: gs.training.s2Desc },
@@ -255,12 +257,15 @@ export function PwaInstallScreen({
               onSlideChange={(next) => setSlide('g-train', next)}
               copy={sectionCopy}
             >
-              <GymnastTrainingPreview
+              <LandingAppFrame
+                section="g-train"
+                title={gs.training.title}
                 language={language}
+                mode={previewMode}
                 discipline={discipline}
-                onDisciplineChange={setDiscipline}
+                program={program}
                 slide={slides['g-train']}
-                onSlideChange={(next) => setSlide('g-train', next)}
+                eager
               />
             </LandingFeatureSection>
 
@@ -272,7 +277,6 @@ export function PwaInstallScreen({
               icon={<ApparatusIcon apparatus="BB" size={20} />}
               title={gs.dscore.title}
               subtitle={gs.dscore.sub}
-              tabLabel={ld.gymnastTabs.routines}
               slides={[
                 { title: gs.dscore.s1Title, desc: gs.dscore.s1Desc },
                 { title: gs.dscore.s2Title, desc: gs.dscore.s2Desc },
@@ -281,13 +285,40 @@ export function PwaInstallScreen({
               slide={slides['g-dscore']}
               onSlideChange={(next) => setSlide('g-dscore', next)}
               copy={sectionCopy}
+              controlsExtra={(
+                <div role="group" aria-label={t.onboarding.regionalProgram} className="inline-flex rounded-full border border-line bg-inset p-1">
+                  {([
+                    ['COP', ld.programCop],
+                    ['FGI_GOLD', ld.programFgiGold],
+                    ['FGI_SILVER', ld.programFgiSilver],
+                  ] as const).map(([id, label]) => {
+                    const active = program === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setProgram(id)}
+                        className={cn(
+                          'pressable min-h-8 rounded-full px-3 text-xs font-extrabold transition-colors',
+                          active ? 'bg-ink text-on-ink' : 'text-muted hover:text-ink',
+                        )}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             >
-              <GymnastDScorePreview
+              <LandingAppFrame
+                section="g-dscore"
+                title={gs.dscore.title}
                 language={language}
+                mode={previewMode}
                 discipline={discipline}
-                onDisciplineChange={setDiscipline}
+                program={program}
                 slide={slides['g-dscore']}
-                onSlideChange={(next) => setSlide('g-dscore', next)}
               />
             </LandingFeatureSection>
 
@@ -299,7 +330,6 @@ export function PwaInstallScreen({
               icon={<Calendar size={17} aria-hidden="true" />}
               title={gs.planPrep.title}
               subtitle={gs.planPrep.sub}
-              tabLabel={ld.gymnastTabs.plan}
               slides={[
                 { title: gs.planPrep.s1Title, desc: gs.planPrep.s1Desc },
                 { title: gs.planPrep.s2Title, desc: gs.planPrep.s2Desc },
@@ -309,11 +339,14 @@ export function PwaInstallScreen({
               onSlideChange={(next) => setSlide('g-planprep', next)}
               copy={sectionCopy}
             >
-              <GymnastPlanPrepPreview
+              <LandingAppFrame
+                section="g-planprep"
+                title={gs.planPrep.title}
                 language={language}
+                mode={previewMode}
                 discipline={discipline}
+                program={program}
                 slide={slides['g-planprep']}
-                onSlideChange={(next) => setSlide('g-planprep', next)}
               />
             </LandingFeatureSection>
 
@@ -325,7 +358,6 @@ export function PwaInstallScreen({
               icon={<Trophy size={17} aria-hidden="true" />}
               title={gs.compStats.title}
               subtitle={gs.compStats.sub}
-              tabLabel={ld.gymnastTabs.comp}
               slides={[
                 { title: gs.compStats.s1Title, desc: gs.compStats.s1Desc },
                 { title: gs.compStats.s2Title, desc: gs.compStats.s2Desc },
@@ -335,16 +367,19 @@ export function PwaInstallScreen({
               onSlideChange={(next) => setSlide('g-compstats', next)}
               copy={sectionCopy}
             >
-              <GymnastCompStatsPreview
+              <LandingAppFrame
+                section="g-compstats"
+                title={gs.compStats.title}
                 language={language}
+                mode={previewMode}
                 discipline={discipline}
+                program={program}
                 slide={slides['g-compstats']}
-                onSlideChange={(next) => setSlide('g-compstats', next)}
               />
             </LandingFeatureSection>
           </div>
         ) : (
-          <div className="space-y-6 sm:space-y-7">
+          <div key="coach" className="space-y-6 sm:space-y-7">
             <LandingFeatureSection
               id="landing-coach-session"
               numberLabel="01"
@@ -353,7 +388,6 @@ export function PwaInstallScreen({
               icon={<Timer size={20} aria-hidden="true" />}
               title={cs.session.title}
               subtitle={cs.session.sub}
-              tabLabel={ld.coachTabs.training}
               slides={[
                 { title: cs.session.s1Title, desc: cs.session.s1Desc },
                 { title: cs.session.s2Title, desc: cs.session.s2Desc },
@@ -363,10 +397,15 @@ export function PwaInstallScreen({
               onSlideChange={(next) => setSlide('c-session', next)}
               copy={sectionCopy}
             >
-              <CoachSessionPreview
+              <LandingAppFrame
+                section="c-session"
+                title={cs.session.title}
                 language={language}
+                mode={previewMode}
+                discipline={discipline}
+                program={program}
                 slide={slides['c-session']}
-                onSlideChange={(next) => setSlide('c-session', next)}
+                eager
               />
             </LandingFeatureSection>
 
@@ -378,7 +417,6 @@ export function PwaInstallScreen({
               icon={<Calendar size={20} aria-hidden="true" />}
               title={cs.schedule.title}
               subtitle={cs.schedule.sub}
-              tabLabel={ld.coachTabs.schedule}
               slides={[
                 { title: cs.schedule.s1Title, desc: cs.schedule.s1Desc },
                 { title: cs.schedule.s2Title, desc: cs.schedule.s2Desc },
@@ -388,10 +426,14 @@ export function PwaInstallScreen({
               onSlideChange={(next) => setSlide('c-schedule', next)}
               copy={sectionCopy}
             >
-              <CoachSchedulePreview
+              <LandingAppFrame
+                section="c-schedule"
+                title={cs.schedule.title}
                 language={language}
+                mode={previewMode}
+                discipline={discipline}
+                program={program}
                 slide={slides['c-schedule']}
-                onSlideChange={(next) => setSlide('c-schedule', next)}
               />
             </LandingFeatureSection>
 
@@ -403,7 +445,6 @@ export function PwaInstallScreen({
               icon={<Music size={20} aria-hidden="true" />}
               title={cs.music.title}
               subtitle={cs.music.sub}
-              tabLabel={ld.coachTabs.music}
               slides={[
                 { title: cs.music.s1Title, desc: cs.music.s1Desc },
                 { title: cs.music.s2Title, desc: cs.music.s2Desc },
@@ -413,10 +454,14 @@ export function PwaInstallScreen({
               onSlideChange={(next) => setSlide('c-music', next)}
               copy={sectionCopy}
             >
-              <CoachMusicPreview
+              <LandingAppFrame
+                section="c-music"
+                title={cs.music.title}
                 language={language}
+                mode={previewMode}
+                discipline={discipline}
+                program={program}
                 slide={slides['c-music']}
-                onSlideChange={(next) => setSlide('c-music', next)}
               />
             </LandingFeatureSection>
 
@@ -428,7 +473,6 @@ export function PwaInstallScreen({
               icon={<Users size={17} aria-hidden="true" />}
               title={cs.groups.title}
               subtitle={cs.groups.sub}
-              tabLabel={ld.coachTabs.groups}
               slides={[
                 { title: cs.groups.s1Title, desc: cs.groups.s1Desc },
                 { title: cs.groups.s2Title, desc: cs.groups.s2Desc },
@@ -438,10 +482,14 @@ export function PwaInstallScreen({
               onSlideChange={(next) => setSlide('c-groups', next)}
               copy={sectionCopy}
             >
-              <CoachGroupsPreview
+              <LandingAppFrame
+                section="c-groups"
+                title={cs.groups.title}
                 language={language}
+                mode={previewMode}
+                discipline={discipline}
+                program={program}
                 slide={slides['c-groups']}
-                onSlideChange={(next) => setSlide('c-groups', next)}
               />
             </LandingFeatureSection>
           </div>

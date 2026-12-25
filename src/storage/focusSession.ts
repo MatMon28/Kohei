@@ -1,6 +1,7 @@
 import type { CoachWidgetId, FocusChallengeSetup, FocusCounterMode, FocusTabataConfig } from '../types';
 import { createInitialChallengeSession, type FocusChallengeSessionState } from '../utils/focusChallenge';
 import { applySetTabataConfig } from '../utils/focusTimerRunner';
+import { isPreviewMode } from '../utils/previewMode';
 import {
   clampEarlyStartSeconds,
   createInitialTimerState,
@@ -141,6 +142,7 @@ export function readFocusSession(
   athleteName?: string,
   lastTabataConfig?: FocusTabataConfig,
 ): FocusSessionState | null {
+  if (isPreviewMode()) return null;
   try {
     const raw = localStorage.getItem(FOCUS_SESSION_KEY);
     if (!raw) return null;
@@ -197,6 +199,7 @@ export function readFocusSession(
 }
 
 export function writeFocusSession(session: FocusSessionState): void {
+  if (isPreviewMode()) return;
   try {
     if (!session.active) {
       localStorage.removeItem(FOCUS_SESSION_KEY);
@@ -207,6 +210,7 @@ export function writeFocusSession(session: FocusSessionState): void {
 }
 
 export function clearFocusSession(): void {
+  if (isPreviewMode()) return;
   try {
     localStorage.removeItem(FOCUS_SESSION_KEY);
   } catch { /* nothing to clear */ }
@@ -253,6 +257,7 @@ export function readPersistedCoachWidgets(
   lastTabataConfig?: FocusTabataConfig,
 ): CoachWidgetsPersistedState {
   const defaults = createDefaultCoachWidgetsState(lastChallengeSetup, lastTabataConfig);
+  if (isPreviewMode()) return defaults;
   try {
     const raw = localStorage.getItem(COACH_WIDGETS_KEY);
     if (!raw) return defaults;
@@ -310,12 +315,14 @@ export function readPersistedCoachWidgets(
 }
 
 export function writePersistedCoachWidgets(state: CoachWidgetsPersistedState): void {
+  if (isPreviewMode()) return;
   try {
     localStorage.setItem(COACH_WIDGETS_KEY, JSON.stringify(state));
   } catch { /* storage full or blocked */ }
 }
 
 export function clearPersistedCoachWidgets(): void {
+  if (isPreviewMode()) return;
   try {
     localStorage.removeItem(COACH_WIDGETS_KEY);
   } catch { /* nothing to clear */ }

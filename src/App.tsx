@@ -30,10 +30,14 @@ import {
   subscribeSharedPlanIntake,
   type IncomingSharedPlanPayload,
 } from './utils/coachPlanShareIntake';
+import type { PreviewConfig } from './utils/previewMode';
 import { isStandaloneApp } from './utils/pwaInstall';
 
 const Onboarding = lazy(() => import('./components/onboarding/Onboarding').then((m) => ({ default: m.Onboarding })));
 const PwaInstallScreen = lazy(() => import('./components/onboarding/PwaInstallScreen').then((m) => ({ default: m.PwaInstallScreen })));
+const PreviewSpotlightController = lazy(() =>
+  import('./components/onboarding/PreviewSpotlightController').then((m) => ({ default: m.PreviewSpotlightController })),
+);
 
 type CoachTabsModule = typeof import('./components/coach/coachTabs');
 let coachTabsPromise: Promise<CoachTabsModule> | null = null;
@@ -95,7 +99,7 @@ function renderCoachTab(tab: CoachTabId, mod: CoachTabsModule | null, onHome: ()
 }
 
 /** First launch shows the one-screen setup; afterwards the shell: header, six swipeable pages, dialogs. */
-function Shell() {
+function Shell({ preview }: { preview?: PreviewConfig }) {
   const { state, isCoach, profiles, switchProfile, persistenceError, retrySave, t } = useAppState();
   const { activeTab, setActiveTab, setSelectedDate, openModal, openPlanForDate, confirm } = useAppUi();
   const { focusActive, session, requestExitFocusMode } = useFocus();
@@ -113,7 +117,7 @@ function Shell() {
     if (session.lockedDate) setSelectedDate(session.lockedDate);
   }, [focusActive, isCoach, activeTab, setActiveTab, session.lockedDate, setSelectedDate]);
 
-  const [installGateOpen, setInstallGateOpen] = useState(() => shouldShowInstallGate(Boolean(state.profile?.onboardingCompleted)));
+  const [installGateOpen, setInstallGateOpen] = useState(() => !preview && shouldShowInstallGate(Boolean(state.profile?.onboardingCompleted)));
   const [bootLang, setBootLang] = useState<Language>(detectInitialLanguage);
 
   const planIntakeRef = useRef({ isCoach, profiles, switchProfile, openModal, openPlanForDate, confirm, t });
@@ -247,9 +251,10 @@ function Shell() {
       <Header coachInfoAction={isCoach && coachTabsMod ? <coachTabsMod.CoachInfoButton onClick={coachTabsMod.triggerCoachTour} label={t.coach.tour.infoBtn} /> : undefined} />
       {isCoach && coachTabsMod && <coachTabsMod.CoachMusicStrip />}
       {isCoach && coachTabsMod && <coachTabsMod.CoachWidgetsPane />}
-      {isCoach && coachTabsMod && <coachTabsMod.CoachTourOverlay />}
+      {!preview && isCoach && coachTabsMod && <coachTabsMod.CoachTourOverlay />}
       {!isCoach && <FocusWorkspace />}
-      {!isCoach && !focusActive && <GymnastTourOverlay />}
+      {!preview && !isCoach && !focusActive && <GymnastTourOverlay />}
+      {preview && <Suspense fallback={null}><PreviewSpotlightController initial={preview} /></Suspense>}
       <main
         data-surface
         className={cn(
@@ -319,11 +324,11 @@ function Shell() {
   return shellBody;
 }
 
-export default function App({ initial }: { initial: AppState }) {
+export default function App({ initial, preview }: { initial: AppState; preview?: PreviewConfig }) {
   return (
-    <AppProvider initial={initial}>
+    <AppProvider initial={initial} ephemeral={Boolean(preview)}>
       <FocusProvider>
-        <Shell />
+        <Shell preview={preview} />
       </FocusProvider>
     </AppProvider>
   );

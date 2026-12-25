@@ -32,6 +32,7 @@
 | `data/prepCategories.ts` | `BUILTIN_PREP_CATEGORIES`, `PREP_ICONS`, `PREP_TONES`, `prepCategoryName`, `sortPrepCategories`. |
 | `data/demoData.ts` | `buildDemoState()`: deterministic Gymnast sample diary (custom entries only). |
 | `data/coachDefaults.ts`, `data/coachDemoData.ts`, `data/coachTourPreview.ts` | Built-in Coach categories, default places, Coach settings defaults, deterministic `buildCoachDemoState()`, and pure read-only `getCoachTourPreview()`. |
+| `data/previewState.ts` | Ephemeral in-memory `AppState` builder (`buildPreviewState`, `PREVIEW_COP_ROUTINE_ID`) powering `?preview=` embedded live-app frames using real `buildDemoState()`, `buildCoachDemoState()`, real CoP/FGI catalogs, and in-memory Coach demo audio. |
 
 ## D-Score engine (`src/engine/dscore/`)
 
@@ -89,6 +90,7 @@
 | `utils/useUnsavedGuard.ts` | Draft dirty-state hook used with `Modal`'s 3-action unsaved-changes confirmation. |
 | `utils/useInfiniteSlice.ts` | Shared `IntersectionObserver` infinite-slice pagination hook (`useInfiniteSlice`) with render-time reset key. |
 | `utils/pwaInstall.ts` | `beforeinstallprompt` capture, `isStandaloneApp()`, `isIosDevice()`, `detectInstallTarget()`, `promptInstall()`, `usePwaInstallState()`. |
+| `utils/previewMode.ts` | Ephemeral `?preview=` iframe protocol (`isPreviewMode`, `parsePreviewConfig`, `buildPreviewUrl`, `isCoachPreviewSection`, `PreviewSyncMessage`, `PreviewChildMessage`) used by `PwaInstallScreen`, `LandingAppFrame`, `PreviewSpotlightController`, and storage guards. |
 | `utils/backup.ts` | Versioned `kohei-backup` envelope (with `accounts?: { gymnast?, coach? }`), `parseBackupJson` + migration (also accepts emergency raw dumps), `detectBackupConflicts`, `mergeAppStates`, `formatProfileSummary`, `mergeConflictSummaries`, `buildScopedBackupPayload`, UI pref whitelist, `shouldShowBackupReminder`. |
 | `utils/fileExport.ts` | Cross-platform `saveLocalFile`, `shareLocalFile`, `shareLinkText` (Android `KoheiExport.shareText`, Web Share API, or clipboard fallback), `canShareFile` (supporting `.json`, `.xlsx`, `.zip`, and `.pdf` exports), `formatBytes`, `formatStorageBytes`, `withSize`, `arrayBufferToBase64`, `blobToBase64`, and Android `KoheiExport` recovery helpers. |
 | `utils/zipStore.ts` | Zero-dependency PKZIP STORE writer and bounded STORE/DEFLATE reader for Music Bundles and `.xlsx` with Zip Slip and size-cap enforcement. |

@@ -1,5 +1,6 @@
 import { ALL_APPARATUS, COACH_TABS, GYMNAST_TABS } from '../data/apparatus';
 import type { Apparatus, CoachTabId, RoutineType, TabId } from '../types';
+import { isPreviewMode } from '../utils/previewMode';
 import type { StatsFilters, Timeframe } from '../utils/stats';
 
 export const UI_STATE_KEY = 'kohei_ui_state';
@@ -106,7 +107,21 @@ export interface PersistedUiState {
   seenGymnastPageTours?: GymnastPageTourId[];
 }
 
+let previewUiState: PersistedUiState | null = null;
+function getPreviewUiState(): PersistedUiState {
+  if (!previewUiState) {
+    previewUiState = {
+      installGuideSeen: true,
+      coachQuickStartDismissed: true,
+      seenCoachTours: ['training', 'schedule', 'plan', 'prep', 'groups', 'music', 'stats'],
+      seenGymnastPageTours: ['plan', 'prep', 'competition', 'focus'],
+    };
+  }
+  return previewUiState;
+}
+
 export function readUiState(): PersistedUiState {
+  if (isPreviewMode()) return { ...getPreviewUiState() };
   try {
     const raw = localStorage.getItem(UI_STATE_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : null;
@@ -129,6 +144,10 @@ export function readUiState(): PersistedUiState {
 }
 
 export function writeUiState(next: PersistedUiState): void {
+  if (isPreviewMode()) {
+    previewUiState = { ...next };
+    return;
+  }
   try {
     localStorage.setItem(UI_STATE_KEY, JSON.stringify(next));
   } catch { /* storage full or blocked */ }
@@ -148,6 +167,10 @@ export function patchCoachFilters<K extends keyof PersistedCoachFilters>(
 }
 
 export function clearUiState(): void {
+  if (isPreviewMode()) {
+    previewUiState = null;
+    return;
+  }
   try {
     localStorage.removeItem(UI_STATE_KEY);
   } catch { /* nothing to clear */ }

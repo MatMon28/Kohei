@@ -180,10 +180,10 @@ type AppContextValue = AppStateContextValue & AppUiContextValue;
 const AppStateContext = createContext<AppStateContextValue | null>(null);
 const AppUiContext = createContext<AppUiContextValue | null>(null);
 
-export function AppProvider({ initial, children }: { initial: AppState; children: ReactNode }) {
+export function AppProvider({ initial, ephemeral = false, children }: { initial: AppState; ephemeral?: boolean; children: ReactNode }) {
   const [state, setState] = useState<AppState>(initial);
   const [profiles, setProfiles] = useState<GymnastProfile[]>(() => (initial.profile ? [initial.profile] : []));
-  const [persistenceError, setPersistenceError] = useState<PersistenceError | null>(() => getPersistenceError());
+  const [persistenceError, setPersistenceError] = useState<PersistenceError | null>(() => (ephemeral ? null : getPersistenceError()));
   const persisted = useRef<AppState>(initial);
   const isCoach = state.profile?.role === 'COACH';
   const activeProfileIdRef = useRef(state.profile?.id);
@@ -193,17 +193,18 @@ export function AppProvider({ initial, children }: { initial: AppState; children
     setActiveUndoProfileId(state.profile?.id);
   }, [state.profile?.id]);
 
-  useEffect(() => subscribePersistenceError(setPersistenceError), []);
+  useEffect(() => (ephemeral ? undefined : subscribePersistenceError(setPersistenceError)), [ephemeral]);
 
   const persistentRequestedRef = useRef(false);
   useEffect(() => {
-    if (!state.profile?.onboardingCompleted || persistentRequestedRef.current) return;
+    if (ephemeral || !state.profile?.onboardingCompleted || persistentRequestedRef.current) return;
     persistentRequestedRef.current = true;
     void requestPersistentStorage();
-  }, [state.profile?.onboardingCompleted]);
+  }, [ephemeral, state.profile?.onboardingCompleted]);
 
   // Flush pending writes on pagehide/visibilitychange and warn before unload if a write is in flight or failed.
   useEffect(() => {
+    if (ephemeral) return;
     const onHide = () => {
       void flushPersistence();
     };
@@ -224,10 +225,11 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('beforeunload', onBeforeUnload);
     };
-  }, []);
+  }, [ephemeral]);
 
   // Multi-tab sync: reload if another tab commits changes, switches profiles, or wipes storage.
   useEffect(() => {
+    if (ephemeral) return;
     return subscribeTabSync((msg) => {
       if (msg.type === 'wipe-requested') {
         window.location.reload();
@@ -245,12 +247,12 @@ export function AppProvider({ initial, children }: { initial: AppState; children
         });
       }
     });
-  }, []);
+  }, [ephemeral]);
 
   // Safe startup orphan audio GC across ALL stored profiles.
   const audioGcDoneRef = useRef(false);
   useEffect(() => {
-    if (audioGcDoneRef.current || !state.profile?.onboardingCompleted) return;
+    if (ephemeral || audioGcDoneRef.current || !state.profile?.onboardingCompleted) return;
     audioGcDoneRef.current = true;
     const timer = window.setTimeout(() => {
       void (async () => {
@@ -269,7 +271,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       })();
     }, 3000);
     return () => window.clearTimeout(timer);
-  }, [state]);
+  }, [ephemeral, state]);
 
   const retrySave = useCallback(() => retryPersistence(), []);
 
@@ -282,12 +284,13 @@ export function AppProvider({ initial, children }: { initial: AppState; children
   }, []);
 
   useEffect(() => {
+    if (ephemeral) return;
     let active = true;
     void listProfiles().then((list) => {
       if (active && list.length > 0) setProfiles(list);
     });
     return () => { active = false; };
-  }, []);
+  }, [ephemeral]);
   const prevBootRef = useRef({
     profile: initial.profile,
     theme: initial.settings.theme,
@@ -299,6 +302,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
 
   // Write-through persistence: only the records whose reference changed are written.
   useEffect(() => {
+    if (ephemeral) return;
     if (persisted.current === state) return;
     void persistState(persisted.current, state);
     persisted.current = state;
@@ -321,7 +325,7 @@ export function AppProvider({ initial, children }: { initial: AppState; children
       };
       writeBootCache(state);
     }
-  }, [state]);
+  }, [ephemeral, state]);
 
   const mutate = useCallback((fn: (current: AppState) => AppState) => setState(fn), []);
   const replaceState = useCallback((next: AppState, options?: { skipPersist?: boolean }) => {
