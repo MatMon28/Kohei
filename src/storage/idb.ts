@@ -1,6 +1,6 @@
 /** Minimal promise wrapper around IndexedDB (no dependency). One database, one object store per entity. */
 const DB_NAME = 'kohei';
-const DB_VERSION = 7;
+const DB_VERSION = 8;
 
 export const STORE_META = 'meta';         // out-of-line keys: schemaVersion, activeProfileId
 export const STORE_PROFILES = 'profiles'; // keyPath `id`

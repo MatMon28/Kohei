@@ -259,4 +259,69 @@ describe('frozen historical backup fixtures', () => {
     const reloaded = await loadState();
     expect(canonicalState(reloaded)).toEqual(canonicalState(reparsed.state));
   });
+
+  it('v16 -> v17: adds coachAthleteDayPlans and coachAthleteRecurringPlans stores and round-trips through backup and IDB', async () => {
+    const { state } = parseOk('backup-v16.json');
+    expect(state.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(state.coachAthleteDayPlans).toEqual([]);
+    expect(state.coachAthleteRecurringPlans).toEqual([]);
+
+    const withOverrides: AppState = {
+      ...state,
+      coachAthleteDayPlans: [
+        {
+          id: '2026-12-24:grp-v16:ath-v16-1',
+          date: '2026-12-24',
+          groupId: 'grp-v16',
+          athleteId: 'ath-v16-1',
+          isRest: false,
+          sessions: [
+            {
+              id: 'sess-ath-1',
+              groupId: 'grp-v16',
+              startTime: '16:30',
+              endTime: '17:30',
+              name: 'WAG Gold',
+              isRest: false,
+              blocks: [
+                {
+                  id: 'blk-ath-1',
+                  kind: 'APPARATUS',
+                  startTime: '16:30',
+                  endTime: '17:30',
+                  minutes: 60,
+                  splitBySubgroup: false,
+                  activity: 'BB',
+                  notes: 'Modified beam',
+                },
+              ],
+            },
+          ],
+          updatedAt: '2026-12-24T10:00:00.000Z',
+        },
+      ],
+      coachAthleteRecurringPlans: [
+        {
+          id: 'grp-v16:ath-v16-1:wed',
+          groupId: 'grp-v16',
+          athleteId: 'ath-v16-1',
+          weekday: 'wed',
+          isRest: true,
+          sessions: [],
+          updatedAt: '2026-12-24T10:00:00.000Z',
+        },
+      ],
+    };
+
+    const reparsed = parseBackupJson(createBackupJson(withOverrides));
+    expect(reparsed.ok).toBe(true);
+    if (!reparsed.ok) return;
+    expect(reparsed.state.coachAthleteDayPlans).toHaveLength(1);
+    expect(reparsed.state.coachAthleteRecurringPlans).toHaveLength(1);
+
+    await wipeStorage();
+    await saveProfileState(reparsed.state, { setActive: true, replaceAll: true });
+    const reloaded = await loadState();
+    expect(canonicalState(reloaded)).toEqual(canonicalState(reparsed.state));
+  });
 });

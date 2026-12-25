@@ -26,6 +26,7 @@ import {
   computeBlockMinutes,
   formatTimeMinutes,
   parseTimeMinutes,
+  resolveEffectiveAthleteDay,
   resolveEffectiveGroupDay,
 } from './coachSchedule';
 import { getBlockSubgroupLanes, parseNoteLines } from './coachScheduleSplit';
@@ -149,8 +150,12 @@ export function collectDayBlockEntries(
   state: AppState,
   group: CoachGroup,
   date: string,
+  athleteId?: string,
+  displayGroup: CoachGroup = group,
 ): ResolvedBlockEntry[] {
-  const effective = resolveEffectiveGroupDay(state, group, date);
+  const effective = athleteId
+    ? resolveEffectiveAthleteDay(state, group, athleteId, date)
+    : resolveEffectiveGroupDay(state, group, date);
   if (effective.isRest) return [];
   const weekday = weekdayKeyOf(date);
   const out: ResolvedBlockEntry[] = [];
@@ -162,7 +167,7 @@ export function collectDayBlockEntries(
       const rawEndMin = parseTimeMinutes(block.endTime);
       const endMin = rawEndMin > startMin ? rawEndMin : Math.min(24 * 60, startMin + minutes);
       out.push({
-        group,
+        group: displayGroup,
         date,
         weekday,
         session,

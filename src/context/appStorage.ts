@@ -125,6 +125,8 @@ export function normalizeCoachGroupModeSettings(stored?: Partial<CoachGroupModeS
     ...(pinHash ? { pinHash } : legacyPin ? { pin: legacyPin } : {}),
     ...(hasRecovery ? { recoveryQuestion, recoveryAnswerHash } : {}),
     lockApparatusTab: stored?.lockApparatusTab ?? true,
+    ...(stored?.hideApparatusTab ? { hideApparatusTab: true } : {}),
+    ...(stored?.hideStatsTab ? { hideStatsTab: true } : {}),
     keepScreenAwake: stored?.keepScreenAwake ?? true,
     androidPinScreen: Boolean(stored?.androidPinScreen),
     ...(lastGroupId ? { lastGroupId } : {}),

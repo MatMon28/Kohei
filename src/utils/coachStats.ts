@@ -1,6 +1,12 @@
 import type { Apparatus, AppState, AttendanceStatus, CoachAthlete, CoachGroup } from '../types';
 import { computeCoachRangeHours } from './coachHours';
-import { computeBlockMinutes, resolveEffectiveGroupDay } from './coachSchedule';
+import {
+  computeBlockMinutes,
+  resolveEffectiveAthleteDay,
+  resolveEffectiveGroupDay,
+  type AthleteScheduleStateSlice,
+} from './coachSchedule';
+import { getBlockSubgroupLanes } from './coachScheduleSplit';
 import { parseDay } from './dates';
 
 export interface CoachAttendanceStats {
@@ -282,18 +288,27 @@ export interface CoachPlannedHoursStats {
 }
 
 export function computePlannedHoursStats(
-  state: Pick<AppState, 'coachGroups' | 'coachRecurringPlans' | 'coachDayPlans'>,
+  state: Pick<AppState, 'coachGroups'> & AthleteScheduleStateSlice,
   dates: string[],
   groupIdFilter?: string,
+  athleteIdFilter?: string,
 ): CoachPlannedHoursStats {
-  const groups = groupIdFilter ? state.coachGroups.filter((g) => g.id === groupIdFilter) : state.coachGroups;
+  const targetAthlete = athleteIdFilter
+    ? state.coachAthletes?.find((a) => a.id === athleteIdFilter)
+    : undefined;
+  let groups = groupIdFilter ? state.coachGroups.filter((g) => g.id === groupIdFilter) : state.coachGroups;
+  if (athleteIdFilter && targetAthlete) {
+    groups = groups.filter((g) => targetAthlete.groupIds.includes(g.id));
+  }
   const apMin = new Map<Apparatus, number>();
   const prepMin = new Map<string, number>();
   let totalMin = 0;
 
   for (const date of dates) {
     for (const group of groups) {
-      const resolved = resolveEffectiveGroupDay(state, group, date);
+      const resolved = athleteIdFilter
+        ? resolveEffectiveAthleteDay(state, group, athleteIdFilter, date)
+        : resolveEffectiveGroupDay(state, group, date);
       if (resolved.isRest) continue;
       for (const session of resolved.sessions) {
         if (session.isRest) continue;
@@ -306,6 +321,18 @@ export function computePlannedHoursStats(
               apMin.set(ap, (apMin.get(ap) ?? 0) + mins);
             } else {
               prepMin.set(block.activity, (prepMin.get(block.activity) ?? 0) + mins);
+            }
+          } else if (athleteIdFilter) {
+            const subgroupId = targetAthlete?.subgroupByGroup[group.id];
+            const lanes = getBlockSubgroupLanes(block, group);
+            const matched = (subgroupId ? lanes.find((l) => l.id === subgroupId) : undefined) ?? lanes[0];
+            const kind = matched?.detail?.kind ?? block.kind;
+            const activity = matched?.detail?.activity ?? block.activity;
+            if (kind === 'APPARATUS') {
+              const ap = activity as Apparatus;
+              apMin.set(ap, (apMin.get(ap) ?? 0) + mins);
+            } else {
+              prepMin.set(activity, (prepMin.get(activity) ?? 0) + mins);
             }
           } else {
             const entries = Object.values(block.bySubgroup ?? {});

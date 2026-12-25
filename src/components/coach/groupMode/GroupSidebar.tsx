@@ -6,11 +6,11 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  Zap,
 } from 'lucide-react';
 import { useAppState } from '../../../context/AppContext';
 import { useCoachGroupMode } from '../../../context/CoachGroupModeContext';
 import type { GroupResolvedLiveRotation } from '../../../utils/coachGroupMode';
+import { hasCoachPin } from '../../../utils/coachPin';
 import { cn } from '../../../utils/cn';
 import { initialsOf } from '../../../utils/search';
 import { ActivityIconBadge } from './GroupScheduleModal';
@@ -43,16 +43,18 @@ export function GroupSidebar({
   const { t } = useAppState();
   const gm = t.coach.groupMode;
   const {
+    groupModeSettings,
     activeGroup,
     roster,
     selectedAthlete,
-    wakeLockActive,
     selectAthlete,
     requestExitGroupMode,
     requestOpenSettings,
   } = useCoachGroupMode();
 
   if (!activeGroup || !roster || !selectedAthlete) return null;
+
+  const pinProtected = hasCoachPin(groupModeSettings);
 
   const handlePickAthlete = (id: string) => {
     selectAthlete(id);
@@ -209,11 +211,6 @@ export function GroupSidebar({
             title={gm.switchGroup}
             className="kh-tile pressable flex min-w-0 flex-1 items-center gap-2 !rounded-2xl px-3 py-2 text-left"
           >
-            <span
-              aria-hidden="true"
-              data-tone={activeGroup.tone}
-              className="size-2.5 flex-none rounded-full bg-tone-accent"
-            />
             <span data-tone-ink className="min-w-0 flex-1 truncate text-sm font-extrabold">
               {activeGroup.name}
             </span>
@@ -392,7 +389,7 @@ export function GroupSidebar({
         </div>
       </div>
 
-      {/* Bottom: PIN-protected Exit + Settings */}
+      {/* Bottom: Exit + Settings */}
       <div className="flex items-center gap-1.5 border-t border-line p-2.5">
         <button
           type="button"
@@ -400,19 +397,13 @@ export function GroupSidebar({
           data-size="sm"
           onClick={requestExitGroupMode}
         >
-          <Lock size={13} aria-hidden="true" />
+          {pinProtected ? (
+            <Lock size={13} aria-hidden="true" />
+          ) : (
+            <LogOut size={13} aria-hidden="true" />
+          )}
           <span className="truncate">{gm.exitBtn}</span>
         </button>
-        {wakeLockActive && (
-          <span
-            className="kh-tag flex-none !px-1.5"
-            data-tone="OK"
-            title={t.focus.screenAwake}
-            aria-label={t.focus.screenAwake}
-          >
-            <Zap size={12} />
-          </span>
-        )}
         <button
           type="button"
           className="kh-icon-btn pressable !size-10 flex-none"

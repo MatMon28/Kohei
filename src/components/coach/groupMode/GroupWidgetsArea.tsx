@@ -20,6 +20,7 @@ import { useCoachMusic } from '../../../context/CoachMusicContext';
 import { useCoachWidgets, useCoachWidgetsClock, type CoachTimerSlot } from '../../../context/CoachWidgetsContext';
 import { ALL_GROUP_WIDGET_IDS, type FocusToolSize } from '../../../storage/focusSession';
 import type { GroupWidgetId } from '../../../types';
+import { sumCounterEntries } from '../../../utils/focusChallengeRunner';
 import { fmt } from '../../../utils/search';
 import { useWidgetPaneResize } from '../../../utils/useWidgetPaneResize';
 import {
@@ -301,6 +302,7 @@ export function GroupLandscapeWidgetsPanel() {
   const gm = t.coach.groupMode;
   const {
     session,
+    athleteCounter,
     setWidgetPanelWidthPx,
     toggleWidgetPanelCollapsed,
   } = useCoachGroupMode();
@@ -315,6 +317,11 @@ export function GroupLandscapeWidgetsPanel() {
   if (openIds.length === 0) return null;
 
   const isMusicLive = musicStatus === 'playing' || musicStatus === 'lead-in' || musicStatus === 'delay';
+  const counterState = athleteCounter.state;
+  const counterNum =
+    counterState.mode === 'SUM' ? Math.round(sumCounterEntries(counterState.entries)) : counterState.count;
+  const counterHasValue =
+    counterState.mode === 'SUM' ? counterState.entries.length > 0 : counterState.count > 0;
 
   if (session.widgetPanelCollapsed) {
     return (
@@ -346,21 +353,34 @@ export function GroupLandscapeWidgetsPanel() {
               (id === 'timer2' && isTimer2Running) ||
               (id === 'music' && isMusicLive) ||
               (id === 'challenge' && isChallengeActive);
-            const badge = id === 'timer1' ? '1' : id === 'timer2' ? '2' : undefined;
+            const isRunning = dot || (id === 'counter' && counterHasValue);
+            const badge =
+              id === 'timer1'
+                ? '1'
+                : id === 'timer2'
+                  ? '2'
+                  : id === 'counter' && counterHasValue
+                    ? (counterNum > 99 ? '99+' : counterNum)
+                    : undefined;
             return (
               <span key={id} className="relative inline-flex">
                 <button
                   type="button"
                   data-tone={tone}
-                  data-active="true"
+                  data-active={isRunning ? 'true' : undefined}
                   className="kh-icon-btn pressable !size-9"
                   onClick={toggleWidgetPanelCollapsed}
                   aria-label={gm.expandWidgets}
                   title={gm.expandWidgets}
                 >
-                  <span data-tone-ink className="grid place-items-center">{icon}</span>
+                  <span data-tone-ink={isRunning ? '' : undefined} className="grid place-items-center">{icon}</span>
                 </button>
-                <IconCornerBadge badge={badge} dot={dot} tone={tone} dotVariant={id === 'challenge' ? 'tone' : 'ok'} />
+                <IconCornerBadge
+                  badge={badge}
+                  dot={dot}
+                  tone={isRunning ? tone : 'NEUTRAL'}
+                  dotVariant={id === 'challenge' ? 'tone' : 'ok'}
+                />
               </span>
             );
           })}
@@ -550,7 +570,7 @@ export function GroupFullWidgetOverlay() {
     <div
       data-group-full-overlay
       data-no-swipe
-      className="absolute inset-0 z-30 flex flex-col bg-canvas p-3 sm:p-4"
+      className="absolute inset-0 z-40 flex flex-col bg-canvas p-3 sm:p-4"
     >
       <div className="mx-auto flex h-full w-full max-w-4xl flex-1 flex-col min-h-0">
         <GroupWidgetCard id={fullId} size="FULL" />

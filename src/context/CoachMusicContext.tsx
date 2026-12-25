@@ -375,7 +375,11 @@ export function CoachMusicProvider({ children }: { children: ReactNode }) {
       if (queueRef.current.cuedPaused) {
         setQueue({ ...queueRef.current, cuedPaused: false });
       }
-      const delaySec = delayRef.current.enabled && clockStore.get().effectiveTimeSec === 0 ? delayRef.current.sec : 0;
+      const curItem = currentItemRef.current;
+      const dur = curItem ? effectiveDurationOf(curItem) : 0;
+      const curTime = clockStore.get().effectiveTimeSec;
+      const isAtStartOrEnded = curTime <= 0.05 || (dur > 0 && curTime >= dur - 0.05);
+      const delaySec = delayRef.current.enabled && isAtStartOrEnded ? delayRef.current.sec : 0;
       void engineRef.current?.resume(delaySec);
     }
   }, [clockStore, status]);

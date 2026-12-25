@@ -6,6 +6,7 @@ import { addAttempt, rememberLog } from '../../context/actions';
 import type { Apparatus, PlannedBlock, PlannedRoutineTarget, PlannedSkillTarget } from '../../types';
 import { groupAttempts, targetLabel, yesterdaySuggestions, type AttemptGroup, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
+import { parseNoteLines } from '../../utils/coachScheduleSplit';
 import { nowOn } from '../../utils/dates';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { uid } from '../../utils/ids';
@@ -452,14 +453,32 @@ export const ApparatusDayTile = memo(function ApparatusDayTile({
           })}
         </div>
       )}
-      {coachBlockNotes.some((m) => m.notes) && (
-        <div className="kh-inner mb-2 space-y-1 px-3 py-2 text-xs text-muted">
-          {coachBlockNotes.map((m, idx) => (
-            <div key={idx} className="whitespace-pre-wrap break-words">
-              {m.startTime && m.endTime && <span className="mr-1.5 font-extrabold tabular-nums text-ink">{m.startTime}–{m.endTime}</span>}
-              {m.notes}
-            </div>
-          ))}
+      {coachBlockNotes.some((m) => parseNoteLines(m.notes).length > 0) && (
+        <div className="kh-inner mb-2 space-y-2 p-2.5">
+          {coachBlockNotes.map((m, idx) => {
+            const lines = parseNoteLines(m.notes);
+            if (lines.length === 0) return null;
+            return (
+              <div key={idx} className="space-y-1.5">
+                {m.startTime && m.endTime && (
+                  <div className="text-[11px] font-extrabold uppercase tracking-[0.05em] tabular-nums text-muted">
+                    {m.startTime}–{m.endTime}
+                  </div>
+                )}
+                <ul className="space-y-1.5">
+                  {lines.map((line, lineIdx) => (
+                    <li
+                      key={lineIdx}
+                      className="flex items-baseline gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-xs font-semibold leading-snug text-ink"
+                    >
+                      <span className="flex-none font-extrabold text-muted tabular-nums">{lineIdx + 1}.</span>
+                      <span className="min-w-0 flex-1 break-words whitespace-normal">{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </div>
       )}
       <SwipeTabs

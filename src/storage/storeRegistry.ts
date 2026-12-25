@@ -41,6 +41,8 @@ export const STORE_REGISTRY = {
   coachNotes: { keyField: 'id', domain: 'coach' },
   coachRecurringPlans: { keyField: 'id', domain: 'coach' },
   coachDayPlans: { keyField: 'id', domain: 'coach' },
+  coachAthleteRecurringPlans: { keyField: 'id', domain: 'coach' },
+  coachAthleteDayPlans: { keyField: 'id', domain: 'coach' },
   coachPlanTemplates: { keyField: 'id', domain: 'coach' },
   coachMusicTracks: { keyField: 'id', domain: 'coach' },
   coachMusicFolders: { keyField: 'id', domain: 'coach' },

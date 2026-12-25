@@ -249,9 +249,9 @@ export function CoachTrainingView() {
 
   const enabledWidgets = normalizeCoachSettings(state.settings.coach).enabledWidgets;
   const secondaryActiveCount =
-    (widgetsOpen.timer2 ? 0 : isTimer2Running ? 1 : 0) +
-    (widgetsOpen.counter ? 0 : isCounterActive ? 1 : 0) +
-    (widgetsOpen.challenge ? 0 : isChallengeActive ? 1 : 0);
+    (enabledWidgets.includes('timer2') && !widgetsOpen.timer2 && isTimer2Running ? 1 : 0) +
+    (enabledWidgets.includes('counter') && !widgetsOpen.counter && isCounterActive ? 1 : 0) +
+    (enabledWidgets.includes('challenge') && !widgetsOpen.challenge && isChallengeActive ? 1 : 0);
   const counterBadge = counter.mode === 'SUM' ? sumCounterEntries(counter.entries) : counter.count;
 
   const dockActions: DockAction[] = [
@@ -304,7 +304,7 @@ export function CoachTrainingView() {
       icon: <Music size={19} />,
       label: t.music.title,
       tone: 'PH',
-      liveDot: isMusicPlaying,
+      liveDot: widgetMode === 'closed' && isMusicPlaying,
       onClick: () => {
         setPickerOpen(false);
         setWidgetMode(widgetMode === 'closed' ? 'half' : widgetMode === 'half' ? 'strip' : 'half');

@@ -5,22 +5,30 @@ const HIDE_AFTER_DOWN = 14;
 const SHOW_AFTER_UP = 7;
 const ALWAYS_SHOWN_ABOVE = 48;
 
-/** Hides a floating bar while the page is scrolled down (including at the bottom) and brings it back on upward scroll or near the top. */
-export function useHideOnScroll(): boolean {
+/**
+ * Hides a floating bar while the page (or an explicit custom scroll container such as Group Mode's
+ * `<main data-surface-scroll>`) is scrolled down and brings it back on upward scroll or near the top.
+ */
+export function useHideOnScroll(container?: HTMLElement | null): boolean {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
-    const scroller = document.scrollingElement ?? document.documentElement;
-    const readRawY = () => Math.max(0, scroller.scrollTop, window.scrollY);
+    const isCustom = Boolean(container);
+    const scroller = container ?? document.scrollingElement ?? document.documentElement;
+    const guardEl = container ?? document.documentElement;
+    const readRawY = () => (isCustom ? Math.max(0, scroller.scrollTop) : Math.max(0, scroller.scrollTop, window.scrollY));
     let lastY = readRawY();
     let travel = 0;
     let frame = 0;
     const process = () => {
       frame = 0;
-      const viewportHeight = scroller.clientHeight || window.innerHeight;
+      const viewportHeight = isCustom ? scroller.clientHeight : (scroller.clientHeight || window.innerHeight);
       const maxY = Math.max(0, scroller.scrollHeight - viewportHeight);
       // Clamp to [0, maxY] so bottom rubber-banding / overscroll bounce-back never looks like scrolling up.
       const y = Math.max(0, Math.min(maxY, readRawY()));
-      const programmaticUntil = Number(document.documentElement.dataset.khProgrammaticScrollUntil || 0);
+      const programmaticUntil = Math.max(
+        Number(guardEl.dataset.khProgrammaticScrollUntil || 0),
+        Number(document.documentElement.dataset.khProgrammaticScrollUntil || 0),
+      );
 
       if (document.querySelector('[data-tour-keep-nav]')) {
         setHidden(false);
@@ -57,24 +65,27 @@ export function useHideOnScroll(): boolean {
       travel = 0;
       setHidden(false);
     };
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('scrollend', schedule, { passive: true });
+    const eventTarget: EventTarget = container ?? window;
+    eventTarget.addEventListener('scroll', schedule, { passive: true });
+    eventTarget.addEventListener('scrollend', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
     document.addEventListener('kh:overlay-open', onOverlayOpen);
     document.addEventListener('kh:scroll-restored', onScrollRestored);
-    const ro = typeof ResizeObserver !== 'undefined' && document.body
+    const observeTarget = container?.firstElementChild ?? (container ?? document.body);
+    const ro = typeof ResizeObserver !== 'undefined' && observeTarget
       ? new ResizeObserver(schedule)
       : null;
-    if (ro && document.body) ro.observe(document.body);
+    if (ro && observeTarget) ro.observe(observeTarget);
+    if (ro && container && container.firstElementChild) ro.observe(container);
     return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('scrollend', schedule);
+      eventTarget.removeEventListener('scroll', schedule);
+      eventTarget.removeEventListener('scrollend', schedule);
       window.removeEventListener('resize', schedule);
       document.removeEventListener('kh:overlay-open', onOverlayOpen);
       document.removeEventListener('kh:scroll-restored', onScrollRestored);
       ro?.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [container]);
   return hidden;
 }

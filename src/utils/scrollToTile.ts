@@ -8,15 +8,89 @@ let pendingBatchTarget: (() => HTMLElement | null) | null = null;
 let pendingBatchAlign: ScrollFocusAlign = 'center';
 let pendingBatchToken = 0;
 let batchScheduled = false;
+let suppressExpandScrollUntil = 0;
 
-/** Smoothly scrolls so the top of a tile/day card sits cleanly below the sticky nav pill. */
+/** Finds the nearest custom scroll container (`[data-dialog-scroll]` or Group Mode's `[data-surface-scroll]`). */
+function findScrollContainer(el: HTMLElement | null): HTMLElement | null {
+  return el?.closest<HTMLElement>('[data-dialog-scroll], [data-surface-scroll]') ?? null;
+}
+
+function cancelPendingExpandBatch(): void {
+  pendingBatchToken += 1;
+  pendingBatchCount = 0;
+  pendingBatchTarget = null;
+  batchScheduled = false;
+}
+
+/** Suppresses automatic `<Collapse>` expand scrolling briefly (e.g. when jumping straight to a tile from a plan line). */
+export function suppressNextExpandScroll(durationMs = 350): void {
+  suppressExpandScrollUntil = Math.max(suppressExpandScrollUntil, performance.now() + durationMs);
+  cancelPendingExpandBatch();
+}
+
+function computeTopSafe(scroller: HTMLElement | null): number {
+  if (scroller) {
+    if (scroller.hasAttribute('data-dialog-scroll')) {
+      const header = scroller.querySelector<HTMLElement>('[data-dialog-header]');
+      return header && header.dataset.hidden !== 'true'
+        ? header.getBoundingClientRect().height + 8
+        : 10;
+    }
+    // Custom surface scroller (Group Mode `<main data-surface-scroll>`)
+    const nav = scroller.querySelector<HTMLElement>('.kh-nav-wrap');
+    return nav && nav.dataset.hidden !== 'true'
+      ? nav.getBoundingClientRect().height + 10
+      : 12;
+  }
+
+  let topSafe = 14;
+  const nav = document.querySelector<HTMLElement>('.kh-nav-wrap');
+  if (nav && nav.dataset.hidden !== 'true' && nav.getClientRects().length > 0) {
+    topSafe = Math.max(topSafe, nav.getBoundingClientRect().bottom + 8);
+  }
+  const focusHeader = document.querySelector<HTMLElement>('[data-focus-header]');
+  if (focusHeader && focusHeader.getClientRects().length > 0) {
+    topSafe = Math.max(topSafe, focusHeader.getBoundingClientRect().bottom + 8);
+  }
+  const focusPaneOffset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--focus-pane-offset')) || 0;
+  if (focusPaneOffset > 0) {
+    topSafe = Math.max(topSafe, focusPaneOffset + 10);
+  }
+  const coachPaneOffset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--coach-pane-offset')) || 0;
+  if (coachPaneOffset > 0) {
+    topSafe = Math.max(topSafe, coachPaneOffset + 10);
+  }
+  // Never let topSafe swallow more than half the viewport (e.g. tall Half widgets)
+  return Math.min(topSafe, Math.round(window.innerHeight * 0.45));
+}
+
+/** Smoothly scrolls so the top of a tile/day card sits cleanly below the sticky nav pill / pinned header. */
 export function scrollToTileTop(el: HTMLElement | null) {
   if (!el) return;
-  const nav = document.querySelector<HTMLElement>('.kh-nav-wrap');
-  const navHeight = nav ? nav.getBoundingClientRect().height : 64;
-  const top = el.getBoundingClientRect().top + window.scrollY - navHeight - 12;
-  document.documentElement.dataset.khProgrammaticScrollUntil = String(performance.now() + 500);
-  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  cancelActiveScroll?.();
+  cancelActiveScroll = null;
+  suppressNextExpandScroll(350);
+
+  const scroller = findScrollContainer(el);
+  const topSafe = computeTopSafe(scroller);
+  const behavior: ScrollBehavior = prefersReducedMotion() ? 'instant' : 'smooth';
+
+  if (scroller) {
+    const scrollerRect = scroller.getBoundingClientRect();
+    const top = Math.max(0, scroller.scrollTop + (el.getBoundingClientRect().top - scrollerRect.top) - topSafe);
+    scroller.dataset.khProgrammaticScrollUntil = String(performance.now() + 550);
+    document.documentElement.dataset.khProgrammaticScrollUntil = String(performance.now() + 550);
+    if (typeof scroller.scrollTo === 'function') {
+      scroller.scrollTo({ top, behavior });
+    } else {
+      scroller.scrollTop = top;
+    }
+    return;
+  }
+
+  const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - topSafe);
+  document.documentElement.dataset.khProgrammaticScrollUntil = String(performance.now() + 550);
+  window.scrollTo({ top, behavior });
 }
 
 function getPredictedElementHeight(el: HTMLElement, currentHeight: number): number {
@@ -40,30 +114,24 @@ function computeDesiredScrollTop(
 
   if (scroller) {
     const scrollerRect = scroller.getBoundingClientRect();
-    const header = scroller.querySelector<HTMLElement>('[data-dialog-header]');
-    const topSafe = header && header.dataset.hidden !== 'true'
-      ? header.getBoundingClientRect().height + 8
-      : 10;
-    const bottomSafe = 14;
-    const maxOffset = align === 'top'
-      ? Math.max(topSafe, Math.round(scrollerRect.height * 0.16))
-      : Math.max(topSafe, Math.round(scrollerRect.height * 0.28));
-    const fitOffset = scrollerRect.height - bottomSafe - predictedHeight;
-    const targetOffset = Math.max(topSafe, Math.min(maxOffset, fitOffset));
+    const topSafe = computeTopSafe(scroller);
+    const bottomSafe = scroller.hasAttribute('data-dialog-scroll') ? 14 : 92;
+    const available = Math.max(0, scrollerRect.height - topSafe - bottomSafe);
+    const centerOffset = topSafe + Math.max(0, Math.round((available - predictedHeight) / 2));
+    const targetOffset = align === 'top'
+      ? topSafe
+      : Math.max(topSafe, centerOffset);
     return Math.max(0, scroller.scrollTop + (elRect.top - scrollerRect.top) - targetOffset);
   }
 
-  const nav = document.querySelector<HTMLElement>('.kh-nav-wrap');
-  const topSafe = nav && nav.dataset.hidden !== 'true'
-    ? nav.getBoundingClientRect().height + 12
-    : 14;
+  const topSafe = computeTopSafe(null);
   const bottomSafe = 92;
   const viewportHeight = window.innerHeight;
-  const maxOffset = align === 'top'
-    ? Math.max(topSafe, Math.round(viewportHeight * 0.16))
-    : Math.max(topSafe, Math.round(viewportHeight * 0.28));
-  const fitOffset = viewportHeight - bottomSafe - predictedHeight;
-  const targetOffset = Math.max(topSafe, Math.min(maxOffset, fitOffset));
+  const available = Math.max(0, viewportHeight - topSafe - bottomSafe);
+  const centerOffset = topSafe + Math.max(0, Math.round((available - predictedHeight) / 2));
+  const targetOffset = align === 'top'
+    ? topSafe
+    : Math.max(topSafe, centerOffset);
   return Math.max(0, elRect.top + window.scrollY - targetOffset);
 }
 
@@ -75,6 +143,10 @@ function setScrollTop(scroller: HTMLElement | null, top: number): void {
   }
 }
 
+function readScrollTop(scroller: HTMLElement | null): number {
+  return scroller ? scroller.scrollTop : window.scrollY;
+}
+
 function isScrollableTarget(el: HTMLElement | null): el is HTMLElement {
   return Boolean(el && el.isConnected && !el.closest('[inert]') && el.getClientRects().length > 0);
 }
@@ -82,7 +154,8 @@ function isScrollableTarget(el: HTMLElement | null): el is HTMLElement {
 /**
  * Animates scrolling into focus in sync with `.kh-collapse` (`--dur-surface`: 240ms normal,
  * 145ms fast, 0ms reduced motion) so scrolling starts immediately and finishes right alongside
- * the expansion. Re-measures live geometry every frame to adapt to expanding/collapsing content.
+ * the expansion. Re-measures live geometry every frame so collapsing siblings above the target
+ * or expanding content inside it converge cleanly on the centered position.
  */
 export function scheduleScrollToBlockFocus(
   getEl: () => HTMLElement | null,
@@ -92,14 +165,16 @@ export function scheduleScrollToBlockFocus(
   cancelActiveScroll = null;
 
   const align: ScrollFocusAlign = options?.align ?? 'center';
-  const durationMs = prefersReducedMotion()
+  const waitForCollapse = Boolean(options?.waitForCollapse);
+  const baseDurationMs = prefersReducedMotion()
     ? 0
-    : (document.documentElement.dataset.motion === 'fast' ? 165 : 260);
+    : (document.documentElement.dataset.motion === 'fast' ? 175 : 270);
+  const durationMs = waitForCollapse && baseDurationMs > 0 ? baseDurationMs + 40 : baseDurationMs;
 
   // Guard main-page scroll chrome immediately so collapse/expand layout shifts before the first
   // rAF (e.g. clicking Next in Planning) never mistake programmatic movement for a user scroll-up.
   const initialTarget = getEl();
-  const initialScroller = initialTarget?.closest<HTMLElement>('[data-dialog-scroll]') ?? null;
+  const initialScroller = findScrollContainer(initialTarget);
   const initialGuardEl = initialScroller ?? document.documentElement;
   initialGuardEl.dataset.khProgrammaticScrollUntil = String(performance.now() + durationMs + 220);
 
@@ -136,7 +211,7 @@ export function scheduleScrollToBlockFocus(
       return;
     }
 
-    const scroller = el.closest<HTMLElement>('[data-dialog-scroll]');
+    const scroller = findScrollContainer(el);
     activeGuardEl = scroller ?? document.documentElement;
     if (durationMs === 0) {
       activeGuardEl.dataset.khProgrammaticScrollUntil = String(performance.now() + 200);
@@ -145,9 +220,9 @@ export function scheduleScrollToBlockFocus(
       return;
     }
 
-    const startTop = scroller ? scroller.scrollTop : window.scrollY;
     const startTime = performance.now();
-    activeGuardEl.dataset.khProgrammaticScrollUntil = String(startTime + durationMs + 140);
+    let prevTime = startTime;
+    activeGuardEl.dataset.khProgrammaticScrollUntil = String(startTime + durationMs + 160);
 
     const interruptTarget: EventTarget = scroller ?? window;
     const onUserInterrupt = () => cancel(true);
@@ -171,15 +246,25 @@ export function scheduleScrollToBlockFocus(
 
       const now = performance.now();
       const elapsed = Math.max(0, now - startTime);
-      const u = Math.min(1, elapsed / durationMs);
-      const eased = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
+      const dt = Math.max(1, Math.min(48, now - prevTime));
+      prevTime = now;
+      const remaining = Math.max(0, durationMs - elapsed);
       const desiredTop = computeDesiredScrollTop(currentEl, scroller, align);
-      const nextTop = startTop + (desiredTop - startTop) * eased;
+      const currentTop = readScrollTop(scroller);
 
-      activeGuardEl.dataset.khProgrammaticScrollUntil = String(now + 140);
+      // Move smoothly toward the live `desiredTop` each frame so collapsing siblings above `currentEl`
+      // never cause the scroll animation to lag behind or land off-center.
+      const nextTop = elapsed <= 0
+        ? currentTop
+        : remaining <= 0
+          ? desiredTop
+          : currentTop + (desiredTop - currentTop) * Math.min(1, 1 - Math.pow(0.08, dt / Math.max(16, remaining)));
+
+      activeGuardEl.dataset.khProgrammaticScrollUntil = String(now + 160);
+      document.documentElement.dataset.khProgrammaticScrollUntil = String(now + 160);
       setScrollTop(scroller, nextTop);
 
-      if (u < 1) {
+      if (elapsed < durationMs) {
         rafId = window.requestAnimationFrame(step);
       } else {
         cancel();
@@ -195,12 +280,15 @@ export function scheduleScrollToBlockFocus(
 
 /**
  * Schedules an expand-to-center scroll batched across the current microtask. If multiple
- * disclosures open simultaneously (e.g. "Expand all"), scrolling is skipped.
+ * disclosures open simultaneously (e.g. "Expand all") or a tile-jump scroll just ran, scrolling is skipped.
  */
 export function scheduleExpandScroll(
   getEl: () => HTMLElement | null,
   options?: { align?: ScrollFocusAlign },
 ): () => void {
+  if (performance.now() < suppressExpandScrollUntil) {
+    return () => {};
+  }
   const align: ScrollFocusAlign = options?.align ?? 'center';
 
   if (batchScheduled) {
@@ -227,10 +315,7 @@ export function scheduleExpandScroll(
 
   const batchCancel = () => {
     if (token === pendingBatchToken) {
-      pendingBatchToken += 1;
-      pendingBatchCount = 0;
-      pendingBatchTarget = null;
-      batchScheduled = false;
+      cancelPendingExpandBatch();
     }
     if (innerCancel) {
       innerCancel();
@@ -246,7 +331,7 @@ export function scheduleExpandScroll(
     pendingBatchCount = 0;
     pendingBatchTarget = null;
     batchScheduled = false;
-    if (count !== 1 || !target || disposed) return;
+    if (count !== 1 || !target || disposed || performance.now() < suppressExpandScrollUntil) return;
     innerCancel = scheduleScrollToBlockFocus(target, { waitForCollapse: true, align: batchAlign });
   });
 

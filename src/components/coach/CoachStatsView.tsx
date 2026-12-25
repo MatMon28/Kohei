@@ -64,7 +64,17 @@ export function CoachStatsView() {
     return rangeDays(from, to);
   }, [timeframe, today, state.settings.weekStartsOnMonday, customFrom, customTo]);
 
-  const { coachGroups, coachAthletes, coachAttendance, coachInjuries, coachPeople, coachRecurringPlans, coachDayPlans } = state;
+  const {
+    coachGroups,
+    coachAthletes,
+    coachAttendance,
+    coachInjuries,
+    coachPeople,
+    coachRecurringPlans,
+    coachDayPlans,
+    coachAthleteRecurringPlans,
+    coachAthleteDayPlans,
+  } = state;
 
   const att = useMemo(
     () => computeAttendanceStats(
@@ -80,8 +90,31 @@ export function CoachStatsView() {
     [coachInjuries, coachAthletes, groupFilterId, athleteFilterId],
   );
   const planned = useMemo(
-    () => computePlannedHoursStats({ coachGroups, coachRecurringPlans, coachDayPlans }, dates, groupFilterId || undefined),
-    [coachGroups, coachRecurringPlans, coachDayPlans, dates, groupFilterId],
+    () =>
+      computePlannedHoursStats(
+        {
+          coachGroups,
+          coachAthletes,
+          coachRecurringPlans,
+          coachDayPlans,
+          coachAthleteRecurringPlans,
+          coachAthleteDayPlans,
+        },
+        dates,
+        groupFilterId || undefined,
+        athleteFilterId || undefined,
+      ),
+    [
+      coachGroups,
+      coachAthletes,
+      coachRecurringPlans,
+      coachDayPlans,
+      coachAthleteRecurringPlans,
+      coachAthleteDayPlans,
+      dates,
+      groupFilterId,
+      athleteFilterId,
+    ],
   );
   const coached = useMemo(
     () => computeCoachedHoursStats({ coachPeople, coachGroups, coachRecurringPlans, coachDayPlans }, dates),

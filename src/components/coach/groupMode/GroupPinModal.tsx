@@ -1,5 +1,5 @@
 import { Clock, KeyRound, Lock } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState } from '../../../context/AppContext';
 import type { CoachGroupModeSettings } from '../../../types';
 import { cn } from '../../../utils/cn';
@@ -42,6 +42,8 @@ export interface GroupPinModalProps {
   onClose: () => void;
 }
 
+const PIN_COMMIT_DELAY_MS = 150;
+
 /**
  * Reusable 4-digit Coach PIN modal built on Kohei's tactile on-screen `NumericKeypad`
  * (supports leading zeros like `0420`, never opens the OS keyboard), with persistent
@@ -71,6 +73,18 @@ export function GroupPinModal({
     mode === 'verify' ? readPinLockout().pinLockedUntil : undefined,
   );
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const commitTimerRef = useRef<number | null>(null);
+  const committingRef = useRef(false);
+
+  const clearCommitTimer = () => {
+    if (commitTimerRef.current !== null) {
+      window.clearTimeout(commitTimerRef.current);
+      commitTimerRef.current = null;
+    }
+    committingRef.current = false;
+  };
+
+  useEffect(() => clearCommitTimer, []);
 
   const effectiveSettings = useMemo<Partial<CoachGroupModeSettings>>(
     () => settings ?? (expectedPin ? { pin: expectedPin } : {}),
@@ -162,20 +176,35 @@ export function GroupPinModal({
     }
   };
 
+  const handleCompleteRef = useRef(handleComplete);
+  useEffect(() => {
+    handleCompleteRef.current = handleComplete;
+  });
+
+  const handleClose = () => {
+    clearCommitTimer();
+    onClose();
+  };
+
   const handleChange = (next: string) => {
-    if (isCoolingDown) return;
+    if (isCoolingDown || committingRef.current) return;
     const clean = next.replace(/\D/g, '').slice(0, 4);
     setError(null);
     setValue(clean);
     if (clean.length === 4) {
-      handleComplete(clean);
+      committingRef.current = true;
+      commitTimerRef.current = window.setTimeout(() => {
+        commitTimerRef.current = null;
+        committingRef.current = false;
+        handleCompleteRef.current(clean);
+      }, PIN_COMMIT_DELAY_MS);
     }
   };
 
   return (
     <Modal
       title={resolvedTitle}
-      onClose={onClose}
+      onClose={handleClose}
       fitContent
       tone="COND"
       headerAction={
@@ -255,7 +284,9 @@ export function GroupPinModal({
             <NumericKeypad
               value={value}
               onChange={handleChange}
-              onSubmit={() => handleComplete(value)}
+              onSubmit={() => {
+                if (!committingRef.current) handleComplete(value);
+              }}
               preserveLeadingZeros
               maxLength={4}
               hideSubmit
@@ -268,7 +299,10 @@ export function GroupPinModal({
               <button
                 type="button"
                 className="text-xs font-bold text-muted underline-offset-2 hover:text-ink hover:underline"
-                onClick={onForgotPin}
+                onClick={() => {
+                  clearCommitTimer();
+                  onForgotPin();
+                }}
               >
                 {gm.pinForgotBtn}
               </button>

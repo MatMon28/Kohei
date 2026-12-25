@@ -165,6 +165,28 @@ const VALID_GAM_SILVER_AGES = new Set<string>(['A1', 'A2', 'A3', 'J1', 'J2', 'SE
 function hasRequiredStoreFields(key: EntityStore, item: Record<string, unknown>): boolean {
   if (key === 'routines') return Array.isArray(item.slots);
   if (key === 'dayPlans' || key === 'coachDayPlans') return Array.isArray(item.sessions);
+  if (key === 'coachAthleteDayPlans') {
+    return (
+      Array.isArray(item.sessions) &&
+      typeof item.date === 'string' &&
+      Boolean(item.date) &&
+      typeof item.groupId === 'string' &&
+      Boolean(item.groupId) &&
+      typeof item.athleteId === 'string' &&
+      Boolean(item.athleteId)
+    );
+  }
+  if (key === 'coachAthleteRecurringPlans') {
+    return (
+      Array.isArray(item.sessions) &&
+      typeof item.weekday === 'string' &&
+      Boolean(item.weekday) &&
+      typeof item.groupId === 'string' &&
+      Boolean(item.groupId) &&
+      typeof item.athleteId === 'string' &&
+      Boolean(item.athleteId)
+    );
+  }
   if (key === 'competitions') return Array.isArray(item.events);
   if (key === 'coachAthleteDiaries') return typeof item.athleteId === 'string' && Boolean(item.athleteId);
   return true;

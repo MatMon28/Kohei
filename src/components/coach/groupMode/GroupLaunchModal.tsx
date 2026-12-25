@@ -17,8 +17,9 @@ import { ActivityIconBadge } from './GroupScheduleModal';
 
 /**
  * Focus-Mode-style launch confirmation sheet opened from Coach Header's top-left Group Mode button.
- * Lets the Coach pick the active group, preview today's Coach-planned rotations, set/change the
- * 4-digit Coach PIN, and configure read-only Apparatus lock, Wake Lock, and Android Screen Pinning.
+ * Lets the Coach pick the active group, preview today's Coach-planned rotations, optionally configure
+ * a 4-digit Coach PIN, and configure page-blocking Focus Mode toggles, read-only Apparatus lock,
+ * Wake Lock, and Android Screen Pinning.
  */
 export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
   const { state, t } = useAppState();
@@ -39,10 +40,12 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
     return allLaunchableGroups[0]?.id ?? '';
   });
   const [lockApparatusTab, setLockApparatusTab] = useState<boolean>(groupModeSettings.lockApparatusTab);
+  const [hideApparatusTab, setHideApparatusTab] = useState<boolean>(Boolean(groupModeSettings.hideApparatusTab));
+  const [hideStatsTab, setHideStatsTab] = useState<boolean>(Boolean(groupModeSettings.hideStatsTab));
   const [keepScreenAwake, setKeepScreenAwake] = useState<boolean>(groupModeSettings.keepScreenAwake);
   const [androidPinScreen, setAndroidPinScreen] = useState<boolean>(groupModeSettings.androidPinScreen);
   const [pinModal, setPinModal] = useState<
-    'CREATE' | 'VERIFY_THEN_CHANGE' | 'VERIFY_THEN_RECOVERY' | 'CREATE_AND_LAUNCH' | 'RECOVERY_SETUP' | 'FORGOT_PIN' | null
+    'CREATE' | 'VERIFY_THEN_CHANGE' | 'VERIFY_THEN_REMOVE' | 'VERIFY_THEN_RECOVERY' | 'RECOVERY_SETUP' | 'FORGOT_PIN' | null
   >(null);
 
   const hasPin = hasCoachPin(groupModeSettings);
@@ -72,15 +75,12 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
 
   const handleStart = () => {
     if (!canLaunchGroup || !selectedGroup) return;
-    if (!hasPin) {
-      setPinModal('CREATE_AND_LAUNCH');
-      return;
-    }
     launchGroupMode({
       groupId: selectedGroup.id,
-      pinHash: groupModeSettings.pinHash,
-      pin: groupModeSettings.pin,
+      ...(hasPin ? { pinHash: groupModeSettings.pinHash, pin: groupModeSettings.pin } : {}),
       lockApparatusTab,
+      hideApparatusTab,
+      hideStatsTab,
       keepScreenAwake,
       androidPinScreen: showAndroidPin && androidPinScreen,
     });
@@ -139,19 +139,12 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
                           : 'border-line bg-inset hover:bg-hover',
                       )}
                     >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <span
-                          aria-hidden="true"
-                          data-tone={g.tone}
-                          className="size-3 flex-none rounded-full bg-tone-accent"
-                        />
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-extrabold" data-tone-ink={active ? '' : undefined}>
-                            {g.name}
-                          </span>
-                          <span className="block text-xs font-semibold text-muted tabular-nums">
-                            {r.presentAthletes.length}/{r.allOrdered.length} {t.coach.groups.athletes.toLowerCase()}
-                          </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-extrabold" data-tone-ink={active ? '' : undefined}>
+                          {g.name}
+                        </span>
+                        <span className="block text-xs font-semibold text-muted tabular-nums">
+                          {r.presentAthletes.length}/{r.allOrdered.length} {t.coach.groups.athletes.toLowerCase()}
                         </span>
                       </span>
                       {active && (
@@ -212,12 +205,16 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
 
           {/* 3. Coach 4-digit PIN & Recovery Question */}
           <div className="kh-card divide-y divide-line">
-            <div className="flex items-center justify-between gap-3 p-3">
-              <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 p-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <span
-                  className="grid size-9 flex-none place-items-center rounded-xl bg-tone text-tone-ink"
-                  data-tone={hasPin ? 'OK' : 'COND'}
-                  data-tone-ink
+                  className={cn(
+                    'grid size-9 flex-none place-items-center rounded-xl',
+                    hasPin ? 'bg-tone text-tone-ink' : 'bg-inset text-muted',
+                  )}
+                  data-tone={hasPin ? 'OK' : undefined}
+                  data-tone-ink={hasPin ? '' : undefined}
+                  aria-hidden="true"
                 >
                   <Lock size={17} />
                 </span>
@@ -228,16 +225,36 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
                   </div>
                 </div>
               </div>
-              <button
-                type="button"
-                className="kh-btn pressable flex-none"
-                data-size="sm"
-                data-variant={hasPin ? undefined : 'tone'}
-                data-tone="COND"
-                onClick={() => setPinModal(hasPin ? 'VERIFY_THEN_CHANGE' : 'CREATE')}
-              >
-                {hasPin ? gm.changePinBtn : gm.setPinBtn}
-              </button>
+              {hasPin ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    className="kh-btn pressable flex-none"
+                    data-size="sm"
+                    onClick={() => setPinModal('VERIFY_THEN_CHANGE')}
+                  >
+                    {gm.changePinBtn}
+                  </button>
+                  <button
+                    type="button"
+                    className="kh-btn pressable flex-none"
+                    data-size="sm"
+                    data-variant="danger"
+                    onClick={() => setPinModal('VERIFY_THEN_REMOVE')}
+                  >
+                    {gm.removePinBtn}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="kh-btn pressable flex-none"
+                  data-size="sm"
+                  onClick={() => setPinModal('CREATE')}
+                >
+                  {gm.setPinBtn}
+                </button>
+              )}
             </div>
 
             {hasPin && (
@@ -274,10 +291,22 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
           {/* 4. Safeguards */}
           <div className="kh-card divide-y divide-line px-3">
             <SwitchRow
+              label={gm.hideApparatusLabel}
+              hint={gm.hideApparatusHint}
+              checked={hideApparatusTab}
+              onChange={setHideApparatusTab}
+            />
+            <SwitchRow
               label={gm.lockApparatusLabel}
               hint={gm.lockApparatusHint}
               checked={lockApparatusTab}
               onChange={setLockApparatusTab}
+            />
+            <SwitchRow
+              label={gm.hideStatsLabel}
+              hint={gm.hideStatsHint}
+              checked={hideStatsTab}
+              onChange={setHideStatsTab}
             />
             <SwitchRow
               label={gm.keepAwakeLabel}
@@ -329,6 +358,26 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
         />
       )}
 
+      {pinModal === 'VERIFY_THEN_REMOVE' && (
+        <GroupPinModal
+          mode="verify"
+          title={gm.removePinConfirmTitle}
+          prompt={gm.removePinConfirmMsg}
+          settings={groupModeSettings}
+          onVerified={() => {
+            updateSessionSettings({
+              pin: undefined,
+              pinHash: undefined,
+              recoveryQuestion: undefined,
+              recoveryAnswerHash: undefined,
+            });
+            setPinModal(null);
+          }}
+          onForgotPin={() => setPinModal('FORGOT_PIN')}
+          onClose={() => setPinModal(null)}
+        />
+      )}
+
       {pinModal === 'VERIFY_THEN_RECOVERY' && (
         <GroupPinModal
           mode="verify"
@@ -361,38 +410,6 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
             setPinModal(null);
           }}
           onEmergencyReset={emergencyResetAll}
-          onClose={() => setPinModal(null)}
-        />
-      )}
-
-      {pinModal === 'CREATE_AND_LAUNCH' && selectedGroup && (
-        <GroupPinModal
-          mode="create"
-          requireRecovery={!hasRecovery}
-          initialRecoveryQuestion={groupModeSettings.recoveryQuestion}
-          prompt={gm.pinRequiredError}
-          onCreated={(nextPin) => {
-            setPinModal(null);
-            launchGroupMode({
-              groupId: selectedGroup.id,
-              pinHash: hashCoachPin(nextPin),
-              lockApparatusTab,
-              keepScreenAwake,
-              androidPinScreen: showAndroidPin && androidPinScreen,
-            });
-          }}
-          onCreatedWithRecovery={({ pin: nextPin, recoveryQuestion, recoveryAnswer }) => {
-            setPinModal(null);
-            launchGroupMode({
-              groupId: selectedGroup.id,
-              pinHash: hashCoachPin(nextPin),
-              recoveryQuestion,
-              recoveryAnswerHash: hashRecoveryAnswer(recoveryAnswer),
-              lockApparatusTab,
-              keepScreenAwake,
-              androidPinScreen: showAndroidPin && androidPinScreen,
-            });
-          }}
           onClose={() => setPinModal(null)}
         />
       )}

@@ -19,7 +19,7 @@ import type {
   PrepPlan,
   Skill,
 } from '../types';
-import { parseTimeMinutes, resolveEffectiveGroupDay } from './coachSchedule';
+import { parseTimeMinutes, resolveEffectiveAthleteDay, type AthleteScheduleStateSlice } from './coachSchedule';
 import { getBlockSubgroupLanes } from './coachScheduleSplit';
 
 export function resolveAthleteBlockActivity(
@@ -61,8 +61,8 @@ export function resolveAthleteBlockActivity(
     activity: matched.detail.activity,
     prepPlanId: matched.detail.prepPlanId,
     inlinePrepPlan: matched.detail.inlinePrepPlan,
-    title: matched.detail.title ?? block.title,
-    notes: matched.detail.notes ?? block.notes,
+    title: matched.detail.title?.trim() ? matched.detail.title : block.title,
+    notes: matched.detail.notes?.trim() ? matched.detail.notes : block.notes,
   };
 }
 
@@ -73,21 +73,21 @@ export interface AthleteAdaptedDayPlan {
 }
 
 /**
- * Adapts today's Coach planned blocks (`resolveEffectiveGroupDay`) for a specific athlete & subgroup
+ * Adapts today's Coach planned blocks (`resolveEffectiveAthleteDay`) for a specific athlete & subgroup
  * into a read-only Gymnast `DayPlan` so `TrainingView`, `TrainingPlanSummaryCard`, `ApparatusDayTile`,
  * and `PrepCategoryDayTile` reuse their exact plan rendering logic.
  */
 export function buildAthleteDayPlanFromCoach(
-  state: Pick<AppState, 'coachRecurringPlans' | 'coachDayPlans' | 'prepPlans'>,
+  state: AthleteScheduleStateSlice & Pick<AppState, 'prepPlans'>,
   group: CoachGroup,
   athlete: CoachAthlete,
   date: string,
 ): AthleteAdaptedDayPlan {
-  const effective = resolveEffectiveGroupDay(state, group, date);
+  const effective = resolveEffectiveAthleteDay(state, group, athlete.id, date);
   const inlinePrepPlans: PrepPlan[] = [];
   const blockMeta: Record<string, GroupCoachBlockMeta> = {};
 
-  if (effective.source === 'NONE') {
+  if (effective.source === 'GROUP' && effective.groupSource === 'NONE') {
     return { dayPlan: null, inlinePrepPlans, blockMeta };
   }
   if (effective.isRest) {
@@ -107,14 +107,14 @@ export function buildAthleteDayPlanFromCoach(
       const blocks: PlannedBlock[] = [];
       for (const blk of sess.blocks) {
         const resolved = resolveAthleteBlockActivity(blk, group, subgroupId);
-        blockMeta[blk.id] = {
-          startTime: blk.startTime,
-          endTime: blk.endTime,
-          title: resolved.title,
-          notes: resolved.notes,
-        };
         if (resolved.kind === 'APPARATUS') {
           if (!validApparatus.has(resolved.activity)) continue;
+          blockMeta[blk.id] = {
+            startTime: blk.startTime,
+            endTime: blk.endTime,
+            title: resolved.title,
+            notes: resolved.notes,
+          };
           blocks.push({
             id: blk.id,
             kind: 'APPARATUS',
@@ -124,10 +124,22 @@ export function buildAthleteDayPlanFromCoach(
             skills: [],
           });
         } else {
+          const titleNeedle = !resolved.prepPlanId && !resolved.inlinePrepPlan
+            ? resolved.title?.trim().toLowerCase()
+            : undefined;
           const linkedPlan =
             resolved.inlinePrepPlan ??
-            (resolved.prepPlanId ? prepPlanById.get(resolved.prepPlanId) : undefined);
+            (resolved.prepPlanId ? prepPlanById.get(resolved.prepPlanId) : undefined) ??
+            (titleNeedle
+              ? state.prepPlans.find((p) => !p.isArchived && p.name.trim().toLowerCase() === titleNeedle)
+              : undefined);
           if (resolved.inlinePrepPlan) inlinePrepPlans.push(resolved.inlinePrepPlan);
+          blockMeta[blk.id] = {
+            startTime: blk.startTime,
+            endTime: blk.endTime,
+            title: resolved.title ?? linkedPlan?.name,
+            notes: resolved.notes,
+          };
           blocks.push({
             id: blk.id,
             kind: 'PREP',

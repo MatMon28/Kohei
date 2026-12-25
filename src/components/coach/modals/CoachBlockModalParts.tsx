@@ -375,6 +375,7 @@ export function CoachBlockTimingCard({
   endTime,
   durationMinutes,
   splitBySubgroup,
+  hideSplit = false,
   tone,
   onStartTimeChange,
   onEndTimeChange,
@@ -385,6 +386,7 @@ export function CoachBlockTimingCard({
   endTime: string;
   durationMinutes: number;
   splitBySubgroup: boolean;
+  hideSplit?: boolean;
   tone: string;
   onStartTimeChange: (hhmm: string) => void;
   onEndTimeChange: (hhmm: string) => void;
@@ -417,17 +419,19 @@ export function CoachBlockTimingCard({
           </button>
         </Field>
 
-        <button
-          type="button"
-          aria-pressed={splitBySubgroup}
-          onClick={onToggleSplit}
-          className="kh-chip pressable !min-h-9 !px-3"
-          data-tone={tone}
-          title={t.coach.schedule.splitBySubgroup}
-        >
-          <Columns2 size={15} />
-          <span className="text-xs font-extrabold">{t.coach.schedule.splitBySubgroup}</span>
-        </button>
+        {!hideSplit && (
+          <button
+            type="button"
+            aria-pressed={splitBySubgroup}
+            onClick={onToggleSplit}
+            className="kh-chip pressable !min-h-9 !px-3"
+            data-tone={tone}
+            title={t.coach.schedule.splitBySubgroup}
+          >
+            <Columns2 size={15} />
+            <span className="text-xs font-extrabold">{t.coach.schedule.splitBySubgroup}</span>
+          </button>
+        )}
       </div>
     </div>
   );

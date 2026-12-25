@@ -14,8 +14,11 @@ import type {
 import {
   addMinutesToTime,
   computeBlockMinutes,
+  deleteCoachAthleteBlockFromDay,
   deleteCoachBlockFromDay,
+  resolveEffectiveAthleteDay,
   resolveEffectiveGroupDay,
+  upsertCoachAthleteBlockInDay,
   upsertCoachBlockInDay,
   upsertCoachBlocksBatchInDay,
 } from '../../../utils/coachSchedule';
@@ -42,6 +45,7 @@ import {
 
 export function CoachBlockModal({
   groupId: initialGroupId,
+  athleteId,
   date,
   sessionId,
   blockId,
@@ -51,6 +55,7 @@ export function CoachBlockModal({
   onClose,
 }: {
   groupId?: string;
+  athleteId?: string;
   date: string;
   sessionId?: string;
   blockId?: string;
@@ -67,11 +72,23 @@ export function CoachBlockModal({
     () => state.coachGroups.find((g) => g.id === groupId) ?? state.coachGroups[0],
     [state.coachGroups, groupId],
   );
-
-  const resolvedDay = useMemo(
-    () => (group ? resolveEffectiveGroupDay(state, group, date) : null),
-    [state, group, date],
+  const athlete = useMemo(
+    () => (athleteId ? state.coachAthletes.find((a) => a.id === athleteId) : undefined),
+    [state.coachAthletes, athleteId],
   );
+
+  const resolvedDay = useMemo(() => {
+    if (!group) return null;
+    if (athlete) {
+      const athDay = resolveEffectiveAthleteDay(state, group, athlete.id, date);
+      return {
+        source: athDay.source === 'ATHLETE_OVERRIDE' ? ('OVERRIDE' as const) : ('RECURRING' as const),
+        isRest: athDay.isRest,
+        sessions: athDay.sessions,
+      };
+    }
+    return resolveEffectiveGroupDay(state, group, date);
+  }, [state, group, athlete, date]);
 
   const existingBlock = useMemo(() => {
     if (!blockId || !resolvedDay) return undefined;
@@ -105,7 +122,9 @@ export function CoachBlockModal({
   );
   const [durationKeypadOpen, setDurationKeypadOpen] = useState(false);
 
-  const [splitBySubgroup, setSplitBySubgroup] = useState<boolean>(Boolean(existingBlock?.splitBySubgroup));
+  const [splitBySubgroup, setSplitBySubgroup] = useState<boolean>(
+    athlete ? false : Boolean(existingBlock?.splitBySubgroup),
+  );
   const [addSection, setAddSection] = useState<ActivityKind>('APPARATUS');
   const [kind, setKind] = useState<ActivityKind>(existingBlock?.kind ?? 'APPARATUS');
   const [activity, setActivity] = useState<string>(() => {
@@ -255,13 +274,17 @@ export function CoachBlockModal({
         endTime,
         minutes: computeBlockMinutes(startTime, endTime),
         ...sharedExtras,
-        splitBySubgroup,
+        splitBySubgroup: athlete ? false : splitBySubgroup,
         activity,
         ...(kind === 'PREP' && prepPlanId ? { prepPlanId } : {}),
         ...(resolvedTitle ? { title: resolvedTitle } : {}),
-        ...(splitBySubgroup ? { bySubgroup: normalizedBySubgroup } : {}),
+        ...(!athlete && splitBySubgroup ? { bySubgroup: normalizedBySubgroup } : {}),
       };
-      mutate((s) => upsertCoachBlockInDay(s, group, date, resolvedSessionId, block, scope));
+      if (athlete) {
+        mutate((s) => upsertCoachAthleteBlockInDay(s, group, athlete.id, date, resolvedSessionId, block, scope));
+      } else {
+        mutate((s) => upsertCoachBlockInDay(s, group, date, resolvedSessionId, block, scope));
+      }
       onClose();
       return;
     }
@@ -298,6 +321,39 @@ export function CoachBlockModal({
     if (!(await confirm({ title: t.confirm.deleteTitle, message: `${actLabel} (${existingBlock.startTime}–${existingBlock.endTime})`, danger: true }))) {
       return;
     }
+    if (athlete) {
+      const wd = weekdayKeyOf(date);
+      const prevDay = state.coachAthleteDayPlans.find(
+        (dp) => dp.date === date && dp.groupId === group.id && dp.athleteId === athlete.id,
+      );
+      const prevRec = scope === 'RECURRING'
+        ? state.coachAthleteRecurringPlans.find(
+            (rp) => rp.groupId === group.id && rp.athleteId === athlete.id && rp.weekday === wd,
+          )
+        : undefined;
+      mutate((s) => deleteCoachAthleteBlockFromDay(s, group, athlete.id, date, resolvedSessionId, existingBlock.id, scope));
+      onClose();
+      offerRemovalUndo(
+        () =>
+          mutate((s) => {
+            const dayId = `${date}:${group.id}:${athlete.id}`;
+            const nextDays = s.coachAthleteDayPlans.filter(
+              (dp) => dp.id !== dayId && !(dp.date === date && dp.groupId === group.id && dp.athleteId === athlete.id),
+            );
+            if (prevDay) nextDays.push(prevDay);
+            if (scope === 'DAY') return { ...s, coachAthleteDayPlans: nextDays };
+            const recId = `${group.id}:${athlete.id}:${wd}`;
+            const nextRecs = s.coachAthleteRecurringPlans.filter(
+              (rp) => rp.id !== recId && !(rp.groupId === group.id && rp.athleteId === athlete.id && rp.weekday === wd),
+            );
+            if (prevRec) nextRecs.push(prevRec);
+            return { ...s, coachAthleteDayPlans: nextDays, coachAthleteRecurringPlans: nextRecs };
+          }),
+        { label: t.common.deleted },
+      );
+      return;
+    }
+
     const snap = snapshotCoachBlockDelete(state, group.id, date, scope);
     mutate((s) => deleteCoachBlockFromDay(s, group, date, resolvedSessionId, existingBlock.id, scope));
     onClose();
@@ -310,6 +366,7 @@ export function CoachBlockModal({
   return (
     <Modal
       title={existingBlock ? t.coach.schedule.editBlock : t.coach.schedule.addSlot}
+      eyebrow={athlete && group ? `${group.name} · ${athlete.name}` : undefined}
       tone={group?.tone ?? 'FX'}
       unsaved={{ dirty, onSave: save, canSave }}
       dockId={dockId}
@@ -371,12 +428,15 @@ export function CoachBlockModal({
           startTime={startTime}
           endTime={endTime}
           durationMinutes={durationMinutes}
-          splitBySubgroup={splitBySubgroup}
+          splitBySubgroup={athlete ? false : splitBySubgroup}
+          hideSplit={Boolean(athlete)}
           tone={group?.tone ?? 'FX'}
           onStartTimeChange={applyStartTime}
           onEndTimeChange={applyEndTime}
           onOpenDurationKeypad={() => setDurationKeypadOpen(true)}
-          onToggleSplit={() => setSplitBySubgroup((v) => !v)}
+          onToggleSplit={() => {
+            if (!athlete) setSplitBySubgroup((v) => !v);
+          }}
         />
 
         {/* Single-group Add mode (ordered multi-select batch scheduling) */}

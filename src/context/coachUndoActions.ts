@@ -1,7 +1,9 @@
 import type {
   AppState,
   CoachAthlete,
+  CoachAthleteDayPlan,
   CoachAthleteDiary,
+  CoachAthleteRecurringPlan,
   CoachAttendanceRecord,
   CoachCategory,
   CoachDayPlan,
@@ -30,6 +32,8 @@ export interface CoachAthleteDeleteSnapshot {
   injuries: CoachInjury[];
   attendance: CoachAttendanceRecord[];
   notes: CoachNote[];
+  athleteRecurringPlans: CoachAthleteRecurringPlan[];
+  athleteDayPlans: CoachAthleteDayPlan[];
   diary?: CoachAthleteDiary;
   musicAssignments: CoachMusicAssignment[];
   orphanedTracks: CoachMusicTrack[];
@@ -52,6 +56,8 @@ export function snapshotCoachAthleteDelete(state: AppState, athleteId: string): 
     injuries: state.coachInjuries.filter((i) => i.athleteId === athleteId),
     attendance: state.coachAttendance.filter((a) => a.athleteId === athleteId),
     notes: state.coachNotes.filter((n) => n.athleteId === athleteId),
+    athleteRecurringPlans: state.coachAthleteRecurringPlans.filter((rp) => rp.athleteId === athleteId),
+    athleteDayPlans: state.coachAthleteDayPlans.filter((dp) => dp.athleteId === athleteId),
     diary: state.coachAthleteDiaries.find((d) => d.id === athleteId || d.athleteId === athleteId),
     musicAssignments,
     orphanedTracks,
@@ -65,6 +71,14 @@ export function restoreCoachAthleteBundle(state: AppState, snap: CoachAthleteDel
     coachInjuries: snap.injuries.reduce((acc, item) => appendIfMissing(acc, item), state.coachInjuries),
     coachAttendance: snap.attendance.reduce((acc, item) => appendIfMissing(acc, item), state.coachAttendance),
     coachNotes: snap.notes.reduce((acc, item) => appendIfMissing(acc, item), state.coachNotes),
+    coachAthleteRecurringPlans: snap.athleteRecurringPlans.reduce(
+      (acc, item) => appendIfMissing(acc, item),
+      state.coachAthleteRecurringPlans,
+    ),
+    coachAthleteDayPlans: snap.athleteDayPlans.reduce(
+      (acc, item) => appendIfMissing(acc, item),
+      state.coachAthleteDayPlans,
+    ),
     coachAthleteDiaries: snap.diary ? appendIfMissing(state.coachAthleteDiaries, snap.diary) : state.coachAthleteDiaries,
     coachMusicTracks: snap.orphanedTracks.reduce((acc, item) => appendIfMissing(acc, item), state.coachMusicTracks),
     coachMusicAssignments: snap.musicAssignments.reduce(
@@ -79,6 +93,8 @@ export interface CoachGroupDeleteSnapshot {
   athleteLinks: Array<{ athleteId: string; subgroupId?: string }>;
   recurringPlans: CoachRecurringPlan[];
   dayPlans: CoachDayPlan[];
+  athleteRecurringPlans: CoachAthleteRecurringPlan[];
+  athleteDayPlans: CoachAthleteDayPlan[];
   prepPlanIds: string[];
   musicOrder?: string[];
 }
@@ -93,6 +109,8 @@ export function snapshotCoachGroupDelete(state: AppState, groupId: string): Coac
       .map((a) => ({ athleteId: a.id, subgroupId: a.subgroupByGroup[groupId] })),
     recurringPlans: state.coachRecurringPlans.filter((rp) => rp.groupId === groupId),
     dayPlans: state.coachDayPlans.filter((dp) => dp.groupId === groupId),
+    athleteRecurringPlans: state.coachAthleteRecurringPlans.filter((rp) => rp.groupId === groupId),
+    athleteDayPlans: state.coachAthleteDayPlans.filter((dp) => dp.groupId === groupId),
     prepPlanIds: state.prepPlans.filter((p) => p.groupIds?.includes(groupId)).map((p) => p.id),
     musicOrder: state.settings.coachGymnastMusicOrder?.[groupId],
   };
@@ -125,6 +143,14 @@ export function restoreCoachGroupBundle(state: AppState, snap: CoachGroupDeleteS
     }),
     coachRecurringPlans: snap.recurringPlans.reduce((acc, item) => appendIfMissing(acc, item), state.coachRecurringPlans),
     coachDayPlans: snap.dayPlans.reduce((acc, item) => appendIfMissing(acc, item), state.coachDayPlans),
+    coachAthleteRecurringPlans: snap.athleteRecurringPlans.reduce(
+      (acc, item) => appendIfMissing(acc, item),
+      state.coachAthleteRecurringPlans,
+    ),
+    coachAthleteDayPlans: snap.athleteDayPlans.reduce(
+      (acc, item) => appendIfMissing(acc, item),
+      state.coachAthleteDayPlans,
+    ),
     prepPlans: state.prepPlans.map((p) =>
       prepIds.has(p.id) && !p.groupIds?.includes(groupId)
         ? { ...p, groupIds: [...(p.groupIds ?? []), groupId] }

@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Clock, Download, KeyRound, ShieldAlert, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppState } from '../../../context/AppContext';
 import { loadStateForProfile } from '../../../storage/repository';
 import type { CoachGroupModeSettings } from '../../../types';
@@ -22,6 +22,8 @@ import { Field } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 import { NumericKeypad } from '../../common/NumericKeypad';
 import { SaveOrShareModal } from '../../modals/SaveOrShareModal';
+
+const PIN_COMMIT_DELAY_MS = 150;
 
 export interface RecoveryQuestionDraft {
   question: string;
@@ -219,6 +221,21 @@ export function GroupPinRecoveryModal({
   const [firstPin, setFirstPin] = useState('');
   const [pinValue, setPinValue] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
+  const commitTimerRef = useRef<number | null>(null);
+  const committingRef = useRef(false);
+
+  const clearPinCommitTimer = () => {
+    if (commitTimerRef.current !== null) {
+      window.clearTimeout(commitTimerRef.current);
+      commitTimerRef.current = null;
+    }
+    committingRef.current = false;
+  };
+
+  useEffect(() => clearPinCommitTimer, []);
+  useEffect(() => {
+    if (stage !== 'NEW_PIN') clearPinCommitTimer();
+  }, [stage]);
 
   // Emergency backup & reset state
   const [exporting, setExporting] = useState(false);
@@ -297,12 +314,28 @@ export function GroupPinRecoveryModal({
     }
   };
 
+  const handlePinCompleteRef = useRef(handlePinComplete);
+  useEffect(() => {
+    handlePinCompleteRef.current = handlePinComplete;
+  });
+
+  const handleClose = () => {
+    clearPinCommitTimer();
+    onClose();
+  };
+
   const handlePinChange = (next: string) => {
+    if (committingRef.current) return;
     const clean = next.replace(/\D/g, '').slice(0, 4);
     setPinError(null);
     setPinValue(clean);
     if (clean.length === 4) {
-      handlePinComplete(clean);
+      committingRef.current = true;
+      commitTimerRef.current = window.setTimeout(() => {
+        commitTimerRef.current = null;
+        committingRef.current = false;
+        handlePinCompleteRef.current(clean);
+      }, PIN_COMMIT_DELAY_MS);
     }
   };
 
@@ -372,7 +405,7 @@ export function GroupPinRecoveryModal({
     <>
       <Modal
         title={title}
-        onClose={onClose}
+        onClose={handleClose}
         fitContent
         tone={modalTone}
         headerAction={
@@ -438,7 +471,7 @@ export function GroupPinRecoveryModal({
               <button
                 type="button"
                 className="text-xs font-bold text-muted underline-offset-2 hover:text-ink hover:underline"
-                onClick={onClose}
+                onClick={handleClose}
               >
                 {gm.emergencyBackBtn}
               </button>
@@ -496,7 +529,9 @@ export function GroupPinRecoveryModal({
             <NumericKeypad
               value={pinValue}
               onChange={handlePinChange}
-              onSubmit={() => handlePinComplete(pinValue)}
+              onSubmit={() => {
+                if (!committingRef.current) handlePinComplete(pinValue);
+              }}
               preserveLeadingZeros
               maxLength={4}
               hideSubmit
@@ -581,7 +616,7 @@ export function GroupPinRecoveryModal({
               <button
                 type="button"
                 className="text-xs font-bold text-muted underline-offset-2 hover:text-ink hover:underline"
-                onClick={hasRecovery ? () => setStage('ANSWER') : onClose}
+                onClick={hasRecovery ? () => setStage('ANSWER') : handleClose}
               >
                 {gm.emergencyBackBtn}
               </button>

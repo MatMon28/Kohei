@@ -338,8 +338,11 @@ export interface GroupModeSessionState {
   activeTab: GroupModeTabId;
   lockedDate: string;
   lockApparatusTab: boolean;
+  hideApparatusTab: boolean;
+  hideStatsTab: boolean;
   keepScreenAwake: boolean;
   androidPinScreen: boolean;
+  sidebarCollapsedLandscape?: boolean;
   openWidgets: Record<GroupWidgetId, boolean>;
   widgetSizes: Record<GroupWidgetId, FocusToolSize>;
   lastExpandedWidget?: GroupWidgetId;
@@ -358,8 +361,11 @@ export function createDefaultGroupModeSession(lockedDate: string): GroupModeSess
     activeTab: 'training',
     lockedDate,
     lockApparatusTab: true,
+    hideApparatusTab: false,
+    hideStatsTab: false,
     keepScreenAwake: true,
     androidPinScreen: false,
+    sidebarCollapsedLandscape: false,
     openWidgets: { timer1: false, timer2: false, counter: false, music: false, challenge: false },
     widgetSizes: { timer1: 'HALF', timer2: 'HALF', counter: 'HALF', music: 'HALF', challenge: 'HALF' },
   };
@@ -383,8 +389,14 @@ export function readGroupModeSession(fallbackDate: string): GroupModeSessionStat
       return null;
     }
     const defaults = createDefaultGroupModeSession(fallbackDate);
-    const activeTab: GroupModeTabId =
+    const hideApparatusTab = Boolean(parsed.hideApparatusTab);
+    const hideStatsTab = Boolean(parsed.hideStatsTab);
+    const rawTab: GroupModeTabId =
       parsed.activeTab === 'routines' || parsed.activeTab === 'stats' ? parsed.activeTab : 'training';
+    const activeTab: GroupModeTabId =
+      (rawTab === 'routines' && hideApparatusTab) || (rawTab === 'stats' && hideStatsTab)
+        ? 'training'
+        : rawTab;
     const openWidgets: Record<GroupWidgetId, boolean> = {
       timer1: Boolean(parsed.openWidgets?.timer1),
       timer2: Boolean(parsed.openWidgets?.timer2),
@@ -415,8 +427,11 @@ export function readGroupModeSession(fallbackDate: string): GroupModeSessionStat
       activeTab,
       lockedDate: typeof parsed.lockedDate === 'string' && parsed.lockedDate ? parsed.lockedDate : fallbackDate,
       lockApparatusTab: parsed.lockApparatusTab !== false,
+      hideApparatusTab,
+      hideStatsTab,
       keepScreenAwake: parsed.keepScreenAwake !== false,
       androidPinScreen: Boolean(parsed.androidPinScreen),
+      sidebarCollapsedLandscape: Boolean(parsed.sidebarCollapsedLandscape),
       openWidgets,
       widgetSizes,
       lastExpandedWidget: isGroupWidgetId(parsed.lastExpandedWidget) ? parsed.lastExpandedWidget : undefined,

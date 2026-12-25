@@ -113,6 +113,8 @@ export function deleteCoachGroup(state: AppState, groupId: string): AppState {
     }),
     coachRecurringPlans: state.coachRecurringPlans.filter((rp) => rp.groupId !== groupId),
     coachDayPlans: state.coachDayPlans.filter((dp) => dp.groupId !== groupId),
+    coachAthleteRecurringPlans: state.coachAthleteRecurringPlans.filter((rp) => rp.groupId !== groupId),
+    coachAthleteDayPlans: state.coachAthleteDayPlans.filter((dp) => dp.groupId !== groupId),
     prepPlans: state.prepPlans.map((p) =>
       p.groupIds?.includes(groupId) ? { ...p, groupIds: p.groupIds.filter((id) => id !== groupId) } : p,
     ),
@@ -130,6 +132,8 @@ export function deleteCoachAthlete(state: AppState, athleteId: string): AppState
     coachInjuries: state.coachInjuries.filter((i) => i.athleteId !== athleteId),
     coachAttendance: state.coachAttendance.filter((a) => a.athleteId !== athleteId),
     coachNotes: state.coachNotes.filter((n) => n.athleteId !== athleteId),
+    coachAthleteRecurringPlans: state.coachAthleteRecurringPlans.filter((rp) => rp.athleteId !== athleteId),
+    coachAthleteDayPlans: state.coachAthleteDayPlans.filter((dp) => dp.athleteId !== athleteId),
     coachAthleteDiaries: state.coachAthleteDiaries.filter((d) => d.id !== athleteId && d.athleteId !== athleteId),
     coachMusicAssignments: state.coachMusicAssignments.filter(
       (a) => !(a.targetType === 'GYMNAST' && a.targetId === athleteId),

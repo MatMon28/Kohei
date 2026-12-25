@@ -158,7 +158,7 @@ function playExit(overlay: HTMLElement, context: ExitContext, done: () => void):
 export interface DialogHost {
   element: HTMLDivElement;
   setContext: (next: ExitContext) => void;
-  sync: (open: boolean) => void;
+  sync: (open: boolean, container?: HTMLElement | null) => void;
   retain: () => void;
   dispose: () => void;
 }
@@ -180,6 +180,7 @@ export function createDialogHost(): DialogHost {
   element.style.display = 'contents';
   let alive = true;
   let wasOpen = false;
+  let mountedTarget: HTMLElement | null = null;
   const dropIfEmpty = () => { if (!alive && !element.firstChild) element.remove(); };
   const nativeRemoveChild = element.removeChild.bind(element) as <T extends Node>(child: T) => T;
 
@@ -198,10 +199,12 @@ export function createDialogHost(): DialogHost {
     setContext(next) {
       context = next;
     },
-    sync(open) {
-      if (open && !wasOpen) {
+    sync(open, container) {
+      const target = container ?? document.body;
+      if (open && (!wasOpen || mountedTarget !== target || element.parentElement !== target)) {
         alive = true;
-        document.body.appendChild(element);
+        mountedTarget = target;
+        target.appendChild(element);
       }
       wasOpen = open;
     },

@@ -42,6 +42,7 @@ interface ModalProps {
 interface ModalStackEntry {
   close: () => void;
   focusCoexist: boolean;
+  scopedInertEl: HTMLElement | null;
 }
 
 const openModalStack: ModalStackEntry[] = [];
@@ -56,21 +57,49 @@ const notifyModalStack = () => modalListeners.forEach((listener) => listener());
 function syncModalInert(): void {
   const root = document.getElementById('root');
   const main = document.querySelector('main');
+  const clearScopedMains = () => {
+    document.querySelectorAll<HTMLElement>('main[data-modal-inert="true"]').forEach((el) => {
+      el.removeAttribute('inert');
+      el.removeAttribute('data-modal-inert');
+    });
+  };
   if (!openModalStack.length) {
     if (root) {
       root.removeAttribute('inert');
       void root.offsetHeight;
     }
     main?.removeAttribute('inert');
+    clearScopedMains();
     return;
   }
-  const hasBlockingModal = openModalStack.some((entry) => !entry.focusCoexist);
+  const hasBlockingModal = openModalStack.some((entry) => !entry.focusCoexist && !entry.scopedInertEl);
   if (hasBlockingModal) {
     main?.removeAttribute('inert');
+    clearScopedMains();
     root?.setAttribute('inert', '');
-  } else {
-    root?.removeAttribute('inert');
+    return;
+  }
+  root?.removeAttribute('inert');
+  const scopedTargets = new Set<HTMLElement>();
+  let needsDefaultMainInert = false;
+  for (const entry of openModalStack) {
+    if (entry.scopedInertEl) scopedTargets.add(entry.scopedInertEl);
+    else needsDefaultMainInert = true;
+  }
+  document.querySelectorAll<HTMLElement>('main[data-modal-inert="true"]').forEach((el) => {
+    if (!scopedTargets.has(el)) {
+      el.removeAttribute('inert');
+      el.removeAttribute('data-modal-inert');
+    }
+  });
+  for (const el of scopedTargets) {
+    el.setAttribute('inert', '');
+    el.setAttribute('data-modal-inert', 'true');
+  }
+  if (needsDefaultMainInert) {
     main?.setAttribute('inert', '');
+  } else if (main && !scopedTargets.has(main)) {
+    main.removeAttribute('inert');
   }
 }
 
@@ -100,7 +129,9 @@ const ALWAYS_SHOWN_ABOVE = 48;
 
 /** Bottom sheet on phones, centred card on wider screens. Supports swipe-down and dock-suck exit. */
 export function Modal({ title, titleContent, eyebrow, subtitle, headerLeading, onClose, onBack, children, footer, tone, wide, fitContent, fullscreen, tall, hideHeaderOnScroll, headerAction, dockId, focusCoexist, unsaved }: ModalProps) {
-  const { t } = useApp();
+  const { t, groupSessionView } = useApp();
+  const scopedContainer = groupSessionView?.modalPortalContainer ?? null;
+  const modalSuspended = Boolean(groupSessionView?.modalSuspended);
   const top = useSyncExternalStore(subscribeToModals, getTopModal, getTopModal);
   const titleId = useId();
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -225,15 +256,19 @@ export function Modal({ title, titleContent, eyebrow, subtitle, headerLeading, o
     return () => host.dispose();
   }, [host, closeHandler]);
 
-  host.sync(true);
+  host.sync(true, scopedContainer);
 
   useLayoutEffect(() => {
+    if (modalSuspended) return;
     const panel = panelRef.current;
     const overlay = viewportRef.current;
     if (!panel || !overlay) return;
 
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const entry: ModalStackEntry = { close: closeHandler, focusCoexist: Boolean(focusCoexist) };
+    const scopedInertEl = scopedContainer
+      ? (scopedContainer.parentElement?.querySelector<HTMLElement>('main[data-surface]') ?? scopedContainer)
+      : null;
+    const entry: ModalStackEntry = { close: closeHandler, focusCoexist: Boolean(focusCoexist), scopedInertEl };
     if (!openModalStack.length) {
       document.body.style.overflow = 'hidden';
       document.documentElement.classList.add('kh-sheet-open');
@@ -243,7 +278,7 @@ export function Modal({ title, titleContent, eyebrow, subtitle, headerLeading, o
     notifyModalStack();
     document.dispatchEvent(new Event('kh:overlay-open'));
 
-    const viewport = window.visualViewport;
+    const viewport = scopedContainer ? null : window.visualViewport;
     let revealFrame = 0;
     const isTop = () => openModalStack[openModalStack.length - 1]?.close === closeHandler;
     const revealField = () => {
@@ -320,7 +355,7 @@ export function Modal({ title, titleContent, eyebrow, subtitle, headerLeading, o
       }
       if (wasTop && trigger?.isConnected && !panel.contains(trigger)) trigger.focus({ preventScroll: true });
     };
-  }, [closeHandler, focusCoexist]);
+  }, [closeHandler, focusCoexist, modalSuspended, scopedContainer]);
 
   const settleBack = (from: number) => {
     const panel = panelRef.current;
@@ -445,9 +480,12 @@ export function Modal({ title, titleContent, eyebrow, subtitle, headerLeading, o
     <>
       <div ref={viewportRef} className={fullscreen ? 'kh-dialog-viewport !p-0' : 'kh-dialog-viewport'} data-no-swipe
         data-focus-coexist={focusCoexist ? 'true' : undefined}
-        aria-hidden={top !== undefined && top !== closeHandler ? true : undefined}>
+        data-scoped-modal={scopedContainer ? 'true' : undefined}
+        hidden={modalSuspended || undefined}
+        inert={modalSuspended || undefined}
+        aria-hidden={modalSuspended || (top !== undefined && top !== closeHandler) ? true : undefined}>
         {!fullscreen && <div ref={backdropRef} data-sheet-scrim className="kh-dialog-scrim anim-backdrop" onClick={closeHandler} aria-hidden="true" />}
-        <div ref={panelRef} data-sheet-panel role="dialog" aria-modal={focusCoexist ? undefined : 'true'} aria-labelledby={titleId} tabIndex={-1} data-tone={tone}
+        <div ref={panelRef} data-sheet-panel role="dialog" aria-modal={focusCoexist || scopedContainer ? undefined : 'true'} aria-labelledby={titleId} tabIndex={-1} data-tone={tone}
           data-wide={wide ? 'true' : undefined}
           data-fit={fitContent ? 'true' : undefined}
           data-tall={tall ? 'true' : undefined}

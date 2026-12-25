@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider } from '../src/context/AppContext';
 import { CoachGroupModeProvider, useCoachGroupMode } from '../src/context/CoachGroupModeContext';
 import { CoachMusicProvider } from '../src/context/CoachMusicContext';
@@ -503,140 +503,169 @@ describe('Multi-Gymnast (Group) Mode UI flows', () => {
     expect(screen.getByTestId('counter').textContent).toBe('6');
   });
 
-  it('verifies leading-zero 4-digit Coach PINs and rejects wrong codes', () => {
-    const state = buildCoachFixtureState();
-    let verifiedCount = 0;
-    render(
-      <Providers initial={state}>
-        <GroupPinModal
-          mode="verify"
-          expectedPin="0420"
-          onVerified={() => { verifiedCount += 1; }}
-          onClose={() => {}}
-        />
-      </Providers>,
-    );
+  it('verifies leading-zero 4-digit Coach PINs, renders the 4th filled dot before committing, and rejects wrong codes', () => {
+    vi.useFakeTimers();
+    try {
+      const state = buildCoachFixtureState();
+      let verifiedCount = 0;
+      const { container } = render(
+        <Providers initial={state}>
+          <GroupPinModal
+            mode="verify"
+            expectedPin="0420"
+            onVerified={() => { verifiedCount += 1; }}
+            onClose={() => {}}
+          />
+        </Providers>,
+      );
 
-    // Wrong PIN: 1234
-    for (const d of ['1', '2', '3', '4']) {
-      fireEvent.click(screen.getByRole('button', { name: d }));
-    }
-    expect(verifiedCount).toBe(0);
-    expect(screen.getByRole('alert')).toBeTruthy();
-
-    // Correct PIN with leading zero: 0420
-    for (const d of ['0', '4', '2', '0']) {
-      fireEvent.click(screen.getByRole('button', { name: d }));
-    }
-    expect(verifiedCount).toBe(1);
-  });
-
-  it('enforces retry cooldown after 5 wrong PIN attempts and blocks keypad entry during cooldown', () => {
-    const state = buildCoachFixtureState();
-    const settings = { pinHash: hashCoachPin('0420') };
-    let verifiedCount = 0;
-    render(
-      <Providers initial={state}>
-        <GroupPinModal
-          mode="verify"
-          settings={settings}
-          onVerified={() => { verifiedCount += 1; }}
-          onClose={() => {}}
-        />
-      </Providers>,
-    );
-
-    // 5 wrong attempts trigger 30s cooldown
-    for (let attempt = 0; attempt < 5; attempt += 1) {
+      // Wrong PIN: 1234 — 4th dot must render filled immediately before the commit delay resolves
       for (const d of ['1', '2', '3', '4']) {
         fireEvent.click(screen.getByRole('button', { name: d }));
       }
-    }
-    expect(screen.getByRole('alert').textContent).toMatch(/Too many wrong attempts/i);
+      expect(screen.getByLabelText('4 / 4')).toBeTruthy();
+      expect(verifiedCount).toBe(0);
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(verifiedCount).toBe(0);
+      expect(screen.getByRole('alert')).toBeTruthy();
 
-    // Even entering the correct PIN while cooling down must NOT unlock
-    for (const d of ['0', '4', '2', '0']) {
-      fireEvent.click(screen.getByRole('button', { name: d }));
+      // Correct PIN with leading zero: 0420
+      for (const d of ['0', '4', '2', '0']) {
+        fireEvent.click(screen.getByRole('button', { name: d }));
+      }
+      expect(screen.getByLabelText('4 / 4')).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(verifiedCount).toBe(1);
+      void container;
+    } finally {
+      vi.useRealTimers();
     }
-    expect(verifiedCount).toBe(0);
+  });
+
+  it('enforces retry cooldown after 5 wrong PIN attempts and blocks keypad entry during cooldown', () => {
+    vi.useFakeTimers();
+    try {
+      const state = buildCoachFixtureState();
+      const settings = { pinHash: hashCoachPin('0420') };
+      let verifiedCount = 0;
+      render(
+        <Providers initial={state}>
+          <GroupPinModal
+            mode="verify"
+            settings={settings}
+            onVerified={() => { verifiedCount += 1; }}
+            onClose={() => {}}
+          />
+        </Providers>,
+      );
+
+      // 5 wrong attempts trigger 30s cooldown
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        for (const d of ['1', '2', '3', '4']) {
+          fireEvent.click(screen.getByRole('button', { name: d }));
+        }
+        act(() => { vi.advanceTimersByTime(200); });
+      }
+      expect(screen.getByRole('alert').textContent).toMatch(/Too many wrong attempts/i);
+
+      // Even entering the correct PIN while cooling down must NOT unlock
+      for (const d of ['0', '4', '2', '0']) {
+        fireEvent.click(screen.getByRole('button', { name: d }));
+      }
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(verifiedCount).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('walks through PIN + recovery question creation, verifies recovery answer, and supports emergency reset guard', async () => {
+    vi.useFakeTimers();
     const state = buildCoachFixtureState();
     let created: { pin: string; recoveryQuestion: string; recoveryAnswer: string } | null = null;
-    const { unmount } = render(
-      <Providers initial={state}>
-        <GroupPinModal
-          mode="create"
-          requireRecovery
-          onCreatedWithRecovery={(res) => { created = res; }}
-          onClose={() => {}}
-        />
-      </Providers>,
-    );
+    try {
+      const { unmount } = render(
+        <Providers initial={state}>
+          <GroupPinModal
+            mode="create"
+            requireRecovery
+            onCreatedWithRecovery={(res) => { created = res; }}
+            onClose={() => {}}
+          />
+        </Providers>,
+      );
 
-    // Enter & confirm PIN 0420
-    for (const d of ['0', '4', '2', '0']) fireEvent.click(screen.getByRole('button', { name: d }));
-    for (const d of ['0', '4', '2', '0']) fireEvent.click(screen.getByRole('button', { name: d }));
+      // Enter & confirm PIN 0420
+      for (const d of ['0', '4', '2', '0']) fireEvent.click(screen.getByRole('button', { name: d }));
+      act(() => { vi.advanceTimersByTime(200); });
+      for (const d of ['0', '4', '2', '0']) fireEvent.click(screen.getByRole('button', { name: d }));
+      act(() => { vi.advanceTimersByTime(200); });
 
-    // Step 3: pick a preset question and type answer
-    fireEvent.click(screen.getByRole('button', { name: /First gym where I coached/i }));
-    fireEvent.change(screen.getByPlaceholderText(/Type your answer/i), { target: { value: 'Palestra Città' } });
-    fireEvent.click(screen.getByRole('button', { name: /Save PIN & recovery/i }));
-    expect(created).toEqual({
-      pin: '0420',
-      recoveryQuestion: 'First gym where I coached',
-      recoveryAnswer: 'Palestra Città',
-    });
-    unmount();
+      // Step 3: pick a preset question and type answer
+      fireEvent.click(screen.getByRole('button', { name: /First gym where I coached/i }));
+      fireEvent.change(screen.getByPlaceholderText(/Type your answer/i), { target: { value: 'Palestra Città' } });
+      fireEvent.click(screen.getByRole('button', { name: /Save PIN & recovery/i }));
+      expect(created).toEqual({
+        pin: '0420',
+        recoveryQuestion: 'First gym where I coached',
+        recoveryAnswer: 'Palestra Città',
+      });
+      unmount();
 
-    // Now test recovery modal: answer question (case/accent insensitive) -> set new PIN 9876
-    const recoverySettings = {
-      pinHash: hashCoachPin('0420'),
-      recoveryQuestion: 'First gym where I coached',
-      recoveryAnswerHash: hashRecoveryAnswer('Palestra Città'),
-    };
-    let recoveredPin = '';
-    const r1 = render(
-      <Providers initial={state}>
-        <GroupPinRecoveryModal
-          settings={recoverySettings}
-          onRecovered={(pin) => { recoveredPin = pin; }}
-          onEmergencyReset={async () => {}}
-          onClose={() => {}}
-        />
-      </Providers>,
-    );
-    expect(screen.getByText('First gym where I coached')).toBeTruthy();
-    fireEvent.change(screen.getByPlaceholderText(/Type your answer/i), { target: { value: 'palestra citta' } });
-    fireEvent.click(screen.getByRole('button', { name: /Verify answer/i }));
-    for (const d of ['9', '8', '7', '6']) fireEvent.click(screen.getByRole('button', { name: d }));
-    for (const d of ['9', '8', '7', '6']) fireEvent.click(screen.getByRole('button', { name: d }));
-    expect(recoveredPin).toBe('9876');
-    r1.unmount();
+      // Now test recovery modal: answer question (case/accent insensitive) -> set new PIN 9876
+      const recoverySettings = {
+        pinHash: hashCoachPin('0420'),
+        recoveryQuestion: 'First gym where I coached',
+        recoveryAnswerHash: hashRecoveryAnswer('Palestra Città'),
+      };
+      let recoveredPin = '';
+      const r1 = render(
+        <Providers initial={state}>
+          <GroupPinRecoveryModal
+            settings={recoverySettings}
+            onRecovered={(pin) => { recoveredPin = pin; }}
+            onEmergencyReset={async () => {}}
+            onClose={() => {}}
+          />
+        </Providers>,
+      );
+      expect(screen.getByText('First gym where I coached')).toBeTruthy();
+      fireEvent.change(screen.getByPlaceholderText(/Type your answer/i), { target: { value: 'palestra citta' } });
+      fireEvent.click(screen.getByRole('button', { name: /Verify answer/i }));
+      for (const d of ['9', '8', '7', '6']) fireEvent.click(screen.getByRole('button', { name: d }));
+      act(() => { vi.advanceTimersByTime(200); });
+      for (const d of ['9', '8', '7', '6']) fireEvent.click(screen.getByRole('button', { name: d }));
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(recoveredPin).toBe('9876');
+      r1.unmount();
 
-    // Test emergency fallback: "Can't remember the answer?" -> Export backup button present & RESET keyword guards reset
-    let resetCalled = 0;
-    render(
-      <Providers initial={state}>
-        <GroupPinRecoveryModal
-          settings={recoverySettings}
-          onRecovered={() => {}}
-          onEmergencyReset={async () => { resetCalled += 1; }}
-          onClose={() => {}}
-        />
-      </Providers>,
-    );
-    fireEvent.click(screen.getByRole('button', { name: /Can’t remember the answer/i }));
-    expect(screen.getByRole('button', { name: /Export backup/i })).toBeTruthy();
-    const resetBtn = screen.getByRole('button', { name: /Reset app data/i }) as HTMLButtonElement;
-    expect(resetBtn.disabled).toBe(true);
-    fireEvent.change(screen.getByPlaceholderText('RESET'), { target: { value: 'reset' } });
-    expect(resetBtn.disabled).toBe(false);
-    fireEvent.click(resetBtn);
-    await waitFor(() => {
-      expect(resetCalled).toBe(1);
-    });
+      vi.useRealTimers();
+
+      // Test emergency fallback: "Can't remember the answer?" -> Export backup button present & RESET keyword guards reset
+      let resetCalled = 0;
+      render(
+        <Providers initial={state}>
+          <GroupPinRecoveryModal
+            settings={recoverySettings}
+            onRecovered={() => {}}
+            onEmergencyReset={async () => { resetCalled += 1; }}
+            onClose={() => {}}
+          />
+        </Providers>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: /Can’t remember the answer/i }));
+      expect(screen.getByRole('button', { name: /Export backup/i })).toBeTruthy();
+      const resetBtn = screen.getByRole('button', { name: /Reset app data/i }) as HTMLButtonElement;
+      expect(resetBtn.disabled).toBe(true);
+      fireEvent.change(screen.getByPlaceholderText('RESET'), { target: { value: 'reset' } });
+      expect(resetBtn.disabled).toBe(false);
+      fireEvent.click(resetBtn);
+      await waitFor(() => {
+        expect(resetCalled).toBe(1);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('enforces read-only Apparatus lock, shows non-blocking Injury reminders, and keeps sidebar uncovered in Full widget view', async () => {
@@ -727,5 +756,113 @@ describe('Multi-Gymnast (Group) Mode UI flows', () => {
     fireEvent.click(annaFxCell);
     expect(screen.getByText(/Anna · Floor/i)).toBeTruthy();
     expect(screen.getAllByText('Floor Gold').length).toBeGreaterThan(0);
+  });
+
+  it('supports PIN-less launch/exit, Focus Mode page blocking, landscape sidebar collapse, and per-athlete tab/tile/modal preservation', async () => {
+    const baseState = buildCoachFixtureState();
+    const state: AppState = {
+      ...baseState,
+      settings: {
+        ...baseState.settings,
+        coach: {
+          ...baseState.settings.coach!,
+          groupMode: {
+            lockApparatusTab: false,
+            keepScreenAwake: false,
+            androidPinScreen: false,
+            lastGroupId: 'grp-1',
+          },
+        },
+      },
+    };
+
+    function Launcher({ hideApparatusTab = false, hideStatsTab = false }: { hideApparatusTab?: boolean; hideStatsTab?: boolean }) {
+      const gm = useCoachGroupMode();
+      return gm.groupModeActive ? (
+        <CoachGroupModeShell />
+      ) : (
+        <button
+          type="button"
+          onClick={() =>
+            gm.launchGroupMode({
+              groupId: 'grp-1',
+              lockApparatusTab: false,
+              hideApparatusTab,
+              hideStatsTab,
+              keepScreenAwake: false,
+              androidPinScreen: false,
+            })
+          }
+        >
+          launch-pinless
+        </button>
+      );
+    }
+
+    const r1 = render(
+      <Providers initial={state}>
+        <Launcher />
+      </Providers>,
+    );
+
+    // Launch without PIN
+    fireEvent.click(screen.getByText('launch-pinless'));
+    expect(document.querySelector('[data-group-sidebar="full"]')).toBeTruthy();
+
+    // Collapse people selection sidebar in horizontal orientation & reopen it
+    fireEvent.click(screen.getByRole('button', { name: /Collapse gymnast list/i }));
+    expect(document.querySelector('[data-group-sidebar="full"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Expand gymnast list/i }));
+    expect(document.querySelector('[data-group-sidebar="full"]')).toBeTruthy();
+
+    // Expand Anna's Floor tile, open LogAttemptModal for Anna, then switch directly to Beatrice while modal is open
+    const fxLogBtn = screen.getAllByRole('button', { name: /Log FX/i })[0];
+    fireEvent.click(fxLogBtn);
+    await waitFor(() => {
+      expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
+    // Switch to Zoe while Anna's modal is open (sidebar stays interactive!)
+    const zoeBtn = document.querySelector<HTMLButtonElement>('[data-group-athlete-id="ath-zoe"]');
+    expect(zoeBtn).toBeTruthy();
+    fireEvent.click(zoeBtn!);
+
+    // Zoe starts on Training with no open visible dialog
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    // Switch Zoe to Stats tab
+    fireEvent.click(screen.getByRole('button', { name: 'Stats' }));
+
+    // Switch back to Anna -> Anna's open modal is still open!
+    const annaBtn = document.querySelector<HTMLButtonElement>('[data-group-athlete-id="ath-anna"]');
+    expect(annaBtn).toBeTruthy();
+    fireEvent.click(annaBtn!);
+    await waitFor(() => {
+      expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
+    // Switch back to Zoe -> Zoe is still on Stats!
+    fireEvent.click(zoeBtn!);
+    await waitFor(() => {
+      const statsTab = screen.getByRole('button', { name: 'Stats' });
+      expect(statsTab.getAttribute('aria-current')).toBe('page');
+    });
+
+    // Exit Group Mode without PIN -> returns immediately with no PIN prompt
+    fireEvent.click(screen.getByRole('button', { name: /Exit Group Mode/i }));
+    expect(screen.getByText('launch-pinless')).toBeTruthy();
+    r1.unmount();
+
+    // Focus mode: hiding both Apparatus and Stats hides the nav pill completely
+    render(
+      <Providers initial={state}>
+        <Launcher hideApparatusTab hideStatsTab />
+      </Providers>,
+    );
+    fireEvent.click(screen.getByText('launch-pinless'));
+    expect(document.querySelector('.kh-nav-pill')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Apparatus' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Stats' })).toBeNull();
   });
 });

@@ -102,6 +102,7 @@ export function ModalHost() {
               <Suspense fallback={null} key={modal.id}>
                 <CoachBlockModal
                   groupId={modal.groupId}
+                  athleteId={modal.athleteId}
                   date={modal.date}
                   sessionId={modal.sessionId}
                   blockId={modal.blockId}
@@ -145,7 +146,16 @@ export function ModalHost() {
           case 'coachPlanTemplates':
             return <Suspense fallback={null} key={modal.id}><CoachPlanTemplatesModal groupId={modal.groupId} weekStart={modal.weekStart} onClose={onClose} /></Suspense>;
           case 'coachCopyWeek':
-            return <Suspense fallback={null} key={modal.id}><CoachCopyWeekModal groupId={modal.groupId} toWeekStart={modal.toWeekStart} onClose={onClose} /></Suspense>;
+            return (
+              <Suspense fallback={null} key={modal.id}>
+                <CoachCopyWeekModal
+                  groupId={modal.groupId}
+                  toWeekStart={modal.toWeekStart}
+                  athleteId={modal.athleteId}
+                  onClose={onClose}
+                />
+              </Suspense>
+            );
           case 'coachSharePlan':
             return (
               <Suspense fallback={null} key={modal.id}>

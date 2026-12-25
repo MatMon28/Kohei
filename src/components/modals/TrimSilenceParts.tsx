@@ -176,7 +176,7 @@ export function TrimHeroTimeline({
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-3 bottom-0">
+      <div className="pointer-events-none absolute inset-x-0 top-3 bottom-0 z-[12]">
         {marks.map((mark, idx) => {
           const pos = Math.min(98.5, Math.max(1.5, effToVisualPct(mark.timeSec)));
           return (
@@ -185,17 +185,17 @@ export function TrimHeroTimeline({
               type="button"
               onClick={() => onJumpToMark(mark.timeSec)}
               style={{ left: `${pos}%` }}
-              className="pointer-events-auto absolute -top-2.5 bottom-0 z-[5] flex -translate-x-1/2 flex-col items-center"
+              className="pointer-events-auto absolute -top-2.5 bottom-0 z-[12] flex -translate-x-1/2 flex-col items-center"
               aria-label={`${mark.label} (${formatAudioTenths(mark.timeSec)})`}
               title={`${mark.label} · ${formatAudioTenths(mark.timeSec)}`}
             >
               <span
-                className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-tone px-1 text-[10px] font-extrabold leading-none text-tone-ink ring-1 ring-tone-border"
+                className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-tone px-1 text-[10px] font-extrabold leading-none text-tone-ink ring-1 ring-card shadow-sm"
                 data-tone="PH"
               >
                 {idx + 1}
               </span>
-              <span className="w-[1.5px] flex-1 bg-tone-border/70" data-tone="PH" />
+              <span className="w-0.5 flex-1 bg-tone-accent ring-[0.5px] ring-card/75" data-tone="PH" />
             </button>
           );
         })}
@@ -428,7 +428,7 @@ export function TrimMarksInspector({
       >
         <input
           type="text"
-          className="kh-input min-w-0 flex-1 !py-1.5 !text-xs"
+          className="kh-input !h-9 !min-h-9 min-w-0 flex-1 !rounded-xl !px-3 !py-0 !text-xs"
           placeholder={t.music.markPlaceholder}
           aria-label={t.music.markPlaceholder}
           value={draftLabel}
@@ -436,15 +436,15 @@ export function TrimMarksInspector({
         />
         <button
           type="submit"
-          className="kh-btn pressable shrink-0 tabular-nums"
+          className="kh-btn pressable !inline-flex !h-9 !min-h-9 shrink-0 items-center justify-center !gap-1 !px-3 !text-xs whitespace-nowrap tabular-nums"
           data-size="sm"
           data-variant="tone"
           data-tone="PH"
           aria-label={t.music.addMark}
           title={t.music.addMark}
         >
-          <Plus size={13} aria-hidden="true" />
-          <span>{formatAudioTenths(playheadSec)}</span>
+          <Plus size={13} className="shrink-0" aria-hidden="true" />
+          <span className="leading-none">{formatAudioTenths(playheadSec)}</span>
         </button>
       </form>
 

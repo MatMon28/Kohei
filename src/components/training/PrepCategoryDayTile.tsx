@@ -6,6 +6,7 @@ import { upsertLivePrepLog } from '../../context/actions';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { PlannedBlock, PrepCategory, PrepLog } from '../../types';
 import { cn } from '../../utils/cn';
+import { parseNoteLines } from '../../utils/coachScheduleSplit';
 import { nowOn } from '../../utils/dates';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { uid } from '../../utils/ids';
@@ -46,6 +47,7 @@ export function PrepCategoryDayTile({
   const { state, isCoach, t, lang, toggleExpanded, mutate, openModal, confirm, groupSessionView } = useApp();
   const { focusActive, launchTabataInFocus, launchCountdownInFocus, startFlexibleTabata } = useFocus();
   const readOnlyPlan = Boolean(groupSessionView?.readOnlyPlan);
+  const coachBlockMeta = groupSessionView?.coachBlockMeta;
   const timerWidgetAllowed = groupSessionView
     ? Boolean(groupSessionView.onLaunchGroupTimer)
     : (!isCoach && (state.settings.focusMode?.enabledWidgets ?? ['timer', 'counter', 'challenge']).includes('timer'));
@@ -180,6 +182,8 @@ export function PrepCategoryDayTile({
     const blockTarget = entry.blockRef
       ? { date, sessionId: entry.blockRef.sessionId, blockId: entry.blockRef.block.id }
       : undefined;
+    const coachMeta = entry.blockRef ? coachBlockMeta?.[entry.blockRef.block.id] : undefined;
+    const coachNoteLines = parseNoteLines(coachMeta?.notes);
     const rawLaunchInfo = timerWidgetAllowed ? getPrepTimerLaunchInfo(entry) : null;
     const launchInfo = groupSessionView && rawLaunchInfo?.kind === 'FLEX_TABATA' ? null : rawLaunchInfo;
     const launchLabel = launchInfo?.kind === 'COUNTDOWN' ? t.prep.startTimerAction : t.focus.launchTabata;
@@ -192,6 +196,7 @@ export function PrepCategoryDayTile({
               {entry.title}
             </div>
             <div className="text-xs font-semibold text-muted tabular-nums">
+              {coachMeta?.startTime && coachMeta?.endTime ? `${coachMeta.startTime}–${coachMeta.endTime} · ` : ''}
               {t.prep.modes[entry.mode]}
               {entry.durationMinutes ? ` · ${entry.durationMinutes} ${t.common.min}` : ''}
             </div>
@@ -264,7 +269,21 @@ export function PrepCategoryDayTile({
                 <Pencil size={14} />
               </button>
             )}
-            {entry.items.length > 0 && (
+            {coachNoteLines.length > 0 && (
+          <ul className="space-y-1.5">
+            {coachNoteLines.map((line, lineIdx) => (
+              <li
+                key={lineIdx}
+                className="flex items-baseline gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-xs font-semibold leading-snug text-ink"
+              >
+                <span className="flex-none font-extrabold text-muted tabular-nums">{lineIdx + 1}.</span>
+                <span className="min-w-0 flex-1 break-words whitespace-normal">{line}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {entry.items.length > 0 && (
               <button
                 type="button"
                 className="kh-mini-btn pressable"
@@ -278,6 +297,20 @@ export function PrepCategoryDayTile({
             )}
           </div>
         </div>
+
+        {coachNoteLines.length > 0 && (
+          <ul className="space-y-1.5">
+            {coachNoteLines.map((line, lineIdx) => (
+              <li
+                key={lineIdx}
+                className="flex items-baseline gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-xs font-semibold leading-snug text-ink"
+              >
+                <span className="flex-none font-extrabold text-muted tabular-nums">{lineIdx + 1}.</span>
+                <span className="min-w-0 flex-1 break-words whitespace-normal">{line}</span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {entry.items.length > 0 && (
           <Collapse open={!isListCollapsed}>
@@ -382,19 +415,22 @@ export function PrepCategoryDayTile({
         const blockTarget = active.blockRef
           ? { date, sessionId: active.blockRef.sessionId, blockId: active.blockRef.block.id }
           : undefined;
+        const activeMeta = active.blockRef ? coachBlockMeta?.[active.blockRef.block.id] : undefined;
+        const combinedNotes = [activeMeta?.notes, active.notes].filter((n): n is string => Boolean(n?.trim())).join('\n') || undefined;
+        const timePrefix = activeMeta?.startTime && activeMeta?.endTime ? `${activeMeta.startTime}–${activeMeta.endTime} · ` : '';
         return (
           <PrepFullscreenSheet
             open
             onClose={() => setFullscreenKey(null)}
             title={active.title}
-            subtitle={`${t.prep.modes[active.mode]}${active.durationMinutes ? ` · ${active.durationMinutes} ${t.common.min}` : ''}`}
+            subtitle={`${timePrefix}${t.prep.modes[active.mode]}${active.durationMinutes ? ` · ${active.durationMinutes} ${t.common.min}` : ''}`}
             icon={category.icon}
             tone={category.tone}
             mode={active.mode}
             items={active.items}
             tabata={active.tabata}
             circuit={active.circuit}
-            notes={active.notes}
+            notes={combinedNotes}
             allDone={active.done}
             onToggleItem={(itemId) => toggleEntryItemDone(active, itemId)}
             onUpdateItems={(nextItems) => updateEntryItems(active, nextItems)}

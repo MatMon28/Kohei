@@ -8,11 +8,13 @@ import { prepCategoryName } from '../../data/prepCategories';
 import type { Apparatus, DayPlan, PlannedBlock, PrepIconId } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
+import { parseNoteLines } from '../../utils/coachScheduleSplit';
 import { formatMinutes } from '../../utils/dates';
 import {
   aggregateWeekPlan, allocateApparatusSessionProgress, summarizeDayPlan, weekDaysOf, weekStartOf,
 } from '../../utils/planning';
 import { createPlanNameResolvers } from '../../utils/planResolvers';
+import { suppressNextExpandScroll } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
@@ -149,14 +151,15 @@ export function TrainingPlanSummaryCard({
   };
 
   const jumpToApparatus = (apparatus: Apparatus) => {
-    if ((state.settings.hiddenApparatus ?? []).includes(apparatus)) {
-      onRevealHidden?.();
-    }
+    onRevealHidden?.();
+    suppressNextExpandScroll(400);
     setExpanded(`training:${apparatus}`, true);
     onRequestScroll?.(`apparatus-tile-${apparatus}`);
   };
 
   const jumpToPrepCategory = (categoryId: string) => {
+    onRevealHidden?.();
+    suppressNextExpandScroll(400);
     setExpanded(`training:prep:${categoryId}`, true);
     onRequestScroll?.(`prep-cat-${categoryId}`);
   };
@@ -168,6 +171,11 @@ export function TrainingPlanSummaryCard({
     }
     jumpToPrepCategory(block.categoryId);
   };
+
+  const totalCoachBlocks = useMemo(
+    () => activeSessions.reduce((sum, s) => sum + s.blocks.length, 0),
+    [activeSessions],
+  );
 
   if (effectiveRest || (activeSessions.length === 0 && weeklyAnytimeItems.length === 0)) {
     return null;
@@ -191,11 +199,13 @@ export function TrainingPlanSummaryCard({
         </span>
         {isHalf ? (
           <span className="min-w-0 flex-1 truncate text-xs font-extrabold tabular-nums">
-            {daySummary.tasksTotal > 0
-              ? `${daySummary.tasksDone}/${daySummary.tasksTotal}`
-              : daySummary.repsTarget > 0
-                ? `${daySummary.repsDone}/${daySummary.repsTarget}`
-                : t.training.planSummaryTitle}
+            {readOnlyPlan
+              ? `${totalCoachBlocks}`
+              : daySummary.tasksTotal > 0
+                ? `${daySummary.tasksDone}/${daySummary.tasksTotal}`
+                : daySummary.repsTarget > 0
+                  ? `${daySummary.repsDone}/${daySummary.repsTarget}`
+                  : t.training.planSummaryTitle}
           </span>
         ) : (
           <span className="min-w-0 flex-1">
@@ -207,7 +217,13 @@ export function TrainingPlanSummaryCard({
                 </span>
               )}
             </span>
-            {(daySummary.repsTarget > 0 || daySummary.tasksTotal > 0) && (
+            {readOnlyPlan ? (
+              totalCoachBlocks > 0 && (
+                <span className="mt-0.5 block text-xs font-semibold text-muted tabular-nums">
+                  {totalCoachBlocks} {t.coach.training.blocksCount}
+                </span>
+              )
+            ) : (daySummary.repsTarget > 0 || daySummary.tasksTotal > 0) && (
               <span className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs font-semibold text-muted tabular-nums">
                 {daySummary.repsTarget > 0 && (
                   <span>{fmt(t.training.todayReps, { done: daySummary.repsDone, target: daySummary.repsTarget })}</span>
@@ -240,32 +256,66 @@ export function TrainingPlanSummaryCard({
                       const sDone = block.skills.reduce((s, sk) => s + Math.min(sk.target, apProg?.skills.get(`${session.id}:${block.id}:${sk.id}`) ?? 0), 0);
                       const hasTargets = rTarget + sTarget > 0;
                       const allMet = hasTargets && rDone >= rTarget && sDone >= sTarget;
-                      const hasLoggedAp = readOnlyPlan && dayAttempts.some((a) => a.apparatus === block.apparatus);
-                      const checked = Boolean(block.done) || allMet || hasLoggedAp;
+                      const checked = Boolean(block.done) || allMet;
                       const meta = coachBlockMeta?.[block.id];
+                      const noteLines = readOnlyPlan ? parseNoteLines(meta?.notes) : [];
                       const parts: string[] = [];
                       if (meta?.startTime && meta?.endTime) parts.push(`${meta.startTime}–${meta.endTime}`);
                       if (rTarget > 0) parts.push(`${t.short.R} ${rDone}/${rTarget}`);
                       if (sTarget > 0) parts.push(`${t.short.S} ${sDone}/${sTarget}`);
-                      if (!parts.length || (parts.length === 1 && meta?.startTime)) parts.push(`${block.minutes} ${t.common.min}`);
+                      if (!parts.length || (parts.length === 1 && meta?.startTime)) parts.push(formatMinutes(block.minutes));
+
+                      if (readOnlyPlan) {
+                        const customTitle = meta?.title?.trim();
+                        const apLabel = apparatusName(block.apparatus);
+                        return (
+                          <button
+                            key={block.id}
+                            type="button"
+                            onClick={() => jumpToBlock(block)}
+                            aria-label={apLabel}
+                            className="pressable block w-full rounded-2xl bg-inset px-3 py-2.5 text-left transition-colors hover:bg-hover"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <span data-tone={block.apparatus} className="grid size-8 flex-none place-items-center rounded-xl bg-tone text-tone-ink" data-tone-ink>
+                                <ApparatusIcon apparatus={block.apparatus} size={17} />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block break-words whitespace-normal text-sm font-extrabold leading-snug text-ink">
+                                  {apLabel}
+                                  {customTitle && customTitle !== apLabel ? ` · ${customTitle}` : ''}
+                                </span>
+                                <span className="block text-xs font-semibold text-muted tabular-nums">
+                                  {parts.join(' · ')}
+                                </span>
+                              </span>
+                              <ArrowRight size={15} className="flex-none text-muted" aria-hidden="true" />
+                            </span>
+                            {noteLines.length > 0 && (
+                              <span className="mt-2 block space-y-1 border-t border-line/60 pt-2">
+                                {noteLines.map((line, idx) => (
+                                  <span key={idx} className="flex items-baseline gap-1.5 text-xs font-semibold leading-snug text-ink/90">
+                                    <span className="flex-none font-extrabold text-muted tabular-nums">{idx + 1}.</span>
+                                    <span className="min-w-0 flex-1 break-words whitespace-normal">{line}</span>
+                                  </span>
+                                ))}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      }
 
                       return (
                         <div key={block.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
-                          {readOnlyPlan ? (
-                            <span className="flex-none p-0.5" aria-hidden="true">
-                              <TaskCheckBox checked={checked} />
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'APPARATUS' ? { ...b, done: !checked } : b))}
-                              aria-pressed={checked}
-                              aria-label={`${apparatusName(block.apparatus)} ${checked ? t.common.done : ''}`}
-                              className="flex-none p-0.5"
-                            >
-                              <TaskCheckBox checked={checked} />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'APPARATUS' ? { ...b, done: !checked } : b))}
+                            aria-pressed={checked}
+                            aria-label={`${apparatusName(block.apparatus)} ${checked ? t.common.done : ''}`}
+                            className="flex-none p-0.5"
+                          >
+                            <TaskCheckBox checked={checked} />
+                          </button>
                           <button
                             type="button"
                             onClick={() => jumpToBlock(block)}
@@ -278,7 +328,6 @@ export function TrainingPlanSummaryCard({
                             <span className="min-w-0 flex-1">
                               <span className={cn('block truncate text-sm font-extrabold', checked && 'line-through opacity-65')}>{apparatusName(block.apparatus)}</span>
                               <span className="block truncate text-xs font-semibold text-muted tabular-nums">{parts.join(' · ')}</span>
-                              {meta?.notes && <span className="block truncate text-[11px] font-medium text-muted">{meta.notes}</span>}
                             </span>
                             <ArrowRight size={15} className="flex-none text-muted" aria-hidden="true" />
                           </button>
@@ -287,30 +336,66 @@ export function TrainingPlanSummaryCard({
                     }
 
                     const cat = state.prepCategories.find((c) => c.id === block.categoryId);
-                    const hasLoggedPrep = readOnlyPlan && state.prepLogs.some(
-                      (l) => l.date === date && l.categoryId === block.categoryId && (!block.planId || l.planId === block.planId),
-                    );
-                    const checked = Boolean(block.done || block.loggedId || hasLoggedPrep);
+                    const checked = Boolean(block.done || block.loggedId);
                     const title = block.title || (cat ? prepCategoryName(cat, lang) : t.nav.prep);
                     const tone = cat?.tone ?? 'COND';
                     const meta = coachBlockMeta?.[block.id];
+                    const noteLines = readOnlyPlan ? parseNoteLines(meta?.notes) : [];
+
+                    if (readOnlyPlan) {
+                      const timeParts = [
+                        meta?.startTime && meta?.endTime ? `${meta.startTime}–${meta.endTime}` : null,
+                        t.prep.modes[block.mode],
+                        formatMinutes(block.durationMinutes),
+                      ].filter(Boolean).join(' · ');
+
+                      return (
+                        <button
+                          key={block.id}
+                          type="button"
+                          onClick={() => jumpToBlock(block)}
+                          aria-label={title}
+                          className="pressable block w-full rounded-2xl bg-inset px-3 py-2.5 text-left transition-colors hover:bg-hover"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <span data-tone={tone} className="grid size-8 flex-none place-items-center rounded-xl bg-tone text-tone-ink" data-tone-ink>
+                              <PrepIcon id={cat?.icon ?? 'DUMBBELL'} size={17} />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block break-words whitespace-normal text-sm font-extrabold leading-snug text-ink">
+                                {title}
+                              </span>
+                              <span className="block break-words whitespace-normal text-xs font-semibold text-muted tabular-nums">
+                                {timeParts}
+                              </span>
+                            </span>
+                            <ArrowRight size={15} className="flex-none text-muted" aria-hidden="true" />
+                          </span>
+                          {noteLines.length > 0 && (
+                            <span className="mt-2 block space-y-1 border-t border-line/60 pt-2">
+                              {noteLines.map((line, idx) => (
+                                <span key={idx} className="flex items-baseline gap-1.5 text-xs font-semibold leading-snug text-ink/90">
+                                  <span className="flex-none font-extrabold text-muted tabular-nums">{idx + 1}.</span>
+                                  <span className="min-w-0 flex-1 break-words whitespace-normal">{line}</span>
+                                </span>
+                              ))}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    }
+
                     return (
                       <div key={block.id} className="flex items-center gap-2 rounded-2xl bg-inset px-2.5 py-2">
-                        {readOnlyPlan ? (
-                          <span className="flex-none p-0.5" aria-hidden="true">
-                            <TaskCheckBox checked={checked} />
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'PREP' ? { ...b, done: !checked } : b))}
-                            aria-pressed={checked}
-                            aria-label={`${title} ${checked ? t.common.done : ''}`}
-                            className="flex-none p-0.5"
-                          >
-                            <TaskCheckBox checked={checked} />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => patchBlock(session.id, block.id, (b) => (b.kind === 'PREP' ? { ...b, done: !checked } : b))}
+                          aria-pressed={checked}
+                          aria-label={`${title} ${checked ? t.common.done : ''}`}
+                          className="flex-none p-0.5"
+                        >
+                          <TaskCheckBox checked={checked} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => jumpToBlock(block)}
@@ -325,7 +410,6 @@ export function TrainingPlanSummaryCard({
                             <span className="block break-words whitespace-normal text-xs font-semibold text-muted tabular-nums">
                               {meta?.startTime && meta?.endTime ? `${meta.startTime}–${meta.endTime} · ` : ''}{t.prep.modes[block.mode]} · {block.durationMinutes} {t.common.min}
                             </span>
-                            {meta?.notes && <span className="block truncate text-[11px] font-medium text-muted">{meta.notes}</span>}
                           </span>
                           <ArrowRight size={15} className="flex-none text-muted" aria-hidden="true" />
                         </button>

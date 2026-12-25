@@ -176,6 +176,28 @@ export interface CoachDayPlan {
   updatedAt: string;
 }
 
+export interface CoachAthleteDayPlan {
+  /** Keyed by `${date}:${groupId}:${athleteId}`. */
+  id: string;
+  date: string;
+  groupId: string;
+  athleteId: string;
+  isRest: boolean;
+  sessions: CoachPlannedSession[];
+  updatedAt: string;
+}
+
+export interface CoachAthleteRecurringPlan {
+  /** Keyed by `${groupId}:${athleteId}:${weekday}`. */
+  id: string;
+  groupId: string;
+  athleteId: string;
+  weekday: WeekdayKey;
+  isRest: boolean;
+  sessions: CoachPlannedSession[];
+  updatedAt: string;
+}
+
 export interface CoachPlanTemplateDay {
   weekIndex: number;
   weekday: WeekdayKey;

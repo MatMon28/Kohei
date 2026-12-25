@@ -17,7 +17,7 @@ import {
   weekStartOf,
 } from '../../utils/planning';
 import { createPlanNameResolvers } from '../../utils/planResolvers';
-import { scheduleScrollToBlockFocus, scrollToTileTop } from '../../utils/scrollToTile';
+import { scheduleScrollToBlockFocus, scrollToTileTop, suppressNextExpandScroll } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
@@ -94,6 +94,9 @@ export function PlanView() {
 
   const dayEls = useRef<Record<string, HTMLElement | null>>({});
   const blockEls = useRef<Record<string, HTMLElement | null>>({});
+  const cancelScrollRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => cancelScrollRef.current?.(), []);
 
   // Sync view when jumping from Training -> Plan on a specific week/day.
   if (planFocusDate !== seenFocusDate) {
@@ -116,7 +119,20 @@ export function PlanView() {
 
   useEffect(() => {
     if (!planFocusDate) return;
-    requestAnimationFrame(() => requestAnimationFrame(() => scrollToTileTop(dayEls.current[planFocusDate])));
+    const targetDate = planFocusDate;
+    suppressNextExpandScroll(400);
+    cancelScrollRef.current?.();
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        scrollToTileTop(dayEls.current[targetDate]);
+      });
+    });
+    cancelScrollRef.current = () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
     clearPlanFocusDate();
   }, [planFocusDate, clearPlanFocusDate]);
 
@@ -164,15 +180,16 @@ export function PlanView() {
     return map;
   }, [weekDates, dayPlanByDate, byDate, apparatusList, resolveRoutineName, resolveSkillName]);
 
-  const cancelScrollRef = useRef<(() => void) | null>(null);
-  useEffect(() => () => cancelScrollRef.current?.(), []);
-
   const scrollBlockIntoFocus = (blockId: string) => {
     cancelScrollRef.current?.();
-    cancelScrollRef.current = scheduleScrollToBlockFocus(() => blockEls.current[blockId] ?? null);
+    cancelScrollRef.current = scheduleScrollToBlockFocus(
+      () => blockEls.current[blockId] ?? null,
+      { waitForCollapse: true },
+    );
   };
 
   const expandBlock = (date: string, blockId: string) => {
+    suppressNextExpandScroll(400);
     setExpandedBlockByDay((prev) => ({ ...prev, [date]: blockId }));
     scrollBlockIntoFocus(blockId);
   };
@@ -202,6 +219,7 @@ export function PlanView() {
       const isRest = dp ? dp.isRest : isWeekdayDefaultRest(state.settings, candidate);
       if (!isRest) {
         const firstBlock = dp?.sessions.find((s) => s.blocks.length > 0)?.blocks[0]?.id ?? null;
+        suppressNextExpandScroll(400);
         setExpandedDay(candidate);
         setExpandedBlockByDay((prev) => ({ ...prev, [candidate]: firstBlock }));
         cancelScrollRef.current?.();

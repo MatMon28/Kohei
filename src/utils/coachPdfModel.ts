@@ -27,6 +27,8 @@ export interface CoachPdfExportOptions {
   /** YYYY-MM-DD (in WEEK mode, normalized via weekStartOf). */
   date: string;
   groupIds: string[];
+  /** Optional individual gymnast id; resolves that gymnast's effective plan instead of the whole group. */
+  athleteId?: string;
   hideDate: boolean;
   separateTimetablePerGroup: boolean;
   showRestDays: boolean;
@@ -154,7 +156,18 @@ export function buildCoachPdfModel(
   const groupOrderMap = new Map<string, number>();
   state.coachGroups.forEach((g, idx) => groupOrderMap.set(g.id, idx));
 
-  const selectedGroups = state.coachGroups.filter((g) => selectedIdSet.has(g.id));
+  const selectedGroupsRaw = state.coachGroups.filter((g) => selectedIdSet.has(g.id));
+  const targetAthlete = options.athleteId
+    ? state.coachAthletes.find((a) => a.id === options.athleteId)
+    : undefined;
+  const rawGroupById = new Map(selectedGroupsRaw.map((g) => [g.id, g]));
+  const selectedGroups = targetAthlete
+    ? selectedGroupsRaw.map((g) => ({
+        ...g,
+        name: `${g.name} · ${targetAthlete.name}`,
+        subgroups: [],
+      }))
+    : selectedGroupsRaw;
   const prepCatMap = new Map(state.prepCategories.map((c) => [c.id, c]));
   const prepPlanMap = new Map(state.prepPlans.map((p) => [p.id, p]));
   const personMap = new Map(state.coachPeople.map((p) => [p.id, p]));
@@ -199,7 +212,8 @@ export function buildCoachPdfModel(
       const pageIndex = timetablePages.length;
       const chunk = selectedGroups.slice(i, i + DAY_GROUPS_PER_PAGE);
       const columns: CoachPdfDayColumn[] = chunk.map((group) => {
-        const entries = collectDayBlockEntries(state, group, options.date);
+        const rawGroup = rawGroupById.get(group.id) ?? group;
+        const entries = collectDayBlockEntries(state, rawGroup, options.date, options.athleteId, group);
         const tiles = entries.map((entry) => buildTileFromEntry(entry, pageIndex, 0, 1, false));
         return {
           key: `${options.date}:${group.id}`,
@@ -225,7 +239,11 @@ export function buildCoachPdfModel(
     const blockCache = new Map<string, ResolvedBlockEntry[]>();
     for (const date of weekDates) {
       for (const group of selectedGroups) {
-        blockCache.set(`${date}:${group.id}`, collectDayBlockEntries(state, group, date));
+        const rawGroup = rawGroupById.get(group.id) ?? group;
+        blockCache.set(
+          `${date}:${group.id}`,
+          collectDayBlockEntries(state, rawGroup, date, options.athleteId, group),
+        );
       }
     }
 

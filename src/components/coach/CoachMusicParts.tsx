@@ -598,19 +598,19 @@ export function MusicMarksSection({
           onChange={(e) => setLabel(e.target.value)}
           placeholder={t.music.markPlaceholder}
           aria-label={t.music.markPlaceholder}
-          className="kh-input min-w-0 flex-1 !py-1.5 !text-xs"
+          className="kh-input !h-8 !min-h-8 min-w-0 flex-1 !rounded-xl !px-3 !py-0 !text-xs"
         />
         <button
           type="submit"
-          className="kh-btn pressable !min-h-8 shrink-0 !gap-1 !px-2.5 !text-xs tabular-nums"
+          className="kh-btn pressable !inline-flex !h-8 !min-h-8 shrink-0 items-center justify-center !gap-1 !px-2.5 !text-xs whitespace-nowrap tabular-nums"
           data-size="sm"
           data-variant="tone"
           data-tone="PH"
           aria-label={t.music.addMark}
           title={t.music.addMark}
         >
-          <Plus size={12} aria-hidden="true" />
-          <span>{formatAudioPlayhead(clampedNow)}</span>
+          <Plus size={12} className="shrink-0" aria-hidden="true" />
+          <span className="leading-none">{formatAudioPlayhead(clampedNow)}</span>
         </button>
       </form>
 

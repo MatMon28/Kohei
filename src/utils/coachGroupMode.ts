@@ -22,7 +22,12 @@ import {
   synthesizeAthleteAppState,
   type AthleteAdaptedDayPlan,
 } from './coachGroupModeDiary';
-import { parseTimeMinutes, resolveEffectiveGroupDay } from './coachSchedule';
+import {
+  parseTimeMinutes,
+  resolveEffectiveAthleteDay,
+  resolveEffectiveGroupDay,
+  type AthleteScheduleStateSlice,
+} from './coachSchedule';
 import { getBlockSubgroupLanes } from './coachScheduleSplit';
 import { weekDaysOf, weekStartOf } from './planning';
 import { computePrepCompletionPct } from './prep';
@@ -169,17 +174,20 @@ export function extractBlockActivityIcons(
 }
 
 /**
- * Resolves NOW and NEXT rotation blocks for a group on `date` at `nowMinutes`,
- * returning icon-only activity lists (side-by-side lanes when split by subgroup)
+ * Resolves NOW and NEXT rotation blocks for a group (or a specific athlete when `athleteId` is given)
+ * on `date` at `nowMinutes`, returning icon-only activity lists (side-by-side lanes when split by subgroup)
  * plus a per-subgroup current activity map for sidebar subgroup headers.
  */
 export function resolveGroupLiveBlocks(
-  state: Pick<AppState, 'coachRecurringPlans' | 'coachDayPlans'>,
+  state: AthleteScheduleStateSlice,
   group: CoachGroup,
   date: string,
   nowMinutes: number,
+  athleteId?: string,
 ): GroupResolvedLiveRotation {
-  const effective = resolveEffectiveGroupDay(state, group, date);
+  const effective = athleteId
+    ? resolveEffectiveAthleteDay(state, group, athleteId, date)
+    : resolveEffectiveGroupDay(state, group, date);
   const sessions = effective.isRest ? [] : effective.sessions;
   const allBlocks: Array<{ session: CoachPlannedSession; block: CoachPlannedBlock; startMin: number; endMin: number }> = [];
   for (const session of sessions) {
@@ -310,7 +318,7 @@ const STANDARD_RECAP_APPARATUS: Record<'MAG' | 'WAG' | 'BOTH', readonly Apparatu
 };
 
 function countPlannedPrepBlocksForAthlete(
-  state: Pick<AppState, 'coachRecurringPlans' | 'coachDayPlans'>,
+  state: AthleteScheduleStateSlice,
   group: CoachGroup,
   athlete: CoachAthlete,
   dates: string[],
@@ -318,7 +326,7 @@ function countPlannedPrepBlocksForAthlete(
   const subgroupId = athlete.subgroupByGroup[group.id];
   let count = 0;
   for (const d of dates) {
-    const eff = resolveEffectiveGroupDay(state, group, d);
+    const eff = resolveEffectiveAthleteDay(state, group, athlete.id, d);
     if (eff.isRest) continue;
     for (const sess of eff.sessions) {
       for (const blk of sess.blocks) {

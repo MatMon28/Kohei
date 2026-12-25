@@ -17,7 +17,7 @@ import {
   type OpenModal,
 } from '../../../context/AppContext';
 import { upsertCoachAthleteDiary } from '../../../context/actions';
-import { useCoachGroupMode } from '../../../context/CoachGroupModeContext';
+import { useCoachGroupMode, type AthleteSessionState } from '../../../context/CoachGroupModeContext';
 import { useCoachWidgets } from '../../../context/CoachWidgetsContext';
 import { APPARATUS, DISCIPLINE_APPARATUS } from '../../../data/apparatus';
 import { getCachedCopCatalog, getCachedCopSkill, loadCopCatalog, toSkill } from '../../../data/copCatalog';
@@ -25,6 +25,8 @@ import { getCachedFgiSkill, getCachedFgiSkills, loadFgiCatalogs } from '../../..
 import type {
   Apparatus,
   AppState,
+  CoachAthlete,
+  CoachAthleteDiary,
   CopCatalogSkill,
   GroupModeTabId,
   GroupSessionViewConfig,
@@ -45,7 +47,6 @@ import {
   setTilesExpandedMany,
   toggleTileExpanded,
 } from '../../../utils/expandedStore';
-import { uid } from '../../../utils/ids';
 import { ConfirmHost, PageUndoRemoval } from '../../common/Modal';
 import { ModalHost } from '../../modals/ModalHost';
 
@@ -53,44 +54,74 @@ interface PendingConfirm extends ConfirmOptions {
   resolve: (ok: boolean) => void;
 }
 
-/**
- * Provides an isolated Gymnast `AppStateContext` + `AppUiContext` for the active athlete in
- * Multi-Gymnast (Group) Mode. Routes mutations strictly into the Coach profile's `coachAthleteDiaries`
- * store so standalone personal Gymnast data is never touched, while letting `TrainingView`,
- * `RoutinesView`, `StatsView`, `LogAttemptModal`, and `PrepLogModal` run verbatim.
- */
-export function ScopedAthleteProvider({
-  hideActionDock = false,
-  dockPortalContainer = null,
-  onModalsOpenChange,
-  children,
-}: {
-  hideActionDock?: boolean;
-  dockPortalContainer?: HTMLElement | null;
-  onModalsOpenChange?: (hasModal: boolean, hasLogOrPrepModal: boolean) => void;
-  children: ReactNode;
-}) {
+const EMPTY_MODALS: OpenModal[] = [];
+
+function hasAthleteDiaryChanged(curSynth: AppState, nextSynth: AppState): boolean {
+  return (
+    nextSynth.skills !== curSynth.skills ||
+    nextSynth.learningSkills !== curSynth.learningSkills ||
+    nextSynth.routines !== curSynth.routines ||
+    nextSynth.routineAttempts !== curSynth.routineAttempts ||
+    nextSynth.vaultAttempts !== curSynth.vaultAttempts ||
+    nextSynth.skillAttempts !== curSynth.skillAttempts ||
+    nextSynth.prepLogs !== curSynth.prepLogs ||
+    nextSynth.dayMeta !== curSynth.dayMeta ||
+    nextSynth.settings.lastLogPreferences !== curSynth.settings.lastLogPreferences
+  );
+}
+
+interface ScopedContextParams {
+  athlete: CoachAthlete | null;
+  diary: CoachAthleteDiary | null;
+  athleteSession: AthleteSessionState;
+  modals: OpenModal[];
+  hideActionDock: boolean;
+  dockPortalContainer: HTMLElement | null;
+  modalPortalContainer: HTMLElement | null;
+  modalSuspended: boolean;
+  scrollContainer: HTMLElement | null;
+  confirm: (options: ConfirmOptions) => Promise<boolean>;
+  pendingConfirm: PendingConfirm | null;
+  resolveConfirm: (ok: boolean) => void;
+}
+
+function useScopedAthleteContextValues({
+  athlete,
+  diary,
+  athleteSession,
+  modals,
+  hideActionDock,
+  dockPortalContainer,
+  modalPortalContainer,
+  modalSuspended,
+  scrollContainer,
+  confirm,
+  pendingConfirm,
+  resolveConfirm,
+}: ScopedContextParams): {
+  stateValue: AppStateContextValue;
+  uiValue: AppUiContextValue;
+} {
   const parent = useAppState();
   const {
     session,
     activeGroup,
-    selectedAthlete,
-    selectedDiary,
     setActiveTab: setGroupTab,
+    setAthletePlanSummaryOpen,
+    setAthleteTileLayout,
+    openAthleteModal,
+    closeAthleteModal,
     openWidget,
   } = useCoachGroupMode();
   const { setTimerMode, setTabataConfig, selectCountdownPreset } = useCoachWidgets();
 
-  const discipline = selectedAthlete?.discipline ?? 'MAG';
+  const discipline = athlete?.discipline ?? 'MAG';
   const [loadedCop, setLoadedCop] = useState<{ discipline: string; items: CopCatalogSkill[] } | null>(null);
   const [loadedFgi, setLoadedFgi] = useState<{ discipline: string; items: Skill[] } | null>(null);
   const copCatalog = loadedCop?.discipline === discipline ? loadedCop.items : getCachedCopCatalog(discipline);
   const fgiSkills = loadedFgi?.discipline === discipline ? loadedFgi.items : getCachedFgiSkills(discipline);
-  const [trainingPlanSummaryOpen, setTrainingPlanSummaryOpen] = useState(true);
-  const [modals, setModals] = useState<OpenModal[]>([]);
-  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
 
-  // Load CoP & FGI catalogs for the active athlete's discipline (Coach root skips loading them)
+  // Load CoP & FGI catalogs for this athlete's discipline (Coach root skips loading them)
   useEffect(() => {
     let cancelled = false;
     void loadCopCatalog(discipline).then((items) => {
@@ -99,76 +130,99 @@ export function ScopedAthleteProvider({
     void loadFgiCatalogs(discipline).then((items) => {
       if (!cancelled) setLoadedFgi({ discipline, items });
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [discipline]);
 
-  // Reset open modals whenever switching gymnasts (render-time state reset avoids effect cascades)
-  const athleteId = selectedAthlete?.id ?? '';
-  const [seenAthleteId, setSeenAthleteId] = useState(athleteId);
-  if (seenAthleteId !== athleteId) {
-    setSeenAthleteId(athleteId);
-    if (modals.length > 0) setModals([]);
-    if (pendingConfirm) setPendingConfirm(null);
-  }
-
-  // Notify shell about open modals (used by mobile FocusWorkspace-style coexist)
-  useEffect(() => {
-    const hasLogOrPrep = modals.some((m) => m.type === 'log' || m.type === 'prepLog');
-    onModalsOpenChange?.(modals.length > 0, hasLogOrPrep);
-  }, [modals, onModalsOpenChange]);
-
   const adaptedPlan = useMemo(() => {
-    if (!activeGroup || !selectedAthlete) {
+    if (!activeGroup || !athlete) {
       return { dayPlan: null, inlinePrepPlans: [], blockMeta: {} };
     }
-    return buildAthleteDayPlanFromCoach(parent.state, activeGroup, selectedAthlete, session.lockedDate);
-  }, [parent.state, activeGroup, selectedAthlete, session.lockedDate]);
+    return buildAthleteDayPlanFromCoach(parent.state, activeGroup, athlete, session.lockedDate);
+  }, [parent.state, activeGroup, athlete, session.lockedDate]);
 
   const activeInjuries = useMemo(() => {
-    if (!selectedAthlete) return [];
-    return getActiveInjuriesForAthlete(parent.state.coachInjuries, selectedAthlete.id, session.lockedDate);
-  }, [parent.state.coachInjuries, selectedAthlete, session.lockedDate]);
+    if (!athlete) return [];
+    return getActiveInjuriesForAthlete(parent.state.coachInjuries, athlete.id, session.lockedDate);
+  }, [parent.state.coachInjuries, athlete, session.lockedDate]);
 
   const synthState = useMemo<AppState>(() => {
-    if (!selectedAthlete) return parent.state;
-    const diary = selectedDiary ?? createEmptyAthleteDiary(selectedAthlete.id);
-    return synthesizeAthleteAppState(
+    if (!athlete) return parent.state;
+    const resolvedDiary = diary ?? createEmptyAthleteDiary(athlete.id);
+    const base = synthesizeAthleteAppState(
       parent.state,
-      selectedAthlete,
-      diary,
+      athlete,
+      resolvedDiary,
       adaptedPlan.dayPlan,
       adaptedPlan.inlinePrepPlans,
     );
-  }, [parent.state, selectedAthlete, selectedDiary, adaptedPlan.dayPlan, adaptedPlan.inlinePrepPlans]);
+    if (base.settings.trainingTileLayout === athleteSession.trainingTileLayout) return base;
+    return {
+      ...base,
+      settings: {
+        ...base.settings,
+        trainingTileLayout: athleteSession.trainingTileLayout,
+      },
+    };
+  }, [
+    parent.state,
+    athlete,
+    diary,
+    adaptedPlan.dayPlan,
+    adaptedPlan.inlinePrepPlans,
+    athleteSession.trainingTileLayout,
+  ]);
 
   const adaptedPlanRef = useRef(adaptedPlan);
-  const selectedAthleteRef = useRef(selectedAthlete);
+  const athleteRef = useRef(athlete);
+  const athleteSessionRef = useRef(athleteSession);
+  const synthStateRef = useRef(synthState);
   useEffect(() => { adaptedPlanRef.current = adaptedPlan; }, [adaptedPlan]);
-  useEffect(() => { selectedAthleteRef.current = selectedAthlete; }, [selectedAthlete]);
+  useEffect(() => { athleteRef.current = athlete; }, [athlete]);
+  useEffect(() => { athleteSessionRef.current = athleteSession; }, [athleteSession]);
+  useEffect(() => { synthStateRef.current = synthState; }, [synthState]);
 
   const mutate = useCallback(
     (fn: (s: AppState) => AppState) => {
-      const ath = selectedAthleteRef.current;
+      const ath = athleteRef.current;
       if (!ath) return;
+
+      // Intercept per-athlete trainingTileLayout changes cleanly outside parent.mutate's setState updater
+      const curPreview = synthStateRef.current;
+      const nextPreview = fn(curPreview);
+      const nextLayout = nextPreview.settings.trainingTileLayout;
+      if (nextLayout && nextLayout !== curPreview.settings.trainingTileLayout) {
+        setAthleteTileLayout(ath.id, nextLayout);
+        if (!hasAthleteDiaryChanged(curPreview, nextPreview)) return;
+      }
+
       const nowIso = new Date().toISOString();
       parent.mutate((coachState) => {
         const prevDiary =
           coachState.coachAthleteDiaries.find((d) => d.id === ath.id || d.athleteId === ath.id) ??
           createEmptyAthleteDiary(ath.id, nowIso);
-        const curSynth = synthesizeAthleteAppState(
+        const rawSynth = synthesizeAthleteAppState(
           coachState,
           ath,
           prevDiary,
           adaptedPlanRef.current.dayPlan,
           adaptedPlanRef.current.inlinePrepPlans,
         );
+        const currentLayout = athleteSessionRef.current.trainingTileLayout;
+        const curSynth =
+          rawSynth.settings.trainingTileLayout === currentLayout
+            ? rawSynth
+            : { ...rawSynth, settings: { ...rawSynth.settings, trainingTileLayout: currentLayout } };
         const nextSynth = fn(curSynth);
-        if (nextSynth === curSynth) return coachState;
+        if (nextSynth === curSynth || !hasAthleteDiaryChanged(curSynth, nextSynth)) {
+          return coachState;
+        }
         const nextDiary = extractDiaryFromAthleteAppState(prevDiary, nextSynth, nowIso);
         return upsertCoachAthleteDiary(coachState, nextDiary);
       });
     },
-    [parent],
+    [parent, setAthleteTileLayout],
   );
 
   const personalById = useMemo(() => new Map(synthState.skills.map((s) => [s.id, s])), [synthState.skills]);
@@ -226,23 +280,28 @@ export function ScopedAthleteProvider({
     [learningSkillById, lang],
   );
 
-  const openModal = useCallback((spec: ModalSpec) => {
-    setModals((list) => [...list, { ...spec, id: uid() }]);
-  }, []);
-  const closeModal = useCallback((id: string) => {
-    setModals((list) => list.filter((m) => m.id !== id));
-  }, []);
-  const confirm = useCallback(
-    (options: ConfirmOptions) =>
-      new Promise<boolean>((resolve) => setPendingConfirm({ ...options, resolve })),
-    [],
+  const athleteId = athlete?.id ?? '';
+
+  const openModal = useCallback(
+    (spec: ModalSpec) => {
+      if (athleteId) openAthleteModal(athleteId, spec);
+    },
+    [athleteId, openAthleteModal],
   );
-  const resolveConfirm = useCallback((ok: boolean) => {
-    setPendingConfirm((prev) => {
-      prev?.resolve(ok);
-      return null;
-    });
-  }, []);
+
+  const closeModal = useCallback(
+    (id: string) => {
+      if (athleteId) closeAthleteModal(athleteId, id);
+    },
+    [athleteId, closeAthleteModal],
+  );
+
+  const setTrainingPlanSummaryOpen = useCallback(
+    (open: boolean) => {
+      if (athleteId) setAthletePlanSummaryOpen(athleteId, open);
+    },
+    [athleteId, setAthletePlanSummaryOpen],
+  );
 
   const onLaunchGroupTimer = useCallback(
     (payload: GroupTimerLaunchPayload) => {
@@ -258,25 +317,34 @@ export function ScopedAthleteProvider({
     [setTimerMode, setTabataConfig, selectCountdownPreset, openWidget],
   );
 
-  const groupSessionView = useMemo<GroupSessionViewConfig>(() => ({
-    lockedDate: session.lockedDate,
-    readOnlyPlan: true,
-    hidePersonalChrome: true,
-    lockApparatusTab: session.lockApparatusTab,
-    activeInjuries,
-    coachBlockMeta: adaptedPlan.blockMeta,
-    hideActionDock,
-    dockPortalContainer,
-    onLaunchGroupTimer,
-  }), [
-    session.lockedDate,
-    session.lockApparatusTab,
-    activeInjuries,
-    adaptedPlan.blockMeta,
-    hideActionDock,
-    dockPortalContainer,
-    onLaunchGroupTimer,
-  ]);
+  const groupSessionView = useMemo<GroupSessionViewConfig>(
+    () => ({
+      lockedDate: session.lockedDate,
+      readOnlyPlan: true,
+      hidePersonalChrome: true,
+      lockApparatusTab: session.lockApparatusTab,
+      activeInjuries,
+      coachBlockMeta: adaptedPlan.blockMeta,
+      hideActionDock,
+      dockPortalContainer,
+      modalPortalContainer,
+      modalSuspended,
+      scrollContainer,
+      onLaunchGroupTimer,
+    }),
+    [
+      session.lockedDate,
+      session.lockApparatusTab,
+      activeInjuries,
+      adaptedPlan.blockMeta,
+      hideActionDock,
+      dockPortalContainer,
+      modalPortalContainer,
+      modalSuspended,
+      scrollContainer,
+      onLaunchGroupTimer,
+    ],
+  );
 
   const setActiveTab = useCallback(
     (tab: TabId) => {
@@ -290,98 +358,275 @@ export function ScopedAthleteProvider({
   const noop = useCallback(() => {}, []);
   const noopAsync = useCallback(async () => {}, []);
 
-  const stateValue = useMemo<AppStateContextValue>(() => ({
-    state: synthState,
-    isCoach: false,
-    profiles: parent.profiles,
-    refreshProfiles: parent.refreshProfiles,
-    switchProfile: noopAsync,
-    createSecondProfile: noopAsync,
-    deleteAccount: noopAsync,
-    mutate,
-    replaceState: noop,
-    resetAll: noopAsync,
-    persistenceError: parent.persistenceError,
-    retrySave: parent.retrySave,
-    lang,
-    t: parent.t,
-    apparatusList: DISCIPLINE_APPARATUS[discipline],
-    code,
-    apparatusName,
-    skillName,
-    copCatalog,
-    allSkills,
-    resolveSkill,
-    learningSkillById,
-    dayPlanByDate,
-    dayMetaByDate,
-  }), [
-    synthState,
-    parent.profiles,
-    parent.refreshProfiles,
-    parent.persistenceError,
-    parent.retrySave,
-    parent.t,
-    noopAsync,
-    mutate,
-    noop,
-    lang,
-    discipline,
-    code,
-    apparatusName,
-    skillName,
-    copCatalog,
-    allSkills,
-    resolveSkill,
-    learningSkillById,
-    dayPlanByDate,
-    dayMetaByDate,
-  ]);
+  const stateValue = useMemo<AppStateContextValue>(
+    () => ({
+      state: synthState,
+      isCoach: false,
+      profiles: parent.profiles,
+      refreshProfiles: parent.refreshProfiles,
+      switchProfile: noopAsync,
+      createSecondProfile: noopAsync,
+      deleteAccount: noopAsync,
+      mutate,
+      replaceState: noop,
+      resetAll: noopAsync,
+      persistenceError: parent.persistenceError,
+      retrySave: parent.retrySave,
+      lang,
+      t: parent.t,
+      apparatusList: DISCIPLINE_APPARATUS[discipline],
+      code,
+      apparatusName,
+      skillName,
+      copCatalog,
+      allSkills,
+      resolveSkill,
+      learningSkillById,
+      dayPlanByDate,
+      dayMetaByDate,
+    }),
+    [
+      synthState,
+      parent.profiles,
+      parent.refreshProfiles,
+      parent.persistenceError,
+      parent.retrySave,
+      parent.t,
+      noopAsync,
+      mutate,
+      noop,
+      lang,
+      discipline,
+      code,
+      apparatusName,
+      skillName,
+      copCatalog,
+      allSkills,
+      resolveSkill,
+      learningSkillById,
+      dayPlanByDate,
+      dayMetaByDate,
+    ],
+  );
 
-  const uiValue = useMemo<AppUiContextValue>(() => ({
-    activeTab: session.activeTab,
-    setActiveTab,
-    selectedDate: session.lockedDate,
-    setSelectedDate: noop,
-    planFocusDate: null,
-    clearPlanFocusDate: noop,
-    openPlanForDate: noop,
-    setExpanded: setTileExpanded,
-    setExpandedMany: setTilesExpandedMany,
-    clearTrainingExpanded: clearTrainingTilesExpanded,
-    toggleExpanded: toggleTileExpanded,
-    trainingPlanSummaryOpen,
-    setTrainingPlanSummaryOpen,
+  const uiValue = useMemo<AppUiContextValue>(
+    () => ({
+      activeTab: session.activeTab,
+      setActiveTab,
+      selectedDate: session.lockedDate,
+      setSelectedDate: noop,
+      planFocusDate: null,
+      clearPlanFocusDate: noop,
+      openPlanForDate: noop,
+      setExpanded: setTileExpanded,
+      setExpandedMany: setTilesExpandedMany,
+      clearTrainingExpanded: clearTrainingTilesExpanded,
+      toggleExpanded: toggleTileExpanded,
+      trainingPlanSummaryOpen: athleteSession.trainingPlanSummaryOpen,
+      setTrainingPlanSummaryOpen,
+      modals,
+      openModal,
+      closeModal,
+      confirm,
+      pendingConfirm,
+      resolveConfirm,
+      groupSessionView,
+    }),
+    [
+      session.activeTab,
+      session.lockedDate,
+      setActiveTab,
+      noop,
+      athleteSession.trainingPlanSummaryOpen,
+      setTrainingPlanSummaryOpen,
+      modals,
+      openModal,
+      closeModal,
+      confirm,
+      pendingConfirm,
+      resolveConfirm,
+      groupSessionView,
+    ],
+  );
+
+  return { stateValue, uiValue };
+}
+
+/**
+ * Keeps a single athlete's `<ModalHost />` mounted under a stable `key={athleteId}` so switching
+ * gymnasts suspends (`modalSuspended: true`, hidden + inert) without unmounting live modal forms.
+ */
+function PreservedAthleteModalHost({
+  athleteId,
+  active,
+  modals,
+  hideActionDock,
+  dockPortalContainer,
+  modalPortalContainer,
+  scrollContainer,
+  confirm,
+}: {
+  athleteId: string;
+  active: boolean;
+  modals: OpenModal[];
+  hideActionDock: boolean;
+  dockPortalContainer: HTMLElement | null;
+  modalPortalContainer: HTMLElement | null;
+  scrollContainer: HTMLElement | null;
+  confirm: (options: ConfirmOptions) => Promise<boolean>;
+}) {
+  const parent = useAppState();
+  const { getAthleteSession } = useCoachGroupMode();
+
+  const athlete = useMemo(
+    () => parent.state.coachAthletes.find((a) => a.id === athleteId) ?? null,
+    [parent.state.coachAthletes, athleteId],
+  );
+  const diary = useMemo(() => {
+    if (!athlete) return null;
+    return (
+      parent.state.coachAthleteDiaries.find((d) => d.id === athlete.id || d.athleteId === athlete.id) ??
+      createEmptyAthleteDiary(athlete.id)
+    );
+  }, [parent.state.coachAthleteDiaries, athlete]);
+  const athleteSession = getAthleteSession(athleteId);
+  const noop = useCallback(() => {}, []);
+
+  const { stateValue, uiValue } = useScopedAthleteContextValues({
+    athlete,
+    diary,
+    athleteSession,
     modals,
-    openModal,
-    closeModal,
+    hideActionDock,
+    dockPortalContainer,
+    modalPortalContainer,
+    modalSuspended: !active,
+    scrollContainer,
     confirm,
-    pendingConfirm,
-    resolveConfirm,
-    groupSessionView,
-  }), [
-    session.activeTab,
-    session.lockedDate,
-    setActiveTab,
-    noop,
-    trainingPlanSummaryOpen,
-    modals,
-    openModal,
-    closeModal,
-    confirm,
-    pendingConfirm,
-    resolveConfirm,
-    groupSessionView,
-  ]);
+    pendingConfirm: null,
+    resolveConfirm: noop,
+  });
+
+  if (!athlete) return null;
 
   return (
     <AppStateContext.Provider value={stateValue}>
       <AppUiContext.Provider value={uiValue}>
-        {children}
         <ModalHost />
-        <PageUndoRemoval />
-        <ConfirmHost />
       </AppUiContext.Provider>
     </AppStateContext.Provider>
+  );
+}
+
+/**
+ * Provides an isolated Gymnast `AppStateContext` + `AppUiContext` for the active athlete in
+ * Multi-Gymnast (Group) Mode. Routes mutations strictly into the Coach profile's `coachAthleteDiaries`
+ * store so standalone personal Gymnast data is never touched, while letting `TrainingView`,
+ * `RoutinesView`, `StatsView`, `LogAttemptModal`, and `PrepLogModal` run verbatim — and preserving
+ * live open modals per athlete across gymnast switches.
+ */
+export function ScopedAthleteProvider({
+  hideActionDock = false,
+  dockPortalContainer = null,
+  modalPortalContainer = null,
+  scrollContainer = null,
+  onModalsOpenChange,
+  children,
+}: {
+  hideActionDock?: boolean;
+  dockPortalContainer?: HTMLElement | null;
+  modalPortalContainer?: HTMLElement | null;
+  scrollContainer?: HTMLElement | null;
+  onModalsOpenChange?: (hasModal: boolean, hasLogOrPrepModal: boolean) => void;
+  children: ReactNode;
+}) {
+  const {
+    selectedAthlete,
+    selectedDiary,
+    selectedAthleteSession,
+    athleteModalsById,
+  } = useCoachGroupMode();
+
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const athleteId = selectedAthlete?.id ?? '';
+
+  // Dismiss any dangling confirm dialog cleanly when switching athletes or unmounting
+  useEffect(
+    () => () => {
+      setPendingConfirm((prev) => {
+        prev?.resolve(false);
+        return null;
+      });
+    },
+    [athleteId],
+  );
+
+  const confirm = useCallback(
+    (options: ConfirmOptions) =>
+      new Promise<boolean>((resolve) => setPendingConfirm({ ...options, resolve })),
+    [],
+  );
+
+  const resolveConfirm = useCallback((ok: boolean) => {
+    setPendingConfirm((prev) => {
+      prev?.resolve(ok);
+      return null;
+    });
+  }, []);
+
+  const activeModals = useMemo(
+    () => (athleteId ? athleteModalsById[athleteId] ?? EMPTY_MODALS : EMPTY_MODALS),
+    [athleteId, athleteModalsById],
+  );
+
+  // Notify shell about the ACTIVE athlete's open modals only (used by mobile/portrait coexist)
+  useEffect(() => {
+    const hasLogOrPrep = activeModals.some((m) => m.type === 'log' || m.type === 'prepLog');
+    onModalsOpenChange?.(activeModals.length > 0, hasLogOrPrep);
+  }, [activeModals, onModalsOpenChange]);
+
+  const preservedModalAthleteIds = useMemo(
+    () => Object.keys(athleteModalsById).filter((id) => (athleteModalsById[id]?.length ?? 0) > 0),
+    [athleteModalsById],
+  );
+
+  const { stateValue, uiValue } = useScopedAthleteContextValues({
+    athlete: selectedAthlete,
+    diary: selectedDiary,
+    athleteSession: selectedAthleteSession,
+    modals: activeModals,
+    hideActionDock,
+    dockPortalContainer,
+    modalPortalContainer,
+    modalSuspended: false,
+    scrollContainer,
+    confirm,
+    pendingConfirm,
+    resolveConfirm,
+  });
+
+  return (
+    <>
+      <AppStateContext.Provider value={stateValue}>
+        <AppUiContext.Provider value={uiValue}>
+          {children}
+          <PageUndoRemoval />
+          <ConfirmHost />
+        </AppUiContext.Provider>
+      </AppStateContext.Provider>
+      {preservedModalAthleteIds.map((athId) => (
+        <PreservedAthleteModalHost
+          key={athId}
+          athleteId={athId}
+          active={athId === athleteId}
+          modals={athleteModalsById[athId] ?? EMPTY_MODALS}
+          hideActionDock={hideActionDock}
+          dockPortalContainer={dockPortalContainer}
+          modalPortalContainer={modalPortalContainer}
+          scrollContainer={scrollContainer}
+          confirm={confirm}
+        />
+      ))}
+    </>
   );
 }

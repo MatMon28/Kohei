@@ -58,6 +58,8 @@ function createBaseState(overrides: Partial<AppState> = {}): AppState {
     coachNotes: [],
     coachRecurringPlans: [],
     coachDayPlans: [],
+    coachAthleteRecurringPlans: [],
+    coachAthleteDayPlans: [],
     coachPlanTemplates: [],
     coachMusicTracks: [],
     coachMusicFolders: [],

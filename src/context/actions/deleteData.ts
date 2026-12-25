@@ -89,7 +89,13 @@ export function countDeletableRecords(
       state.dayPlans.filter((dp) => isDateInRange(dp.date, range)).length +
       state.weekPlans.filter((wp) => isDateInRange(wp.weekStart, range)).length +
       state.coachDayPlans.filter((dp) => isDateInRange(dp.date, range)).length +
-      (range ? 0 : state.planTemplates.length + state.coachRecurringPlans.length + state.coachPlanTemplates.length),
+      state.coachAthleteDayPlans.filter((dp) => isDateInRange(dp.date, range)).length +
+      (range
+        ? 0
+        : state.planTemplates.length +
+          state.coachRecurringPlans.length +
+          state.coachAthleteRecurringPlans.length +
+          state.coachPlanTemplates.length),
     prepLogs:
       state.prepLogs.filter((l) => isDateInRange(l.date, range)).length +
       state.coachAthleteDiaries.reduce((sum, d) => sum + d.prepLogs.filter((l) => isDateInRange(l.date, range)).length, 0),
@@ -219,6 +225,8 @@ export function deleteDataSubsections(
       planTemplates: range ? next.planTemplates : [],
       coachDayPlans: keepOutside(next.coachDayPlans, (dp) => dp.date),
       coachRecurringPlans: range ? next.coachRecurringPlans : [],
+      coachAthleteDayPlans: keepOutside(next.coachAthleteDayPlans, (dp) => dp.date),
+      coachAthleteRecurringPlans: range ? next.coachAthleteRecurringPlans : [],
       coachPlanTemplates: range ? next.coachPlanTemplates : [],
     };
   }
@@ -324,6 +332,8 @@ export function deleteDataSubsections(
       coachAthleteDiaries: [],
       coachDayPlans: [],
       coachRecurringPlans: [],
+      coachAthleteDayPlans: [],
+      coachAthleteRecurringPlans: [],
       coachPlanTemplates: [],
       coachMusicAssignments: remainingAssignments,
       coachMusicTracks: next.coachMusicTracks.filter((t) => keptTrackIds.has(t.id)),

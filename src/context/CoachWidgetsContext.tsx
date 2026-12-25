@@ -661,7 +661,10 @@ export function CoachWidgetsProvider({ children }: { children: ReactNode }) {
   const isTimer2Running = isAnyTimerRunning(widgets.timer2);
   const isCounterActive =
     widgets.counter.mode === 'SUM' ? widgets.counter.entries.length > 0 : widgets.counter.count > 0;
-  const isChallengeActive = widgets.challenge.step !== 'SETUP' || widgets.challenge.timedStartedAt !== null;
+  const isChallengeActive =
+    widgets.challenge.step === 'LIVE' &&
+    (widgets.challenge.timedStartedAt !== null ||
+      Object.values(widgets.challenge.attemptsByParticipant).some((list) => list.length > 0));
 
   const value = useMemo<CoachWidgetsContextValue>(() => ({
     open: widgets.open, sizes: widgets.sizes, lastExpandedTool: widgets.lastExpandedTool,

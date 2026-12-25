@@ -20,6 +20,7 @@ export interface CoachSchedulePdfModalProps {
   initialMode: 'DAY' | 'WEEK';
   initialDate: string;
   initialGroupIds: string[];
+  athleteId?: string;
   dockId?: string;
   onClose: () => void;
 }
@@ -38,10 +39,17 @@ export function CoachSchedulePdfModal({
   initialMode,
   initialDate,
   initialGroupIds,
+  athleteId,
   dockId,
   onClose,
 }: CoachSchedulePdfModalProps): ReactElement {
   const { state, lang, t } = useAppState();
+  const targetAthlete = athleteId
+    ? state.coachAthletes.find((a) => a.id === athleteId)
+    : undefined;
+  const lockedGroup = targetAthlete
+    ? state.coachGroups.find((g) => g.id === initialGroupIds[0])
+    : undefined;
 
   const [mode, setMode] = useState<'DAY' | 'WEEK'>(initialMode);
   const [date, setDate] = useState(initialDate);
@@ -60,8 +68,11 @@ export function CoachSchedulePdfModal({
   const [pendingFile, setPendingFile] = useState<PendingPdfFile | null>(null);
 
   const validSelectedGroupIds = useMemo(
-    () => state.coachGroups.filter((g) => selectedGroupIds.includes(g.id)).map((g) => g.id),
-    [state.coachGroups, selectedGroupIds],
+    () =>
+      targetAthlete && lockedGroup
+        ? [lockedGroup.id]
+        : state.coachGroups.filter((g) => selectedGroupIds.includes(g.id)).map((g) => g.id),
+    [targetAthlete, lockedGroup, state.coachGroups, selectedGroupIds],
   );
 
   const allSelected =
@@ -72,8 +83,9 @@ export function CoachSchedulePdfModal({
       mode,
       date,
       groupIds: validSelectedGroupIds,
+      ...(targetAthlete ? { athleteId: targetAthlete.id } : {}),
       hideDate,
-      separateTimetablePerGroup,
+      separateTimetablePerGroup: targetAthlete ? false : separateTimetablePerGroup,
       showRestDays,
       includeLocation,
       includeCoach,
@@ -82,6 +94,7 @@ export function CoachSchedulePdfModal({
       mode,
       date,
       validSelectedGroupIds,
+      targetAthlete,
       hideDate,
       separateTimetablePerGroup,
       showRestDays,
@@ -129,7 +142,11 @@ export function CoachSchedulePdfModal({
         '../../../utils/coachPdfExport'
       );
       const blob = buildCoachSchedulePdf(state, lang, t, options);
-      const filename = coachSchedulePdfFilename(options, state.settings.weekStartsOnMonday);
+      const filename = coachSchedulePdfFilename(
+        options,
+        state.settings.weekStartsOnMonday,
+        targetAthlete?.name,
+      );
       if (canShareFile(blob, filename)) {
         setPendingFile({ blob, filename });
       } else {
@@ -170,18 +187,28 @@ export function CoachSchedulePdfModal({
 
   const summaryText =
     previewModel.totalRotations > 0
-      ? fmt(t.coach.pdf.summaryStats, {
-          groups: validSelectedGroupIds.length,
-          rotations: previewModel.totalRotations,
-          plans: previewModel.totalLinkedPlans,
-        })
+      ? targetAthlete
+        ? fmt(t.coach.pdf.summaryAthleteStats, {
+            rotations: previewModel.totalRotations,
+            plans: previewModel.totalLinkedPlans,
+          })
+        : fmt(t.coach.pdf.summaryStats, {
+            groups: validSelectedGroupIds.length,
+            rotations: previewModel.totalRotations,
+            plans: previewModel.totalLinkedPlans,
+          })
       : t.coach.pdf.summaryNoRotations;
+
+  const modalEyebrow = targetAthlete && lockedGroup
+    ? `${lockedGroup.name} · ${targetAthlete.name}`
+    : t.coach.pdf.modalEyebrow;
 
   return (
     <>
       <Modal
         title={t.coach.pdf.modalTitle}
-        eyebrow={t.coach.pdf.modalEyebrow}
+        eyebrow={modalEyebrow}
+        tone={lockedGroup?.tone}
         wide
         dockId={dockId}
         onClose={onClose}
@@ -191,7 +218,7 @@ export function CoachSchedulePdfModal({
             disabled={validSelectedGroupIds.length === 0 || busy}
             className="kh-btn pressable w-full"
             data-variant="tone"
-            data-tone="COND"
+            data-tone={lockedGroup?.tone ?? 'COND'}
             onClick={() => void handleExport()}
           >
             <FileDown size={16} />
@@ -236,43 +263,45 @@ export function CoachSchedulePdfModal({
             onChange={setHideDate}
           />
 
-          {/* Groups */}
-          <div className="space-y-2 border-t border-line pt-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="kh-label !mb-0">{t.coach.pdf.groupsLabel}</span>
-              <button
-                type="button"
-                disabled={state.coachGroups.length === 0}
-                onClick={toggleAllGroups}
-                className="kh-btn pressable !min-h-0 !py-1 !px-2.5 text-[11px]"
-              >
-                {allSelected ? t.common.clearAll : t.common.selectAll}
-              </button>
+          {/* Groups (hidden when exporting an individual gymnast's plan) */}
+          {!targetAthlete && (
+            <div className="space-y-2 border-t border-line pt-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="kh-label !mb-0">{t.coach.pdf.groupsLabel}</span>
+                <button
+                  type="button"
+                  disabled={state.coachGroups.length === 0}
+                  onClick={toggleAllGroups}
+                  className="kh-btn pressable !min-h-0 !py-1 !px-2.5 text-[11px]"
+                >
+                  {allSelected ? t.common.clearAll : t.common.selectAll}
+                </button>
+              </div>
+              <div role="group" aria-label={t.coach.pdf.groupsLabel} className="flex flex-wrap gap-1.5">
+                {state.coachGroups.map((group) => {
+                  const selected = validSelectedGroupIds.includes(group.id);
+                  return (
+                    <button
+                      key={group.id}
+                      type="button"
+                      className="kh-chip pressable"
+                      data-tone={group.tone}
+                      aria-pressed={selected}
+                      onClick={() => toggleGroup(group.id)}
+                    >
+                      {group.name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div role="group" aria-label={t.coach.pdf.groupsLabel} className="flex flex-wrap gap-1.5">
-              {state.coachGroups.map((group) => {
-                const selected = validSelectedGroupIds.includes(group.id);
-                return (
-                  <button
-                    key={group.id}
-                    type="button"
-                    className="kh-chip pressable"
-                    data-tone={group.tone}
-                    aria-pressed={selected}
-                    onClick={() => toggleGroup(group.id)}
-                  >
-                    {group.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          )}
 
           {/* Weekly layout options */}
           {mode === 'WEEK' && (
             <div className="space-y-3 border-t border-line pt-4">
               <span className="kh-label">{t.coach.pdf.weeklyOptionsLabel}</span>
-              {validSelectedGroupIds.length >= 2 && (
+              {!targetAthlete && validSelectedGroupIds.length >= 2 && (
                 <SwitchRow
                   label={t.coach.pdf.separatePerGroup}
                   hint={t.coach.pdf.separatePerGroupHint}

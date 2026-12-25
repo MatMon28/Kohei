@@ -1,4 +1,5 @@
 import {
+  ChevronDown,
   Flag,
   Folder,
   ListMusic,
@@ -230,18 +231,6 @@ export function GroupMusicWidget({
         onSizeChange={onSizeChange}
         onClose={onClose}
         compact={coexistCompact}
-        extraActions={
-          <button
-            type="button"
-            className="kh-tile-btn pressable !size-7"
-            aria-pressed={queuePickerOpen}
-            onClick={() => setQueuePickerOpen((v) => !v)}
-            aria-label={gm.musicSelectQueue}
-            title={gm.musicSelectQueue}
-          >
-            <ListMusic size={13} />
-          </button>
-        }
       />
 
       <div className={cn('no-scrollbar flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-3 pb-3', isFull && 'px-4 pb-5')}>
@@ -390,6 +379,28 @@ export function GroupMusicWidget({
               </button>
             )}
           </div>
+        )}
+
+        {/* Inline collapsible queue switcher in Half mode */}
+        {currentItem && !isFull && (
+          <button
+            type="button"
+            aria-expanded={queuePickerOpen}
+            onClick={() => setQueuePickerOpen((v) => !v)}
+            aria-label={gm.musicSelectQueue}
+            title={gm.musicSelectQueue}
+            className="kh-inner pressable flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-extrabold text-ink hover:bg-hover"
+          >
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <ListMusic size={14} className="flex-none text-tone-accent" data-tone="PH" aria-hidden="true" />
+              <span className="truncate">{gm.changeQueueBtn}</span>
+            </span>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={cn('flex-none text-muted transition-transform', queuePickerOpen && 'rotate-180')}
+            />
+          </button>
         )}
 
         {/* Queue Picker (defaults to Active group; lets user pick other groups, Prep Plans, or Folders) */}

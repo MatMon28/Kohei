@@ -1,13 +1,15 @@
 import {
-  ArrowRight, ChevronDown, Clock, Columns2, GripVertical, Trash2,
+  AlertTriangle, ArrowRight, ChevronDown, Clock, Columns2, GripVertical, Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { formatInjuryLabel } from '../../context/actions';
 import { useApp } from '../../context/AppContext';
 import { normalizeCoachSettings } from '../../context/appStorage';
 import { prepCategoryName } from '../../data/prepCategories';
 import type {
   Apparatus,
   CoachGroup,
+  CoachInjury,
   CoachPerson,
   CoachPlannedBlock,
   CoachPlannedSession,
@@ -46,6 +48,8 @@ export interface CoachSessionBlocksProps {
   prepCatMap: Map<string, PrepCategory>;
   personMap: Map<string, CoachPerson>;
   orderedPrepPlans: PrepPlan[];
+  disableSplit?: boolean;
+  activeInjuries?: CoachInjury[];
   onToggleBlock: (blockId: string) => void;
   onUpdateBlock: (nextBlock: CoachPlannedBlock, recalculate?: boolean) => void;
   onDeleteBlock: (block: CoachPlannedBlock) => void;
@@ -66,6 +70,8 @@ export function CoachSessionBlocks({
   prepCatMap,
   personMap,
   orderedPrepPlans,
+  disableSplit = false,
+  activeInjuries,
   onToggleBlock,
   onUpdateBlock,
   onDeleteBlock,
@@ -257,6 +263,10 @@ export function CoachSessionBlocks({
         const title = blockTitle(block);
         const activityLabel = blockActivityLabel(block);
         const activityOpen = Boolean(activityOpenByBlock[block.id]);
+        const matchingInjuries =
+          block.kind === 'APPARATUS' && activeInjuries?.length
+            ? activeInjuries.filter((inj) => inj.restrictedApparatus.includes(block.activity as Apparatus))
+            : [];
 
         return (
           <div
@@ -284,7 +294,20 @@ export function CoachSessionBlocks({
               >
                 <span className="kh-tile-icon !size-8" data-tone-ink>{blockIcon(block)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block break-words whitespace-normal text-[0.9375rem] font-extrabold leading-tight" data-tone-ink>{title}</span>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span className="break-words whitespace-normal text-[0.9375rem] font-extrabold leading-tight" data-tone-ink>{title}</span>
+                    {matchingInjuries.map((inj) => (
+                      <span
+                        key={inj.id}
+                        className="kh-tag !py-0 text-[10px]"
+                        data-tone="FAIL"
+                        data-injury-restriction={inj.id}
+                      >
+                        <AlertTriangle size={10} />
+                        <span>{formatInjuryLabel(inj, t.areas) || t.coach.plan.injuryRestricted}</span>
+                      </span>
+                    ))}
+                  </span>
                   <span className="mt-0.5 block truncate text-xs font-semibold opacity-80">{blockSubtitle(block)}</span>
                 </span>
               </button>
@@ -313,22 +336,24 @@ export function CoachSessionBlocks({
                       <Clock size={14} /> {formatMinutes(block.minutes, t.common.min)}
                     </button>
                     <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        className="kh-btn pressable"
-                        data-size="sm"
-                        onClick={() => {
-                          const targetCount = coachSettings.lastSplitCount ?? Math.max(2, group.subgroups.length);
-                          const split = createSplitBlock(block, group, targetCount);
-                          const firstLaneId = getBlockSubgroupLanes(split, group)[0]?.id;
-                          if (firstLaneId) {
-                            setSelectedLaneByBlock((prev) => ({ ...prev, [block.id]: firstLaneId }));
-                          }
-                          onUpdateBlock(split);
-                        }}
-                      >
-                        <Columns2 size={14} /> {t.coach.plan.splitBlock}
-                      </button>
+                      {!disableSplit && (
+                        <button
+                          type="button"
+                          className="kh-btn pressable"
+                          data-size="sm"
+                          onClick={() => {
+                            const targetCount = coachSettings.lastSplitCount ?? Math.max(2, group.subgroups.length);
+                            const split = createSplitBlock(block, group, targetCount);
+                            const firstLaneId = getBlockSubgroupLanes(split, group)[0]?.id;
+                            if (firstLaneId) {
+                              setSelectedLaneByBlock((prev) => ({ ...prev, [block.id]: firstLaneId }));
+                            }
+                            onUpdateBlock(split);
+                          }}
+                        >
+                          <Columns2 size={14} /> {t.coach.plan.splitBlock}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="kh-mini-btn pressable"

@@ -11,8 +11,10 @@ import { weekDaysOf, weekdayKeyOf } from './planning';
 import { getBlockSubgroupLanes } from './coachScheduleSplit';
 import {
   addMinutesToTime,
+  athleteHasWeekOverride,
   blockMatchesCoachFilter,
   blockMatchesPlaceFilter,
+  clearCoachAthleteDayOverride,
   clearCoachDayOverride,
   computeBlockMinutes,
   computeCoachSessionEndTime,
@@ -23,20 +25,30 @@ import {
   nowMinutesOf,
   parseTimeMinutes,
   reorderCoachSessionBlocks,
+  resetCoachAthleteDayToGroup,
+  resolveEffectiveAthleteDay,
   resolveEffectiveGroupDay,
   resolveLiveCoachRotations,
+  resolveScheduleDayForGroup,
+  saveCoachAthleteDayOverride,
+  saveCoachAthleteRecurringDay,
   saveCoachDayOverride,
   saveCoachRecurringDay,
   upsertCoachBlockInDay,
   upsertCoachBlocksBatchInDay,
+  type AthleteScheduleStateSlice,
+  type EffectiveAthleteDay,
   type EffectiveGroupDay,
   type LiveCoachRotation,
+  type ScheduleDisplaySession,
 } from './coachScheduleCore';
 
 export {
   addMinutesToTime,
+  athleteHasWeekOverride,
   blockMatchesCoachFilter,
   blockMatchesPlaceFilter,
+  clearCoachAthleteDayOverride,
   clearCoachDayOverride,
   computeBlockMinutes,
   computeCoachSessionEndTime,
@@ -47,14 +59,22 @@ export {
   nowMinutesOf,
   parseTimeMinutes,
   reorderCoachSessionBlocks,
+  resetCoachAthleteDayToGroup,
+  resolveEffectiveAthleteDay,
   resolveEffectiveGroupDay,
   resolveLiveCoachRotations,
+  resolveScheduleDayForGroup,
+  saveCoachAthleteDayOverride,
+  saveCoachAthleteRecurringDay,
   saveCoachDayOverride,
   saveCoachRecurringDay,
   upsertCoachBlockInDay,
   upsertCoachBlocksBatchInDay,
+  type AthleteScheduleStateSlice,
+  type EffectiveAthleteDay,
   type EffectiveGroupDay,
   type LiveCoachRotation,
+  type ScheduleDisplaySession,
 };
 
 function cloneCoachBlockWithNewIds(block: CoachPlannedBlock): CoachPlannedBlock {
@@ -237,6 +257,138 @@ export function copyCoachWeekFromPast(
     next = saveCoachDayOverride(next, group.id, toDates[i], sourceResolved.isRest, clonedSessions);
   }
   return next;
+}
+
+export type CopyAthleteWeekSource =
+  | { kind: 'PAST_WEEK'; fromWeekStart: string }
+  | { kind: 'ATHLETE'; fromAthleteId: string; fromWeekStart?: string };
+
+/**
+ * Copies a week's effective plan onto an individual gymnast (`coachAthleteDayPlans`),
+ * either from one of their own past weeks or from another gymnast in the same group.
+ */
+export function copyAthleteWeekPlan(
+  state: AppState,
+  group: CoachGroup,
+  targetAthleteId: string,
+  toWeekStart: string,
+  source: CopyAthleteWeekSource,
+): AppState {
+  const toDates = weekDaysOf(toWeekStart);
+  let next = state;
+
+  if (source.kind === 'PAST_WEEK') {
+    const fromDates = weekDaysOf(source.fromWeekStart);
+    for (let i = 0; i < 7; i += 1) {
+      const resolved = resolveEffectiveAthleteDay(state, group, targetAthleteId, fromDates[i]);
+      const clonedSessions = resolved.sessions.map((s) => ({
+        ...cloneCoachSessionWithNewIds(s),
+        groupId: group.id,
+      }));
+      next = saveCoachAthleteDayOverride(next, group.id, targetAthleteId, toDates[i], resolved.isRest, clonedSessions);
+    }
+    return next;
+  }
+
+  const fromDates = weekDaysOf(source.fromWeekStart ?? toWeekStart);
+  for (let i = 0; i < 7; i += 1) {
+    const srcDate = fromDates[i];
+    const dstDate = toDates[i];
+    const srcResolved = resolveEffectiveAthleteDay(state, group, source.fromAthleteId, srcDate);
+    if (srcResolved.source !== 'GROUP') {
+      const clonedSessions = srcResolved.sessions.map((s) => ({
+        ...cloneCoachSessionWithNewIds(s),
+        groupId: group.id,
+      }));
+      next = saveCoachAthleteDayOverride(next, group.id, targetAthleteId, dstDate, srcResolved.isRest, clonedSessions);
+    } else {
+      const wd = weekdayKeyOf(dstDate);
+      const targetHasRecurring = state.coachAthleteRecurringPlans.some(
+        (rp) => rp.groupId === group.id && rp.athleteId === targetAthleteId && rp.weekday === wd,
+      );
+      if (targetHasRecurring) {
+        const clonedSessions = srcResolved.sessions.map((s) => ({
+          ...cloneCoachSessionWithNewIds(s),
+          groupId: group.id,
+        }));
+        next = saveCoachAthleteDayOverride(next, group.id, targetAthleteId, dstDate, srcResolved.isRest, clonedSessions);
+      } else {
+        next = clearCoachAthleteDayOverride(next, group.id, targetAthleteId, dstDate);
+      }
+    }
+  }
+  return next;
+}
+
+export function upsertCoachAthleteBlockInDay(
+  state: AppState,
+  group: CoachGroup,
+  athleteId: string,
+  date: string,
+  sessionId: string | undefined,
+  block: CoachPlannedBlock,
+  scope: 'DAY' | 'RECURRING',
+): AppState {
+  const weekday = weekdayKeyOf(date);
+  const resolved = resolveEffectiveAthleteDay(state, group, athleteId, date);
+  let sessions = resolved.sessions.map((s) => ({
+    ...s,
+    blocks: s.blocks.map((b) => ({ ...b })),
+  }));
+  const cleanBlock: CoachPlannedBlock = { ...block, splitBySubgroup: false, bySubgroup: undefined };
+
+  if (sessions.length === 0) {
+    sessions = [
+      {
+        id: uid(),
+        groupId: group.id,
+        placeId: cleanBlock.placeId ?? group.defaultPlaceId,
+        startTime: cleanBlock.startTime || group.startTime,
+        endTime: cleanBlock.endTime || group.endTime,
+        name: group.name,
+        isRest: false,
+        blocks: [cleanBlock],
+      },
+    ];
+  } else {
+    const targetIdx = sessionId ? sessions.findIndex((s) => s.id === sessionId) : 0;
+    const idx = targetIdx >= 0 ? targetIdx : 0;
+    const target = sessions[idx];
+    const exists = target.blocks.some((b) => b.id === cleanBlock.id);
+    const nextBlocks = exists
+      ? target.blocks.map((b) => (b.id === cleanBlock.id ? cleanBlock : b))
+      : [...target.blocks, cleanBlock];
+    sessions[idx] = normalizeSessionBounds({
+      ...target,
+      isRest: false,
+      blocks: nextBlocks,
+    });
+  }
+
+  if (scope === 'RECURRING') {
+    return saveCoachAthleteRecurringDay(state, group.id, athleteId, weekday, false, sessions, date);
+  }
+  return saveCoachAthleteDayOverride(state, group.id, athleteId, date, false, sessions);
+}
+
+export function deleteCoachAthleteBlockFromDay(
+  state: AppState,
+  group: CoachGroup,
+  athleteId: string,
+  date: string,
+  sessionId: string,
+  blockId: string,
+  scope: 'DAY' | 'RECURRING',
+): AppState {
+  const weekday = weekdayKeyOf(date);
+  const resolved = resolveEffectiveAthleteDay(state, group, athleteId, date);
+  const sessions = resolved.sessions.map((s) =>
+    s.id === sessionId ? { ...s, blocks: s.blocks.filter((b) => b.id !== blockId) } : s,
+  );
+  if (scope === 'RECURRING') {
+    return saveCoachAthleteRecurringDay(state, group.id, athleteId, weekday, false, sessions, date);
+  }
+  return saveCoachAthleteDayOverride(state, group.id, athleteId, date, false, sessions);
 }
 
 export interface MoveCoachBlockParams {

@@ -1,5 +1,8 @@
 import type {
   AppState,
+  CoachAthlete,
+  CoachAthleteDayPlan,
+  CoachAthleteRecurringPlan,
   CoachDayPlan,
   CoachGroup,
   CoachPlannedBlock,
@@ -529,4 +532,338 @@ export function isBlockActiveNow(
     nowMinutes >= parseTimeMinutes(block.startTime) &&
     nowMinutes < parseTimeMinutes(block.endTime)
   );
+}
+
+export interface EffectiveAthleteDay {
+  source: 'ATHLETE_OVERRIDE' | 'ATHLETE_RECURRING' | 'GROUP';
+  groupSource: EffectiveGroupDay['source'];
+  isRest: boolean;
+  sessions: CoachPlannedSession[];
+}
+
+export type AthleteScheduleStateSlice = Pick<AppState, 'coachRecurringPlans' | 'coachDayPlans'> & {
+  coachAthleteRecurringPlans?: AppState['coachAthleteRecurringPlans'];
+  coachAthleteDayPlans?: AppState['coachAthleteDayPlans'];
+  coachAthletes?: AppState['coachAthletes'];
+};
+
+interface CoachAthleteScheduleIndex {
+  dayPlanMap: Map<string, CoachAthleteDayPlan>;
+  recurringPlanMap: Map<string, CoachAthleteRecurringPlan>;
+}
+
+let lastAthleteScheduleIndex: {
+  dayPlans: AppState['coachAthleteDayPlans'] | undefined;
+  recurringPlans: AppState['coachAthleteRecurringPlans'] | undefined;
+  index: CoachAthleteScheduleIndex;
+} | null = null;
+
+function getCoachAthleteScheduleIndex(
+  state: Pick<AthleteScheduleStateSlice, 'coachAthleteDayPlans' | 'coachAthleteRecurringPlans'>,
+): CoachAthleteScheduleIndex {
+  if (
+    lastAthleteScheduleIndex &&
+    lastAthleteScheduleIndex.dayPlans === state.coachAthleteDayPlans &&
+    lastAthleteScheduleIndex.recurringPlans === state.coachAthleteRecurringPlans
+  ) {
+    return lastAthleteScheduleIndex.index;
+  }
+
+  const dayPlanMap = new Map<string, CoachAthleteDayPlan>();
+  for (const dp of state.coachAthleteDayPlans ?? []) {
+    const compositeKey = `${dp.date}:${dp.groupId}:${dp.athleteId}`;
+    if (!dayPlanMap.has(compositeKey)) dayPlanMap.set(compositeKey, dp);
+    if (dp.id && dp.id !== compositeKey && !dayPlanMap.has(dp.id)) dayPlanMap.set(dp.id, dp);
+  }
+
+  const recurringPlanMap = new Map<string, CoachAthleteRecurringPlan>();
+  for (const rp of state.coachAthleteRecurringPlans ?? []) {
+    const compositeKey = `${rp.groupId}:${rp.athleteId}:${rp.weekday}`;
+    if (!recurringPlanMap.has(compositeKey)) recurringPlanMap.set(compositeKey, rp);
+    if (rp.id && rp.id !== compositeKey && !recurringPlanMap.has(rp.id)) recurringPlanMap.set(rp.id, rp);
+  }
+
+  const index: CoachAthleteScheduleIndex = { dayPlanMap, recurringPlanMap };
+  lastAthleteScheduleIndex = {
+    dayPlans: state.coachAthleteDayPlans,
+    recurringPlans: state.coachAthleteRecurringPlans,
+    index,
+  };
+  return index;
+}
+
+function flattenBlockForAthlete(
+  block: CoachPlannedBlock,
+  group: CoachGroup,
+  subgroupId: string | undefined,
+): CoachPlannedBlock {
+  if (!block.splitBySubgroup) return block;
+  const lanes = getBlockSubgroupLanes(block, group);
+  const matched = (subgroupId ? lanes.find((l) => l.id === subgroupId) : undefined) ?? lanes[0];
+  const detail = matched?.detail;
+  const { bySubgroup: _omit, ...rest } = block;
+  if (!detail) {
+    return { ...rest, splitBySubgroup: false };
+  }
+  return {
+    ...rest,
+    splitBySubgroup: false,
+    kind: detail.kind,
+    activity: detail.activity,
+    prepPlanId: detail.prepPlanId,
+    inlinePrepPlan: detail.inlinePrepPlan,
+    title: detail.title ?? block.title,
+    notes: detail.notes ?? block.notes,
+    coachIdOverride: detail.coachIdOverride ?? block.coachIdOverride,
+  };
+}
+
+/**
+ * Individual gymnast plan resolver with exact precedence:
+ * 1. `coachAthleteDayPlans` override for `(date, groupId, athleteId)` (`source: 'ATHLETE_OVERRIDE'`)
+ * 2. `coachAthleteRecurringPlans` for `(weekday, groupId, athleteId)` (`source: 'ATHLETE_RECURRING'`)
+ * 3. Fallback to `resolveEffectiveGroupDay(state, group, date)` (`source: 'GROUP'`)
+ */
+export function resolveEffectiveAthleteDay(
+  state: AthleteScheduleStateSlice,
+  group: CoachGroup,
+  athleteId: string,
+  date: string,
+): EffectiveAthleteDay {
+  const { dayPlanMap, recurringPlanMap } = getCoachAthleteScheduleIndex(state);
+  const dayOverride = dayPlanMap.get(`${date}:${group.id}:${athleteId}`);
+  if (dayOverride) {
+    return {
+      source: 'ATHLETE_OVERRIDE',
+      groupSource: 'NONE',
+      isRest: dayOverride.isRest,
+      sessions: dayOverride.isRest ? [] : dayOverride.sessions,
+    };
+  }
+
+  const weekday = weekdayKeyOf(date);
+  const recOverride = recurringPlanMap.get(`${group.id}:${athleteId}:${weekday}`);
+  if (recOverride) {
+    return {
+      source: 'ATHLETE_RECURRING',
+      groupSource: 'NONE',
+      isRest: recOverride.isRest,
+      sessions: recOverride.isRest ? [] : recOverride.sessions,
+    };
+  }
+
+  const groupResolved = resolveEffectiveGroupDay(state, group, date);
+  if (groupResolved.isRest) {
+    return {
+      source: 'GROUP',
+      groupSource: groupResolved.source,
+      isRest: true,
+      sessions: [],
+    };
+  }
+
+  const hasSplit = groupResolved.sessions.some((s) => s.blocks.some((b) => b.splitBySubgroup));
+  const athlete: CoachAthlete | undefined = hasSplit
+    ? state.coachAthletes?.find((a) => a.id === athleteId)
+    : undefined;
+  const sessions =
+    hasSplit && athlete
+      ? groupResolved.sessions.map((s) => ({
+          ...s,
+          blocks: s.blocks.map((b) => flattenBlockForAthlete(b, group, athlete.subgroupByGroup[group.id])),
+        }))
+      : groupResolved.sessions;
+
+  return {
+    source: 'GROUP',
+    groupSource: groupResolved.source,
+    isRest: false,
+    sessions,
+  };
+}
+
+export function saveCoachAthleteDayOverride(
+  state: AppState,
+  groupId: string,
+  athleteId: string,
+  date: string,
+  isRest: boolean,
+  sessions: CoachPlannedSession[],
+): AppState {
+  const id = `${date}:${groupId}:${athleteId}`;
+  const entry: CoachAthleteDayPlan = {
+    id,
+    date,
+    groupId,
+    athleteId,
+    isRest,
+    sessions: isRest ? [] : sessions,
+    updatedAt: new Date().toISOString(),
+  };
+  const rest = state.coachAthleteDayPlans.filter(
+    (dp) => dp.id !== id && !(dp.date === date && dp.groupId === groupId && dp.athleteId === athleteId),
+  );
+  return { ...state, coachAthleteDayPlans: [...rest, entry] };
+}
+
+export function clearCoachAthleteDayOverride(
+  state: AppState,
+  groupId: string,
+  athleteId: string,
+  date: string,
+): AppState {
+  const id = `${date}:${groupId}:${athleteId}`;
+  return {
+    ...state,
+    coachAthleteDayPlans: state.coachAthleteDayPlans.filter(
+      (dp) => dp.id !== id && !(dp.date === date && dp.groupId === groupId && dp.athleteId === athleteId),
+    ),
+  };
+}
+
+export function saveCoachAthleteRecurringDay(
+  state: AppState,
+  groupId: string,
+  athleteId: string,
+  weekday: WeekdayKey,
+  isRest: boolean,
+  sessions: CoachPlannedSession[],
+  clearOverrideDate?: string,
+): AppState {
+  const id = `${groupId}:${athleteId}:${weekday}`;
+  const entry: CoachAthleteRecurringPlan = {
+    id,
+    groupId,
+    athleteId,
+    weekday,
+    isRest,
+    sessions: isRest ? [] : sessions.map((s) => ({ ...s, isRest: false })),
+    updatedAt: new Date().toISOString(),
+  };
+  const nextRec = [
+    ...state.coachAthleteRecurringPlans.filter(
+      (rp) => rp.id !== id && !(rp.groupId === groupId && rp.athleteId === athleteId && rp.weekday === weekday),
+    ),
+    entry,
+  ];
+  let next: AppState = { ...state, coachAthleteRecurringPlans: nextRec };
+  if (clearOverrideDate) {
+    next = clearCoachAthleteDayOverride(next, groupId, athleteId, clearOverrideDate);
+  }
+  return next;
+}
+
+/** Clears both the per-date override and the per-weekday recurring override so the athlete falls back to the group plan. */
+export function resetCoachAthleteDayToGroup(
+  state: AppState,
+  groupId: string,
+  athleteId: string,
+  date: string,
+): AppState {
+  const weekday = weekdayKeyOf(date);
+  const dayId = `${date}:${groupId}:${athleteId}`;
+  const recId = `${groupId}:${athleteId}:${weekday}`;
+  return {
+    ...state,
+    coachAthleteDayPlans: state.coachAthleteDayPlans.filter(
+      (dp) => dp.id !== dayId && !(dp.date === date && dp.groupId === groupId && dp.athleteId === athleteId),
+    ),
+    coachAthleteRecurringPlans: state.coachAthleteRecurringPlans.filter(
+      (rp) => rp.id !== recId && !(rp.groupId === groupId && rp.athleteId === athleteId && rp.weekday === weekday),
+    ),
+  };
+}
+
+export function athleteHasWeekOverride(
+  state: Pick<AthleteScheduleStateSlice, 'coachAthleteDayPlans' | 'coachAthleteRecurringPlans'>,
+  groupId: string,
+  athleteId: string,
+  weekDates: readonly string[],
+): boolean {
+  const { dayPlanMap, recurringPlanMap } = getCoachAthleteScheduleIndex(state);
+  for (const date of weekDates) {
+    if (dayPlanMap.has(`${date}:${groupId}:${athleteId}`)) return true;
+    if (recurringPlanMap.has(`${groupId}:${athleteId}:${weekdayKeyOf(date)}`)) return true;
+  }
+  return false;
+}
+
+export interface ScheduleDisplaySession {
+  session: CoachPlannedSession;
+  athleteId?: string;
+  athleteName?: string;
+}
+
+/**
+ * Resolves the Schedule display sessions for `(group, date)`:
+ * 1. If the group has a non-rest plan with blocks: shows the group plan PLUS any non-overlapping
+ *    individual athlete override blocks (alphabetically when multiple athletes collide).
+ * 2. If the group has no plan (rest or empty): shows non-overlapping individual athlete override blocks
+ *    (alphabetically first whenever two athletes overlap in time).
+ */
+export function resolveScheduleDayForGroup(
+  state: AthleteScheduleStateSlice,
+  group: CoachGroup,
+  date: string,
+): ScheduleDisplaySession[] {
+  const groupResolved = resolveEffectiveGroupDay(state, group, date);
+  const groupActiveSessions = groupResolved.isRest
+    ? []
+    : groupResolved.sessions.filter((s) => !s.isRest);
+  const hasGroupBlocks = groupActiveSessions.some((s) => s.blocks.length > 0);
+
+  const occupied: Array<{ start: number; end: number }> = [];
+  const result: ScheduleDisplaySession[] = [];
+
+  if (hasGroupBlocks) {
+    for (const sess of groupActiveSessions) {
+      result.push({ session: sess });
+      for (const b of sess.blocks) {
+        const start = parseTimeMinutes(b.startTime);
+        const end = Math.max(start + 5, parseTimeMinutes(b.endTime));
+        occupied.push({ start, end });
+      }
+    }
+  }
+
+  const overlapsOccupied = (start: number, end: number): boolean =>
+    occupied.some((iv) => start < iv.end && iv.start < end);
+
+  const groupAthletes = (state.coachAthletes ?? [])
+    .filter((a) => a.groupIds.includes(group.id))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+
+  for (const athlete of groupAthletes) {
+    const athResolved = resolveEffectiveAthleteDay(state, group, athlete.id, date);
+    if (athResolved.source === 'GROUP' || athResolved.isRest) continue;
+
+    for (const sess of athResolved.sessions) {
+      if (sess.isRest || sess.blocks.length === 0) continue;
+      const sortedBlocks = [...sess.blocks].sort(
+        (a, b) => parseTimeMinutes(a.startTime) - parseTimeMinutes(b.startTime),
+      );
+      const acceptedBlocks: CoachPlannedBlock[] = [];
+      for (const b of sortedBlocks) {
+        const start = parseTimeMinutes(b.startTime);
+        const end = Math.max(start + 5, parseTimeMinutes(b.endTime));
+        if (!overlapsOccupied(start, end)) {
+          acceptedBlocks.push(b);
+          occupied.push({ start, end });
+        }
+      }
+      if (acceptedBlocks.length > 0) {
+        result.push({
+          session: normalizeSessionBounds({ ...sess, blocks: acceptedBlocks }),
+          athleteId: athlete.id,
+          athleteName: athlete.name,
+        });
+      }
+    }
+  }
+
+  if (result.length === 0 && !groupResolved.isRest && groupActiveSessions.length > 0) {
+    return groupActiveSessions.map((session) => ({ session }));
+  }
+
+  return result;
 }

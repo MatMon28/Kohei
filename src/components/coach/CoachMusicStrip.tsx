@@ -160,43 +160,58 @@ export function MusicScrubBar({
         </div>
       )}
 
-      <div
-        className={
-          compact
-            ? 'relative h-1.5 w-full overflow-hidden rounded-full bg-inset ring-1 ring-tone-border'
-            : 'relative h-8 w-full overflow-hidden rounded-xl border border-line bg-card'
-        }
-      >
+      <div className={compact ? 'relative h-1.5 w-full' : 'relative h-8 w-full'}>
         <div
-          className="pointer-events-none absolute top-0 bottom-0 left-0 bg-tone-accent"
-          data-tone="PH"
-          style={{ width: `${playheadPct}%` }}
-        />
+          className={
+            compact
+              ? 'relative h-full w-full overflow-hidden rounded-full bg-inset ring-1 ring-tone-border'
+              : 'relative h-full w-full overflow-hidden rounded-xl border border-line bg-card'
+          }
+        >
+          <div
+            className="pointer-events-none absolute top-0 bottom-0 left-0 bg-tone-accent"
+            data-tone="PH"
+            style={{ width: `${playheadPct}%` }}
+          />
+          <div
+            className={
+              compact
+                ? 'pointer-events-none absolute top-0 bottom-0 z-[2] w-0.5 -translate-x-1/2 bg-ink'
+                : 'pointer-events-none absolute top-0 bottom-0 z-[2] w-0.5 -translate-x-1/2 bg-tone-accent'
+            }
+            data-tone="PH"
+            style={{ left: `${playheadPct}%` }}
+          />
+        </div>
+
         {item.marks?.map((m) => {
-          const mPct = Math.min(100, Math.max(0, (m.timeSec / dur) * 100));
+          const rawPct = Math.min(100, Math.max(0, (m.timeSec / dur) * 100));
+          const mPct = Math.min(99.2, Math.max(0.8, rawPct));
           const isNear = nearMark?.id === m.id;
           return (
             <div
               key={m.id}
               aria-hidden="true"
-              className={
-                isNear
-                  ? 'pointer-events-none absolute top-0 bottom-0 z-[2] w-1 -translate-x-1/2 bg-ink'
-                  : 'pointer-events-none absolute top-0 bottom-0 z-[1] w-0.5 -translate-x-1/2 bg-ink opacity-50'
-              }
+              className="pointer-events-none absolute top-0 bottom-0 z-[4] flex -translate-x-1/2 flex-col items-center"
               style={{ left: `${mPct}%` }}
-            />
+            >
+              <span
+                className={
+                  compact
+                    ? `-mt-[2.5px] shrink-0 rotate-45 rounded-[1px] bg-ink ring-1 ring-card ${isNear ? 'size-2' : 'size-1.5'}`
+                    : `-mt-1 shrink-0 rotate-45 rounded-[1.5px] bg-ink ring-[1.5px] ring-card ${isNear ? 'size-2.5' : 'size-2'}`
+                }
+              />
+              <span
+                className={
+                  compact
+                    ? `flex-1 bg-ink ring-[0.5px] ring-card/80 ${isNear ? 'w-[2.5px]' : 'w-[1.5px]'}`
+                    : `flex-1 bg-ink ring-[1px] ring-card/80 ${isNear ? 'w-[3px]' : 'w-0.5'}`
+                }
+              />
+            </div>
           );
         })}
-        <div
-          className={
-            compact
-              ? 'pointer-events-none absolute top-0 bottom-0 z-[3] w-0.5 -translate-x-1/2 bg-ink'
-              : 'pointer-events-none absolute top-0 bottom-0 z-[3] w-0.5 -translate-x-1/2 bg-tone-accent'
-          }
-          data-tone="PH"
-          style={{ left: `${playheadPct}%` }}
-        />
       </div>
     </div>
   );
@@ -638,15 +653,15 @@ export function CoachMusicStrip(): ReactElement | null {
                       type="button"
                       aria-pressed={marksOpen}
                       data-tone="PH"
-                      className={`kh-mini-btn pressable !h-8 !w-auto gap-1 px-2 ${
+                      className={`kh-mini-btn pressable !inline-flex items-center justify-center !h-8 !w-auto gap-1 px-2 ${
                         marksOpen ? 'bg-tone text-tone-ink ring-1 ring-tone-border' : ''
                       }`}
                       onClick={() => setMarksOpen((v) => !v)}
                       aria-label={t.music.toggleMarks}
                       title={t.music.toggleMarks}
                     >
-                      <Flag size={13} aria-hidden="true" />
-                      <span className="text-[11px] font-extrabold tabular-nums">
+                      <Flag size={13} className="shrink-0" aria-hidden="true" />
+                      <span className="text-[11px] font-extrabold leading-none tabular-nums">
                         {currentItem.marks?.length ?? 0}
                       </span>
                     </button>

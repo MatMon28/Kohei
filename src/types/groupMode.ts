@@ -27,6 +27,10 @@ export interface CoachGroupModeSettings {
   recoveryAnswerHash?: string;
   /** Lock Apparatus tab (read-only) so athletes can browse without editing (default true). */
   lockApparatusTab: boolean;
+  /** Hide the Apparatus tab in Group Mode (combining with `hideStatsTab` creates a Training-only focus mode). */
+  hideApparatusTab?: boolean;
+  /** Hide the Stats tab in Group Mode (combining with `hideApparatusTab` creates a Training-only focus mode). */
+  hideStatsTab?: boolean;
   /** Keep the shared tablet screen awake via Wake Lock (default true). */
   keepScreenAwake: boolean;
   /** Android APK only: activate Screen Pinning while Group Mode is active. */
@@ -91,6 +95,12 @@ export interface GroupSessionViewConfig {
   hideActionDock?: boolean;
   /** Optional DOM container element for ActionDock portal on tablet layouts. */
   dockPortalContainer?: HTMLElement | null;
+  /** Optional DOM container element for scoped athlete modals so switching athletes stays accessible while a modal is open. */
+  modalPortalContainer?: HTMLElement | null;
+  /** When true, this athlete's preserved modal layer is temporarily hidden/inactive while another athlete is selected. */
+  modalSuspended?: boolean;
+  /** Optional scroll container element (`<main data-surface-scroll>`) used by Group Mode chrome (nav pill / scroll-to-top). */
+  scrollContainer?: HTMLElement | null;
   /** Optional handler to launch a Prep Tabata/Countdown on shared Group Timer 1 instead of personal Focus Mode. */
   onLaunchGroupTimer?: (payload: GroupTimerLaunchPayload) => void;
 }

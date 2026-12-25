@@ -27,6 +27,7 @@ import type {
   FocusCounterState,
   GroupModeTabId,
   GroupWidgetId,
+  TrainingTileLayout,
 } from '../types';
 import {
   createEmptyAthleteDiary,
@@ -43,7 +44,7 @@ import {
   isValidCoachSecretHash,
 } from '../utils/coachPin';
 import { nowOn, todayKey } from '../utils/dates';
-import { resetExpandedTiles } from '../utils/expandedStore';
+import { resetExpandedTiles, restoreExpandedTiles, snapshotExpandedTiles } from '../utils/expandedStore';
 import {
   applyAddCounterEntry,
   applyIncrementCounter,
@@ -57,7 +58,7 @@ import { uid } from '../utils/ids';
 import { fmt } from '../utils/search';
 import { clearAllRemovals, offerRemovalUndo } from '../utils/undoRemoval';
 import { addFocusCounterLog, patchCoachGroupModeSettings, upsertCoachAthleteDiary } from './actions';
-import { useAppState } from './AppContext';
+import { useAppState, type ModalSpec, type OpenModal } from './AppContext';
 import { normalizeCoachGroupModeSettings } from './appStorage';
 import { useCoachWidgets } from './CoachWidgetsContext';
 
@@ -69,8 +70,37 @@ export interface LaunchGroupModeParams {
   recoveryQuestion?: string;
   recoveryAnswerHash?: string;
   lockApparatusTab: boolean;
+  hideApparatusTab?: boolean;
+  hideStatsTab?: boolean;
   keepScreenAwake: boolean;
   androidPinScreen: boolean;
+}
+
+export interface AthleteSessionState {
+  activeTab: GroupModeTabId;
+  expandedKeys: string[];
+  scrollByTab: Partial<Record<GroupModeTabId, number>>;
+  trainingPlanSummaryOpen: boolean;
+  trainingTileLayout: TrainingTileLayout;
+}
+
+const DEFAULT_ATHLETE_SESSION: AthleteSessionState = {
+  activeTab: 'training',
+  expandedKeys: [],
+  scrollByTab: {},
+  trainingPlanSummaryOpen: true,
+  trainingTileLayout: 'LIST',
+};
+
+function computeVisibleTabs(hideApparatusTab: boolean, hideStatsTab: boolean): GroupModeTabId[] {
+  const tabs: GroupModeTabId[] = ['training'];
+  if (!hideApparatusTab) tabs.push('routines');
+  if (!hideStatsTab) tabs.push('stats');
+  return tabs;
+}
+
+function clampTabToVisible(tab: GroupModeTabId, visible: readonly GroupModeTabId[]): GroupModeTabId {
+  return visible.includes(tab) ? tab : 'training';
 }
 
 export type GroupPinPrompt =
@@ -93,10 +123,12 @@ interface CoachGroupModeContextValue {
   session: GroupModeSessionState;
   groupModeActive: boolean;
   groupModeSettings: CoachGroupModeSettings;
+  visibleTabs: readonly GroupModeTabId[];
   activeGroup: CoachGroup | null;
   roster: SortedGroupRoster | null;
   selectedAthlete: CoachAthlete | null;
   selectedDiary: CoachAthleteDiary | null;
+  selectedAthleteSession: AthleteSessionState;
   wakeLockActive: boolean;
   launchSheetOpen: boolean;
   openLaunchSheet: () => void;
@@ -112,8 +144,18 @@ interface CoachGroupModeContextValue {
   emergencyResetAll: () => Promise<void>;
   switchGroup: (groupId: string) => void;
   selectAthlete: (athleteId: string) => void;
+  switchAthleteByDelta: (delta: 1 | -1) => void;
   setActiveTab: (tab: GroupModeTabId) => void;
   updateSessionSettings: (patch: Partial<CoachGroupModeSettings>) => void;
+  toggleLandscapeSidebar: () => void;
+  setLandscapeSidebarCollapsed: (collapsed: boolean) => void;
+  getAthleteSession: (athleteId: string) => AthleteSessionState;
+  setAthleteScroll: (athleteId: string, tab: GroupModeTabId, top: number) => void;
+  setAthletePlanSummaryOpen: (athleteId: string, open: boolean) => void;
+  setAthleteTileLayout: (athleteId: string, layout: TrainingTileLayout) => void;
+  athleteModalsById: Record<string, OpenModal[]>;
+  openAthleteModal: (athleteId: string, spec: ModalSpec) => void;
+  closeAthleteModal: (athleteId: string, modalId: string) => void;
   toggleWidget: (id: GroupWidgetId) => void;
   openWidget: (id: GroupWidgetId, size?: FocusToolSize) => void;
   closeWidget: (id: GroupWidgetId) => void;
@@ -142,11 +184,26 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
   const [pinPrompt, setPinPrompt] = useState<GroupPinPrompt>(null);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [wakeLockActive, setWakeLockActive] = useState(false);
+  const [athleteModalsById, setAthleteModalsById] = useState<Record<string, OpenModal[]>>({});
+  const [athleteSessions, setAthleteSessions] = useState<Record<string, AthleteSessionState>>({});
+
+  const athleteSessionsRef = useRef<Record<string, AthleteSessionState>>({});
+  const sessionRef = useRef(session);
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+  useEffect(() => {
+    athleteSessionsRef.current = athleteSessions;
+  }, [athleteSessions]);
 
   const wakeLockRef = useRef<WakeLockController | null>(null);
   const groupModeSettings = useMemo(
     () => normalizeCoachGroupModeSettings(state.settings.coach?.groupMode),
     [state.settings.coach?.groupMode],
+  );
+  const visibleTabs = useMemo(
+    () => computeVisibleTabs(session.hideApparatusTab, session.hideStatsTab),
+    [session.hideApparatusTab, session.hideStatsTab],
   );
 
   // Upgrade legacy plaintext Coach PINs to salted SHA-256 hashes automatically at rest
@@ -215,6 +272,11 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     );
   }, [roster, session.selectedAthleteId]);
 
+  const selectedAthleteSession = useMemo<AthleteSessionState>(() => {
+    if (!selectedAthlete) return DEFAULT_ATHLETE_SESSION;
+    return athleteSessions[selectedAthlete.id] ?? DEFAULT_ATHLETE_SESSION;
+  }, [selectedAthlete, athleteSessions]);
+
   const groupModeActive = Boolean(isCoach && session.active && activeGroup && selectedAthlete);
 
   // Keep CoachWidgetsContext's activeGroupId synced while Group Mode is active
@@ -282,6 +344,9 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
             ? hashCoachPin(params.pin)
             : groupModeSettings.pinHash;
 
+      const hideApparatusTab = Boolean(params.hideApparatusTab);
+      const hideStatsTab = Boolean(params.hideStatsTab);
+
       mutate((prev) =>
         patchCoachGroupModeSettings(prev, {
           pin: undefined,
@@ -289,6 +354,8 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
           ...(params.recoveryQuestion !== undefined ? { recoveryQuestion: params.recoveryQuestion } : {}),
           ...(params.recoveryAnswerHash !== undefined ? { recoveryAnswerHash: params.recoveryAnswerHash } : {}),
           lockApparatusTab: params.lockApparatusTab,
+          hideApparatusTab,
+          hideStatsTab,
           keepScreenAwake: params.keepScreenAwake,
           androidPinScreen: params.androidPinScreen,
           lastGroupId: params.groupId,
@@ -298,6 +365,9 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
       setActiveGroupId(params.groupId);
       clearAllRemovals(true);
       resetExpandedTiles();
+      athleteSessionsRef.current = {};
+      setAthleteSessions({});
+      setAthleteModalsById({});
 
       if (params.androidPinScreen) {
         void startFocusPinning();
@@ -311,8 +381,11 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
         activeTab: 'training',
         lockedDate: today,
         lockApparatusTab: params.lockApparatusTab,
+        hideApparatusTab,
+        hideStatsTab,
         keepScreenAwake: params.keepScreenAwake,
         androidPinScreen: params.androidPinScreen,
+        sidebarCollapsedLandscape: false,
       });
       setLaunchSheetOpen(false);
     },
@@ -326,6 +399,9 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     clearPinLockout();
     clearAllRemovals(true);
     resetExpandedTiles();
+    athleteSessionsRef.current = {};
+    setAthleteSessions({});
+    setAthleteModalsById({});
     setSettingsModalOpen(false);
     setPinPrompt(null);
     setSession(createDefaultGroupModeSession(todayKey()));
@@ -338,6 +414,9 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     clearPinLockout();
     clearAllRemovals(true);
     resetExpandedTiles();
+    athleteSessionsRef.current = {};
+    setAthleteSessions({});
+    setAthleteModalsById({});
     setSettingsModalOpen(false);
     setLaunchSheetOpen(false);
     setPinPrompt(null);
@@ -391,6 +470,9 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
       mutate((prev) => patchCoachGroupModeSettings(prev, { lastGroupId: groupId }));
       clearAllRemovals(true);
       resetExpandedTiles();
+      athleteSessionsRef.current = {};
+      setAthleteSessions({});
+      setAthleteModalsById({});
       setSession((prev) => ({
         ...prev,
         groupId,
@@ -401,14 +483,128 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     [state.coachGroups, state.coachAthletes, state.coachAttendance, session.lockedDate, seedGroupSkillsIntoDiaries, setActiveGroupId, mutate],
   );
 
-  const selectAthlete = useCallback((athleteId: string) => {
-    clearAllRemovals(true);
-    resetExpandedTiles();
-    setSession((prev) => (prev.selectedAthleteId === athleteId ? prev : { ...prev, selectedAthleteId: athleteId }));
+  const getAthleteSession = useCallback((athleteId: string): AthleteSessionState => {
+    return athleteSessionsRef.current[athleteId] ?? DEFAULT_ATHLETE_SESSION;
   }, []);
 
+  const setAthleteScroll = useCallback((athleteId: string, tab: GroupModeTabId, top: number) => {
+    if (!athleteId) return;
+    const rounded = Math.max(0, Math.round(top));
+    const prev = athleteSessionsRef.current[athleteId] ?? { ...DEFAULT_ATHLETE_SESSION, scrollByTab: {} };
+    if (prev.scrollByTab[tab] === rounded) return;
+    const nextEntry: AthleteSessionState = {
+      ...prev,
+      scrollByTab: { ...prev.scrollByTab, [tab]: rounded },
+    };
+    athleteSessionsRef.current = { ...athleteSessionsRef.current, [athleteId]: nextEntry };
+    setAthleteSessions((map) => ({ ...map, [athleteId]: nextEntry }));
+  }, []);
+
+  const setAthletePlanSummaryOpen = useCallback((athleteId: string, open: boolean) => {
+    if (!athleteId) return;
+    const prev = athleteSessionsRef.current[athleteId] ?? { ...DEFAULT_ATHLETE_SESSION, scrollByTab: {} };
+    if (prev.trainingPlanSummaryOpen === open) return;
+    const nextEntry: AthleteSessionState = { ...prev, trainingPlanSummaryOpen: open };
+    athleteSessionsRef.current = { ...athleteSessionsRef.current, [athleteId]: nextEntry };
+    setAthleteSessions((map) => ({ ...map, [athleteId]: nextEntry }));
+  }, []);
+
+  const setAthleteTileLayout = useCallback((athleteId: string, layout: TrainingTileLayout) => {
+    if (!athleteId) return;
+    const prev = athleteSessionsRef.current[athleteId] ?? { ...DEFAULT_ATHLETE_SESSION, scrollByTab: {} };
+    if (prev.trainingTileLayout === layout) return;
+    const nextEntry: AthleteSessionState = { ...prev, trainingTileLayout: layout };
+    athleteSessionsRef.current = { ...athleteSessionsRef.current, [athleteId]: nextEntry };
+    setAthleteSessions((map) => ({ ...map, [athleteId]: nextEntry }));
+  }, []);
+
+  const openAthleteModal = useCallback((athleteId: string, spec: ModalSpec) => {
+    if (!athleteId) return;
+    setAthleteModalsById((prev) => {
+      const list = prev[athleteId] ?? [];
+      return { ...prev, [athleteId]: [...list, { ...spec, id: uid() }] };
+    });
+  }, []);
+
+  const closeAthleteModal = useCallback((athleteId: string, modalId: string) => {
+    if (!athleteId) return;
+    setAthleteModalsById((prev) => {
+      const list = prev[athleteId];
+      if (!list) return prev;
+      const nextList = list.filter((m) => m.id !== modalId);
+      if (nextList.length === list.length) return prev;
+      if (nextList.length === 0) {
+        const next = { ...prev };
+        delete next[athleteId];
+        return next;
+      }
+      return { ...prev, [athleteId]: nextList };
+    });
+  }, []);
+
+  const selectAthlete = useCallback((athleteId: string) => {
+    const cur = sessionRef.current;
+    const prevId = cur.selectedAthleteId;
+    if (prevId === athleteId) return;
+
+    // Save outgoing athlete's tab, live scroll position, and expanded tiles for this session
+    if (prevId) {
+      const prevSaved = athleteSessionsRef.current[prevId] ?? { ...DEFAULT_ATHLETE_SESSION, scrollByTab: {} };
+      const mainEl = typeof document !== 'undefined'
+        ? document.querySelector<HTMLElement>('[data-group-mode-shell] main[data-surface-scroll]')
+        : null;
+      const scrollTop = mainEl ? Math.max(0, Math.round(mainEl.scrollTop)) : (prevSaved.scrollByTab[cur.activeTab] ?? 0);
+      const nextEntry: AthleteSessionState = {
+        ...prevSaved,
+        activeTab: cur.activeTab,
+        expandedKeys: snapshotExpandedTiles(),
+        scrollByTab: { ...prevSaved.scrollByTab, [cur.activeTab]: scrollTop },
+      };
+      athleteSessionsRef.current = { ...athleteSessionsRef.current, [prevId]: nextEntry };
+      setAthleteSessions((map) => ({ ...map, [prevId]: nextEntry }));
+    }
+
+    // Restore incoming athlete's saved expanded tiles and tab (clamped to currently visible tabs)
+    const incoming = athleteSessionsRef.current[athleteId];
+    restoreExpandedTiles(incoming?.expandedKeys ?? []);
+    const allowed = computeVisibleTabs(cur.hideApparatusTab, cur.hideStatsTab);
+    const nextTab = clampTabToVisible(incoming?.activeTab ?? 'training', allowed);
+
+    clearAllRemovals(true);
+    setSession((prev) => ({ ...prev, selectedAthleteId: athleteId, activeTab: nextTab }));
+  }, []);
+
+  const switchAthleteByDelta = useCallback(
+    (delta: 1 | -1) => {
+      if (!roster) return;
+      const curId = selectedAthlete?.id ?? sessionRef.current.selectedAthleteId;
+      const pool =
+        roster.presentAthletes.length > 1 && roster.presentAthletes.some((a) => a.id === curId)
+          ? roster.presentAthletes
+          : roster.allOrdered;
+      if (pool.length <= 1) return;
+      const idx = pool.findIndex((a) => a.id === curId);
+      const nextIdx = idx < 0 ? 0 : (idx + delta + pool.length) % pool.length;
+      const target = pool[nextIdx];
+      if (target && target.id !== curId) {
+        selectAthlete(target.id);
+      }
+    },
+    [roster, selectedAthlete?.id, selectAthlete],
+  );
+
   const setActiveTab = useCallback((activeTab: GroupModeTabId) => {
-    setSession((prev) => (prev.activeTab === activeTab ? prev : { ...prev, activeTab }));
+    setSession((prev) => {
+      const allowed = computeVisibleTabs(prev.hideApparatusTab, prev.hideStatsTab);
+      const nextTab = clampTabToVisible(activeTab, allowed);
+      if (prev.selectedAthleteId) {
+        const saved = athleteSessionsRef.current[prev.selectedAthleteId] ?? { ...DEFAULT_ATHLETE_SESSION, scrollByTab: {} };
+        const nextEntry: AthleteSessionState = { ...saved, activeTab: nextTab };
+        athleteSessionsRef.current = { ...athleteSessionsRef.current, [prev.selectedAthleteId]: nextEntry };
+        setAthleteSessions((map) => ({ ...map, [prev.selectedAthleteId]: nextEntry }));
+      }
+      return prev.activeTab === nextTab ? prev : { ...prev, activeTab: nextTab };
+    });
   }, []);
 
   const updateSessionSettings = useCallback(
@@ -420,9 +616,15 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
           if (nextPin) void startFocusPinning();
           else void stopFocusPinning();
         }
+        const nextHideApparatus = patch.hideApparatusTab ?? prev.hideApparatusTab;
+        const nextHideStats = patch.hideStatsTab ?? prev.hideStatsTab;
+        const nextVisible = computeVisibleTabs(nextHideApparatus, nextHideStats);
         return {
           ...prev,
           lockApparatusTab: patch.lockApparatusTab ?? prev.lockApparatusTab,
+          hideApparatusTab: nextHideApparatus,
+          hideStatsTab: nextHideStats,
+          activeTab: clampTabToVisible(prev.activeTab, nextVisible),
           keepScreenAwake: patch.keepScreenAwake ?? prev.keepScreenAwake,
           androidPinScreen: nextPin,
         };
@@ -430,6 +632,14 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     },
     [mutate],
   );
+
+  const toggleLandscapeSidebar = useCallback(() => {
+    setSession((prev) => ({ ...prev, sidebarCollapsedLandscape: !prev.sidebarCollapsedLandscape }));
+  }, []);
+
+  const setLandscapeSidebarCollapsed = useCallback((collapsed: boolean) => {
+    setSession((prev) => (prev.sidebarCollapsedLandscape === collapsed ? prev : { ...prev, sidebarCollapsedLandscape: collapsed }));
+  }, []);
 
   // ---- Widget Layout State (Closing never stops running timers or playing music!) ----
   const openWidget = useCallback((id: GroupWidgetId, size: FocusToolSize = 'HALF') => {
@@ -595,10 +805,12 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     session,
     groupModeActive,
     groupModeSettings,
+    visibleTabs,
     activeGroup,
     roster,
     selectedAthlete,
     selectedDiary,
+    selectedAthleteSession,
     wakeLockActive,
     launchSheetOpen,
     openLaunchSheet: () => setLaunchSheetOpen(true),
@@ -614,8 +826,18 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     emergencyResetAll,
     switchGroup,
     selectAthlete,
+    switchAthleteByDelta,
     setActiveTab,
     updateSessionSettings,
+    toggleLandscapeSidebar,
+    setLandscapeSidebarCollapsed,
+    getAthleteSession,
+    setAthleteScroll,
+    setAthletePlanSummaryOpen,
+    setAthleteTileLayout,
+    athleteModalsById,
+    openAthleteModal,
+    closeAthleteModal,
     toggleWidget,
     openWidget,
     closeWidget,
@@ -629,10 +851,12 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     session,
     groupModeActive,
     groupModeSettings,
+    visibleTabs,
     activeGroup,
     roster,
     selectedAthlete,
     selectedDiary,
+    selectedAthleteSession,
     wakeLockActive,
     launchSheetOpen,
     pinPrompt,
@@ -645,8 +869,18 @@ export function CoachGroupModeProvider({ children }: { children: ReactNode }) {
     emergencyResetAll,
     switchGroup,
     selectAthlete,
+    switchAthleteByDelta,
     setActiveTab,
     updateSessionSettings,
+    toggleLandscapeSidebar,
+    setLandscapeSidebarCollapsed,
+    getAthleteSession,
+    setAthleteScroll,
+    setAthletePlanSummaryOpen,
+    setAthleteTileLayout,
+    athleteModalsById,
+    openAthleteModal,
+    closeAthleteModal,
     toggleWidget,
     openWidget,
     closeWidget,

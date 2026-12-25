@@ -27,11 +27,21 @@ import { weekStartOf } from './planning';
 export function coachSchedulePdfFilename(
   options: Pick<CoachPdfExportOptions, 'mode' | 'date' | 'hideDate'>,
   mondayFirst: boolean,
+  athleteName?: string,
 ): string {
+  const slug = athleteName
+    ? athleteName
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+    : '';
+  const prefix = slug ? `kohei_plan_${slug}` : 'kohei_schedule';
   if (options.mode === 'DAY') {
-    return `kohei_schedule_${options.hideDate ? 'generic' : options.date}.pdf`;
+    return `${prefix}_${options.hideDate ? 'generic' : options.date}.pdf`;
   }
-  return `kohei_schedule_week_${options.hideDate ? 'generic' : weekStartOf(options.date, mondayFirst)}.pdf`;
+  return `${prefix}_week_${options.hideDate ? 'generic' : weekStartOf(options.date, mondayFirst)}.pdf`;
 }
 
 export function buildCoachSchedulePdf(

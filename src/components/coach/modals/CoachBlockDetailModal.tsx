@@ -27,6 +27,7 @@ import { PrepFullscreenSheet } from '../../prep/PrepFullscreenSheet';
 
 export interface CoachBlockDetailModalProps {
   group: CoachGroup;
+  athleteName?: string;
   date: string;
   session: CoachPlannedSession;
   block: CoachPlannedBlock;
@@ -39,6 +40,7 @@ export interface CoachBlockDetailModalProps {
 
 export function CoachBlockDetailModal({
   group,
+  athleteName,
   session,
   block,
   subgroupId,
@@ -475,7 +477,7 @@ export function CoachBlockDetailModal({
 
     modalNode = (
       <Modal
-        eyebrow={group.name}
+        eyebrow={athleteName ? `${group.name} · ${athleteName}` : group.name}
         title={info.title}
         subtitle={timeSubtitle}
         tone={info.tone}

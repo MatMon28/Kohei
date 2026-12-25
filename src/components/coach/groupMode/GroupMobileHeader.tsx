@@ -1,48 +1,116 @@
 import { CalendarClock, ChevronDown, Clock, Lock, LogOut, Settings } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useAppState } from '../../../context/AppContext';
 import { useCoachGroupMode } from '../../../context/CoachGroupModeContext';
 import type { GroupResolvedLiveRotation } from '../../../utils/coachGroupMode';
+import { hasCoachPin } from '../../../utils/coachPin';
 import { cn } from '../../../utils/cn';
+import { haptic } from '../../../utils/haptics';
 import { initialsOf } from '../../../utils/search';
 import { Modal } from '../../common/Modal';
-import { GroupModeNavPill } from './GroupModeNavPill';
 import { ActivityIconBadge } from './GroupScheduleModal';
 import { GroupWidgetBar } from './GroupWidgetBar';
 
+const SWIPE_THRESHOLD_PX = 26;
+
 /**
  * Mobile (`< 768px`) compact sticky top header:
- * - Row 1: Exit (PIN) icon, active gymnast switcher pill tinted in `group.tone` (opening
- *   Gymnast & Schedule sheet with subgroup sections + Absent immediately at bottom),
- *   paired-subgroup NOW icon schedule trigger, and direct icon-only widget toggles.
- * - Row 2: 3-tab Kohei `.kh-nav-pill` (`Training`, `Apparatus`, `Stats`).
+ * - Exit icon, active gymnast switcher pill tinted in `group.tone` (tap opens Gymnast & Schedule
+ *   sheet; swipe up/down cycles gymnasts in roster order), paired-subgroup NOW icon schedule
+ *   trigger, and direct icon-only widget toggles.
  */
 export function GroupMobileHeader({
   live,
-  hideNavPill = false,
   onOpenGroupPicker,
   onOpenSchedule,
 }: {
   live: GroupResolvedLiveRotation;
-  hideNavPill?: boolean;
   onOpenGroupPicker: () => void;
   onOpenSchedule: () => void;
 }) {
   const { t } = useAppState();
   const gm = t.coach.groupMode;
   const {
-    session,
+    groupModeSettings,
     activeGroup,
     roster,
     selectedAthlete,
     selectAthlete,
-    setActiveTab,
+    switchAthleteByDelta,
     requestExitGroupMode,
     requestOpenSettings,
   } = useCoachGroupMode();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const swipeRef = useRef<{ id: number; startX: number; startY: number; triggered: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
+  const suppressTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (suppressTimerRef.current !== null) window.clearTimeout(suppressTimerRef.current);
+  }, []);
 
   if (!activeGroup || !roster || !selectedAthlete) return null;
+
+  const pinProtected = hasCoachPin(groupModeSettings);
+  const canSwipeAthlete = roster.allOrdered.length > 1;
+
+  const triggerSwipe = (dx: number, dy: number): boolean => {
+    if (!canSwipeAthlete) return false;
+    if (Math.abs(dy) < SWIPE_THRESHOLD_PX || Math.abs(dy) <= Math.abs(dx) * 1.2) return false;
+    suppressClickRef.current = true;
+    if (suppressTimerRef.current !== null) window.clearTimeout(suppressTimerRef.current);
+    suppressTimerRef.current = window.setTimeout(() => {
+      suppressClickRef.current = false;
+      suppressTimerRef.current = null;
+    }, 250);
+    haptic('light');
+    switchAthleteByDelta(dy < 0 ? 1 : -1);
+    return true;
+  };
+
+  const onSwitcherPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    suppressClickRef.current = false;
+    if (suppressTimerRef.current !== null) {
+      window.clearTimeout(suppressTimerRef.current);
+      suppressTimerRef.current = null;
+    }
+    swipeRef.current = { id: e.pointerId, startX: e.clientX, startY: e.clientY, triggered: false };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* pointer capture unavailable */
+    }
+  };
+
+  const onSwitcherPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const s = swipeRef.current;
+    if (!s || s.id !== e.pointerId || s.triggered) return;
+    if (triggerSwipe(e.clientX - s.startX, e.clientY - s.startY)) {
+      s.triggered = true;
+    }
+  };
+
+  const onSwitcherPointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const s = swipeRef.current;
+    if (!s || s.id !== e.pointerId) return;
+    swipeRef.current = null;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+    }
+    if (!s.triggered) {
+      triggerSwipe(e.clientX - s.startX, e.clientY - s.startY);
+    }
+  };
+
+  const onSwitcherPointerCancel = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const s = swipeRef.current;
+    if (s && s.id === e.pointerId) swipeRef.current = null;
+  };
 
   return (
     <>
@@ -51,8 +119,8 @@ export function GroupMobileHeader({
         data-no-swipe
         className="kh-header-surface sticky top-0 z-[58] border-b border-line px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2"
       >
-        <div className="mx-auto max-w-3xl space-y-2">
-          {/* Row 1: Exit + Gymnast switcher pill + NOW schedule trigger + direct widget toggles */}
+        <div className="mx-auto max-w-3xl">
+          {/* Exit + Gymnast switcher pill (tap opens sheet, vertical swipe switches gymnast) + NOW schedule + direct widget toggles */}
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -68,10 +136,21 @@ export function GroupMobileHeader({
               type="button"
               data-group-mobile-switcher
               data-tone={activeGroup.tone}
-              onClick={() => setSheetOpen(true)}
+              onPointerDown={onSwitcherPointerDown}
+              onPointerMove={onSwitcherPointerMove}
+              onPointerUp={onSwitcherPointerUp}
+              onPointerCancel={onSwitcherPointerCancel}
+              onLostPointerCapture={onSwitcherPointerCancel}
+              onClick={() => {
+                if (suppressClickRef.current) {
+                  suppressClickRef.current = false;
+                  return;
+                }
+                setSheetOpen(true);
+              }}
               aria-label={`${gm.pickGymnast}: ${selectedAthlete.name}`}
-              title={gm.pickGymnast}
-              className="kh-tile pressable flex min-w-0 flex-1 items-center gap-1.5 !rounded-full px-2.5 py-1.5 text-left"
+              title={canSwipeAthlete ? `${gm.pickGymnast} · ${gm.swipeGymnastHint}` : gm.pickGymnast}
+              className="kh-tile pressable flex min-w-0 flex-1 touch-none items-center gap-1.5 !rounded-full px-2.5 py-1.5 text-left"
             >
               <span className="grid size-6 flex-none place-items-center rounded-full bg-card text-[10px] font-extrabold text-ink">
                 {initialsOf(selectedAthlete.name)}
@@ -100,13 +179,6 @@ export function GroupMobileHeader({
 
             <GroupWidgetBar compact />
           </div>
-
-          {/* Row 2: 3-tab .kh-nav-pill (hidden only while a Full-page widget fills below Row 1) */}
-          {!hideNavPill && (
-            <div className="flex justify-center">
-              <GroupModeNavPill activeTab={session.activeTab} onChange={setActiveTab} />
-            </div>
-          )}
         </div>
       </header>
 
@@ -142,7 +214,7 @@ export function GroupMobileHeader({
                 aria-label={gm.exitBtn}
                 title={gm.exitBtn}
               >
-                <Lock size={16} />
+                {pinProtected ? <Lock size={16} /> : <LogOut size={16} />}
               </button>
             </div>
           }

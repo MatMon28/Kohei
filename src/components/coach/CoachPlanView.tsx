@@ -1,23 +1,30 @@
 import {
-  BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Download, Moon, Plus, Share2,
+  BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Download, Moon, Plus, RotateCcw, Share2,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { prepCategoryName } from '../../data/prepCategories';
-import type { Apparatus, CoachGroup, CoachPlannedSession, PrepCategory } from '../../types';
+import type { Apparatus, CoachAthlete, CoachGroup, CoachPlannedSession, PrepCategory } from '../../types';
 import { cn } from '../../utils/cn';
+import { getActiveInjuriesForAthlete } from '../../utils/coachGroupMode';
 import {
+  athleteHasWeekOverride,
   clearCoachDayOverride,
+  type EffectiveAthleteDay,
   type EffectiveGroupDay,
   getBlockSubgroupLanes,
+  resetCoachAthleteDayToGroup,
+  resolveEffectiveAthleteDay,
   resolveEffectiveGroupDay,
+  saveCoachAthleteDayOverride,
+  saveCoachAthleteRecurringDay,
   saveCoachDayOverride,
   saveCoachRecurringDay,
 } from '../../utils/coachSchedule';
 import { formatDay, parseDay, shiftDay, todayKey, weekdayKeyOf } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
-import { scheduleScrollToBlockFocus, scrollToTileTop } from '../../utils/scrollToTile';
+import { scheduleScrollToBlockFocus, scrollToTileTop, suppressNextExpandScroll } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ApparatusIcon } from '../common/ApparatusIcon';
@@ -31,8 +38,13 @@ import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 import { useCoachTour } from './coachTourState';
 import { CoachSaveWeekModal } from './modals/CoachSaveWeekModal';
 
+const LazyCoachSchedulePdfModal = lazy(() =>
+  import('./modals/CoachSchedulePdfModal').then((m) => ({ default: m.CoachSchedulePdfModal })),
+);
+
 function CoachWeekCalendarModal({
   group,
+  athleteId,
   weekStart,
   currentWeekStart,
   weekDates,
@@ -40,6 +52,7 @@ function CoachWeekCalendarModal({
   onClose,
 }: {
   group: CoachGroup;
+  athleteId?: string;
   weekStart: string;
   currentWeekStart: string;
   weekDates: string[];
@@ -51,19 +64,33 @@ function CoachWeekCalendarModal({
 
   const plannedDays = useMemo(() => {
     const set = new Set<string>();
-    for (const dp of state.coachDayPlans) {
-      if (dp.groupId === group.id && !dp.isRest && dp.sessions.some((s) => s.blocks.length > 0)) {
-        set.add(dp.date);
+    if (athleteId) {
+      for (const dp of state.coachAthleteDayPlans) {
+        if (dp.groupId === group.id && dp.athleteId === athleteId && !dp.isRest && dp.sessions.some((s) => s.blocks.length > 0)) {
+          set.add(dp.date);
+        }
       }
-    }
-    for (const date of weekDates) {
-      const resolved = resolveEffectiveGroupDay(state, group, date);
-      if (!resolved.isRest && resolved.sessions.some((s) => s.blocks.length > 0)) {
-        set.add(date);
+      for (const date of weekDates) {
+        const resolved = resolveEffectiveAthleteDay(state, group, athleteId, date);
+        if (!resolved.isRest && resolved.sessions.some((s) => s.blocks.length > 0)) {
+          set.add(date);
+        }
+      }
+    } else {
+      for (const dp of state.coachDayPlans) {
+        if (dp.groupId === group.id && !dp.isRest && dp.sessions.some((s) => s.blocks.length > 0)) {
+          set.add(dp.date);
+        }
+      }
+      for (const date of weekDates) {
+        const resolved = resolveEffectiveGroupDay(state, group, date);
+        if (!resolved.isRest && resolved.sessions.some((s) => s.blocks.length > 0)) {
+          set.add(date);
+        }
       }
     }
     return set;
-  }, [state, group, weekDates]);
+  }, [state, group, athleteId, weekDates]);
 
   return (
     <MonthCalendarModal
@@ -96,6 +123,9 @@ export function CoachPlanView() {
   const [weekCalendar, setWeekCalendar] = useState(false);
   const [saveWeekOpen, setSaveWeekOpen] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<string>(() => state.coachGroups[0]?.id ?? '');
+  const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
+  const [personPickerOpen, setPersonPickerOpen] = useState(false);
+  const [athletePdfTarget, setAthletePdfTarget] = useState<{ mode: 'DAY' | 'WEEK'; date: string } | null>(null);
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
   const [expandedBlockByDay, setExpandedBlockByDay] = useState<Record<string, string | null>>({});
   const [seenFocusDate, setSeenFocusDate] = useState<string | null>(null);
@@ -103,6 +133,7 @@ export function CoachPlanView() {
   const dayEls = useRef<Record<string, HTMLElement | null>>({});
   const blockEls = useRef<Record<string, HTMLElement | null>>({});
   const cancelScrollRef = useRef<(() => void) | null>(null);
+  const pendingFinishFocusRef = useRef<{ date: string; blockId: string | null } | null>(null);
 
   useEffect(() => () => {
     cancelScrollRef.current?.();
@@ -124,9 +155,51 @@ export function CoachPlanView() {
 
   useEffect(() => {
     if (!planFocusDate) return;
-    requestAnimationFrame(() => requestAnimationFrame(() => scrollToTileTop(dayEls.current[planFocusDate])));
+    const targetDate = planFocusDate;
+    suppressNextExpandScroll(400);
+    cancelScrollRef.current?.();
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        scrollToTileTop(dayEls.current[targetDate]);
+      });
+    });
+    cancelScrollRef.current = () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
     clearPlanFocusDate();
   }, [planFocusDate, clearPlanFocusDate]);
+
+  useEffect(() => {
+    const pending = pendingFinishFocusRef.current;
+    if (!pending || pending.date !== expandedDay) return;
+    pendingFinishFocusRef.current = null;
+    suppressNextExpandScroll(400);
+    cancelScrollRef.current?.();
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        if (pending.blockId && blockEls.current[pending.blockId]) {
+          cancelScrollRef.current = scheduleScrollToBlockFocus(
+            () => blockEls.current[pending.blockId!] ?? dayEls.current[pending.date] ?? null,
+            { waitForCollapse: true },
+          );
+        } else {
+          cancelScrollRef.current = scheduleScrollToBlockFocus(
+            () => dayEls.current[pending.date] ?? null,
+            { waitForCollapse: true, align: 'top' },
+          );
+        }
+      });
+    });
+    cancelScrollRef.current = () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [expandedDay]);
 
   const weekDates = useMemo(() => weekDaysOf(weekStart), [weekStart]);
 
@@ -145,6 +218,18 @@ export function CoachPlanView() {
     [visibleGroups, selectedGroupId],
   );
 
+  const groupAthletes: CoachAthlete[] = useMemo(() => {
+    if (!activeGroup) return [];
+    return state.coachAthletes
+      .filter((a) => a.groupIds.includes(activeGroup.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [state.coachAthletes, activeGroup]);
+
+  const selectedAthlete: CoachAthlete | null = useMemo(
+    () => (selectedAthleteId ? groupAthletes.find((a) => a.id === selectedAthleteId) ?? null : null),
+    [groupAthletes, selectedAthleteId],
+  );
+
   const prepCatMap = useMemo(() => new Map(state.prepCategories.map((c) => [c.id, c])), [state.prepCategories]);
 
   const weekOffsetWeeks = Math.round((parseDay(weekStart).getTime() - parseDay(currentWeekStart).getTime()) / (7 * 86_400_000));
@@ -158,10 +243,12 @@ export function CoachPlanView() {
   const weekHasBlocks = useMemo(() => {
     if (!activeGroup) return false;
     return weekDates.some((date) => {
-      const resolved = resolveEffectiveGroupDay(state, activeGroup, date);
+      const resolved = selectedAthlete
+        ? resolveEffectiveAthleteDay(state, activeGroup, selectedAthlete.id, date)
+        : resolveEffectiveGroupDay(state, activeGroup, date);
       return !resolved.isRest && resolved.sessions.some((s) => s.blocks.length > 0);
     });
-  }, [activeGroup, weekDates, state]);
+  }, [activeGroup, selectedAthlete, weekDates, state]);
 
   if (!activeGroup) {
     const showPreview = tourOpen || coachTour?.phase === 'INTRO';
@@ -226,6 +313,10 @@ export function CoachPlanView() {
 
   const handleToggleRest = (date: string, currentlyRest: boolean, sessions: CoachPlannedSession[]) => {
     if (!currentlyRest && expandedDay === date) setExpandedDay(null);
+    if (selectedAthlete) {
+      mutate((s) => saveCoachAthleteDayOverride(s, activeGroup.id, selectedAthlete.id, date, !currentlyRest, sessions));
+      return;
+    }
     mutate((s) => saveCoachDayOverride(s, activeGroup.id, date, !currentlyRest, sessions));
   };
 
@@ -246,8 +337,67 @@ export function CoachPlanView() {
     }
   };
 
-  const handleSetAsRecurring = (date: string, resolved: EffectiveGroupDay) => {
+  const handleResetToGroup = (date: string) => {
+    if (!selectedAthlete) return;
+    const athId = selectedAthlete.id;
     const wd = weekdayKeyOf(date);
+    const prevDay = state.coachAthleteDayPlans.find(
+      (dp) => dp.date === date && dp.groupId === activeGroup.id && dp.athleteId === athId,
+    );
+    const prevRec = state.coachAthleteRecurringPlans.find(
+      (rp) => rp.groupId === activeGroup.id && rp.athleteId === athId && rp.weekday === wd,
+    );
+    mutate((s) => resetCoachAthleteDayToGroup(s, activeGroup.id, athId, date));
+    if (prevDay || prevRec) {
+      offerRemovalUndo(
+        () => mutate((s) => {
+          const dayId = `${date}:${activeGroup.id}:${athId}`;
+          const recId = `${activeGroup.id}:${athId}:${wd}`;
+          const nextDays = s.coachAthleteDayPlans.filter(
+            (dp) => dp.id !== dayId && !(dp.date === date && dp.groupId === activeGroup.id && dp.athleteId === athId),
+          );
+          if (prevDay) nextDays.push(prevDay);
+          const nextRecs = s.coachAthleteRecurringPlans.filter(
+            (rp) => rp.id !== recId && !(rp.groupId === activeGroup.id && rp.athleteId === athId && rp.weekday === wd),
+          );
+          if (prevRec) nextRecs.push(prevRec);
+          return { ...s, coachAthleteDayPlans: nextDays, coachAthleteRecurringPlans: nextRecs };
+        }),
+        { label: t.coach.plan.resetToGroup },
+      );
+    }
+  };
+
+  const handleSetAsRecurring = (date: string, resolved: EffectiveGroupDay | EffectiveAthleteDay) => {
+    const wd = weekdayKeyOf(date);
+    if (selectedAthlete) {
+      const athId = selectedAthlete.id;
+      const prevOverride = state.coachAthleteDayPlans.find(
+        (dp) => dp.date === date && dp.groupId === activeGroup.id && dp.athleteId === athId,
+      );
+      const prevRecurring = state.coachAthleteRecurringPlans.find(
+        (rp) => rp.groupId === activeGroup.id && rp.athleteId === athId && rp.weekday === wd,
+      );
+      mutate((s) => saveCoachAthleteRecurringDay(s, activeGroup.id, athId, wd, resolved.isRest, resolved.sessions, date));
+      offerRemovalUndo(
+        () => mutate((s) => {
+          const recId = `${activeGroup.id}:${athId}:${wd}`;
+          const nextRec = s.coachAthleteRecurringPlans.filter(
+            (rp) => rp.id !== recId && !(rp.groupId === activeGroup.id && rp.athleteId === athId && rp.weekday === wd),
+          );
+          if (prevRecurring) nextRec.push(prevRecurring);
+          const ovId = `${date}:${activeGroup.id}:${athId}`;
+          const nextDay = s.coachAthleteDayPlans.filter(
+            (dp) => dp.id !== ovId && !(dp.date === date && dp.groupId === activeGroup.id && dp.athleteId === athId),
+          );
+          if (prevOverride) nextDay.push(prevOverride);
+          return { ...s, coachAthleteRecurringPlans: nextRec, coachAthleteDayPlans: nextDay };
+        }),
+        { label: t.coach.plan.setAsRecurring },
+      );
+      return;
+    }
+
     const prevOverride = state.coachDayPlans.find((dp) => dp.date === date && dp.groupId === activeGroup.id);
     const prevRecurring = state.coachRecurringPlans.find((rp) => rp.groupId === activeGroup.id && rp.weekday === wd);
     mutate((s) => saveCoachRecurringDay(s, activeGroup.id, wd, resolved.isRest, resolved.sessions, date));
@@ -269,16 +419,15 @@ export function CoachPlanView() {
     const idx = weekDates.indexOf(currentDate);
     for (let i = idx + 1; i < weekDates.length; i += 1) {
       const candidate = weekDates[i];
-      const resolved = resolveEffectiveGroupDay(state, activeGroup, candidate);
+      const resolved = selectedAthlete
+        ? resolveEffectiveAthleteDay(state, activeGroup, selectedAthlete.id, candidate)
+        : resolveEffectiveGroupDay(state, activeGroup, candidate);
       if (!resolved.isRest) {
-        setExpandedDay(candidate);
         const firstBlock = resolved.sessions.find((s) => s.blocks.length > 0)?.blocks[0]?.id ?? null;
+        suppressNextExpandScroll(400);
+        pendingFinishFocusRef.current = { date: candidate, blockId: firstBlock };
+        setExpandedDay(candidate);
         setExpandedBlockByDay((prev) => ({ ...prev, [candidate]: firstBlock }));
-        if (firstBlock) {
-          focusBlock(firstBlock);
-        } else {
-          requestAnimationFrame(() => requestAnimationFrame(() => scrollToTileTop(dayEls.current[candidate])));
-        }
         return;
       }
     }
@@ -360,7 +509,12 @@ export function CoachPlanView() {
         <button
           type="button"
           className="kh-chip pressable"
-          onClick={() => openModal({ type: 'coachCopyWeek', groupId: activeGroup.id, toWeekStart: weekStart })}
+          onClick={() => openModal({
+            type: 'coachCopyWeek',
+            groupId: activeGroup.id,
+            toWeekStart: weekStart,
+            athleteId: selectedAthlete?.id,
+          })}
         >
           <Copy size={14} /> {t.plan.copyPastWeek}
         </button>
@@ -368,13 +522,22 @@ export function CoachPlanView() {
           <button
             type="button"
             className="kh-chip pressable"
-            onClick={() => openModal({
-              type: 'coachSharePlan',
-              groupId: activeGroup.id,
-              weekStart,
-              date: expandedDay ?? undefined,
-              scope: expandedDay ? 'DAY' : 'WEEK',
-            })}
+            onClick={() => {
+              if (selectedAthlete) {
+                setAthletePdfTarget({
+                  mode: expandedDay ? 'DAY' : 'WEEK',
+                  date: expandedDay ?? weekStart,
+                });
+                return;
+              }
+              openModal({
+                type: 'coachSharePlan',
+                groupId: activeGroup.id,
+                weekStart,
+                date: expandedDay ?? undefined,
+                scope: expandedDay ? 'DAY' : 'WEEK',
+              });
+            }}
           >
             <Share2 size={14} /> {t.coach.share.shareBtn}
           </button>
@@ -387,6 +550,8 @@ export function CoachPlanView() {
             defaultWeekStart: weekStart,
             onImported: ({ targetGroupId, focusDate }) => {
               setSelectedGroupId(targetGroupId);
+              setSelectedAthleteId(null);
+              setPersonPickerOpen(false);
               setWeekStart(weekStartOf(focusDate, monday));
               setExpandedDay(focusDate);
             },
@@ -396,31 +561,114 @@ export function CoachPlanView() {
         </button>
       </div>
 
-      {/* 3. Centered Group Selector Chips */}
-      <div className="flex flex-wrap justify-center gap-1.5" data-tour-id="coach-plan-groups">
-        {visibleGroups.map((g) => (
-          <button
-            key={g.id}
-            type="button"
-            data-tone={g.tone}
-            aria-pressed={activeGroup.id === g.id}
-            onClick={() => {
-              setSelectedGroupId(g.id);
-              setExpandedDay(null);
-            }}
-            className="kh-chip pressable"
+      {/* 3. Centered Group Selector Chips (+ inline per-person picker on active chip re-click) */}
+      <div className="space-y-1.5" data-tour-id="coach-plan-groups">
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {visibleGroups.map((g) => {
+            const isSelected = activeGroup.id === g.id;
+            const baseLabel = g.isTemporary ? `${g.name} (${t.coach.share.temporarySuffix})` : g.name;
+            const label = isSelected && selectedAthlete ? `${g.name} · ${selectedAthlete.name}` : baseLabel;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                data-tone={g.tone}
+                aria-pressed={isSelected}
+                aria-expanded={isSelected && groupAthletes.length > 0 ? personPickerOpen : undefined}
+                onClick={() => {
+                  if (isSelected) {
+                    if (groupAthletes.length > 0) setPersonPickerOpen((v) => !v);
+                    return;
+                  }
+                  setSelectedGroupId(g.id);
+                  setSelectedAthleteId(null);
+                  setPersonPickerOpen(false);
+                  setExpandedDay(null);
+                }}
+                className="kh-chip pressable"
+              >
+                <span>{label}</span>
+                {isSelected && groupAthletes.length > 0 && (
+                  <ChevronDown
+                    size={13}
+                    className={cn('opacity-75 transition-transform duration-200', personPickerOpen && 'rotate-180')}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <Collapse open={personPickerOpen && groupAthletes.length > 0}>
+          <div
+            role="group"
+            aria-label={t.coach.groups.athletes}
+            data-plan-person-picker
+            className="flex flex-wrap justify-center gap-1.5 pt-1"
           >
-            {g.isTemporary ? `${g.name} (${t.coach.share.temporarySuffix})` : g.name}
-          </button>
-        ))}
+            <button
+              type="button"
+              data-tone={!selectedAthlete ? activeGroup.tone : undefined}
+              aria-pressed={!selectedAthlete}
+              onClick={() => {
+                setSelectedAthleteId(null);
+                setPersonPickerOpen(false);
+                setExpandedDay(null);
+              }}
+              className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
+            >
+              {t.coach.training.wholeGroup}
+            </button>
+            {groupAthletes.map((ath) => {
+              const isAthSelected = selectedAthlete?.id === ath.id;
+              const hasOverride = athleteHasWeekOverride(state, activeGroup.id, ath.id, weekDates);
+              return (
+                <button
+                  key={ath.id}
+                  type="button"
+                  data-tone={isAthSelected ? activeGroup.tone : undefined}
+                  aria-pressed={isAthSelected}
+                  onClick={() => {
+                    setSelectedAthleteId(ath.id);
+                    setPersonPickerOpen(false);
+                    setExpandedDay(null);
+                  }}
+                  className="kh-chip pressable !min-h-8 !px-2.5 !text-xs"
+                >
+                  <span>{ath.name}</span>
+                  {hasOverride && (
+                    <span
+                      data-override-dot
+                      className="inline-block size-1.5 rounded-full bg-current opacity-80"
+                      aria-label={t.coach.plan.customPlanDot}
+                      title={t.coach.plan.customPlanDot}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </Collapse>
       </div>
 
       {/* Day-by-Day Accordion Cards */}
       <div className="space-y-2" data-tour-id="coach-plan-days">
         {weekDates.map((date) => {
-          const resolved = resolveEffectiveGroupDay(state, activeGroup, date);
+          const athleteResolved = selectedAthlete
+            ? resolveEffectiveAthleteDay(state, activeGroup, selectedAthlete.id, date)
+            : null;
+          const groupResolved = athleteResolved ? null : resolveEffectiveGroupDay(state, activeGroup, date);
+          const resolved = athleteResolved ?? groupResolved!;
           const isRest = resolved.isRest;
-          const isOverride = resolved.source === 'OVERRIDE';
+          const isOverride = groupResolved ? groupResolved.source === 'OVERRIDE' : false;
+          const hasAthleteOverride = Boolean(
+            athleteResolved &&
+              (athleteResolved.source === 'ATHLETE_OVERRIDE' || athleteResolved.source === 'ATHLETE_RECURRING'),
+          );
+          const dayInjuries = selectedAthlete
+            ? getActiveInjuriesForAthlete(state.coachInjuries, selectedAthlete.id, date)
+            : undefined;
           const open = !isRest && expandedDay === date;
           const isToday = date === today;
           const activeSessions = resolved.sessions.filter((s) => s.blocks.length > 0);
@@ -442,6 +690,16 @@ export function CoachPlanView() {
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <span className="kh-tag" data-tone="SR">{t.plan.restDay}</span>
+                      {selectedAthlete && hasAthleteOverride && (
+                        <button
+                          type="button"
+                          className="kh-btn pressable !min-h-6 !px-2 !py-0.5 text-[11px]"
+                          data-size="sm"
+                          onClick={() => handleResetToGroup(date)}
+                        >
+                          <RotateCcw size={11} /> {t.coach.plan.resetToGroup}
+                        </button>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -494,13 +752,19 @@ export function CoachPlanView() {
                     className="kh-chip pressable !min-h-9 !px-2.5"
                     aria-label={t.coach.share.shareDay}
                     title={t.coach.share.shareDay}
-                    onClick={() => openModal({
-                      type: 'coachSharePlan',
-                      groupId: activeGroup.id,
-                      weekStart,
-                      date,
-                      scope: 'DAY',
-                    })}
+                    onClick={() => {
+                      if (selectedAthlete) {
+                        setAthletePdfTarget({ mode: 'DAY', date });
+                        return;
+                      }
+                      openModal({
+                        type: 'coachSharePlan',
+                        groupId: activeGroup.id,
+                        weekStart,
+                        date,
+                        scope: 'DAY',
+                      });
+                    }}
                   >
                     <Share2 size={15} />
                   </button>
@@ -534,37 +798,46 @@ export function CoachPlanView() {
                 <Collapse open={open}>
                   <div className="border-t border-line px-3 pb-3 pt-3">
                     <CoachPlanDayEditor
-                      key={`${activeGroup.id}:${date}`}
+                      key={`${activeGroup.id}:${selectedAthlete?.id ?? 'group'}:${date}`}
                       group={activeGroup}
+                      athlete={selectedAthlete ?? undefined}
                       date={date}
                       sessions={resolved.sessions}
-                      daySource={resolved.source}
+                      daySource={groupResolved?.source}
+                      athleteSource={athleteResolved?.source}
+                      activeInjuries={dayInjuries}
                       canResetOverride={isOverride}
                       expandedBlockId={expandedBlockByDay[date] ?? null}
                       onToggleBlock={(blockId) => {
                         const prevExpanded = expandedBlockByDay[date] ?? null;
                         const isOpening = prevExpanded !== blockId;
+                        if (isOpening) suppressNextExpandScroll(400);
                         setExpandedBlockByDay((prev) => ({
                           ...prev,
                           [date]: prev[date] === blockId ? null : blockId,
                         }));
-                        if (isOpening) focusBlock(blockId, Boolean(prevExpanded));
+                        if (isOpening) focusBlock(blockId, true);
                       }}
                       onExpandBlock={(blockId) => {
-                        const prevExpanded = expandedBlockByDay[date] ?? null;
+                        suppressNextExpandScroll(400);
                         setExpandedBlockByDay((prev) => ({ ...prev, [date]: blockId }));
-                        focusBlock(blockId, Boolean(prevExpanded && prevExpanded !== blockId));
+                        focusBlock(blockId, true);
                       }}
                       onSaveSessions={(nextSessions) => {
                         const shallow = nextSessions.map((sess) => ({ ...sess, blocks: sess.blocks.map((b) => ({ ...b })) }));
-                        mutate((s) => saveCoachDayOverride(s, activeGroup.id, date, false, shallow));
+                        if (selectedAthlete) {
+                          mutate((s) => saveCoachAthleteDayOverride(s, activeGroup.id, selectedAthlete.id, date, false, shallow));
+                        } else {
+                          mutate((s) => saveCoachDayOverride(s, activeGroup.id, date, false, shallow));
+                        }
                       }}
                       onSetAsRecurring={activeGroup.isTemporary ? undefined : () => handleSetAsRecurring(date, resolved)}
                       onResetToRecurring={() => handleResetToRecurring(date)}
+                      onResetToGroup={selectedAthlete ? () => handleResetToGroup(date) : undefined}
                       onNextBlock={(nextBlockId) => {
-                        const prevExpanded = expandedBlockByDay[date] ?? null;
+                        suppressNextExpandScroll(400);
                         setExpandedBlockByDay((prev) => ({ ...prev, [date]: nextBlockId }));
-                        focusBlock(nextBlockId, Boolean(prevExpanded && prevExpanded !== nextBlockId));
+                        focusBlock(nextBlockId, true);
                       }}
                       onFinishDay={() => finishDay(date)}
                       registerBlockEl={(blockId) => (el) => { blockEls.current[blockId] = el; }}
@@ -580,6 +853,7 @@ export function CoachPlanView() {
       {weekCalendar && (
         <CoachWeekCalendarModal
           group={activeGroup}
+          athleteId={selectedAthlete?.id}
           weekStart={weekStart}
           currentWeekStart={currentWeekStart}
           weekDates={weekDates}
@@ -594,6 +868,18 @@ export function CoachPlanView() {
           weekStart={weekStart}
           onClose={() => setSaveWeekOpen(false)}
         />
+      )}
+
+      {athletePdfTarget && selectedAthlete && (
+        <Suspense fallback={null}>
+          <LazyCoachSchedulePdfModal
+            initialMode={athletePdfTarget.mode}
+            initialDate={athletePdfTarget.date}
+            initialGroupIds={[activeGroup.id]}
+            athleteId={selectedAthlete.id}
+            onClose={() => setAthletePdfTarget(null)}
+          />
+        </Suspense>
       )}
 
       <CoachSpotlightTour

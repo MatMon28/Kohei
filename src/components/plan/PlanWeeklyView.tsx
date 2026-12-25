@@ -1,5 +1,5 @@
 import { Plus, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { upsertWeekPlanMeta } from '../../context/actions';
 import { isGoldAllieveProfile, shouldShowMiniTrampoline } from '../../context/appStorage';
@@ -20,6 +20,7 @@ import type {
   WeeklyPrepCategoryRollup,
 } from '../../utils/planning';
 import { computePrepDurationMinutes } from '../../utils/prep';
+import { scheduleScrollToBlockFocus, suppressNextExpandScroll } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Stepper } from '../common/Controls';
@@ -123,6 +124,7 @@ function WeeklyApparatusTile({
 
   return (
     <Tile
+      id={`plan-week-tile-${ap}`}
       tone={ap}
       icon={<ApparatusIcon apparatus={ap} />}
       code={apparatusName(ap)}
@@ -294,6 +296,7 @@ function WeeklyPrepCategoryTile({
 
   return (
     <Tile
+      id={`plan-week-prep-${category.id}`}
       tone={category.tone}
       icon={<PrepIcon id={category.icon} />}
       code={catName}
@@ -401,6 +404,8 @@ export function PlanWeeklyView({
 }) {
   const { state, mutate, lang, t, apparatusList, apparatusName } = useAppState();
   const { confirm } = useAppUi();
+  const cancelScrollRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelScrollRef.current?.(), []);
 
   const sortedCategories = useMemo(() => sortPrepCategories(state.prepCategories), [state.prepCategories]);
   const hiddenSet = useMemo(() => new Set(state.settings.hiddenApparatus ?? []), [state.settings.hiddenApparatus]);
@@ -577,10 +582,20 @@ export function PlanWeeklyView({
         }}
         onNext={weeklySelectionCount > 0 ? () => {
           onSetPickerOpen(false);
-          const firstKey = effectiveSelectedApparatus.length > 0
+          const isAp = effectiveSelectedApparatus.length > 0;
+          const firstKey = isAp
             ? `plan-week:${effectiveSelectedApparatus[0]}`
             : `plan-week:prep:${effectiveSelectedPrepIds[0]}`;
+          const firstId = isAp
+            ? `plan-week-tile-${effectiveSelectedApparatus[0]}`
+            : `plan-week-prep-${effectiveSelectedPrepIds[0]}`;
+          suppressNextExpandScroll(400);
           setTileExpanded(firstKey, true);
+          cancelScrollRef.current?.();
+          cancelScrollRef.current = scheduleScrollToBlockFocus(
+            () => document.getElementById(firstId),
+            { waitForCollapse: true },
+          );
         } : undefined}
       />
 

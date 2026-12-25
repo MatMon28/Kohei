@@ -6,7 +6,9 @@ import { apparatusForCoachDiscipline } from '../../data/apparatus';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type {
   Apparatus,
+  CoachAthlete,
   CoachGroup,
+  CoachInjury,
   CoachPlannedBlock,
   CoachPlannedSession,
   PrepCategory,
@@ -18,6 +20,7 @@ import {
   parseTimeMinutes,
   recalculateCoachSessionBlocks,
   reorderCoachSessionBlocks,
+  type EffectiveAthleteDay,
   type EffectiveGroupDay,
 } from '../../utils/coachSchedule';
 import { getBlockSubgroupLanes } from '../../utils/coachScheduleSplit';
@@ -33,9 +36,12 @@ import { CoachSessionBlocks } from './CoachPlanBlockList';
 
 export interface CoachPlanDayEditorProps {
   group: CoachGroup;
+  athlete?: CoachAthlete;
   date: string;
   sessions: CoachPlannedSession[];
   daySource?: EffectiveGroupDay['source'];
+  athleteSource?: EffectiveAthleteDay['source'];
+  activeInjuries?: CoachInjury[];
   canResetOverride?: boolean;
   /** @deprecated Use `canResetOverride` + `daySource`. Kept for backward compatibility. */
   isOverride?: boolean;
@@ -45,6 +51,7 @@ export interface CoachPlanDayEditorProps {
   onSaveSessions: (nextSessions: CoachPlannedSession[]) => void;
   onSetAsRecurring?: () => void;
   onResetToRecurring: () => void;
+  onResetToGroup?: () => void;
   /** @deprecated Unused after override-only redesign. */
   onApplyToRecurring?: () => void;
   /** @deprecated Unused after inline Split A redesign. */
@@ -56,8 +63,11 @@ export interface CoachPlanDayEditorProps {
 
 export function CoachPlanDayEditor({
   group,
+  athlete,
   sessions,
   daySource,
+  athleteSource,
+  activeInjuries,
   canResetOverride,
   isOverride,
   expandedBlockId,
@@ -66,6 +76,7 @@ export function CoachPlanDayEditor({
   onSaveSessions,
   onSetAsRecurring,
   onResetToRecurring,
+  onResetToGroup,
   onNextBlock,
   onFinishDay,
   registerBlockEl,
@@ -100,7 +111,10 @@ export function CoachPlanDayEditor({
     onSaveSessions(nextSessions);
   };
 
-  const apparatusList = useMemo(() => apparatusForCoachDiscipline(group.discipline), [group.discipline]);
+  const apparatusList = useMemo(
+    () => apparatusForCoachDiscipline(athlete ? athlete.discipline : group.discipline),
+    [athlete, group.discipline],
+  );
   const prepCategories = useMemo(() => sortPrepCategories(state.prepCategories), [state.prepCategories]);
   const prepCatMap = useMemo(() => new Map(state.prepCategories.map((c) => [c.id, c])), [state.prepCategories]);
   const personMap = useMemo(() => new Map(state.coachPeople.map((p) => [p.id, p])), [state.coachPeople]);
@@ -283,13 +297,29 @@ export function CoachPlanDayEditor({
     ? effectiveSessions.find((s) => s.id === editingDurationSessionId)
     : undefined;
   const isMultiSession = effectiveSessions.length >= 2;
-  const scopeTag = daySource === 'OVERRIDE'
-    ? { label: t.coach.plan.thisWeekTag, tone: group.tone as string | undefined }
-    : daySource === 'RECURRING'
-      ? { label: t.coach.plan.recurringTag, tone: undefined }
-      : daySource === 'PREVIOUS_WEEK'
-        ? { label: t.coach.plan.fromPrevWeekTag, tone: undefined }
-        : null;
+  const scopeTag = athlete
+    ? athleteSource === 'ATHLETE_OVERRIDE'
+      ? { label: t.coach.plan.thisWeekTag, tone: group.tone as string | undefined }
+      : athleteSource === 'ATHLETE_RECURRING'
+        ? { label: t.coach.plan.recurringTag, tone: undefined }
+        : { label: fmt(t.coach.plan.fromGroupTag, { name: group.name }), tone: undefined }
+    : daySource === 'OVERRIDE'
+      ? { label: t.coach.plan.thisWeekTag, tone: group.tone as string | undefined }
+      : daySource === 'RECURRING'
+        ? { label: t.coach.plan.recurringTag, tone: undefined }
+        : daySource === 'PREVIOUS_WEEK'
+          ? { label: t.coach.plan.fromPrevWeekTag, tone: undefined }
+          : null;
+
+  const canShowSetAsRecurring = athlete
+    ? !group.isTemporary && athleteSource !== 'ATHLETE_RECURRING' && Boolean(onSetAsRecurring)
+    : !group.isTemporary && Boolean(scopeTag) && daySource !== 'RECURRING' && Boolean(onSetAsRecurring);
+  const canShowResetToGroup = Boolean(
+    athlete &&
+      (athleteSource === 'ATHLETE_OVERRIDE' || athleteSource === 'ATHLETE_RECURRING') &&
+      onResetToGroup,
+  );
+  const canShowResetToRecurring = !athlete && Boolean(scopeTag) && effectiveCanReset;
 
   return (
     <div className="space-y-3">
@@ -299,12 +329,17 @@ export function CoachPlanDayEditor({
           {scopeTag && (
             <span className="kh-tag" data-tone={scopeTag.tone}>{scopeTag.label}</span>
           )}
-          {!group.isTemporary && scopeTag && daySource !== 'RECURRING' && onSetAsRecurring && (
+          {canShowSetAsRecurring && onSetAsRecurring && (
             <button type="button" className="kh-btn pressable" data-size="sm" onClick={onSetAsRecurring}>
               <Repeat size={13} /> {t.coach.plan.setAsRecurring}
             </button>
           )}
-          {scopeTag && effectiveCanReset && (
+          {canShowResetToGroup && onResetToGroup && (
+            <button type="button" className="kh-btn pressable" data-size="sm" onClick={onResetToGroup}>
+              <RotateCcw size={13} /> {t.coach.plan.resetToGroup}
+            </button>
+          )}
+          {canShowResetToRecurring && (
             <button type="button" className="kh-btn pressable" data-size="sm" onClick={onResetToRecurring}>
               <RotateCcw size={13} /> {t.coach.plan.resetToRecurring}
             </button>
@@ -493,6 +528,8 @@ export function CoachPlanDayEditor({
                 prepCatMap={prepCatMap}
                 personMap={personMap}
                 orderedPrepPlans={orderedPrepPlans}
+                disableSplit={Boolean(athlete)}
+                activeInjuries={activeInjuries}
                 onToggleBlock={onToggleBlock}
                 onUpdateBlock={(nextBlock, recalc) => updateBlockInSession(session, nextBlock, recalc)}
                 onDeleteBlock={(block) => deleteBlockById(session, block.id)}

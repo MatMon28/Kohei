@@ -62,6 +62,15 @@ export function resetExpandedTiles(): void {
   notifyGlobal();
 }
 
+export function snapshotExpandedTiles(): string[] {
+  return Array.from(getExpandedSet());
+}
+
+export function restoreExpandedTiles(keys: readonly string[]): void {
+  expanded = new Set(keys);
+  notifyGlobal();
+}
+
 export function useTileExpanded(key: string): boolean {
   const subscribe = useCallback((listener: () => void) => {
     let listeners = keyListeners.get(key);

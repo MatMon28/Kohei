@@ -66,8 +66,10 @@ html[data-theme="pop"] .kh-switch { border: 2px solid var(--border-default); }
 /* Dock buttons and verdict marks never go square in Pop (hard shadow reads as a sticker). */
 html[data-theme="pop"] .kh-dock-btn { box-shadow: inset 0 0 0 var(--tile-border-width) var(--tone-border), 2px 2px 0 var(--border-default); }
 
-/* Hover / pressed states always use the semantic hover tone on dark-adapted surfaces. */
-html[data-theme] .kh-icon-btn:hover,
-html[data-theme] .kh-mini-btn:hover:not(:disabled) { background: var(--bg-hover); }
+/* Hover / pressed states always use the semantic hover tone on dark-adapted surfaces (hover-capable pointers only). */
+@media (hover: hover) {
+  html[data-theme] .kh-icon-btn:hover,
+  html[data-theme] .kh-mini-btn:hover:not(:disabled) { background: var(--bg-hover); }
+}
 
 }

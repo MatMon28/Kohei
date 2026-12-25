@@ -86,6 +86,8 @@ export interface CoachBlockTileProps {
   showAdHocLaneLabel?: boolean;
   /** Optional place badge displayed below time range on non-split blocks. */
   placeBadge?: { name: string; tone?: string };
+  /** Optional individual gymnast name badge displayed on Schedule tiles for athlete overrides. */
+  athleteBadge?: string;
   /** Optional drag handle rendered at top-left (receives the tile/first-lane tone). */
   renderDragHandle?: (tone: string) => ReactNode;
   /** Optional edit button rendered at bottom-right (receives the tile/last-lane tone). */
@@ -109,6 +111,7 @@ export function CoachBlockTile({
   leadingBadge,
   showAdHocLaneLabel = false,
   placeBadge,
+  athleteBadge,
   renderDragHandle,
   renderTrailingAction,
   wrapperRef,
@@ -128,7 +131,7 @@ export function CoachBlockTile({
     ? 'h-full'
     : compact
       ? 'min-h-[58px]'
-      : leadingBadge || placeBadge || renderTrailingAction
+      : leadingBadge || placeBadge || athleteBadge || renderTrailingAction
         ? 'min-h-[68px]'
         : 'min-h-[64px]';
 
@@ -155,7 +158,7 @@ export function CoachBlockTile({
           type="button"
           data-tone={tone}
           data-size={tileSize}
-          aria-label={`${label} ${timeRange}`}
+          aria-label={athleteBadge ? `${athleteBadge} · ${label} ${timeRange}` : `${label} ${timeRange}`}
           onClick={() => onSelect()}
           className={cn(
             'kh-tile pressable relative flex w-full text-center transition-transform',
@@ -205,6 +208,15 @@ export function CoachBlockTile({
           >
             {timeRange}
           </span>
+          {athleteBadge && (
+            <span
+              data-athlete-badge
+              className="kh-tag max-w-full truncate !px-1.5 !py-0 text-[10px]"
+              data-tone={group.tone}
+            >
+              {athleteBadge}
+            </span>
+          )}
           {placeBadge && (
             <span className="kh-tag mt-0.5 !px-1.5 !py-0 text-[10px]" data-tone={placeBadge.tone ?? 'NEUTRAL'}>
               {placeBadge.name}

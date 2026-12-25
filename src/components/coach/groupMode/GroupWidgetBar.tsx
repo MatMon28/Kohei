@@ -3,6 +3,7 @@ import { useAppState } from '../../../context/AppContext';
 import { useCoachGroupMode } from '../../../context/CoachGroupModeContext';
 import { useCoachMusic } from '../../../context/CoachMusicContext';
 import { useCoachWidgets } from '../../../context/CoachWidgetsContext';
+import type { GroupWidgetId } from '../../../types';
 import { cn } from '../../../utils/cn';
 import { sumCounterEntries } from '../../../utils/focusChallengeRunner';
 import { IconCornerBadge } from '../../common/Controls';
@@ -15,7 +16,7 @@ import { IconCornerBadge } from '../../common/Controls';
 export function GroupWidgetBar({ compact = false }: { compact?: boolean }) {
   const { t } = useAppState();
   const gm = t.coach.groupMode;
-  const { session, toggleWidget, athleteCounter } = useCoachGroupMode();
+  const { session, openWidget, toggleWidget, athleteCounter } = useCoachGroupMode();
   const { isTimer1Running, isTimer2Running, isChallengeActive } = useCoachWidgets();
   const { status: musicStatus } = useCoachMusic();
 
@@ -25,6 +26,21 @@ export function GroupWidgetBar({ compact = false }: { compact?: boolean }) {
     counterState.mode === 'SUM' ? Math.round(sumCounterEntries(counterState.entries)) : counterState.count;
   const counterHasValue =
     counterState.mode === 'SUM' ? counterState.entries.length > 0 : counterState.count > 0;
+
+  const isVisuallyOpen = (id: GroupWidgetId) => session.openWidgets[id] && !session.widgetPanelCollapsed;
+  const handleWidgetClick = (id: GroupWidgetId) => {
+    if (session.openWidgets[id] && session.widgetPanelCollapsed) {
+      openWidget(id, session.widgetSizes[id] === 'FULL' ? 'FULL' : 'HALF');
+      return;
+    }
+    toggleWidget(id);
+  };
+
+  const timer1Open = isVisuallyOpen('timer1');
+  const timer2Open = isVisuallyOpen('timer2');
+  const counterOpen = isVisuallyOpen('counter');
+  const musicOpen = isVisuallyOpen('music');
+  const challengeOpen = isVisuallyOpen('challenge');
 
   const btnCls = cn('kh-icon-btn pressable', compact && '!size-9');
   const iconSize = compact ? 17 : 19;
@@ -37,18 +53,23 @@ export function GroupWidgetBar({ compact = false }: { compact?: boolean }) {
           type="button"
           data-group-widget-toggle="timer1"
           data-tone="COND"
-          data-active={session.openWidgets.timer1 ? 'true' : undefined}
-          aria-pressed={session.openWidgets.timer1}
+          data-active={timer1Open ? 'true' : undefined}
+          aria-pressed={timer1Open}
           className={btnCls}
-          onClick={() => toggleWidget('timer1')}
+          onClick={() => handleWidgetClick('timer1')}
           aria-label={gm.timer1Btn}
           title={gm.timer1Btn}
         >
-          <span data-tone-ink={session.openWidgets.timer1 ? '' : undefined} className="grid place-items-center">
+          <span data-tone-ink={timer1Open ? '' : undefined} className="grid place-items-center">
             <Clock size={iconSize} />
           </span>
         </button>
-        <IconCornerBadge badge="1" dot={isTimer1Running} tone="COND" dotVariant="ok" />
+        <IconCornerBadge
+          badge="1"
+          dot={!timer1Open && isTimer1Running}
+          tone={timer1Open || isTimer1Running ? 'COND' : 'NEUTRAL'}
+          dotVariant="ok"
+        />
       </span>
 
       {/* Timer 2 (Shared) */}
@@ -57,18 +78,23 @@ export function GroupWidgetBar({ compact = false }: { compact?: boolean }) {
           type="button"
           data-group-widget-toggle="timer2"
           data-tone="SR"
-          data-active={session.openWidgets.timer2 ? 'true' : undefined}
-          aria-pressed={session.openWidgets.timer2}
+          data-active={timer2Open ? 'true' : undefined}
+          aria-pressed={timer2Open}
           className={btnCls}
-          onClick={() => toggleWidget('timer2')}
+          onClick={() => handleWidgetClick('timer2')}
           aria-label={gm.timer2Btn}
           title={gm.timer2Btn}
         >
-          <span data-tone-ink={session.openWidgets.timer2 ? '' : undefined} className="grid place-items-center">
+          <span data-tone-ink={timer2Open ? '' : undefined} className="grid place-items-center">
             <Clock size={iconSize} />
           </span>
         </button>
-        <IconCornerBadge badge="2" dot={isTimer2Running} tone="SR" dotVariant="ok" />
+        <IconCornerBadge
+          badge="2"
+          dot={!timer2Open && isTimer2Running}
+          tone={timer2Open || isTimer2Running ? 'SR' : 'NEUTRAL'}
+          dotVariant="ok"
+        />
       </span>
 
       {/* Counter (Individual per gymnast) */}
@@ -77,19 +103,19 @@ export function GroupWidgetBar({ compact = false }: { compact?: boolean }) {
           type="button"
           data-group-widget-toggle="counter"
           data-tone="DAILY"
-          data-active={session.openWidgets.counter ? 'true' : undefined}
-          aria-pressed={session.openWidgets.counter}
+          data-active={counterOpen ? 'true' : undefined}
+          aria-pressed={counterOpen}
           className={btnCls}
-          onClick={() => toggleWidget('counter')}
+          onClick={() => handleWidgetClick('counter')}
           aria-label={gm.counterBtn}
           title={gm.counterBtn}
         >
-          <span data-tone-ink={session.openWidgets.counter ? '' : undefined} className="grid place-items-center">
+          <span data-tone-ink={counterOpen ? '' : undefined} className="grid place-items-center">
             <Hash size={iconSize} />
           </span>
         </button>
         <IconCornerBadge
-          badge={counterHasValue ? (counterNum > 99 ? '99+' : counterNum) : undefined}
+          badge={!counterOpen && counterHasValue ? (counterNum > 99 ? '99+' : counterNum) : undefined}
           tone="DAILY"
         />
       </span>
@@ -100,18 +126,18 @@ export function GroupWidgetBar({ compact = false }: { compact?: boolean }) {
           type="button"
           data-group-widget-toggle="music"
           data-tone="PH"
-          data-active={session.openWidgets.music ? 'true' : undefined}
-          aria-pressed={session.openWidgets.music}
+          data-active={musicOpen ? 'true' : undefined}
+          aria-pressed={musicOpen}
           className={btnCls}
-          onClick={() => toggleWidget('music')}
+          onClick={() => handleWidgetClick('music')}
           aria-label={gm.musicBtn}
           title={gm.musicBtn}
         >
-          <span data-tone-ink={session.openWidgets.music ? '' : undefined} className="grid place-items-center">
+          <span data-tone-ink={musicOpen ? '' : undefined} className="grid place-items-center">
             <Music size={iconSize} />
           </span>
         </button>
-        <IconCornerBadge dot={isMusicLive} tone="PH" dotVariant="ok" />
+        <IconCornerBadge dot={!musicOpen && isMusicLive} tone="PH" dotVariant="ok" />
       </span>
 
       {/* Challenge (Shared) */}
@@ -120,18 +146,18 @@ export function GroupWidgetBar({ compact = false }: { compact?: boolean }) {
           type="button"
           data-group-widget-toggle="challenge"
           data-tone="PB"
-          data-active={session.openWidgets.challenge ? 'true' : undefined}
-          aria-pressed={session.openWidgets.challenge}
+          data-active={challengeOpen ? 'true' : undefined}
+          aria-pressed={challengeOpen}
           className={btnCls}
-          onClick={() => toggleWidget('challenge')}
+          onClick={() => handleWidgetClick('challenge')}
           aria-label={gm.challengeBtn}
           title={gm.challengeBtn}
         >
-          <span data-tone-ink={session.openWidgets.challenge ? '' : undefined} className="grid place-items-center">
+          <span data-tone-ink={challengeOpen ? '' : undefined} className="grid place-items-center">
             <Trophy size={iconSize} />
           </span>
         </button>
-        <IconCornerBadge dot={isChallengeActive} tone="PB" dotVariant="tone" />
+        <IconCornerBadge dot={!challengeOpen && isChallengeActive} tone="PB" dotVariant="tone" />
       </span>
     </div>
   );

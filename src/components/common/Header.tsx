@@ -178,7 +178,10 @@ export function Header({
         : session.counter.count;
     const counterHasValue =
       session.counter.mode === 'SUM' ? session.counter.entries.length > 0 : session.counter.count > 0;
-    const challengeActive = session.challenge.step !== 'SETUP' || session.challenge.timedStartedAt !== null;
+    const challengeActive =
+      session.challenge.step === 'LIVE' &&
+      (session.challenge.timedStartedAt !== null ||
+        Object.values(session.challenge.attemptsByParticipant).some((list) => list.length > 0));
     const enabledWidgets = state.settings.focusMode?.enabledWidgets ?? DEFAULT_FOCUS_WIDGETS;
 
     return (

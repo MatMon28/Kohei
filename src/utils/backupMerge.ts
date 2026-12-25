@@ -85,7 +85,12 @@ function summarizeCoachBackup(state: AppState): CoachBackupCounts {
   return {
     groups: state.coachGroups.length,
     athletes: state.coachAthletes.length,
-    schedules: state.coachRecurringPlans.length + state.coachDayPlans.length + state.coachPlanTemplates.length,
+    schedules:
+      state.coachRecurringPlans.length +
+      state.coachDayPlans.length +
+      state.coachAthleteRecurringPlans.length +
+      state.coachAthleteDayPlans.length +
+      state.coachPlanTemplates.length,
     injuries: state.coachInjuries.length,
     prepPlans: state.prepPlans.length,
     notes: state.coachNotes.length,
@@ -368,6 +373,8 @@ function earliestRecordMs(state: AppState): number | null {
   for (const a of state.coachAthletes) consider(a.updatedAt);
   for (const rp of state.coachRecurringPlans) consider(rp.updatedAt);
   for (const dp of state.coachDayPlans) consider(dp.date);
+  for (const rp of state.coachAthleteRecurringPlans) consider(rp.updatedAt);
+  for (const dp of state.coachAthleteDayPlans) consider(dp.date);
   for (const t of state.coachMusicTracks) consider(t.createdAt);
   return min;
 }
@@ -397,6 +404,8 @@ export function shouldShowBackupReminder(state: AppState, focusActive: boolean, 
     state.coachAthletes.length +
     state.coachRecurringPlans.length +
     state.coachDayPlans.length +
+    state.coachAthleteRecurringPlans.length +
+    state.coachAthleteDayPlans.length +
     state.coachMusicTracks.length;
   if (recordCount === 0) return false;
 

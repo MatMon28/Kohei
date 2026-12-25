@@ -24,6 +24,12 @@ interface PageSwiperProps<T extends string = TabId> {
   disabled?: boolean;
   /** When false, background pre-mounting waits until tab renderers are ready. */
   ready?: boolean;
+  /** Optional key identifying the current scroll/tab session (e.g. athleteId in Group Mode). */
+  sessionKey?: string;
+  /** Optional saved per-tab scroll positions to hydrate when `sessionKey` changes. */
+  initialScrollPositions?: Partial<Record<T, number>>;
+  /** Optional callback fired whenever a tab's scroll position is captured (tab switch or swipe). */
+  onScrollPositionChange?: (tab: T, top: number) => void;
 }
 
 /** The neighbour page shown beside the rail while a swipe is in flight (or the page a swipe just left). */
@@ -58,7 +64,7 @@ const TabPane = memo(TabPaneInner, (prev, next) => {
  * Visited tabs stay mounted (hidden with `display: none` when inactive) to preserve state and scroll position.
  */
 export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) {
-  const { tabs, active, render, ready = true } = props;
+  const { tabs, active, render, ready = true, sessionKey } = props;
   const latest = useRef(props);
   useLayoutEffect(() => { latest.current = props; });
   const rail = useRef<HTMLDivElement>(null);
@@ -66,12 +72,33 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
   const motion = useRef<Animation | null>(null);
   const frame = useRef(0);
   const previous = useRef<T>(active);
+  const prevSessionKey = useRef<string | undefined>(sessionKey);
   const swipeDestination = useRef<T | null>(null);
   const [peer, setPeer] = useState<Peer<T> | null>(null);
   const [mountedTabs, setMountedTabs] = useState<T[]>(() => [active]);
   const [settledTabs, setSettledTabs] = useState<T[]>([]);
   const scrollPositions = useRef<Map<T, number>>(new Map());
   const settledRef = useRef<Set<T>>(new Set());
+
+  const getScroller = useCallback((): HTMLElement | null => {
+    const surface = rail.current?.parentElement?.closest<HTMLElement>('main');
+    return surface && surface.hasAttribute('data-surface-scroll') ? surface : null;
+  }, []);
+
+  const readScrollTop = useCallback((): number => {
+    const scroller = getScroller();
+    return scroller ? scroller.scrollTop : window.scrollY;
+  }, [getScroller]);
+
+  const writeScrollTop = useCallback((top: number) => {
+    const scroller = getScroller();
+    if (scroller) {
+      if (typeof scroller.scrollTo === 'function') scroller.scrollTo({ top, behavior: 'instant' });
+      else scroller.scrollTop = top;
+    } else {
+      window.scrollTo({ top, behavior: 'instant' });
+    }
+  }, [getScroller]);
 
   const markSettled = useCallback((tab: T) => {
     if (settledRef.current.has(tab)) return;
@@ -151,6 +178,27 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
     animation.onfinish = () => { if (motion.current === animation) rest(); };
   }, [rest]);
 
+  // Hydrate saved per-tab scroll positions whenever `sessionKey` changes (e.g. switching athletes in Group Mode).
+  useLayoutEffect(() => {
+    if (prevSessionKey.current === sessionKey) return;
+    prevSessionKey.current = sessionKey;
+    previous.current = active;
+    swipeDestination.current = null;
+    drag.current = null;
+    rest();
+    const map = new Map<T, number>();
+    const initial = latest.current.initialScrollPositions;
+    if (initial) {
+      for (const [k, v] of Object.entries(initial) as Array<[T, number | undefined]>) {
+        if (typeof v === 'number' && Number.isFinite(v)) map.set(k, v);
+      }
+    }
+    scrollPositions.current = map;
+    const nextScroll = map.get(active) ?? 0;
+    writeScrollTop(nextScroll);
+    document.dispatchEvent(new Event('kh:scroll-restored'));
+  }, [sessionKey, active, rest, writeScrollTop]);
+
   // Tap on a tab (or any programmatic change): save old scroll, restore target scroll, and slide in.
   useLayoutEffect(() => {
     const old = previous.current;
@@ -159,10 +207,12 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
     if (swipeDestination.current === active) { swipeDestination.current = null; return; }
     drag.current = null;
     rest();
-    scrollPositions.current.set(old, window.scrollY);
+    const oldScroll = readScrollTop();
+    scrollPositions.current.set(old, oldScroll);
+    latest.current.onScrollPositionChange?.(old, oldScroll);
     markSettled(old);
-    const nextScroll = scrollPositions.current.get(active) ?? 0;
-    window.scrollTo({ top: nextScroll, behavior: 'instant' });
+    const nextScroll = scrollPositions.current.get(active) ?? latest.current.initialScrollPositions?.[active] ?? 0;
+    writeScrollTop(nextScroll);
     document.dispatchEvent(new Event('kh:scroll-restored'));
     const el = rail.current;
     if (!el || prefersReducedMotion() || !el.animate) return;
@@ -184,7 +234,7 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
       void el.offsetHeight;
       el.style.transform = '';
     };
-  }, [active, markSettled, rest]);
+  }, [active, markSettled, readScrollTop, rest, writeScrollTop]);
 
   useEffect(() => {
     const el = rail.current;
@@ -201,13 +251,13 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
     };
     const down = (event: PointerEvent) => {
       blockClick = false;
-      if (latest.current.disabled || !event.isPrimary || event.button !== 0 || getOpenModalCount() || document.documentElement.classList.contains('kh-schedule-dragging')) return;
+      if (latest.current.disabled || latest.current.tabs.length <= 1 || !event.isPrimary || event.button !== 0 || getOpenModalCount() || document.documentElement.classList.contains('kh-schedule-dragging')) return;
       const origin = event.target;
       if (!(origin instanceof Element) || origin.closest('[data-no-swipe], [role="dialog"], input, textarea, select, [contenteditable="true"]')) return;
       if (motion.current) rest();
       drag.current = {
         id: event.pointerId, origin, startX: event.clientX, startY: event.clientY, startTime: event.timeStamp,
-        scrollY: window.scrollY, width: viewport.clientWidth, locked: false, side: 0, offset: 0,
+        scrollY: readScrollTop(), width: viewport.clientWidth, locked: false, side: 0, offset: 0,
         lastX: event.clientX, lastTime: event.timeStamp, velocity: 0,
       };
     };
@@ -269,14 +319,15 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
         haptic('light');
         swipeDestination.current = target;
         scrollPositions.current.set(old, g.scrollY);
+        latest.current.onScrollPositionChange?.(old, g.scrollY);
         markSettled(old);
-        const targetScroll = scrollPositions.current.get(target) ?? 0;
+        const targetScroll = scrollPositions.current.get(target) ?? latest.current.initialScrollPositions?.[target] ?? 0;
         from += g.side * (g.width + PAGE_GAP);
         flushSync(() => {
           setPeer({ tab: old, side: -g.side, top: targetScroll - g.scrollY });
           onChange(target);
         });
-        window.scrollTo({ top: targetScroll, behavior: 'instant' });
+        writeScrollTop(targetScroll);
         document.dispatchEvent(new Event('kh:scroll-restored'));
       }
       settle(from, Math.min(260, 120 + Math.abs(from) * 0.3));
@@ -312,7 +363,7 @@ export function PageSwiper<T extends string = TabId>(props: PageSwiperProps<T>) 
       surface.removeEventListener('click', click, true);
       drag.current = null;
     };
-  }, [markSettled, rest, settle]);
+  }, [markSettled, readScrollTop, rest, settle, writeScrollTop]);
 
   const other = peer && peer.tab !== active ? peer : null;
   const pages = mountedTabs.includes(active) ? mountedTabs : [...mountedTabs, active];

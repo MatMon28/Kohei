@@ -8,7 +8,7 @@ import {
   blockMatchesPlaceFilter,
   isBlockActiveNow,
   nowMinutesOf,
-  resolveEffectiveGroupDay,
+  resolveScheduleDayForGroup,
 } from '../../utils/coachSchedule';
 import { formatDay, todayKey } from '../../utils/dates';
 import { weekDaysOf } from '../../utils/planning';
@@ -30,6 +30,8 @@ export interface CoachScheduleWeekViewProps {
     session: CoachPlannedSession;
     block: CoachPlannedBlock;
     subgroupId?: string;
+    athleteId?: string;
+    athleteName?: string;
   }) => void;
   onAddBlock: (date: string, groupId?: string) => void;
 }
@@ -47,7 +49,14 @@ export function CoachScheduleWeekView({
   onAddBlock,
 }: CoachScheduleWeekViewProps) {
   const { state, lang, code, t } = useAppState();
-  const { prepCategories, coachRecurringPlans, coachDayPlans } = state;
+  const {
+    prepCategories,
+    coachAthletes,
+    coachRecurringPlans,
+    coachDayPlans,
+    coachAthleteRecurringPlans,
+    coachAthleteDayPlans,
+  } = state;
   const dates = useMemo(() => weekDaysOf(weekStart), [weekStart]);
   const prepCatMap = useMemo(() => new Map(prepCategories.map((c) => [c.id, c])), [prepCategories]);
   const effectiveToday = todayDate ?? todayKey();
@@ -55,20 +64,46 @@ export function CoachScheduleWeekView({
   const singleGroupId = groups.length === 1 ? groups[0].id : undefined;
 
   const weekEntriesByDate = useMemo(() => {
-    const byDate = new Map<string, Array<{ group: CoachGroup; sessions: Array<{ session: CoachPlannedSession; blocks: CoachPlannedBlock[] }> }>>();
-    const scheduleSlice = { coachRecurringPlans, coachDayPlans };
+    const byDate = new Map<
+      string,
+      Array<{
+        group: CoachGroup;
+        sessions: Array<{
+          session: CoachPlannedSession;
+          blocks: CoachPlannedBlock[];
+          athleteId?: string;
+          athleteName?: string;
+        }>;
+      }>
+    >();
+    const scheduleSlice = {
+      coachAthletes,
+      coachRecurringPlans,
+      coachDayPlans,
+      coachAthleteRecurringPlans,
+      coachAthleteDayPlans,
+    };
     for (const date of dates) {
-      const list: Array<{ group: CoachGroup; sessions: Array<{ session: CoachPlannedSession; blocks: CoachPlannedBlock[] }> }> = [];
+      const list: Array<{
+        group: CoachGroup;
+        sessions: Array<{
+          session: CoachPlannedSession;
+          blocks: CoachPlannedBlock[];
+          athleteId?: string;
+          athleteName?: string;
+        }>;
+      }> = [];
       for (const group of groups) {
-        const resolved = resolveEffectiveGroupDay(scheduleSlice, group, date);
-        if (resolved.isRest || resolved.sessions.length === 0) continue;
-        const sessions = resolved.sessions
-          .filter((sess) => !sess.isRest)
-          .map((sess) => ({
-            session: sess,
-            blocks: sess.blocks.filter(
+        const displaySessions = resolveScheduleDayForGroup(scheduleSlice, group, date);
+        const sessions = displaySessions
+          .filter((ds) => !ds.session.isRest)
+          .map((ds) => ({
+            session: ds.session,
+            athleteId: ds.athleteId,
+            athleteName: ds.athleteName,
+            blocks: ds.session.blocks.filter(
               (b) =>
-                blockMatchesPlaceFilter(b, sess, group, placeIds) &&
+                blockMatchesPlaceFilter(b, ds.session, group, placeIds) &&
                 blockMatchesCoachFilter(b, group, coachIds),
             ),
           }))
@@ -78,7 +113,17 @@ export function CoachScheduleWeekView({
       byDate.set(date, list);
     }
     return byDate;
-  }, [dates, groups, coachRecurringPlans, coachDayPlans, placeIds, coachIds]);
+  }, [
+    dates,
+    groups,
+    coachAthletes,
+    coachRecurringPlans,
+    coachDayPlans,
+    coachAthleteRecurringPlans,
+    coachAthleteDayPlans,
+    placeIds,
+    coachIds,
+  ]);
 
   if (groups.length === 0) {
     return (
@@ -90,17 +135,27 @@ export function CoachScheduleWeekView({
 
   const getDayGroupEntries = (date: string) => weekEntriesByDate.get(date) ?? [];
 
-  const renderWeekBlock = (date: string, group: CoachGroup, session: CoachPlannedSession, block: CoachPlannedBlock) => (
+  const renderWeekBlock = (
+    date: string,
+    group: CoachGroup,
+    session: CoachPlannedSession,
+    block: CoachPlannedBlock,
+    athleteId?: string,
+    athleteName?: string,
+  ) => (
     <CoachBlockTile
-      key={`${date}:${group.id}:${session.id}:${block.id}`}
+      key={`${date}:${group.id}:${athleteId ?? 'group'}:${session.id}:${block.id}`}
       group={group}
       block={block}
       prepCatMap={prepCatMap}
       code={code}
       lang={lang}
       activeNow={isBlockActiveNow(block, date, effectiveNow, effectiveToday)}
+      athleteBadge={athleteName}
       compact
-      onSelect={(subgroupId) => onOpenBlockDetail({ date, group, session, block, subgroupId })}
+      onSelect={(subgroupId) =>
+        onOpenBlockDetail({ date, group, session, block, subgroupId, athleteId, athleteName })
+      }
     />
   );
 
@@ -150,8 +205,8 @@ export function CoachScheduleWeekView({
                       <div className="truncate px-1 text-[11px] font-extrabold text-muted">{group.name}</div>
                       <SubgroupHeaderStrip subgroups={group.subgroups} useShort compact />
                       <div className="grid gap-1.5 sm:grid-cols-2">
-                        {sessions.flatMap(({ session, blocks }) =>
-                          blocks.map((block) => renderWeekBlock(date, group, session, block)),
+                        {sessions.flatMap(({ session, blocks, athleteId, athleteName }) =>
+                          blocks.map((block) => renderWeekBlock(date, group, session, block, athleteId, athleteName)),
                         )}
                       </div>
                     </div>
@@ -202,8 +257,8 @@ export function CoachScheduleWeekView({
                   <div key={group.id} className="space-y-1">
                     <div className="truncate px-1 text-[11px] font-extrabold text-muted">{group.name}</div>
                     <SubgroupHeaderStrip subgroups={group.subgroups} useShort compact />
-                    {sessions.flatMap(({ session, blocks }) =>
-                      blocks.map((block) => renderWeekBlock(date, group, session, block)),
+                    {sessions.flatMap(({ session, blocks, athleteId, athleteName }) =>
+                      blocks.map((block) => renderWeekBlock(date, group, session, block, athleteId, athleteName)),
                     )}
                   </div>
                 ))}

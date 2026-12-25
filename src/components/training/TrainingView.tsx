@@ -1,5 +1,5 @@
 import { AlertTriangle, Columns2, Eye, EyeOff, LayoutList, ListTree, Moon, NotebookPen } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
@@ -8,7 +8,7 @@ import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
 import { orderPlannedTrainingTiles } from '../../utils/planning';
 import { createPlanNameResolvers } from '../../utils/planResolvers';
-import { scrollToTileTop } from '../../utils/scrollToTile';
+import { scheduleScrollToBlockFocus, suppressNextExpandScroll } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
@@ -50,15 +50,27 @@ export function TrainingView() {
   }, [dayAttempts]);
   const [showAll, setShowAll] = useState(false);
   const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const cancelScrollRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => cancelScrollRef.current?.(), []);
 
   useEffect(() => {
     if (!pendingScrollId) return;
+    const targetId = pendingScrollId;
+    const findTarget = () =>
+      rootRef.current?.querySelector<HTMLElement>(`[id="${targetId}"]`) ?? document.getElementById(targetId);
     let raf1 = 0;
     let raf2 = 0;
     raf1 = requestAnimationFrame(() => {
       raf2 = requestAnimationFrame(() => {
-        const el = document.getElementById(pendingScrollId);
-        if (el) scrollToTileTop(el);
+        if (findTarget()) {
+          cancelScrollRef.current?.();
+          cancelScrollRef.current = scheduleScrollToBlockFocus(findTarget, {
+            align: 'top',
+            waitForCollapse: true,
+          });
+        }
         setPendingScrollId(null);
       });
     });
@@ -241,6 +253,7 @@ export function TrainingView() {
       return [{
         id: button, tone: 'DAILY', label: t.settings.DAILY_LOG, icon: <NotebookPen size={21} />,
         onClick: () => {
+          suppressNextExpandScroll(400);
           setExpanded('training:daily', true);
           setPendingScrollId('daily-log-tile');
         },
@@ -299,7 +312,7 @@ export function TrainingView() {
   };
 
   return (
-    <div className="anim-stagger space-y-2.5">
+    <div ref={rootRef} className="anim-stagger space-y-2.5">
       {!groupSessionView && <DayNavigator />}
 
       {!groupSessionView?.hidePersonalChrome && <GymnastChecklistCard />}
