@@ -1,76 +1,64 @@
-import { useState, type ComponentType } from 'react';
 import {
-  Apple,
   ArrowRight,
   ArrowUpRight,
-  CheckCircle2,
+  Calendar,
   Download,
-  ExternalLink,
-  Laptop,
-  LockKeyhole,
-  Monitor,
-  MoreVertical,
-  Plus,
-  Share,
-  Smartphone,
-  WifiOff,
+  Moon,
+  Music,
+  Sun,
+  Timer,
+  Trophy,
+  Users,
 } from 'lucide-react';
-import { useLocale } from '../../utils/useLocale';
-import type { Language } from '../../types';
+import { useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import type { Discipline, Language } from '../../types';
 import { cn } from '../../utils/cn';
-import { detectInstallTarget, promptInstall, usePwaInstallState, type InstallTarget } from '../../utils/pwaInstall';
-import { fmt } from '../../utils/search';
+import { useLocale } from '../../utils/useLocale';
+import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Wordmark } from '../common/Brand';
+import { InstallGuideModal } from './InstallGuideModal';
+import {
+  CoachGroupsPreview,
+  CoachMusicPreview,
+  CoachSchedulePreview,
+  CoachSessionPreview,
+} from './LandingCoachPreviews';
+import { LandingFeatureSection, type LandingSectionCopy } from './LandingFeatureSection';
+import {
+  GymnastCompStatsPreview,
+  GymnastDScorePreview,
+  GymnastPlanPrepPreview,
+  GymnastTrainingPreview,
+} from './LandingGymnastPreviews';
 
-type IconType = ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>;
+type RoleTab = 'gymnast' | 'coach';
 
-const TARGET_ICONS: Record<InstallTarget, IconType> = {
-  ios: Apple,
-  android: Smartphone,
-  desktop: Monitor,
+type SectionKey =
+  | 'g-train'
+  | 'g-dscore'
+  | 'g-planprep'
+  | 'g-compstats'
+  | 'c-session'
+  | 'c-schedule'
+  | 'c-music'
+  | 'c-groups';
+
+const INITIAL_SLIDES: Record<SectionKey, number> = {
+  'g-train': 0,
+  'g-dscore': 0,
+  'g-planprep': 0,
+  'g-compstats': 0,
+  'c-session': 0,
+  'c-schedule': 0,
+  'c-music': 0,
+  'c-groups': 0,
 };
 
-const IOS_STEP_ICONS: IconType[] = [ExternalLink, Share, Plus, CheckCircle2];
-const ANDROID_STEP_ICONS: IconType[] = [ExternalLink, MoreVertical, Download, CheckCircle2];
-const DESKTOP_STEP_ICONS: IconType[] = [ExternalLink, Download, CheckCircle2];
-const BENEFIT_ICONS: IconType[] = [WifiOff, LockKeyhole, Smartphone];
-
-interface StepListProps {
-  steps: ReadonlyArray<{ title: string; body: string }>;
-  icons: IconType[];
-  stepPrefix: string;
-}
-
-function StepList({ steps, icons, stepPrefix }: StepListProps) {
-  return (
-    <ol className="mt-4 space-y-2.5">
-      {steps.map((step, index) => {
-        const Icon = icons[index] ?? CheckCircle2;
-        return (
-          <li key={step.title} className="flex gap-3 rounded-2xl border border-line bg-inset p-3">
-            <span
-              data-tone="FX"
-              className="grid size-8 shrink-0 place-items-center rounded-xl bg-tone text-tone-ink"
-            >
-              <span data-tone-ink=""><Icon size={16} aria-hidden={true} /></span>
-            </span>
-            <div className="min-w-0">
-              <p className="text-[0.6875rem] font-extrabold uppercase tracking-[0.12em] text-muted">
-                {fmt(stepPrefix, { n: index + 1 })}
-              </p>
-              <h4 className="mt-0.5 text-sm font-extrabold leading-snug text-ink">{step.title}</h4>
-              <p className="mt-0.5 text-xs font-medium leading-relaxed text-muted">{step.body}</p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 /**
- * First-visit PWA install instructions shown in the browser before entering Onboarding.
- * Inspired by Kakcal's landing header + InstallGuide, without any feature tour.
+ * First-visit browser presentation page shown before Onboarding (outside standalone PWA / APK).
+ * Lets visitors explore Kohei's Gymnast and Coach workflows interactively in the Classic theme
+ * and open the device-specific PWA install sheet at any time.
  */
 export function PwaInstallScreen({
   language,
@@ -81,39 +69,63 @@ export function PwaInstallScreen({
   onLanguageChange: (lang: Language) => void;
   onContinue: () => void;
 }) {
+  const { state, mutate } = useApp();
   const t = useLocale(language);
   const ig = t.installGuide;
-  const pwaState = usePwaInstallState();
-  const [tab, setTab] = useState<InstallTarget>(() => detectInstallTarget());
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ kind: 'good' | 'neutral'; text: string } | null>(null);
+  const ld = ig.landing;
 
-  const canPrompt = pwaState === 'available';
+  const [role, setRole] = useState<RoleTab>('gymnast');
+  const [discipline, setDiscipline] = useState<Discipline>('MAG');
+  const [slides, setSlides] = useState<Record<SectionKey, number>>(INITIAL_SLIDES);
+  const [installOpen, setInstallOpen] = useState(false);
 
-  const handleInstall = async () => {
-    setBusy(true);
-    setMessage(null);
-    const accepted = await promptInstall();
-    setBusy(false);
-    setMessage({
-      kind: accepted ? 'good' : 'neutral',
-      text: accepted ? ig.installedNow : ig.cancelled,
-    });
+  const isDark = state.settings.colorMode === 'dark' || state.settings.colorMode === 'lite-dark';
+  const toggleColorMode = () => {
+    mutate((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        theme: 'classic',
+        colorMode: isDark ? 'light' : 'dark',
+      },
+    }));
   };
 
-  const targetLabel = (key: InstallTarget) => {
-    if (key === 'ios') return ig.ios;
-    if (key === 'android') return ig.android;
-    return ig.desktop;
+  const setSlide = (key: SectionKey, next: number) => {
+    setSlides((prev) => (prev[key] === next ? prev : { ...prev, [key]: next }));
   };
+
+  const sectionCopy: LandingSectionCopy = {
+    swipeHint: ld.swipeHint,
+    prevSlide: ld.prevSlide,
+    nextSlide: ld.nextSlide,
+    pointAria: ld.pointAria,
+    fullViewTitle: ld.fullViewTitle,
+    fullViewDesc: ld.fullViewDesc,
+    replayHighlights: ld.replayHighlights,
+  };
+
+  const gs = ld.gymSections;
+  const cs = ld.coachSections;
 
   return (
     <div className="min-h-dvh bg-canvas text-ink">
+      {/* Sticky Header: Wordmark, Light/Dark, EN/IT, Install modal trigger, Open app */}
       <header className="sticky top-0 z-20 border-b border-line bg-canvas/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
-          <Wordmark className="h-9 sm:h-10" />
-          <div className="flex items-center gap-2">
-            <div role="group" aria-label={ig.languageLabel} className="inline-flex rounded-full border border-line bg-card p-1">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5">
+          <Wordmark className="h-8 shrink-0 sm:h-9" />
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={toggleColorMode}
+              aria-label={isDark ? ld.themeToLight : ld.themeToDark}
+              title={isDark ? ld.themeToLight : ld.themeToDark}
+              className="kh-icon-btn pressable !size-9"
+            >
+              {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            </button>
+
+            <div role="group" aria-label={ig.languageLabel} className="inline-flex rounded-full border border-line bg-card p-0.5">
               {(['en', 'it'] as const).map((code) => {
                 const active = language === code;
                 return (
@@ -132,10 +144,23 @@ export function PwaInstallScreen({
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              data-tone="FX"
+              onClick={() => setInstallOpen(true)}
+              className="kh-btn pressable"
+              data-variant="tone"
+              data-size="sm"
+            >
+              <span data-tone-ink=""><Download size={15} aria-hidden="true" /></span>
+              <span data-tone-ink="">{ld.installBtn}</span>
+            </button>
+
             <button
               type="button"
               onClick={onContinue}
-              className="kh-btn pressable"
+              className="kh-btn pressable hidden sm:inline-flex"
               data-variant="solid"
               data-size="sm"
             >
@@ -146,172 +171,311 @@ export function PwaInstallScreen({
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pb-16 pt-6 sm:pt-10">
-        <div className="anim-stagger space-y-5">
-          <div>
-            <p className="text-[0.6875rem] font-extrabold uppercase tracking-[0.16em] text-muted">{ig.eyebrow}</p>
-            <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{ig.title}</h1>
-            <p className="mt-2 text-sm font-medium leading-relaxed text-muted">{ig.lede}</p>
-          </div>
-
-          {canPrompt ? (
-            <section data-tone="FX" className="kh-tile p-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-card/80 text-tone-ink">
-                  <span data-tone-ink=""><Download size={18} aria-hidden="true" /></span>
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h2 data-tone-ink="" className="text-sm font-extrabold text-tone-ink">{ig.availableTitle}</h2>
-                  <p className="mt-0.5 text-xs font-medium leading-relaxed text-tone-ink/85">{ig.availableBody}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void handleInstall()}
-                  disabled={busy}
-                  className="kh-btn pressable w-full sm:w-auto"
-                  data-variant="solid"
-                  data-size="sm"
-                >
-                  {busy ? ig.installing : ig.installNow}
-                  {!busy && <ArrowRight size={14} aria-hidden="true" />}
-                </button>
-              </div>
-            </section>
-          ) : !message ? (
-            <p className="flex items-center gap-2 rounded-2xl border border-line bg-inset px-3.5 py-2.5 text-xs font-semibold text-muted">
-              <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
-              <span>{ig.manualNote}</span>
+      <main className="mx-auto max-w-5xl space-y-6 px-4 pb-16 pt-6 sm:space-y-8 sm:pt-8">
+        {/* Compact Hero + prominent Install CTA */}
+        <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-xl">
+            <h1 className="text-2xl font-extrabold tracking-tight leading-tight text-ink sm:text-3xl">
+              {ld.heroTitle}
+            </h1>
+            <p className="mt-1.5 text-sm font-medium leading-relaxed text-muted">
+              {ld.heroSub}
             </p>
-          ) : null}
-
-          {message && (
-            <div
-              role="status"
-              data-tone={message.kind === 'good' ? 'OK' : 'NEUTRAL'}
-              className={cn(
-                'rounded-2xl border p-3 text-xs font-bold leading-relaxed',
-                message.kind === 'good'
-                  ? 'border-ok-border bg-ok text-ok-ink'
-                  : 'border-line bg-inset text-ink',
-              )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-tone="FX"
+              onClick={() => setInstallOpen(true)}
+              className="kh-btn pressable flex-1 sm:flex-none"
+              data-variant="tone"
+              data-size="lg"
             >
-              {message.text}
-            </div>
-          )}
+              <span data-tone-ink=""><Download size={18} aria-hidden="true" /></span>
+              <span data-tone-ink="">{ld.installCta}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onContinue}
+              className="kh-btn pressable flex-1 sm:flex-none"
+              data-variant="solid"
+              data-size="lg"
+            >
+              <span>{ig.continueCta}</span>
+              <ArrowRight size={17} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
 
-          <div role="tablist" aria-label={ig.tabsLabel} className="kh-card grid grid-cols-3 gap-1.5 p-1.5">
-            {(['ios', 'android', 'desktop'] as const).map((key) => {
-              const active = tab === key;
-              const Icon = TARGET_ICONS[key];
+        {/* Gymnast | Coach Mode Switcher */}
+        <div className="flex items-center justify-between gap-2">
+          <div role="tablist" aria-label={ld.modeLabel} className="inline-flex rounded-full border border-line bg-card p-1">
+            {([
+              ['gymnast', t.onboarding.roleGymnast],
+              ['coach', t.onboarding.roleCoach],
+            ] as const).map(([key, label]) => {
+              const active = role === key;
               return (
                 <button
                   key={key}
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  aria-controls={`install-panel-${key}`}
-                  id={`install-tab-${key}`}
-                  onClick={() => { setTab(key); setMessage(null); }}
+                  onClick={() => setRole(key)}
                   className={cn(
-                    'pressable flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition-colors',
-                    active ? 'bg-ink text-on-ink' : 'text-muted hover:bg-hover hover:text-ink',
+                    'pressable min-h-9 rounded-full px-5 text-sm font-extrabold transition-colors',
+                    active ? 'bg-ink text-on-ink' : 'text-muted hover:text-ink',
                   )}
                 >
-                  <Icon size={15} className="shrink-0" aria-hidden={true} />
-                  <span className="truncate">{targetLabel(key)}</span>
+                  {label}
                 </button>
               );
             })}
           </div>
-
-          <section
-            role="tabpanel"
-            id={`install-panel-${tab}`}
-            aria-labelledby={`install-tab-${tab}`}
-            className="kh-card p-4 sm:p-5"
-          >
-            {tab === 'ios' && (
-              <div>
-                <h2 className="text-base font-extrabold tracking-tight text-ink">{ig.iosTitle}</h2>
-                <p className="mt-1 text-xs font-medium leading-relaxed text-muted">{ig.iosLede}</p>
-                <div className="mt-3 flex gap-2.5 rounded-2xl border border-line bg-inset p-3 text-xs font-medium leading-relaxed text-muted">
-                  <Apple size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <p>{ig.iosNote}</p>
-                </div>
-                <StepList steps={ig.iosSteps} icons={IOS_STEP_ICONS} stepPrefix={ig.stepPrefix} />
-              </div>
-            )}
-
-            {tab === 'android' && (
-              <div>
-                <h2 className="text-base font-extrabold tracking-tight text-ink">{ig.androidTitle}</h2>
-                <p className="mt-1 text-xs font-medium leading-relaxed text-muted">{ig.androidLede}</p>
-                <StepList steps={ig.androidSteps} icons={ANDROID_STEP_ICONS} stepPrefix={ig.stepPrefix} />
-                <div className="mt-3 flex gap-2.5 rounded-2xl border border-line bg-inset p-3 text-xs font-medium leading-relaxed text-muted">
-                  <Smartphone size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <p>{ig.androidNote}</p>
-                </div>
-              </div>
-            )}
-
-            {tab === 'desktop' && (
-              <div>
-                <h2 className="text-base font-extrabold tracking-tight text-ink">{ig.desktopTitle}</h2>
-                <p className="mt-1 text-xs font-medium leading-relaxed text-muted">{ig.desktopLede}</p>
-                <StepList steps={ig.desktopSteps} icons={DESKTOP_STEP_ICONS} stepPrefix={ig.stepPrefix} />
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-line bg-inset p-3">
-                    <p className="flex items-center gap-1.5 text-xs font-extrabold text-ink">
-                      <Apple size={14} aria-hidden="true" /> {ig.desktopSafari}
-                    </p>
-                    <p className="mt-1 text-[0.6875rem] font-medium leading-relaxed text-muted">{ig.desktopSafariBody}</p>
-                  </div>
-                  <div className="rounded-2xl border border-line bg-inset p-3">
-                    <p className="flex items-center gap-1.5 text-xs font-extrabold text-ink">
-                      <Laptop size={14} aria-hidden="true" /> {ig.desktopFirefox}
-                    </p>
-                    <p className="mt-1 text-[0.6875rem] font-medium leading-relaxed text-muted">{ig.desktopFirefoxBody}</p>
-                  </div>
-                </div>
-                <div className="mt-3 flex gap-2.5 rounded-2xl border border-line bg-inset p-3 text-xs font-medium leading-relaxed text-muted">
-                  <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <p>{ig.desktopNote}</p>
-                </div>
-              </div>
-            )}
-          </section>
-
-          <div className="grid gap-2 sm:grid-cols-3">
-            {ig.benefits.map((benefit, index) => {
-              const Icon = BENEFIT_ICONS[index] ?? CheckCircle2;
-              return (
-                <div key={benefit.title} className="kh-card p-3">
-                  <span data-tone="FX" className="grid size-8 place-items-center rounded-lg bg-tone text-tone-ink">
-                    <span data-tone-ink=""><Icon size={15} aria-hidden={true} /></span>
-                  </span>
-                  <p className="mt-2 text-xs font-extrabold text-ink">{benefit.title}</p>
-                  <p className="mt-0.5 text-[0.6875rem] font-medium leading-relaxed text-muted">{benefit.body}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={onContinue}
-              className="kh-btn pressable w-full"
-              data-variant="tone"
-              data-tone="FX"
-              data-size="lg"
-            >
-              <span data-tone-ink="">{ig.continueCta}</span>
-              <span data-tone-ink=""><ArrowRight size={20} strokeWidth={2.6} aria-hidden="true" /></span>
-            </button>
-            <p className="mt-3 text-center text-xs font-medium text-muted">{t.onboarding.privacy}</p>
-          </div>
         </div>
+
+        {/* Vertically Scrollable Interactive Feature Stack */}
+        {role === 'gymnast' ? (
+          <div className="space-y-6 sm:space-y-7">
+            <LandingFeatureSection
+              id="landing-gym-training"
+              numberLabel="01"
+              tier="primary"
+              tone="FX"
+              icon={<ApparatusIcon apparatus="FX" size={20} />}
+              title={gs.training.title}
+              subtitle={gs.training.sub}
+              tabLabel={ld.gymnastTabs.training}
+              slides={[
+                { title: gs.training.s1Title, desc: gs.training.s1Desc },
+                { title: gs.training.s2Title, desc: gs.training.s2Desc },
+                { title: gs.training.s3Title, desc: gs.training.s3Desc },
+              ]}
+              slide={slides['g-train']}
+              onSlideChange={(next) => setSlide('g-train', next)}
+              copy={sectionCopy}
+            >
+              <GymnastTrainingPreview
+                language={language}
+                discipline={discipline}
+                onDisciplineChange={setDiscipline}
+                slide={slides['g-train']}
+                onSlideChange={(next) => setSlide('g-train', next)}
+              />
+            </LandingFeatureSection>
+
+            <LandingFeatureSection
+              id="landing-gym-dscore"
+              numberLabel="02"
+              tier="primary"
+              tone="BB"
+              icon={<ApparatusIcon apparatus="BB" size={20} />}
+              title={gs.dscore.title}
+              subtitle={gs.dscore.sub}
+              tabLabel={ld.gymnastTabs.routines}
+              slides={[
+                { title: gs.dscore.s1Title, desc: gs.dscore.s1Desc },
+                { title: gs.dscore.s2Title, desc: gs.dscore.s2Desc },
+                { title: gs.dscore.s3Title, desc: gs.dscore.s3Desc },
+              ]}
+              slide={slides['g-dscore']}
+              onSlideChange={(next) => setSlide('g-dscore', next)}
+              copy={sectionCopy}
+            >
+              <GymnastDScorePreview
+                language={language}
+                discipline={discipline}
+                onDisciplineChange={setDiscipline}
+                slide={slides['g-dscore']}
+                onSlideChange={(next) => setSlide('g-dscore', next)}
+              />
+            </LandingFeatureSection>
+
+            <LandingFeatureSection
+              id="landing-gym-planprep"
+              numberLabel="03"
+              tier="secondary"
+              tone="COND"
+              icon={<Calendar size={17} aria-hidden="true" />}
+              title={gs.planPrep.title}
+              subtitle={gs.planPrep.sub}
+              tabLabel={ld.gymnastTabs.plan}
+              slides={[
+                { title: gs.planPrep.s1Title, desc: gs.planPrep.s1Desc },
+                { title: gs.planPrep.s2Title, desc: gs.planPrep.s2Desc },
+                { title: gs.planPrep.s3Title, desc: gs.planPrep.s3Desc },
+              ]}
+              slide={slides['g-planprep']}
+              onSlideChange={(next) => setSlide('g-planprep', next)}
+              copy={sectionCopy}
+            >
+              <GymnastPlanPrepPreview
+                language={language}
+                discipline={discipline}
+                slide={slides['g-planprep']}
+                onSlideChange={(next) => setSlide('g-planprep', next)}
+              />
+            </LandingFeatureSection>
+
+            <LandingFeatureSection
+              id="landing-gym-compstats"
+              numberLabel="04"
+              tier="secondary"
+              tone="VT"
+              icon={<Trophy size={17} aria-hidden="true" />}
+              title={gs.compStats.title}
+              subtitle={gs.compStats.sub}
+              tabLabel={ld.gymnastTabs.comp}
+              slides={[
+                { title: gs.compStats.s1Title, desc: gs.compStats.s1Desc },
+                { title: gs.compStats.s2Title, desc: gs.compStats.s2Desc },
+                { title: gs.compStats.s3Title, desc: gs.compStats.s3Desc },
+              ]}
+              slide={slides['g-compstats']}
+              onSlideChange={(next) => setSlide('g-compstats', next)}
+              copy={sectionCopy}
+            >
+              <GymnastCompStatsPreview
+                language={language}
+                discipline={discipline}
+                slide={slides['g-compstats']}
+                onSlideChange={(next) => setSlide('g-compstats', next)}
+              />
+            </LandingFeatureSection>
+          </div>
+        ) : (
+          <div className="space-y-6 sm:space-y-7">
+            <LandingFeatureSection
+              id="landing-coach-session"
+              numberLabel="01"
+              tier="primary"
+              tone="FX"
+              icon={<Timer size={20} aria-hidden="true" />}
+              title={cs.session.title}
+              subtitle={cs.session.sub}
+              tabLabel={ld.coachTabs.training}
+              slides={[
+                { title: cs.session.s1Title, desc: cs.session.s1Desc },
+                { title: cs.session.s2Title, desc: cs.session.s2Desc },
+                { title: cs.session.s3Title, desc: cs.session.s3Desc },
+              ]}
+              slide={slides['c-session']}
+              onSlideChange={(next) => setSlide('c-session', next)}
+              copy={sectionCopy}
+            >
+              <CoachSessionPreview
+                language={language}
+                slide={slides['c-session']}
+                onSlideChange={(next) => setSlide('c-session', next)}
+              />
+            </LandingFeatureSection>
+
+            <LandingFeatureSection
+              id="landing-coach-schedule"
+              numberLabel="02"
+              tier="primary"
+              tone="SR"
+              icon={<Calendar size={20} aria-hidden="true" />}
+              title={cs.schedule.title}
+              subtitle={cs.schedule.sub}
+              tabLabel={ld.coachTabs.schedule}
+              slides={[
+                { title: cs.schedule.s1Title, desc: cs.schedule.s1Desc },
+                { title: cs.schedule.s2Title, desc: cs.schedule.s2Desc },
+                { title: cs.schedule.s3Title, desc: cs.schedule.s3Desc },
+              ]}
+              slide={slides['c-schedule']}
+              onSlideChange={(next) => setSlide('c-schedule', next)}
+              copy={sectionCopy}
+            >
+              <CoachSchedulePreview
+                language={language}
+                slide={slides['c-schedule']}
+                onSlideChange={(next) => setSlide('c-schedule', next)}
+              />
+            </LandingFeatureSection>
+
+            <LandingFeatureSection
+              id="landing-coach-music"
+              numberLabel="03"
+              tier="primary"
+              tone="CORAL"
+              icon={<Music size={20} aria-hidden="true" />}
+              title={cs.music.title}
+              subtitle={cs.music.sub}
+              tabLabel={ld.coachTabs.music}
+              slides={[
+                { title: cs.music.s1Title, desc: cs.music.s1Desc },
+                { title: cs.music.s2Title, desc: cs.music.s2Desc },
+                { title: cs.music.s3Title, desc: cs.music.s3Desc },
+              ]}
+              slide={slides['c-music']}
+              onSlideChange={(next) => setSlide('c-music', next)}
+              copy={sectionCopy}
+            >
+              <CoachMusicPreview
+                language={language}
+                slide={slides['c-music']}
+                onSlideChange={(next) => setSlide('c-music', next)}
+              />
+            </LandingFeatureSection>
+
+            <LandingFeatureSection
+              id="landing-coach-groups"
+              numberLabel="04"
+              tier="secondary"
+              tone="PB"
+              icon={<Users size={17} aria-hidden="true" />}
+              title={cs.groups.title}
+              subtitle={cs.groups.sub}
+              tabLabel={ld.coachTabs.groups}
+              slides={[
+                { title: cs.groups.s1Title, desc: cs.groups.s1Desc },
+                { title: cs.groups.s2Title, desc: cs.groups.s2Desc },
+                { title: cs.groups.s3Title, desc: cs.groups.s3Desc },
+              ]}
+              slide={slides['c-groups']}
+              onSlideChange={(next) => setSlide('c-groups', next)}
+              copy={sectionCopy}
+            >
+              <CoachGroupsPreview
+                language={language}
+                slide={slides['c-groups']}
+                onSlideChange={(next) => setSlide('c-groups', next)}
+              />
+            </LandingFeatureSection>
+          </div>
+        )}
+
+        {/* Closing CTA */}
+        <section className="flex flex-wrap items-center gap-2 border-t border-line pt-5">
+          <button
+            type="button"
+            data-tone="FX"
+            onClick={() => setInstallOpen(true)}
+            className="kh-btn pressable flex-1 sm:flex-none"
+            data-variant="tone"
+            data-size="lg"
+          >
+            <span data-tone-ink=""><Download size={18} aria-hidden="true" /></span>
+            <span data-tone-ink="">{ld.installCta}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onContinue}
+            className="kh-btn pressable flex-1 sm:flex-none"
+            data-variant="solid"
+            data-size="lg"
+          >
+            <span>{ig.skipCta}</span>
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </button>
+        </section>
       </main>
+
+      {installOpen && (
+        <InstallGuideModal language={language} onClose={() => setInstallOpen(false)} />
+      )}
     </div>
   );
 }

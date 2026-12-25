@@ -39,13 +39,16 @@ page.on('console', (message) => { if (message.type() === 'error') errors.push(me
 
 try {
   await page.goto(URL_);
-  // 0. First-time browser visit: PWA install instructions before Onboarding.
+  // 0. First-time browser visit: interactive feature overview + PWA install modal before Onboarding.
+  await page.getByRole('heading', { name: 'Training diary for gymnasts & coaches.' }).waitFor();
+  await page.getByRole('button', { name: 'Install Kohei' }).first().click();
   await page.getByRole('heading', { name: 'Add Kohei to your phone' }).waitFor();
   await page.getByRole('tab', { name: 'iPhone & iPad' }).click();
   const iosStepVisible = await page.getByText('Open this page in Safari').isVisible();
   await page.getByRole('tab', { name: 'Android' }).click();
   const androidStepVisible = await page.getByText('Open the ⋮ menu').isVisible();
   check('first-time PWA install screen shows device instructions', iosStepVisible && androidStepVisible);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Continue to Kohei' }).click();
 
   // 1. First launch: one-screen setup.

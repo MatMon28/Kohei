@@ -822,4 +822,101 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
 /* Off-screen layout/paint skipping for long scrollable lists on mobile devices. */
 .kh-cv-card { content-visibility: auto; contain-intrinsic-size: auto 132px; }
 .kh-cv-row { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+
+/* Pre-install landing showcase (Classic semantic tokens only; reduced-motion handled in motion.css). */
+.kh-landing-primary {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-default);
+  border-radius: calc(var(--card-radius) + 4px);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+}
+.kh-landing-secondary {
+  background: color-mix(in srgb, var(--bg-card) 86%, var(--bg-canvas));
+  border: 1px solid var(--border-default);
+  border-radius: var(--card-radius);
+  overflow: hidden;
+}
+.kh-landing-band {
+  background: var(--tone-bg);
+  color: var(--tone-ink);
+  border-bottom: 1px solid color-mix(in srgb, var(--tone-ink) 10%, transparent);
+}
+.kh-landing-phone {
+  position: relative;
+  border-radius: calc(var(--card-radius) + 4px);
+  border: 1.5px solid var(--border-default);
+  background: var(--bg-canvas);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+.kh-landing-spot {
+  position: relative;
+  border-radius: calc(var(--inner-radius) + 4px);
+  transition: opacity var(--dur-surface) var(--ease-soft), filter var(--dur-surface) var(--ease-soft), box-shadow var(--dur-surface) var(--ease-soft);
+}
+.kh-landing-spot[data-spot-state="dim"] {
+  opacity: 0.28;
+  filter: saturate(0.55);
+}
+.kh-landing-spot[data-spot-state="dim"]:hover { opacity: 0.56; }
+.kh-landing-spot[data-spot-state="lit"] {
+  z-index: 8;
+  box-shadow: 0 0 0 2.5px var(--text-primary), 0 0 0 5px color-mix(in srgb, var(--bg-card) 88%, transparent), var(--shadow-float);
+}
+.kh-landing-spot[data-spot-state="lit"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: calc(var(--inner-radius) + 7px);
+  border: 2px solid var(--text-primary);
+  opacity: 0;
+  pointer-events: none;
+  animation: kh-spot-ring 2.1s var(--ease-soft) infinite;
+}
+.kh-landing-pin {
+  position: absolute;
+  top: -0.55rem;
+  right: 0.5rem;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: var(--pill-radius);
+  font-size: 0.6875rem;
+  font-weight: 900;
+  box-shadow: var(--shadow-float);
+  transition: transform var(--dur-press) var(--ease-soft);
+}
+.kh-landing-pin[data-active="true"] {
+  background: var(--text-primary);
+  color: var(--text-on-ink);
+  border: 2px solid var(--bg-card);
+}
+.kh-landing-pin[data-active="false"] {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1.5px solid var(--text-primary);
+}
+.kh-landing-deck {
+  overflow: hidden;
+  border-radius: calc(var(--inner-radius) + 4px);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.kh-landing-deck:active { cursor: grabbing; }
+.kh-landing-track {
+  display: flex;
+  transition: transform var(--dur-surface) var(--ease-soft);
+}
+.kh-landing-track[data-dragging="true"] { transition: none; }
+.kh-landing-dot {
+  height: 0.5rem;
+  border-radius: var(--pill-radius);
+  transition: width var(--dur-step) var(--ease-soft), background-color var(--dur-micro) ease;
+}
 }
