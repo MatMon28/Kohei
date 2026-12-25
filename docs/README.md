@@ -7,7 +7,7 @@
 | Area | I want to... | Open |
 | --- | --- | --- |
 | **Product** | See everything Gymnast Mode does, tab by tab | [features.md](features.md) |
-| **Product** | See everything Coach Mode does (dual accounts, Schedule↔Plan, widgets, music, hours) | [coach-mode.md](coach-mode.md) |
+| **Product** | See everything Coach Mode does (dual accounts, Group Mode, Schedule↔Plan, sharing/PDF, widgets, music, hours, onboarding) | [coach-mode.md](coach-mode.md) |
 | **Architecture & data** | Understand the stack, folders, state flow, and plug-in boundaries | [architecture.md](architecture.md) |
 | **Architecture & data** | Read or change an entity, grouping rules, scoring, or stats math | [data-model.md](data-model.md) |
 | **Architecture & data** | Add or rename a stored field, write a migration, or know what is stored where | [storage-and-privacy.md](storage-and-privacy.md) |
@@ -31,7 +31,7 @@ After **every** new feature or new / renamed / deleted file, update the matching
 | --- | --- |
 | Any file (add / rename / delete) | the row in the matching `file-map/*.md` |
 | A user-visible behaviour of a Gymnast tab, tile, dialog, or dock | [features.md](features.md) |
-| Coach Mode profiles, 7 tabs, widgets, Schedule↔Plan, Quick-Start, Spotlight Tour, Music, hours, or Coach stats | [coach-mode.md](coach-mode.md) |
+| Coach Mode profiles, 7 tabs, Group Mode, widgets, Schedule↔Plan, sharing/PDF, interactive onboarding, Quick-Start, Spotlight Tour, Music, hours, or Coach stats | [coach-mode.md](coach-mode.md) |
 | `src/types/*`, grouping, scoring, or stats maths | [data-model.md](data-model.md) |
 | IndexedDB stores, bootstrap caches, `SCHEMA_VERSION`, migrations, or reset | [storage-and-privacy.md](storage-and-privacy.md) |
 | `src/styles/*`, `src/utils/themes.ts`, a new tone, or a theme | [styles-guide.md](styles-guide.md) |

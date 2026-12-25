@@ -75,7 +75,10 @@ export function SettingsDataSection({
   const [info, setInfo] = useState<StorageInfo | null>(null);
   const [backupNotice, setBackupNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [pendingFile, setPendingFile] = useState<PendingExportFile | null>(null);
-  const [restorePreview, setRestorePreview] = useState<KoheiBackupEnvelope | null>(null);
+  const [restorePreview, setRestorePreview] = useState<{
+    envelope: KoheiBackupEnvelope;
+    droppedRecords: number;
+  } | null>(null);
   const [exportScopeOpen, setExportScopeOpen] = useState(false);
   const [excelModalOpen, setExcelModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -250,13 +253,18 @@ export function SettingsDataSection({
         setBackupNotice({
           text: parsed.error === 'UNSUPPORTED_VERSION'
             ? fmt(t.backup.unsupportedVersion, { v: parsed.version ?? '?' })
-            : t.backup.invalidBackup,
+            : parsed.error === 'CORRUPT_CHECKSUM'
+              ? t.backup.corruptChecksum
+              : t.backup.invalidBackup,
           error: true,
         });
         return;
       }
       setBackupNotice(null);
-      setRestorePreview(parsed.envelope);
+      setRestorePreview({
+        envelope: parsed.envelope,
+        droppedRecords: parsed.droppedRecords ?? 0,
+      });
     };
     reader.onerror = () => setBackupNotice({ text: t.backup.invalidBackup, error: true });
     reader.readAsText(file);
@@ -264,7 +272,7 @@ export function SettingsDataSection({
 
   const handleApplyRestore = async (mode: RestoreMode, priority: MergePriority, scope: BackupAccountScope) => {
     if (!restorePreview) return;
-    const envelope = restorePreview;
+    const { envelope } = restorePreview;
     setRestorePreview(null);
     setBackupNotice(null);
 
@@ -472,7 +480,8 @@ export function SettingsDataSection({
       )}
       {restorePreview && (
         <RestorePreviewModal
-          envelope={restorePreview}
+          envelope={restorePreview.envelope}
+          droppedRecords={restorePreview.droppedRecords}
           onApply={handleApplyRestore}
           onClose={() => setRestorePreview(null)}
         />

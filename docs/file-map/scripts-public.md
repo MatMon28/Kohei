@@ -10,7 +10,7 @@
 
 | File | Role |
 | --- | --- |
-| `scripts/check.mjs` | Runs `typecheck`, `lint`, `test` (`test:quiet` with `--quiet`), and `vite build` (or `prepare-android.mjs` with `--android`; omitted with `--no-build`) concurrently via direct Node execution with buffered output and per-step timings. |
+| `scripts/check.mjs` | Runs `typecheck`, `lint`, `test` (`test:quiet` with `--quiet`), and `vite build` (or `prepare-android.mjs --build-only --skip-typecheck` with `--android`; omitted with `--no-build`) concurrently via direct Node execution with buffered output and per-step timings. |
 | `scripts/prepare-android.mjs` | Clean Android web build + `cap sync android` + incremental `cop-media` sync + asset checks (`--skip-typecheck`, `--quiet`, `--build-only`, `--sync-only`) ([../android-apk.md](../android-apk.md)). Does not compile the APK. |
 | `scripts/install-android.mjs` | Installs the prepared debug APK onto a connected `adb` device via `installDebug` and launches `app.kohei.diary/.MainActivity` (`--if-connected` skips cleanly when disconnected). |
 | `scripts/smoke.mjs` | Playwright 32-check end-to-end smoke test of `dist/` on port 4318 ([../verification.md](../verification.md)). |

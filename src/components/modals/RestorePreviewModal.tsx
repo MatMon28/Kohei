@@ -22,11 +22,12 @@ export type MergePriority = 'device' | 'backup';
 
 interface RestorePreviewModalProps {
   envelope: KoheiBackupEnvelope;
+  droppedRecords?: number;
   onApply: (mode: RestoreMode, priority: MergePriority, scope: BackupAccountScope) => void;
   onClose: () => void;
 }
 
-export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePreviewModalProps) {
+export function RestorePreviewModal({ envelope, droppedRecords = 0, onApply, onClose }: RestorePreviewModalProps) {
   const { state, isCoach, profiles, t, lang } = useAppState();
   const [mode, setMode] = useState<RestoreMode>('REPLACE');
   const [priority, setPriority] = useState<MergePriority | null>(null);
@@ -199,6 +200,13 @@ export function RestorePreviewModal({ envelope, onApply, onClose }: RestorePrevi
             </dl>
           )}
         </div>
+
+        {droppedRecords > 0 && (
+          <div className="flex items-start gap-2 rounded-xl border border-tone-border bg-tone-soft px-3 py-2.5 text-xs font-bold text-tone-accent" data-tone="PB" role="alert">
+            <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+            <span>{fmt(t.backup.droppedRecordsWarning, { n: droppedRecords })}</span>
+          </div>
+        )}
 
         {showMusicMetadataNotice && (
           <div className="flex items-start gap-2 rounded-xl border border-line bg-inset px-3 py-2.5 text-xs font-medium leading-snug text-muted">

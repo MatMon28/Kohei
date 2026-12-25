@@ -28,6 +28,7 @@ import { isAndroidApp } from './utils/android';
 import { cn } from './utils/cn';
 import {
   consumeInitialSharedPlan,
+  consumeSharedPlanErrorFlag,
   subscribeSharedPlanIntake,
   type IncomingSharedPlanPayload,
 } from './utils/coachPlanShareIntake';
@@ -220,6 +221,14 @@ function Shell({ preview }: { preview?: PreviewConfig }) {
 
     if (!consumedInitialPlanRef.current) {
       consumedInitialPlanRef.current = true;
+      if (consumeSharedPlanErrorFlag()) {
+        void planIntakeRef.current.confirm({
+          title: planIntakeRef.current.t.coach.share.importTitle,
+          message: planIntakeRef.current.t.coach.share.invalidPlanError,
+          confirmLabel: planIntakeRef.current.t.common.close,
+          danger: false,
+        });
+      }
       void consumeInitialSharedPlan().then((p) => {
         if (p) void handleIncomingPlan(p);
       });

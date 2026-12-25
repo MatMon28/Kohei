@@ -8,6 +8,7 @@ import { CoachSharePlanModal } from '../src/components/coach/modals/CoachSharePl
 import { AppProvider, useAppState } from '../src/context/AppContext';
 import { emptyState } from '../src/context/appStorage';
 import { en } from '../src/i18n/en';
+import { consumeSharedPlanErrorFlag } from '../src/utils/coachPlanShareIntake';
 import type {
   AppState,
   CoachGroup,
@@ -492,5 +493,14 @@ describe('Coach plan share UI modals', () => {
     expect(
       within(unassignedSection as HTMLElement).getByText(en.plan.weekdays.mon),
     ).toBeTruthy();
+  });
+
+  it('consumes ?import-plan=error query flag and cleans the URL', () => {
+    window.history.replaceState({}, '', '/?import-plan=error&keep=1#hash');
+    expect(consumeSharedPlanErrorFlag()).toBe(true);
+    expect(window.location.search).toBe('?keep=1');
+    expect(window.location.hash).toBe('#hash');
+    expect(consumeSharedPlanErrorFlag()).toBe(false);
+    window.history.replaceState({}, '', '/');
   });
 });

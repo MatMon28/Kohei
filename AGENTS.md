@@ -13,7 +13,7 @@
 - `package-lock.json`, `dist/`
 
 ## Large files (> 600 lines; grep symbol first, read only needed line range)
-`cards.css`, `useCoachScheduleDrag.ts`, `PrepView.tsx`, `CoachScheduleView.tsx`, `gamGold.ts`, `PreviewSpotlightController.tsx`, `coachDemoData.ts`, `CoachMusicStrip.tsx`, `ElementSelectorParts.tsx`, `demoData.ts`, `CoachMusicParts.tsx`, `CoachWidgetsContext.tsx`, `RoutinesView.tsx`, `gamSilverCatalog.ts`, `CoachGroupModeContext.tsx`, `AppContext.tsx`, `QuickStatsModal.tsx`, `PlanDayEditor.tsx`, `GymnastSpotlightOverlay.tsx`, `TrimSilenceModal.tsx`, `CoachMusicContext.tsx`, `CoachSharePlanModal.tsx`, `PrepLogModal.tsx`, `StatsView.tsx`, `gamGoldCatalog.ts`, `Controls.tsx`, `PlanWeeklyView.tsx`, `RoutineBuilderModal.tsx`, `CoachPlanView.tsx`, `ApplyPlanModal.tsx`.
+`cards.css`, `useCoachScheduleDrag.ts`, `PrepView.tsx`, `CoachScheduleView.tsx`, `gamGold.ts`, `PreviewSpotlightController.tsx`, `coachDemoData.ts`, `CoachMusicStrip.tsx`, `ElementSelectorParts.tsx`, `demoData.ts`, `CoachMusicParts.tsx`, `CoachWidgetsContext.tsx`, `RoutinesView.tsx`, `gamSilverCatalog.ts`, `CoachGroupModeContext.tsx`, `AppContext.tsx`, `QuickStatsModal.tsx`, `PlanDayEditor.tsx`, `GymnastSpotlightOverlay.tsx`, `TrimSilenceModal.tsx`, `CoachMusicContext.tsx`, `CoachSharePlanModal.tsx`, `PrepLogModal.tsx`, `StatsView.tsx`, `gamGoldCatalog.ts`, `Controls.tsx`, `PlanWeeklyView.tsx`, `RoutineBuilderModal.tsx`, `CoachPlanView.tsx`, `GroupPinRecoveryModal.tsx`, `ApplyPlanModal.tsx`.
 
 ## Token efficiency
 - **Grep before reading:** Locate symbols first, then read only the needed line range.
@@ -42,7 +42,7 @@
 1. Iterate with targeted checks: `npm run typecheck`, `npm run lint`, and `npx vitest run --reporter=dot --silent=true <file>` (e.g., `tests/themes.test.ts`, `tests/invariants.test.ts`, `tests/deadCode.test.ts` when iterating on styles, docs, or file changes).
 2. Before finishing, run `npm run check:quiet` once (do not re-run `themes.test.ts`, `invariants.test.ts`, and `deadCode.test.ts` beforehand, as `check:quiet` runs the full Vitest suite and `tests/invariants.test.ts` already checks `classifyFile` coverage for `src/`, `docs/`, and `android/app/src/main/java/`). Only run `node scripts/export-agent-context.mjs --check` when touching `scripts/export-agent-context.mjs` or adding/renaming/moving files outside those three directories.
 3. Run `npm run test:themes` (after `npm run build`) for CSS/theme/shared-component changes, and `npm run test:browser` for UI/browser flows.
-- **Vitest environments:** Vitest defaults to `node`, while `tests/**/*.test.tsx` (and registered DOM `.test.ts` files in `vite.config.ts`) run in `jsdom`. For any new `.test.ts` file that needs `window` or `document`, add `// @vitest-environment jsdom` on line 1 (or add it to the `jsdom` project in `vite.config.ts`).
+- **Vitest environments:** Vitest defaults to `node`, while `tests/**/*.test.tsx` (and registered DOM `.test.ts` files in `KNOWN_JSDOM_TS_TESTS` inside `vite.config.ts`) run in `jsdom`. For any new `.test.ts` file that needs `window` or `document`, add `// @vitest-environment jsdom` on line 1 (or add it to `KNOWN_JSDOM_TS_TESTS` in `vite.config.ts`).
 
 ## Multi-wave prompts (`prompts/`)
 - **Usage:** Drop a single `.md` prompt or a `<feature>-prompts.zip` bundle (wave `.md` files + `waves.json`) into `prompts/` (`.gitignore`d except `.gitignore`).

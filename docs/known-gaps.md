@@ -10,7 +10,7 @@
 
 - **`@capacitor/cli` is not a dependency.** It could not be installed in the initial authoring environment (its `xcode` dependency did not resolve from the registry mirror), so `package.json` lists only `@capacitor/core`, `android`, and `app`. `scripts/prepare-android.mjs` stops with the `npm install --no-save @capacitor/cli@^8` command when the CLI is missing.
 - **Android release signing, compilation checks & AGP maintenance are local.** Debug builds compile and install locally via `npm run android:prepare` + `npm run android:install` (or `./gradlew assembleDebug` / `./gradlew compileDebugJavaWithJavac testDebugUnitTest` once JDK 21 and the Android SDK are installed); there is no Android CI workflow. Release signing keys, Play Store packaging, and Android Gradle Plugin / Gradle version bumps for newer Android Studio releases are not stored in the repository (`capacitor.settings.gradle` and `app/capacitor.build.gradle` are overwritten on `cap sync`).
-- **End-to-end visual & gesture coverage relies on Playwright / manual checks.** Vitest covers 66 suites (45 `.test.ts` domain/storage/engine/invariant/theme suites + 21 `.test.tsx` React Testing Library component suites), while full cross-theme layout, touch-drag physics, and multi-tab flows are verified via `npm run test:browser`, `npm run test:themes`, and device checks.
+- **End-to-end visual & gesture coverage relies on Playwright / manual checks.** Vitest covers 79 test files (52 `.test.ts` domain/storage/engine/invariant/theme suites + 27 `.test.tsx` React Testing Library component suites), while full cross-theme layout, touch-drag physics, and multi-tab flows are verified via `npm run test:browser`, `npm run test:themes`, and device checks.
 
 ## Behaviour
 
@@ -19,4 +19,3 @@
 - **The logging strip is ordered by timestamp.** An attempt whose time is edited to earlier moves in the strip.
 - **Changing discipline** resets the Training dock to that discipline's default and hides the other discipline's skills, routines and meets (they are kept and return when you switch back).
 - **Sample data** replaces the diary; it is not merged.
-- **Android home-screen widgets** are not implemented yet (`kohei_boot` and `MainActivity` provide the hook points for a future native widget plugin).

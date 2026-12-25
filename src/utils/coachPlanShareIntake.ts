@@ -189,6 +189,10 @@ async function consumeNativePendingPlans(): Promise<IncomingSharedPlanPayload | 
   }
 }
 
+export function consumeSharedPlanErrorFlag(): boolean {
+  return consumeQueryFlag('import-plan', 'error');
+}
+
 export async function consumeInitialSharedPlan(): Promise<IncomingSharedPlanPayload | null> {
   if (typeof window === 'undefined') return null;
 

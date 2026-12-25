@@ -85,6 +85,8 @@ export const enSettingsData = {
     saveOption: 'Save to device',
     saveOptionDesc: 'Keep a copy on this device',
     invalidBackup: 'This file is not a valid Kohei backup.',
+    corruptChecksum: 'This backup file is corrupted (checksum mismatch).',
+    droppedRecordsWarning: '{n} invalid record(s) were skipped during import.',
     unsupportedVersion: 'This backup was created by a newer version of Kohei (v{v}) and cannot be opened here.',
     restoreSuccess: 'Backup restored.',
     restoreMergeSuccess: 'Backup merged with device data.',

@@ -203,7 +203,23 @@ describe('emergencyBackup 3-tier recovery waterfall', () => {
       const tx = db!.transaction([STORE_META, STORE_PROFILES, STORE_SETTINGS, 'skills'], 'readwrite');
       tx.objectStore(STORE_META).put(SCHEMA_VERSION, 'schemaVersion');
       tx.objectStore(STORE_PROFILES).put(gym.profile!);
-      tx.objectStore(STORE_SETTINGS).put({ ...gym.settings, profileId: 'raw-p1' });
+      tx.objectStore(STORE_SETTINGS).put({
+        ...gym.settings,
+        profileId: 'raw-p1',
+        coach: {
+          enabledWidgets: ['timer1'],
+          defaultBlockMinutes: 30,
+          groupMode: {
+            lockApparatusTab: true,
+            keepScreenAwake: false,
+            androidPinScreen: false,
+            pin: '9999',
+            pinHash: 'v1:0123456789abcdef0123456789abcdef:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+            recoveryQuestion: 'Gym?',
+            recoveryAnswerHash: 'v1:0123456789abcdef0123456789abcdef:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789',
+          },
+        },
+      });
       tx.objectStore('skills').put({ key: 'raw-p1:sk1', profileId: 'raw-p1', value: makeSkill('sk1', 'Recovered Skill') });
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
@@ -212,6 +228,10 @@ describe('emergencyBackup 3-tier recovery waterfall', () => {
     const backup = await buildEmergencyBackup();
     expect(backup.source).toBe('indexeddb-raw');
     expect(backup.filename).toBe('kohei_emergency_raw_dump.json');
+    expect(backup.json).not.toContain('9999');
+    expect(backup.json).not.toContain('pinHash');
+    expect(backup.json).not.toContain('recoveryQuestion');
+    expect(backup.json).not.toContain('recoveryAnswerHash');
 
     const parsed = parseBackupJson(backup.json);
     expect(parsed.ok).toBe(true);

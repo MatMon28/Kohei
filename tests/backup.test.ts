@@ -223,4 +223,52 @@ describe('JSON backup & restore', () => {
     };
     expect(shouldShowBackupReminder(oldLogOnly, false, now)).toBe(true);
   });
+
+  it('preserves regionalProgram and defaultNailedRule and strips incoming Coach PIN/recovery secrets on parse', () => {
+    const coach = makeOnboardedState();
+    coach.profile = {
+      ...coach.profile!,
+      role: 'COACH',
+      regionalProgram: 'FGI',
+      defaultNailedRule: 'SCORE_4',
+    };
+    const forged = JSON.stringify({
+      format: BACKUP_FORMAT,
+      version: '1.0',
+      schemaVersion: SCHEMA_VERSION,
+      exportedAt: '2026-12-03T10:00:00.000Z',
+      state: {
+        ...coach,
+        settings: {
+          ...coach.settings,
+          coach: {
+            enabledWidgets: ['timer1'],
+            defaultBlockMinutes: 30,
+            groupMode: {
+              lockApparatusTab: true,
+              keepScreenAwake: false,
+              androidPinScreen: false,
+              pin: '1234',
+              pinHash: 'v1:0123456789abcdef0123456789abcdef:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+              recoveryQuestion: 'Pet?',
+              recoveryAnswerHash: 'v1:0123456789abcdef0123456789abcdef:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789',
+            },
+          },
+        },
+      },
+    });
+
+    const parsed = parseBackupJson(forged);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.state.profile?.regionalProgram).toBe('FGI');
+    expect(parsed.state.profile?.defaultNailedRule).toBe('SCORE_4');
+    const gm = parsed.state.settings.coach?.groupMode;
+    expect(gm?.pin).toBeUndefined();
+    expect(gm?.pinHash).toBeUndefined();
+    expect(gm?.recoveryQuestion).toBeUndefined();
+    expect(gm?.recoveryAnswerHash).toBeUndefined();
+    expect(gm?.lockApparatusTab).toBe(true);
+  });
 });

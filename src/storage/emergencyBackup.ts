@@ -1,4 +1,6 @@
+import type { CoachGroupModeSettings } from '../types';
 import { backupFilename, createBackupJson, createMultiAccountBackupJson } from '../utils/backup';
+import { stripCoachPinSecrets } from '../utils/coachPin';
 import { ENTITY_STORES, openDb, requestResult, STORE_META, STORE_PROFILES, STORE_SETTINGS } from './idb';
 import { FALLBACK_KEY } from './bootCache';
 import { listProfiles, loadState, loadStateForProfile } from './repository';
@@ -11,7 +13,24 @@ export interface EmergencyBackup {
   source: EmergencyBackupSource;
 }
 
-/** Dumps every non-audio IndexedDB store as-is, so the diary survives even when `loadState()` or migrations throw. */
+function sanitizeRawSettingsRow(row: unknown): unknown {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return row;
+  const settings = row as Record<string, unknown>;
+  const coach = settings.coach;
+  if (!coach || typeof coach !== 'object' || Array.isArray(coach)) return row;
+  const coachObj = coach as Record<string, unknown>;
+  const groupMode = coachObj.groupMode;
+  if (!groupMode || typeof groupMode !== 'object' || Array.isArray(groupMode)) return row;
+  return {
+    ...settings,
+    coach: {
+      ...coachObj,
+      groupMode: stripCoachPinSecrets(groupMode as CoachGroupModeSettings),
+    },
+  };
+}
+
+/** Dumps every non-audio IndexedDB store (stripping local Coach PIN/recovery secrets), so the diary survives even when `loadState()` or migrations throw. */
 async function dumpRawIndexedDb(): Promise<string | null> {
   const db = await openDb();
   if (!db) return null;
@@ -30,7 +49,7 @@ async function dumpRawIndexedDb(): Promise<string | null> {
       rows += keys.length;
     } else {
       const all = await requestResult<unknown[]>(tx.objectStore(name).getAll());
-      stores[name] = all;
+      stores[name] = name === STORE_SETTINGS ? all.map(sanitizeRawSettingsRow) : all;
       rows += all.length;
     }
   }

@@ -87,6 +87,8 @@ export const itSettingsData: typeof enSettingsData = {
     saveOption: 'Salva sul dispositivo',
     saveOptionDesc: 'Conserva una copia su questo dispositivo',
     invalidBackup: 'Questo file non è un backup Kohei valido.',
+    corruptChecksum: 'Questo file di backup è corrotto (checksum non corrispondente).',
+    droppedRecordsWarning: '{n} record non validi sono stati ignorati durante l’importazione.',
     unsupportedVersion: 'Questo backup è stato creato da una versione più recente di Kohei (v{v}) e non può essere aperto qui.',
     restoreSuccess: 'Backup ripristinato.',
     restoreMergeSuccess: 'Backup unito ai dati del dispositivo.',

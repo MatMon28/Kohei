@@ -74,7 +74,7 @@ export default defineConfig([
       'no-restricted-imports': ['error', {
         patterns: [{
           // `context/appStorage` (pure settings normalizers) stays importable.
-          group: ['**/components/**', '**/context/AppContext*', '**/context/FocusContext*', '**/context/CoachWidgetsContext*', '**/context/CoachMusicContext*', '**/context/actions*'],
+          group: ['**/components/**', '**/context/AppContext*', '**/context/FocusContext*', '**/context/CoachWidgetsContext*', '**/context/CoachMusicContext*', '**/context/CoachGroupModeContext*', '**/context/actions*'],
           message: 'utils and storage must not import components, React contexts or actions.',
         }],
       }],

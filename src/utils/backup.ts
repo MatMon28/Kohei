@@ -3,8 +3,8 @@ import { migrate, SCHEMA_VERSION } from '../storage/migrations';
 import { ENTITY_STORES, type EntityStore, STORE_REGISTRY } from '../storage/storeRegistry';
 import { applyUiPreferences, collectUiPreferences, type PersistedUiState } from '../storage/uiState';
 import type {
-  AppState, CompetitionTrack, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel,
-  GoldLevelId, GoldProgram, GymnastProfile, ProfileRole, Settings, SilverAgeGroup, SilverLevelId,
+  AppState, CoachGroupModeSettings, CompetitionTrack, GamGoldLevel, GamSilverAgeGroup, GamSilverLevel,
+  GoldLevelId, GoldProgram, GymnastProfile, NailedRule, ProfileRole, Settings, SilverAgeGroup, SilverLevelId,
 } from '../types';
 import {
   BACKUP_REMINDER_INTERVAL_MS,
@@ -79,15 +79,15 @@ function computeEnvelopeChecksum(envelope: Omit<KoheiBackupEnvelope, 'checksum'>
 }
 
 function stripPinSecretsFromState(state: AppState): AppState {
-  const gm = state.settings?.coach?.groupMode;
-  if (!gm) return state;
-  const cleanGroupMode = stripCoachPinSecrets(gm);
+  const coach = state.settings?.coach;
+  if (!isPlainObject(coach) || !isPlainObject(coach.groupMode)) return state;
+  const cleanGroupMode = stripCoachPinSecrets(coach.groupMode as unknown as CoachGroupModeSettings);
   return {
     ...state,
     settings: {
       ...state.settings,
       coach: {
-        ...state.settings.coach!,
+        ...coach,
         groupMode: cleanGroupMode,
       },
     },
@@ -287,8 +287,16 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): Hyd
       role,
       name: profile.name,
       discipline: profile.discipline,
+      ...(profile.regionalProgram === 'FGI' || profile.regionalProgram === 'NONE'
+        ? { regionalProgram: profile.regionalProgram }
+        : {}),
       category: profile.category,
       language: profile.language === 'it' ? 'it' : 'en',
+      ...(profile.defaultNailedRule === 'NO_FALL' ||
+        profile.defaultNailedRule === 'SCORE_4' ||
+        profile.defaultNailedRule === 'STUCK'
+        ? { defaultNailedRule: profile.defaultNailedRule as NailedRule }
+        : {}),
       ...(profile.track === 'GOLD' || profile.track === 'SILVER' ? { track: profile.track as CompetitionTrack } : {}),
       ...(typeof profile.silverLevel === 'string' && VALID_SILVER_LEVELS.has(profile.silverLevel)
         ? { silverLevel: profile.silverLevel as SilverLevelId }
@@ -317,7 +325,7 @@ function hydrateAndMigrateState(rawState: unknown, fallbackVersion: number): Hyd
     ...sanitized.stores,
   };
 
-  return { ok: true, state: migrate(hydrated, storedVersion), dropped: sanitized.dropped };
+  return { ok: true, state: migrate(stripPinSecretsFromState(hydrated), storedVersion), dropped: sanitized.dropped };
 }
 
 function parseEmergencyRawDump(raw: Record<string, unknown>): BackupParseResult {

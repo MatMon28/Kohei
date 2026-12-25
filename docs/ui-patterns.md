@@ -16,7 +16,7 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | Single date / week | `DatePickerField` (`components/common/DateTimeFields.tsx`) | Use `mode="day" \| "week"` |
 | Clock time | `TimePickerField` + `TimeKeypadModal` (`components/common/TimeKeypadModal.tsx`) | Replaces native time inputs |
 | Durations | `DurationKeypadModal` | Never `<Stepper>` for block or session durations |
-| Numeric values | `NumericKeypad`, `KeypadNumField`, `NumericKeypadModal`, `MultiStepKeypadModal` | Accepts `.` and `,` decimal separators |
+| Numeric values | `NumericKeypad`, `KeypadNumField`, `NumericKeypadModal`, `MultiStepKeypadModal` | Accepts `.` and `,` decimal separators; `NumericKeypad` also supports `preserveLeadingZeros`, `maxLength`, and `hideSubmit` (used by `GroupPinModal` / `GroupPinRecoveryModal`) |
 | Large pickers | `SearchSelectField` / `SearchPicker` | Smart fuzzy `matches()` / `rankSkillCandidates()` in `src/utils/search.ts` (athletes, prep plans, folders, skills) |
 | Short choice lists | `ChipChoice`, `ChipMulti`, `Segmented` | Places, coaches, groups, subgroups |
 | Search boxes | `SearchInput` | Always pass `onClear` + `clearLabel` |
@@ -29,7 +29,7 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | Swipeable subtabs & widget modes | `SwipeTabs` (`components/common/SwipeTabs.tsx`) | WAI-ARIA `tablist`/`tab`/`tabpanel` with `ArrowLeft`/`ArrowRight`/`Home`/`End` keyboard nav, `onTile`, `compactPill`, `fillHeight`, `hidePill`, `pillHiddenVisual`, `inert` on inactive panes, `spring.ts` physics |
 | Day / week stepping | `PeriodNavigator` + `MonthCalendarModal` | Shared across `DayNavigator`, `PlanView`, `CoachScheduleView`, and `CoachPlanView` (`mode="day" \| "week"`) |
 | Return to today | `ReturnToTodayButton` | Defaults to `TAB_TONE[activeTab]` |
-| Widget pane split | `useWidgetPaneResize` + `WidgetResizeHandle` | Shared across Focus and Coach widgets |
+| Widget pane split | `useWidgetPaneResize` + `WidgetResizeHandle` | Shared across Focus (`180px–72dvh` / `180px–60dvh` coexist) and Coach widgets; Group Mode (`GroupWidgetsArea.tsx`) uses `180px–62dvh` / `150px–42dvh` coexist on Mobile/Portrait and Landscape width (`280–580px`) + vertical (`160–680px`) resize handles |
 
 ## Filters, Lists, Disclosures & Empty States
 
@@ -51,11 +51,11 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | --- | --- |
 | Inner-row actions | Use `.kh-mini-btn` for inner-row icon-only actions (never `.kh-icon-btn` or `.kh-btn` inside inner rows); `.kh-mini-btn` and `.kh-tile-btn` expand their tap target invisibly to `44×44 px` via `::after`. |
 | Expanded row footers | Place `Maximize2` on the left and right-aligned icon-only actions under `border-t border-line`. |
-| Icon-only accessibility | Every icon-only button requires both `aria-label` and `title`. |
+| Icon-only accessibility | Every icon-only button requires both `aria-label` and `title`; `IconCornerBadge` (`Controls.tsx`) supports simultaneous `badge` + `dot` (shifting the dot to `left-0.5 top-0.5`, used by Group Mode Timer `1`/`2`). |
 | Minimal theme tinting | Tinted glyphs and titles inside `data-tone` surfaces carry `data-tone-ink`. |
 | Two-tone card bodies | `Tile` / `StoredTile` accept `neutralBody` to wrap a rounded neutral inner well (`.kh-tile-neutral-body`, `--inner-radius`) inside the full four-sided tinted `.kh-tile` frame (used on Coach Training's Today's Rotations tile). |
 | Modal footer variants | Use `data-variant="tone"` for primary Save/Apply/Export/Restore actions and `data-variant="solid"` for Done. |
-| Modal sizing & scroll header | `Modal` accepts `tall` for full-height sheet/dialog sizing, `wide` + `fitContent` for compact wide dialogs (such as `CoachSharePlanModal`), and `hideHeaderOnScroll` to render a flush sticky dialog header (`[data-sticky-header="true"]` + `.kh-dialog-body-inner`) that hides on downward scroll (staying hidden at the bottom) and reappears on upward scroll or near the top. |
+| Modal sizing & scroll header | `Modal` accepts `tall` for full-height sheet/dialog sizing, `wide` + `fitContent` for compact wide dialogs (such as `CoachSharePlanModal`), `titleContent?: ReactNode` for interactive headers (keeping `title` as `sr-only`, drag handlers ignore `button, input, textarea`), and `hideHeaderOnScroll` to render a flush sticky dialog header (`[data-sticky-header="true"]` + `.kh-dialog-body-inner`) that hides on downward scroll (staying hidden at the bottom) and reappears on upward scroll or near the top. |
 | Unsaved changes guard | Editable modals wire `useUnsavedGuard` via `Modal`'s `unsaved={{ dirty, onSave, canSave }}` prop. |
 | Date & range formatting | Route all date, date-time, and date-range checks through `src/utils/dates.ts` (`formatDay`, `formatDateTime`, `normalizeDateRange`, `isDateInRange`). |
 | Duration formatting | Format durations with `formatMinutes(..., t.common.min)` (`min`, never `′`). |
