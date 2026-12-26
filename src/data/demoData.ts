@@ -297,7 +297,7 @@ export function buildDemoState(base: AppState): AppState {
           const long = !half && i === 1 && offset <= 5 && random() < 0.4;
           const nailed = random() < chance + (half ? 0.12 : -0.05);
           clock += 5 + Math.floor(random() * 4);
-          routineAttempts.push({ id: uid(), date: day, loggedAt: at(day, clock), apparatus, routineId: routine.id, routineType: half ? 'HALF' : long ? 'LONG' : 'FULL', nailed, environmentTag: 'COMP_SURFACE', ...details(nailed) });
+          routineAttempts.push({ id: uid(), date: day, loggedAt: at(day, clock), apparatus, routineId: routine.id, routineType: half ? (offset % 2 === 0 ? 'FIRST_HALF' : 'SECOND_HALF') : long ? 'LONG' : 'FULL', nailed, environmentTag: 'COMP_SURFACE', ...details(nailed) });
         }
       }
     }
@@ -449,7 +449,7 @@ export function buildDemoState(base: AppState): AppState {
             kind: 'APPARATUS',
             apparatus: ap1,
             minutes: 30,
-            routines: r1 ? [{ id: uid(), routineId: r1.id, label: r1.name, length: 'HALF', target: 3, countMode: 'ATTEMPTS' }] : [],
+            routines: r1 ? [{ id: uid(), routineId: r1.id, label: r1.name, length: 'FIRST_HALF', target: 3, countMode: 'ATTEMPTS' }] : [],
             skills: s1 ? [{ id: uid(), skillId: s1.id, label: it ? (s1.nameIt ?? s1.nameEn) : s1.nameEn, environmentTag: 'SOFT_MAT', target: 3, countMode: 'NAILED' }] : [],
           },
           {
@@ -579,7 +579,7 @@ export function buildDemoState(base: AppState): AppState {
             kind: 'APPARATUS',
             apparatus: ap1,
             minutes: 35,
-            routines: r1 ? [{ id: uid(), routineId: r1.id, label: r1.name, length: 'HALF', target: 3, countMode: 'NAILED' }] : [],
+            routines: r1 ? [{ id: uid(), routineId: r1.id, label: r1.name, length: 'SECOND_HALF', target: 3, countMode: 'NAILED' }] : [],
             skills: s1 ? [{ id: uid(), skillId: s1.id, label: it ? (s1.nameIt ?? s1.nameEn) : s1.nameEn, target: 3, countMode: 'ATTEMPTS' }] : [],
           },
         ],
@@ -638,7 +638,7 @@ export function buildDemoState(base: AppState): AppState {
               kind: 'APPARATUS',
               apparatus: ap1,
               minutes: 35,
-              routines: [{ id: uid(), label: it ? 'Metà esercizio' : 'Half routine', length: 'HALF', target: 3, countMode: 'ATTEMPTS', isGeneric: true }],
+              routines: [{ id: uid(), label: it ? '1ª metà esercizio' : '1st half routine', length: 'FIRST_HALF', target: 3, countMode: 'ATTEMPTS', isGeneric: true }],
               skills: [],
             }],
           }],

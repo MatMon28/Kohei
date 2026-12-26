@@ -237,6 +237,8 @@ describe('Slice 2 Gymnast Pages regression suite', () => {
       />,
     );
 
+    // Expand the skill row's inline target/tag editor via its 3× badge
+    fireEvent.click(screen.getByRole('button', { name: /3×|Edit target for Double Back/i }));
     const envGroup = screen.getByRole('group', { name: en.env.title });
     const pitChip = within(envGroup).getByRole('button', { name: en.env.FOAM_PIT });
     fireEvent.click(pitChip);

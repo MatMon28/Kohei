@@ -175,7 +175,7 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
           )}
 
           {/* 3. Session options */}
-          <div className="divide-y divide-line rounded-2xl bg-inset px-3.5">
+          <div className="divide-y divide-line rounded-2xl bg-inset px-3.5 [&>div]:min-h-12 [&>div]:py-2.5">
             <SwitchRow
               label={gm.hideApparatusLabel}
               checked={hideApparatusTab}
@@ -209,7 +209,7 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
 
           {/* 4. Coach PIN & recovery */}
           <div className="divide-y divide-line rounded-2xl bg-inset px-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+            <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-2.5">
               <div className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
                 <Lock size={15} className="flex-none text-muted" aria-hidden="true" />
                 <span className="truncate">{gm.pinSection}</span>
@@ -247,7 +247,7 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
             </div>
 
             {hasPin && (
-              <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-2.5">
                 <div className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
                   <KeyRound size={15} className="flex-none text-muted" aria-hidden="true" />
                   <span className="truncate">{gm.recoverySection}</span>

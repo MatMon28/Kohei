@@ -37,6 +37,7 @@
 | `TimeKeypadModal.tsx` | Shared guided `h -> min -> Done` numeric keypad modals (`TimeKeypadModal` 24-hour clock and `DurationKeypadModal` schedule durations) built on `NumericKeypad` with `tablist` step tabs, header `Done` button, and dynamic `maxHours`. |
 | `SearchPicker.tsx` | The search-first picker: personal/recent first, natural-language bilingual & difficulty-aware ranking, `+ Create "[name]"`. |
 | `SearchSelectField.tsx` | App-coherent searchable inline-dropdown select field (`SearchSelectField`, with optional `disabled` state) replacing native `<select>` controls. |
+| `PlanItemsEditor.tsx` | Unified `Routine \| Skill \| Note` plan-items editor shared by Coach Plan (whole-group, athlete overrides, split lanes, `CoachBlockModal`) and Athlete Plan (`PlanApparatusBlockBody`): strict `Routine -> Skill -> Note` ordering, static kind pills, `2×` badge with auto-collapsing inline target/tag editor, focus-only suggestion popover, and below-input target/tag panel. |
 | `ColorSwatchPicker.tsx` | Visual 12-color + neutral swatch picker with localized color labels and active checkmark. |
 | `TaskCheckBox.tsx` | Standalone shared rounded checkbox indicator (`TaskCheckBox`) with `OK` tone highlight when checked. |
 

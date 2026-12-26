@@ -93,7 +93,7 @@ export const enCore = {
   },
   env: { title: 'Environment', COMP_SURFACE: 'Comp Surface', SOFT_MAT: 'Soft Mat', FOAM_PIT: 'Foam Pit', SPOTTED: 'Spotted', IN_ROUTINE: 'In Routine' },
   landing: { title: 'Landing', STUCK: 'Stuck', SMALL_STEP: 'Small step', BIG_STEP: 'Big step', BIG_ERROR: 'Big error', FALL: 'Fall' },
-  routineType: { title: 'Routine length', FULL: 'Full', HALF: 'Half', LONG: 'Long' },
+  routineType: { title: 'Routine length', FULL: 'Full', FIRST_HALF: '1st half', SECOND_HALF: '2nd half', HALF: 'Half', LONG: 'Long' },
   status: { title: 'Learning status', WISHLIST: 'Wishlist', LEARNING: 'Learning', COMPETITION_READY: 'Competition Ready', ARCHIVED: 'Archived' },
   areas: {
     WRISTS: 'Wrists', SHOULDERS: 'Shoulders', ELBOWS: 'Elbows', LOWER_BACK: 'Lower Back', UPPER_BACK: 'Upper Back',

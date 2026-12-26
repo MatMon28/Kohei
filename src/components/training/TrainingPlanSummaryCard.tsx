@@ -209,14 +209,7 @@ export function TrainingPlanSummaryCard({
           </span>
         ) : (
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5">
-              <span className="truncate text-sm font-extrabold">{t.training.planSummaryTitle}</span>
-              {readOnlyPlan && (
-                <span className="kh-tag flex-none !py-0 text-[10px]" data-tone="HB">
-                  <span data-tone-ink>{t.coach.groupMode.coachPlanReadOnly}</span>
-                </span>
-              )}
-            </span>
+            <span className="block truncate text-sm font-extrabold">{t.training.planSummaryTitle}</span>
             {readOnlyPlan ? (
               totalCoachBlocks > 0 && (
                 <span className="mt-0.5 block text-xs font-semibold text-muted tabular-nums">

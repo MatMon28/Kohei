@@ -32,7 +32,16 @@ export interface PlannedWeeklyPrepTarget {
 }
 
 export type PlannedBlock =
-  | { id: string; kind: 'APPARATUS'; apparatus: Apparatus; minutes: number; routines: PlannedRoutineTarget[]; skills: PlannedSkillTarget[]; done?: boolean }
+  | {
+      id: string;
+      kind: 'APPARATUS';
+      apparatus: Apparatus;
+      minutes: number;
+      routines: PlannedRoutineTarget[];
+      skills: PlannedSkillTarget[];
+      notes?: string[];
+      done?: boolean;
+    }
   | {
       id: string;
       kind: 'PREP';

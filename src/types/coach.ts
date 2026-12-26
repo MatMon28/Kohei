@@ -1,4 +1,4 @@
-import type { Apparatus, Discipline, LearningStatus, WeekdayKey } from './core';
+import type { Apparatus, Discipline, EnvironmentTag, LearningStatus, RoutineType, WeekdayKey } from './core';
 import type { CoachGroupModeSettings } from './groupMode';
 import type { PrepPlan, PrepTone } from './prep';
 
@@ -112,6 +112,20 @@ export interface CoachNote {
   updatedAt: string;
 }
 
+export type CoachPlanItemKind = 'ROUTINE' | 'SKILL' | 'NOTE';
+
+export interface CoachPlanItem {
+  id: string;
+  kind: CoachPlanItemKind;
+  text: string;
+  target?: number;
+  countMode?: 'ATTEMPTS' | 'NAILED';
+  length?: RoutineType;
+  environmentTag?: EnvironmentTag;
+  routineId?: string;
+  skillId?: string;
+}
+
 export interface CoachSubgroupBlockDetail {
   kind: 'APPARATUS' | 'PREP';
   /** Apparatus id (e.g. 'FX') or PrepCategory id (e.g. 'conditioning'). */
@@ -120,6 +134,7 @@ export interface CoachSubgroupBlockDetail {
   inlinePrepPlan?: PrepPlan;
   title?: string;
   notes?: string;
+  items?: CoachPlanItem[];
   coachIdOverride?: string;
   /** Optional custom display name for this split lane (overrides permanent subgroup name or #N). */
   laneName?: string;
@@ -140,6 +155,7 @@ export interface CoachPlannedBlock {
   inlinePrepPlan?: PrepPlan;
   title?: string;
   notes?: string;
+  items?: CoachPlanItem[];
   bySubgroup?: Record<string, CoachSubgroupBlockDetail>;
 }
 

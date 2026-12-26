@@ -224,7 +224,14 @@ export function sanitizeStatsUi(raw: unknown): PersistedStatsUi | undefined {
     ? (src.filters as Record<string, unknown>)
     : undefined;
   const lengths: RoutineType[] = Array.isArray(rawFilters?.lengths)
-    ? [...new Set(rawFilters.lengths.filter((l): l is RoutineType => l === 'FULL' || l === 'HALF' || l === 'LONG'))]
+    ? [
+        ...new Set(
+          rawFilters.lengths.filter(
+            (l): l is RoutineType =>
+              l === 'FULL' || l === 'FIRST_HALF' || l === 'SECOND_HALF' || l === 'LONG' || l === 'HALF',
+          ),
+        ),
+      ]
     : [];
   const skillIds = Array.isArray(rawFilters?.skillIds)
     ? [...new Set(rawFilters.skillIds.filter((s): s is string => typeof s === 'string').slice(0, 200).map((s) => s.slice(0, 200)))]

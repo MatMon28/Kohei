@@ -27,7 +27,7 @@ export type TrainingTileLayout = 'GRID' | 'LIST' | 'EXPANDED';
 export type DockButton = Apparatus | 'DAILY_LOG' | `PREP:${string}`;
 export type FocusWidgetId = 'timer' | 'counter' | 'challenge';
 
-export type RoutineType = 'FULL' | 'HALF' | 'LONG';
+export type RoutineType = 'FULL' | 'FIRST_HALF' | 'SECOND_HALF' | 'LONG' | 'HALF';
 export type Landing = 'STUCK' | 'SMALL_STEP' | 'BIG_STEP' | 'BIG_ERROR' | 'FALL';
 export type EnvironmentTag = 'COMP_SURFACE' | 'SOFT_MAT' | 'FOAM_PIT' | 'SPOTTED' | 'IN_ROUTINE';
 export type LearningStatus = 'WISHLIST' | 'LEARNING' | 'COMPETITION_READY' | 'ARCHIVED';

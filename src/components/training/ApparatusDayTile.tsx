@@ -304,11 +304,29 @@ export const ApparatusDayTile = memo(function ApparatusDayTile({
     () => (activeInjuries ?? []).filter((inj) => inj.restrictedApparatus.includes(apparatus)),
     [activeInjuries, apparatus],
   );
-  const coachBlockNotes = useMemo(() => {
-    if (!coachBlockMeta || !plannedEntries?.length) return [];
-    return plannedEntries
-      .map((e) => coachBlockMeta[e.block.id])
-      .filter((m): m is NonNullable<typeof m> => Boolean(m && (m.startTime || m.notes)));
+  const plannedNoteGroups = useMemo(() => {
+    if (!plannedEntries?.length) return [];
+    const out: Array<{ key: string; timeLabel?: string; lines: string[] }> = [];
+    for (const entry of plannedEntries) {
+      const meta = coachBlockMeta?.[entry.block.id];
+      const coachLines = parseNoteLines(meta?.notes);
+      const personalLines = (entry.block.notes ?? []).map((line) => line.trim()).filter((line) => line.length > 0);
+      const seen = new Set<string>();
+      const lines: string[] = [];
+      for (const line of [...coachLines, ...personalLines]) {
+        const norm = line.toLowerCase();
+        if (seen.has(norm)) continue;
+        seen.add(norm);
+        lines.push(line);
+      }
+      if (lines.length === 0) continue;
+      out.push({
+        key: `${entry.sessionId}:${entry.block.id}`,
+        timeLabel: meta?.startTime && meta?.endTime ? `${meta.startTime}–${meta.endTime}` : undefined,
+        lines,
+      });
+    }
+    return out;
   }, [coachBlockMeta, plannedEntries]);
   const isVT = apparatus === 'VT';
   const entries = useMemo(() => plannedEntries ?? [], [plannedEntries]);
@@ -461,32 +479,28 @@ export const ApparatusDayTile = memo(function ApparatusDayTile({
           })}
         </div>
       )}
-      {coachBlockNotes.some((m) => parseNoteLines(m.notes).length > 0) && (
+      {plannedNoteGroups.length > 0 && (
         <div className="kh-inner mb-2 space-y-2 p-2.5">
-          {coachBlockNotes.map((m, idx) => {
-            const lines = parseNoteLines(m.notes);
-            if (lines.length === 0) return null;
-            return (
-              <div key={idx} className="space-y-1.5">
-                {m.startTime && m.endTime && (
-                  <div className="text-[11px] font-extrabold uppercase tracking-[0.05em] tabular-nums text-muted">
-                    {m.startTime}–{m.endTime}
-                  </div>
-                )}
-                <ul className="space-y-1.5">
-                  {lines.map((line, lineIdx) => (
-                    <li
-                      key={lineIdx}
-                      className="flex items-baseline gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-xs font-semibold leading-snug text-ink"
-                    >
-                      <span className="flex-none font-extrabold text-muted tabular-nums">{lineIdx + 1}.</span>
-                      <span className="min-w-0 flex-1 break-words whitespace-normal">{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+          {plannedNoteGroups.map((group) => (
+            <div key={group.key} className="space-y-1.5">
+              {group.timeLabel && (
+                <div className="text-[11px] font-extrabold uppercase tracking-[0.05em] tabular-nums text-muted">
+                  {group.timeLabel}
+                </div>
+              )}
+              <ul className="space-y-1.5">
+                {group.lines.map((line, lineIdx) => (
+                  <li
+                    key={lineIdx}
+                    className="flex items-baseline gap-2 rounded-xl bg-inset px-2.5 py-1.5 text-xs font-semibold leading-snug text-ink"
+                  >
+                    <span className="flex-none font-extrabold text-muted tabular-nums">{lineIdx + 1}.</span>
+                    <span className="min-w-0 flex-1 break-words whitespace-normal">{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       )}
       <SwipeTabs

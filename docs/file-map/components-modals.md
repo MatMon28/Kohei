@@ -60,7 +60,7 @@
 
 | File | Opened with | Role |
 | --- | --- | --- |
-| `../coach/modals/CoachBlockModal.tsx` | `{ type: 'coachBlock', ... }` | Single-source-of-truth Schedule/Plan block editor (`CoachBlockModalParts`) with Start/End times (`TimePickerField`/`DurationKeypadModal`), unified `Apparatus | Prep` selector, batch-queue add, `DAY` vs `RECURRING`, `Split by Subgroup` toggle (permanent subgroups or ad-hoc parallel lanes), `CoachNoteLinesEditor`, coach/place overrides, and 2s Undo deletion. |
+| `../coach/modals/CoachBlockModal.tsx` | `{ type: 'coachBlock', ... }` | Single-source-of-truth Schedule/Plan block editor (`CoachBlockModalParts`) with Start/End times (`TimePickerField`/`DurationKeypadModal`), unified `Apparatus \| Prep` selector, batch-queue add, `DAY` vs `RECURRING`, `Split by Subgroup` toggle (permanent subgroups or ad-hoc parallel lanes), `PlanItemsEditor` (for `APPARATUS`) / `CoachNoteLinesEditor` (for `PREP`), coach/place overrides, and 2s Undo deletion. |
 | `../coach/modals/CoachBlockModalParts.tsx` | (shared in `CoachBlockModal`) | Extracted `CoachBlockModal` subparts (`ActivitySectionPicker` with `SearchSelectField` Prep plans, `QueuedBlocksPreview`, `ParallelLanesEditor`, `CoachBlockTimingCard`, `CoachBlockAdvancedSection` via `AdvancedDisclosure`, `computeChainedStartTime`, and `buildInitialBySubgroup`). |
 | `../coach/modals/CoachModalParts.tsx` | (shared in Coach modals) | Shared Coach modal UI primitives (`AdvancedDisclosure` collapsible section). |
 | `../coach/modals/CoachBlockDetailModal.tsx` | (local in Schedule / Training) | Full-plan block detail modal (single-lane view when tapping a subgroup tile) showing full linked Prep plan details with `PrepFullscreenSheet` launch, Edit, and Delete + Undo. |

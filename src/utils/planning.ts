@@ -368,6 +368,7 @@ export function cloneBlockWithNewIds(block: PlannedBlock, resetDone = true): Pla
       id: uid(),
       routines: block.routines.map((rt) => ({ ...rt, id: uid() })),
       skills: block.skills.map((st) => ({ ...st, id: uid() })),
+      ...(block.notes ? { notes: [...block.notes] } : {}),
     };
   }
   return {
@@ -520,7 +521,12 @@ export function isPlanBlockModified(
   defaults: { apparatusMinutes: number; prepCategoryName?: string; prepDefaultMinutes?: number },
 ): boolean {
   if (block.kind === 'APPARATUS') {
-    return block.routines.length > 0 || block.skills.length > 0 || block.minutes !== defaults.apparatusMinutes;
+    return (
+      block.routines.length > 0 ||
+      block.skills.length > 0 ||
+      (block.notes?.length ?? 0) > 0 ||
+      block.minutes !== defaults.apparatusMinutes
+    );
   }
   return Boolean(block.planId) || block.mode !== 'SIMPLE' || block.durationMinutes !== (defaults.prepDefaultMinutes ?? 20) || block.items.length > 0 || block.title.trim() !== (defaults.prepCategoryName ?? '').trim();
 }

@@ -1,4 +1,4 @@
-import { Settings } from 'lucide-react';
+import { KeyRound, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useAppState } from '../../../context/AppContext';
 import { useCoachGroupMode } from '../../../context/CoachGroupModeContext';
@@ -33,69 +33,59 @@ export function GroupModeSettingsModal({ onClose }: { onClose: () => void }) {
     <>
       <Modal
         title={gm.settingsTitle}
-        eyebrow={activeGroup?.name}
         onClose={onClose}
+        fitContent
         tone={activeGroup?.tone ?? 'COND'}
-        headerAction={
-          <span className="kh-tile-icon" data-tone={activeGroup?.tone ?? 'COND'} data-tone-ink aria-hidden="true">
-            <Settings size={18} />
-          </span>
-        }
         footer={
           <button type="button" className="kh-btn pressable w-full" data-variant="solid" onClick={onClose}>
             {t.common.done}
           </button>
         }
       >
-        <div className="space-y-3">
-          <div className="kh-card divide-y divide-line px-3">
+        <div className="space-y-4">
+          <div className="divide-y divide-line rounded-2xl bg-inset px-3.5 [&>div]:min-h-12 [&>div]:py-2.5">
             <SwitchRow
               label={gm.hideApparatusLabel}
-              hint={gm.hideApparatusHint}
               checked={session.hideApparatusTab}
               onChange={(checked) => updateSessionSettings({ hideApparatusTab: checked })}
             />
-            <SwitchRow
-              label={gm.lockApparatusLabel}
-              hint={gm.lockApparatusHint}
-              checked={session.lockApparatusTab}
-              onChange={(checked) => updateSessionSettings({ lockApparatusTab: checked })}
-            />
+            {!session.hideApparatusTab && (
+              <SwitchRow
+                label={gm.lockApparatusLabel}
+                checked={session.lockApparatusTab}
+                onChange={(checked) => updateSessionSettings({ lockApparatusTab: checked })}
+              />
+            )}
             <SwitchRow
               label={gm.hideStatsLabel}
-              hint={gm.hideStatsHint}
               checked={session.hideStatsTab}
               onChange={(checked) => updateSessionSettings({ hideStatsTab: checked })}
             />
             <SwitchRow
               label={gm.keepAwakeLabel}
-              hint={gm.keepAwakeHint}
               checked={session.keepScreenAwake}
               onChange={(checked) => updateSessionSettings({ keepScreenAwake: checked })}
             />
             {showAndroidPin && (
               <SwitchRow
                 label={gm.androidPinLabel}
-                hint={gm.androidPinHint}
                 checked={session.androidPinScreen}
                 onChange={(checked) => updateSessionSettings({ androidPinScreen: checked })}
               />
             )}
           </div>
 
-          <div className="kh-card divide-y divide-line">
-            <div className="flex flex-wrap items-center justify-between gap-2.5 p-3">
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-extrabold">{gm.pinSection}</div>
-                <div className="text-xs font-medium text-muted">
-                  {hasPin ? gm.pinSavedHint : gm.pinSetupHint}
-                </div>
+          <div className="divide-y divide-line rounded-2xl bg-inset px-3.5">
+            <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-2.5">
+              <div className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
+                <Lock size={15} className="flex-none text-muted" aria-hidden="true" />
+                <span className="truncate">{gm.pinSection}</span>
               </div>
               {hasPin ? (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    className="kh-btn pressable flex-none"
+                    className="kh-btn pressable flex-none bg-card"
                     data-size="sm"
                     onClick={() => setChangingPin(true)}
                   >
@@ -114,7 +104,7 @@ export function GroupModeSettingsModal({ onClose }: { onClose: () => void }) {
               ) : (
                 <button
                   type="button"
-                  className="kh-btn pressable flex-none"
+                  className="kh-btn pressable flex-none bg-card"
                   data-size="sm"
                   onClick={() => setChangingPin(true)}
                 >
@@ -124,16 +114,14 @@ export function GroupModeSettingsModal({ onClose }: { onClose: () => void }) {
             </div>
 
             {hasPin && (
-              <div className="flex items-center justify-between gap-3 p-3">
-                <div className="min-w-0">
-                  <div className="text-sm font-extrabold">{gm.recoverySection}</div>
-                  <div className="text-xs font-medium text-muted">
-                    {hasRecovery ? gm.recoverySavedHint : gm.recoveryMissingHint}
-                  </div>
+              <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-2.5">
+                <div className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
+                  <KeyRound size={15} className="flex-none text-muted" aria-hidden="true" />
+                  <span className="truncate">{gm.recoverySection}</span>
                 </div>
                 <button
                   type="button"
-                  className="kh-btn pressable flex-none"
+                  className="kh-btn pressable flex-none bg-card"
                   data-size="sm"
                   data-variant={hasRecovery ? undefined : 'tone'}
                   data-tone="COND"
@@ -150,6 +138,7 @@ export function GroupModeSettingsModal({ onClose }: { onClose: () => void }) {
       {confirmRemovePin && (
         <Modal
           title={gm.removePinConfirmTitle}
+          fitContent
           onClose={() => setConfirmRemovePin(false)}
           footer={
             <div className="flex gap-2">

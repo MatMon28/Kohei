@@ -134,7 +134,7 @@ export const VAULT_GROUPS: { group: 1 | 2 | 3 | 4 | 5; name: Record<Language, st
   { group: 5, name: { en: 'Round-off ½ on', it: 'Rondata ½ giro' } },
 ];
 
-export const ROUTINE_TYPES: RoutineType[] = ['FULL', 'HALF', 'LONG'];
+export const ROUTINE_TYPES: RoutineType[] = ['FULL', 'FIRST_HALF', 'SECOND_HALF', 'LONG'];
 export const LANDINGS: Landing[] = ['STUCK', 'SMALL_STEP', 'BIG_STEP', 'BIG_ERROR', 'FALL'];
 export const ENVIRONMENTS: EnvironmentTag[] = ['COMP_SURFACE', 'SOFT_MAT', 'FOAM_PIT', 'SPOTTED', 'IN_ROUTINE'];
 export const LEARNING_STATUSES: LearningStatus[] = ['WISHLIST', 'LEARNING', 'COMPETITION_READY', 'ARCHIVED'];

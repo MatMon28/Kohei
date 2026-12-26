@@ -305,7 +305,7 @@ export function GroupSidebar({
                     )}
                   </div>
                 )}
-                <div className="kh-card space-y-0.5 p-1.5">
+                <div className="space-y-0.5">
                   {section.athletes.map((ath) => {
                     const isSelected = ath.id === selectedAthlete.id;
                     const status = roster.attendanceByAthleteId.get(ath.id);
@@ -320,13 +320,14 @@ export function GroupSidebar({
                         onClick={() => handlePickAthlete(ath.id)}
                         className={cn(
                           'pressable flex w-full items-center gap-2.5 px-2.5 py-2 text-left transition-colors',
-                          isSelected ? 'kh-tile' : 'rounded-xl hover:bg-hover',
+                          isSelected ? 'kh-tile' : 'rounded-2xl hover:bg-hover',
                         )}
                       >
                         <span
+                          data-tone-ink={isSelected ? '' : undefined}
                           className={cn(
                             'grid size-7 flex-none place-items-center rounded-full text-[11px] font-extrabold',
-                            isSelected ? 'bg-card text-ink' : 'bg-inset text-muted',
+                            isSelected ? 'border border-current/20' : 'bg-hover text-muted',
                           )}
                         >
                           {initialsOf(ath.name)}
@@ -354,11 +355,11 @@ export function GroupSidebar({
 
           {/* Absent gymnasts flow immediately after the last subgroup (no empty gap) */}
           {roster.absent.length > 0 && (
-            <div className="space-y-1.5 opacity-60" data-group-absent-section>
+            <div className="space-y-1.5 border-t border-line pt-2 opacity-60" data-group-absent-section>
               <div className="px-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">
                 {gm.absentSection}
               </div>
-              <div className="kh-card space-y-0.5 p-1.5">
+              <div className="space-y-0.5">
                 {roster.absent.map((ath) => {
                   const isSelected = ath.id === selectedAthlete.id;
                   return (
@@ -373,13 +374,14 @@ export function GroupSidebar({
                       onClick={() => handlePickAthlete(ath.id)}
                       className={cn(
                         'pressable flex w-full items-center gap-2.5 px-2.5 py-1.5 text-left transition-colors',
-                        isSelected ? 'kh-tile' : 'rounded-xl hover:bg-hover',
+                        isSelected ? 'kh-tile' : 'rounded-2xl hover:bg-hover',
                       )}
                     >
                       <span
+                        data-tone-ink={isSelected ? '' : undefined}
                         className={cn(
                           'grid size-7 flex-none place-items-center rounded-full text-[11px] font-extrabold',
-                          isSelected ? 'bg-card text-ink' : 'bg-inset text-muted',
+                          isSelected ? 'border border-current/20' : 'bg-hover text-muted',
                         )}
                       >
                         {initialsOf(ath.name)}

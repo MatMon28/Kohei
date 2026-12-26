@@ -10,17 +10,21 @@ import type {
   CoachAthlete,
   CoachAthleteDiary,
   CoachGroup,
+  CoachPlanItem,
   CoachPlannedBlock,
   DayPlan,
   FocusCounterState,
   GroupCoachBlockMeta,
   LearningSkill,
   PlannedBlock,
+  PlannedRoutineTarget,
+  PlannedSkillTarget,
   PrepPlan,
   Skill,
 } from '../types';
 import { parseTimeMinutes, resolveEffectiveAthleteDay, type AthleteScheduleStateSlice } from './coachSchedule';
 import { getBlockSubgroupLanes } from './coachScheduleSplit';
+import { clampPlanTarget, extractCoachNoteLinesOnly, sortPlanItems } from './planItems';
 
 export function resolveAthleteBlockActivity(
   block: CoachPlannedBlock,
@@ -33,6 +37,7 @@ export function resolveAthleteBlockActivity(
   inlinePrepPlan?: PrepPlan;
   title?: string;
   notes?: string;
+  items?: CoachPlanItem[];
 } {
   if (!block.splitBySubgroup) {
     return {
@@ -42,6 +47,7 @@ export function resolveAthleteBlockActivity(
       inlinePrepPlan: block.inlinePrepPlan,
       title: block.title,
       notes: block.notes,
+      items: block.items,
     };
   }
   const lanes = getBlockSubgroupLanes(block, group);
@@ -54,15 +60,19 @@ export function resolveAthleteBlockActivity(
       inlinePrepPlan: block.inlinePrepPlan,
       title: block.title,
       notes: block.notes,
+      items: block.items,
     };
   }
+  const hasLaneItems = matched.detail.items !== undefined;
+  const hasLaneNotes = Boolean(matched.detail.notes?.trim());
   return {
     kind: matched.detail.kind,
     activity: matched.detail.activity,
     prepPlanId: matched.detail.prepPlanId,
     inlinePrepPlan: matched.detail.inlinePrepPlan,
     title: matched.detail.title?.trim() ? matched.detail.title : block.title,
-    notes: matched.detail.notes?.trim() ? matched.detail.notes : block.notes,
+    notes: hasLaneItems || hasLaneNotes ? matched.detail.notes : block.notes,
+    items: hasLaneItems ? matched.detail.items : hasLaneNotes ? undefined : block.items,
   };
 }
 
@@ -70,6 +80,42 @@ export interface AthleteAdaptedDayPlan {
   dayPlan: DayPlan | null;
   inlinePrepPlans: PrepPlan[];
   blockMeta: Record<string, GroupCoachBlockMeta>;
+}
+
+function matchDiaryRoutineId(
+  apparatus: Apparatus,
+  item: CoachPlanItem,
+  diary: CoachAthleteDiary | undefined,
+): string | undefined {
+  if (!diary) return undefined;
+  const active = diary.routines.filter((r) => r.apparatus === apparatus && !r.isArchived);
+  if (item.routineId && active.some((r) => r.id === item.routineId)) return item.routineId;
+  const needle = item.text.trim().toLowerCase();
+  return active.find((r) => r.name.trim().toLowerCase() === needle)?.id;
+}
+
+function matchDiarySkillId(
+  apparatus: Apparatus,
+  item: CoachPlanItem,
+  athlete: CoachAthlete,
+  diary: CoachAthleteDiary | undefined,
+): string | undefined {
+  const diarySkills = (diary?.skills ?? []).filter((s) => s.apparatus === apparatus);
+  if (item.skillId) {
+    if (diarySkills.some((s) => s.id === item.skillId)) return item.skillId;
+    if (athlete.skillsToLearn.some((cs) => cs.apparatus === apparatus && `coach-skill:${cs.id}` === item.skillId)) {
+      return item.skillId;
+    }
+  }
+  const needle = item.text.trim().toLowerCase();
+  const matchedDiary = diarySkills.find(
+    (s) => s.nameEn.trim().toLowerCase() === needle || (s.nameIt?.trim().toLowerCase() === needle),
+  );
+  if (matchedDiary) return matchedDiary.id;
+  const matchedCoachSkill = athlete.skillsToLearn.find(
+    (cs) => cs.apparatus === apparatus && cs.name.trim().toLowerCase() === needle,
+  );
+  return matchedCoachSkill ? `coach-skill:${matchedCoachSkill.id}` : undefined;
 }
 
 /**
@@ -82,6 +128,7 @@ export function buildAthleteDayPlanFromCoach(
   group: CoachGroup,
   athlete: CoachAthlete,
   date: string,
+  diary?: CoachAthleteDiary,
 ): AthleteAdaptedDayPlan {
   const effective = resolveEffectiveAthleteDay(state, group, athlete.id, date);
   const inlinePrepPlans: PrepPlan[] = [];
@@ -109,19 +156,55 @@ export function buildAthleteDayPlanFromCoach(
         const resolved = resolveAthleteBlockActivity(blk, group, subgroupId);
         if (resolved.kind === 'APPARATUS') {
           if (!validApparatus.has(resolved.activity)) continue;
+          const apparatus = resolved.activity as Apparatus;
+          const isVT = apparatus === 'VT';
+          const routines: PlannedRoutineTarget[] = [];
+          const skills: PlannedSkillTarget[] = [];
+
+          if (resolved.items !== undefined) {
+            for (const item of sortPlanItems(resolved.items)) {
+              const label = item.text.trim();
+              if (!label) continue;
+              if (item.kind === 'ROUTINE') {
+                const routineId = matchDiaryRoutineId(apparatus, item, diary);
+                routines.push({
+                  id: item.id,
+                  ...(routineId ? { routineId } : {}),
+                  label,
+                  ...(!isVT && item.length ? { length: item.length } : {}),
+                  target: clampPlanTarget(item.target, 1),
+                  countMode: item.countMode === 'NAILED' ? 'NAILED' : 'ATTEMPTS',
+                  isGeneric: !routineId,
+                });
+              } else if (item.kind === 'SKILL') {
+                const skillId = matchDiarySkillId(apparatus, item, athlete, diary);
+                skills.push({
+                  id: item.id,
+                  ...(skillId ? { skillId } : {}),
+                  label,
+                  ...(item.environmentTag ? { environmentTag: item.environmentTag } : {}),
+                  target: clampPlanTarget(item.target, 3),
+                  countMode: item.countMode === 'NAILED' ? 'NAILED' : 'ATTEMPTS',
+                  isGeneric: !skillId,
+                });
+              }
+            }
+          }
+
+          const readOnlyNotes = extractCoachNoteLinesOnly(resolved.items, resolved.notes);
           blockMeta[blk.id] = {
             startTime: blk.startTime,
             endTime: blk.endTime,
             title: resolved.title,
-            notes: resolved.notes,
+            notes: readOnlyNotes,
           };
           blocks.push({
             id: blk.id,
             kind: 'APPARATUS',
-            apparatus: resolved.activity as Apparatus,
+            apparatus,
             minutes: blk.minutes,
-            routines: [],
-            skills: [],
+            routines,
+            skills,
           });
         } else {
           const titleNeedle = !resolved.prepPlanId && !resolved.inlinePrepPlan

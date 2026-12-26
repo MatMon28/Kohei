@@ -152,7 +152,7 @@ export function GroupMobileHeader({
               title={canSwipeAthlete ? `${gm.pickGymnast} · ${gm.swipeGymnastHint}` : gm.pickGymnast}
               className="kh-tile pressable flex min-w-0 flex-1 touch-none items-center gap-1.5 !rounded-full px-2.5 py-1.5 text-left"
             >
-              <span className="grid size-6 flex-none place-items-center rounded-full bg-card text-[10px] font-extrabold text-ink">
+              <span data-tone-ink className="grid size-6 flex-none place-items-center rounded-full border border-current/20 text-[10px] font-extrabold">
                 {initialsOf(selectedAthlete.name)}
               </span>
               <span data-tone-ink className="min-w-0 flex-1 truncate text-xs font-extrabold">
@@ -318,10 +318,16 @@ export function GroupMobileHeader({
                             }}
                             className={cn(
                               'pressable flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-left',
-                              isSelected ? 'kh-tile ring-1 ring-tone-border' : 'bg-inset hover:bg-hover',
+                              isSelected ? 'kh-tile' : 'hover:bg-hover',
                             )}
                           >
-                            <span className="grid size-8 flex-none place-items-center rounded-full bg-card text-xs font-extrabold text-ink">
+                            <span
+                              data-tone-ink={isSelected ? '' : undefined}
+                              className={cn(
+                                'grid size-8 flex-none place-items-center rounded-full text-xs font-extrabold',
+                                isSelected ? 'border border-current/20' : 'bg-inset text-muted',
+                              )}
+                            >
                               {initialsOf(ath.name)}
                             </span>
                             <span data-tone-ink={isSelected ? '' : undefined} className="min-w-0 flex-1 truncate text-sm font-extrabold">
@@ -354,10 +360,16 @@ export function GroupMobileHeader({
                         }}
                         className={cn(
                           'pressable flex w-full items-center gap-2.5 rounded-2xl px-3 py-1.5 text-left',
-                          isSelected ? 'kh-tile ring-1 ring-tone-border' : 'bg-inset hover:bg-hover',
+                          isSelected ? 'kh-tile' : 'hover:bg-hover',
                         )}
                       >
-                        <span className="grid size-7 flex-none place-items-center rounded-full bg-card text-[11px] font-extrabold text-muted">
+                        <span
+                          data-tone-ink={isSelected ? '' : undefined}
+                          className={cn(
+                            'grid size-7 flex-none place-items-center rounded-full text-[11px] font-extrabold',
+                            isSelected ? 'border border-current/20' : 'bg-inset text-muted',
+                          )}
+                        >
                           {initialsOf(ath.name)}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-xs font-bold">{ath.name}</span>

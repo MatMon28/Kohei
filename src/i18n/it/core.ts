@@ -95,7 +95,7 @@ export const itCore: typeof enCore = {
   },
   env: { title: 'Ambiente', COMP_SURFACE: 'Attrezzo gara', SOFT_MAT: 'Tappeto morbido', FOAM_PIT: 'Buca', SPOTTED: 'Con assistenza', IN_ROUTINE: 'In esercizio' },
   landing: { title: 'Arrivo', STUCK: 'Fermo', SMALL_STEP: 'Piccolo passo', BIG_STEP: 'Grande passo', BIG_ERROR: 'Grave errore', FALL: 'Caduta' },
-  routineType: { title: 'Lunghezza esercizio', FULL: 'Intero', HALF: 'Metà', LONG: 'Lungo' },
+  routineType: { title: 'Lunghezza esercizio', FULL: 'Intero', FIRST_HALF: '1ª metà', SECOND_HALF: '2ª metà', HALF: 'Metà', LONG: 'Lungo' },
   status: { title: 'Stato di apprendimento', WISHLIST: 'Da imparare', LEARNING: 'In apprendimento', COMPETITION_READY: 'Pronto gara', ARCHIVED: 'Archiviato' },
   areas: {
     WRISTS: 'Polsi', SHOULDERS: 'Spalle', ELBOWS: 'Gomiti', LOWER_BACK: 'Zona lombare', UPPER_BACK: 'Zona dorsale',

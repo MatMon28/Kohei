@@ -21,6 +21,7 @@ function buildBaseDetail(block: CoachPlannedBlock): CoachSubgroupBlockDetail {
   if (block.prepPlanId !== undefined) detail.prepPlanId = block.prepPlanId;
   if (block.title !== undefined) detail.title = block.title;
   if (block.notes !== undefined) detail.notes = block.notes;
+  if (block.items !== undefined) detail.items = block.items.map((item) => ({ ...item }));
   if (block.coachIdOverride !== undefined) detail.coachIdOverride = block.coachIdOverride;
   return detail;
 }
@@ -148,6 +149,7 @@ export function addSplitLane(
     ...(templateDetail.prepPlanId !== undefined ? { prepPlanId: templateDetail.prepPlanId } : {}),
     ...(templateDetail.title !== undefined ? { title: templateDetail.title } : {}),
     ...(templateDetail.notes !== undefined ? { notes: templateDetail.notes } : {}),
+    ...(templateDetail.items !== undefined ? { items: templateDetail.items.map((item) => ({ ...item })) } : {}),
     ...(templateDetail.coachIdOverride !== undefined ? { coachIdOverride: templateDetail.coachIdOverride } : {}),
   };
 
@@ -229,6 +231,7 @@ export function removeSplitLane(
       prepPlanId: sole ? sole.prepPlanId : block.prepPlanId,
       title: sole ? sole.title : block.title,
       notes: sole ? sole.notes : block.notes,
+      items: sole ? (sole.items ? sole.items.map((item) => ({ ...item })) : undefined) : block.items,
       bySubgroup: undefined,
     };
     return { block: unsplit, remainingCount: 1 };

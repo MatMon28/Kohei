@@ -10,7 +10,7 @@ import { IconCornerBadge } from '../../common/Controls';
 
 /**
  * Circular icon-only widget toggles (`Timer 1`, `Timer 2`, `Counter`, `Music`, `Challenge`)
- * using `IconCornerBadge` (`1` / `2` / counter count badges and live running/playing dots).
+ * using `IconCornerBadge` (counter count badge and live running/playing dots).
  * Closing a running timer or playing track keeps it running in the background with its live dot visible.
  */
 export function GroupWidgetBar({ compact = false }: { compact?: boolean }) {
@@ -65,7 +65,6 @@ export function GroupWidgetBar({ compact = false }: { compact?: boolean }) {
           </span>
         </button>
         <IconCornerBadge
-          badge="1"
           dot={!timer1Open && isTimer1Running}
           tone={timer1Open || isTimer1Running ? 'COND' : 'NEUTRAL'}
           dotVariant="ok"
@@ -90,7 +89,6 @@ export function GroupWidgetBar({ compact = false }: { compact?: boolean }) {
           </span>
         </button>
         <IconCornerBadge
-          badge="2"
           dot={!timer2Open && isTimer2Running}
           tone={timer2Open || isTimer2Running ? 'SR' : 'NEUTRAL'}
           dotVariant="ok"

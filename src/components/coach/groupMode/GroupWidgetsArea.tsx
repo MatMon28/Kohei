@@ -355,13 +355,9 @@ export function GroupLandscapeWidgetsPanel() {
               (id === 'challenge' && isChallengeActive);
             const isRunning = dot || (id === 'counter' && counterHasValue);
             const badge =
-              id === 'timer1'
-                ? '1'
-                : id === 'timer2'
-                  ? '2'
-                  : id === 'counter' && counterHasValue
-                    ? (counterNum > 99 ? '99+' : counterNum)
-                    : undefined;
+              id === 'counter' && counterHasValue
+                ? (counterNum > 99 ? '99+' : counterNum)
+                : undefined;
             return (
               <span key={id} className="relative inline-flex">
                 <button

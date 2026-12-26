@@ -84,7 +84,7 @@
 
 ## F. Stats
 
-- **Top controls (no `ActionDock`):** Timeframe pills (`Week` = last 7 days, `Month` = last 30 days, `Custom` with `DateRangePills`), multi-select `.kh-ap-circle` apparatus buttons, and an inline Reset button + `FilterToggleButton` opening a `<Collapse>` drawer for **Visible sections**, **Hidden-on-Training apparatus** inclusion chips, and **Routine lengths** (`Full` / `Half` / `Long`).
+- **Top controls (no `ActionDock`):** Timeframe pills (`Week` = last 7 days, `Month` = last 30 days, `Custom` with `DateRangePills`), multi-select `.kh-ap-circle` apparatus buttons, and an inline Reset button + `FilterToggleButton` opening a `<Collapse>` drawer for **Visible sections**, **Hidden-on-Training apparatus** inclusion chips, and **Routine lengths** (`Full` / `1st half` / `2nd half` / `Long`).
 - **Five Option-1 `StatCard`s (all expanded by default), in this order:**
   1. **Routines:** overall nailed rate with period-over-period delta, per-apparatus `ExpandableBreakdownRow` breakdown by routine/length, and `EvolutionChartBlock` (per-item series filter + previous-period comparison on `InteractiveLineChart`).
   2. **Skills:** overall nailed rate with period-over-period delta, per-apparatus `ExpandableBreakdownRow` breakdown by skill, and `EvolutionChartBlock`.

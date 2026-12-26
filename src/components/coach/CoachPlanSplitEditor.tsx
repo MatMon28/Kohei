@@ -12,10 +12,13 @@ import type {
 } from '../../types';
 import { cn } from '../../utils/cn';
 import { getBlockSubgroupLanes } from '../../utils/coachScheduleSplit';
+import { getCoachGroupPlanSuggestions } from '../../utils/coachPlanSuggestions';
+import { normalizeCoachBlockItems, resolveCoachBlockItems } from '../../utils/planItems';
 import { formatMinutes } from '../../utils/dates';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { ChipChoice, Field } from '../common/Controls';
+import { PlanItemsEditor } from '../common/PlanItemsEditor';
 import { PrepIcon } from '../common/PrepIcon';
 import { SearchSelectField } from '../common/SearchSelectField';
 import { CoachNoteLinesEditor } from './CoachNoteLinesEditor';
@@ -67,7 +70,7 @@ export function CoachPlanSplitEditor({
   onDeleteBlock,
   nextAction,
 }: CoachPlanSplitEditorProps) {
-  const { t, lang, code, apparatusName } = useApp();
+  const { state, t, lang, code, apparatusName } = useApp();
   const [activityOpen, setActivityOpen] = useState(false);
 
   const lanes = getBlockSubgroupLanes(block, group);
@@ -78,6 +81,7 @@ export function CoachPlanSplitEditor({
     prepPlanId: block.prepPlanId,
     title: block.title,
     notes: block.notes,
+    items: block.items,
     coachIdOverride: block.coachIdOverride,
   };
 
@@ -272,11 +276,17 @@ export function CoachPlanSplitEditor({
                                 aria-label={label}
                                 title={label}
                                 onClick={() => {
+                                  const normalized =
+                                    activeDetail.items !== undefined
+                                      ? normalizeCoachBlockItems(activeDetail.items, ap)
+                                      : { items: undefined, notes: activeDetail.notes };
                                   onUpdateLane(activeLane.id, {
                                     kind: 'APPARATUS',
                                     activity: ap,
                                     prepPlanId: undefined,
                                     title: undefined,
+                                    items: normalized.items,
+                                    notes: normalized.notes,
                                   });
                                   setActivityOpen(false);
                                 }}
@@ -321,6 +331,7 @@ export function CoachPlanSplitEditor({
                                     activity: cat.id,
                                     title: label,
                                     prepPlanId: undefined,
+                                    items: undefined,
                                   });
                                   setActivityOpen(false);
                                 }}
@@ -369,11 +380,29 @@ export function CoachPlanSplitEditor({
                   />
                 )}
 
-                  <CoachNoteLinesEditor
-                    notes={activeDetail.notes}
-                    onChange={(notes) => onUpdateLane(activeLane.id, { notes })}
-                    label={t.coach.plan.exercisesNotesLabel}
-                  />
+                  {activeDetail.kind === 'APPARATUS' ? (
+                    <PlanItemsEditor
+                      items={resolveCoachBlockItems(activeDetail.items, activeDetail.notes)}
+                      apparatus={activeDetail.activity as Apparatus}
+                      tone={activeDetail.activity}
+                      label={t.coach.plan.planItemsLabel}
+                      suggestionsByKind={{
+                        ROUTINE: getCoachGroupPlanSuggestions(state, group.id, 'ROUTINE', activeDetail.activity),
+                        SKILL: getCoachGroupPlanSuggestions(state, group.id, 'SKILL', activeDetail.activity),
+                        NOTE: getCoachGroupPlanSuggestions(state, group.id, 'NOTE', activeDetail.activity),
+                      }}
+                      onChange={(nextItems) => {
+                        const normalized = normalizeCoachBlockItems(nextItems, activeDetail.activity);
+                        onUpdateLane(activeLane.id, { items: normalized.items, notes: normalized.notes });
+                      }}
+                    />
+                  ) : (
+                    <CoachNoteLinesEditor
+                      notes={activeDetail.notes}
+                      onChange={(notes) => onUpdateLane(activeLane.id, { notes, items: undefined })}
+                      label={t.coach.plan.exercisesNotesLabel}
+                    />
+                  )}
 
                   {(coachOptions.length > 0 || placeOptions.length > 0) && (
                     <AdvancedDisclosure label={t.common.advancedOptions}>

@@ -14,11 +14,14 @@ import type {
   PrepPlan,
 } from '../../../types';
 import { cn } from '../../../utils/cn';
+import { getCoachGroupPlanSuggestions } from '../../../utils/coachPlanSuggestions';
 import { parseTimeMinutes, type resolveEffectiveGroupDay } from '../../../utils/coachSchedule';
 import { formatMinutes } from '../../../utils/dates';
+import { normalizeCoachBlockItems, resolveCoachBlockItems } from '../../../utils/planItems';
 import { ApparatusIcon } from '../../common/ApparatusIcon';
 import { ChipChoice, Field, Segmented } from '../../common/Controls';
 import { TimePickerField } from '../../common/DateTimeFields';
+import { PlanItemsEditor } from '../../common/PlanItemsEditor';
 import { PrepIcon } from '../../common/PrepIcon';
 import { SearchSelectField } from '../../common/SearchSelectField';
 import { CoachNoteLinesEditor } from '../CoachNoteLinesEditor';
@@ -274,6 +277,7 @@ export function QueuedBlocksPreview({ items, title, onRemove }: {
 
 export function ParallelLanesEditor({
   laneEntries,
+  groupId,
   groupTone,
   canAddLane,
   apparatusOptions,
@@ -284,6 +288,7 @@ export function ParallelLanesEditor({
   onRemoveLane,
 }: {
   laneEntries: ParallelLaneEntry[];
+  groupId: string;
   groupTone: string;
   canAddLane: boolean;
   apparatusOptions: Apparatus[];
@@ -293,7 +298,7 @@ export function ParallelLanesEditor({
   onAddLane: () => void;
   onRemoveLane: (laneId: string) => void;
 }): JSX.Element {
-  const { t, lang, code } = useApp();
+  const { state, t, lang, code } = useApp();
 
   return (
     <div className="space-y-2.5">
@@ -352,11 +357,33 @@ export function ParallelLanesEditor({
               }
             />
 
-            <CoachNoteLinesEditor
-              notes={detail.notes}
-              onChange={(next) => onUpdateLane(lane.id, { ...detail, notes: next })}
-              label={t.coach.plan.exercisesNotesLabel}
-            />
+            {detail.kind === 'APPARATUS' ? (
+              <PlanItemsEditor
+                items={resolveCoachBlockItems(detail.items, detail.notes)}
+                apparatus={detail.activity as Apparatus}
+                tone={detail.activity}
+                label={t.coach.plan.planItemsLabel}
+                suggestionsByKind={
+                  groupId
+                    ? {
+                        ROUTINE: getCoachGroupPlanSuggestions(state, groupId, 'ROUTINE', detail.activity),
+                        SKILL: getCoachGroupPlanSuggestions(state, groupId, 'SKILL', detail.activity),
+                        NOTE: getCoachGroupPlanSuggestions(state, groupId, 'NOTE', detail.activity),
+                      }
+                    : undefined
+                }
+                onChange={(nextItems) => {
+                  const normalized = normalizeCoachBlockItems(nextItems, detail.activity);
+                  onUpdateLane(lane.id, { ...detail, items: normalized.items, notes: normalized.notes });
+                }}
+              />
+            ) : (
+              <CoachNoteLinesEditor
+                notes={detail.notes}
+                onChange={(next) => onUpdateLane(lane.id, { ...detail, notes: next, items: undefined })}
+                label={t.coach.plan.exercisesNotesLabel}
+              />
+            )}
           </div>
         );
       })}

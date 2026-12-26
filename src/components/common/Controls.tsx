@@ -388,11 +388,13 @@ function StepperButton({
 }
 
 /** − value + stepper for durations and counts. Supports press-and-hold auto-repeat. */
-export function Stepper({ value, onChange, step = 1, min = 0, max = 999, suffix, displayValue, label, compact }: {
+export function Stepper({ value, onChange, step = 1, min = 0, max = 999, suffix, displayValue, label, compact, raised }: {
   value: number; onChange: (value: number) => void; step?: number; min?: number; max?: number; suffix?: string; displayValue?: ReactNode; label: string; compact?: boolean;
+  /** Render on a card-coloured pill with a border so it stands out on `bg-inset` surfaces. */
+  raised?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex items-center gap-1 rounded-full bg-inset p-1">
+    <div role="group" aria-label={label} className={cn('inline-flex items-center gap-1 rounded-full p-1', raised ? 'border border-line bg-card' : 'bg-inset')}>
       <StepperButton dir={-1} value={value} min={min} max={max} step={step} onChange={onChange} disabled={value <= min} compact={compact} ariaLabel={`−${step}`}>
         <Minus size={compact ? 13 : 16} strokeWidth={2.5} />
       </StepperButton>

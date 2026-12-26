@@ -466,6 +466,7 @@ export function applySharedPlanImport(
     blocks: session.blocks.map((b) => ({
       ...b,
       id: uid(),
+      ...(b.items ? { items: b.items.map((item) => ({ ...item, id: uid() })) } : {}),
       ...(b.bySubgroup
         ? {
             bySubgroup: Object.fromEntries(
@@ -473,6 +474,7 @@ export function applySharedPlanImport(
                 k,
                 {
                   ...v,
+                  ...(v.items ? { items: v.items.map((item) => ({ ...item, id: uid() })) } : {}),
                   ...(v.inlinePrepPlan ? { inlinePrepPlan: { ...v.inlinePrepPlan } } : {}),
                 },
               ]),

@@ -139,8 +139,8 @@ function useScopedAthleteContextValues({
     if (!activeGroup || !athlete) {
       return { dayPlan: null, inlinePrepPlans: [], blockMeta: {} };
     }
-    return buildAthleteDayPlanFromCoach(parent.state, activeGroup, athlete, session.lockedDate);
-  }, [parent.state, activeGroup, athlete, session.lockedDate]);
+    return buildAthleteDayPlanFromCoach(parent.state, activeGroup, athlete, session.lockedDate, diary ?? undefined);
+  }, [parent.state, activeGroup, athlete, session.lockedDate, diary]);
 
   const activeInjuries = useMemo(() => {
     if (!athlete) return [];

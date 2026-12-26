@@ -8,6 +8,7 @@ import { prepCategoryName, sortPrepCategories } from '../../../data/prepCategori
 import type {
   Apparatus,
   CoachGroup,
+  CoachPlanItem,
   CoachPlannedBlock,
   CoachSubgroupBlockDetail,
 } from '../../../types';
@@ -23,12 +24,15 @@ import {
   upsertCoachBlocksBatchInDay,
 } from '../../../utils/coachSchedule';
 import { uid } from '../../../utils/ids';
+import { getCoachGroupPlanSuggestions } from '../../../utils/coachPlanSuggestions';
 import { joinNoteLines, parseNoteLines } from '../../../utils/coachScheduleSplit';
+import { normalizeCoachBlockItems, resolveCoachBlockItems } from '../../../utils/planItems';
 import { weekdayKeyOf } from '../../../utils/planning';
 import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
 import { Field, Segmented } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
+import { PlanItemsEditor } from '../../common/PlanItemsEditor';
 import { DurationKeypadModal } from '../../common/TimeKeypadModal';
 import { CoachNoteLinesEditor } from '../CoachNoteLinesEditor';
 import {
@@ -134,6 +138,9 @@ export function CoachBlockModal({
   const [prepPlanId, setPrepPlanId] = useState<string>(existingBlock?.prepPlanId ?? '');
   const [title, setTitle] = useState<string>(existingBlock?.title ?? '');
   const [notes, setNotes] = useState<string>(existingBlock?.notes ?? '');
+  const [items, setItems] = useState<CoachPlanItem[]>(() =>
+    existingBlock?.kind === 'APPARATUS' ? resolveCoachBlockItems(existingBlock.items, existingBlock.notes) : [],
+  );
   const [coachIdOverride, setCoachIdOverride] = useState<string>(existingBlock?.coachIdOverride ?? '');
   const [selectedTiles, setSelectedTiles] = useState<BatchTileChoice[]>([]);
 
@@ -241,7 +248,7 @@ export function CoachBlockModal({
 
   const { dirty } = useUnsavedGuard({
     groupId, scope, placeId, startTime, endTime, durationMinutes, splitBySubgroup,
-    kind, activity, prepPlanId, title, notes, coachIdOverride, bySubgroup, selectedTiles,
+    kind, activity, prepPlanId, title, notes, items, coachIdOverride, bySubgroup, selectedTiles,
   });
 
   const save = () => {
@@ -262,18 +269,43 @@ export function CoachBlockModal({
           : trimmedTitle;
       const normalizedBySubgroup = Object.fromEntries(
         Object.entries(bySubgroup).map(([k, d]) => {
+          if (d.kind === 'APPARATUS' && d.items !== undefined) {
+            const norm = normalizeCoachBlockItems(d.items, d.activity);
+            const { notes: _omitN, items: _omitI, ...rest } = d;
+            return [
+              k,
+              {
+                ...rest,
+                ...(norm.items ? { items: norm.items } : {}),
+                ...(norm.notes ? { notes: norm.notes } : {}),
+              },
+            ];
+          }
           const cleanNotes = joinNoteLines(parseNoteLines(d.notes));
-          const { notes: _omit, ...rest } = d;
+          const { notes: _omit, items: _omitI, ...rest } = d;
           return [k, cleanNotes ? { ...rest, notes: cleanNotes } : rest];
         }),
       );
+      const apparatusNormalized =
+        !splitBySubgroup && kind === 'APPARATUS'
+          ? normalizeCoachBlockItems(items, activity)
+          : undefined;
       const block: CoachPlannedBlock = {
         id: existingBlock?.id ?? uid(),
         kind: splitBySubgroup ? 'APPARATUS' : kind,
         startTime,
         endTime,
         minutes: computeBlockMinutes(startTime, endTime),
-        ...sharedExtras,
+        ...(placeId ? { placeId } : {}),
+        ...(coachIdOverride ? { coachIdOverride } : {}),
+        ...(apparatusNormalized
+          ? {
+              ...(apparatusNormalized.items ? { items: apparatusNormalized.items } : {}),
+              ...(apparatusNormalized.notes ? { notes: apparatusNormalized.notes } : {}),
+            }
+          : normalizedNotes
+            ? { notes: normalizedNotes }
+            : {}),
         splitBySubgroup: athlete ? false : splitBySubgroup,
         activity,
         ...(kind === 'PREP' && prepPlanId ? { prepPlanId } : {}),
@@ -480,8 +512,12 @@ export function CoachBlockModal({
             section={kind}
             onSectionChange={(next) => {
               setKind(next);
-              if (next === 'APPARATUS' && !apparatusOptions.includes(activity as Apparatus)) {
-                setActivity(apparatusOptions[0] ?? 'FX');
+              if (next === 'APPARATUS') {
+                const nextAp = apparatusOptions.includes(activity as Apparatus) ? activity : (apparatusOptions[0] ?? 'FX');
+                setActivity(nextAp);
+                if (items.length === 0 && notes.trim()) {
+                  setItems(resolveCoachBlockItems(undefined, notes));
+                }
               }
               if (next === 'PREP' && !prepCategories.some((c) => c.id === activity)) {
                 setActivity(prepCategories[0]?.id ?? 'conditioning');
@@ -512,6 +548,7 @@ export function CoachBlockModal({
         {splitBySubgroup && (
           <ParallelLanesEditor
             laneEntries={laneEntries}
+            groupId={group?.id ?? ''}
             groupTone={group?.tone ?? 'PB'}
             canAddLane={!group || group.subgroups.length === 0}
             apparatusOptions={apparatusOptions}
@@ -523,13 +560,36 @@ export function CoachBlockModal({
           />
         )}
 
-        {/* Notes (in Edit mode) */}
+        {/* Plan items / Notes (in Edit mode) */}
         {isEditMode && !splitBySubgroup && (
-          <CoachNoteLinesEditor
-            notes={notes}
-            onChange={(next) => setNotes(next ?? '')}
-            label={t.coach.plan.exercisesNotesLabel}
-          />
+          kind === 'APPARATUS' ? (
+            <PlanItemsEditor
+              items={items}
+              apparatus={activity as Apparatus}
+              tone={activity}
+              label={t.coach.plan.planItemsLabel}
+              suggestionsByKind={
+                group
+                  ? {
+                      ROUTINE: getCoachGroupPlanSuggestions(state, group.id, 'ROUTINE', activity),
+                      SKILL: getCoachGroupPlanSuggestions(state, group.id, 'SKILL', activity),
+                      NOTE: getCoachGroupPlanSuggestions(state, group.id, 'NOTE', activity),
+                    }
+                  : undefined
+              }
+              onChange={(nextItems) => {
+                const normalized = normalizeCoachBlockItems(nextItems, activity);
+                setItems(normalized.items ?? []);
+                setNotes(normalized.notes ?? '');
+              }}
+            />
+          ) : (
+            <CoachNoteLinesEditor
+              notes={notes}
+              onChange={(next) => setNotes(next ?? '')}
+              label={t.coach.plan.exercisesNotesLabel}
+            />
+          )
         )}
 
         {/* Scope (Apply to) */}

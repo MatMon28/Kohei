@@ -25,12 +25,15 @@ import {
   removeSplitLane,
   updateSplitLane,
 } from '../../utils/coachScheduleSplit';
+import { getCoachGroupPlanSuggestions } from '../../utils/coachPlanSuggestions';
+import { normalizeCoachBlockItems, resolveCoachBlockItems } from '../../utils/planItems';
 import { formatMinutes } from '../../utils/dates';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { usePointerReorder } from '../../utils/usePointerReorder';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { ChipChoice, Field } from '../common/Controls';
+import { PlanItemsEditor } from '../common/PlanItemsEditor';
 import { PrepIcon } from '../common/PrepIcon';
 import { SearchSelectField } from '../common/SearchSelectField';
 import { DurationKeypadModal } from '../common/TimeKeypadModal';
@@ -407,12 +410,18 @@ export function CoachSessionBlocks({
                                   aria-label={label}
                                   title={label}
                                   onClick={() => {
+                                    const normalized =
+                                      block.items !== undefined
+                                        ? normalizeCoachBlockItems(block.items, ap)
+                                        : { items: undefined, notes: block.notes };
                                     onUpdateBlock({
                                       ...block,
                                       kind: 'APPARATUS',
                                       activity: ap,
                                       prepPlanId: undefined,
                                       title: undefined,
+                                      items: normalized.items,
+                                      notes: normalized.notes,
                                     });
                                     setActivityOpenByBlock((prev) => ({ ...prev, [block.id]: false }));
                                   }}
@@ -458,6 +467,7 @@ export function CoachSessionBlocks({
                                       activity: cat.id,
                                       title: label,
                                       prepPlanId: undefined,
+                                      items: undefined,
                                     });
                                     setActivityOpenByBlock((prev) => ({ ...prev, [block.id]: false }));
                                   }}
@@ -507,11 +517,29 @@ export function CoachSessionBlocks({
                     />
                   )}
 
-                  <CoachNoteLinesEditor
-                    notes={block.notes}
-                    onChange={(notes) => onUpdateBlock({ ...block, notes })}
-                    label={t.coach.plan.exercisesNotesLabel}
-                  />
+                  {block.kind === 'APPARATUS' ? (
+                    <PlanItemsEditor
+                      items={resolveCoachBlockItems(block.items, block.notes)}
+                      apparatus={block.activity as Apparatus}
+                      tone={block.activity}
+                      label={t.coach.plan.planItemsLabel}
+                      suggestionsByKind={{
+                        ROUTINE: getCoachGroupPlanSuggestions(state, group.id, 'ROUTINE', block.activity),
+                        SKILL: getCoachGroupPlanSuggestions(state, group.id, 'SKILL', block.activity),
+                        NOTE: getCoachGroupPlanSuggestions(state, group.id, 'NOTE', block.activity),
+                      }}
+                      onChange={(nextItems) => {
+                        const normalized = normalizeCoachBlockItems(nextItems, block.activity);
+                        onUpdateBlock({ ...block, items: normalized.items, notes: normalized.notes });
+                      }}
+                    />
+                  ) : (
+                    <CoachNoteLinesEditor
+                      notes={block.notes}
+                      onChange={(notes) => onUpdateBlock({ ...block, notes, items: undefined })}
+                      label={t.coach.plan.exercisesNotesLabel}
+                    />
+                  )}
 
                   {(coachOptions.length > 0 || placeOptions.length > 0) && (
                     <AdvancedDisclosure label={t.common.advancedOptions}>

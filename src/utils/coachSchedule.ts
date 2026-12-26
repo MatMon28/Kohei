@@ -9,6 +9,7 @@ import { shiftDay } from './dates';
 import { uid } from './ids';
 import { weekDaysOf, weekdayKeyOf } from './planning';
 import { getBlockSubgroupLanes } from './coachScheduleSplit';
+import { cloneCoachPlanItems, coachItemsEqual } from './planItems';
 import {
   addMinutesToTime,
   athleteHasWeekOverride,
@@ -81,8 +82,14 @@ function cloneCoachBlockWithNewIds(block: CoachPlannedBlock): CoachPlannedBlock 
   return {
     ...block,
     id: uid(),
+    items: cloneCoachPlanItems(block.items, true),
     bySubgroup: block.bySubgroup
-      ? Object.fromEntries(Object.entries(block.bySubgroup).map(([k, v]) => [k, { ...v }]))
+      ? Object.fromEntries(
+          Object.entries(block.bySubgroup).map(([k, v]) => [
+            k,
+            { ...v, items: cloneCoachPlanItems(v.items, true) },
+          ]),
+        )
       : undefined,
   };
 }
@@ -143,6 +150,7 @@ function normalizedSubgroupEntriesEqual(
       (valA.prepPlanId || '') !== (valB.prepPlanId || '') ||
       (valA.title || '') !== (valB.title || '') ||
       (valA.notes || '') !== (valB.notes || '') ||
+      !coachItemsEqual(valA.items, valB.items) ||
       (valA.coachIdOverride || '') !== (valB.coachIdOverride || '') ||
       (valA.laneName || '') !== (valB.laneName || '')
     ) {
@@ -165,6 +173,7 @@ function plannedBlocksMatch(a: CoachPlannedBlock, b: CoachPlannedBlock): boolean
     (a.prepPlanId || '') === (b.prepPlanId || '') &&
     (a.title || '') === (b.title || '') &&
     (a.notes || '') === (b.notes || '') &&
+    coachItemsEqual(a.items, b.items) &&
     normalizedSubgroupEntriesEqual(a.bySubgroup, b.bySubgroup)
   );
 }
@@ -432,8 +441,14 @@ function adaptBlockForTargetGroup(
       ...block,
       id: uid(),
       minutes,
+      items: cloneCoachPlanItems(block.items, true),
       bySubgroup: block.bySubgroup
-        ? Object.fromEntries(Object.entries(block.bySubgroup).map(([k, v]) => [k, { ...v }]))
+        ? Object.fromEntries(
+            Object.entries(block.bySubgroup).map(([k, v]) => [
+              k,
+              { ...v, items: cloneCoachPlanItems(v.items, true) },
+            ]),
+          )
         : undefined,
     };
   }
@@ -445,7 +460,10 @@ function adaptBlockForTargetGroup(
     for (let i = 0; i < count; i += 1) {
       const detail = sourceLanes[i]?.detail;
       if (detail) {
-        nextBySubgroup[toGroup.subgroups[i].id] = { ...detail };
+        nextBySubgroup[toGroup.subgroups[i].id] = {
+          ...detail,
+          items: cloneCoachPlanItems(detail.items, true),
+        };
       }
     }
     return {
@@ -481,6 +499,7 @@ function adaptBlockForTargetGroup(
     prepPlanId: lane0 ? lane0.prepPlanId : block.prepPlanId,
     title: lane0 ? lane0.title : block.title,
     notes: lane0 ? lane0.notes : block.notes,
+    items: lane0 ? cloneCoachPlanItems(lane0.items, true) : cloneCoachPlanItems(block.items, true),
     coachIdOverride: lane0 ? lane0.coachIdOverride : block.coachIdOverride,
   };
 }
