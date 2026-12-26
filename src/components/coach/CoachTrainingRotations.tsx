@@ -1,4 +1,4 @@
-import { GripVertical, Pencil } from 'lucide-react';
+import { GripVertical } from 'lucide-react';
 import type {
   Apparatus,
   CoachGroup,
@@ -154,9 +154,7 @@ export function TrainingSessionBlocksList({
   code,
   lang,
   dragLabel,
-  editLabel,
   onOpenDetail,
-  onEdit,
   onReorder,
 }: {
   blocks: CoachPlannedBlock[];
@@ -169,9 +167,7 @@ export function TrainingSessionBlocksList({
   code: (ap: Apparatus) => string;
   lang: 'en' | 'it';
   dragLabel: string;
-  editLabel: string;
   onOpenDetail: (blockId: string, subgroupId?: string) => void;
-  onEdit: (blockId: string) => void;
   onReorder: (from: number, to: number) => void;
 }) {
   const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(blocks.length, onReorder);
@@ -219,21 +215,6 @@ export function TrainingSessionBlocksList({
                     )
                   : undefined
               }
-              renderTrailingAction={(tone) => (
-                <button
-                  type="button"
-                  data-tone={tone}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEdit(block.id);
-                  }}
-                  className="kh-tile-btn pressable absolute bottom-1.5 right-1.5 z-10 !size-6"
-                  aria-label={editLabel}
-                  title={editLabel}
-                >
-                  <Pencil size={13} />
-                </button>
-              )}
               onSelect={(subgroupId) => onOpenDetail(block.id, subgroupId)}
             />
           );

@@ -116,6 +116,7 @@ export function FocusCounterWidget({
           widgetAttrs={widgetAttrs}
           icon={<Hash size={16} />}
           onExpandHalf={() => handleSizeChange('HALF')}
+          onExpandFull={coexistCompact ? undefined : () => handleSizeChange('FULL')}
           onClose={onClose}
           actions={
             <>

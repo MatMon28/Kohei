@@ -188,7 +188,18 @@ export function MusicScrubBar({
           const rawPct = Math.min(100, Math.max(0, (m.timeSec / dur) * 100));
           const mPct = Math.min(99.2, Math.max(0.8, rawPct));
           const isNear = nearMark?.id === m.id;
-          return (
+          return compact ? (
+            <div
+              key={m.id}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 z-[4] -translate-x-1/2 -translate-y-1/2"
+              style={{ left: `${mPct}%` }}
+            >
+              <span
+                className={`block rotate-45 rounded-[1px] bg-ink ring-1 ring-card ${isNear ? 'size-2' : 'size-1.5'}`}
+              />
+            </div>
+          ) : (
             <div
               key={m.id}
               aria-hidden="true"
@@ -196,18 +207,10 @@ export function MusicScrubBar({
               style={{ left: `${mPct}%` }}
             >
               <span
-                className={
-                  compact
-                    ? `-mt-[2.5px] shrink-0 rotate-45 rounded-[1px] bg-ink ring-1 ring-card ${isNear ? 'size-2' : 'size-1.5'}`
-                    : `-mt-1 shrink-0 rotate-45 rounded-[1.5px] bg-ink ring-[1.5px] ring-card ${isNear ? 'size-2.5' : 'size-2'}`
-                }
+                className={`-mt-1 shrink-0 rotate-45 rounded-[1.5px] bg-ink ring-[1.5px] ring-card ${isNear ? 'size-2.5' : 'size-2'}`}
               />
               <span
-                className={
-                  compact
-                    ? `flex-1 bg-ink ring-[0.5px] ring-card/80 ${isNear ? 'w-[2.5px]' : 'w-[1.5px]'}`
-                    : `flex-1 bg-ink ring-[1px] ring-card/80 ${isNear ? 'w-[3px]' : 'w-0.5'}`
-                }
+                className={`flex-1 bg-ink ring-[1px] ring-card/80 ${isNear ? 'w-[3px]' : 'w-0.5'}`}
               />
             </div>
           );
@@ -342,27 +345,23 @@ export function CoachMusicStrip(): ReactElement | null {
 
   const layoutControls = (
     <div className="flex flex-none items-center gap-0.5" role="group" aria-label={t.focus.layoutControls}>
-      <button
-        type="button"
-        aria-pressed={widgetMode === 'strip'}
-        onClick={() => setWidgetMode('strip')}
-        className={`kh-tile-btn pressable !size-7 ${
-          widgetMode === 'strip' ? 'bg-card text-ink ring-1 ring-tone-border' : ''
-        }`}
-        aria-label={t.focus.layoutStrip}
-        title={t.focus.layoutStrip}
-        data-toggle-hold-label={t.focus.layoutStrip}
-      >
-        <RectangleHorizontal size={13} />
-      </button>
-      {isTraining && (
+      {widgetMode !== 'strip' && (
         <button
           type="button"
-          aria-pressed={widgetMode === 'half'}
+          onClick={() => setWidgetMode('strip')}
+          className="kh-tile-btn pressable !size-7"
+          aria-label={t.focus.layoutStrip}
+          title={t.focus.layoutStrip}
+          data-toggle-hold-label={t.focus.layoutStrip}
+        >
+          <RectangleHorizontal size={13} />
+        </button>
+      )}
+      {isTraining && widgetMode !== 'half' && (
+        <button
+          type="button"
           onClick={() => setWidgetMode('half')}
-          className={`kh-tile-btn pressable !size-7 ${
-            widgetMode === 'half' ? 'bg-card text-ink ring-1 ring-tone-border' : ''
-          }`}
+          className="kh-tile-btn pressable !size-7"
           aria-label={t.focus.layoutHalf}
           title={t.focus.layoutHalf}
           data-toggle-hold-label={t.focus.layoutHalf}
@@ -370,19 +369,18 @@ export function CoachMusicStrip(): ReactElement | null {
           <SquareSplitVertical size={13} />
         </button>
       )}
-      <button
-        type="button"
-        aria-pressed={widgetMode === 'full'}
-        onClick={() => setWidgetMode('full')}
-        className={`kh-tile-btn pressable !size-7 ${
-          widgetMode === 'full' ? 'bg-card text-ink ring-1 ring-tone-border' : ''
-        }`}
-        aria-label={t.focus.layoutFull}
-        title={t.focus.layoutFull}
-        data-toggle-hold-label={t.focus.layoutFull}
-      >
-        <Maximize2 size={13} />
-      </button>
+      {widgetMode !== 'full' && (
+        <button
+          type="button"
+          onClick={() => setWidgetMode('full')}
+          className="kh-tile-btn pressable !size-7"
+          aria-label={t.focus.layoutFull}
+          title={t.focus.layoutFull}
+          data-toggle-hold-label={t.focus.layoutFull}
+        >
+          <Maximize2 size={13} />
+        </button>
+      )}
       <button
         type="button"
         onClick={closeWidget}

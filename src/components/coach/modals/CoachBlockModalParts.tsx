@@ -136,8 +136,8 @@ export function ActivitySectionPicker({
   onToggleBatchTile?: (tile: BatchTileChoice) => void;
   compact?: boolean;
 }): JSX.Element {
-  const iconSize = compact ? 18 : 20;
-  const tileMinH = compact ? 'min-h-12 p-1.5' : 'min-h-14 p-2';
+  const { apparatusName } = useApp();
+  const iconSize = 18;
 
   return (
     <div className="space-y-2.5">
@@ -152,64 +152,84 @@ export function ActivitySectionPicker({
       />
 
       {section === 'APPARATUS' ? (
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
           {apparatusOptions.map((ap) => {
             const batchIdx = selectedTiles ? selectedTiles.findIndex((x) => x.key === `APP:${ap}`) : -1;
             const isSelected = selectedTiles ? batchIdx >= 0 : selectedKind === 'APPARATUS' && selectedActivity === ap;
+            const label = apparatusName(ap);
             return (
               <button
                 key={ap}
                 type="button"
-                data-tone={ap}
+                data-tone={isSelected ? ap : undefined}
                 aria-pressed={isSelected}
+                aria-label={label}
+                title={label}
                 onClick={() => (onToggleBatchTile
                   ? onToggleBatchTile({ key: `APP:${ap}`, kind: 'APPARATUS', activity: ap, tone: ap })
                   : onSelectSingle?.('APPARATUS', ap))}
                 className={cn(
-                  'kh-tile pressable relative flex flex-col items-center justify-center gap-1 text-center transition-transform',
-                  tileMinH,
-                  isSelected && 'ring-2 ring-tone-border',
+                  'pressable relative flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                  compact ? 'min-h-[3.75rem] p-1.5' : 'min-h-[4.25rem]',
+                  isSelected
+                    ? 'border-tone-border bg-tone text-tone-ink'
+                    : 'border-line bg-inset text-muted hover:bg-hover',
                 )}
               >
                 {batchIdx >= 0 && (
-                  <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-tone-accent text-[11px] font-extrabold text-on-ink">
+                  <span className="absolute right-1 top-1 min-w-4 rounded-full bg-tone-accent px-1 text-[10px] font-extrabold leading-4 text-on-ink tabular-nums">
                     {batchIdx + 1}
                   </span>
                 )}
-                <span data-tone-ink><ApparatusIcon apparatus={ap} size={iconSize} /></span>
-                <span className="line-clamp-1 text-xs font-extrabold" data-tone-ink>{code(ap)}</span>
+                <span data-tone-ink={isSelected ? '' : undefined}><ApparatusIcon apparatus={ap} size={iconSize} /></span>
+                <span
+                  className="line-clamp-1 text-[11px] font-extrabold leading-tight"
+                  data-tone-ink={isSelected ? '' : undefined}
+                >
+                  {code(ap)}
+                </span>
               </button>
             );
           })}
         </div>
       ) : (
         <div className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
             {prepCategories.map((cat) => {
               const batchIdx = selectedTiles ? selectedTiles.findIndex((x) => x.key === `PREP:${cat.id}`) : -1;
               const isSelected = selectedTiles ? batchIdx >= 0 : selectedKind === 'PREP' && selectedActivity === cat.id;
+              const label = prepCategoryName(cat, lang);
               return (
                 <button
                   key={cat.id}
                   type="button"
-                  data-tone={cat.tone}
+                  data-tone={isSelected ? cat.tone : undefined}
                   aria-pressed={isSelected}
+                  aria-label={label}
+                  title={label}
                   onClick={() => (onToggleBatchTile
                     ? onToggleBatchTile({ key: `PREP:${cat.id}`, kind: 'PREP', activity: cat.id, tone: cat.tone })
                     : onSelectSingle?.('PREP', cat.id))}
                   className={cn(
-                    'kh-tile pressable relative flex flex-col items-center justify-center gap-1 text-center transition-transform',
-                    tileMinH,
-                    isSelected && 'ring-2 ring-tone-border',
+                    'pressable relative flex flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition-colors',
+                    compact ? 'min-h-[3.75rem] p-1.5' : 'min-h-[4.25rem]',
+                    isSelected
+                      ? 'border-tone-border bg-tone text-tone-ink'
+                      : 'border-line bg-inset text-muted hover:bg-hover',
                   )}
                 >
                   {batchIdx >= 0 && (
-                    <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-tone-accent text-[11px] font-extrabold text-on-ink">
+                    <span className="absolute right-1 top-1 min-w-4 rounded-full bg-tone-accent px-1 text-[10px] font-extrabold leading-4 text-on-ink tabular-nums">
                       {batchIdx + 1}
                     </span>
                   )}
-                  <span data-tone-ink><PrepIcon id={cat.icon} size={iconSize} /></span>
-                  <span className="line-clamp-1 text-xs font-extrabold" data-tone-ink>{prepCategoryName(cat, lang)}</span>
+                  <span data-tone-ink={isSelected ? '' : undefined}><PrepIcon id={cat.icon} size={iconSize} /></span>
+                  <span
+                    className="line-clamp-2 text-[11px] font-extrabold leading-tight"
+                    data-tone-ink={isSelected ? '' : undefined}
+                  >
+                    {label}
+                  </span>
                 </button>
               );
             })}
@@ -218,6 +238,7 @@ export function ActivitySectionPicker({
           {orderedPrepPlans.length > 0 && (
             <Field label={prepPlanLabel}>
               <SearchSelectField
+                inlineSearch
                 size={compact ? 'sm' : undefined}
                 value={prepPlanId || undefined}
                 onChange={(id) => onPrepPlanChange(id ?? '')}

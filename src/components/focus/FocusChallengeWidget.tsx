@@ -134,6 +134,7 @@ export function FocusChallengeWidget({
         widgetAttrs={widgetAttrs}
         icon={<Trophy size={16} />}
         onExpandHalf={() => onSizeChange('HALF')}
+        onExpandFull={coexistCompact ? undefined : () => onSizeChange('FULL')}
         onClose={onClose}
         actions={
           ch.step === 'LIVE' && setup.mode === 'TIMED' ? (

@@ -504,6 +504,38 @@ function adaptBlockForTargetGroup(
   };
 }
 
+function applyDeltaToSession(
+  session: CoachPlannedSession,
+  deltaMinutes: number,
+): CoachPlannedSession {
+  if (deltaMinutes === 0) return session;
+  const minStart = Math.min(
+    parseTimeMinutes(session.startTime),
+    ...session.blocks.map((b) => parseTimeMinutes(b.startTime)),
+  );
+  const maxEnd = Math.max(
+    parseTimeMinutes(session.endTime),
+    ...session.blocks.map((b) => parseTimeMinutes(b.endTime)),
+  );
+  const effectiveDelta =
+    deltaMinutes > 0
+      ? Math.min(deltaMinutes, Math.max(0, 24 * 60 - maxEnd))
+      : Math.max(deltaMinutes, -minStart);
+  if (effectiveDelta === 0) return session;
+
+  return {
+    ...session,
+    isRest: false,
+    startTime: addMinutesToTime(session.startTime, effectiveDelta),
+    endTime: addMinutesToTime(session.endTime, effectiveDelta),
+    blocks: session.blocks.map((b) => ({
+      ...b,
+      startTime: addMinutesToTime(b.startTime, effectiveDelta),
+      endTime: addMinutesToTime(b.endTime, effectiveDelta),
+    })),
+  };
+}
+
 export function shiftCoachSessionTimes(
   state: AppState,
   group: CoachGroup,
@@ -519,40 +551,55 @@ export function shiftCoachSessionTimes(
   const targetIdx = sessionId ? resolved.sessions.findIndex((s) => s.id === sessionId) : 0;
   const idx = targetIdx >= 0 ? targetIdx : 0;
   const target = resolved.sessions[idx];
+  const shifted = applyDeltaToSession(target, deltaMinutes);
+  if (shifted === target) return state;
 
-  const minStart = Math.min(
-    parseTimeMinutes(target.startTime),
-    ...target.blocks.map((b) => parseTimeMinutes(b.startTime)),
-  );
-  const maxEnd = Math.max(
-    parseTimeMinutes(target.endTime),
-    ...target.blocks.map((b) => parseTimeMinutes(b.endTime)),
-  );
-  const effectiveDelta =
-    deltaMinutes > 0
-      ? Math.min(deltaMinutes, Math.max(0, 24 * 60 - maxEnd))
-      : Math.max(deltaMinutes, -minStart);
-  if (effectiveDelta === 0) return state;
-
-  const nextSessions = resolved.sessions.map((s, sIdx) =>
-    sIdx !== idx
-      ? s
-      : {
-          ...s,
-          isRest: false,
-          startTime: addMinutesToTime(s.startTime, effectiveDelta),
-          endTime: addMinutesToTime(s.endTime, effectiveDelta),
-          blocks: s.blocks.map((b) => ({
-            ...b,
-            startTime: addMinutesToTime(b.startTime, effectiveDelta),
-            endTime: addMinutesToTime(b.endTime, effectiveDelta),
-          })),
-        },
-  );
+  const nextSessions = resolved.sessions.map((s, sIdx) => (sIdx !== idx ? s : shifted));
 
   return scope === 'RECURRING'
     ? saveCoachRecurringDay(state, group.id, weekdayKeyOf(date), false, nextSessions, date)
     : saveCoachDayOverride(state, group.id, date, false, nextSessions);
+}
+
+export function moveCoachSessionToDay(
+  state: AppState,
+  group: CoachGroup,
+  fromDate: string,
+  sessionId: string,
+  toDate: string,
+  deltaMinutes = 0,
+  replaceTarget = true,
+): AppState {
+  if (!toDate || fromDate === toDate) return state;
+  const fromResolved = resolveEffectiveGroupDay(state, group, fromDate);
+  if (fromResolved.sessions.length === 0) return state;
+
+  const targetIdx = sessionId ? fromResolved.sessions.findIndex((s) => s.id === sessionId) : 0;
+  const idx = targetIdx >= 0 ? targetIdx : 0;
+  const sourceSession = fromResolved.sessions[idx];
+
+  const cloned = cloneCoachSessionWithNewIds(sourceSession);
+  const shifted = deltaMinutes !== 0 ? applyDeltaToSession(cloned, deltaMinutes) : cloned;
+  const movedSession: CoachPlannedSession = {
+    ...shifted,
+    isRest: false,
+    groupId: group.id,
+  };
+
+  const remaining = fromResolved.sessions.filter((_, i) => i !== idx);
+  const nextState =
+    remaining.length === 0
+      ? saveCoachDayOverride(state, group.id, fromDate, true, [])
+      : saveCoachDayOverride(state, group.id, fromDate, false, remaining);
+
+  if (replaceTarget) {
+    return saveCoachDayOverride(nextState, group.id, toDate, false, [movedSession]);
+  }
+  const toResolved = resolveEffectiveGroupDay(nextState, group, toDate);
+  const nextTargetSessions = toResolved.isRest
+    ? [movedSession]
+    : [...toResolved.sessions, movedSession];
+  return saveCoachDayOverride(nextState, group.id, toDate, false, nextTargetSessions);
 }
 
 export function moveCoachBlockBetweenGroups(

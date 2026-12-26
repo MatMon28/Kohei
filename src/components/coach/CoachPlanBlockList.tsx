@@ -499,6 +499,7 @@ export function CoachSessionBlocks({
                   {block.kind === 'PREP' && orderedPrepPlans.length > 0 && (
                     <SearchSelectField
                       size="sm"
+                      inlineSearch
                       value={block.prepPlanId}
                       onChange={(id) => {
                         const plan = id ? orderedPrepPlans.find((p) => p.id === id) : undefined;
@@ -510,7 +511,6 @@ export function CoachSessionBlocks({
                         });
                       }}
                       placeholder={t.coach.plan.selectPrepPlan}
-                      emptyOptionLabel={t.common.none}
                       ariaLabel={t.coach.schedule.linkedPrepPlan}
                       tone={tone}
                       options={prepPlanOptions}

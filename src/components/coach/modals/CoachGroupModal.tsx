@@ -16,6 +16,18 @@ import { Modal } from '../../common/Modal';
 import { CoachCategoryPicker } from './CoachCategoryPicker';
 import { AdvancedDisclosure } from './CoachModalParts';
 
+function deriveAthleteDiscipline(
+  groupIds: string[],
+  groupMap: Map<string, CoachGroup>,
+  fallback: CoachAthlete['discipline'],
+): CoachAthlete['discipline'] {
+  for (const gid of groupIds) {
+    const g = groupMap.get(gid);
+    if (g && (g.discipline === 'MAG' || g.discipline === 'WAG')) return g.discipline;
+  }
+  return fallback;
+}
+
 export function CoachGroupModal({
   groupId,
   dockId,
@@ -112,6 +124,7 @@ export function CoachGroupModal({
         };
         next = upsertCoachAthlete(next, created);
       }
+      const nextGroupMap = new Map(next.coachGroups.map((g) => [g.id, g]));
       for (const ath of s.coachAthletes) {
         const shouldBeMember = Object.prototype.hasOwnProperty.call(memberSubgroup, ath.id);
         const wasMember = ath.groupIds.includes(id);
@@ -121,16 +134,19 @@ export function CoachGroupModal({
           const nextSubMap = { ...ath.subgroupByGroup, [id]: nextSub };
           next = upsertCoachAthlete(next, {
             ...ath,
+            discipline: deriveAthleteDiscipline(nextGroupIds, nextGroupMap, ath.discipline),
             groupIds: nextGroupIds,
             subgroupByGroup: nextSubMap,
             updatedAt: now,
           });
         } else if (wasMember) {
+          const nextGroupIds = ath.groupIds.filter((gid) => gid !== id);
           const nextSubMap = { ...ath.subgroupByGroup };
           delete nextSubMap[id];
           next = upsertCoachAthlete(next, {
             ...ath,
-            groupIds: ath.groupIds.filter((gid) => gid !== id),
+            discipline: deriveAthleteDiscipline(nextGroupIds, nextGroupMap, ath.discipline),
+            groupIds: nextGroupIds,
             subgroupByGroup: nextSubMap,
             updatedAt: now,
           });

@@ -10,7 +10,7 @@ import {
 } from '../../../context/actions';
 import { restoreCoachAthleteBundle, snapshotCoachAthleteDelete } from '../../../context/coachUndoActions';
 import { deleteTrackBinaries } from '../../../storage/audioStore';
-import { DISCIPLINE_APPARATUS, LEARNING_STATUSES, STATUS_TONE } from '../../../data/apparatus';
+import { apparatusForCoachDiscipline, DISCIPLINE_APPARATUS, LEARNING_STATUSES, STATUS_TONE } from '../../../data/apparatus';
 import type { Apparatus, AttendanceStatus, CoachAthlete, CoachAthleteSkill, Discipline, LearningStatus } from '../../../types';
 import { resolveEffectiveGroupDay } from '../../../utils/coachSchedule';
 import { formatDay, shiftDay, timeOf, todayKey } from '../../../utils/dates';
@@ -19,7 +19,7 @@ import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
 import { ApparatusIcon } from '../../common/ApparatusIcon';
 import { BodyPartIcon } from '../../common/BodyPartIcon';
-import { ChipChoice, ChipMulti, Field, Segmented } from '../../common/Controls';
+import { ChipChoice, ChipMulti, Field } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 import { SwipeTabs } from '../../common/SwipeTabs';
 import { EmptyHint } from '../../common/Tile';
@@ -45,7 +45,6 @@ export function AthleteProfileModal({
 
   const [tab, setTab] = useState<AthleteTab>(initialTab);
   const [name, setName] = useState(existing?.name ?? '');
-  const [discipline, setDiscipline] = useState<Discipline>(existing?.discipline ?? 'MAG');
   const [categoryId, setCategoryId] = useState<string>(existing?.categoryId ?? '');
   const [groupIds, setGroupIds] = useState<string[]>(
     existing?.groupIds ?? (defaultGroupId ? [defaultGroupId] : []),
@@ -58,14 +57,38 @@ export function AthleteProfileModal({
   );
   const [notes, setNotes] = useState(existing?.notes ?? '');
 
+  const derivedDiscipline = useMemo<Discipline>(() => {
+    for (const gid of groupIds) {
+      const g = state.coachGroups.find((item) => item.id === gid);
+      if (g && (g.discipline === 'MAG' || g.discipline === 'WAG')) return g.discipline;
+    }
+    return existing?.discipline ?? 'MAG';
+  }, [groupIds, state.coachGroups, existing?.discipline]);
+
+  const skillApparatusOptions = useMemo<Apparatus[]>(() => {
+    let hasBoth = false;
+    let hasMag = false;
+    let hasWag = false;
+    for (const gid of groupIds) {
+      const g = state.coachGroups.find((item) => item.id === gid);
+      if (!g) continue;
+      if (g.discipline === 'BOTH') hasBoth = true;
+      else if (g.discipline === 'MAG') hasMag = true;
+      else if (g.discipline === 'WAG') hasWag = true;
+    }
+    if (hasBoth || (hasMag && hasWag)) return apparatusForCoachDiscipline('BOTH');
+    return DISCIPLINE_APPARATUS[derivedDiscipline];
+  }, [groupIds, state.coachGroups, derivedDiscipline]);
+
   // New skill inline form
-  const [newSkillAp, setNewSkillAp] = useState<Apparatus>(() => DISCIPLINE_APPARATUS[discipline][0]);
+  const [newSkillAp, setNewSkillAp] = useState<Apparatus>(() => skillApparatusOptions[0]);
   const [newSkillName, setNewSkillName] = useState('');
   const [newSkillStatus, setNewSkillStatus] = useState<LearningStatus>('LEARNING');
+  const effectiveSkillAp = skillApparatusOptions.includes(newSkillAp) ? newSkillAp : skillApparatusOptions[0];
 
   const draft = useMemo(
-    () => ({ name, discipline, categoryId, groupIds, subgroupByGroup, skillsToLearn, notes }),
-    [name, discipline, categoryId, groupIds, subgroupByGroup, skillsToLearn, notes],
+    () => ({ name, categoryId, groupIds, subgroupByGroup, skillsToLearn, notes }),
+    [name, categoryId, groupIds, subgroupByGroup, skillsToLearn, notes],
   );
   const { dirty } = useUnsavedGuard(draft);
 
@@ -74,7 +97,7 @@ export function AthleteProfileModal({
     const next: CoachAthlete = {
       id: existing?.id ?? uid(),
       name: name.trim(),
-      discipline,
+      discipline: derivedDiscipline,
       ...(categoryId ? { categoryId } : {}),
       groupIds,
       subgroupByGroup,
@@ -160,7 +183,7 @@ export function AthleteProfileModal({
     if (!newSkillName.trim()) return;
     setSkillsToLearn((prev) => [
       ...prev,
-      { id: uid(), apparatus: newSkillAp, name: newSkillName.trim(), status: newSkillStatus },
+      { id: uid(), apparatus: effectiveSkillAp, name: newSkillName.trim(), status: newSkillStatus },
     ]);
     setNewSkillName('');
   };
@@ -186,32 +209,16 @@ export function AthleteProfileModal({
       )}
     >
       <div className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t.profile.name}>
-            <input
-              type="text"
-              className="kh-input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t.onboarding.namePlaceholder}
-              autoFocus={!existing}
-            />
-          </Field>
-          <Field label={t.discipline.title}>
-            <Segmented
-              value={discipline}
-              onChange={(d) => {
-                setDiscipline(d);
-                setNewSkillAp(DISCIPLINE_APPARATUS[d][0]);
-              }}
-              label={t.discipline.title}
-              options={[
-                { value: 'MAG', label: t.discipline.MAG },
-                { value: 'WAG', label: t.discipline.WAG },
-              ]}
-            />
-          </Field>
-        </div>
+        <Field label={t.profile.name}>
+          <input
+            type="text"
+            className="kh-input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t.onboarding.namePlaceholder}
+            autoFocus={!existing}
+          />
+        </Field>
 
         <CoachCategoryPicker mode="single" value={categoryId} onChange={setCategoryId} />
 
@@ -417,12 +424,12 @@ export function AthleteProfileModal({
                 <div className="space-y-3">
                   <div className="kh-inner space-y-2 p-3">
                     <div className="flex flex-wrap gap-1">
-                      {DISCIPLINE_APPARATUS[discipline].map((ap) => (
+                      {skillApparatusOptions.map((ap) => (
                         <button
                           key={ap}
                           type="button"
                           data-tone={ap}
-                          aria-pressed={newSkillAp === ap}
+                          aria-pressed={effectiveSkillAp === ap}
                           aria-label={`${code(ap)} · ${apparatusName(ap)}`}
                           title={apparatusName(ap)}
                           onClick={() => setNewSkillAp(ap)}
