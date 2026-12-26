@@ -323,8 +323,8 @@ export function CoachPlanDayEditor({
 
   return (
     <div className="space-y-3">
-      {/* Expanded day scope bar + multi-session + New session */}
-      {(scopeTag || isMultiSession) && (
+      {/* Expanded day scope bar */}
+      {scopeTag && (
         <div className="flex flex-wrap items-center gap-2">
           {scopeTag && (
             <span className="kh-tag" data-tone={scopeTag.tone}>{scopeTag.label}</span>
@@ -342,17 +342,6 @@ export function CoachPlanDayEditor({
           {canShowResetToRecurring && (
             <button type="button" className="kh-btn pressable" data-size="sm" onClick={onResetToRecurring}>
               <RotateCcw size={13} /> {t.coach.plan.resetToRecurring}
-            </button>
-          )}
-          {isMultiSession && (
-            <button
-              type="button"
-              className="kh-btn pressable ml-auto"
-              data-variant="solid"
-              data-size="sm"
-              onClick={addSession}
-            >
-              <Plus size={14} strokeWidth={2.6} /> {t.plan.newSession}
             </button>
           )}
         </div>
@@ -506,7 +495,6 @@ export function CoachPlanDayEditor({
                 onTapPrep={(cat) => handleTapPrep(session, cat)}
                 addedItems={builderOpen ? addedItems : undefined}
                 onRemoveItem={(blockId) => deleteBlockById(session, blockId)}
-                onAddSession={isMultiSession ? undefined : addSession}
                 onNext={
                   session.blocks.length > 0
                     ? () => {
@@ -547,6 +535,18 @@ export function CoachPlanDayEditor({
             </div>
           );
         })}
+      </div>
+
+      <div className="flex justify-end pt-1">
+        <button
+          type="button"
+          className="kh-btn pressable"
+          data-variant="solid"
+          data-size="sm"
+          onClick={addSession}
+        >
+          <Plus size={14} strokeWidth={2.6} /> {t.plan.newSession}
+        </button>
       </div>
 
       {editingTimeSession && (

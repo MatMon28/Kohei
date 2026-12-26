@@ -200,4 +200,52 @@ describe('export-agent-context', () => {
     expect(bundle).toContain('=== src/storage/storeRegistry.ts ===');
     expect(bundle).not.toContain('  1 | ');
   });
+
+  it('exports multiple named blocks in one run with shared --line-numbers and rejects duplicates/missing files', () => {
+    const outDir = makeTempDir();
+    const result = exportContext({
+      rootDir: DEFAULT_ROOT,
+      outDir,
+      blocks: [
+        { fileName: 'block-a', files: ['src\\storage\\storeRegistry.ts'] },
+        { fileName: 'block-b.md', files: ['src/types/focus.ts'] },
+      ],
+      lineNumbers: true,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.outputs.map((o) => o.fileName)).toEqual(['block-a.md', 'block-b.md']);
+    expect(fs.readFileSync(path.join(outDir, 'block-a.md'), 'utf8')).toContain('=== src/storage/storeRegistry.ts ===');
+    expect(fs.readFileSync(path.join(outDir, 'block-b.md'), 'utf8')).toContain('```ts\n  1 | ');
+
+    expect(() =>
+      exportContext({
+        rootDir: DEFAULT_ROOT,
+        outDir,
+        blocks: [
+          { fileName: 'dup.md', files: ['src/types/focus.ts'] },
+          { fileName: 'dup', files: ['src/storage/storeRegistry.ts'] },
+        ],
+      }),
+    ).toThrow(/Duplicate --block output bundle path/);
+
+    expect(() =>
+      exportContext({
+        rootDir: DEFAULT_ROOT,
+        outDir,
+        blocks: [
+          { fileName: 'bad.md', files: ['src/does-not-exist-a.ts', 'src/does-not-exist-b.ts'] },
+        ],
+      }),
+    ).toThrow(/src\/does-not-exist-a\.ts[\s\S]*src\/does-not-exist-b\.ts/);
+
+    expect(() =>
+      exportContext({
+        rootDir: DEFAULT_ROOT,
+        outDir,
+        blocks: [{ fileName: 'mix.md', files: ['src/types/focus.ts'] }],
+        files: ['src/types/focus.ts'],
+      }),
+    ).toThrow(/Cannot combine --block/);
+  });
 });

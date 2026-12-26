@@ -9,9 +9,9 @@ import {
   Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { isInjuryActiveOnDate } from '../../context/actions';
+import { formatInjuryLabel, isInjuryActiveOnDate } from '../../context/actions';
 import { useAppState, useAppUi } from '../../context/AppContext';
-import type { Apparatus, CoachAthlete, CoachGroup } from '../../types';
+import type { Apparatus, CoachAthlete, CoachGroup, CoachInjury } from '../../types';
 import { computeCoachRangeHours } from '../../utils/coachHours';
 import { resolveEffectiveGroupDay } from '../../utils/coachSchedule';
 import { todayKey } from '../../utils/dates';
@@ -33,7 +33,7 @@ import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 type GroupsSubtab = 'groups' | 'athletes' | 'coaches';
 
 export function CoachGroupsView() {
-  const { state, lang, apparatusName, t } = useAppState();
+  const { state, lang, code, apparatusName, t } = useAppState();
   const { openModal } = useAppUi();
   const { open: tourOpen, closeTour } = useCoachPageTour('groups');
   const [subtab, setSubtab] = useState<GroupsSubtab>('groups');
@@ -91,11 +91,12 @@ export function CoachGroupsView() {
 
   const activeInjuriesByAthlete = useMemo(() => {
     const today = todayKey();
-    const map = new Map<string, { count: number; restricted: Apparatus[] }>();
+    const map = new Map<string, { count: number; restricted: Apparatus[]; injuries: CoachInjury[] }>();
     for (const inj of state.coachInjuries) {
       if (!isInjuryActiveOnDate(inj, today)) continue;
-      const entry = map.get(inj.athleteId) ?? { count: 0, restricted: [] };
+      const entry = map.get(inj.athleteId) ?? { count: 0, restricted: [], injuries: [] };
       entry.count += 1;
+      entry.injuries.push(inj);
       for (const ap of inj.restrictedApparatus) {
         if (!entry.restricted.includes(ap)) entry.restricted.push(ap);
       }
@@ -125,9 +126,63 @@ export function CoachGroupsView() {
     () =>
       state.coachAthletes.filter((a) => {
         if (athleteGroupFilter && !a.groupIds.includes(athleteGroupFilter)) return false;
-        return matches(athleteQuery, a.name);
+        const terms: Array<string | undefined> = [
+          a.name,
+          a.categoryId ? categoryMap.get(a.categoryId)?.name : undefined,
+          a.discipline,
+          t.discipline[a.discipline],
+          a.notes,
+        ];
+        for (const gid of a.groupIds) {
+          const g = groupMap.get(gid);
+          if (!g) continue;
+          terms.push(
+            g.name,
+            g.discipline,
+            g.discipline === 'BOTH' ? t.coach.groups.bothDisciplines : t.discipline[g.discipline],
+          );
+          const sgId = a.subgroupByGroup[gid];
+          if (sgId) {
+            const sg = g.subgroups.find((item) => item.id === sgId);
+            if (sg) terms.push(sg.name, sg.short);
+          }
+        }
+        const activeInjuries = activeInjuriesByAthlete.get(a.id)?.injuries ?? [];
+        for (const inj of activeInjuries) {
+          terms.push(inj.title, formatInjuryLabel(inj, t.areas), inj.notes);
+          for (const bp of inj.bodyParts ?? []) {
+            terms.push(bp, t.areas[bp as keyof typeof t.areas]);
+          }
+          for (const ap of inj.restrictedApparatus) {
+            terms.push(ap, code(ap), apparatusName(ap));
+          }
+        }
+        for (const sk of a.skillsToLearn) {
+          terms.push(
+            sk.name,
+            sk.notes,
+            t.status[sk.status],
+            sk.apparatus,
+            code(sk.apparatus),
+            apparatusName(sk.apparatus),
+          );
+        }
+        return matches(athleteQuery, ...terms);
       }),
-    [state.coachAthletes, athleteGroupFilter, athleteQuery],
+    [
+      state.coachAthletes,
+      athleteGroupFilter,
+      athleteQuery,
+      categoryMap,
+      groupMap,
+      activeInjuriesByAthlete,
+      t.discipline,
+      t.coach.groups.bothDisciplines,
+      t.areas,
+      t.status,
+      code,
+      apparatusName,
+    ],
   );
 
   const dockAction = (() => {
@@ -403,14 +458,15 @@ export function CoachGroupsView() {
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="truncate text-sm font-extrabold text-ink">{ath.name}</div>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                                  <span>{t.discipline[ath.discipline]}</span>
-                                  {cat && <span>· {cat.name}</span>}
-                                  {ath.groupIds.map((gid) => {
-                                    const g = groupMap.get(gid);
-                                    return g ? <span key={gid} className="kh-tag !py-0 text-[10px]" data-tone={g.tone}>{g.name}</span> : null;
-                                  })}
-                                </div>
+                                {(cat || ath.groupIds.length > 0) && (
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                                    {cat && <span>{cat.name}</span>}
+                                    {ath.groupIds.map((gid) => {
+                                      const g = groupMap.get(gid);
+                                      return g ? <span key={gid} className="kh-tag !py-0 text-[10px]" data-tone={g.tone}>{g.name}</span> : null;
+                                    })}
+                                  </div>
+                                )}
                               </div>
                               {injuryCount > 0 && (
                                 <div className="flex flex-none flex-wrap items-center justify-end gap-1">

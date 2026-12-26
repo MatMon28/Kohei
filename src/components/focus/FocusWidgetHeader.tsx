@@ -37,39 +37,34 @@ export function FocusWidgetHeader({
       </span>
       {extraActions}
       <div className="flex flex-none items-center gap-0.5" role="group" aria-label={t.focus.layoutControls}>
-        <button
-          type="button"
-          className="kh-tile-btn pressable !size-7"
-          aria-pressed={size === 'STRIP'}
-          onClick={() => onSizeChange('STRIP')}
-          aria-label={t.focus.layoutStrip}
-          title={t.focus.layoutStrip}
-          data-toggle-hold-label={t.focus.layoutStrip}
-        >
-          <RectangleHorizontal size={13} />
-        </button>
-        <button
-          type="button"
-          className={cn(
-            'kh-tile-btn pressable !size-7',
-            size === 'HALF' && 'bg-card text-ink ring-1 ring-tone-border',
-          )}
-          aria-pressed={size === 'HALF'}
-          onClick={() => onSizeChange('HALF')}
-          aria-label={t.focus.layoutHalf}
-          title={t.focus.layoutHalf}
-          data-toggle-hold-label={t.focus.layoutHalf}
-        >
-          <SquareSplitVertical size={13} />
-        </button>
-        {!compact && (
+        {size !== 'STRIP' && (
           <button
             type="button"
-            className={cn(
-              'kh-tile-btn pressable !size-7',
-              size === 'FULL' && 'bg-card text-ink ring-1 ring-tone-border',
-            )}
-            aria-pressed={size === 'FULL'}
+            className="kh-tile-btn pressable !size-7"
+            onClick={() => onSizeChange('STRIP')}
+            aria-label={t.focus.layoutStrip}
+            title={t.focus.layoutStrip}
+            data-toggle-hold-label={t.focus.layoutStrip}
+          >
+            <RectangleHorizontal size={13} />
+          </button>
+        )}
+        {size !== 'HALF' && (
+          <button
+            type="button"
+            className="kh-tile-btn pressable !size-7"
+            onClick={() => onSizeChange('HALF')}
+            aria-label={t.focus.layoutHalf}
+            title={t.focus.layoutHalf}
+            data-toggle-hold-label={t.focus.layoutHalf}
+          >
+            <SquareSplitVertical size={13} />
+          </button>
+        )}
+        {!compact && size !== 'FULL' && (
+          <button
+            type="button"
+            className="kh-tile-btn pressable !size-7"
             onClick={() => onSizeChange('FULL')}
             aria-label={t.focus.layoutFull}
             title={t.focus.layoutFull}
@@ -103,6 +98,7 @@ export function FocusWidgetStrip({
   children,
   actions,
   onExpandHalf,
+  onExpandFull,
   onClose,
 }: {
   tone: string;
@@ -111,6 +107,8 @@ export function FocusWidgetStrip({
   children: ReactNode;
   actions?: ReactNode;
   onExpandHalf: () => void;
+  /** Optional Full-view expand action shown beside Half when Full mode is allowed (omitted in coexistCompact). */
+  onExpandFull?: () => void;
   onClose: () => void;
 }) {
   const { t } = useApp();
@@ -133,9 +131,22 @@ export function FocusWidgetStrip({
           onClick={onExpandHalf}
           aria-label={t.focus.layoutHalf}
           title={t.focus.layoutHalf}
+          data-toggle-hold-label={t.focus.layoutHalf}
         >
-          <Maximize2 size={13} />
+          <SquareSplitVertical size={13} />
         </button>
+        {onExpandFull && (
+          <button
+            type="button"
+            className="kh-tile-btn pressable !size-7"
+            onClick={onExpandFull}
+            aria-label={t.focus.layoutFull}
+            title={t.focus.layoutFull}
+            data-toggle-hold-label={t.focus.layoutFull}
+          >
+            <Maximize2 size={13} />
+          </button>
+        )}
         <button
           type="button"
           className="kh-tile-btn pressable !size-7"

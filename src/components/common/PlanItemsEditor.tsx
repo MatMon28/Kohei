@@ -257,7 +257,7 @@ export function PlanItemsEditor({
   ];
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       {label && <div className="kh-label !mb-0">{label}</div>}
 
       {/* Ordered item rows: all Routines -> all Skills -> all Notes */}
@@ -277,12 +277,12 @@ export function PlanItemsEditor({
                 data-plan-item-kind={item.kind}
                 className="space-y-1.5"
               >
-                <div className="flex min-h-12 items-center gap-2 rounded-2xl border border-line bg-card px-3 py-2">
+                <div className="flex min-h-10 items-center gap-1.5 rounded-2xl border border-line bg-card px-2.5 py-1.5">
                   <span className="kh-tag flex-none" data-tone={kindTagTone(item.kind)}>
                     <span data-tone-ink>{kindTagLabel(item.kind)}</span>
                   </span>
 
-                  <span className="min-w-0 flex-1 break-words whitespace-normal text-sm font-extrabold leading-snug text-ink">
+                  <span className="min-w-0 flex-1 break-words whitespace-normal text-[13px] font-extrabold leading-snug text-ink">
                     {item.text}
                     {inlineTag && (
                       <span className="font-semibold text-muted"> · {inlineTag}</span>
@@ -299,7 +299,7 @@ export function PlanItemsEditor({
                       aria-label={fmt(t.plan.editTargetLabel, { name: item.text })}
                       title={fmt(t.plan.editTargetLabel, { name: item.text })}
                       onClick={() => setExpandedRowId((prev) => (prev === item.id ? null : item.id))}
-                      className="kh-chip pressable flex-none font-extrabold tabular-nums"
+                      className="kh-chip pressable !min-h-7 flex-none !px-2 !text-xs font-extrabold tabular-nums"
                     >
                       {targetVal}×
                     </button>
@@ -307,20 +307,21 @@ export function PlanItemsEditor({
 
                   <button
                     type="button"
-                    className="kh-mini-btn pressable flex-none"
+                    className="kh-mini-btn pressable !size-7 flex-none"
                     onClick={() => removeItem(item.id)}
                     aria-label={t.common.remove}
                     title={t.common.remove}
                   >
-                    <X size={16} />
+                    <X size={15} />
                   </button>
                 </div>
 
                 {/* Auto-collapsing inline target & tag editor */}
                 {hasTarget && isExpanded && (
-                  <div className="space-y-2.5 rounded-2xl bg-inset p-3">
+                  <div className="space-y-2 rounded-2xl bg-inset p-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <Stepper
+                        compact
                         raised
                         value={targetVal}
                         min={1}
@@ -329,10 +330,12 @@ export function PlanItemsEditor({
                         label={`${item.text} ${t.plan.targetReps}`}
                       />
                       <Segmented<TargetCountMode>
+                        variant="pill"
+                        uniform
                         value={countModeVal}
                         onChange={(countMode) => patchItem(item.id, { countMode })}
                         label={item.text}
-                        className="ml-auto"
+                        className="ml-auto [&>button]:!min-h-7 [&>button]:!px-2.5 [&>button]:!text-xs"
                         options={countModeOptions}
                       />
                     </div>
@@ -348,7 +351,7 @@ export function PlanItemsEditor({
                           <button
                             key={len}
                             type="button"
-                            className="kh-chip pressable flex-none whitespace-nowrap"
+                            className="kh-chip pressable !min-h-8 flex-none whitespace-nowrap !px-2.5 !text-xs"
                             data-tone={resolvedTone}
                             aria-pressed={item.length === len}
                             onClick={() =>
@@ -372,7 +375,7 @@ export function PlanItemsEditor({
                           <button
                             key={env}
                             type="button"
-                            className="kh-chip pressable flex-none whitespace-nowrap"
+                            className="kh-chip pressable !min-h-8 flex-none whitespace-nowrap !px-2.5 !text-xs"
                             data-tone={resolvedTone}
                             aria-pressed={item.environmentTag === env}
                             onClick={() =>
@@ -395,14 +398,14 @@ export function PlanItemsEditor({
       )}
 
       {/* Add form (below the list) */}
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <Segmented<PlanItemKind>
           value={draftKind}
           onChange={handleKindChange}
           label={t.plan.itemKindLabel}
           uniform
           tone={resolvedTone}
-          className="w-full"
+          className="w-full [&>button]:!min-h-8 [&>button]:!px-2.5 [&>button]:!text-xs"
           options={[
             { value: 'ROUTINE', label: t.terms.routine },
             { value: 'SKILL', label: t.terms.skill },
@@ -414,6 +417,7 @@ export function PlanItemsEditor({
           <div className="flex items-center gap-1.5">
             <input
               type="text"
+              data-size="sm"
               className="kh-input min-w-0 flex-1"
               value={draftText}
               onFocus={() => {
@@ -440,14 +444,16 @@ export function PlanItemsEditor({
             />
             <button
               type="button"
-              className="kh-btn pressable flex-none"
+              className="kh-btn pressable !min-h-10 !w-10 flex-none !px-0"
               data-variant="solid"
               disabled={!draftText.trim()}
+              aria-label={t.common.add}
+              title={t.common.add}
               onPointerDown={(e) => e.preventDefault()}
               onMouseDown={(e) => e.preventDefault()}
               onClick={commitDraft}
             >
-              <Plus size={16} /> {t.common.add}
+              <Plus size={18} />
             </button>
           </div>
 
@@ -474,7 +480,7 @@ export function PlanItemsEditor({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => applySuggestion(sug)}
                     className={cn(
-                      'flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-hover',
+                      'flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-[13px] transition-colors hover:bg-hover',
                     )}
                   >
                     <span className="min-w-0 flex-1 truncate font-bold text-ink">
@@ -498,9 +504,10 @@ export function PlanItemsEditor({
 
         {/* Target & tag panel BELOW the input (hidden when Note is selected) */}
         {draftKind !== 'NOTE' && (
-          <div className="space-y-2.5 rounded-2xl bg-inset p-3">
+          <div className="space-y-2 rounded-2xl bg-inset p-2">
             <div className="flex flex-wrap items-center gap-2">
               <Stepper
+                compact
                 raised
                 value={draftTarget}
                 min={1}
@@ -509,10 +516,12 @@ export function PlanItemsEditor({
                 label={t.plan.targetReps}
               />
               <Segmented<TargetCountMode>
+                variant="pill"
+                uniform
                 value={draftCountMode}
                 onChange={setDraftCountMode}
                 label={t.plan.targetReps}
-                className="ml-auto"
+                className="ml-auto [&>button]:!min-h-7 [&>button]:!px-2.5 [&>button]:!text-xs"
                 options={countModeOptions}
               />
             </div>
@@ -528,7 +537,7 @@ export function PlanItemsEditor({
                   <button
                     key={len}
                     type="button"
-                    className="kh-chip pressable flex-none whitespace-nowrap"
+                    className="kh-chip pressable !min-h-8 flex-none whitespace-nowrap !px-2.5 !text-xs"
                     data-tone={resolvedTone}
                     aria-pressed={effectiveDraftLength === len}
                     onClick={() => setDraftLength((prev) => (prev === len ? undefined : len))}
@@ -550,7 +559,7 @@ export function PlanItemsEditor({
                   <button
                     key={env}
                     type="button"
-                    className="kh-chip pressable flex-none whitespace-nowrap"
+                    className="kh-chip pressable !min-h-8 flex-none whitespace-nowrap !px-2.5 !text-xs"
                     data-tone={resolvedTone}
                     aria-pressed={draftEnv === env}
                     onClick={() => setDraftEnv((prev) => (prev === env ? undefined : env))}

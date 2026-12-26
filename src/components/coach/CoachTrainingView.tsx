@@ -480,22 +480,12 @@ export function CoachTrainingView() {
                         code={code}
                         lang={lang}
                         dragLabel={t.common.dragToReorder}
-                        editLabel={t.common.edit}
                         onOpenDetail={(blockId, subgroupId) =>
                           setDetailTarget({
                             groupId: activeGroup.id,
                             sessionId: session.id,
                             blockId,
                             subgroupId,
-                          })
-                        }
-                        onEdit={(blockId) =>
-                          openModal({
-                            type: 'coachBlock',
-                            groupId: activeGroup.id,
-                            date: selectedDate,
-                            sessionId: session.id,
-                            blockId,
                           })
                         }
                         onReorder={(from, to) => {

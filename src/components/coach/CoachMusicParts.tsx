@@ -99,7 +99,7 @@ export function AssignmentRow({
       {dragHandle}
       <button
         type="button"
-        className="kh-btn pressable !px-2"
+        className="kh-btn pressable !size-8 !min-h-0 shrink-0 !rounded-full !p-0"
         data-size="sm"
         data-variant="tone"
         data-tone="PH"
@@ -407,7 +407,7 @@ export function GymnastMusicSection({
                         primary ? (
                           <button
                             type="button"
-                            className="kh-btn pressable !px-2"
+                            className="kh-btn pressable !size-8 !min-h-0 shrink-0 !rounded-full !p-0"
                             data-size="sm"
                             data-variant="tone"
                             data-tone="PH"
@@ -545,7 +545,7 @@ export function PrepPlanMusicSection({
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    className="kh-btn pressable !px-2"
+                    className="kh-btn pressable !size-8 !min-h-0 shrink-0 !rounded-full !p-0"
                     data-size="sm"
                     aria-label={t.music.addSong}
                     title={t.music.addSong}
@@ -556,7 +556,7 @@ export function PrepPlanMusicSection({
                   {active.length > 0 && (
                     <button
                       type="button"
-                      className="kh-btn pressable !px-2"
+                      className="kh-btn pressable !size-8 !min-h-0 shrink-0 !rounded-full !p-0"
                       data-size="sm"
                       data-variant="tone"
                       data-tone="PH"

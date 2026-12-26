@@ -158,6 +158,7 @@ export function FocusTimerWidget({ size, coexistCompact = false, controller }: {
         widgetAttrs={widgetAttrs}
         icon={<TimerIcon size={16} />}
         onExpandHalf={() => onSizeChange('HALF')}
+        onExpandFull={coexistCompact ? undefined : () => onSizeChange('FULL')}
         onClose={onClose}
         actions={(
           <>

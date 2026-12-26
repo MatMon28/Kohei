@@ -247,7 +247,7 @@ export function FocusWorkspace() {
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
               {coexistStrips.length > 0 && (
                 <div className="flex flex-none flex-col gap-1">
-                  {coexistStrips.map((id) => renderTool(id, 'STRIP'))}
+                  {coexistStrips.map((id) => renderTool(id, 'STRIP', true))}
                 </div>
               )}
               {coexistPrimary && (

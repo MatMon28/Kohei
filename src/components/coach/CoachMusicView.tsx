@@ -495,7 +495,7 @@ export function CoachMusicView() {
                               trailing={active.length > 0 ? (
                                 <button
                                   type="button"
-                                  className="kh-btn pressable !px-2"
+                                  className="kh-btn pressable !size-8 !min-h-0 shrink-0 !rounded-full !p-0"
                                   data-size="sm"
                                   data-variant="tone"
                                   data-tone="PH"

@@ -494,7 +494,7 @@ export function PlanDayEditor({
     </div>
   );
 
-  const renderSessionBuilder = (session: PlannedSession, isSingle: boolean) => {
+  const renderSessionBuilder = (session: PlannedSession) => {
     const apparatusCounts: Partial<Record<Apparatus, number>> = {};
     const prepCounts: Record<string, number> = {};
     for (const b of session.blocks) {
@@ -535,8 +535,6 @@ export function PlanDayEditor({
         onTapPrep={(cat) => void handleTapPrep(session, cat)}
         addedItems={addedItems}
         onRemoveItem={(blockId) => deleteBlockWithUndo(session.id, blockId)}
-        onAddSession={isSingle ? addSession : undefined}
-        onCopyPastDay={isSingle ? onCopyPastDay : undefined}
         onNext={session.blocks.length > 0 ? () => {
           setBuilderOpenMap((prev) => ({ ...prev, [session.id]: false }));
           onExpandBlock(session.blocks[0].id);
@@ -571,25 +569,6 @@ export function PlanDayEditor({
 
   return (
     <div className="space-y-3">
-      {!isSingleSession && (
-        <div className="flex flex-wrap items-center gap-2">
-          {onCopyPastDay && (
-            <button type="button" className="kh-btn pressable" data-size="sm" onClick={onCopyPastDay}>
-              <Copy size={14} /> {t.plan.copyFromPastDay}
-            </button>
-          )}
-          <button
-            type="button"
-            className="kh-btn pressable ml-auto"
-            data-size="sm"
-            data-variant="solid"
-            onClick={addSession}
-          >
-            <Plus size={15} strokeWidth={2.8} /> {t.plan.newSession}
-          </button>
-        </div>
-      )}
-
       {singleSession ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -606,7 +585,7 @@ export function PlanDayEditor({
               </button>
             )}
           </div>
-          {renderSessionBuilder(singleSession, true)}
+          {renderSessionBuilder(singleSession)}
           {renderSessionBlocks(singleSession)}
         </div>
       ) : (
@@ -640,13 +619,29 @@ export function PlanDayEditor({
                     <Trash2 size={16} />
                   </button>
                 </div>
-                {renderSessionBuilder(session, false)}
+                {renderSessionBuilder(session)}
                 {renderSessionBlocks(session)}
               </div>
             );
           })}
         </div>
       )}
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        {onCopyPastDay && (
+          <button type="button" className="kh-btn pressable" data-size="sm" onClick={onCopyPastDay}>
+            <Copy size={14} /> {t.plan.copyFromPastDay}
+          </button>
+        )}
+        <button
+          type="button"
+          className="kh-btn pressable ml-auto"
+          data-size="sm"
+          data-variant="solid"
+          onClick={addSession}
+        >
+          <Plus size={15} strokeWidth={2.8} /> {t.plan.newSession}
+        </button>
+      </div>
       {(() => {
         const keypadSession = durationKeypadSessionId ? effectiveSessions.find((s) => s.id === durationKeypadSessionId) : undefined;
         if (!keypadSession) return null;

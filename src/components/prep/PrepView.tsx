@@ -710,7 +710,7 @@ export function PrepView() {
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                className="kh-chip pressable"
                 aria-pressed={selectedGroupIds.length === 0}
                 onClick={selectAllPrepGroups}
               >
@@ -721,7 +721,7 @@ export function PrepView() {
                   key={g.id}
                   type="button"
                   data-tone={g.tone}
-                  className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                  className="kh-chip pressable"
                   aria-pressed={selectedGroupIds.includes(g.id)}
                   onClick={() => togglePrepGroup(g.id)}
                 >

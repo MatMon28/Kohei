@@ -363,6 +363,7 @@ export function CoachPlanSplitEditor({
                 {activeDetail.kind === 'PREP' && orderedPrepPlans.length > 0 && (
                   <SearchSelectField
                     size="sm"
+                    inlineSearch
                     value={activeDetail.prepPlanId}
                     onChange={(id) => {
                       const plan = id ? orderedPrepPlans.find((p) => p.id === id) : undefined;
@@ -373,7 +374,6 @@ export function CoachPlanSplitEditor({
                       });
                     }}
                     placeholder={t.coach.plan.selectPrepPlan}
-                    emptyOptionLabel={t.common.none}
                     ariaLabel={t.coach.schedule.linkedPrepPlan}
                     tone={activeTone}
                     options={prepPlanOptions}

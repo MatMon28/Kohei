@@ -15,6 +15,10 @@ declare module '*scripts/export-agent-context.mjs' {
     uncategorized: string[];
     duplicates: Array<{ file: string; modules: string[] }>;
   }
+  export interface ExportBlockSpec {
+    fileName: string;
+    files: string[];
+  }
   export interface ExportContextOptions {
     rootDir?: string;
     outDir?: string;
@@ -22,6 +26,7 @@ declare module '*scripts/export-agent-context.mjs' {
     catalogOnly?: boolean;
     files?: string[];
     bundleFile?: string;
+    blocks?: ExportBlockSpec[];
     lineNumbers?: boolean;
   }
   export interface ExportContextResult {

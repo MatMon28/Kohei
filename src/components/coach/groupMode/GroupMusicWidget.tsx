@@ -136,6 +136,7 @@ export function GroupMusicWidget({
         widgetAttrs={{ 'data-group-widget': 'music' }}
         icon={<Music size={16} />}
         onExpandHalf={() => onSizeChange('HALF')}
+        onExpandFull={coexistCompact ? undefined : () => onSizeChange('FULL')}
         onClose={onClose}
         actions={
           currentItem ? (

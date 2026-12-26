@@ -622,6 +622,7 @@ export function generateCatalog(modules, rootDir = DEFAULT_ROOT) {
 Total: ${modules.length} modules, ${totalFiles} files (~${(totalBytes / 1000).toFixed(1)} KB raw).
 - Export selected modules (250 KB chunks): \`node scripts/export-agent-context.mjs --only=<id1>,<id2>\`
 - Export a single concatenated bundle: \`node scripts/export-agent-context.mjs --files=<path1>,<path2> [--bundle=<name.md|.txt>] [--line-numbers]\`
+- Export multiple named bundles in one run: \`node scripts/export-agent-context.mjs --block=<name1>.md:<path1,path2> --block=<name2>.md:<path3,path4> [--line-numbers]\`
 
 | Module ID | Description | Files | Est. KB | Key paths |
 | --- | --- | ---: | ---: | --- |
@@ -712,6 +713,34 @@ function deleteExistingOutputs(outDir) {
   return deleted;
 }
 
+function resolveBundleFileName(rawName, defaultExt = '.txt') {
+  const base = path.basename(rawName.trim());
+  return /\.(md|txt)$/i.test(base) ? base : `${base}${defaultExt}`;
+}
+
+function parseBlockSpec(rawValue) {
+  const colonIdx = rawValue.indexOf(':');
+  if (colonIdx === -1) {
+    throw new Error(`Invalid --block value "${rawValue}": expected <bundle>:<path1,path2>`);
+  }
+  const rawName = rawValue.slice(0, colonIdx).trim();
+  if (!rawName) {
+    throw new Error(`Invalid --block value "${rawValue}": bundle name cannot be empty`);
+  }
+  const rawFiles = rawValue.slice(colonIdx + 1);
+  const blockFiles = rawFiles
+    .split(',')
+    .map((f) => normalizeRelPath(f.trim()))
+    .filter(Boolean);
+  if (blockFiles.length === 0) {
+    throw new Error(`Invalid --block value "${rawValue}": file list cannot be empty`);
+  }
+  return {
+    fileName: resolveBundleFileName(rawName, '.md'),
+    files: blockFiles,
+  };
+}
+
 export function exportContext({
   rootDir = DEFAULT_ROOT,
   outDir = DEFAULT_OUT_DIR,
@@ -719,6 +748,7 @@ export function exportContext({
   files = null,
   bundle = false,
   bundleFile = null,
+  blocks = null,
   lineNumbers = false,
   catalogOnly = false,
   checkOnly = false,
@@ -734,6 +764,90 @@ export function exportContext({
     const catalogPath = path.join(outDir, 'CATALOG.md');
     fs.writeFileSync(catalogPath, generateCatalog(modules, rootDir), 'utf8');
     return { ok: true, catalogPath, modules, outputs: [] };
+  }
+
+  if (blocks && blocks.length > 0) {
+    if (bundle || bundleFile || (files && files.length > 0)) {
+      throw new Error('Cannot combine --block with --files or --bundle in the same invocation.');
+    }
+
+    // Validate duplicate resolved bundle paths and missing files before writing anything
+    const seenOutputPaths = new Map();
+    const missingFiles = [];
+    const seenMissing = new Set();
+    const resolvedBlocks = [];
+
+    for (const block of blocks) {
+      const fileName = resolveBundleFileName(block.fileName, '.md');
+      const outPath = path.join(outDir, fileName);
+      const outKey = process.platform === 'win32' ? outPath.toLowerCase() : outPath;
+      if (seenOutputPaths.has(outKey)) {
+        throw new Error(`Duplicate --block output bundle path: ${fileName}`);
+      }
+      seenOutputPaths.set(outKey, fileName);
+
+      const dedupedFiles = [];
+      const seenBlockFiles = new Set();
+      for (const rawFile of block.files) {
+        const relPath = normalizeRelPath(rawFile.trim());
+        if (!relPath || seenBlockFiles.has(relPath)) continue;
+        seenBlockFiles.add(relPath);
+        dedupedFiles.push(relPath);
+        const absPath = path.join(rootDir, relPath);
+        if (!fs.existsSync(absPath) && !seenMissing.has(relPath)) {
+          seenMissing.add(relPath);
+          missingFiles.push(relPath);
+        }
+      }
+      if (dedupedFiles.length === 0) {
+        throw new Error(`Block "${fileName}" has an empty file list.`);
+      }
+      resolvedBlocks.push({ fileName, files: dedupedFiles });
+    }
+
+    if (missingFiles.length > 0) {
+      throw new Error(
+        `Missing file(s) requested in --block:\n${missingFiles.map((f) => `  - ${f}`).join('\n')}`,
+      );
+    }
+
+    fs.mkdirSync(outDir, { recursive: true });
+    const deletedTxt = deleteExistingOutputs(outDir);
+
+    const outputs = resolvedBlocks.map((block) => {
+      const isMarkdown = block.fileName.toLowerCase().endsWith('.md');
+      const content = buildBundleContent(rootDir, block.files, { isMarkdown, lineNumbers });
+      const outPath = path.join(outDir, block.fileName);
+      fs.writeFileSync(outPath, content, 'utf8');
+      const bytes = Buffer.byteLength(content, 'utf8');
+      return {
+        fileName: block.fileName,
+        partLabel: '',
+        bytes,
+        files: block.files,
+        content,
+        moduleId: 'block',
+        moduleTitle: 'Context Block',
+      };
+    });
+
+    const knownIds = modules.map((m) => m.id);
+    fs.writeFileSync(path.join(outDir, 'CATALOG.md'), generateCatalog(modules, rootDir), 'utf8');
+    fs.writeFileSync(
+      path.join(outDir, 'README.md'),
+      generateReadme(outputs, ['block'], knownIds, { bundleMode: true }),
+      'utf8',
+    );
+
+    return {
+      ok: true,
+      modules,
+      selectedIds: ['block'],
+      deletedTxt,
+      outputs,
+      uncategorized,
+      duplicates,
+    };
   }
 
   const knownIds = modules.map((m) => m.id);
@@ -791,8 +905,7 @@ export function exportContext({
       }
     }
 
-    const rawBundleName = bundleFile ? path.basename(bundleFile) : 'bundle.txt';
-    const fileName = /\.(md|txt)$/i.test(rawBundleName) ? rawBundleName : `${rawBundleName}.txt`;
+    const fileName = bundleFile ? resolveBundleFileName(bundleFile, '.txt') : 'bundle.txt';
     const isMarkdown = fileName.toLowerCase().endsWith('.md');
 
     fs.mkdirSync(outDir, { recursive: true });
@@ -870,6 +983,7 @@ function parseCliArgs(argv) {
   let lineNumbers = false;
   const only = [];
   const files = [];
+  const blocks = [];
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -886,6 +1000,9 @@ function parseCliArgs(argv) {
       if (!value) throw new Error('Missing filename after --bundle=');
       bundle = true;
       bundleFile = value;
+    } else if (arg.startsWith('--block=')) {
+      const value = arg.slice('--block='.length);
+      blocks.push(parseBlockSpec(value));
     } else if (arg === '--line-numbers' || arg === '--lines' || arg === '-n') {
       lineNumbers = true;
     } else if (arg.startsWith('--only=')) {
@@ -923,6 +1040,10 @@ function parseCliArgs(argv) {
     }
   }
 
+  if (blocks.length > 0 && (bundle || bundleFile || files.length > 0)) {
+    throw new Error('Cannot combine --block with --files or --bundle in the same invocation.');
+  }
+
   return {
     checkOnly,
     catalogOnly,
@@ -931,6 +1052,7 @@ function parseCliArgs(argv) {
     lineNumbers,
     only: all || only.length === 0 ? null : only,
     files: all || files.length === 0 ? null : files,
+    blocks: blocks.length === 0 ? null : blocks,
   };
 }
 
@@ -975,6 +1097,7 @@ function main() {
       files: parsed.files,
       bundle: parsed.bundle,
       bundleFile: parsed.bundleFile,
+      blocks: parsed.blocks,
       lineNumbers: parsed.lineNumbers,
     });
   } catch (err) {
@@ -986,7 +1109,10 @@ function main() {
     `Exported ${result.outputs.length} file(s) + README.md + CATALOG.md to exports/agent-context/ (removed ${result.deletedTxt.length} stale .txt file(s))`,
   );
   for (const o of result.outputs) {
-    console.log(`  ${o.fileName.padEnd(36)} ${(o.bytes / 1000).toFixed(1).padStart(6)} KB  (${o.files.length} files)`);
+    const warn = o.bytes > MAX_BYTES ? '  [>250 KB]' : '';
+    console.log(
+      `  ${o.fileName.padEnd(36)} ${(o.bytes / 1000).toFixed(1).padStart(6)} KB  (${o.files.length} files)${warn}`,
+    );
   }
   if (result.uncategorized.length > 0) {
     console.warn(`\nWARNING: ${result.uncategorized.length} uncategorized file(s):`);

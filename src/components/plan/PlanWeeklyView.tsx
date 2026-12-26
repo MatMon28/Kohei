@@ -570,9 +570,9 @@ export function PlanWeeklyView({
   return (
     <div data-tour-id="gymnast-plan-weekly-builder" className="space-y-2.5">
       {/* Planned sessions card (replaces planned time) */}
-      <section className="kh-card flex flex-wrap items-center justify-between gap-3 p-4">
+      <section className="kh-card flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
         <div className="min-w-0 flex-1">
-          <div className="text-base font-extrabold">{t.plan.plannedSessions}</div>
+          <div className="text-sm font-extrabold text-ink">{t.plan.plannedSessions}</div>
         </div>
         <Stepper
           value={weekAggregate.targetSessions}
@@ -588,6 +588,7 @@ export function PlanWeeklyView({
       </section>
 
       <PlanBlockBuilder
+        surface="card"
         open={weeklyPickerOpen}
         onToggleOpen={() => onSetPickerOpen(!weeklyPickerOpen)}
         title={t.plan.weeklySelectBlocksTitle}
