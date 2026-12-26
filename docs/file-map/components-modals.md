@@ -52,7 +52,7 @@
 | `settings/SettingsAppearanceSection.tsx` | `Settings > Language` & `Appearance` (4 colour modes `Light`/`Lite Dark`/`Dark`/`System`, 9 styles grid, Mono hue picker, `Animations`, and `Haptic feedback`). |
 | `settings/SettingsTrainingSection.tsx` | `Settings > Training Page` (quick-add dock DnD, visible tiles grid, Coach widget toggles) & Gymnast-only `Training Mode` (Focus widgets, `Hide dock in Full view`, Android Pinning/DND). |
 | `settings/SettingsPagesSection.tsx` | `Settings > Pages` (show/hide/reorder tabs for Gymnast & Coach) and `SettingsPlanSection` (`Settings > Plan Page` block tap behavior). |
-| `settings/SettingsPrepSection.tsx` | `Settings > Prep Page` section: 6-button Prep dock reorder/add/reset, category visibility grid, and inline category create/edit/delete (with 2s Undo). |
+| `settings/SettingsPrepSection.tsx` | `Settings > Prep Page` section: category visibility grid and inline category create/edit/delete (with 2s Undo). |
 | `settings/SettingsScheduleSection.tsx` | `Settings > Training Schedule` (Gymnast week start, weekday `Rest`/`Training` rows with keypad durations, expandable session & per-apparatus durations) & `Places & default schedule` (Coach week start, default block duration & gym places). |
 | `settings/SettingsDataSection.tsx` | `Settings > Data & backup` (2-col storage stats, sample data, selective delete, JSON backup/restore, `.xlsx` export in Gymnast Mode, Coach `.zip` music bundle in Coach Mode). |
 

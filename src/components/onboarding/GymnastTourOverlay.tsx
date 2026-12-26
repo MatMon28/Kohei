@@ -359,8 +359,8 @@ export function GymnastTourOverlay() {
         interactive: true,
         tone: TAB_TONE.routines,
         spotlight: {
-          targetSelector: '[data-dock-action="new-skill"]',
-          fallbackSelectors: ['[data-dock]'],
+          targetSelector: '[data-tour-id="routines-first-tile"] [data-tile-add]',
+          fallbackSelectors: ['[data-tour-id="routines-first-tile"]'],
           title: steps.routinesTapAddSkill.title,
           body: steps.routinesTapAddSkill.body,
         },

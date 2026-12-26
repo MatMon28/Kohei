@@ -4,19 +4,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoachGroupsView } from '../src/components/coach/CoachGroupsView';
 import { CoachMusicView } from '../src/components/coach/CoachMusicView';
 import { CoachPlanView } from '../src/components/coach/CoachPlanView';
+import { CoachScheduleGrid } from '../src/components/coach/CoachScheduleGrid';
 import { CoachScheduleView } from '../src/components/coach/CoachScheduleView';
 import { CoachStatsView } from '../src/components/coach/CoachStatsView';
 import { CoachTrainingView } from '../src/components/coach/CoachTrainingView';
 import { MonthCalendarModal } from '../src/components/common/MonthCalendarModal';
 import { PageSwiper } from '../src/components/common/PageSwiper';
+import { PlanView } from '../src/components/plan/PlanView';
 import { PrepView } from '../src/components/prep/PrepView';
+import { RoutinesView } from '../src/components/routines/RoutinesView';
 import { AppProvider } from '../src/context/AppContext';
 import { emptyState } from '../src/context/appStorage';
 import { CoachMusicProvider } from '../src/context/CoachMusicContext';
 import { CoachWidgetsProvider } from '../src/context/CoachWidgetsContext';
 import { FocusProvider } from '../src/context/FocusContext';
 import type { AppState, CoachTabId } from '../src/types';
-import { formatDay, formatMonth, shiftDay, todayKey } from '../src/utils/dates';
+import { formatDay, formatMonth, formatWeekRange, shiftDay, todayKey } from '../src/utils/dates';
 import { weekStartOf } from '../src/utils/planning';
 
 function dispatchPointer(
@@ -178,9 +181,10 @@ describe('MonthCalendarModal & CoachPlanView swipe parity', () => {
 
     const currentWs = weekStartOf(todayKey(), state.settings.weekStartsOnMonday);
     const nextWs = shiftDay(currentWs, 7);
-    const formatRange = (ws: string) => `${formatDay(ws, 'en', 'short')} – ${formatDay(shiftDay(ws, 6), 'en', 'short')}`;
+    const formatRange = (ws: string) => formatWeekRange(ws, shiftDay(ws, 6), 'en');
 
     const initialSpan = screen.getByText(formatRange(currentWs));
+    expect(initialSpan.textContent).not.toMatch(/\b\d{4}\b/);
     const pill = initialSpan.closest('button') as HTMLElement;
     expect(pill.style.touchAction).toBe('pan-y');
 
@@ -415,5 +419,136 @@ describe('MonthCalendarModal & CoachPlanView swipe parity', () => {
       dispatchPointer(monthBtn, 'pointerup', 18, 260, 100);
     });
     expect(screen.getByTestId('coach-active-tab').textContent).toBe('music');
+  });
+
+  it('omits the bottom ActionDock on Prep and Apparatus, and opens a Routine/Skill chooser on Apparatus +', () => {
+    const state = makeBaseState('GYMNAST');
+    const { unmount } = render(
+      <AppProvider initial={state}>
+        <PrepView />
+      </AppProvider>,
+    );
+    expect(document.querySelector('[data-dock]')).toBeNull();
+    unmount();
+
+    render(
+      <AppProvider initial={state}>
+        <RoutinesView />
+      </AppProvider>,
+    );
+    expect(document.querySelector('[data-dock]')).toBeNull();
+
+    const addFxBtn = screen.getByRole('button', { name: 'Add · Floor' });
+    fireEvent.click(addFxBtn);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New routine' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New skill' })).toBeTruthy();
+
+    // Closing and opening VT offers New routine + New skill
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add · Vault' }));
+    expect(screen.getByRole('button', { name: 'New routine' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New skill' })).toBeTruthy();
+  });
+
+  it('omits the year in PlanView top week header while showing it when the calendar modal opens', () => {
+    const state = makeBaseState('GYMNAST');
+    render(
+      <AppProvider initial={state}>
+        <PlanView />
+      </AppProvider>,
+    );
+    const currentWs = weekStartOf(todayKey(), state.settings.weekStartsOnMonday);
+    const weekLabel = formatWeekRange(currentWs, shiftDay(currentWs, 6), 'en');
+    const pillBtn = screen.getByText(weekLabel).closest('button') as HTMLElement;
+    expect(pillBtn.textContent).not.toMatch(/\b\d{4}\b/);
+
+    fireEvent.click(pillBtn);
+    const [year, month] = currentWs.split('-').map(Number);
+    expect(screen.getByText(formatMonth(year, month - 1, 'en'))).toBeTruthy();
+  });
+
+  it('widens timeline columns containing subgroup splits so mobile split tiles stay readable with horizontal scroll', () => {
+    const state = makeBaseState('COACH');
+    const splitGroup = {
+      id: 'g-split',
+      name: 'Senior',
+      discipline: 'MAG' as const,
+      categoryIds: [],
+      tone: 'FX' as const,
+      subgroups: [
+        { id: 'sg-a', name: 'Group A', short: 'A' },
+        { id: 'sg-b', name: 'Group B', short: 'B' },
+      ],
+      coachIds: [],
+      trainingDays: ['mon' as const],
+      startTime: '16:00',
+      endTime: '18:00',
+      updatedAt: '2026-06-01T00:00:00.000Z',
+    };
+    const plainGroup = {
+      ...splitGroup,
+      id: 'g-plain',
+      name: 'Junior',
+      tone: 'SR' as const,
+      subgroups: [],
+    };
+    const entries = [
+      {
+        group: splitGroup,
+        sessions: [{
+          id: 's-1',
+          groupId: splitGroup.id,
+          name: 'Session 1',
+          isRest: false,
+          startTime: '16:00',
+          endTime: '17:00',
+          blocks: [{
+            id: 'b-split',
+            startTime: '16:00',
+            endTime: '16:45',
+            minutes: 45,
+            kind: 'APPARATUS' as const,
+            activity: 'FX',
+            splitBySubgroup: true,
+            bySubgroup: {
+              'sg-a': { kind: 'APPARATUS' as const, activity: 'FX' },
+              'sg-b': { kind: 'APPARATUS' as const, activity: 'PH' },
+            },
+          }],
+        }],
+      },
+      {
+        group: plainGroup,
+        sessions: [{
+          id: 's-2',
+          groupId: plainGroup.id,
+          name: 'Session 1',
+          isRest: false,
+          startTime: '16:00',
+          endTime: '17:00',
+          blocks: [{
+            id: 'b-plain',
+            startTime: '16:00',
+            endTime: '16:45',
+            minutes: 45,
+            kind: 'APPARATUS' as const,
+            activity: 'SR',
+            splitBySubgroup: false,
+          }],
+        }],
+      },
+    ];
+
+    const { container } = render(
+      <AppProvider initial={state}>
+        <CoachScheduleGrid entries={entries} date="2026-06-15" layoutMode="TIMELINE" />
+      </AppProvider>,
+    );
+
+    const headerGrid = container.querySelector('.kh-schedule-sticky-head') as HTMLElement;
+    expect(headerGrid.style.gridTemplateColumns).toBe('3.5rem minmax(14rem, 14fr) minmax(8.5rem, 8.5fr)');
+    const matrixInner = headerGrid.parentElement as HTMLElement;
+    expect(matrixInner.style.minWidth).toBe('max(100%, 27rem)');
   });
 });

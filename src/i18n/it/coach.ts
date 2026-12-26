@@ -265,7 +265,7 @@ export const itCoach: typeof enCoach = {
         headerTitle: 'Piani e Storico',
         headerBody: 'Alterna i piani Prep taggati per gruppo e lo storico delle sessioni svolte.',
         dockTitle: 'Aggiungi un piano',
-        dockBody: 'Tocca un’icona categoria in basso per creare un nuovo piano di forza, condizionamento o mobilità.',
+        dockBody: 'Tocca + su una categoria per creare un nuovo piano di forza, condizionamento o mobilità.',
       },
       groups: {
         subtabsTitle: 'Sezioni anagrafica',

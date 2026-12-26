@@ -316,6 +316,11 @@ describe('Component CSS parts', () => {
     }
   });
 
+  it('keeps Classic NEUTRAL tiles opaque on --bg-card so Other and Places tiles never blend into --bg-canvas', () => {
+    const cards = styles('cards.css');
+    expect(cards).toMatch(/html\[data-theme="classic"\]\s+\.kh-tile\[data-tone="NEUTRAL"\]\s*\{[^}]*background:\s*var\(--bg-card\);/);
+  });
+
   it('consolidates reduced-motion transition overrides in motion.css', () => {
     const motion = styles('motion.css');
     const reducedBlock = motion.slice(motion.indexOf('@media (prefers-reduced-motion: reduce)'));

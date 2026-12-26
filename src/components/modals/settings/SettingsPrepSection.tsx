@@ -2,7 +2,6 @@ import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { deletePrepCategory, restorePrepCategoryBundle, snapshotPrepCategoryDelete } from '../../../context/actions';
-import { defaultPrepDock, MAX_DOCK_BUTTONS } from '../../../context/appStorage';
 import { prepCategoryName, sortPrepCategories } from '../../../data/prepCategories';
 import type { PrepCategory, Settings } from '../../../types';
 import { fmt } from '../../../utils/search';
@@ -11,7 +10,7 @@ import { Collapse } from '../../common/Collapse';
 import { PrepTabIcon } from '../../common/Header';
 import { PrepIcon } from '../../common/PrepIcon';
 import { PrepCategoryForm } from '../../prep/PrepCategoryForm';
-import { DockReorderEditor, SettingsSection, SubSection, VisibilityTileButton, type DockEditorItem } from './SettingsParts';
+import { SettingsSection, SubSection, VisibilityTileButton } from './SettingsParts';
 
 export function SettingsPrepSection({
   patch,
@@ -22,40 +21,7 @@ export function SettingsPrepSection({
   const { settings } = state;
 
   const sortedCategories = useMemo(() => sortPrepCategories(state.prepCategories), [state.prepCategories]);
-  const categoriesById = useMemo(() => new Map(sortedCategories.map((c) => [c.id, c])), [sortedCategories]);
-
-  const defaultIds = useMemo(() => defaultPrepDock(sortedCategories.map((c) => c.id)), [sortedCategories]);
-  const prepDock = useMemo(() => {
-    const raw = settings.prepDockButtons;
-    if (!raw || raw.length === 0) return defaultIds;
-    const valid = raw.filter((id) => categoriesById.has(id));
-    return valid.length > 0 ? valid.slice(0, MAX_DOCK_BUTTONS) : defaultIds;
-  }, [settings.prepDockButtons, categoriesById, defaultIds]);
-
-  const available = sortedCategories.filter((c) => !prepDock.includes(c.id));
   const hiddenSet = new Set(settings.hiddenPrepCategories ?? []);
-
-  const reorderPrepDock = (from: number, to: number) => {
-    if (from === to || from < 0 || to < 0 || from >= prepDock.length || to >= prepDock.length) return;
-    const next = [...prepDock];
-    const [item] = next.splice(from, 1);
-    next.splice(to, 0, item);
-    patch({ prepDockButtons: next });
-  };
-
-  const toDockItem = (cat: PrepCategory): DockEditorItem<string> => ({
-    id: cat.id,
-    label: prepCategoryName(cat, lang),
-    tone: cat.tone,
-    icon: <PrepIcon id={cat.icon} size={16} />,
-    chipIcon: <PrepIcon id={cat.icon} size={14} />,
-  });
-
-  const dockItems = prepDock
-    .map((id) => categoriesById.get(id))
-    .filter((c): c is PrepCategory => Boolean(c))
-    .map(toDockItem);
-  const availableItems = available.map(toDockItem);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<PrepCategory | undefined>(undefined);
@@ -89,26 +55,6 @@ export function SettingsPrepSection({
 
   return (
     <SettingsSection icon={<PrepTabIcon size={17} />} tone="HB" title={t.settings.prepPage} defaultOpen={false}>
-      <SubSection title={t.settings.dock} hint={`${t.settings.dockHint} (${fmt(t.settings.dockCount, { n: prepDock.length })})`}>
-        <DockReorderEditor
-          items={dockItems}
-          available={availableItems}
-          maxItems={MAX_DOCK_BUTTONS}
-          dragLabel={t.common.dragToReorder}
-          removeLabel={t.common.remove}
-          fullLabel={t.settings.dockFull}
-          resetLabel={t.settings.resetDock}
-          onReorder={reorderPrepDock}
-          onRemove={(id) => patch({ prepDockButtons: prepDock.filter((entry) => entry !== id) })}
-          onAdd={(id) => {
-            if (prepDock.length < MAX_DOCK_BUTTONS) {
-              patch({ prepDockButtons: [...prepDock, id] });
-            }
-          }}
-          onReset={() => patch({ prepDockButtons: defaultIds })}
-        />
-      </SubSection>
-
       <SubSection title={t.settings.prepCategoriesTitle} hint={t.settings.prepCategoriesHint}>
         <div className="grid grid-cols-3 gap-1.5">
           {sortedCategories.map((cat) => {

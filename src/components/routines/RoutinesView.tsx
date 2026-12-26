@@ -14,13 +14,13 @@ import { fmt, formatScore, matches } from '../../utils/search';
 import { useTileGridSpans } from '../../utils/tileGrid';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useInfiniteSlice } from '../../utils/useInfiniteSlice';
-import { ActionDock } from '../common/ActionDock';
 import { SkillStarIcon } from '../common/SkillStarIcon';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { AttemptLine, CollapsibleHistory } from '../common/AttemptParts';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput, Segmented } from '../common/Controls';
 import { DateRangePills } from '../common/DateRangePills';
+import { Modal } from '../common/Modal';
 import { SkillRowCompact } from '../common/SkillRowCompact';
 import { SwipeTabs } from '../common/SwipeTabs';
 import { VaultGroupLabel } from '../common/targetItems';
@@ -121,7 +121,7 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
 }
 
 function ApparatusWorkTile({
-  apparatus, routines, skills, apparatusAttempts, byTargetId, compact = false, spanFull = false,
+  apparatus, routines, skills, apparatusAttempts, byTargetId, compact = false, spanFull = false, tourId, onOpenAddMenu,
 }: {
   apparatus: Apparatus;
   routines: Routine[];
@@ -130,6 +130,8 @@ function ApparatusWorkTile({
   byTargetId: Map<string, UAttempt[]>;
   compact?: boolean;
   spanFull?: boolean;
+  tourId?: string;
+  onOpenAddMenu: (ap: Apparatus) => void;
 }) {
   const { t, lang, apparatusName, allSkills, skillName, learningSkillById } = useAppState();
   const { toggleExpanded, openModal, groupSessionView } = useAppUi();
@@ -186,11 +188,10 @@ function ApparatusWorkTile({
       compact={compact}
       spanFull={spanFull}
       empty={isEmpty}
+      tourId={tourId}
       expanded={expanded} onToggle={() => toggleExpanded(key)}
-      onAdd={readOnly ? undefined : () => openModal(view === 'SKILL' ? { type: 'addSkill', apparatus } : { type: 'routine', apparatus })}
-      addLabel={view === 'SKILL'
-        ? `${t.skillsTab.addSkillTitle} · ${apparatusName(apparatus)}`
-        : `${isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor} · ${apparatusName(apparatus)}`}
+      onAdd={readOnly ? undefined : () => onOpenAddMenu(apparatus)}
+      addLabel={`${t.common.add} · ${apparatusName(apparatus)}`}
       compactSummary={isEmpty ? t.routinesTab.nothingYet : compactParts.join(' · ')}
       summary={isEmpty ? t.routinesTab.nothingYet : (
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -584,11 +585,12 @@ function RoutinesHistorySubview({ allAttempts }: { allAttempts: UAttempt[] }) {
 
 /** Unified Routines & Skills tab: Routines & Skills | History switcher. */
 export function RoutinesView() {
-  const { state, t, apparatusList, code, resolveSkill } = useAppState();
+  const { state, t, apparatusList, apparatusName, code, resolveSkill } = useAppState();
   const { openModal, groupSessionView } = useAppUi();
   const readOnly = Boolean(groupSessionView?.lockApparatusTab);
   const [subview, setSubview] = useState<'routines' | 'history'>('routines');
   const [shownHiddenApparatus, setShownHiddenApparatus] = useState<Partial<Record<Apparatus, boolean>>>({});
+  const [addMenuApparatus, setAddMenuApparatus] = useState<Apparatus | null>(null);
   const discipline = state.profile?.discipline ?? 'MAG';
   const { all: allAttempts, byApparatus, byTargetId } = getAttemptIndex(state);
   const workingIds = useMemo(() => {
@@ -675,14 +677,16 @@ export function RoutinesView() {
 
       {subview === 'routines' ? (
         <div className="anim-stagger grid grid-cols-2 gap-2.5">
-          {visibleApparatusList.map((apparatus) => (
+          {visibleApparatusList.map((apparatus, idx) => (
             <ApparatusWorkTile key={apparatus} apparatus={apparatus}
               routines={routinesByApparatus.get(apparatus) ?? EMPTY_ROUTINES}
               skills={workingSkillsByApparatus.get(apparatus) ?? EMPTY_SKILLS}
               apparatusAttempts={byApparatus.get(apparatus) ?? EMPTY_ATTEMPTS}
               byTargetId={byTargetId}
               compact
-              spanFull={tileSpans[`routines:${apparatus}`] === 2} />
+              spanFull={tileSpans[`routines:${apparatus}`] === 2}
+              tourId={idx === 0 ? 'routines-first-tile' : undefined}
+              onOpenAddMenu={setAddMenuApparatus} />
           ))}
           {toggleableHidden.length > 0 && (
             <div className="col-span-2 flex flex-wrap justify-center gap-1.5 pt-1">
@@ -709,12 +713,52 @@ export function RoutinesView() {
         <RoutinesHistorySubview allAttempts={allAttempts} />
       )}
 
-      {!readOnly && (
-        <ActionDock tab="routines" label={t.nav.routines}
-          actions={[
-            { id: 'new-routine', tone: 'SR', label: t.routinesTab.newRoutineFor, icon: <ListOrdered size={21} strokeWidth={2.2} />, onClick: () => openModal({ type: 'routine', dockId: 'new-routine' }) },
-            { id: 'new-skill', tone: 'HB', label: t.skillsTab.addSkillTitle, icon: <SkillStarIcon size={21} strokeWidth={2.2} />, onClick: () => openModal({ type: 'addSkill', dockId: 'new-skill' }) },
-          ]} />
+      {!readOnly && addMenuApparatus && (
+        <Modal
+          title={`${t.common.add} · ${apparatusName(addMenuApparatus)}`}
+          headerLeading={<ApparatusIcon apparatus={addMenuApparatus} size={22} />}
+          tone={addMenuApparatus}
+          onClose={() => setAddMenuApparatus(null)}
+        >
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              data-tone="SR"
+              data-size="sm"
+              className="kh-tile pressable flex min-h-[6.25rem] flex-col items-center justify-center gap-2 p-3.5 text-center"
+              onClick={() => {
+                const ap = addMenuApparatus;
+                setAddMenuApparatus(null);
+                openModal({ type: 'routine', apparatus: ap });
+              }}
+            >
+              <span className="flex flex-none items-center justify-center" data-tone-ink>
+                <ListOrdered size={24} strokeWidth={2.2} />
+              </span>
+              <span className="text-sm font-extrabold leading-tight" data-tone-ink>
+                {addMenuApparatus === 'VT' ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor}
+              </span>
+            </button>
+            <button
+              type="button"
+              data-tone="HB"
+              data-size="sm"
+              className="kh-tile pressable flex min-h-[6.25rem] flex-col items-center justify-center gap-2 p-3.5 text-center"
+              onClick={() => {
+                const ap = addMenuApparatus;
+                setAddMenuApparatus(null);
+                openModal({ type: 'addSkill', apparatus: ap });
+              }}
+            >
+              <span className="flex flex-none items-center justify-center" data-tone-ink>
+                <SkillStarIcon size={24} strokeWidth={2.2} />
+              </span>
+              <span className="text-sm font-extrabold leading-tight" data-tone-ink>
+                {t.skillsTab.newSkill}
+              </span>
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   );

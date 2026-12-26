@@ -8,7 +8,7 @@ import { isWeekdayDefaultRest, weekdayDefaultMinutes } from '../../context/appSt
 import { prepCategoryName } from '../../data/prepCategories';
 import type { PrepCategory, WeekPlanMeta } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
-import { formatDay, formatMinutes, parseDay, shiftDay, todayKey } from '../../utils/dates';
+import { formatDay, formatMinutes, formatWeekRange, parseDay, shiftDay, todayKey } from '../../utils/dates';
 import {
   aggregateWeekPlan,
   computeSessionCalculatedMinutes,
@@ -156,7 +156,7 @@ export function PlanView() {
       ? fmt(t.plan.weeksAhead, { n: weekOffsetWeeks })
       : fmt(t.plan.weeksAgo, { n: Math.abs(weekOffsetWeeks) });
 
-  const weekRangeLabel = `${formatDay(weekDates[0], lang, 'short')} – ${formatDay(weekDates[6], lang, 'short')}`;
+  const weekRangeLabel = formatWeekRange(weekDates[0], weekDates[6], lang);
 
   const weekMeta: WeekPlanMeta = useMemo(
     () => state.weekPlans.find((w) => w.weekStart === weekStart) ?? { weekStart },

@@ -17,7 +17,6 @@ import { useTileGridSpans } from '../../utils/tileGrid';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useInfiniteSlice } from '../../utils/useInfiniteSlice';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
-import { ActionDock } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput, Segmented } from '../common/Controls';
 import { DateRangePills } from '../common/DateRangePills';
@@ -620,7 +619,7 @@ function PrepHistorySubview() {
 
 /** Dedicated Prep tab: Plans (grouped by category) and History (filterable chronological logs). */
 export function PrepView() {
-  const { state, isCoach, t, lang, openModal } = useApp();
+  const { state, isCoach, t } = useApp();
   const { open: tourOpen, closeTour } = useCoachPageTour('prep', isCoach);
   const [subview, setSubview] = useState<'plans' | 'history'>('plans');
   const [gymnastTourStep, setGymnastTourStep] = useState<number | null>(null);
@@ -637,7 +636,7 @@ export function PrepView() {
       return;
     }
     if (prepTourSavedRef.current === null) prepTourSavedRef.current = prepSubviewRef.current;
-    setSubview(step === 4 ? 'history' : 'plans');
+    setSubview(step === 3 ? 'history' : 'plans');
   }, []);
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>(() => {
     if (!isCoach) return [];
@@ -686,23 +685,6 @@ export function PrepView() {
     [gymnastTourStep, visibleCategories],
   );
   const prepTileSpans = useTileGridSpans(prepTileKeys, forceExpandedPrepKeys);
-  const dockActions = useMemo(() => {
-    const dockIds = (state.settings.prepDockButtons && state.settings.prepDockButtons.length > 0
-      ? state.settings.prepDockButtons
-      : sortedCategories.slice(0, 6).map((c) => c.id));
-    return dockIds.flatMap((catId) => {
-      const cat = state.prepCategories.find((c) => c.id === catId);
-      if (!cat) return [];
-      const dockId = `prep-dock:${cat.id}`;
-      return [{
-        id: dockId,
-        tone: cat.tone,
-        label: prepCategoryName(cat, lang),
-        icon: <PrepIcon id={cat.icon} size={20} />,
-        onClick: () => openModal({ type: 'prepPlan', categoryId: cat.id, dockId }),
-      }];
-    });
-  }, [state.settings.prepDockButtons, sortedCategories, state.prepCategories, lang, openModal]);
 
   return (
     <div className="space-y-4">
@@ -767,11 +749,6 @@ export function PrepView() {
         <PrepHistorySubview />
       )}
 
-      <ActionDock
-        tab="prep"
-        label={t.nav.prep}
-        actions={dockActions}
-      />
       {isCoach && (
         <CoachSpotlightTour
           tab="prep"
@@ -780,7 +757,8 @@ export function PrepView() {
           steps={[
             { targetId: 'coach-prep-header', title: t.coach.tour.prep.headerTitle, body: t.coach.tour.prep.headerBody },
             {
-              targetSelector: '[data-dock]',
+              targetId: 'gymnast-prep-first-category',
+              fallbackSelectors: ['[data-tour-id="gymnast-prep-categories"]'],
               title: t.coach.tour.prep.dockTitle,
               body: t.coach.tour.prep.dockBody,
             },

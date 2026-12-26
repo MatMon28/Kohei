@@ -306,8 +306,8 @@ export const enCore = {
         body: 'Tap the highlighted Apparatus tab to add your first skill.',
       },
       routinesTapAddSkill: {
-        title: 'Tap the star button',
-        body: 'Use this button to add a skill you want to track.',
+        title: 'Tap + on an apparatus',
+        body: 'Tap + on an apparatus tile, then choose New skill.',
       },
       routinesPickSkill: {
         title: 'Pick or create a skill',
@@ -415,12 +415,7 @@ export const enCore = {
         {
           targetId: 'gymnast-prep-first-category',
           title: '6 workout modes',
-          body: 'Create Simple, Timed, Sets & Reps, Tabata, Circuit, or Duration plans — each with timers, duplication, and archiving.',
-        },
-        {
-          targetId: 'gymnast-prep-dock',
-          title: 'Quick-create from dock',
-          body: 'Tap any category icon in the bottom dock to immediately add a new plan in that category.',
+          body: 'Create Simple, Timed, Sets & Reps, Tabata, Circuit, or Duration plans — tap + on any category tile to add one.',
         },
         {
           targetId: 'gymnast-prep-history-filters',

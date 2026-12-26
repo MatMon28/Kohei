@@ -22,7 +22,7 @@ import {
   saveCoachDayOverride,
   saveCoachRecurringDay,
 } from '../../utils/coachSchedule';
-import { formatDay, parseDay, shiftDay, todayKey, weekdayKeyOf } from '../../utils/dates';
+import { formatDay, formatWeekRange, parseDay, shiftDay, todayKey, weekdayKeyOf } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { scheduleScrollToBlockFocus, scrollToTileTop, suppressNextExpandScroll } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
@@ -240,7 +240,7 @@ export function CoachPlanView() {
     : weekOffsetWeeks > 0
       ? fmt(t.plan.weeksAhead, { n: weekOffsetWeeks })
       : fmt(t.plan.weeksAgo, { n: Math.abs(weekOffsetWeeks) });
-  const weekRangeLabel = `${formatDay(weekDates[0], lang, 'short')} – ${formatDay(weekDates[6], lang, 'short')}`;
+  const weekRangeLabel = formatWeekRange(weekDates[0], weekDates[6], lang);
 
   const weekHasBlocks = useMemo(() => {
     if (!activeGroup) return false;

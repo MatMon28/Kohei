@@ -308,8 +308,8 @@ export const itCore: typeof enCore = {
         body: 'Tocca la scheda Attrezzi evidenziata qui sopra.',
       },
       routinesTapAddSkill: {
-        title: 'Tocca la stellina',
-        body: 'Usa questo pulsante per aggiungere il tuo primo elemento.',
+        title: 'Tocca + su un attrezzo',
+        body: 'Tocca + su un attrezzo, poi scegli Nuovo elemento.',
       },
       routinesPickSkill: {
         title: 'Scegli o crea un elemento',
@@ -417,12 +417,7 @@ export const itCore: typeof enCore = {
         {
           targetId: 'gymnast-prep-first-category',
           title: '6 modalità di lavoro',
-          body: 'Crea piani Semplice, A tempo, Serie/Rip, Tabata, Circuito o Durata, completi di timer, duplicazione e archiviazione.',
-        },
-        {
-          targetId: 'gymnast-prep-dock',
-          title: 'Creazione rapida dal dock',
-          body: 'Tocca un’icona categoria nella barra in basso per creare subito un nuovo piano.',
+          body: 'Crea piani Semplice, A tempo, Serie/Rip, Tabata, Circuito o Durata: tocca + su una categoria per aggiungerlo.',
         },
         {
           targetId: 'gymnast-prep-history-filters',

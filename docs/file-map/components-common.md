@@ -57,6 +57,6 @@
 | `BodyPartIcon.tsx` | 24×24 anatomical outline SVG icons for soreness body areas (`WRISTS`, `SHOULDERS`, `LOWER_BACK`, `UPPER_BACK`, `KNEES`, `ANKLES`, `ELBOWS`, `HIPS`, `NECK`, `ARMS`, `FEET`) with custom-area fallback. |
 | `PrepIcon.tsx` | Mapped Lucide icons for built-in and custom Prep categories (`DUMBBELL`, `FLAME`, `HEART_PULSE`, `SHIELD`, etc.). |
 | `GymnasticsGripIcon.tsx` | Custom 2-hole gymnastics palm-guard grip outline icon for Focus Mode. |
-| `SkillStarIcon.tsx` | Custom 4-point star outline SVG icon for Skills (used in ActionDock & StatsView). |
+| `SkillStarIcon.tsx` | Custom 4-point star outline SVG icon for Skills (used in Apparatus add chooser & StatsView). |
 | `ShorthandSymbol.tsx` | `<ShorthandSymbol/>` (theme-colored official shorthand mask -> custom icon -> EG + letter badge) and `ElementIcon` (the eight element icons). |
 | `SkillIllustration.tsx` | `<SkillIllustration/>` (theme-colored skill diagram mask via `.kh-mono-mask`, falling back to `<ShorthandSymbol/>`). |

@@ -19,7 +19,6 @@ const STEP_FALLBACKS: Record<string, string[]> = {
   'gymnast-plan-weekly-builder': ['[data-tour-id="gymnast-plan-mode"]', '[data-tour-id="gymnast-plan-header"]'],
   'gymnast-prep-first-category': ['[data-tour-id="gymnast-prep-categories"]', '[data-tour-id="gymnast-prep-header"]'],
   'gymnast-prep-history-filters': ['[data-tour-id="gymnast-prep-header"]'],
-  'gymnast-prep-dock': ['[data-dock]'],
   'gymnast-competition-dock': ['[data-dock]'],
 };
 

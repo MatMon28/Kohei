@@ -117,6 +117,7 @@ export function Tile({
             {onAdd && (
               <button
                 type="button"
+                data-tile-add=""
                 onClick={onAdd}
                 className="kh-tile-btn pressable relative z-10 !size-7"
                 aria-label={addLabel ?? t.common.add}
@@ -162,6 +163,7 @@ export function Tile({
           {onAdd && (
             <button
               type="button"
+              data-tile-add=""
               onClick={onAdd}
               className="kh-tile-btn pressable relative z-10"
               aria-label={addLabel ?? t.common.add}

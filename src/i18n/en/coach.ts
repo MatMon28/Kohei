@@ -263,7 +263,7 @@ export const enCoach = {
         headerTitle: 'Plans & History',
         headerBody: 'Switch between group-tagged Prep plans and logged coaching sessions.',
         dockTitle: 'Add a prep plan',
-        dockBody: 'Tap any category icon below to create a new strength, conditioning, or flexibility plan.',
+        dockBody: 'Tap + on any category tile to create a new strength, conditioning, or flexibility plan.',
       },
       groups: {
         subtabsTitle: 'Roster sections',

@@ -7,6 +7,7 @@ import {
   blockMatchesCoachFilter,
   blockMatchesPlaceFilter,
   formatTimeMinutes,
+  getBlockSubgroupLanes,
   isBlockActiveNow,
   nowMinutesOf,
   parseTimeMinutes,
@@ -425,13 +426,25 @@ export function CoachScheduleGrid({
   // TIMELINE: Sticky Side-by-Side Matrix
   const { minMin, maxMin, totalHeight, ticks } = timelineBounds;
 
-  const gridTemplateColumns = `3.5rem repeat(${filteredEntries.length}, minmax(8.5rem, 1fr))`;
-  const minMatrixWidth = `calc(3.5rem + ${filteredEntries.length * 8.5}rem)`;
+  const columnWidthsRem = filteredEntries.map(({ group, sessions }) => {
+    let maxLanes = 1;
+    for (const s of sessions) {
+      for (const b of s.blocks) {
+        if (b.splitBySubgroup) {
+          maxLanes = Math.max(maxLanes, getBlockSubgroupLanes(b, group).length);
+        }
+      }
+    }
+    return maxLanes > 1 ? maxLanes * 7 : 8.5;
+  });
+  const gridTemplateColumns = `3.5rem ${columnWidthsRem.map((w) => `minmax(${w}rem, ${w}fr)`).join(' ')}`;
+  const totalColsRem = columnWidthsRem.reduce((sum, w) => sum + w, 0);
+  const minMatrixWidth = `calc(3.5rem + ${totalColsRem}rem + ${filteredEntries.length * 0.5}rem)`;
   const showNowPill = date === todayDate && nowMinutes >= minMin && nowMinutes <= maxMin;
 
   return (
     <div ref={scrollContainerRef} className="kh-card overflow-auto max-h-[75dvh] px-3 pb-3 pt-0">
-      <div className="min-w-full" style={{ minWidth: minMatrixWidth }}>
+      <div className="min-w-full" style={{ minWidth: `max(100%, ${minMatrixWidth})` }}>
         {/* Sticky Top Header Row */}
         <div
           className="kh-schedule-sticky-head -mx-3 grid gap-2 border-b border-line px-3 pb-2 pt-3"

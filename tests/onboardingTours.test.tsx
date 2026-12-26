@@ -245,13 +245,13 @@ describe('onboarding tours and spotlight behavior', () => {
     );
     fireEvent.click(screen.getByTestId('set-tab'));
 
-    expect(en.gymnastTour.pageTours.prep.length).toBe(5);
+    expect(en.gymnastTour.pageTours.prep.length).toBe(4);
     expect(screen.getByText(en.gymnastTour.pageTours.prep[0].title)).toBeTruthy();
 
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 3; i += 1) {
       fireEvent.click(screen.getByRole('button', { name: en.gymnastTour.next }));
     }
-    expect(screen.getByText(en.gymnastTour.pageTours.prep[4].title)).toBeTruthy();
+    expect(screen.getByText(en.gymnastTour.pageTours.prep[3].title)).toBeTruthy();
     expect(container.querySelector('[data-tour-id="gymnast-prep-history-filters"]')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: en.common.done }));

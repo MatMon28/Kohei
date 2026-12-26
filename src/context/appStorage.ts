@@ -89,7 +89,7 @@ export const defaultDock = (discipline: Discipline, showMiniTrampoline = false):
   return DISCIPLINE_APPARATUS[discipline].filter((ap) => ap !== 'SB' && ap !== 'MT');
 };
 
-export const defaultPrepDock = (validCategoryIds?: string[]): string[] => {
+const defaultPrepDock = (validCategoryIds?: string[]): string[] => {
   if (validCategoryIds && validCategoryIds.length > 0) {
     return validCategoryIds.slice(0, MAX_DOCK_BUTTONS);
   }

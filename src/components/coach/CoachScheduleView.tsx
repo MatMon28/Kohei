@@ -15,7 +15,7 @@ import {
   resolveEffectiveGroupDay,
   resolveScheduleDayForGroup,
 } from '../../utils/coachSchedule';
-import { formatDay, shiftDay, todayKey } from '../../utils/dates';
+import { formatWeekRange, shiftDay, todayKey } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useCoachScheduleDrag } from '../../utils/useCoachScheduleDrag';
@@ -407,7 +407,7 @@ export function CoachScheduleView() {
               periodKey={weekStart}
               label={
                 <span className="capitalize">
-                  {formatDay(weekStart, lang, 'short')} – {formatDay(shiftDay(weekStart, 6), lang, 'short')}
+                  {formatWeekRange(weekStart, shiftDay(weekStart, 6), lang)}
                 </span>
               }
               pickLabel={t.plan.pickWeek}

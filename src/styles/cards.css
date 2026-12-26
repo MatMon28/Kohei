@@ -13,6 +13,13 @@
 html[data-theme="classic"][data-mode="light"] .kh-tile {
   border: 1px solid color-mix(in srgb, var(--tone-ink) 10%, transparent);
 }
+html[data-theme="classic"] .kh-tile[data-tone="NEUTRAL"] {
+  background: var(--bg-card);
+  border: var(--card-border);
+}
+html[data-theme="classic"] .kh-tile[data-tone="NEUTRAL"] .kh-inner {
+  border: 1px solid var(--border-default);
+}
 .kh-tile[data-size="sm"] {
   border-radius: var(--inner-radius);
 }

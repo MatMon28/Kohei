@@ -79,6 +79,12 @@ export function formatMonth(year: number, month: number, lang: Language): string
   return getFormatter(`${lang}:month`, locale(lang), { month: 'long', year: 'numeric' }).format(new Date(year, month, 1));
 }
 
+/** Formats a week range without the year (e.g. "15 Jun – 21 Jun" / "15 giu – 21 giu"). */
+export function formatWeekRange(startKey: string, endKey: string, lang: Language): string {
+  const fmt = getFormatter(`${lang}:dayMonth`, locale(lang), { day: 'numeric', month: 'short' });
+  return `${fmt.format(parseDay(startKey))} – ${fmt.format(parseDay(endKey))}`;
+}
+
 export interface PlanDayCardDateParts {
   /** Day of month without leading zero, e.g. `"21"` or `"4"`. */
   dayNumber: string;
