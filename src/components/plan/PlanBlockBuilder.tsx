@@ -36,6 +36,8 @@ export interface PlanBlockBuilderProps {
   accentTone?: string;
   title?: string;
   showCountBadge?: boolean;
+  /** Outer container surface: 'inset' inside day cards (default) or 'card' when placed directly on canvas (PlanWeeklyView). */
+  surface?: 'inset' | 'card';
 }
 
 export function PlanBlockBuilder({
@@ -57,21 +59,33 @@ export function PlanBlockBuilder({
   accentTone,
   title,
   showCountBadge = true,
+  surface = 'inset',
 }: PlanBlockBuilderProps): JSX.Element {
   const { t, lang, apparatusName, code } = useApp();
   const hasFooter = Boolean(onCopyPastDay || onAddSession || (onNext && totalBlocksCount > 0));
+  const isCard = surface === 'card';
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-inset/50">
+    <div className={isCard ? 'kh-card overflow-hidden' : 'overflow-hidden rounded-2xl border border-line bg-inset/50'}>
       <button
         type="button"
         onClick={onToggleOpen}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-hover"
+        className={cn(
+          'flex w-full items-center justify-between gap-2 text-left transition-colors hover:bg-hover',
+          isCard ? 'px-3.5 py-3' : 'px-3.5 py-2.5',
+        )}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <Plus size={15} className="flex-none text-muted" aria-hidden="true" />
-          <span className="truncate text-xs font-extrabold uppercase tracking-wider text-ink">
+          {!(isCard && title) && (
+            <Plus size={15} className="flex-none text-muted" aria-hidden="true" />
+          )}
+          <span
+            className={cn(
+              'truncate text-ink',
+              isCard ? 'text-sm font-extrabold' : 'text-xs font-extrabold uppercase tracking-wider',
+            )}
+          >
             {title ?? t.plan.addBlocksTitle}
           </span>
           {showCountBadge && totalBlocksCount > 0 && (
@@ -90,7 +104,12 @@ export function PlanBlockBuilder({
       </button>
 
       <Collapse open={open}>
-        <div className="space-y-2.5 border-t border-line px-3.5 pb-3.5 pt-2.5">
+        <div
+          className={cn(
+            'space-y-2.5 border-t border-line px-3.5 pb-3.5',
+            isCard ? 'pt-3' : 'pt-2.5',
+          )}
+        >
           {apparatusList.length > 0 && (
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
               {apparatusList.map((ap) => {
