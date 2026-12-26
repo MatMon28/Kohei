@@ -13,6 +13,7 @@ import { useTileExpanded } from '../../utils/expandedStore';
 import { uid } from '../../utils/ids';
 import { computePrepCompletionPct, computePrepDurationMinutes, formatPrepDurationSeconds, formatPrepSet, PREP_PLAN_MODES } from '../../utils/prep';
 import { fmt, matches } from '../../utils/search';
+import { useTileGridSpans } from '../../utils/tileGrid';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useInfiniteSlice } from '../../utils/useInfiniteSlice';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
@@ -223,7 +224,23 @@ function PrepPlanRow({ plan, category, planLogs }: { plan: PrepPlan; category: P
   );
 }
 
-function PrepCategoryTile({ category, selectedGroupIds, logsByPlanId, forceExpanded }: { category: PrepCategory; selectedGroupIds?: string[]; logsByPlanId: Map<string, PrepLog[]>; forceExpanded?: boolean }) {
+function PrepCategoryTile({
+  category,
+  selectedGroupIds,
+  logsByPlanId,
+  forceExpanded,
+  compact = false,
+  spanFull = false,
+  tourId,
+}: {
+  category: PrepCategory;
+  selectedGroupIds?: string[];
+  logsByPlanId: Map<string, PrepLog[]>;
+  forceExpanded?: boolean;
+  compact?: boolean;
+  spanFull?: boolean;
+  tourId?: string;
+}) {
   const { state, isCoach, t, lang, toggleExpanded, openModal } = useApp();
   const [showArchived, setShowArchived] = useState(false);
   const key = `prep:${category.id}`;
@@ -239,7 +256,8 @@ function PrepCategoryTile({ category, selectedGroupIds, logsByPlanId, forceExpan
   );
   const active = plans.filter((p) => !p.isArchived);
   const archived = plans.filter((p) => p.isArchived);
-  const countLabel = active.length === 0
+  const isEmpty = active.length === 0;
+  const countLabel = isEmpty
     ? t.prep.noPlansYet
     : active.length === 1 ? t.prep.onePlan : fmt(t.prep.plansCount, { n: active.length });
 
@@ -249,7 +267,12 @@ function PrepCategoryTile({ category, selectedGroupIds, logsByPlanId, forceExpan
       icon={<PrepIcon id={category.icon} size={20} />}
       code={prepCategoryName(category, lang)}
       label={prepCategoryName(category, lang)}
-      summary={<span className="opacity-80">{countLabel}</span>}
+      compact={compact}
+      spanFull={spanFull}
+      empty={isEmpty}
+      tourId={tourId}
+      compactSummary={countLabel}
+      summary={countLabel}
       expanded={expanded}
       onToggle={() => toggleExpanded(key)}
       onAdd={() => openModal({ type: 'prepPlan', categoryId: category.id })}
@@ -657,6 +680,12 @@ export function PrepView() {
     const hiddenSet = new Set(state.settings.hiddenPrepCategories ?? []);
     return sortedCategories.filter((cat) => !hiddenSet.has(cat.id));
   }, [sortedCategories, state.settings.hiddenPrepCategories]);
+  const prepTileKeys = useMemo(() => visibleCategories.map((c) => `prep:${c.id}`), [visibleCategories]);
+  const forceExpandedPrepKeys = useMemo(
+    () => (gymnastTourStep === 2 && visibleCategories[0] ? new Set([`prep:${visibleCategories[0].id}`]) : undefined),
+    [gymnastTourStep, visibleCategories],
+  );
+  const prepTileSpans = useTileGridSpans(prepTileKeys, forceExpandedPrepKeys);
   const dockActions = useMemo(() => {
     const dockIds = (state.settings.prepDockButtons && state.settings.prepDockButtons.length > 0
       ? state.settings.prepDockButtons
@@ -719,16 +748,20 @@ export function PrepView() {
               ))}
             </div>
           )}
-          {visibleCategories.map((category, idx) => (
-            <div key={category.id} data-tour-id={idx === 0 ? 'gymnast-prep-first-category' : undefined}>
+          <div className="grid grid-cols-2 gap-2.5">
+            {visibleCategories.map((category, idx) => (
               <PrepCategoryTile
+                key={category.id}
                 category={category}
                 selectedGroupIds={selectedGroupIds}
                 logsByPlanId={logsByPlanId}
+                compact
+                spanFull={prepTileSpans[`prep:${category.id}`] === 2}
+                tourId={idx === 0 ? 'gymnast-prep-first-category' : undefined}
                 forceExpanded={idx === 0 && gymnastTourStep === 2}
               />
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       ) : (
         <PrepHistorySubview />

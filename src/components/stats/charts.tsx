@@ -26,6 +26,8 @@ export interface InteractiveChartSeries {
   tone: string;
   values: Array<number | null>;
   dashed?: boolean;
+  icon?: ReactNode;
+  iconOnlyTag?: boolean;
 }
 
 export interface InteractiveChartBucket {
@@ -216,6 +218,7 @@ export function InteractiveLineChart({
                     )}
                     aria-hidden="true"
                   />
+                  {s.icon && <span className="inline-flex flex-none items-center text-tone-ink" data-tone-ink>{s.icon}</span>}
                   <span className="font-semibold text-muted">{s.name}</span>
                   <span className="font-extrabold text-ink">{val !== null ? `${val}${unit}` : '—'}</span>
                 </span>
@@ -232,6 +235,7 @@ export function InteractiveLineChart({
               ) : (
                 <span className="size-2 rounded-full bg-tone-accent" aria-hidden="true" />
               )}
+              {s.icon && <span className="inline-flex flex-none items-center text-tone-ink" data-tone-ink>{s.icon}</span>}
               <span>{s.name}</span>
             </span>
           ))}

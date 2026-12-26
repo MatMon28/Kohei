@@ -128,6 +128,96 @@ describe('Slice 1 primitives', () => {
     expect(summaryEl).toBeNull();
   });
 
+  it('Tile renders paired compact grid cards, lone full-width collapsed tiles, and expands in place', () => {
+    const onToggle = vi.fn();
+    const onAdd = vi.fn();
+
+    const paired = renderWithApp(
+      <Tile
+        tone="FX"
+        icon={<svg width="22" height="22" />}
+        code="Floor"
+        label="Floor"
+        compact
+        spanFull={false}
+        empty
+        compactSummary="No logs yet"
+        summary="No logs yet"
+        expanded={false}
+        onToggle={onToggle}
+        onAdd={onAdd}
+        addLabel="Log Floor"
+      >
+        <p>Expanded body</p>
+      </Tile>,
+    );
+
+    const pairedSection = paired.container.querySelector('section.kh-tile')!;
+    expect(pairedSection.className).toContain('col-span-1');
+    expect(pairedSection.getAttribute('data-compact-layout')).toBe('grid');
+    expect(pairedSection.textContent).toContain('Floor');
+    expect(pairedSection.textContent).toContain('No logs yet');
+    expect(pairedSection.querySelector('.kh-tile-icon-lg')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Log Floor' }));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onToggle).toHaveBeenCalledTimes(0);
+
+    fireEvent.click(pairedSection.querySelector('button[aria-expanded="false"]')!);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    paired.unmount();
+
+    const lone = renderWithApp(
+      <Tile
+        tone="FX"
+        icon={<svg width="22" height="22" />}
+        code="Floor"
+        label="Floor"
+        compact
+        spanFull
+        compactSummary="R 2/3"
+        summary="R 2/3 · S 1/2"
+        expanded={false}
+        onToggle={onToggle}
+        onAdd={onAdd}
+        addLabel="Log Floor"
+      >
+        <p>Expanded body</p>
+      </Tile>,
+    );
+
+    const loneSection = lone.container.querySelector('section.kh-tile')!;
+    expect(loneSection.className).toContain('col-span-2');
+    expect(loneSection.getAttribute('data-compact-layout')).toBe('lone');
+    expect(loneSection.querySelector('.kh-tile-icon-lone')).not.toBeNull();
+    expect(loneSection.textContent).toContain('R 2/3 · S 1/2');
+    lone.unmount();
+
+    const expandedTile = renderWithApp(
+      <Tile
+        tone="FX"
+        icon={<svg width="22" height="22" />}
+        code="Floor"
+        label="Floor"
+        compact
+        spanFull={false}
+        compactSummary="R 2/3"
+        summary="R 2/3 · S 1/2"
+        expanded
+        onToggle={onToggle}
+        onAdd={onAdd}
+        addLabel="Log Floor"
+      >
+        <p>Expanded body</p>
+      </Tile>,
+    );
+
+    const expandedSection = expandedTile.container.querySelector('section.kh-tile')!;
+    expect(expandedSection.className).toContain('col-span-2');
+    expect(expandedSection.getAttribute('data-compact-layout')).toBeNull();
+    expect(expandedSection.textContent).toContain('Expanded body');
+  });
+
   it('SearchPicker reveals the clear button when typing and clears the query on click', () => {
     renderWithApp(
       <SearchPicker

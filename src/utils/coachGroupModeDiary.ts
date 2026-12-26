@@ -295,7 +295,7 @@ export function synthesizeAthleteAppState(
       hapticsEnabled: coachState.settings.hapticsEnabled,
       weekStartsOnMonday: coachState.settings.weekStartsOnMonday,
       trainingDockButtons: defaultDock(athlete.discipline),
-      trainingTileLayout: 'LIST',
+      trainingTileLayout: 'GRID',
       showDailyLog: true,
       focusTimerPresets: coachState.settings.focusTimerPresets,
       focusTabataPresets: coachState.settings.focusTabataPresets,

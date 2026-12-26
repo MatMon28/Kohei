@@ -17,6 +17,7 @@ import { formatDay, shiftDay, timeOf, todayKey } from '../../../utils/dates';
 import { uid } from '../../../utils/ids';
 import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
+import { ApparatusIcon } from '../../common/ApparatusIcon';
 import { BodyPartIcon } from '../../common/BodyPartIcon';
 import { ChipChoice, ChipMulti, Field, Segmented } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
@@ -39,7 +40,7 @@ export function AthleteProfileModal({
   dockId?: string;
   onClose: () => void;
 }) {
-  const { state, mutate, openModal, confirm, lang, code, t } = useApp();
+  const { state, mutate, openModal, confirm, lang, code, apparatusName, t } = useApp();
   const existing = athleteId ? state.coachAthletes.find((a) => a.id === athleteId) : undefined;
 
   const [tab, setTab] = useState<AthleteTab>(initialTab);
@@ -322,7 +323,15 @@ export function AthleteProfileModal({
                                 {inj.restrictedApparatus.length > 0 && (
                                   <div className="mt-1 flex flex-wrap gap-1">
                                     {inj.restrictedApparatus.map((ap) => (
-                                      <span key={ap} className="kh-tag" data-tone={ap}>{code(ap)}</span>
+                                      <span
+                                        key={ap}
+                                        className="kh-tag inline-flex items-center justify-center"
+                                        data-tone={ap}
+                                        aria-label={apparatusName(ap)}
+                                        title={apparatusName(ap)}
+                                      >
+                                        <ApparatusIcon apparatus={ap} size={13} />
+                                      </span>
                                     ))}
                                   </div>
                                 )}
@@ -413,10 +422,12 @@ export function AthleteProfileModal({
                           type="button"
                           data-tone={ap}
                           aria-pressed={newSkillAp === ap}
+                          aria-label={`${code(ap)} · ${apparatusName(ap)}`}
+                          title={apparatusName(ap)}
                           onClick={() => setNewSkillAp(ap)}
-                          className="kh-chip pressable !min-h-7 !px-2 !text-xs"
+                          className="kh-chip pressable !min-h-7 !px-2"
                         >
-                          {code(ap)}
+                          <ApparatusIcon apparatus={ap} size={16} />
                         </button>
                       ))}
                     </div>
@@ -453,7 +464,14 @@ export function AthleteProfileModal({
                     <div className="space-y-1.5">
                       {skillsToLearn.map((sk) => (
                         <div key={sk.id} className="kh-inner flex items-center justify-between gap-2 p-2.5">
-                          <span className="kh-tag flex-none" data-tone={sk.apparatus}>{code(sk.apparatus)}</span>
+                          <span
+                            className="kh-tag inline-flex flex-none items-center justify-center"
+                            data-tone={sk.apparatus}
+                            aria-label={apparatusName(sk.apparatus)}
+                            title={apparatusName(sk.apparatus)}
+                          >
+                            <ApparatusIcon apparatus={sk.apparatus} size={14} />
+                          </span>
                           <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{sk.name}</span>
                           <button
                             type="button"

@@ -1,19 +1,18 @@
-import { AlertTriangle, Columns2, Eye, EyeOff, LayoutList, ListTree, Moon, NotebookPen } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Eye, EyeOff, Moon, NotebookPen } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { isWeekdayDefaultRest } from '../../context/appStorage';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
-import type { Apparatus, DockButton, PlannedBlock, PrepCategory, PrepLog, TrainingTileLayout } from '../../types';
+import type { Apparatus, DockButton, PlannedBlock, PrepCategory, PrepLog } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
-import { cn } from '../../utils/cn';
 import { orderPlannedTrainingTiles } from '../../utils/planning';
 import { createPlanNameResolvers } from '../../utils/planResolvers';
 import { scheduleScrollToBlockFocus, suppressNextExpandScroll } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
+import { useTileGridSpans } from '../../utils/tileGrid';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { BodyPartIcon } from '../common/BodyPartIcon';
-import { Segmented } from '../common/Controls';
 import { PrepIcon } from '../common/PrepIcon';
 import { BackupReminderBanner } from '../modals/BackupReminderBanner';
 import { GymnastChecklistCard } from '../onboarding/GymnastChecklistCard';
@@ -27,13 +26,12 @@ const EMPTY_ATTEMPTS: UAttempt[] = [];
 /** Training tab (daily diary): date switcher, collapsible plan summary, planned order or all apparatus, and dock. */
 export function TrainingView() {
   const {
-    state, mutate, t, lang, apparatusList,
+    state, t, lang, apparatusList,
     code, apparatusName, resolveSkill, skillName, dayPlanByDate,
   } = useAppState();
   const {
     selectedDate: uiSelectedDate, openModal,
-    setExpanded, setExpandedMany, clearTrainingExpanded, toggleExpanded,
-    openPlanForDate, groupSessionView,
+    setExpanded, openPlanForDate, groupSessionView,
   } = useAppUi();
   const selectedDate = groupSessionView?.lockedDate ?? uiSelectedDate;
   const activeInjuries = groupSessionView?.activeInjuries ?? [];
@@ -80,12 +78,6 @@ export function TrainingView() {
     };
   }, [pendingScrollId, showAll]);
 
-  const layout: TrainingTileLayout =
-    state.settings.trainingTileLayout === 'GRID' || state.settings.trainingTileLayout === 'EXPANDED'
-      ? state.settings.trainingTileLayout
-      : 'LIST';
-  const isGrid = layout === 'GRID';
-  const isAllExpanded = layout === 'EXPANDED';
   const disabledApparatusSet = useMemo(() => new Set(state.settings.hiddenApparatus ?? []), [state.settings.hiddenApparatus]);
   const showDailyLog = state.settings.showDailyLog ?? true;
 
@@ -210,7 +202,11 @@ export function TrainingView() {
       for (const ap of unplannedLoggedApparatus) keys.push(`training:${ap}`);
     } else if (hasActivePlan && dayPlan) {
       for (const item of orderedPlannedTiles) {
-        keys.push(item.kind === 'APPARATUS' ? `training:${item.apparatus}` : `training:prep:${item.categoryId}`);
+        if (item.kind === 'APPARATUS') {
+          keys.push(`training:${item.apparatus}`);
+        } else if (categoriesById.has(item.categoryId)) {
+          keys.push(`training:prep:${item.categoryId}`);
+        }
       }
       for (const ap of unplannedLoggedApparatus) keys.push(`training:${ap}`);
     } else {
@@ -226,26 +222,11 @@ export function TrainingView() {
     }
     return keys;
   }, [
-    effectiveRest, hasActivePlan, dayPlan, orderedPlannedTiles, unplannedLoggedApparatus,
+    effectiveRest, hasActivePlan, dayPlan, orderedPlannedTiles, categoriesById, unplannedLoggedApparatus,
     apparatusList, disabledApparatusSet, shownPrepCategories, showDailyLog, showAll, hiddenApparatus, hiddenPrepCategories,
   ]);
 
-  const handleToggleTile = useCallback((key: string) => {
-    if (isAllExpanded) {
-      mutate((s) => ({ ...s, settings: { ...s.settings, trainingTileLayout: 'LIST' } }));
-      setExpandedMany(visibleTileKeys.map((k) => [k, k !== key]));
-      return;
-    }
-    toggleExpanded(key);
-  }, [isAllExpanded, mutate, setExpandedMany, toggleExpanded, visibleTileKeys]);
-
-  const handleLayoutChange = (nextLayout: TrainingTileLayout) => {
-    if (nextLayout === layout) return;
-    mutate((s) => ({ ...s, settings: { ...s.settings, trainingTileLayout: nextLayout } }));
-    if (nextLayout === 'LIST' || nextLayout === 'GRID') {
-      clearTrainingExpanded();
-    }
-  };
+  const tileSpans = useTileGridSpans(visibleTileKeys);
 
   const dockButtons: DockButton[] = state.settings.trainingDockButtons;
   const actions: DockAction[] = dockButtons.flatMap((button): DockAction[] => {
@@ -280,6 +261,7 @@ export function TrainingView() {
   });
 
   const renderApparatusTile = (apparatus: Apparatus, entries?: PlannedApparatusSessionEntry[]) => {
+    const key = `training:${apparatus}`;
     return (
       <ApparatusDayTile
         key={apparatus}
@@ -287,10 +269,9 @@ export function TrainingView() {
         date={selectedDate}
         attempts={attemptsByApparatus.get(apparatus) ?? EMPTY_ATTEMPTS}
         plannedEntries={entries}
-        compact={isGrid}
+        compact
+        spanFull={tileSpans[key] === 2}
         hasActivePlan={hasActivePlan}
-        expandedOverride={isAllExpanded ? true : undefined}
-        onToggleOverride={isAllExpanded ? handleToggleTile : undefined}
       />
     );
   };
@@ -304,9 +285,8 @@ export function TrainingView() {
         date={selectedDate}
         plannedBlocks={plannedPrepBlocksByCategory.get(cat.id) ?? []}
         logs={prepLogsByCategory.get(cat.id) ?? []}
-        compact={isGrid}
-        expandedOverride={isAllExpanded ? true : undefined}
-        onToggleOverride={() => handleToggleTile(key)}
+        compact
+        spanFull={tileSpans[key] === 2}
       />
     );
   };
@@ -336,8 +316,15 @@ export function TrainingView() {
                 {firstPart ? <BodyPartIcon area={firstPart} size={12} /> : <AlertTriangle size={12} />}
                 <span data-tone-ink className="font-bold">{label}</span>
                 {inj.restrictedApparatus.length > 0 && (
-                  <span className="inline-flex items-center gap-0.5 opacity-80">
-                    ({inj.restrictedApparatus.map((ap) => code(ap)).join(', ')})
+                  <span
+                    className="inline-flex items-center gap-1 opacity-90"
+                    aria-label={inj.restrictedApparatus.map((ap) => apparatusName(ap)).join(', ')}
+                  >
+                    {inj.restrictedApparatus.map((ap) => (
+                      <span key={ap} title={apparatusName(ap)} className="inline-flex items-center">
+                        <ApparatusIcon apparatus={ap} size={12} />
+                      </span>
+                    ))}
                   </span>
                 )}
               </span>
@@ -352,25 +339,10 @@ export function TrainingView() {
         onRequestScroll={setPendingScrollId}
       />
 
-      <div className="flex justify-end">
-        <Segmented<TrainingTileLayout>
-          role="radiogroup"
-          value={layout}
-          label={t.settings.tileLayout}
-          onChange={handleLayoutChange}
-          className="!p-0.5 [&>button]:!min-h-8 [&>button]:!px-2 [&>button]:!py-1"
-          options={[
-            { value: 'GRID', label: <Columns2 size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutTwoCol, title: t.settings.tileLayoutTwoCol, holdLabel: t.settings.tileLayoutTwoCol },
-            { value: 'LIST', label: <LayoutList size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutOneCol, title: t.settings.tileLayoutOneCol, holdLabel: t.settings.tileLayoutOneCol },
-            { value: 'EXPANDED', label: <ListTree size={14} strokeWidth={2} />, ariaLabel: t.settings.tileLayoutExpanded, title: t.settings.tileLayoutExpanded, holdLabel: t.settings.tileLayoutExpanded },
-          ]}
-        />
-      </div>
-
-      <div data-tour-id="training-apparatus-list" className={isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'}>
+      <div data-tour-id="training-apparatus-list" className="grid grid-cols-2 gap-2.5">
         {effectiveRest ? (
           <>
-            <section className={cn('kh-tile flex items-center gap-3 px-4 py-3.5', isGrid && 'col-span-2')} data-tone="DAILY">
+            <section className="kh-tile col-span-2 flex items-center gap-3 px-4 py-3.5" data-tone="DAILY">
               <span className="kh-tile-icon" data-tone-ink><Moon size={20} /></span>
               <div className="min-w-0 flex-1">
                 <div className="text-base font-extrabold" data-tone-ink>{t.plan.restDay}</div>
@@ -405,9 +377,8 @@ export function TrainingView() {
         {showDailyLog && (
           <DailyLogTile
             date={selectedDate}
-            compact={isGrid}
-            expandedOverride={isAllExpanded ? true : undefined}
-            onToggleOverride={() => handleToggleTile('training:daily')}
+            compact
+            spanFull={tileSpans['training:daily'] === 2}
           />
         )}
 
@@ -421,7 +392,7 @@ export function TrainingView() {
             )}
             <button
               type="button"
-              className={cn('kh-btn pressable w-full', isGrid && 'col-span-2')}
+              className="kh-btn pressable col-span-2 w-full"
               onClick={() => setShowAll((v) => !v)}
             >
               {showAll ? <EyeOff size={16} /> : <Eye size={16} />}

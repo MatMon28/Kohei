@@ -554,7 +554,7 @@ export function CopSkillCard({
               </span>
               {dvBadge && (
                 <span
-                  className={isVT ? 'flex-none font-extrabold tabular-nums text-ink' : 'kh-tag flex-none !text-sm !font-black tabular-nums'}
+                  className={isVT ? 'flex-none font-extrabold tabular-nums text-ink' : 'kh-tag flex-none !text-sm !font-extrabold tabular-nums'}
                   data-tone={isVT ? undefined : apparatus}
                 >
                   {dvBadge}

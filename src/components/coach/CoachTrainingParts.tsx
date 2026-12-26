@@ -15,6 +15,7 @@ import { getCoachTourPreview } from '../../data/coachTourPreview';
 import type { Apparatus, AppState, CoachGroup, CoachWidgetId } from '../../types';
 import { nowMinutesOf, resolveEffectiveGroupDay, resolveLiveCoachRotations } from '../../utils/coachSchedule';
 import { todayKey } from '../../utils/dates';
+import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Tile } from '../common/Tile';
 import { CoachSpotlightTour } from './CoachSpotlightTour';
 import { CoachQuickStartCard } from './CoachTrainingTiles';
@@ -129,7 +130,7 @@ export function CoachTrainingTourPreview({
 }: {
   tourPreview: ReturnType<typeof getCoachTourPreview>;
 }) {
-  const { t, code } = useAppState();
+  const { t } = useAppState();
 
   return (
     <div className="space-y-3 opacity-90 pointer-events-none" aria-hidden="true">
@@ -148,8 +149,9 @@ export function CoachTrainingTourPreview({
           <div className="space-y-1.5">
             {tourPreview.session.blocks.map((blk) => (
               <div key={blk.id} data-tone={blk.activity} data-size="xs" className="kh-tile flex items-center justify-between p-2">
-                <span className="text-xs font-extrabold" data-tone-ink>
-                  {blk.startTime}–{blk.endTime} · {code(blk.activity as Apparatus)}
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold tabular-nums" data-tone-ink>
+                  <ApparatusIcon apparatus={blk.activity as Apparatus} size={15} />
+                  {blk.startTime}–{blk.endTime}
                 </span>
               </div>
             ))}

@@ -56,6 +56,7 @@ import { todayKey } from '../../utils/dates';
 import { sumCounterEntries } from '../../utils/focusChallengeRunner';
 import { uid } from '../../utils/ids';
 import { scrollToTileTop } from '../../utils/scrollToTile';
+import { useTileGridSpans } from '../../utils/tileGrid';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { EmptyHint, StoredTile } from '../common/Tile';
@@ -353,6 +354,14 @@ export function CoachTrainingView() {
   const quickStep4Done = state.coachMusicAssignments.length > 0 || state.prepPlans.length > 0;
   const showQuickStart = coachTour?.phase !== 'INTRO' && !quickStartDismissed && (state.coachGroups.length === 0 || !(quickStep1Done && quickStep2Done && quickStep3Done && quickStep4Done));
 
+  const coachTileKeys = useMemo(
+    () => (activeGroup ? ['coach-tr:rotations', 'coach-tr:attendance', 'coach-tr:notes'] : []),
+    [activeGroup],
+  );
+  const coachTileSpans = useTileGridSpans(coachTileKeys);
+  const rotationBlockCount = activeResolved?.sessions.reduce((sum, s) => sum + s.blocks.length, 0) ?? 0;
+  const rotationsEmpty = !activeResolved?.isRest && rotationBlockCount === 0;
+
   return (
     <div className="space-y-3">
       <div data-tour-id="coach-training-day">
@@ -432,20 +441,25 @@ export function CoachTrainingView() {
         <div className="space-y-3 min-w-0">
           {tourPreview && !activeGroup && <CoachTrainingTourPreview tourPreview={tourPreview} />}
           {activeGroup && (
-            <>
+            <div className="grid grid-cols-2 gap-2.5">
               {/* Rotations Tile */}
-              <div data-tour-id="coach-training-rotations">
               <StoredTile
                 id="coach-tile-rotations"
                 tileKey="coach-tr:rotations"
+                tourId="coach-training-rotations"
                 tone={activeGroup.tone}
                 icon={<Clock size={20} />}
                 code={t.coach.training.rotationsTitle}
                 label={t.coach.training.rotationsTitle}
+                compact
+                spanFull={coachTileSpans['coach-tr:rotations'] === 2}
+                empty={rotationsEmpty}
                 summary={
                   activeResolved?.isRest
                     ? t.plan.rest
-                    : `${activeResolved?.sessions.reduce((sum, s) => sum + s.blocks.length, 0) ?? 0} ${t.coach.training.blocksCount}`
+                    : rotationBlockCount === 0
+                      ? t.coach.training.noBlocksShort
+                      : `${rotationBlockCount} ${t.coach.training.blocksCount}`
                 }
                 neutralBody
                 onAdd={() => openModal({ type: 'coachBlock', groupId: activeGroup.id, date: selectedDate })}
@@ -503,7 +517,6 @@ export function CoachTrainingView() {
                   <EmptyHint>{t.coach.training.noBlocksToday}</EmptyHint>
                 )}
               </StoredTile>
-              </div>
 
               {/* Attendance & Limitations Tile */}
               <CoachAttendanceTile
@@ -512,6 +525,8 @@ export function CoachTrainingView() {
                 attendanceCounts={attendanceCounts}
                 attendanceMap={attendanceMap}
                 activeInjuriesByAthlete={activeInjuriesByAthlete}
+                compact
+                spanFull={coachTileSpans['coach-tr:attendance'] === 2}
                 onCycleAttendance={(athleteId) => mutate((s) => cycleCoachAttendance(s, selectedDate, activeGroup.id, athleteId))}
                 onOpenAthlete={(athleteId) => openModal({ type: 'coachAthlete', athleteId })}
                 onOpenInjury={(athleteId, injuryId) => openModal({ type: 'coachInjury', athleteId, injuryId, date: selectedDate })}
@@ -527,13 +542,15 @@ export function CoachTrainingView() {
                 noteText={noteText}
                 onChangeNoteText={setNoteText}
                 noteInputRef={noteInputRef}
+                compact
+                spanFull={coachTileSpans['coach-tr:notes'] === 2}
                 onSubmitNote={submitNote}
                 onDeleteNote={(note) => {
                   mutate((s) => deleteCoachNote(s, note.id));
                   offerRemovalUndo(() => mutate((s) => restoreCoachNote(s, note)), { label: t.common.deleted });
                 }}
               />
-            </>
+            </div>
           )}
         </div>
       </div>

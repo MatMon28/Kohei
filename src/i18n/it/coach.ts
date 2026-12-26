@@ -7,11 +7,11 @@ export const itCoach: typeof enCoach = {
     training: {
       liveNow: 'Rotazione in corso', rotationsTitle: 'Rotazioni di oggi', blocksCount: 'rotazioni',
       nowBadge: 'ORA', nextBadge: 'DOPO',
-      noBlocksToday: 'Nessuna rotazione pianificata per questo giorno.', attendanceTitle: 'Presenze e limitazioni',
+      noBlocksToday: 'Nessuna rotazione pianificata per questo giorno.', noBlocksShort: 'Nessun blocco', attendanceTitle: 'Presenze e limitazioni',
       presentShort: 'presenti', lateShort: 'ritardo', absentShort: 'assenti',
-      addLimitation: 'Limitazione', noAthletesInGroup: 'Nessun atleta in questo gruppo.',
+      addLimitation: 'Limitazione', noAthletesInGroup: 'Nessun atleta in questo gruppo.', noAthletesShort: 'Nessun atleta',
       notesTitle: 'Note allenatore', wholeGroup: 'Tutto il gruppo', notePlaceholder: 'Scrivi una nota rapida…',
-      noNotesYet: 'Nessuna nota per questo giorno.', noGroupsYet: 'Nessun gruppo. Crea il primo gruppo.',
+      noNotesYet: 'Nessuna nota per questo giorno.', noNotesShort: 'Nessuna nota', oneNote: '1 nota', notesCount: '{n} note', noGroupsYet: 'Nessun gruppo. Crea il primo gruppo.',
       participantFallback: 'Atleta 1',
     },
     widgets: {
@@ -104,6 +104,7 @@ export const itCoach: typeof enCoach = {
       prevMonth: 'Mese precedente',
       nextMonth: 'Mese successivo',
       noSessionsInPeriod: 'Nessun allenamento pianificato in questo periodo.',
+      noPlacesShort: 'Nessun luogo', onePlace: '1 luogo', placesCount: '{n} luoghi',
     },
     athletes: {
       searchPlaceholder: 'Cerca atleti…', addAthletePlaceholder: 'Aggiungi nuovo atleta…', noAthletesFound: 'Nessun atleta trovato.',

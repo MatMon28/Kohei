@@ -10,6 +10,7 @@ import { formatMinutes } from '../../utils/dates';
 import { fmt } from '../../utils/search';
 import { sorenessAreaLabel } from '../../utils/stats';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
+import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { Field, RatingPicker, Stepper } from '../common/Controls';
 import { DurationKeypadModal } from '../common/TimeKeypadModal';
@@ -288,7 +289,7 @@ export function DailyLogEditor({ date }: { date: string }) {
                 <button key={apparatus} type="button" className="kh-chip pressable" data-tone={apparatus} aria-pressed={durations[apparatus] !== undefined}
                   aria-label={`${code(apparatus)} · ${apparatusName(apparatus)}`} title={apparatusName(apparatus)}
                   onClick={() => setApparatus(apparatus, durations[apparatus] === undefined ? apparatusMinutes(state.settings, apparatus) : undefined)}>
-                  {code(apparatus)}
+                  <ApparatusIcon apparatus={apparatus} size={18} />
                 </button>
               ))}
             </div>
@@ -296,7 +297,9 @@ export function DailyLogEditor({ date }: { date: string }) {
               <div className="mt-2.5 space-y-1.5">
                 {apparatusList.filter((apparatus) => durations[apparatus] !== undefined).map((apparatus) => (
                   <div key={apparatus} className="flex items-center gap-3">
-                    <span data-tone={apparatus} className="kh-tag !h-7 w-12 justify-center !text-[0.8125rem] font-extrabold">{code(apparatus)}</span>
+                    <span data-tone={apparatus} className="kh-tag inline-flex !h-7 w-10 items-center justify-center" aria-label={apparatusName(apparatus)} title={apparatusName(apparatus)}>
+                      <ApparatusIcon apparatus={apparatus} size={16} />
+                    </span>
                     <Stepper
                       value={durations[apparatus]!}
                       onChange={(minutes) => setApparatus(apparatus, minutes)}

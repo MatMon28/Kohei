@@ -5,11 +5,11 @@ export const enCoach = {
     training: {
       liveNow: 'Live rotation', rotationsTitle: 'Today’s rotations', blocksCount: 'rotations',
       nowBadge: 'NOW', nextBadge: 'NEXT',
-      noBlocksToday: 'No rotations scheduled for this day.', attendanceTitle: 'Attendance & limitations',
+      noBlocksToday: 'No rotations scheduled for this day.', noBlocksShort: 'No blocks yet', attendanceTitle: 'Attendance & limitations',
       presentShort: 'present', lateShort: 'late', absentShort: 'absent',
-      addLimitation: 'Limitation', noAthletesInGroup: 'No athletes in this group yet.',
+      addLimitation: 'Limitation', noAthletesInGroup: 'No athletes in this group yet.', noAthletesShort: 'No athletes',
       notesTitle: 'Coach notes', wholeGroup: 'Whole group', notePlaceholder: 'Write a quick note…',
-      noNotesYet: 'No notes logged for this day.', noGroupsYet: 'No groups yet. Create your first group.',
+      noNotesYet: 'No notes logged for this day.', noNotesShort: 'No notes yet', oneNote: '1 note', notesCount: '{n} notes', noGroupsYet: 'No groups yet. Create your first group.',
       participantFallback: 'Athlete 1',
     },
     widgets: {
@@ -102,6 +102,7 @@ export const enCoach = {
       prevMonth: 'Previous month',
       nextMonth: 'Next month',
       noSessionsInPeriod: 'No scheduled training days in this period.',
+      noPlacesShort: 'No places yet', onePlace: '1 place', placesCount: '{n} places',
     },
     athletes: {
       searchPlaceholder: 'Search athletes…', addAthletePlaceholder: 'Add new athlete…', noAthletesFound: 'No athletes match.',

@@ -209,7 +209,7 @@ export function CountdownPane(p: {
                 title={t.focus.autoRestTitle}
               >
                 <span className="truncate">{t.focus.autoRestShort}</span>
-                <span className="flex-none text-[0.625rem] font-black uppercase tracking-[0.06em] opacity-85">
+                <span className="flex-none text-[0.625rem] font-extrabold uppercase tracking-[0.06em] opacity-85">
                   {timer.autoRest ? t.focus.autoRestOn : t.focus.autoRestOff}
                 </span>
               </button>

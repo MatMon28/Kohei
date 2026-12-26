@@ -147,7 +147,7 @@ export function GamSkillCard({
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1">
-            <span className="kh-tag !h-5 !px-1.5 !text-[11px] font-black tabular-nums" data-tone={apparatus}>
+            <span className="kh-tag !h-5 !px-1.5 !text-[11px] font-extrabold tabular-nums" data-tone={apparatus}>
               {badgeText}
             </span>
             {valueLabel && (

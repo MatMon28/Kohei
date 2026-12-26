@@ -33,6 +33,7 @@ export function PrepCategoryDayTile({
   plannedBlocks,
   logs,
   compact = false,
+  spanFull = false,
   expandedOverride,
   onToggleOverride,
 }: {
@@ -41,6 +42,7 @@ export function PrepCategoryDayTile({
   plannedBlocks: Array<{ sessionId: string; block: Extract<PlannedBlock, { kind: 'PREP' }> }>;
   logs: PrepLog[];
   compact?: boolean;
+  spanFull?: boolean;
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
@@ -171,7 +173,7 @@ export function PrepCategoryDayTile({
   const extraEntries = entries.filter((e) => !e.blockRef);
   const totalPlans = entries.length;
   const completedPlans = entries.filter((e) => e.done).length;
-  const compactCount = totalPlans > 0 ? `${completedPlans}/${totalPlans}` : '0';
+  const isEmpty = totalPlans === 0;
 
   const renderEntry = (entry: UnifiedPrepEntry) => {
     const isListCollapsed = Boolean(collapsedEntries[entry.key]);
@@ -360,16 +362,14 @@ export function PrepCategoryDayTile({
       code={catName}
       label={catName}
       compact={compact}
+      spanFull={spanFull}
+      empty={isEmpty}
       expanded={expandedOverride ?? tileExpanded}
       onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
       onAdd={() => openModal({ type: 'prepLog', categoryId: category.id, date })}
       addLabel={`${t.prep.logTitle} · ${catName}`}
-      compactSummary={<span className={totalPlans > 0 ? undefined : 'opacity-65'}>{compactCount}</span>}
-      summary={(
-        <span className={totalPlans > 0 ? undefined : 'opacity-55'}>
-          {totalPlans > 0 ? fmt(t.prep.plansSummary, { done: completedPlans, total: totalPlans }) : t.training.noSessions}
-        </span>
-      )}
+      compactSummary={isEmpty ? t.training.noSessions : `${completedPlans}/${totalPlans}`}
+      summary={isEmpty ? t.training.noSessions : fmt(t.prep.plansSummary, { done: completedPlans, total: totalPlans })}
     >
       <div className="space-y-3">
         {plannedEntries.length > 0 && (

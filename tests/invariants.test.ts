@@ -531,4 +531,27 @@ describe('repository invariants', () => {
       expect(offenders.includes(rel), `Stale Intl.DateTimeFormat allowlist entry: ${rel}`).toBe(true);
     }
   });
+
+  it('requires <ApparatusIcon /> drawings instead of abbreviation-only apparatus tags, chips, and circles', () => {
+    const ALLOWLIST = new Set<string>();
+    const abbrTagOrChipRe = /<(?:span|button)\b[^>]*\bkh-(?:tag|chip|ap-circle)\b[^>]*>\s*\{code\([^)]+\)\}\s*<\/(?:span|button)>/;
+    const abbrChipOptionRe = /<Chip(?:Multi|Choice)\b[\s\S]*?label:\s*code\([^)]+\)/;
+    const offenders: string[] = [];
+    for (const rel of walkDirCached('src/components')) {
+      if (!rel.endsWith('.tsx')) continue;
+      const src = readCached(rel)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/(?:^|\s)\/\/.*$/gm, '');
+      if (abbrTagOrChipRe.test(src) || abbrChipOptionRe.test(src)) {
+        offenders.push(rel);
+      }
+    }
+
+    for (const rel of offenders) {
+      expect(ALLOWLIST.has(rel), `Abbreviation-only apparatus icon/chip/tag in ${rel} (use <ApparatusIcon /> drawing)`).toBe(true);
+    }
+    for (const rel of ALLOWLIST) {
+      expect(offenders.includes(rel), `Stale apparatus icon allowlist entry: ${rel}`).toBe(true);
+    }
+  });
 });

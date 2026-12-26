@@ -89,4 +89,50 @@ describe('PlanView single-day save flow', () => {
       expect(screen.getByTestId('tpl-names').textContent).toBe('Floor Monday');
     });
   });
+
+  it('renders 7 Mon–Sun day cards in a 2-column dynamic grid without month names and re-spans on expand', () => {
+    const { state } = makePlanState();
+    const { container } = render(
+      <AppProvider initial={state}>
+        <FocusProvider>
+          <PlanView />
+        </FocusProvider>
+      </AppProvider>,
+    );
+
+    const grid = container.querySelector('[data-tour-id="gymnast-plan-days"]')!;
+    expect(grid.className).toContain('grid-cols-2');
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>(':scope > section'));
+    expect(cards).toHaveLength(7);
+
+    // Default collapsed: Mon–Sat col-span-1 (3 pairs), Sun col-span-2 (lone full-width)
+    for (let i = 0; i < 6; i += 1) {
+      expect(cards[i].className).toContain('col-span-1');
+    }
+    expect(cards[6].className).toContain('col-span-2');
+    expect(cards[6].getAttribute('data-day-layout')).toBe('lone');
+
+    // Today's card carries the crisp Today border marker
+    const todayCards = cards.filter((c) => c.getAttribute('data-today') === 'true');
+    expect(todayCards).toHaveLength(1);
+    expect(todayCards[0].className).toContain('kh-plan-day-today');
+
+    // Day cards show weekday + day number without month abbreviations
+    expect(cards[0].textContent).toContain('Monday');
+    expect(cards[0].textContent).not.toMatch(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/);
+
+    // Expand Monday -> Monday becomes col-span-2 and Sunday pairs as col-span-1
+    fireEvent.click(cards[0].querySelector('button[aria-expanded="false"]')!);
+    expect(cards[0].className).toContain('col-span-2');
+    expect(cards[0].getAttribute('data-day-layout')).toBe('expanded');
+    expect(cards[6].className).toContain('col-span-1');
+    expect(cards[6].getAttribute('data-day-layout')).toBe('grid');
+
+    // Expand Wednesday (index 2, non-rest; index 1 is rest) -> Mon+Tue stay paired, Wed expanded, Sun pairs
+    fireEvent.click(cards[2].querySelector('button[aria-expanded="false"]')!);
+    expect(cards[0].className).toContain('col-span-1');
+    expect(cards[1].className).toContain('col-span-1');
+    expect(cards[2].className).toContain('col-span-2');
+    expect(cards[6].className).toContain('col-span-1');
+  });
 });

@@ -20,7 +20,7 @@ The attribute scheme is `data-theme="<style>"`, `data-mode="light|lite-dark|dark
 
 | File (`src/styles/`) | Contents |
 | --- | --- |
-| `fonts.css` | Bundled `@font-face` rules: Nunito (400–900), Space Grotesk Variable, Chakra Petch (500/600/700), Roboto (400/500/700). |
+| `fonts.css` | Bundled `@font-face` rules: Nunito (400–800), Space Grotesk Variable, Chakra Petch (500/600/700), Roboto (400/500/700). |
 | `theme-tokens.css` | `@theme inline` mapping, shape defaults, Classic Light / Lite Dark / Dark blocks, apparatus/section/verdict mappings, `data-tone` switches, base rules. |
 | `theme-angular.css`, `theme-aurora.css`, `theme-pop.css`, `theme-playful.css`, `theme-minimal-mono.css`, `theme-glass.css`, `theme-material.css` | **Tokens only** for the other 8 styles (Minimal + Mono share `theme-minimal-mono.css`). One shape block + three mode blocks each (Aurora and Glass include `@media (prefers-reduced-transparency: reduce)` fallbacks). |
 | `motion.css` | Easing variables (`--ease-soft`, `--ease-bounce`, `--ease-exit`) and duration tokens (`--dur-press` through `--dur-bar` for `normal` and `data-motion="fast"`), entrance animations, `.pressable`, `.kh-collapse`, swipe and dock classes, and `@media (prefers-reduced-motion: reduce)` overrides (sole allowed home across `src/styles/`, enforced by `tests/invariants.test.ts`; also disables `.kh-preview-ring::after`, `.kh-landing-{iframe,track,dot}`, `.kh-preview-spotlight-layer`, `.kh-music-progress-fill`, `.kh-schedule-tile-shift`). |

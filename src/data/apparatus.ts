@@ -6,7 +6,8 @@ import type {
 } from '../types';
 
 /**
- * Apparatus registry. `code` is the only label shown on tiles: FIG short codes in English, FGI codes in Italian.
+ * Apparatus registry (`code` holds FIG short codes in English and FGI codes in Italian for accessible labels,
+ * modal eyebrows, and copy; apparatus icons/chips/badges always render `<ApparatusIcon />` drawings).
  * Colours are not here: `data-tone="<id>"` selects the `--apparatus-<id>-*` tokens (src/styles/theme-tokens.css).
  */
 export const APPARATUS: Record<Apparatus, { code: Record<Language, string>; name: Record<Language, string> }> = {

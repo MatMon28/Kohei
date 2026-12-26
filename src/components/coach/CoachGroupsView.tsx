@@ -16,8 +16,10 @@ import { computeCoachRangeHours } from '../../utils/coachHours';
 import { resolveEffectiveGroupDay } from '../../utils/coachSchedule';
 import { todayKey } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
-import { matches } from '../../utils/search';
+import { fmt, matches } from '../../utils/search';
+import { computeTileGridSpans, useExpandedTileSet } from '../../utils/tileGrid';
 import { ActionDock } from '../common/ActionDock';
+import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput } from '../common/Controls';
 import { SwipeTabs } from '../common/SwipeTabs';
@@ -31,7 +33,7 @@ import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 type GroupsSubtab = 'groups' | 'athletes' | 'coaches';
 
 export function CoachGroupsView() {
-  const { state, lang, code, t } = useAppState();
+  const { state, lang, apparatusName, t } = useAppState();
   const { openModal } = useAppUi();
   const { open: tourOpen, closeTour } = useCoachPageTour('groups');
   const [subtab, setSubtab] = useState<GroupsSubtab>('groups');
@@ -161,6 +163,34 @@ export function CoachGroupsView() {
 
   const groupsTourPreview = useMemo(() => (tourOpen && savedGroups.length === 0 ? getCoachTourPreview(lang) : null), [tourOpen, savedGroups.length, lang]);
 
+  const groupTileKeys = useMemo(
+    () => [...savedGroups.map((g) => `coach-grp:${g.id}`), 'coach-grp:places'],
+    [savedGroups],
+  );
+  const coachTileKeys = useMemo(
+    () => state.coachPeople.map((p) => `coach-per:${p.id}`),
+    [state.coachPeople],
+  );
+  const allTileKeys = useMemo(
+    () => [...groupTileKeys, ...coachTileKeys],
+    [groupTileKeys, coachTileKeys],
+  );
+  const expandedTileSet = useExpandedTileSet(allTileKeys);
+  const groupSpans = useMemo(
+    () => computeTileGridSpans(groupTileKeys, expandedTileSet),
+    [groupTileKeys, expandedTileSet],
+  );
+  const coachSpans = useMemo(
+    () => computeTileGridSpans(coachTileKeys, expandedTileSet),
+    [coachTileKeys, expandedTileSet],
+  );
+  const placesCount = state.coachPlaces.length;
+  const placesSummary = placesCount === 0
+    ? t.coach.groups.noPlacesShort
+    : placesCount === 1
+      ? t.coach.groups.onePlace
+      : fmt(t.coach.groups.placesCount, { n: placesCount });
+
   return (
     <div className="space-y-3">
       <div data-tour-id="coach-groups-subtabs">
@@ -177,9 +207,9 @@ export function CoachGroupsView() {
             renderPane={(tab) => {
               if (tab === 'groups') {
                 return (
-                  <div className="space-y-3" data-tour-id="coach-groups-list">
+                  <div className="grid grid-cols-2 gap-2.5" data-tour-id="coach-groups-list">
                     {groupsTourPreview && (
-                      <section data-tone={groupsTourPreview.group.tone} className="kh-tile p-3 opacity-90 pointer-events-none" aria-hidden="true">
+                      <section data-tone={groupsTourPreview.group.tone} className="kh-tile col-span-2 p-3 opacity-90 pointer-events-none" aria-hidden="true">
                         <div className="text-sm font-extrabold" data-tone-ink>{groupsTourPreview.group.name}</div>
                         <div className="text-xs opacity-75" data-tone-ink>
                           {groupsTourPreview.group.startTime}–{groupsTourPreview.group.endTime} · {groupsTourPreview.athletes.length} {t.coach.groups.athletes}
@@ -192,6 +222,10 @@ export function CoachGroupsView() {
                         const place = group.defaultPlaceId ? placeMap.get(group.defaultPlaceId) : undefined;
                         const coaches = group.coachIds.map((id) => personMap.get(id)).filter(Boolean);
                         const cats = group.categoryIds.map((id) => categoryMap.get(id)?.name).filter(Boolean);
+                        const discLabel = group.discipline === 'BOTH' ? t.coach.groups.bothDisciplines : t.discipline[group.discipline];
+                        const membersLabel = members.length === 0
+                          ? t.coach.training.noAthletesShort
+                          : `${members.length} ${t.coach.groups.athletes.toLowerCase()}`;
 
                         return (
                           <StoredTile
@@ -201,7 +235,10 @@ export function CoachGroupsView() {
                             icon={<Users size={20} />}
                             code={group.name}
                             label={group.name}
-                            summary={`${members.length} ${t.coach.groups.athletes.toLowerCase()} · ${group.discipline === 'BOTH' ? t.coach.groups.bothDisciplines : t.discipline[group.discipline]}${cats.length ? ` · ${cats.join(', ')}` : ''}`}
+                            compact
+                            spanFull={groupSpans[`coach-grp:${group.id}`] === 2}
+                            compactSummary={`${membersLabel} · ${discLabel}`}
+                            summary={`${membersLabel} · ${discLabel}${cats.length ? ` · ${cats.join(', ')}` : ''}`}
                           >
                             <div className="space-y-3">
                               <div className="flex flex-wrap gap-1.5 text-xs">
@@ -252,7 +289,7 @@ export function CoachGroupsView() {
                         );
                       })
                     ) : (
-                      <section className="kh-card p-4">
+                      <section className="kh-card col-span-2 p-4">
                         <EmptyHint
                           action={
                             <button type="button" className="kh-btn pressable" data-variant="solid" onClick={() => openModal({ type: 'coachGroup' })}>
@@ -272,7 +309,11 @@ export function CoachGroupsView() {
                       icon={<MapPin size={20} />}
                       code={t.coach.settings.placesTitle}
                       label={t.coach.settings.placesTitle}
-                      summary={`${state.coachPlaces.length}`}
+                      compact
+                      spanFull={groupSpans['coach-grp:places'] === 2}
+                      empty={placesCount === 0}
+                      compactSummary={placesSummary}
+                      summary={placesSummary}
                       onAdd={() => setPlaceFormOpen((v) => !v)}
                     >
                       <CoachPlacesManager variant="tile" formOpen={placeFormOpen} onFormOpenChange={setPlaceFormOpen} />
@@ -374,7 +415,15 @@ export function CoachGroupsView() {
                               {injuryCount > 0 && (
                                 <div className="flex flex-none flex-wrap items-center justify-end gap-1">
                                   {restrictedAps.map((ap) => (
-                                    <span key={ap} className="kh-tag !py-0 text-[10px]" data-tone={ap}>{code(ap)}</span>
+                                    <span
+                                      key={ap}
+                                      className="kh-tag inline-flex items-center justify-center !py-0.5"
+                                      data-tone={ap}
+                                      aria-label={apparatusName(ap)}
+                                      title={apparatusName(ap)}
+                                    >
+                                      <ApparatusIcon apparatus={ap} size={12} />
+                                    </span>
                                   ))}
                                   <span className="kh-tag flex-none" data-tone="FAIL">
                                     <AlertTriangle size={12} /> {injuryCount}
@@ -395,7 +444,7 @@ export function CoachGroupsView() {
               }
 
               return (
-                <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2.5">
                   {state.coachPeople.length > 0 ? (
                     state.coachPeople.map((person) => {
                       const weekly = weeklyHoursByCoachId.get(person.id);
@@ -409,6 +458,9 @@ export function CoachGroupsView() {
                           icon={<UserCheck size={20} />}
                           code={person.name}
                           label={person.name}
+                          compact
+                          spanFull={coachSpans[`coach-per:${person.id}`] === 2}
+                          compactSummary={`${person.role} · ${weekly.totalHours}h/${t.coach.coaches.weekShort}`}
                           summary={`${person.role} · ${weekly.totalHours}h/${t.coach.coaches.weekShort}`}
                         >
                           <div className="space-y-2.5">
@@ -443,7 +495,7 @@ export function CoachGroupsView() {
                       );
                     })
                   ) : (
-                    <section className="kh-card p-4">
+                    <section className="kh-card col-span-2 p-4">
                       <EmptyHint>{t.coach.coaches.noCoaches}</EmptyHint>
                     </section>
                   )}

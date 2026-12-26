@@ -22,7 +22,6 @@ export const enSettingsData = {
     dock: 'Quick add buttons', dockHint: 'Up to 6. Drag the grip to reorder.',
     dockCount: '{n} / 6', DAILY_LOG: 'Daily log', dockFull: 'The dock is full (6). Remove a button first.',
     trainingTiles: 'Visible tiles', trainingTilesHint: 'Planned or logged blocks always appear on Training.',
-    tileLayout: 'Tile layout', tileLayoutOneCol: '1-column', tileLayoutTwoCol: '2-column', tileLayoutExpanded: 'All expanded',
     resetDock: 'Reset to default', durations: 'Training duration', session: 'Total', perApparatus: 'Per apparatus',
     weeklySchedule: 'Training days',
     weeklyScheduleHint: 'Set rest days or custom session durations per weekday.',

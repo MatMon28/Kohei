@@ -5,6 +5,7 @@ import type { Apparatus } from '../../types';
 import { formatDay } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { fmt } from '../../utils/search';
+import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Modal } from '../common/Modal';
 import { EmptyHint } from '../common/Tile';
 
@@ -111,7 +112,17 @@ export function CopyFromPastModal(props: CopyProps) {
                     {dp.isRest ? (
                       <span className="kh-tag" data-tone="DAILY">{t.plan.restDay}</span>
                     ) : (
-                      apparatus.map((ap) => <span key={ap} className="kh-tag font-extrabold" data-tone={ap}>{code(ap)}</span>)
+                      apparatus.map((ap) => (
+                        <span
+                          key={ap}
+                          className="kh-tag inline-flex items-center justify-center"
+                          data-tone={ap}
+                          aria-label={apparatusName(ap)}
+                          title={apparatusName(ap)}
+                        >
+                          <ApparatusIcon apparatus={ap} size={14} />
+                        </span>
+                      ))
                     )}
                   </div>
                 </div>

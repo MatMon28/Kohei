@@ -85,7 +85,7 @@ export function ChipChoice<T extends string>({
   className,
 }: {
   value: T | undefined;
-  options: Array<{ value: T; label: ReactNode; tone?: string }>;
+  options: Array<{ value: T; label: ReactNode; tone?: string; ariaLabel?: string; title?: string }>;
   onChange: (value: T | undefined) => void;
   label: string;
   tone?: string;
@@ -102,6 +102,8 @@ export function ChipChoice<T extends string>({
           className={cn('kh-chip pressable', compact && '!min-h-8 !px-2.5 !text-xs')}
           data-tone={option.tone ?? tone}
           aria-pressed={option.value === value}
+          aria-label={option.ariaLabel}
+          title={option.title}
           onClick={() => {
             if (option.value === value) {
               if (allowDeselect) onChange(undefined);
@@ -118,7 +120,7 @@ export function ChipChoice<T extends string>({
 }
 
 export function ChipMulti<T extends string>({ values, options, onChange, label, tone }: {
-  values: T[]; options: Array<{ value: T; label: ReactNode; tone?: string }>; onChange: (values: T[]) => void; label: string; tone?: string;
+  values: T[]; options: Array<{ value: T; label: ReactNode; tone?: string; ariaLabel?: string; title?: string }>; onChange: (values: T[]) => void; label: string; tone?: string;
 }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
@@ -126,6 +128,7 @@ export function ChipMulti<T extends string>({ values, options, onChange, label, 
         const on = values.includes(option.value);
         return (
           <button key={option.value} type="button" className="kh-chip pressable" data-tone={option.tone ?? tone} aria-pressed={on}
+            aria-label={option.ariaLabel} title={option.title}
             onClick={() => onChange(on ? values.filter((value) => value !== option.value) : [...values, option.value])}>
             {option.label}
           </button>

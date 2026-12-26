@@ -37,8 +37,22 @@ const errors = [];
 page.on('pageerror', (error) => errors.push(String(error)));
 page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 
+const skipSplash = async (p) => {
+  const splash = p.locator('#kh-splash');
+  if (await splash.isVisible().catch(() => false)) {
+    await splash.tap().catch(() => splash.click().catch(() => {}));
+    await splash.waitFor({ state: 'detached', timeout: 2000 }).catch(() => {});
+  }
+};
+
 try {
   await page.goto(URL_);
+  // 0a. Intro splash plays until finished, and tapping it interrupts immediately to enter the app.
+  await page.waitForTimeout(300);
+  const splashVisibleOnBoot = await page.locator('#kh-splash').isVisible().catch(() => false);
+  await skipSplash(page);
+  const splashDismissedOnTap = (await page.locator('#kh-splash').count()) === 0;
+  check('intro splash plays on load and interrupts on tap', splashVisibleOnBoot && splashDismissedOnTap);
   // 0. First-time browser visit: interactive feature overview + PWA install modal before Onboarding.
   await page.getByRole('heading', { name: 'Training diary for gymnasts & coaches.' }).waitFor();
   await page.getByRole('button', { name: 'Install Kohei' }).first().click();
@@ -87,6 +101,7 @@ try {
   // 4. Persistence: IndexedDB survives a reload.
   await page.waitForTimeout(300);
   await page.reload();
+  await skipSplash(page);
   await page.locator('.kh-dock').waitFor();
   check('diary persists across a reload (IndexedDB)', (await page.locator('.kh-tile').first().innerText()).includes('1/2'));
 
@@ -176,6 +191,7 @@ try {
   await page.waitForTimeout(800);
   await context.setOffline(true);
   await page.reload();
+  await skipSplash(page);
   const offlineShellOk = await page.locator('.kh-nav-pill').waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   let offlineTabsOk = offlineShellOk;
   if (offlineShellOk) {
@@ -207,6 +223,7 @@ try {
   };
 
   await coachPage.goto(URL_);
+  await skipSplash(coachPage);
   await coachPage.getByRole('button', { name: 'Continue to Kohei' }).click();
   await coachPage.getByRole('button', { name: 'Coach', exact: true }).click();
   await coachPage.getByLabel('Coach name').fill('Coach Smoke');
@@ -231,6 +248,7 @@ try {
   const cycledToAbsent = await attendanceTile.locator('.kh-tag', { hasText: /^Absent$/ }).first().isVisible();
   await coachPage.waitForTimeout(300);
   await coachPage.reload();
+  await skipSplash(coachPage);
   await coachPage.locator('.kh-nav-pill').waitFor();
   await coachPage.locator('#coach-tile-attendance').waitFor();
   const absentAfterReload = await coachPage
@@ -256,6 +274,7 @@ try {
   const blocksAfterSave = await scheduleGrid.locator('button[data-tone]').count();
   await coachPage.waitForTimeout(300);
   await coachPage.reload();
+  await skipSplash(coachPage);
   await coachPage.locator('.kh-nav-pill').waitFor();
   await coachPage.locator('.kh-tab[data-tab-id="schedule"]').click();
   await scheduleGrid.waitFor();

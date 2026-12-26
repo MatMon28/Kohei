@@ -77,6 +77,11 @@ page.on('console', (message) => {
 
 try {
   await page.goto(URL_);
+  const splash = page.locator('#kh-splash');
+  if (await splash.isVisible().catch(() => false)) {
+    await splash.tap().catch(() => splash.click().catch(() => {}));
+    await splash.waitFor({ state: 'detached', timeout: 2000 }).catch(() => {});
+  }
   const englishBtn = page.getByRole('button', { name: 'English', exact: true });
   await englishBtn.waitFor({ timeout: 5000 }).catch(() => {});
   if (await englishBtn.isVisible().catch(() => false)) {

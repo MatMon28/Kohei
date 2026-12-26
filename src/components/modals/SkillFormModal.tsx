@@ -6,6 +6,7 @@ import { DIFFICULTY_LETTERS, ELEMENT_ICONS, ENVIRONMENTS, LEARNING_STATUSES, ROM
 import type { Apparatus, DifficultyLetter, ElementIconId, EnvironmentTag, LearningStatus, Skill } from '../../types';
 import { uid } from '../../utils/ids';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
+import { ApparatusIcon } from '../common/ApparatusIcon';
 import { ChipChoice, ChipMulti, Field, SwitchRow } from '../common/Controls';
 import { Modal } from '../common/Modal';
 import { ElementIcon } from '../common/ShorthandSymbol';
@@ -135,7 +136,9 @@ export function SkillFormModal({ skillId, apparatus, name, stacked, addToLearnin
               <div role="group" aria-label={t.common.apparatus} className="flex flex-wrap gap-1.5">
                 {apparatusList.map((entry) => (
                   <button key={entry} type="button" className="kh-chip pressable" data-tone={entry} aria-pressed={entry === ap}
-                    onClick={() => setAp(entry)} aria-label={`${code(entry)} · ${apparatusName(entry)}`} title={apparatusName(entry)}>{code(entry)}</button>
+                    onClick={() => setAp(entry)} aria-label={`${code(entry)} · ${apparatusName(entry)}`} title={apparatusName(entry)}>
+                    <ApparatusIcon apparatus={entry} size={18} />
+                  </button>
                 ))}
               </div>
             </Field>

@@ -27,7 +27,7 @@
 
 | File | Role |
 | --- | --- |
-| `Controls.tsx` | `Field`, `Segmented`, `ChipChoice` (`allowDeselect`/`compact`/per-option `tone`), `ChipMulti`, `RatingPicker`, `Switch`, `SwitchVisual`, `SwitchRow`, `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`, and `IconCornerBadge`. |
+| `Controls.tsx` | `Field`, `Segmented`, `ChipChoice` (`allowDeselect`/`compact`/per-option `tone`/`ariaLabel`/`title`), `ChipMulti` (per-option `tone`/`ariaLabel`/`title`), `RatingPicker`, `Switch`, `SwitchVisual`, `SwitchRow`, `Stepper`, `Mark` (✓ / ✗ badge), `FilterToggleButton`, `SearchInput`, `CheckboxRow`, and `IconCornerBadge`. |
 | `PeriodNavigator.tsx` | Shared swipeable `< pill >` (`CalendarDays` + `label`/`sublabel`) + responsive `ReturnToTodayButton` period navigator unifying day and week navigation across Gymnast & Coach views. |
 | `ReturnToTodayButton.tsx` | Shared coloured `Undo2` return-to-today/current-week button (defaults tone to `TAB_TONE[activeTab]`, overridable via `tone` prop) and `useFitsSideButton` responsive placement hook. |
 | `MonthCalendarModal.tsx` | Shared 7-column month grid modal supporting single-day (`mode="day"`) and whole-week (`mode="week"`) selection, `minDate`/`maxDate` bounds, optional `clear` action, and swipe month navigation using shared helpers from `utils/spring.ts`. |
@@ -44,7 +44,7 @@
 
 | File | Role |
 | --- | --- |
-| `Tile.tsx` | `Tile` / `StoredTile` (full-width expandable row with full event/section title, stacked summary, and `+` next to the chevron), `ExpandRow` (expandable inner row), `EmptyHint` (`plain` and `inset` variants), and `ArchivedDisclosure`. |
+| `Tile.tsx` | `Tile` / `StoredTile` (Big-Icon 2-column compact vertical card, automatic lone-tile full-width layout via `spanFull`, muted `empty` summary state, `tourId`, `neutralBody`, inline expand, and `+` next to `<ChevronDown>`), `ExpandRow` (expandable inner row), `EmptyHint` (`plain` and `inset` variants), and `ArchivedDisclosure`. |
 | `Collapse.tsx` | Grid-based inline expand / collapse that mounts its children lazily and supports synchronized expand-to-focus scrolling. |
 | `SelectorActionBar.tsx` | Pure `SelectorActionBar` + `SelectorMode` (zero modal imports): shared Add / Added (`+` copy in routine mode) bar used by `ElementSelectorModal`, `SkillDetailModal`, and `ImageLightbox`. |
 | `SkillRowCompact.tsx` | Compact single-row CoP / FGI Silver / custom skill row (`[ShorthandSymbol] + Name + Code · Eponym + DV / Silver pill` using `SplitColBadge`). |
@@ -53,7 +53,7 @@
 | `GamProfileFields.tsx` | Shared MAG Category + FGI GAM 2026 Gold (`Allievi A1–A6`) / Silver (`LA`, `LB`, `LC`, `Eccellenza` + age groups `A1–A3`, `J1–J2`, `Senior`) controls used in `Onboarding` and `ProfileModal`. |
 | `targetItems.tsx` | `useTargetItems(apparatus)` -> personal + CoP picker items (skills, routines, saved vaults, CoP vaults) + `typicalDV`; `VaultGroupLabel`. |
 | `AttemptParts.tsx` | `AttemptLine` (one attempt with edit / instant delete), `MarkStrip`, `AttemptFields` (score, optional collapsible details: landing, length, environment, note), `CollapsibleHistory` (day-grouped history), and `useDeleteAttemptWithUndo` hook (2s Undo). |
-| `ApparatusIcon.tsx` | Line glyphs of the ten apparatus (`FX`, `PH`, `SR`, `VT`, `PB`, `HB`, `UB`, `SB`, `BB`, `MT`). |
+| `ApparatusIcon.tsx` | Line glyphs of the ten apparatus (`FX`, `PH`, `SR`, `VT`, `PB`, `HB`, `UB`, `SB`, `BB`, `MT`) — canonical drawing used for every apparatus icon, chip, and badge (never text abbreviations). |
 | `BodyPartIcon.tsx` | 24×24 anatomical outline SVG icons for soreness body areas (`WRISTS`, `SHOULDERS`, `LOWER_BACK`, `UPPER_BACK`, `KNEES`, `ANKLES`, `ELBOWS`, `HIPS`, `NECK`, `ARMS`, `FEET`) with custom-area fallback. |
 | `PrepIcon.tsx` | Mapped Lucide icons for built-in and custom Prep categories (`DUMBBELL`, `FLAME`, `HEART_PULSE`, `SHIELD`, etc.). |
 | `GymnasticsGripIcon.tsx` | Custom 2-hole gymnastics palm-guard grip outline icon for Focus Mode. |

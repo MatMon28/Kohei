@@ -16,6 +16,7 @@ import { uid } from '../../../utils/ids';
 import { sorenessAreaLabel } from '../../../utils/stats';
 import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
+import { ApparatusIcon } from '../../common/ApparatusIcon';
 import { BodyPartIcon } from '../../common/BodyPartIcon';
 import { ChipMulti, Field } from '../../common/Controls';
 import { DatePickerField } from '../../common/DateTimeFields';
@@ -35,7 +36,7 @@ export function CoachInjuryModal({
   dockId?: string;
   onClose: () => void;
 }): ReactElement {
-  const { state, mutate, code, confirm, t } = useApp();
+  const { state, mutate, code, apparatusName, confirm, t } = useApp();
   const athlete = state.coachAthletes.find((a) => a.id === athleteId);
   const existing = injuryId ? state.coachInjuries.find((i) => i.id === injuryId) : undefined;
 
@@ -266,7 +267,13 @@ export function CoachInjuryModal({
             values={restrictedApparatus}
             onChange={setRestrictedApparatus}
             label={t.coach.injuries.restrictedApparatus}
-            options={ALL_APPARATUS.map((ap) => ({ value: ap, label: code(ap), tone: ap }))}
+            options={ALL_APPARATUS.map((ap) => ({
+              value: ap,
+              label: <ApparatusIcon apparatus={ap} size={18} />,
+              tone: ap,
+              ariaLabel: `${code(ap)} · ${apparatusName(ap)}`,
+              title: apparatusName(ap),
+            }))}
           />
         </Field>
 

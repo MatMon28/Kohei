@@ -11,6 +11,7 @@ import { cn } from '../../utils/cn';
 import { formatDay, todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt, formatScore, matches } from '../../utils/search';
+import { useTileGridSpans } from '../../utils/tileGrid';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useInfiniteSlice } from '../../utils/useInfiniteSlice';
 import { ActionDock } from '../common/ActionDock';
@@ -120,13 +121,15 @@ function SkillRow({ skill, attempts }: { skill: Skill; attempts: UAttempt[] }) {
 }
 
 function ApparatusWorkTile({
-  apparatus, routines, skills, apparatusAttempts, byTargetId,
+  apparatus, routines, skills, apparatusAttempts, byTargetId, compact = false, spanFull = false,
 }: {
   apparatus: Apparatus;
   routines: Routine[];
   skills: Skill[];
   apparatusAttempts: UAttempt[];
   byTargetId: Map<string, UAttempt[]>;
+  compact?: boolean;
+  spanFull?: boolean;
 }) {
   const { t, lang, apparatusName, allSkills, skillName, learningSkillById } = useAppState();
   const { toggleExpanded, openModal, groupSessionView } = useAppUi();
@@ -167,17 +170,31 @@ function ApparatusWorkTile({
   const skillRate = pct(skillAttempts);
 
   const [view, setView] = useState<'ROUTINE' | 'SKILL'>(() => (!active.length && activeSkills.length > 0 ? 'SKILL' : 'ROUTINE'));
+  const isEmpty = !lead && activeSkills.length === 0;
+  const compactParts: string[] = [];
+  if (lead) compactParts.push(leadD !== undefined ? `D ${formatScore(leadD, lang)}` : lead.name);
+  if (activeSkills.length > 0) {
+    compactParts.push(
+      activeSkills.length === 1
+        ? t.routinesTab.skillsShortOne
+        : fmt(t.routinesTab.skillsShortCount, { n: activeSkills.length }),
+    );
+  }
 
   return (
     <Tile tone={apparatus} icon={<ApparatusIcon apparatus={apparatus} />} code={apparatusName(apparatus)} label={apparatusName(apparatus)}
+      compact={compact}
+      spanFull={spanFull}
+      empty={isEmpty}
       expanded={expanded} onToggle={() => toggleExpanded(key)}
       onAdd={readOnly ? undefined : () => openModal(view === 'SKILL' ? { type: 'addSkill', apparatus } : { type: 'routine', apparatus })}
       addLabel={view === 'SKILL'
         ? `${t.skillsTab.addSkillTitle} · ${apparatusName(apparatus)}`
         : `${isVT ? t.routinesTab.newVaultFor : t.routinesTab.newRoutineFor} · ${apparatusName(apparatus)}`}
-      summary={(
+      compactSummary={isEmpty ? t.routinesTab.nothingYet : compactParts.join(' · ')}
+      summary={isEmpty ? t.routinesTab.nothingYet : (
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          {lead ? (
+          {lead && (
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="min-w-0 break-words whitespace-normal leading-snug">
                 <span className="font-bold">{lead.name}</span>
@@ -186,13 +203,13 @@ function ApparatusWorkTile({
               {leadD !== undefined && <span className="flex-none font-extrabold">D {formatScore(leadD, lang)}</span>}
               {isVT && active.length > 1 && <span className="flex-none opacity-70">+{active.length - 1}</span>}
             </span>
-          ) : (
-            <span className="opacity-55">{isVT ? t.routinesTab.noVault : t.routinesTab.noRoutine}</span>
           )}
-          <span className={cn('flex-none', !activeSkills.length && 'opacity-55')}>
-            · {activeSkills.length === 1 ? t.skillsTab.one : fmt(t.skillsTab.count, { n: activeSkills.length })}
-            {skillRate !== null ? ` · ${skillRate}%` : ''}
-          </span>
+          {activeSkills.length > 0 && (
+            <span className="flex-none">
+              {lead ? '· ' : ''}{activeSkills.length === 1 ? t.skillsTab.one : fmt(t.skillsTab.count, { n: activeSkills.length })}
+              {skillRate !== null ? ` · ${skillRate}%` : ''}
+            </span>
+          )}
         </span>
       )}>
       <SwipeTabs
@@ -624,6 +641,11 @@ export function RoutinesView() {
   const visibleApparatusList = apparatusList.filter(
     (ap) => !toggleableSet.has(ap) || Boolean(shownHiddenApparatus[ap]),
   );
+  const tileKeys = useMemo(
+    () => visibleApparatusList.map((ap) => `routines:${ap}`),
+    [visibleApparatusList],
+  );
+  const tileSpans = useTileGridSpans(tileKeys);
 
   return (
     <div className="space-y-4">
@@ -652,16 +674,18 @@ export function RoutinesView() {
       </div>
 
       {subview === 'routines' ? (
-        <div className="anim-stagger space-y-2.5">
+        <div className="anim-stagger grid grid-cols-2 gap-2.5">
           {visibleApparatusList.map((apparatus) => (
             <ApparatusWorkTile key={apparatus} apparatus={apparatus}
               routines={routinesByApparatus.get(apparatus) ?? EMPTY_ROUTINES}
               skills={workingSkillsByApparatus.get(apparatus) ?? EMPTY_SKILLS}
               apparatusAttempts={byApparatus.get(apparatus) ?? EMPTY_ATTEMPTS}
-              byTargetId={byTargetId} />
+              byTargetId={byTargetId}
+              compact
+              spanFull={tileSpans[`routines:${apparatus}`] === 2} />
           ))}
           {toggleableHidden.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+            <div className="col-span-2 flex flex-wrap justify-center gap-1.5 pt-1">
               {toggleableHidden.map((ap) => {
                 const isShown = Boolean(shownHiddenApparatus[ap]);
                 return (

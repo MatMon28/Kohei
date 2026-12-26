@@ -281,6 +281,7 @@ export const ApparatusDayTile = memo(function ApparatusDayTile({
   date,
   plannedEntries,
   compact = false,
+  spanFull = false,
   hasActivePlan = false,
   expandedOverride,
   onToggleOverride,
@@ -290,6 +291,7 @@ export const ApparatusDayTile = memo(function ApparatusDayTile({
   date: string;
   plannedEntries?: PlannedApparatusSessionEntry[];
   compact?: boolean;
+  spanFull?: boolean;
   hasActivePlan?: boolean;
   expandedOverride?: boolean;
   onToggleOverride?: (key: string) => void;
@@ -383,6 +385,11 @@ export const ApparatusDayTile = memo(function ApparatusDayTile({
   }, [skillGroups, visibleSkillEntries, resolveSkillName]);
   const sessionNamesSummary = entries.map((e) => e.sessionName).join(' · ');
 
+  const isEmpty = attempts.length === 0;
+  const loggedParts: string[] = [];
+  if (routineAttempts.length > 0) loggedParts.push(`${t.short.R} ${count(routineAttempts)}`);
+  if (skillAttempts.length > 0) loggedParts.push(`${t.short.S} ${count(skillAttempts)}`);
+
   return (
     <Tile
       id={`apparatus-tile-${apparatus}`}
@@ -391,32 +398,33 @@ export const ApparatusDayTile = memo(function ApparatusDayTile({
       code={apparatusName(apparatus)}
       label={apparatusName(apparatus)}
       compact={compact}
+      spanFull={spanFull}
+      empty={isEmpty}
       expanded={expandedOverride ?? tileExpanded}
       onToggle={handleToggle}
       onAdd={() => openModal({ type: 'log', apparatus, date })}
       addLabel={fmt(t.training.logFor, { name: `${code(apparatus)} · ${apparatusName(apparatus)}` })}
-      compactSummary={(
-        <span className="flex items-center gap-1 truncate">
-          {attempts.length === 0 ? (
-            <span className="truncate opacity-65">{t.training.noAttemptsTodayShort}</span>
-          ) : (
-            <>
-              <span className={routineAttempts.length ? undefined : 'opacity-65'}>{t.short.R} {count(routineAttempts)}</span>
-              <span className="opacity-55">·</span>
-              <span className={skillAttempts.length ? undefined : 'opacity-65'}>{t.short.S} {count(skillAttempts)}</span>
-            </>
-          )}
-          {entries.length > 1 && <span className="opacity-65">· {entries.length}</span>}
-        </span>
+      compactSummary={isEmpty ? t.training.noAttemptsTodayShort : (
+        <>
+          {loggedParts.join(' · ')}
+          {entries.length > 1 ? ` · ${entries.length}` : ''}
+        </>
       )}
       summary={(
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-          {attempts.length === 0 ? (
-            <span className="opacity-65">{t.training.noAttemptsToday}</span>
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+          {isEmpty ? (
+            <span>{t.training.noAttemptsToday}</span>
           ) : (
             <>
-              <span className={routineAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.R}</span> {count(routineAttempts)}</span>
-              <span className={skillAttempts.length ? undefined : 'opacity-55'}><span className="font-extrabold">{t.short.S}</span> {count(skillAttempts)}</span>
+              {routineAttempts.length > 0 && (
+                <span><span className="font-bold">{t.short.R}</span> {count(routineAttempts)}</span>
+              )}
+              {routineAttempts.length > 0 && skillAttempts.length > 0 && (
+                <span className="opacity-55">·</span>
+              )}
+              {skillAttempts.length > 0 && (
+                <span><span className="font-bold">{t.short.S}</span> {count(skillAttempts)}</span>
+              )}
             </>
           )}
           {entries.length > 1 ? (
@@ -425,7 +433,7 @@ export const ApparatusDayTile = memo(function ApparatusDayTile({
             <span className="opacity-75">· {t.plan.plannedTag}</span>
           ) : null}
           {!attempts.length && !entries.length && suggestedTotal > 0 && (
-            <span className="opacity-65">· {fmt(t.training.suggested, { n: suggestedTotal })}</span>
+            <span className="opacity-75">· {fmt(t.training.suggested, { n: suggestedTotal })}</span>
           )}
           {apInjuries.length > 0 && (
             <span className="kh-tag inline-flex items-center gap-1 !py-0.5 text-[11px]" data-tone="FAIL">

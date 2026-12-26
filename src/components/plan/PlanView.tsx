@@ -1,13 +1,13 @@
 import {
-  BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Moon,
+  BookmarkCheck, BookmarkPlus, Copy,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { toggleRestDay, upsertDayPlan } from '../../context/actions';
 import { isWeekdayDefaultRest, weekdayDefaultMinutes } from '../../context/appStorage';
-import type { WeekPlanMeta } from '../../types';
+import { prepCategoryName } from '../../data/prepCategories';
+import type { PrepCategory, WeekPlanMeta } from '../../types';
 import { getAttemptIndex, type UAttempt } from '../../utils/attempts';
-import { cn } from '../../utils/cn';
 import { formatDay, formatMinutes, parseDay, shiftDay, todayKey } from '../../utils/dates';
 import {
   aggregateWeekPlan,
@@ -19,12 +19,14 @@ import {
 import { createPlanNameResolvers } from '../../utils/planResolvers';
 import { scheduleScrollToBlockFocus, scrollToTileTop, suppressNextExpandScroll } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
+import { computeTileGridSpans } from '../../utils/tileGrid';
 import { ApparatusIcon } from '../common/ApparatusIcon';
-import { Collapse } from '../common/Collapse';
 import { Segmented } from '../common/Controls';
 import { MonthCalendarModal } from '../common/MonthCalendarModal';
 import { PeriodNavigator } from '../common/PeriodNavigator';
+import { PrepIcon } from '../common/PrepIcon';
 import { GymnastPageTour } from '../onboarding/GymnastPageTour';
+import { PlanDayCard } from './PlanDayCard';
 import { PlanDayEditor } from './PlanDayEditor';
 import { PlanWeeklyView } from './PlanWeeklyView';
 
@@ -180,6 +182,20 @@ export function PlanView() {
     return map;
   }, [weekDates, dayPlanByDate, byDate, apparatusList, resolveRoutineName, resolveSkillName]);
 
+  const prepCatMap = useMemo(
+    () => new Map(state.prepCategories.map((c) => [c.id, c])),
+    [state.prepCategories],
+  );
+
+  const daySpans = useMemo(
+    () => computeTileGridSpans(weekDates, (date) => {
+      const dp = dayPlanByDate.get(date);
+      const isRest = dp ? dp.isRest : isWeekdayDefaultRest(state.settings, date);
+      return !isRest && expandedDay === date;
+    }),
+    [weekDates, dayPlanByDate, state.settings, expandedDay],
+  );
+
   const scrollBlockIntoFocus = (blockId: string) => {
     cancelScrollRef.current?.();
     cancelScrollRef.current = scheduleScrollToBlockFocus(
@@ -305,7 +321,7 @@ export function PlanView() {
       </div>
 
       {subview === 'DAY' ? (
-        <div data-tour-id="gymnast-plan-days" className="space-y-2">
+        <div data-tour-id="gymnast-plan-days" className="grid grid-cols-2 gap-2.5">
           {weekDates.map((date) => {
             const dp = dayPlanByDate.get(date);
             const isRest = dp ? dp.isRest : isWeekdayDefaultRest(state.settings, date);
@@ -314,93 +330,110 @@ export function PlanView() {
             const isToday = date === today;
             const sessions = dp?.sessions ?? [];
             const activeSessions = sessions.filter((s) => s.blocks.length > 0);
+            const hasPlan = activeSessions.length > 0;
+            const prepCats: PrepCategory[] = [];
+            const seenPrep = new Set<string>();
+            if (!isRest) {
+              for (const sess of activeSessions) {
+                for (const b of sess.blocks) {
+                  if (b.kind !== 'PREP' || seenPrep.has(b.categoryId)) continue;
+                  const cat = prepCatMap.get(b.categoryId);
+                  if (cat) {
+                    seenPrep.add(b.categoryId);
+                    prepCats.push(cat);
+                  }
+                }
+              }
+            }
+            const durationLabel = hasPlan
+              ? activeSessions.map((s) => {
+                const calc = computeSessionCalculatedMinutes(s);
+                const mins = s.isDurationManual ? s.durationMinutes : (calc || s.durationMinutes);
+                return formatMinutes(mins, t.common.min);
+              }).join(' · ')
+              : undefined;
 
             return (
-              <section key={date} ref={(el) => { dayEls.current[date] = el; }} data-tour-id={date === firstNonRestDate ? 'gymnast-plan-first-day' : undefined} data-tone={isRest ? 'SR' : undefined} className={cn('kh-card overflow-hidden', isRest && 'border-tone-border bg-tone-soft text-tone-ink')} aria-label={formatDay(date, lang)}>
-                <div className="flex min-h-[4rem] items-center gap-2 px-3 py-2">
-                  {isRest ? (
-                    <div className="min-w-0 flex-1 py-1">
-                      <div className="truncate text-[0.9375rem] font-extrabold capitalize" data-tone-ink>{isToday ? `${t.common.today} · ` : ''}{formatDay(date, lang)}</div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5"><span className="kh-tag" data-tone="SR">{t.plan.restDay}</span></div>
-                    </div>
-                  ) : (
-                    <button type="button" onClick={() => openDay(date, false)} aria-expanded={open} className="min-w-0 flex-1 py-1 text-left">
-                      <div className="truncate text-[0.9375rem] font-extrabold capitalize">{isToday ? `${t.common.today} · ` : ''}{formatDay(date, lang)}</div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        {activeSessions.length > 0 ? (
-                          <span className="kh-tag tabular-nums">
-                            {activeSessions.map((s) => {
-                              const calc = computeSessionCalculatedMinutes(s);
-                              const mins = s.isDurationManual ? s.durationMinutes : (calc || s.durationMinutes);
-                              return formatMinutes(mins, t.common.min);
-                            }).join(' · ')}
-                          </span>
-                        ) : (
-                          <span className="text-xs font-medium text-muted">{t.plan.unplannedDay}</span>
-                        )}
-                        {summary.activeApparatus.map((ap) => (
-                          <span key={ap} className="kh-tag inline-flex items-center justify-center" data-tone={ap} aria-label={apparatusName(ap)} title={apparatusName(ap)}><ApparatusIcon apparatus={ap} size={13} /></span>
-                        ))}
-                      </div>
-                    </button>
-                  )}
-
-                  {!isRest && summary.sessionCount > 0 && (
-                    <button
-                      type="button"
-                      className="kh-chip pressable !min-h-9 !px-2.5"
-                      aria-label={t.plan.saveDayAsPlan}
-                      title={t.plan.saveDayAsPlan}
-                      onClick={() => openModal({ type: 'saveDayAsPlan', date })}
-                    >
-                      <BookmarkPlus size={15} />
-                    </button>
-                  )}
-
-                  <button type="button" className="kh-chip pressable !min-h-9 !px-2.5" data-tone={isRest ? 'SR' : undefined} aria-pressed={isRest} aria-label={t.plan.toggleRestDay} title={t.plan.toggleRestDay} data-toggle-hold-label={t.plan.toggleRestDay} onClick={() => handleToggleRest(date)}>
-                    <Moon size={15} />
-                  </button>
-
-                  {!isRest && (
-                    <span aria-hidden="true" className="kh-mini-btn pressable cursor-pointer" onClick={() => openDay(date, false)}>
-                      <ChevronDown size={16} className={cn('text-muted/60 transition-transform duration-200', open && 'rotate-180')} />
-                    </span>
-                  )}
-                </div>
-
-                {!isRest && (
-                  <Collapse open={open}>
-                    <div data-tour-id={date === firstNonRestDate ? 'gymnast-plan-day-builder' : undefined} className="border-t border-line px-3 pb-3 pt-3">
-                      <PlanDayEditor
-                        sessions={sessions}
-                        defaultSessionMinutes={weekdayDefaultMinutes(state.settings, date)}
-                        onChange={(nextSessions) => mutate((s) => upsertDayPlan(s, { date, isRest: false, sessions: nextSessions }))}
-                        expandedBlockId={expandedBlockByDay[date] ?? null}
-                        onToggleBlock={(blockId) => {
-                          if ((expandedBlockByDay[date] ?? null) === blockId) {
-                            setExpandedBlockByDay((prev) => ({ ...prev, [date]: null }));
-                          } else {
-                            expandBlock(date, blockId);
-                          }
-                        }}
-                        onExpandBlock={(blockId) => expandBlock(date, blockId)}
-                        onCopyPastDay={() => openModal({ type: 'copyFromPast', targetType: 'day', toDate: date })}
-                        onCopyPastApparatus={(apparatus, sessionId, blockId) => openModal({
-                          type: 'copyFromPast',
-                          targetType: 'apparatus',
-                          toDate: date,
-                          apparatus,
-                          targetSessionId: sessionId,
-                          replaceBlockId: blockId,
-                        })}
-                        onNextBlock={(nextBlockId) => expandBlock(date, nextBlockId)}
-                        onFinishDay={() => finishDay(date)}
-                        registerBlockEl={(blockId) => (el) => { blockEls.current[blockId] = el; }}
-                      />
-                    </div>
-                  </Collapse>
+              <PlanDayCard
+                key={date}
+                date={date}
+                lang={lang}
+                ariaLabel={formatDay(date, lang)}
+                isToday={isToday}
+                todayLabel={t.common.today}
+                isRest={isRest}
+                open={open}
+                spanFull={daySpans[date] === 2}
+                tourId={date === firstNonRestDate ? 'gymnast-plan-first-day' : undefined}
+                sectionRef={(el) => { dayEls.current[date] = el; }}
+                hasPlan={hasPlan}
+                subtitle={durationLabel}
+                unplannedLabel={t.plan.unplannedDay}
+                restLabel={t.plan.restDay}
+                toggleRestLabel={t.plan.toggleRestDay}
+                onToggleRest={() => handleToggleRest(date)}
+                onToggleOpen={() => openDay(date, false)}
+                secondaryAction={!isRest && summary.sessionCount > 0 ? {
+                  icon: <BookmarkPlus size={15} />,
+                  label: t.plan.saveDayAsPlan,
+                  onClick: () => openModal({ type: 'saveDayAsPlan', date }),
+                } : undefined}
+                activityChips={(
+                  <>
+                    {summary.activeApparatus.map((ap) => (
+                      <span
+                        key={ap}
+                        className="kh-tag inline-flex items-center justify-center"
+                        data-tone={ap}
+                        aria-label={apparatusName(ap)}
+                        title={apparatusName(ap)}
+                      >
+                        <ApparatusIcon apparatus={ap} size={13} />
+                      </span>
+                    ))}
+                    {prepCats.map((cat) => (
+                      <span
+                        key={`prep:${cat.id}`}
+                        className="kh-tag inline-flex items-center justify-center"
+                        data-tone={cat.tone}
+                        aria-label={prepCategoryName(cat, lang)}
+                        title={prepCategoryName(cat, lang)}
+                      >
+                        <PrepIcon id={cat.icon} size={13} />
+                      </span>
+                    ))}
+                  </>
                 )}
-              </section>
+              >
+                <div data-tour-id={date === firstNonRestDate ? 'gymnast-plan-day-builder' : undefined} className="border-t border-line px-3 pb-3 pt-3">
+                  <PlanDayEditor
+                    sessions={sessions}
+                    defaultSessionMinutes={weekdayDefaultMinutes(state.settings, date)}
+                    onChange={(nextSessions) => mutate((s) => upsertDayPlan(s, { date, isRest: false, sessions: nextSessions }))}
+                    expandedBlockId={expandedBlockByDay[date] ?? null}
+                    onToggleBlock={(blockId) => {
+                      if ((expandedBlockByDay[date] ?? null) === blockId) {
+                        setExpandedBlockByDay((prev) => ({ ...prev, [date]: null }));
+                      } else {
+                        expandBlock(date, blockId);
+                      }
+                    }}
+                    onExpandBlock={(blockId) => expandBlock(date, blockId)}
+                    onCopyPastDay={() => openModal({ type: 'copyFromPast', targetType: 'day', toDate: date })}
+                    onCopyPastApparatus={(apparatus, sessionId, blockId) => openModal({
+                      type: 'copyFromPast',
+                      targetType: 'apparatus',
+                      toDate: date,
+                      apparatus,
+                      targetSessionId: sessionId,
+                      replaceBlockId: blockId,
+                    })}
+                    onNextBlock={(nextBlockId) => expandBlock(date, nextBlockId)}
+                    onFinishDay={() => finishDay(date)}
+                    registerBlockEl={(blockId) => (el) => { blockEls.current[blockId] = el; }}
+                  />
+                </div>
+              </PlanDayCard>
             );
           })}
         </div>

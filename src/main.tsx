@@ -13,6 +13,7 @@ import { isAndroidApp } from './utils/android';
 import { saveLocalFile } from './utils/fileExport';
 import { isCoachPreviewSection, parsePreviewConfig } from './utils/previewMode';
 import { initPwaInstall } from './utils/pwaInstall';
+import { completeAppBootSplash, dismissSplash } from './utils/splash';
 import { applyMotionTokens } from './utils/spring';
 
 const previewConfig = parsePreviewConfig();
@@ -27,20 +28,6 @@ if (!previewConfig && import.meta.env.PROD && import.meta.env.VITE_ANDROID_RELEA
       console.warn('Offline browser caching is unavailable.');
     });
   });
-}
-
-function dismissSplash(): void {
-  const splash = document.getElementById('kh-splash');
-  if (!splash) return;
-  let removed = false;
-  const cleanup = () => {
-    if (removed) return;
-    removed = true;
-    splash.remove();
-  };
-  splash.addEventListener('transitionend', cleanup, { once: true });
-  setTimeout(cleanup, readBootCache().animationStyle === 'fast' ? 140 : 220);
-  splash.style.opacity = '0';
 }
 
 function StorageRecoveryScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -92,7 +79,7 @@ function mountApp(root: ReturnType<typeof createRoot>) {
           <ErrorBoundary scope="root"><App initial={initial} preview={previewConfig} /></ErrorBoundary>
         </StrictMode>,
       );
-      dismissSplash();
+      dismissSplash({ immediate: true });
     })();
     return;
   }
@@ -100,7 +87,7 @@ function mountApp(root: ReturnType<typeof createRoot>) {
   void loadStateDetailed()
     .then(async ({ state: initial, loadError }) => {
       if (loadError) {
-        dismissSplash();
+        dismissSplash({ immediate: true });
         root.render(
           <StrictMode>
             <StorageRecoveryScreen message={loadError} onRetry={() => mountApp(root)} />
@@ -124,11 +111,12 @@ function mountApp(root: ReturnType<typeof createRoot>) {
           <ErrorBoundary scope="root"><App initial={initial} /></ErrorBoundary>
         </StrictMode>,
       );
-      requestAnimationFrame(() => requestAnimationFrame(dismissSplash));
+      const fastMotion = initial.settings.animationStyle === 'fast';
+      requestAnimationFrame(() => requestAnimationFrame(() => completeAppBootSplash({ fast: fastMotion })));
     })
     .catch((err) => {
       console.error('Failed to boot Kohei:', err);
-      dismissSplash();
+      dismissSplash({ immediate: true });
       root.render(
         <StrictMode>
           <StorageRecoveryScreen

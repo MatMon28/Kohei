@@ -22,6 +22,7 @@ import type {
 import { computePrepDurationMinutes } from '../../utils/prep';
 import { scheduleScrollToBlockFocus, suppressNextExpandScroll } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
+import { useTileGridSpans } from '../../utils/tileGrid';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Stepper } from '../common/Controls';
 import { PrepIcon } from '../common/PrepIcon';
@@ -34,10 +35,14 @@ function WeeklyApparatusTile({
   rollup,
   weekStart,
   weekMeta,
+  compact = false,
+  spanFull = false,
 }: {
   rollup: WeeklyApparatusRollup;
   weekStart: string;
   weekMeta: WeekPlanMeta;
+  compact?: boolean;
+  spanFull?: boolean;
 }) {
   const { state, mutate, t, apparatusName, resolveSkill, skillName } = useAppState();
   const ap = rollup.apparatus;
@@ -121,6 +126,10 @@ function WeeklyApparatusTile({
   };
 
   const itemCount = rollup.routines.length + rollup.skills.length;
+  const isEmpty = itemCount === 0;
+  const summaryLabel = isEmpty
+    ? t.plan.noTargetsYet
+    : fmt(t.plan.weeklySummary, { done: rollup.repsDone, target: rollup.repsTarget });
 
   return (
     <Tile
@@ -129,13 +138,13 @@ function WeeklyApparatusTile({
       icon={<ApparatusIcon apparatus={ap} />}
       code={apparatusName(ap)}
       label={apparatusName(ap)}
+      compact={compact}
+      spanFull={spanFull}
+      empty={isEmpty}
       expanded={expanded}
       onToggle={() => toggleTileExpanded(`plan-week:${ap}`)}
-      summary={itemCount > 0 ? (
-        <span>{fmt(t.plan.weeklySummary, { done: rollup.repsDone, target: rollup.repsTarget })}</span>
-      ) : (
-        <span className="opacity-55">{t.plan.noTargetsYet}</span>
-      )}
+      compactSummary={summaryLabel}
+      summary={summaryLabel}
     >
       <div className="kh-inner space-y-3 p-3">
         {rollup.routines.length > 0 && (
@@ -252,11 +261,15 @@ function WeeklyPrepCategoryTile({
   rollup,
   weekMeta,
   onUpdateWeekMeta,
+  compact = false,
+  spanFull = false,
 }: {
   category: PrepCategory;
   rollup?: WeeklyPrepCategoryRollup;
   weekMeta: WeekPlanMeta;
   onUpdateWeekMeta: (updater: (current: WeekPlanMeta) => WeekPlanMeta) => void;
+  compact?: boolean;
+  spanFull?: boolean;
 }) {
   const { state, lang, t } = useAppState();
   const expanded = useTileExpanded(`plan-week:prep:${category.id}`);
@@ -293,6 +306,10 @@ function WeeklyPrepCategoryTile({
   const catName = prepCategoryName(category, lang);
   const sessionsDone = rollup?.sessionsDone ?? 0;
   const sessionsTarget = rollup?.sessionsTarget ?? entries.reduce((sum, e) => sum + e.target, 0);
+  const isEmpty = entries.length === 0;
+  const summaryLabel = isEmpty
+    ? t.plan.noTargetsYet
+    : fmt(t.plan.weeklyCondSummary, { done: sessionsDone, target: sessionsTarget });
 
   return (
     <Tile
@@ -301,11 +318,13 @@ function WeeklyPrepCategoryTile({
       icon={<PrepIcon id={category.icon} />}
       code={catName}
       label={catName}
+      compact={compact}
+      spanFull={spanFull}
+      empty={isEmpty}
       expanded={expanded}
       onToggle={() => toggleTileExpanded(`plan-week:prep:${category.id}`)}
-      summary={entries.length > 0
-        ? <span>{fmt(t.plan.weeklyCondSummary, { done: sessionsDone, target: sessionsTarget })}</span>
-        : <span className="opacity-55">{t.plan.noTargetsYet}</span>}
+      compactSummary={summaryLabel}
+      summary={summaryLabel}
     >
       <div className="kh-inner space-y-3 p-3">
         {entries.length > 0 && (
@@ -447,6 +466,16 @@ export function PlanWeeklyView({
 
   const weeklySelectionCount = effectiveSelectedApparatus.length + effectiveSelectedPrepIds.length;
   const weeklyPickerOpen = pickerOpenOverride ?? (weeklySelectionCount === 0);
+  const weeklyTileKeys = useMemo(
+    () => [
+      ...effectiveSelectedApparatus.map((ap) => `plan-week:${ap}`),
+      ...effectiveSelectedPrepIds
+        .filter((catId) => sortedCategories.some((c) => c.id === catId))
+        .map((catId) => `plan-week:prep:${catId}`),
+    ],
+    [effectiveSelectedApparatus, effectiveSelectedPrepIds, sortedCategories],
+  );
+  const weeklyTileSpans = useTileGridSpans(weeklyTileKeys);
 
   const updateWeekMeta = (updater: (current: WeekPlanMeta) => WeekPlanMeta) => {
     mutate((s) => {
@@ -599,39 +628,46 @@ export function PlanWeeklyView({
         } : undefined}
       />
 
-      {/* Selected per-apparatus rollups */}
-      {effectiveSelectedApparatus.map((ap) => {
-        const rollup = rollupByApparatus.get(ap) ?? {
-          apparatus: ap,
-          routines: [],
-          skills: [],
-          repsTarget: 0,
-          repsDone: 0,
-        };
-        return (
-          <WeeklyApparatusTile
-            key={ap}
-            rollup={rollup}
-            weekStart={weekStart}
-            weekMeta={weekMeta}
-          />
-        );
-      })}
+      {/* Selected per-apparatus & per-category Prep rollups */}
+      {weeklyTileKeys.length > 0 && (
+        <div className="grid grid-cols-2 gap-2.5">
+          {effectiveSelectedApparatus.map((ap) => {
+            const rollup = rollupByApparatus.get(ap) ?? {
+              apparatus: ap,
+              routines: [],
+              skills: [],
+              repsTarget: 0,
+              repsDone: 0,
+            };
+            return (
+              <WeeklyApparatusTile
+                key={ap}
+                rollup={rollup}
+                weekStart={weekStart}
+                weekMeta={weekMeta}
+                compact
+                spanFull={weeklyTileSpans[`plan-week:${ap}`] === 2}
+              />
+            );
+          })}
 
-      {/* Selected per-category Prep tiles */}
-      {effectiveSelectedPrepIds.map((catId) => {
-        const cat = sortedCategories.find((c) => c.id === catId);
-        if (!cat) return null;
-        return (
-          <WeeklyPrepCategoryTile
-            key={cat.id}
-            category={cat}
-            rollup={prepRollupByCatId.get(cat.id)}
-            weekMeta={weekMeta}
-            onUpdateWeekMeta={updateWeekMeta}
-          />
-        );
-      })}
+          {effectiveSelectedPrepIds.map((catId) => {
+            const cat = sortedCategories.find((c) => c.id === catId);
+            if (!cat) return null;
+            return (
+              <WeeklyPrepCategoryTile
+                key={cat.id}
+                category={cat}
+                rollup={prepRollupByCatId.get(cat.id)}
+                weekMeta={weekMeta}
+                onUpdateWeekMeta={updateWeekMeta}
+                compact
+                spanFull={weeklyTileSpans[`plan-week:prep:${cat.id}`] === 2}
+              />
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

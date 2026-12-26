@@ -39,7 +39,7 @@ export function TrainingPlanSummaryCard({
 }) {
   const {
     state, mutate, t, lang, apparatusList, openPlanForDate, resolveSkill, skillName,
-    apparatusName, code, setExpanded, dayPlanByDate, trainingPlanSummaryOpen: open, setTrainingPlanSummaryOpen: setOpen,
+    apparatusName, setExpanded, dayPlanByDate, trainingPlanSummaryOpen: open, setTrainingPlanSummaryOpen: setOpen,
     groupSessionView,
   } = useApp();
   const readOnlyPlan = Boolean(groupSessionView?.readOnlyPlan);
@@ -433,7 +433,9 @@ export function TrainingPlanSummaryCard({
                 >
                   <TaskCheckBox checked={item.done} />
                   {item.kind === 'APPARATUS' ? (
-                    <span className="kh-tag flex-none font-extrabold" data-tone={item.apparatus}>{code(item.apparatus)}</span>
+                    <span className="kh-tag inline-flex flex-none items-center justify-center" data-tone={item.apparatus} aria-label={apparatusName(item.apparatus)} title={apparatusName(item.apparatus)}>
+                      <ApparatusIcon apparatus={item.apparatus} size={13} />
+                    </span>
                   ) : (
                     <span className="kh-tag flex-none font-extrabold" data-tone={item.tone}>
                       <PrepIcon id={item.icon} size={12} />
@@ -470,11 +472,13 @@ export function TrainingPlanSummaryCard({
 export function DailyLogTile({
   date,
   compact = false,
+  spanFull = false,
   expandedOverride,
   onToggleOverride,
 }: {
   date: string;
   compact?: boolean;
+  spanFull?: boolean;
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
@@ -491,6 +495,7 @@ export function DailyLogTile({
     minutes !== undefined && formatMinutes(minutes),
     meta.dayNotes && t.daily.hasNote,
   ].filter(Boolean) as string[] : [];
+  const isEmpty = parts.length === 0;
   return (
     <Tile
       id="daily-log-tile"
@@ -499,12 +504,14 @@ export function DailyLogTile({
       code={t.daily.title}
       label={t.daily.title}
       compact={compact}
+      spanFull={spanFull}
+      empty={isEmpty}
       expanded={expandedOverride ?? tileExpanded}
       onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
       onAdd={() => setExpanded(key, true)}
       addLabel={t.daily.open}
-      compactSummary={parts.length ? <span>{parts.slice(0, 2).join(' · ')}</span> : <span className="opacity-55">—</span>}
-      summary={parts.length ? <span className="flex flex-wrap gap-x-2.5 gap-y-0.5">{parts.map((part) => <span key={part}>{part}</span>)}</span> : <span className="opacity-55">{t.daily.empty}</span>}
+      compactSummary={isEmpty ? t.daily.empty : parts.slice(0, 2).join(' · ')}
+      summary={isEmpty ? t.daily.empty : <span className="flex flex-wrap gap-x-2.5 gap-y-0.5">{parts.map((part) => <span key={part}>{part}</span>)}</span>}
     >
       <DailyLogEditor date={date} />
     </Tile>

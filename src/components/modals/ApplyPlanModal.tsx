@@ -11,6 +11,7 @@ import {
 } from '../../utils/planning';
 import { fmt } from '../../utils/search';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
+import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Field, Segmented } from '../common/Controls';
 import { DatePickerField } from '../common/DateTimeFields';
 import { Modal } from '../common/Modal';
@@ -78,17 +79,25 @@ function buildInitialSelection(
 }
 
 function TemplateDayTags({
-  summary, code, prepLabel,
+  summary, apparatusName, prepLabel,
 }: {
   summary: DaySummaryInfo;
-  code: (ap: Apparatus) => string;
+  apparatusName: (ap: Apparatus) => string;
   prepLabel: string;
 }) {
   if (summary.apparatus.length === 0 && !summary.hasPrep) return null;
   return (
     <div className="flex flex-wrap items-center gap-1">
       {summary.apparatus.map((ap) => (
-        <span key={ap} className="kh-tag !px-1.5 !py-0.5 !text-[10px] font-extrabold" data-tone={ap}>{code(ap)}</span>
+        <span
+          key={ap}
+          className="kh-tag inline-flex items-center justify-center !px-1.5 !py-0.5"
+          data-tone={ap}
+          aria-label={apparatusName(ap)}
+          title={apparatusName(ap)}
+        >
+          <ApparatusIcon apparatus={ap} size={13} />
+        </span>
       ))}
       {summary.hasPrep && <span className="kh-tag !px-1.5 !py-0.5 !text-[10px] font-bold">{prepLabel}</span>}
     </div>
@@ -97,7 +106,7 @@ function TemplateDayTags({
 
 function DraggableTemplateDayCard({
   tplDay, templateDayIndex, sourceType, sourceWeekday, repeatCount, isDragging,
-  code, prepLabel, clearLabel, onClear, onBeginPointer,
+  apparatusName, prepLabel, clearLabel, onClear, onBeginPointer,
 }: {
   tplDay: PlanTemplateDay;
   templateDayIndex: number;
@@ -105,7 +114,7 @@ function DraggableTemplateDayCard({
   sourceWeekday?: WeekdayKey;
   repeatCount?: number;
   isDragging: boolean;
-  code: (ap: Apparatus) => string;
+  apparatusName: (ap: Apparatus) => string;
   prepLabel: string;
   clearLabel: string;
   onClear?: () => void;
@@ -143,7 +152,7 @@ function DraggableTemplateDayCard({
             <span className="kh-tag shrink-0 !px-1.5 !py-0.5 !text-[10px] font-extrabold" data-tone="HB">×{repeatCount}</span>
           )}
         </div>
-        <TemplateDayTags summary={summary} code={code} prepLabel={prepLabel} />
+        <TemplateDayTags summary={summary} apparatusName={apparatusName} prepLabel={prepLabel} />
       </div>
 
       {onClear && (
@@ -168,7 +177,7 @@ export function ApplyPlanModal({
   defaultStartDate?: string;
   onClose: () => void;
 }) {
-  const { state, mutate, t, lang, code, allSkills, skillName } = useApp();
+  const { state, mutate, t, lang, apparatusName, allSkills, skillName } = useApp();
   const template = state.planTemplates.find((entry) => entry.id === templateId);
   const mondayFirst = state.settings.weekStartsOnMonday;
   const isSingleDayPlan = (template?.days.length ?? 0) === 1;
@@ -465,7 +474,7 @@ export function ApplyPlanModal({
                                   {t.plan.singleDayLabel}
                                 </span>
                               </div>
-                              <TemplateDayTags summary={summarizeTemplateDay(template.days[0])} code={code} prepLabel={prepLabel} />
+                              <TemplateDayTags summary={summarizeTemplateDay(template.days[0])} apparatusName={apparatusName} prepLabel={prepLabel} />
                             </div>
                           ) : tplDay && typeof assignedIdx === 'number' ? (
                             <DraggableTemplateDayCard
@@ -475,7 +484,7 @@ export function ApplyPlanModal({
                               sourceWeekday={wd}
                               repeatCount={repeatCounts.get(assignedIdx)}
                               isDragging={isSlotDragging}
-                              code={code}
+                              apparatusName={apparatusName}
                               prepLabel={prepLabel}
                               clearLabel={t.plan.clearDaySlot}
                               onClear={() => setAssignments((prev) => ({ ...prev, [wd]: null }))}
@@ -534,7 +543,7 @@ export function ApplyPlanModal({
                         templateDayIndex={idx}
                         sourceType="tray"
                         isDragging={activeDrag?.sourceType === 'tray' && activeDrag.templateDayIndex === idx}
-                        code={code}
+                        apparatusName={apparatusName}
                         prepLabel={prepLabel}
                         clearLabel={t.plan.clearDaySlot}
                         onBeginPointer={beginPointer}
@@ -572,7 +581,14 @@ export function ApplyPlanModal({
                 return (
                   <div key={slot.slotKey} className="space-y-1.5 rounded-2xl bg-inset p-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="kh-tag font-extrabold" data-tone={slot.apparatus}>{code(slot.apparatus)}</span>
+                      <span
+                        className="kh-tag inline-flex items-center justify-center"
+                        data-tone={slot.apparatus}
+                        aria-label={apparatusName(slot.apparatus)}
+                        title={apparatusName(slot.apparatus)}
+                      >
+                        <ApparatusIcon apparatus={slot.apparatus} size={14} />
+                      </span>
                       <span className="truncate text-sm font-extrabold">{slot.label}</span>
                       {slot.length && <span className="kh-tag">{t.routineType[slot.length]}</span>}
                       {slot.environmentTag && <span className="kh-tag">{t.env[slot.environmentTag]}</span>}

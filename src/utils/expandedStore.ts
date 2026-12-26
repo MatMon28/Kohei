@@ -71,6 +71,37 @@ export function restoreExpandedTiles(keys: readonly string[]): void {
   notifyGlobal();
 }
 
+export function subscribeExpandedKeys(keys: readonly string[], listener: () => void): () => void {
+  for (const key of keys) {
+    let listeners = keyListeners.get(key);
+    if (!listeners) {
+      listeners = new Set();
+      keyListeners.set(key, listeners);
+    }
+    listeners.add(listener);
+  }
+  globalListeners.add(listener);
+  return () => {
+    for (const key of keys) {
+      const listeners = keyListeners.get(key);
+      if (listeners) {
+        listeners.delete(listener);
+        if (listeners.size === 0) keyListeners.delete(key);
+      }
+    }
+    globalListeners.delete(listener);
+  };
+}
+
+export function getExpandedKeysSnapshot(keys: readonly string[]): string {
+  const set = getExpandedSet();
+  let mask = '';
+  for (let i = 0; i < keys.length; i++) {
+    mask += set.has(keys[i]) ? '1' : '0';
+  }
+  return mask;
+}
+
 export function useTileExpanded(key: string): boolean {
   const subscribe = useCallback((listener: () => void) => {
     let listeners = keyListeners.get(key);

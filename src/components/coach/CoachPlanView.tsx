@@ -1,5 +1,5 @@
 import {
-  BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Download, Moon, Plus, RotateCcw, Share2,
+  BookmarkCheck, BookmarkPlus, ChevronDown, Copy, Download, Plus, RotateCcw, Share2,
 } from 'lucide-react';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -26,6 +26,7 @@ import { formatDay, parseDay, shiftDay, todayKey, weekdayKeyOf } from '../../uti
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { scheduleScrollToBlockFocus, scrollToTileTop, suppressNextExpandScroll } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
+import { computeTileGridSpans } from '../../utils/tileGrid';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
@@ -34,6 +35,7 @@ import { PeriodNavigator } from '../common/PeriodNavigator';
 import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint } from '../common/Tile';
 import { CoachPlanDayEditor } from './CoachPlanDayEditor';
+import { PlanDayCard } from '../plan/PlanDayCard';
 import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 import { useCoachTour } from './coachTourState';
 import { CoachSaveWeekModal } from './modals/CoachSaveWeekModal';
@@ -653,201 +655,166 @@ export function CoachPlanView() {
       </div>
 
       {/* Day-by-Day Accordion Cards */}
-      <div className="space-y-2" data-tour-id="coach-plan-days">
-        {weekDates.map((date) => {
-          const athleteResolved = selectedAthlete
-            ? resolveEffectiveAthleteDay(state, activeGroup, selectedAthlete.id, date)
-            : null;
-          const groupResolved = athleteResolved ? null : resolveEffectiveGroupDay(state, activeGroup, date);
-          const resolved = athleteResolved ?? groupResolved!;
-          const isRest = resolved.isRest;
-          const isOverride = groupResolved ? groupResolved.source === 'OVERRIDE' : false;
-          const hasAthleteOverride = Boolean(
-            athleteResolved &&
-              (athleteResolved.source === 'ATHLETE_OVERRIDE' || athleteResolved.source === 'ATHLETE_RECURRING'),
+      <div className="grid grid-cols-2 gap-2.5" data-tour-id="coach-plan-days">
+        {(() => {
+          const resolvedByDate = weekDates.map((date) => {
+            const athleteResolved = selectedAthlete
+              ? resolveEffectiveAthleteDay(state, activeGroup, selectedAthlete.id, date)
+              : null;
+            const groupResolved = athleteResolved ? null : resolveEffectiveGroupDay(state, activeGroup, date);
+            const resolved = athleteResolved ?? groupResolved!;
+            return { date, athleteResolved, groupResolved, resolved };
+          });
+          const daySpans = computeTileGridSpans(
+            weekDates,
+            (d) => {
+              const entry = resolvedByDate.find((item) => item.date === d);
+              return Boolean(entry && !entry.resolved.isRest && expandedDay === d);
+            },
           );
-          const dayInjuries = selectedAthlete
-            ? getActiveInjuriesForAthlete(state.coachInjuries, selectedAthlete.id, date)
-            : undefined;
-          const open = !isRest && expandedDay === date;
-          const isToday = date === today;
-          const activeSessions = resolved.sessions.filter((s) => s.blocks.length > 0);
-          const activities = !isRest ? collectDayActivities(resolved.sessions) : { apparatus: [], prepCategories: [] };
+          return resolvedByDate.map(({ date, athleteResolved, groupResolved, resolved }) => {
+            const isRest = resolved.isRest;
+            const isOverride = groupResolved ? groupResolved.source === 'OVERRIDE' : false;
+            const hasAthleteOverride = Boolean(
+              athleteResolved &&
+                (athleteResolved.source === 'ATHLETE_OVERRIDE' || athleteResolved.source === 'ATHLETE_RECURRING'),
+            );
+            const dayInjuries = selectedAthlete
+              ? getActiveInjuriesForAthlete(state.coachInjuries, selectedAthlete.id, date)
+              : undefined;
+            const open = !isRest && expandedDay === date;
+            const isToday = date === today;
+            const activeSessions = resolved.sessions.filter((s) => s.blocks.length > 0);
+            const hasPlan = activeSessions.length > 0;
+            const activities = !isRest ? collectDayActivities(resolved.sessions) : { apparatus: [], prepCategories: [] };
+            const timeRangeLabel = hasPlan
+              ? activeSessions.map((s) => `${s.startTime}–${s.endTime}`).join(' · ')
+              : undefined;
 
-          return (
-            <section
-              key={date}
-              ref={(el) => { dayEls.current[date] = el; }}
-              data-tone={isRest ? 'SR' : undefined}
-              className={cn('kh-card overflow-hidden', isRest && 'border-tone-border bg-tone-soft text-tone-ink')}
-              aria-label={formatDay(date, lang)}
-            >
-              <div className="flex min-h-[4rem] items-center gap-2 px-3 py-2">
-                {isRest ? (
-                  <div className="min-w-0 flex-1 py-1">
-                    <div className="truncate text-[0.9375rem] font-extrabold capitalize" data-tone-ink>
-                      {isToday ? `${t.common.today} · ` : ''}{formatDay(date, lang)}
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <span className="kh-tag" data-tone="SR">{t.plan.restDay}</span>
-                      {selectedAthlete && hasAthleteOverride && (
-                        <button
-                          type="button"
-                          className="kh-btn pressable !min-h-6 !px-2 !py-0.5 text-[11px]"
-                          data-size="sm"
-                          onClick={() => handleResetToGroup(date)}
-                        >
-                          <RotateCcw size={11} /> {t.coach.plan.resetToGroup}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ) : (
+            return (
+              <PlanDayCard
+                key={date}
+                date={date}
+                lang={lang}
+                ariaLabel={formatDay(date, lang)}
+                isToday={isToday}
+                todayLabel={t.common.today}
+                isRest={isRest}
+                open={open}
+                spanFull={daySpans[date] === 2}
+                sectionRef={(el) => { dayEls.current[date] = el; }}
+                hasPlan={hasPlan}
+                subtitle={timeRangeLabel}
+                unplannedLabel={t.plan.unplannedDay}
+                restLabel={t.plan.restDay}
+                toggleRestLabel={t.plan.toggleRestDay}
+                onToggleRest={() => handleToggleRest(date, isRest, resolved.sessions)}
+                onToggleOpen={() => openDay(date, false)}
+                restExtra={selectedAthlete && hasAthleteOverride ? (
                   <button
                     type="button"
-                    onClick={() => openDay(date, false)}
-                    aria-expanded={open}
-                    className="min-w-0 flex-1 py-1 text-left"
+                    className="kh-btn pressable !min-h-6 !px-2 !py-0.5 text-[11px]"
+                    data-size="sm"
+                    onClick={() => handleResetToGroup(date)}
                   >
-                    <div className="truncate text-[0.9375rem] font-extrabold capitalize">
-                      {isToday ? `${t.common.today} · ` : ''}{formatDay(date, lang)}
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      {activeSessions.length > 0 ? (
-                        <span className="kh-tag tabular-nums">
-                          {activeSessions.map((s) => `${s.startTime}–${s.endTime}`).join(' · ')}
-                        </span>
-                      ) : (
-                        <span className="text-xs font-medium text-muted">{t.plan.unplannedDay}</span>
-                      )}
-                      {activities.apparatus.map((ap) => (
-                        <span
-                          key={`ap:${ap}`}
-                          className="kh-tag inline-flex items-center justify-center"
-                          data-tone={ap}
-                          aria-label={apparatusName(ap)}
-                          title={apparatusName(ap)}
-                        >
-                          <ApparatusIcon apparatus={ap} size={13} />
-                        </span>
-                      ))}
-                      {activities.prepCategories.map((cat) => (
-                        <span
-                          key={`prep:${cat.id}`}
-                          className="kh-tag inline-flex items-center justify-center"
-                          data-tone={cat.tone}
-                          aria-label={prepCategoryName(cat, lang)}
-                          title={prepCategoryName(cat, lang)}
-                        >
-                          <PrepIcon id={cat.icon} size={13} />
-                        </span>
-                      ))}
-                    </div>
+                    <RotateCcw size={11} /> {t.coach.plan.resetToGroup}
                   </button>
+                ) : undefined}
+                secondaryAction={!isRest && hasPlan ? {
+                  icon: <Share2 size={15} />,
+                  label: t.coach.share.shareDay,
+                  onClick: () => {
+                    if (selectedAthlete) {
+                      setAthletePdfTarget({ mode: 'DAY', date });
+                      return;
+                    }
+                    openModal({
+                      type: 'coachSharePlan',
+                      groupId: activeGroup.id,
+                      weekStart,
+                      date,
+                      scope: 'DAY',
+                    });
+                  },
+                } : undefined}
+                activityChips={(
+                  <>
+                    {activities.apparatus.map((ap) => (
+                      <span
+                        key={`ap:${ap}`}
+                        className="kh-tag inline-flex items-center justify-center"
+                        data-tone={ap}
+                        aria-label={apparatusName(ap)}
+                        title={apparatusName(ap)}
+                      >
+                        <ApparatusIcon apparatus={ap} size={13} />
+                      </span>
+                    ))}
+                    {activities.prepCategories.map((cat) => (
+                      <span
+                        key={`prep:${cat.id}`}
+                        className="kh-tag inline-flex items-center justify-center"
+                        data-tone={cat.tone}
+                        aria-label={prepCategoryName(cat, lang)}
+                        title={prepCategoryName(cat, lang)}
+                      >
+                        <PrepIcon id={cat.icon} size={13} />
+                      </span>
+                    ))}
+                  </>
                 )}
-
-                {!isRest && activeSessions.length > 0 && (
-                  <button
-                    type="button"
-                    className="kh-chip pressable !min-h-9 !px-2.5"
-                    aria-label={t.coach.share.shareDay}
-                    title={t.coach.share.shareDay}
-                    onClick={() => {
-                      if (selectedAthlete) {
-                        setAthletePdfTarget({ mode: 'DAY', date });
-                        return;
-                      }
-                      openModal({
-                        type: 'coachSharePlan',
-                        groupId: activeGroup.id,
-                        weekStart,
-                        date,
-                        scope: 'DAY',
-                      });
+              >
+                <div className="border-t border-line px-3 pb-3 pt-3">
+                  <CoachPlanDayEditor
+                    key={`${activeGroup.id}:${selectedAthlete?.id ?? 'group'}:${date}`}
+                    group={activeGroup}
+                    athlete={selectedAthlete ?? undefined}
+                    date={date}
+                    sessions={resolved.sessions}
+                    daySource={groupResolved?.source}
+                    athleteSource={athleteResolved?.source}
+                    activeInjuries={dayInjuries}
+                    canResetOverride={isOverride}
+                    expandedBlockId={expandedBlockByDay[date] ?? null}
+                    onToggleBlock={(blockId) => {
+                      const prevExpanded = expandedBlockByDay[date] ?? null;
+                      const isOpening = prevExpanded !== blockId;
+                      if (isOpening) suppressNextExpandScroll(400);
+                      setExpandedBlockByDay((prev) => ({
+                        ...prev,
+                        [date]: prev[date] === blockId ? null : blockId,
+                      }));
+                      if (isOpening) focusBlock(blockId, true);
                     }}
-                  >
-                    <Share2 size={15} />
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  className="kh-chip pressable !min-h-9 !px-2.5"
-                  data-tone={isRest ? 'SR' : undefined}
-                  aria-pressed={isRest}
-                  aria-label={t.plan.toggleRestDay}
-                  title={t.plan.toggleRestDay}
-                  data-toggle-hold-label={t.plan.toggleRestDay}
-                  onClick={() => handleToggleRest(date, isRest, resolved.sessions)}
-                >
-                  <Moon size={15} />
-                </button>
-
-                {!isRest && (
-                  <span
-                    aria-hidden="true"
-                    className="kh-mini-btn pressable cursor-pointer"
-                    onClick={() => openDay(date, false)}
-                  >
-                    <ChevronDown size={16} className={cn('text-muted/60 transition-transform duration-200', open && 'rotate-180')} />
-                  </span>
-                )}
-              </div>
-
-              {!isRest && (
-                <Collapse open={open}>
-                  <div className="border-t border-line px-3 pb-3 pt-3">
-                    <CoachPlanDayEditor
-                      key={`${activeGroup.id}:${selectedAthlete?.id ?? 'group'}:${date}`}
-                      group={activeGroup}
-                      athlete={selectedAthlete ?? undefined}
-                      date={date}
-                      sessions={resolved.sessions}
-                      daySource={groupResolved?.source}
-                      athleteSource={athleteResolved?.source}
-                      activeInjuries={dayInjuries}
-                      canResetOverride={isOverride}
-                      expandedBlockId={expandedBlockByDay[date] ?? null}
-                      onToggleBlock={(blockId) => {
-                        const prevExpanded = expandedBlockByDay[date] ?? null;
-                        const isOpening = prevExpanded !== blockId;
-                        if (isOpening) suppressNextExpandScroll(400);
-                        setExpandedBlockByDay((prev) => ({
-                          ...prev,
-                          [date]: prev[date] === blockId ? null : blockId,
-                        }));
-                        if (isOpening) focusBlock(blockId, true);
-                      }}
-                      onExpandBlock={(blockId) => {
-                        suppressNextExpandScroll(400);
-                        setExpandedBlockByDay((prev) => ({ ...prev, [date]: blockId }));
-                        focusBlock(blockId, true);
-                      }}
-                      onSaveSessions={(nextSessions) => {
-                        const shallow = nextSessions.map((sess) => ({ ...sess, blocks: sess.blocks.map((b) => ({ ...b })) }));
-                        if (selectedAthlete) {
-                          mutate((s) => saveCoachAthleteDayOverride(s, activeGroup.id, selectedAthlete.id, date, false, shallow));
-                        } else {
-                          mutate((s) => saveCoachDayOverride(s, activeGroup.id, date, false, shallow));
-                        }
-                      }}
-                      onSetAsRecurring={activeGroup.isTemporary ? undefined : () => handleSetAsRecurring(date, resolved)}
-                      onResetToRecurring={() => handleResetToRecurring(date)}
-                      onResetToGroup={selectedAthlete ? () => handleResetToGroup(date) : undefined}
-                      onNextBlock={(nextBlockId) => {
-                        suppressNextExpandScroll(400);
-                        setExpandedBlockByDay((prev) => ({ ...prev, [date]: nextBlockId }));
-                        focusBlock(nextBlockId, true);
-                      }}
-                      onFinishDay={() => finishDay(date)}
-                      registerBlockEl={(blockId) => (el) => { blockEls.current[blockId] = el; }}
-                    />
-                  </div>
-                </Collapse>
-              )}
-            </section>
-          );
-        })}
+                    onExpandBlock={(blockId) => {
+                      suppressNextExpandScroll(400);
+                      setExpandedBlockByDay((prev) => ({ ...prev, [date]: blockId }));
+                      focusBlock(blockId, true);
+                    }}
+                    onSaveSessions={(nextSessions) => {
+                      const shallow = nextSessions.map((sess) => ({ ...sess, blocks: sess.blocks.map((b) => ({ ...b })) }));
+                      if (selectedAthlete) {
+                        mutate((s) => saveCoachAthleteDayOverride(s, activeGroup.id, selectedAthlete.id, date, false, shallow));
+                      } else {
+                        mutate((s) => saveCoachDayOverride(s, activeGroup.id, date, false, shallow));
+                      }
+                    }}
+                    onSetAsRecurring={activeGroup.isTemporary ? undefined : () => handleSetAsRecurring(date, resolved)}
+                    onResetToRecurring={() => handleResetToRecurring(date)}
+                    onResetToGroup={selectedAthlete ? () => handleResetToGroup(date) : undefined}
+                    onNextBlock={(nextBlockId) => {
+                      suppressNextExpandScroll(400);
+                      setExpandedBlockByDay((prev) => ({ ...prev, [date]: nextBlockId }));
+                      focusBlock(nextBlockId, true);
+                    }}
+                    onFinishDay={() => finishDay(date)}
+                    registerBlockEl={(blockId) => (el) => { blockEls.current[blockId] = el; }}
+                  />
+                </div>
+              </PlanDayCard>
+            );
+          });
+        })()}
       </div>
 
       {weekCalendar && (

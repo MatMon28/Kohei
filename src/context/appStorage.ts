@@ -173,7 +173,7 @@ export function defaultSettings(discipline: Discipline, showStrapBar = false, sh
     visiblePrepCategories: [...DEFAULT_VISIBLE_PREP_CATEGORIES],
     hiddenApparatus,
     showDailyLog: true,
-    trainingTileLayout: 'LIST',
+    trainingTileLayout: 'GRID',
     defaultSessionDurationMinutes: DEFAULT_SESSION_MINUTES,
     defaultApparatusDurationMinutes: {},
     lastLogPreferences: { byApparatus: {}, byTarget: {} },
@@ -222,9 +222,9 @@ export function normalizeSettings(stored: Partial<Settings>, discipline: Discipl
     : [...(base.hiddenApparatus ?? [])];
   const showDailyLog = stored.showDailyLog ?? true;
   const trainingTileLayout =
-    stored.trainingTileLayout === 'GRID' || stored.trainingTileLayout === 'EXPANDED'
+    stored.trainingTileLayout === 'LIST' || stored.trainingTileLayout === 'EXPANDED'
       ? stored.trainingTileLayout
-      : 'LIST';
+      : 'GRID';
   const focusTimerPresets = Array.isArray(stored.focusTimerPresets)
     ? [...new Set(stored.focusTimerPresets.filter((n) => typeof n === 'number' && Number.isFinite(n) && n > 0).map((n) => Math.round(n)))]
     : [...DEFAULT_FOCUS_TIMER_PRESETS];

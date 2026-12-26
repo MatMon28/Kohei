@@ -4,18 +4,18 @@
   <desc id="kh-desc">Animated Kohei wordmark: a rounded red-and-white mark rotates into the letter K, then the letters o, h, e, i rise into place and the red dot drops onto the i.</desc>
   <defs>
     <style>
-      svg { --dur: 4.6s; }
-      .kh-stage { animation: kh-stage var(--dur) infinite both; }
-      .kh-k { transform-origin: 0 0; animation: kh-k var(--dur) infinite both; }
-      .kh-dome-1 { transform-box: fill-box; transform-origin: 50% 100%; animation: kh-dome-1 var(--dur) infinite both; }
-      .kh-dome-2 { transform-box: fill-box; transform-origin: 50% 100%; animation: kh-dome-2 var(--dur) infinite both; }
-      .kh-l-o { animation: kh-l-o var(--dur) infinite both; }
-      .kh-l-h { animation: kh-l-h var(--dur) infinite both; }
-      .kh-l-e { animation: kh-l-e var(--dur) infinite both; }
-      .kh-l-istem { animation: kh-l-istem var(--dur) infinite both; }
-      .kh-dot { transform-box: fill-box; transform-origin: 50% 100%; animation: kh-dot var(--dur) infinite both; }
-      .kh-glow { transform-box: fill-box; transform-origin: 50% 50%; animation: kh-glow var(--dur) infinite both; }
-      .kh-sheen { animation: kh-sheen var(--dur) infinite both; }
+      svg { --dur: 3.0s; }
+      .kh-stage { animation: kh-stage var(--dur) 1 both; }
+      .kh-k { transform-origin: 0 0; animation: kh-k var(--dur) 1 both; }
+      .kh-dome-1 { transform-box: fill-box; transform-origin: 50% 100%; animation: kh-dome-1 var(--dur) 1 both; }
+      .kh-dome-2 { transform-box: fill-box; transform-origin: 50% 100%; animation: kh-dome-2 var(--dur) 1 both; }
+      .kh-l-o { animation: kh-l-o var(--dur) 1 both; }
+      .kh-l-h { animation: kh-l-h var(--dur) 1 both; }
+      .kh-l-e { animation: kh-l-e var(--dur) 1 both; }
+      .kh-l-istem { animation: kh-l-istem var(--dur) 1 both; }
+      .kh-dot { transform-box: fill-box; transform-origin: 50% 100%; animation: kh-dot var(--dur) 1 both; }
+      .kh-glow { transform-box: fill-box; transform-origin: 50% 50%; animation: kh-glow var(--dur) 1 both; }
+      .kh-sheen { animation: kh-sheen var(--dur) 1 both; }
 
     @keyframes kh-stage {
       0%, 86.957% { opacity: 1; }

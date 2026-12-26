@@ -186,9 +186,16 @@ export function EvolutionChartBlock({
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="kh-tag flex-none">{granularityLabel}</span>
           {series.map((s) => (
-            <span key={s.id} data-tone={s.tone} className="kh-tag">
+            <span
+              key={s.id}
+              data-tone={s.tone}
+              className="kh-tag"
+              aria-label={s.iconOnlyTag ? s.name : undefined}
+              title={s.iconOnlyTag ? s.name : undefined}
+            >
               <span className={cn('size-1.5 rounded-full bg-tone-accent', s.dashed && 'opacity-65')} aria-hidden="true" />
-              <span className="truncate">{s.name}</span>
+              {s.icon && <span className="inline-flex flex-none items-center" data-tone-ink>{s.icon}</span>}
+              {!s.iconOnlyTag && <span className="truncate">{s.name}</span>}
             </span>
           ))}
         </div>

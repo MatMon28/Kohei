@@ -12,6 +12,7 @@ import type {
   Skill,
 } from '../../types';
 import { fmt } from '../../utils/search';
+import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput } from '../common/Controls';
 import { ImageLightbox } from '../common/ImageLightbox';
@@ -281,9 +282,11 @@ export function ElementSelectorModal({
                   className="kh-chip pressable"
                   data-tone={entry}
                   aria-pressed={entry === apparatus}
+                  aria-label={`${code(entry)} · ${apparatusName(entry)}`}
+                  title={apparatusName(entry)}
                   onClick={() => { confirmSearch(); onChangeApparatus(entry); }}
                 >
-                  {code(entry)}
+                  <ApparatusIcon apparatus={entry} size={18} />
                 </button>
               ))}
             </div>
@@ -351,7 +354,7 @@ export function ElementSelectorModal({
             {discipline === 'MAG' && !isCopOnly && !personalOnly && isCopStyleView && gamMaxDiffLetter && (
               <button
                 type="button"
-                className="kh-chip pressable !min-h-7 !px-2.5 !text-xs font-bold"
+                className="kh-chip pressable !min-h-7 !px-2.5 !text-xs font-extrabold"
                 data-tone={apparatus}
                 aria-pressed={gamHideAboveMax}
                 onClick={() => { confirmSearch(); setGamHideAboveMax((v) => !v); }}

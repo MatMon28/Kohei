@@ -108,6 +108,8 @@ export function CoachAttendanceTile({
   attendanceCounts,
   attendanceMap,
   activeInjuriesByAthlete,
+  compact = false,
+  spanFull = false,
   onCycleAttendance,
   onOpenAthlete,
   onOpenInjury,
@@ -117,23 +119,38 @@ export function CoachAttendanceTile({
   attendanceCounts: { present: number; absent: number; late: number; total: number };
   attendanceMap: Map<string, AttendanceStatus>;
   activeInjuriesByAthlete: Map<string, CoachInjury[]>;
+  compact?: boolean;
+  spanFull?: boolean;
   onCycleAttendance: (athleteId: string) => void;
   onOpenAthlete: (athleteId: string) => void;
   onOpenInjury: (athleteId: string, injuryId?: string) => void;
 }) {
   const { t } = useApp();
+  const isEmpty = attendanceCounts.total === 0;
 
   return (
-    <div data-tour-id="coach-training-attendance">
-      <StoredTile
-        id="coach-tile-attendance"
-        tileKey="coach-tr:attendance"
-        tone="FX"
-        icon={<ClipboardCheck size={20} />}
-        code={t.coach.training.attendanceTitle}
-        label={t.coach.training.attendanceTitle}
-        summary={`${attendanceCounts.present}/${attendanceCounts.total} ${t.coach.training.presentShort}${attendanceCounts.late ? ` · ${attendanceCounts.late} ${t.coach.training.lateShort}` : ''}${attendanceCounts.absent ? ` · ${attendanceCounts.absent} ${t.coach.training.absentShort}` : ''}`}
-      >
+    <StoredTile
+      id="coach-tile-attendance"
+      tileKey="coach-tr:attendance"
+      tourId="coach-training-attendance"
+      tone="FX"
+      icon={<ClipboardCheck size={20} />}
+      code={t.coach.training.attendanceTitle}
+      label={t.coach.training.attendanceTitle}
+      compact={compact}
+      spanFull={spanFull}
+      empty={isEmpty}
+      compactSummary={
+        isEmpty
+          ? t.coach.training.noAthletesShort
+          : `${attendanceCounts.present}/${attendanceCounts.total} ${t.coach.training.presentShort}`
+      }
+      summary={
+        isEmpty
+          ? t.coach.training.noAthletesShort
+          : `${attendanceCounts.present}/${attendanceCounts.total} ${t.coach.training.presentShort}${attendanceCounts.late ? ` · ${attendanceCounts.late} ${t.coach.training.lateShort}` : ''}${attendanceCounts.absent ? ` · ${attendanceCounts.absent} ${t.coach.training.absentShort}` : ''}`
+      }
+    >
         {groupAthletesCount > 0 ? (
           <div className="space-y-3">
             {athleteSections.map((sec) => (
@@ -217,8 +234,7 @@ export function CoachAttendanceTile({
         ) : (
           <EmptyHint>{t.coach.training.noAthletesInGroup}</EmptyHint>
         )}
-      </StoredTile>
-    </div>
+    </StoredTile>
   );
 }
 
@@ -231,6 +247,8 @@ export function CoachNotesTile({
   noteText,
   onChangeNoteText,
   noteInputRef,
+  compact = false,
+  spanFull = false,
   onSubmitNote,
   onDeleteNote,
 }: {
@@ -242,10 +260,18 @@ export function CoachNotesTile({
   noteText: string;
   onChangeNoteText: (text: string) => void;
   noteInputRef: RefObject<HTMLInputElement | null>;
+  compact?: boolean;
+  spanFull?: boolean;
   onSubmitNote: (e: FormEvent) => void;
   onDeleteNote: (note: CoachNote) => void;
 }) {
   const { t } = useApp();
+  const isEmpty = dayNotes.length === 0;
+  const notesLabel = isEmpty
+    ? t.coach.training.noNotesShort
+    : dayNotes.length === 1
+      ? t.coach.training.oneNote
+      : fmt(t.coach.training.notesCount, { n: dayNotes.length });
 
   return (
     <StoredTile
@@ -255,7 +281,11 @@ export function CoachNotesTile({
       icon={<NotebookPen size={20} />}
       code={t.coach.training.notesTitle}
       label={t.coach.training.notesTitle}
-      summary={`${dayNotes.length}`}
+      compact={compact}
+      spanFull={spanFull}
+      empty={isEmpty}
+      compactSummary={notesLabel}
+      summary={notesLabel}
     >
       <div className="space-y-3">
         <form onSubmit={onSubmitNote} className="space-y-2">

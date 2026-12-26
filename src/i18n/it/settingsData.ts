@@ -24,7 +24,6 @@ export const itSettingsData: typeof enSettingsData = {
     dock: 'Pulsanti aggiunta rapida', dockHint: 'Massimo 6. Trascina l’impugnatura per riordinare.',
     dockCount: '{n} / 6', DAILY_LOG: 'Diario del giorno', dockFull: 'La barra è piena (6). Rimuovi prima un pulsante.',
     trainingTiles: 'Riquadri visibili', trainingTilesHint: 'I blocchi pianificati o registrati compaiono sempre in Allenamento.',
-    tileLayout: 'Layout riquadri', tileLayoutOneCol: '1 colonna', tileLayoutTwoCol: '2 colonne', tileLayoutExpanded: 'Tutti espansi',
     resetDock: 'Ripristina predefiniti', durations: 'Durata allenamento', session: 'Totale', perApparatus: 'Per attrezzo',
     weeklySchedule: 'Giorni di allenamento',
     weeklyScheduleHint: 'Imposta giorni di riposo o durate personalizzate per giorno.',

@@ -89,7 +89,7 @@ const DEFAULT_ATHLETE_SESSION: AthleteSessionState = {
   expandedKeys: [],
   scrollByTab: {},
   trainingPlanSummaryOpen: true,
-  trainingTileLayout: 'LIST',
+  trainingTileLayout: 'GRID',
 };
 
 function computeVisibleTabs(hideApparatusTab: boolean, hideStatsTab: boolean): GroupModeTabId[] {

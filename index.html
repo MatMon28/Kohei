@@ -23,10 +23,16 @@
         position: fixed; inset: 0; z-index: 9999;
         display: grid; place-items: center;
         background-color: var(--bg-canvas, #EFE9DD);
-        pointer-events: none;
+        pointer-events: auto;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        cursor: pointer;
         transition: opacity var(--dur-micro, 180ms) cubic-bezier(0.22, 1, 0.36, 1);
       }
-      #kh-splash img { width: min(72vw, 320px); height: auto; }
+      #kh-splash.kh-splash-hiding { pointer-events: none; }
+      #kh-splash img { width: min(84vw, 400px); height: auto; pointer-events: none; }
       @media (prefers-reduced-motion: reduce) {
         #kh-splash { transition: none; }
       }
@@ -86,12 +92,54 @@
         var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var img = document.getElementById('kh-splash-img');
         var splashEl = document.getElementById('kh-splash');
-        if (splashEl && window.location.search.indexOf('preview=') !== -1) {
+        var isPreviewSplash = window.location.search.indexOf('preview=') !== -1;
+        var nowMs = function () { return (window.performance && performance.now) ? performance.now() : Date.now(); };
+        var splashState = {
+          skip: Boolean(isPreviewSplash || reduced),
+          interrupted: false,
+          failed: false,
+          bootMs: nowMs(),
+          startMs: null,
+          onChange: null
+        };
+        window.__koheiSplash = splashState;
+        if (splashEl && isPreviewSplash) {
           splashEl.style.display = 'none';
         } else if (img) {
+          if (!reduced) {
+            var notify = function () {
+              if (typeof splashState.onChange === 'function') splashState.onChange();
+            };
+            var markStart = function () {
+              if (splashState.startMs !== null) return;
+              splashState.startMs = nowMs();
+              notify();
+            };
+            var markFailed = function () {
+              if (splashState.failed) return;
+              splashState.failed = true;
+              notify();
+            };
+            img.addEventListener('load', markStart, { once: true });
+            img.addEventListener('error', markFailed, { once: true });
+            if (splashEl) {
+              var onInterrupt = function (ev) {
+                if (ev && (ev.type === 'touchstart' || ev.type === 'pointerdown') && ev.cancelable) ev.preventDefault();
+                if (splashState.interrupted) return;
+                splashState.interrupted = true;
+                notify();
+              };
+              splashEl.addEventListener('touchstart', onInterrupt, { passive: false });
+              splashEl.addEventListener('pointerdown', onInterrupt);
+              splashEl.addEventListener('click', onInterrupt);
+            }
+          }
           img.src = reduced
             ? (light ? './kohei-logo-light.svg' : './kohei-logo-dark.svg')
             : (light ? './kohei-animation-light.svg' : './kohei-animation-dark.svg');
+          if (!reduced && img.complete && img.naturalWidth > 0) {
+            splashState.startMs = nowMs();
+          }
         }
       } catch (e) { /* ignore */ }
     </script>

@@ -26,7 +26,7 @@
 ## Hard invariants
 - **Verification integrity:** Never silence compiler, lint, or test errors (`: any`, `as any`, `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, or weakened/skipped assertions in `tests/`).
 - **Themes & CSS order:** Follow `src/styles/AGENTS.md` (9 styles × 3 modes, semantic tokens only); never reorder `@import`s in `src/index.css`.
-- **Canonical UI & UX patterns:** Follow `docs/ui-patterns.md` (no native `<select>`/`date`/`time`, shared keypads/pickers/SwipeTabs/PeriodNavigator/Collapse, `.kh-mini-btn` + `aria-label`/`title`, `dates.ts` formatters, inverse-only 2s Undo; enforced by `tests/invariants.test.ts`).
+- **Canonical UI & UX patterns:** Follow `docs/ui-patterns.md` (no native `<select>`/`date`/`time`, shared keypads/pickers/SwipeTabs/PeriodNavigator/Collapse, `.kh-mini-btn` + `aria-label`/`title`, `<ApparatusIcon />` drawings — never text abbreviations — for apparatus icons/chips/badges, `dates.ts` formatters, inverse-only 2s Undo; enforced by `tests/invariants.test.ts`).
 - **i18n parity:** Edit matching slices under `src/i18n/en/` and `src/i18n/it/` together (`typeof en<Slice>` enforces parity); pure state transitions live in `src/context/actions/`.
 - **Storage & migrations:** Keep schema changes additive (`SCHEMA_VERSION` + `MIGRATIONS` + `tests/fixtures/`), register every persisted `AppState` store in `STORE_REGISTRY`, validate imported JSON / local `cop-media` (`.svg`/`.webp`/`.png`) paths, and keep `wipeStorage()` synced (`docs/storage-and-privacy.md`).
 - **Layer boundaries & Inverse-only Undo:** Respect ESLint `no-restricted-imports` (`docs/architecture.md`); `offerRemovalUndo` must capture only the removed record/inverse transition — never snapshot whole `AppState`.

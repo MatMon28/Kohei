@@ -268,8 +268,10 @@ export function StatsView() {
           const targetGroup = resolvedTargetKey ? grouped.find((g) => g.key === resolvedTargetKey) : null;
           return {
             id: ap,
-            name: targetGroup ? (targetLabel(state, targetGroup.kind, targetGroup.targetId, lang) ?? code(ap)) : code(ap),
+            name: targetGroup ? (targetLabel(state, targetGroup.kind, targetGroup.targetId, lang) ?? apparatusName(ap)) : apparatusName(ap),
             tone: ap,
+            icon: <ApparatusIcon apparatus={ap} size={13} />,
+            iconOnlyTag: !targetGroup,
             values: bucketRates(list.filter((a) => a.apparatus === ap && matchTarget(a)), buckets),
           };
         });
@@ -291,7 +293,7 @@ export function StatsView() {
       });
     }
     return { shownApsWithData, effectiveAps, grouped, resolvedTargetKey, series, compEndLabel: formatDay(compRange.to, lang, 'short') };
-  }, [shown, shownSet, t.stats.combined, state, lang, code, buckets, range.days.length, byDate, filters]);
+  }, [shown, shownSet, t.stats.combined, state, lang, apparatusName, buckets, range.days.length, byDate, filters]);
 
   const routineChart = useMemo(
     () => buildAttemptChartData('routine', attemptsData.routines, rChartAps, rChartTarget, rCompareOn, rCompareStart),

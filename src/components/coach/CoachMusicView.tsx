@@ -18,7 +18,8 @@ import { useCoachMusic } from '../../context/CoachMusicContext';
 import { deleteTrackBinaries } from '../../storage/audioStore';
 import type { CoachAthlete, CoachMusicAssignment } from '../../types';
 import { effectiveDurationOf, formatAudioDuration } from '../../utils/musicQueue';
-import { matches } from '../../utils/search';
+import { fmt, matches } from '../../utils/search';
+import { computeTileGridSpans, useExpandedTileSet } from '../../utils/tileGrid';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock, type DockAction } from '../common/ActionDock';
 import { Collapse } from '../common/Collapse';
@@ -31,6 +32,8 @@ import { GymnastMusicSection, MusicGroupChips, PrepPlanMusicSection, Reorderable
 import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 type SectionFilter = 'ALL' | 'GYMNASTS' | 'PREP_PLANS' | 'FOLDERS';
+
+const MUSIC_SECTION_TILE_KEYS = ['coach-music:gymnasts', 'coach-music:prep', 'coach-music:folders'] as const;
 
 export function CoachMusicView() {
   const { state, mutate, openModal, confirm, lang, t } = useApp();
@@ -282,6 +285,13 @@ export function CoachMusicView() {
   };
 
   const musicTourPreview = useMemo(() => (tourOpen && !hasAnyMusic ? getCoachTourPreview(lang) : null), [tourOpen, hasAnyMusic, lang]);
+  const expandedMusicSet = useExpandedTileSet(MUSIC_SECTION_TILE_KEYS);
+  const foldersCount = folderEntries.length;
+  const foldersSummary = foldersCount === 0
+    ? t.music.noFoldersShort
+    : foldersCount === 1
+      ? t.music.oneFolder
+      : fmt(t.music.foldersCount, { n: foldersCount });
 
   return (
     <div
@@ -393,143 +403,162 @@ export function CoachMusicView() {
               )}
             </div>
           }
-          renderPane={(tab) => (
-            <div className="space-y-4">
-              {/* 1. Gymnasts (subdivided by Group + Unassigned) */}
-              {(tab === 'ALL' || tab === 'GYMNASTS') && gymnastGroups.length > 0 && (
-                <GymnastMusicSection
-                  gymnastGroups={gymnastGroups}
-                  trackById={trackById}
-                  openGroups={openGroups}
-                  openAthletes={openAthletes}
-                  openArchivedStrip={openArchivedStrip}
-                  onToggleGroup={(id, next) => setOpenGroups((p) => ({ ...p, [id]: next }))}
-                  onToggleAthlete={(key, next) => setOpenAthletes((p) => ({ ...p, [key]: next }))}
-                  onToggleArchived={(key, next) => setOpenArchivedStrip((p) => ({ ...p, [key]: next }))}
-                  onPlayGymnast={playGymnast}
-                  onToggleArchive={handleToggleArchive}
-                  onDeleteAssignment={handleDeleteAssignment}
-                />
-              )}
+          renderPane={(tab) => {
+            const showGymnasts = (tab === 'ALL' || tab === 'GYMNASTS') && (!hasQuery || gymnastGroups.length > 0);
+            const showPrepPlans = (tab === 'ALL' || tab === 'PREP_PLANS') && (!hasQuery || prepPlanEntries.length > 0);
+            const showFolders = (tab === 'ALL' || tab === 'FOLDERS') && (!hasQuery || folderEntries.length > 0 || tab === 'FOLDERS');
+            const visibleKeys: string[] = [];
+            if (showGymnasts) visibleKeys.push('coach-music:gymnasts');
+            if (showPrepPlans) visibleKeys.push('coach-music:prep');
+            if (showFolders) visibleKeys.push('coach-music:folders');
+            const musicSpans = computeTileGridSpans(visibleKeys, expandedMusicSet);
 
-              {/* 2. Prep Plans */}
-              {(tab === 'ALL' || tab === 'PREP_PLANS') && prepPlanEntries.length > 0 && (
-                <PrepPlanMusicSection
-                  prepPlanEntries={prepPlanEntries}
-                  groupById={groupById}
-                  trackById={trackById}
-                  openGroups={openGroups}
-                  openArchivedStrip={openArchivedStrip}
-                  onToggleGroup={(key, next) => setOpenGroups((p) => ({ ...p, [key]: next }))}
-                  onToggleArchived={(key, next) => setOpenArchivedStrip((p) => ({ ...p, [key]: next }))}
-                  onPlayPrepPlan={playPrepPlan}
-                  onToggleArchive={handleToggleArchive}
-                  onDeleteAssignment={handleDeleteAssignment}
-                />
-              )}
+            return (
+              <div className="grid grid-cols-2 gap-2.5">
+                {/* 1. Gymnasts (subdivided by Group + Unassigned) */}
+                {showGymnasts && (
+                  <GymnastMusicSection
+                    gymnastGroups={gymnastGroups}
+                    trackById={trackById}
+                    openGroups={openGroups}
+                    openAthletes={openAthletes}
+                    openArchivedStrip={openArchivedStrip}
+                    compact
+                    spanFull={musicSpans['coach-music:gymnasts'] === 2}
+                    onToggleGroup={(id, next) => setOpenGroups((p) => ({ ...p, [id]: next }))}
+                    onToggleAthlete={(key, next) => setOpenAthletes((p) => ({ ...p, [key]: next }))}
+                    onToggleArchived={(key, next) => setOpenArchivedStrip((p) => ({ ...p, [key]: next }))}
+                    onPlayGymnast={playGymnast}
+                    onToggleArchive={handleToggleArchive}
+                    onDeleteAssignment={handleDeleteAssignment}
+                  />
+                )}
 
-      {/* 3. Folders (Manual & Imported) */}
-      {(tab === 'ALL' || tab === 'FOLDERS') && (
-        <StoredTile
-          id="coach-music-folders"
-          tileKey="coach-music:folders"
-          tone="PH"
-          icon={<Folder size={18} />}
-          code="DIR"
-          label={t.music.sectionFolders}
-          summary={`${folderEntries.length}`}
-          onAdd={() => openModal({ type: 'musicNewFolder' })}
-          addLabel={t.music.newFolderAction}
-        >
-          {folderEntries.length === 0 ? (
-            <EmptyHint variant="inset">{t.music.noSongsYet}</EmptyHint>
-          ) : (
-            <div className="space-y-2.5">
-              {folderEntries.map(({ folder, active, totalDur }) => {
-                const fKey = `folder:${folder.id}`;
-                const fOpen = openGroups[fKey] ?? false;
-                return (
-                  <ExpandRow
-                    key={folder.id}
-                    open={fOpen}
-                    onToggle={() => setOpenGroups((p) => ({ ...p, [fKey]: !fOpen }))}
-                    header={
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-tone-accent" data-tone={folder.tone} />
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-extrabold text-ink">{folder.name}</div>
-                          <div className="text-[11px] font-semibold text-muted">
-                            {t.music.songsCount.replace('{n}', String(active.length))} · {formatAudioDuration(totalDur)}
-                          </div>
-                        </div>
-                      </div>
-                    }
-                    trailing={active.length > 0 ? (
-                      <button
-                        type="button"
-                        className="kh-btn pressable !px-2"
-                        data-size="sm"
-                        data-variant="tone"
-                        data-tone="PH"
-                        aria-label={t.music.play}
-                        title={t.music.play}
-                        onClick={() => playFolder(folder.id)}
-                      >
-                        <Play size={13} />
-                      </button>
-                    ) : undefined}
+                {/* 2. Prep Plans */}
+                {showPrepPlans && (
+                  <PrepPlanMusicSection
+                    prepPlanEntries={prepPlanEntries}
+                    groupById={groupById}
+                    trackById={trackById}
+                    openGroups={openGroups}
+                    openArchivedStrip={openArchivedStrip}
+                    compact
+                    spanFull={musicSpans['coach-music:prep'] === 2}
+                    onToggleGroup={(key, next) => setOpenGroups((p) => ({ ...p, [key]: next }))}
+                    onToggleArchived={(key, next) => setOpenArchivedStrip((p) => ({ ...p, [key]: next }))}
+                    onPlayPrepPlan={playPrepPlan}
+                    onToggleArchive={handleToggleArchive}
+                    onDeleteAssignment={handleDeleteAssignment}
+                  />
+                )}
+
+                {/* 3. Folders (Manual & Imported) */}
+                {showFolders && (
+                  <StoredTile
+                    id="coach-music-folders"
+                    tileKey="coach-music:folders"
+                    tone="PH"
+                    icon={<Folder size={18} />}
+                    code={t.music.sectionFolders}
+                    label={t.music.sectionFolders}
+                    compact
+                    spanFull={musicSpans['coach-music:folders'] === 2}
+                    empty={foldersCount === 0}
+                    compactSummary={foldersSummary}
+                    summary={foldersSummary}
+                    onAdd={() => openModal({ type: 'musicNewFolder' })}
+                    addLabel={t.music.newFolderAction}
                   >
-                    <div className="space-y-2.5">
-                      <ReorderableAssignmentList
-                        targetType="FOLDER"
-                        targetId={folder.id}
-                        assignments={active}
-                        trackById={trackById}
-                        onPlay={(aid) => playFolder(folder.id, aid)}
-                        onTrim={(aid) => openModal({ type: 'musicTrim', assignmentId: aid })}
-                        onCopy={(aid) => openModal({ type: 'musicCopy', sourceAssignmentId: aid })}
-                        onToggleArchive={(aid, arch) => void handleToggleArchive(aid, arch)}
-                        onDelete={handleDeleteAssignment}
-                      />
-                      <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">
-                        <button
-                          type="button"
-                          className="kh-mini-btn pressable"
-                          aria-label={t.music.addSong}
-                          title={t.music.addSong}
-                          onClick={() => openModal({ type: 'musicAddSong', targetType: 'FOLDER', targetId: folder.id })}
-                        >
-                          <Plus size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="kh-mini-btn pressable"
-                          aria-label={t.music.editFolderTitle}
-                          title={t.music.editFolderTitle}
-                          onClick={() => openModal({ type: 'musicNewFolder', folderId: folder.id })}
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="kh-mini-btn pressable"
-                          aria-label={t.common.delete}
-                          title={t.common.delete}
-                          onClick={() => handleDeleteFolder(folder.id)}
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                    {folderEntries.length === 0 ? (
+                      <EmptyHint variant="inset">{t.music.noSongsYet}</EmptyHint>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {folderEntries.map(({ folder, active, totalDur }) => {
+                          const fKey = `folder:${folder.id}`;
+                          const fOpen = openGroups[fKey] ?? false;
+                          return (
+                            <ExpandRow
+                              key={folder.id}
+                              open={fOpen}
+                              onToggle={() => setOpenGroups((p) => ({ ...p, [fKey]: !fOpen }))}
+                              header={
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-tone-accent" data-tone={folder.tone} />
+                                  <div className="min-w-0">
+                                    <div className="truncate text-sm font-bold text-ink">{folder.name}</div>
+                                    <div className="text-[11px] font-semibold text-muted">
+                                      {t.music.songsCount.replace('{n}', String(active.length))} · {formatAudioDuration(totalDur)}
+                                    </div>
+                                  </div>
+                                </div>
+                              }
+                              trailing={active.length > 0 ? (
+                                <button
+                                  type="button"
+                                  className="kh-btn pressable !px-2"
+                                  data-size="sm"
+                                  data-variant="tone"
+                                  data-tone="PH"
+                                  aria-label={t.music.play}
+                                  title={t.music.play}
+                                  onClick={() => playFolder(folder.id)}
+                                >
+                                  <Play size={13} />
+                                </button>
+                              ) : undefined}
+                            >
+                              <div className="space-y-2.5">
+                                <ReorderableAssignmentList
+                                  targetType="FOLDER"
+                                  targetId={folder.id}
+                                  assignments={active}
+                                  trackById={trackById}
+                                  onPlay={(aid) => playFolder(folder.id, aid)}
+                                  onTrim={(aid) => openModal({ type: 'musicTrim', assignmentId: aid })}
+                                  onCopy={(aid) => openModal({ type: 'musicCopy', sourceAssignmentId: aid })}
+                                  onToggleArchive={(aid, arch) => void handleToggleArchive(aid, arch)}
+                                  onDelete={handleDeleteAssignment}
+                                />
+                                <div className="flex items-center justify-end gap-0.5 border-t border-line pt-2">
+                                  <button
+                                    type="button"
+                                    className="kh-mini-btn pressable"
+                                    aria-label={t.music.addSong}
+                                    title={t.music.addSong}
+                                    onClick={() => openModal({ type: 'musicAddSong', targetType: 'FOLDER', targetId: folder.id })}
+                                  >
+                                    <Plus size={15} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="kh-mini-btn pressable"
+                                    aria-label={t.music.editFolderTitle}
+                                    title={t.music.editFolderTitle}
+                                    onClick={() => openModal({ type: 'musicNewFolder', folderId: folder.id })}
+                                  >
+                                    <Pencil size={15} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="kh-mini-btn pressable"
+                                    aria-label={t.common.delete}
+                                    title={t.common.delete}
+                                    onClick={() => handleDeleteFolder(folder.id)}
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                </div>
+                              </div>
+                            </ExpandRow>
+                          );
+                        })}
                       </div>
-                    </div>
-                  </ExpandRow>
-                );
-              })}
-            </div>
-          )}
-        </StoredTile>
-      )}
-            </div>
-          )}
+                    )}
+                  </StoredTile>
+                )}
+              </div>
+            );
+          }}
         />
       </div>
 

@@ -537,7 +537,9 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
           <div role="group" aria-label={t.comp.events} className="flex flex-wrap gap-1.5">
             {meetApparatusChoices.map((apparatus) => (
               <button key={apparatus} type="button" className="kh-chip pressable" data-tone={apparatus} aria-pressed={events.some((event) => event.apparatus === apparatus)}
-                aria-label={`${code(apparatus)} · ${apparatusName(apparatus)}`} title={apparatusName(apparatus)} onClick={() => toggle(apparatus)}>{code(apparatus)}</button>
+                aria-label={`${code(apparatus)} · ${apparatusName(apparatus)}`} title={apparatusName(apparatus)} onClick={() => toggle(apparatus)}>
+                <ApparatusIcon apparatus={apparatus} size={18} />
+              </button>
             ))}
           </div>
         </Field>

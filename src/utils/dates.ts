@@ -79,6 +79,25 @@ export function formatMonth(year: number, month: number, lang: Language): string
   return getFormatter(`${lang}:month`, locale(lang), { month: 'long', year: 'numeric' }).format(new Date(year, month, 1));
 }
 
+export interface PlanDayCardDateParts {
+  /** Day of month without leading zero, e.g. `"21"` or `"4"`. */
+  dayNumber: string;
+  /** Localized full weekday name with capitalized first letter, e.g. `"Monday"` / `"Mercoledì"`. */
+  weekdayName: string;
+}
+
+/** Formats a day key for Plan day cards (`{ dayNumber, weekdayName }` without month). */
+export function formatPlanDayCardDate(key: string, lang: Language): PlanDayCardDateParts {
+  const d = parseDay(key);
+  const loc = locale(lang);
+  const rawWeekday = getFormatter(`${lang}:weekdayLong`, loc, { weekday: 'long' }).format(d);
+  const weekdayName = rawWeekday ? rawWeekday.charAt(0).toLocaleUpperCase(loc) + rawWeekday.slice(1) : rawWeekday;
+  return {
+    dayNumber: String(d.getDate()),
+    weekdayName,
+  };
+}
+
 /** Narrow weekday initials starting on Monday or Sunday. */
 export function weekdayLabels(lang: Language, mondayFirst: boolean): string[] {
   const cacheKey = `${lang}:${mondayFirst ? '1' : '0'}`;

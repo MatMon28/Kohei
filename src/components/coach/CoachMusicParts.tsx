@@ -13,7 +13,7 @@ import type {
 } from '../../types';
 import { effectiveDurationOf, formatAudioDuration, formatAudioPlayhead, type MusicQueueItem } from '../../utils/musicQueue';
 import { usePointerReorder } from '../../utils/usePointerReorder';
-import { ArchivedDisclosure, ExpandRow, StoredTile } from '../common/Tile';
+import { ArchivedDisclosure, EmptyHint, ExpandRow, StoredTile } from '../common/Tile';
 
 export function MusicGroupChips({
   groups,
@@ -313,6 +313,8 @@ export function GymnastMusicSection({
   openGroups,
   openAthletes,
   openArchivedStrip,
+  compact = false,
+  spanFull = false,
   onToggleGroup,
   onToggleAthlete,
   onToggleArchived,
@@ -325,6 +327,8 @@ export function GymnastMusicSection({
   openGroups: Record<string, boolean>;
   openAthletes: Record<string, boolean>;
   openArchivedStrip: Record<string, boolean>;
+  compact?: boolean;
+  spanFull?: boolean;
   onToggleGroup: (id: string, next: boolean) => void;
   onToggleAthlete: (key: string, next: boolean) => void;
   onToggleArchived: (key: string, next: boolean) => void;
@@ -333,16 +337,37 @@ export function GymnastMusicSection({
   onDeleteAssignment: (assignmentId: string) => void;
 }) {
   const { mutate, openModal, t } = useApp();
+  const activeTrackCount = gymnastGroups.reduce(
+    (sum, g) => sum + g.athletes.reduce((aSum, entry) => aSum + entry.active.length, 0),
+    0,
+  );
+  const archivedTrackCount = gymnastGroups.reduce(
+    (sum, g) => sum + g.athletes.reduce((aSum, entry) => aSum + entry.archived.length, 0),
+    0,
+  );
+  const isEmpty = gymnastGroups.length === 0;
+  const summaryLabel = isEmpty
+    ? t.music.noTracksShort
+    : activeTrackCount > 0
+      ? t.music.songsCount.replace('{n}', String(activeTrackCount))
+      : t.music.archivedCount.replace('{n}', String(archivedTrackCount));
   return (
     <StoredTile
       id="coach-music-gymnasts"
       tileKey="coach-music:gymnasts"
       tone="FX"
       icon={<Users size={18} />}
-      code="GYM"
+      code={t.music.sectionGymnasts}
       label={t.music.sectionGymnasts}
-      summary={`${gymnastGroups.reduce((sum, g) => sum + g.athletes.length, 0)}`}
+      compact={compact}
+      spanFull={spanFull}
+      empty={isEmpty}
+      compactSummary={summaryLabel}
+      summary={summaryLabel}
     >
+      {isEmpty ? (
+        <EmptyHint variant="inset">{t.music.noSongsYet}</EmptyHint>
+      ) : (
       <div className="space-y-2.5">
         {gymnastGroups.map((grp) => {
           const gOpen = openGroups[grp.id] ?? true;
@@ -431,6 +456,7 @@ export function GymnastMusicSection({
           );
         })}
       </div>
+      )}
     </StoredTile>
   );
 }
@@ -448,6 +474,8 @@ export function PrepPlanMusicSection({
   trackById,
   openGroups,
   openArchivedStrip,
+  compact = false,
+  spanFull = false,
   onToggleGroup,
   onToggleArchived,
   onPlayPrepPlan,
@@ -459,6 +487,8 @@ export function PrepPlanMusicSection({
   trackById: Map<string, CoachMusicTrack>;
   openGroups: Record<string, boolean>;
   openArchivedStrip: Record<string, boolean>;
+  compact?: boolean;
+  spanFull?: boolean;
   onToggleGroup: (key: string, next: boolean) => void;
   onToggleArchived: (key: string, next: boolean) => void;
   onPlayPrepPlan: (planId: string, assignmentId?: string) => void;
@@ -466,16 +496,31 @@ export function PrepPlanMusicSection({
   onDeleteAssignment: (assignmentId: string) => void;
 }) {
   const { openModal, t } = useApp();
+  const activeTrackCount = prepPlanEntries.reduce((sum, entry) => sum + entry.active.length, 0);
+  const archivedTrackCount = prepPlanEntries.reduce((sum, entry) => sum + entry.archived.length, 0);
+  const isEmpty = prepPlanEntries.length === 0;
+  const summaryLabel = isEmpty
+    ? t.music.noTracksShort
+    : activeTrackCount > 0
+      ? t.music.songsCount.replace('{n}', String(activeTrackCount))
+      : t.music.archivedCount.replace('{n}', String(archivedTrackCount));
   return (
     <StoredTile
       id="coach-music-prep"
       tileKey="coach-music:prep"
       tone="COND"
       icon={<ListMusic size={18} />}
-      code="PREP"
+      code={t.music.sectionPrepPlans}
       label={t.music.sectionPrepPlans}
-      summary={`${prepPlanEntries.length}`}
+      compact={compact}
+      spanFull={spanFull}
+      empty={isEmpty}
+      compactSummary={summaryLabel}
+      summary={summaryLabel}
     >
+      {isEmpty ? (
+        <EmptyHint variant="inset">{t.music.noSongsYet}</EmptyHint>
+      ) : (
       <div className="space-y-2.5">
         {prepPlanEntries.map(({ plan, active, archived, totalDur }) => {
           const pKey = `prep:${plan.id}`;
@@ -550,6 +595,7 @@ export function PrepPlanMusicSection({
           );
         })}
       </div>
+      )}
     </StoredTile>
   );
 }

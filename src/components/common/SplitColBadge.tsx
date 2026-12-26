@@ -23,7 +23,7 @@ export function SplitColBadge({
     >
       <span
         className={cn(
-          'grid min-h-6 min-w-6 place-items-center px-1.5 font-black',
+          'grid min-h-6 min-w-6 place-items-center px-1.5 font-extrabold',
           highlighted ? 'bg-ink text-on-ink' : 'bg-inset text-muted',
         )}
       >
@@ -33,7 +33,7 @@ export function SplitColBadge({
         <span
           className={cn(
             'grid min-h-6 place-items-center px-2',
-            highlighted ? 'bg-inset font-black text-ink' : 'bg-card font-bold text-muted',
+            highlighted ? 'bg-inset font-extrabold text-ink' : 'bg-card font-bold text-muted',
           )}
         >
           {value}

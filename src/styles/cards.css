@@ -51,6 +51,24 @@ html[data-theme="classic"][data-mode="light"] .kh-tile-neutral-body {
   background: transparent;
   color: var(--tone-ink);
 }
+/* Big-icon compact grid collapsed tile (30-32px bare outline glyph). */
+.kh-tile-icon-lg {
+  width: 2rem;
+  height: 2rem;
+}
+.kh-tile-icon-lg > svg {
+  width: 1.9375rem;
+  height: 1.9375rem;
+}
+/* Full-width lone/orphan collapsed tile (~28-30px bare outline glyph). */
+.kh-tile-icon-lone {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.kh-tile-icon-lone > svg {
+  width: 1.8125rem;
+  height: 1.8125rem;
+}
 
 /* Plain surface card (stats, meets, conditioning sessions) and the crisp inner card inside a tile. */
 .kh-card {
@@ -59,6 +77,13 @@ html[data-theme="classic"][data-mode="light"] .kh-tile-neutral-body {
   box-shadow: var(--card-shadow);
   border-radius: var(--card-radius);
   color: var(--text-primary);
+}
+/* Today highlight on 2-column Plan day cards. */
+.kh-plan-day-today {
+  border: 1.5px solid var(--text-primary);
+}
+.kh-plan-day-today[data-tone="SR"] {
+  border-color: var(--tone-ink);
 }
 .kh-inner {
   background: var(--bg-card);
@@ -926,7 +951,7 @@ html[data-preview="true"] body::-webkit-scrollbar {
   color: var(--text-on-ink);
   border: 2px solid var(--bg-card);
   font-size: 0.6875rem;
-  font-weight: 900;
+  font-weight: 800;
   box-shadow: var(--shadow-float);
 }
 .kh-preview-ring-badge[data-badge-inside="true"] {
