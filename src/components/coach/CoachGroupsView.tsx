@@ -417,12 +417,13 @@ export function CoachGroupsView() {
                                   {restrictedAps.map((ap) => (
                                     <span
                                       key={ap}
-                                      className="kh-tag inline-flex items-center justify-center !py-0.5"
+                                      className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
                                       data-tone={ap}
+                                      data-tone-ink
                                       aria-label={apparatusName(ap)}
                                       title={apparatusName(ap)}
                                     >
-                                      <ApparatusIcon apparatus={ap} size={12} />
+                                      <ApparatusIcon apparatus={ap} size={13} />
                                     </span>
                                   ))}
                                   <span className="kh-tag flex-none" data-tone="FAIL">

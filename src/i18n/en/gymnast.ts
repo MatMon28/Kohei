@@ -76,7 +76,7 @@ export const enGymnast = {
   stats: {
     timeframe: 'Timeframe', week: 'Week', month: 'Month', custom: 'Custom', filters: 'Filters', lengths: 'Routine length',
     reset: 'Reset filters',
-    routinesTitle: 'Routines %', skillsTitle: 'Skills %', timeTitle: 'Training time per event',
+    routinesTitle: 'Routines', skillsTitle: 'Skills', timeTitle: 'Training time per event',
     wellnessTitle: 'Wellness trends', noData: 'No data in this range yet.',
     energy: 'Energy', satisfaction: 'Satisfaction', soreness: 'Soreness',
     previous: 'Previous period',

@@ -450,7 +450,7 @@ export function CoachScheduleGrid({
           className="kh-schedule-sticky-head -mx-3 grid gap-2 border-b border-line px-3 pb-2 pt-3"
           style={{ gridTemplateColumns }}
         >
-          <div className="kh-schedule-sticky-corner self-end pb-1 text-[11px] font-extrabold uppercase text-muted">
+          <div className="kh-schedule-sticky-corner -ml-3 -mt-3 -mb-2 flex items-end pl-3 pt-3 pb-3 text-[11px] font-extrabold uppercase text-muted">
             {t.coach.schedule.timeCol}
           </div>
           {filteredEntries.map(({ group, displaySessions }) => (
@@ -473,7 +473,7 @@ export function CoachScheduleGrid({
           }}
         >
           {/* Sticky Left Time Ruler */}
-          <div className="kh-schedule-sticky-time relative -ml-3 h-full pl-3">
+          <div className="kh-schedule-sticky-time -ml-3 h-full pl-3">
             {ticks.map((m) => (
               <div
                 key={m}

@@ -292,32 +292,55 @@ export function PlanView() {
         />
       </div>
 
-      <div data-tour-id="gymnast-plan-mode" className="flex justify-center">
-        <Segmented
-          value={subview}
-          onChange={setSubview}
-          label={t.nav.plan}
-          uniform
-          variant="pill"
-          options={[
-            { value: 'DAY', label: t.plan.dayByDay },
-            { value: 'WEEKLY', label: t.plan.weekly },
-          ]}
-        />
-      </div>
+      <div className="flex items-center justify-between gap-2">
+        <div data-tour-id="gymnast-plan-mode" className="min-w-0">
+          <Segmented
+            value={subview}
+            onChange={setSubview}
+            label={t.nav.plan}
+            variant="pill"
+            className="max-w-full [&>button]:!min-h-[2.125rem] [&>button]:!px-3 [&>button]:!text-[0.8125rem] sm:[&>button]:!px-4 sm:[&>button]:!text-sm"
+            options={[
+              { value: 'DAY', label: t.plan.dayByDay },
+              { value: 'WEEKLY', label: t.plan.weekly },
+            ]}
+          />
+        </div>
 
-      <div data-tour-id="gymnast-plan-templates" className="flex flex-wrap justify-center gap-1.5">
-        <button type="button" className="kh-chip pressable" onClick={() => openModal({ type: 'planTemplates' })}>
-          <BookmarkCheck size={14} /> {t.plan.reusablePlans}
-        </button>
-        {weekAggregate.scheduledSessions > 0 && (
-          <button type="button" className="kh-chip pressable" onClick={() => openModal({ type: 'saveWeekAsPlan', weekStart })}>
-            <BookmarkPlus size={14} /> {t.plan.saveWeekAsPlan}
+        <div data-tour-id="gymnast-plan-templates" className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            className="kh-icon-btn pressable !size-[2.375rem]"
+            aria-label={t.plan.reusablePlans}
+            title={t.plan.reusablePlans}
+            data-toggle-hold-label={t.plan.reusablePlans}
+            onClick={() => openModal({ type: 'planTemplates' })}
+          >
+            <BookmarkCheck size={16} />
           </button>
-        )}
-        <button type="button" className="kh-chip pressable" onClick={() => openModal({ type: 'copyFromPast', targetType: 'week', toWeekStart: weekStart })}>
-          <Copy size={14} /> {t.plan.copyPastWeek}
-        </button>
+          {weekAggregate.scheduledSessions > 0 && (
+            <button
+              type="button"
+              className="kh-icon-btn pressable !size-[2.375rem]"
+              aria-label={t.plan.saveWeekAsPlan}
+              title={t.plan.saveWeekAsPlan}
+              data-toggle-hold-label={t.plan.saveWeekAsPlan}
+              onClick={() => openModal({ type: 'saveWeekAsPlan', weekStart })}
+            >
+              <BookmarkPlus size={16} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="kh-icon-btn pressable !size-[2.375rem]"
+            aria-label={t.plan.copyPastWeek}
+            title={t.plan.copyPastWeek}
+            data-toggle-hold-label={t.plan.copyPastWeek}
+            onClick={() => openModal({ type: 'copyFromPast', targetType: 'week', toWeekStart: weekStart })}
+          >
+            <Copy size={16} />
+          </button>
+        </div>
       </div>
 
       {subview === 'DAY' ? (
@@ -383,8 +406,9 @@ export function PlanView() {
                     {summary.activeApparatus.map((ap) => (
                       <span
                         key={ap}
-                        className="kh-tag inline-flex items-center justify-center"
+                        className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
                         data-tone={ap}
+                        data-tone-ink
                         aria-label={apparatusName(ap)}
                         title={apparatusName(ap)}
                       >
@@ -394,8 +418,9 @@ export function PlanView() {
                     {prepCats.map((cat) => (
                       <span
                         key={`prep:${cat.id}`}
-                        className="kh-tag inline-flex items-center justify-center"
+                        className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
                         data-tone={cat.tone}
+                        data-tone-ink
                         aria-label={prepCategoryName(cat, lang)}
                         title={prepCategoryName(cat, lang)}
                       >

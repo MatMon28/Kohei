@@ -490,27 +490,36 @@ export function CoachPlanView() {
         />
       </div>
 
-      {/* 2. Centered Action Chips */}
-      <div className="flex flex-wrap justify-center gap-1.5" data-tour-id="coach-plan-actions">
+      {/* 2. Centered Icon-Only Action Circles (hold to peek label) */}
+      <div className="flex items-center justify-center gap-1.5" data-tour-id="coach-plan-actions">
         <button
           type="button"
-          className="kh-chip pressable"
+          className="kh-icon-btn pressable !size-[2.375rem]"
+          aria-label={t.plan.reusablePlans}
+          title={t.plan.reusablePlans}
+          data-toggle-hold-label={t.plan.reusablePlans}
           onClick={() => openModal({ type: 'coachPlanTemplates', groupId: activeGroup.id, weekStart })}
         >
-          <BookmarkCheck size={14} /> {t.plan.reusablePlans}
+          <BookmarkCheck size={16} />
         </button>
         {weekHasBlocks && (
           <button
             type="button"
-            className="kh-chip pressable"
+            className="kh-icon-btn pressable !size-[2.375rem]"
+            aria-label={t.coach.plan.savePlan}
+            title={t.coach.plan.savePlan}
+            data-toggle-hold-label={t.coach.plan.savePlan}
             onClick={() => setSaveWeekOpen(true)}
           >
-            <BookmarkPlus size={14} /> {t.coach.plan.savePlan}
+            <BookmarkPlus size={16} />
           </button>
         )}
         <button
           type="button"
-          className="kh-chip pressable"
+          className="kh-icon-btn pressable !size-[2.375rem]"
+          aria-label={t.plan.copyPastWeek}
+          title={t.plan.copyPastWeek}
+          data-toggle-hold-label={t.plan.copyPastWeek}
           onClick={() => openModal({
             type: 'coachCopyWeek',
             groupId: activeGroup.id,
@@ -518,12 +527,15 @@ export function CoachPlanView() {
             athleteId: selectedAthlete?.id,
           })}
         >
-          <Copy size={14} /> {t.plan.copyPastWeek}
+          <Copy size={16} />
         </button>
         {weekHasBlocks && (
           <button
             type="button"
-            className="kh-chip pressable"
+            className="kh-icon-btn pressable !size-[2.375rem]"
+            aria-label={t.coach.share.shareBtn}
+            title={t.coach.share.shareBtn}
+            data-toggle-hold-label={t.coach.share.shareBtn}
             onClick={() => {
               if (selectedAthlete) {
                 setAthletePdfTarget({
@@ -541,12 +553,15 @@ export function CoachPlanView() {
               });
             }}
           >
-            <Share2 size={14} /> {t.coach.share.shareBtn}
+            <Share2 size={16} />
           </button>
         )}
         <button
           type="button"
-          className="kh-chip pressable"
+          className="kh-icon-btn pressable !size-[2.375rem]"
+          aria-label={t.coach.share.importBtn}
+          title={t.coach.share.importBtn}
+          data-toggle-hold-label={t.coach.share.importBtn}
           onClick={() => openModal({
             type: 'coachImportPlan',
             defaultWeekStart: weekStart,
@@ -559,7 +574,7 @@ export function CoachPlanView() {
             },
           })}
         >
-          <Download size={14} /> {t.coach.share.importBtn}
+          <Download size={16} />
         </button>
       </div>
 
@@ -742,8 +757,9 @@ export function CoachPlanView() {
                     {activities.apparatus.map((ap) => (
                       <span
                         key={`ap:${ap}`}
-                        className="kh-tag inline-flex items-center justify-center"
+                        className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
                         data-tone={ap}
+                        data-tone-ink
                         aria-label={apparatusName(ap)}
                         title={apparatusName(ap)}
                       >
@@ -753,8 +769,9 @@ export function CoachPlanView() {
                     {activities.prepCategories.map((cat) => (
                       <span
                         key={`prep:${cat.id}`}
-                        className="kh-tag inline-flex items-center justify-center"
+                        className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
                         data-tone={cat.tone}
+                        data-tone-ink
                         aria-label={prepCategoryName(cat, lang)}
                         title={prepCategoryName(cat, lang)}
                       >

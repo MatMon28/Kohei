@@ -5,6 +5,7 @@ import { CoachGroupsView } from '../src/components/coach/CoachGroupsView';
 import { CoachMusicView } from '../src/components/coach/CoachMusicView';
 import { CoachPlanView } from '../src/components/coach/CoachPlanView';
 import { CoachScheduleGrid } from '../src/components/coach/CoachScheduleGrid';
+import { CoachShiftSessionModal } from '../src/components/coach/modals/CoachShiftSessionModal';
 import { CoachScheduleView } from '../src/components/coach/CoachScheduleView';
 import { CoachStatsView } from '../src/components/coach/CoachStatsView';
 import { CoachTrainingView } from '../src/components/coach/CoachTrainingView';
@@ -550,5 +551,60 @@ describe('MonthCalendarModal & CoachPlanView swipe parity', () => {
     expect(headerGrid.style.gridTemplateColumns).toBe('3.5rem minmax(14rem, 14fr) minmax(8.5rem, 8.5fr)');
     const matrixInner = headerGrid.parentElement as HTMLElement;
     expect(matrixInner.style.minWidth).toBe('max(100%, 27rem)');
+
+    const stickyTime = container.querySelector('.kh-schedule-sticky-time') as HTMLElement;
+    expect(stickyTime).not.toBeNull();
+    expect(stickyTime.classList.contains('relative')).toBe(false);
+  });
+
+  it('CoachShiftSessionModal lets the user tap the top time range directly to change start time', () => {
+    const state = emptyState();
+    const group = {
+      id: 'g-shift',
+      name: 'Senior MAG',
+      discipline: 'MAG' as const,
+      tone: 'FX' as const,
+      categoryIds: [],
+      coachIds: [],
+      trainingDays: ['mon' as const],
+      startTime: '16:00',
+      endTime: '17:30',
+      subgroups: [],
+      updatedAt: '2026-06-01T00:00:00.000Z',
+    };
+    const session = {
+      id: 's-shift',
+      groupId: group.id,
+      name: 'Session 1',
+      isRest: false,
+      startTime: '16:00',
+      endTime: '17:30',
+      blocks: [{
+        id: 'b-shift',
+        startTime: '16:00',
+        endTime: '17:30',
+        minutes: 90,
+        kind: 'APPARATUS' as const,
+        activity: 'FX',
+        splitBySubgroup: false,
+      }],
+    };
+    state.coachGroups = [group];
+
+    render(
+      <AppProvider initial={state}>
+        <CoachShiftSessionModal group={group} date="2026-06-15" session={session} onClose={vi.fn()} />
+      </AppProvider>,
+    );
+
+    const timeBtn = screen.getByRole('button', { name: /16:00–17:30/ });
+    expect(timeBtn).toBeTruthy();
+    expect(screen.queryByText('Current')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '+15′' }));
+    expect(screen.getByRole('button', { name: /16:15–17:45/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /16:15–17:45/ }));
+    expect(screen.getByRole('heading', { name: 'New start time' })).toBeTruthy();
   });
 });

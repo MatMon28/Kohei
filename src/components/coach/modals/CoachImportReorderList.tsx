@@ -136,8 +136,9 @@ export function SharedDayActivityTags({
       {summary.apparatus.map((ap) => (
         <span
           key={`ap:${ap}`}
-          className="kh-tag inline-flex items-center justify-center !px-1.5 !py-0.5"
+          className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
           data-tone={ap}
+          data-tone-ink
           aria-label={apparatusName(ap)}
           title={apparatusName(ap)}
         >
@@ -147,8 +148,9 @@ export function SharedDayActivityTags({
       {summary.prepCategories.map((cat) => (
         <span
           key={`prep:${cat.id}`}
-          className="kh-tag inline-flex items-center justify-center !px-1.5 !py-0.5"
+          className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
           data-tone={cat.tone}
+          data-tone-ink
           aria-label={prepCategoryName(cat, lang)}
           title={prepCategoryName(cat, lang)}
         >

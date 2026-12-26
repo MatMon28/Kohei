@@ -433,12 +433,22 @@ export function TrainingPlanSummaryCard({
                 >
                   <TaskCheckBox checked={item.done} />
                   {item.kind === 'APPARATUS' ? (
-                    <span className="kh-tag inline-flex flex-none items-center justify-center" data-tone={item.apparatus} aria-label={apparatusName(item.apparatus)} title={apparatusName(item.apparatus)}>
+                    <span
+                      className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
+                      data-tone={item.apparatus}
+                      data-tone-ink
+                      aria-label={apparatusName(item.apparatus)}
+                      title={apparatusName(item.apparatus)}
+                    >
                       <ApparatusIcon apparatus={item.apparatus} size={13} />
                     </span>
                   ) : (
-                    <span className="kh-tag flex-none font-extrabold" data-tone={item.tone}>
-                      <PrepIcon id={item.icon} size={12} />
+                    <span
+                      className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
+                      data-tone={item.tone}
+                      data-tone-ink
+                    >
+                      <PrepIcon id={item.icon} size={13} />
                     </span>
                   )}
                   <span className={cn('min-w-0 flex-1 truncate text-xs font-bold', item.done && 'line-through opacity-65')}>{item.label}</span>

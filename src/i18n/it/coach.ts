@@ -40,8 +40,6 @@ export const itCoach: typeof enCoach = {
       shiftSession: 'Sposta orario sessione',
       shiftBy: 'Spostamento rapido',
       newStartTime: 'Nuova ora di inizio',
-      currentRange: 'Attuale',
-      shiftedRange: 'Nuovo',
       programDetails: 'Programma rotazione',
       linkedPrepPlan: 'Piano Prep collegato',
       noProgramNotes: 'Nessuna nota o esercizio aggiunto.',
@@ -132,7 +130,7 @@ export const itCoach: typeof enCoach = {
       autoTag: 'Auto', customTag: 'Manuale', weekShort: 'sett', noCoaches: 'Nessun allenatore inserito.',
     },
     stats: {
-      allAthletes: 'Tutti gli atleti', attendanceTitle: '% Presenze', noAttendanceData: 'Nessun dato presenze nel periodo.',
+      allAthletes: 'Tutti gli atleti', attendanceTitle: 'Presenze', noAttendanceData: 'Nessun dato presenze nel periodo.',
       injuriesTitle: 'Infortuni e limitazioni', activeInjuries: 'attivi', archivedInjuries: 'passati',
       avgRecovery: 'recupero medio', affectedApparatus: 'Attrezzi coinvolti',
       plannedHoursTitle: 'Ore Attrezzi e Prep', totalPlanned: 'totale pianificato',

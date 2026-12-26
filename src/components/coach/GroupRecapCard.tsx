@@ -301,7 +301,7 @@ export function GroupRecapCard({
                             data-tone={ap}
                             title={apparatusName(ap)}
                             aria-label={apparatusName(ap)}
-                            className="mx-auto grid size-7 place-items-center rounded-xl bg-tone text-tone-ink"
+                            className="mx-auto grid size-7 place-items-center rounded-full bg-tone text-tone-ink"
                           >
                             <span data-tone-ink className="grid place-items-center">
                               <ApparatusIcon apparatus={ap} size={15} />
@@ -314,7 +314,7 @@ export function GroupRecapCard({
                           data-tone="COND"
                           title={gm.recapPrepCol}
                           aria-label={gm.recapPrepCol}
-                          className="mx-auto grid size-7 place-items-center rounded-xl bg-tone text-tone-ink"
+                          className="mx-auto grid size-7 place-items-center rounded-full bg-tone text-tone-ink"
                         >
                           <span data-tone-ink className="grid place-items-center">
                             <PrepTabIcon size={15} />
@@ -452,8 +452,14 @@ export function GroupRecapCard({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {inspectTarget.kind === 'ALL' && (
-                          <span className="kh-tag !py-0 text-[10px]" data-tone={a.apparatus}>
-                            <ApparatusIcon apparatus={a.apparatus} size={11} />
+                          <span
+                            className="grid size-5 flex-none place-items-center rounded-full bg-tone text-tone-ink"
+                            data-tone={a.apparatus}
+                            data-tone-ink
+                            aria-label={apparatusName(a.apparatus)}
+                            title={apparatusName(a.apparatus)}
+                          >
+                            <ApparatusIcon apparatus={a.apparatus} size={12} />
                           </span>
                         )}
                         <span className="truncate text-sm font-bold">{label}</span>

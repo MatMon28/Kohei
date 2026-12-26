@@ -118,6 +118,8 @@ html[data-motion="fast"] {
 }
 .kh-collapse[data-open="true"] { grid-template-rows: 1fr; }
 .kh-collapse[data-open="true"] > div { opacity: 1; }
+.kh-collapse[data-instant="true"],
+.kh-collapse[data-instant="true"] > div { transition: none; }
 
 /* Scale Tailwind disclosure chevrons coherently with the active motion preset. */
 .transition-transform.duration-200 {

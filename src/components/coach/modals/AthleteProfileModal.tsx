@@ -325,8 +325,9 @@ export function AthleteProfileModal({
                                     {inj.restrictedApparatus.map((ap) => (
                                       <span
                                         key={ap}
-                                        className="kh-tag inline-flex items-center justify-center"
+                                        className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
                                         data-tone={ap}
+                                        data-tone-ink
                                         aria-label={apparatusName(ap)}
                                         title={apparatusName(ap)}
                                       >
@@ -465,8 +466,9 @@ export function AthleteProfileModal({
                       {skillsToLearn.map((sk) => (
                         <div key={sk.id} className="kh-inner flex items-center justify-between gap-2 p-2.5">
                           <span
-                            className="kh-tag inline-flex flex-none items-center justify-center"
+                            className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
                             data-tone={sk.apparatus}
+                            data-tone-ink
                             aria-label={apparatusName(sk.apparatus)}
                             title={apparatusName(sk.apparatus)}
                           >

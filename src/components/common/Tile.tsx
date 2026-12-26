@@ -1,8 +1,9 @@
 import { ChevronDown, Plus } from 'lucide-react';
-import type { ReactElement, ReactNode } from 'react';
+import { useRef, type ReactElement, type ReactNode } from 'react';
 import { useAppState } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
 import { toggleTileExpanded, useTileExpanded } from '../../utils/expandedStore';
+import { useTileCollapseResize } from '../../utils/tileCollapseResize';
 import { Collapse } from './Collapse';
 
 interface TileProps {
@@ -59,8 +60,10 @@ export function Tile({
   id,
 }: TileProps) {
   const { t } = useAppState();
+  const sectionRef = useRef<HTMLElement | null>(null);
   const isGridCard = compact && !expanded && !spanFull;
   const isLoneCollapsed = compact && !expanded && spanFull;
+  useTileCollapseResize(sectionRef, { isGridCard, expanded });
   const resolvedCompactSummary = compactSummary ?? summary;
   const hasCompactSummary =
     resolvedCompactSummary !== undefined && resolvedCompactSummary !== null && resolvedCompactSummary !== '';
@@ -70,19 +73,20 @@ export function Tile({
 
   return (
     <section
+      ref={sectionRef}
       id={id}
       data-tone={tone}
       data-neutral-body={neutralBody ? 'true' : undefined}
       data-compact-layout={isGridCard ? 'grid' : isLoneCollapsed ? 'lone' : undefined}
       data-tour-id={tourId}
       className={cn(
-        'kh-tile w-full',
+        'kh-tile relative w-full',
         compact && (expanded || spanFull ? 'col-span-2' : 'col-span-1'),
       )}
       aria-label={label}
     >
       {isGridCard ? (
-        <div className="relative flex min-h-[6.5rem] flex-col">
+        <div className="relative flex h-full min-h-[6.5rem] flex-col">
           <button
             type="button"
             onClick={onToggle}
@@ -181,7 +185,7 @@ export function Tile({
           </span>
         </div>
       )}
-      <Collapse open={expanded}>
+      <Collapse open={expanded} instant={isGridCard}>
         {neutralBody ? (
           <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3">
             <div className="kh-tile-neutral-body p-2.5 sm:p-3">

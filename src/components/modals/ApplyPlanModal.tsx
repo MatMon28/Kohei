@@ -91,8 +91,9 @@ function TemplateDayTags({
       {summary.apparatus.map((ap) => (
         <span
           key={ap}
-          className="kh-tag inline-flex items-center justify-center !px-1.5 !py-0.5"
+          className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
           data-tone={ap}
+          data-tone-ink
           aria-label={apparatusName(ap)}
           title={apparatusName(ap)}
         >
@@ -582,8 +583,9 @@ export function ApplyPlanModal({
                   <div key={slot.slotKey} className="space-y-1.5 rounded-2xl bg-inset p-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className="kh-tag inline-flex items-center justify-center"
+                        className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
                         data-tone={slot.apparatus}
+                        data-tone-ink
                         aria-label={apparatusName(slot.apparatus)}
                         title={apparatusName(slot.apparatus)}
                       >

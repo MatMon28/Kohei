@@ -84,6 +84,7 @@
 | `utils/undoRemoval.ts` | 2-second external-store Undo queue (`offerRemovalUndo`, `undoRemoval`, `dismissRemoval`, `subscribeToRemovals`, `getRemovals`, `setActiveUndoProfileId`, `clearRemovalScope`, `clearAllRemovals`). |
 | `utils/expandedStore.ts` | Granular `useSyncExternalStore` tile/card expansion store (`setTileExpanded`, `setTilesExpandedMany`, `clearTrainingTilesExpanded`, `toggleTileExpanded`, `resetExpandedTiles`, `subscribeExpandedKeys`, `getExpandedKeysSnapshot`, `useTileExpanded`), persisted via `uiState.ts`. |
 | `utils/tileGrid.ts` | Pure 2-column dynamic tile grid span calculator (`computeTileGridSpans`, `TileGridSpan`) and reactive hooks (`useExpandedTileSet`, `useTileGridSpans`) auto-spanning expanded and lone/orphan collapsed tiles to full width (`col-span-2`). |
+| `utils/tileCollapseResize.ts` | Uniform corner-to-middle FLIP box-resize animation hook (`useTileCollapseResize`) used by `Tile` and `PlanDayCard` when returning from full-width (`col-span-2`) to a half-row compressed grid card (`col-span-1`). |
 | `utils/pagePosition.ts` | Tiny store of the fractional page position during a swipe. |
 | `utils/scrollToTile.ts` | Tile/day scroll helper (`scrollToTileTop`) and synchronized rAF expand-to-focus scrolling (`scheduleScrollToBlockFocus`, `scheduleExpandScroll`, `ScrollFocusAlign`) for pages and `[data-dialog-scroll]` modals. |
 | `utils/useHideOnScroll.ts` | Shared `useHideOnScroll()` hook used by `ActionDock` and `Header` floating tab pill. |

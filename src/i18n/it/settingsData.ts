@@ -151,7 +151,7 @@ export const itSettingsData: typeof enSettingsData = {
     confirmDeleteAccountMsg: 'Verranno eliminati definitivamente il profilo {name} e tutti i suoi dati su questo dispositivo. L’operazione non è reversibile.',
     categories: {
       attempts: { label: 'Tentativi di allenamento', desc: 'Tentativi di esercizi, volteggi ed elementi.' },
-      dayMeta: { label: 'Diari giornalieri', desc: 'Durate, valutazioni benessere, indolenzimento e note giornaliere.' },
+      dayMeta: { label: 'Diari giornalieri', desc: 'Durate, valutazioni benessere, dolore e note giornaliere.' },
       routines: { label: 'Esercizi e volteggi salvati', desc: 'Esercizi e volteggi salvati (i tentativi restano con collegamento scollegato).' },
       skills: { label: 'I miei elementi', desc: 'Definizioni elementi personalizzati e fasi di apprendimento.' },
       plans: { label: 'Piani e modelli', desc: 'Piani giornalieri, obiettivi settimanali e modelli riutilizzabili (modelli e ricorrenti: solo tutte le date).' },
@@ -179,7 +179,7 @@ export const itSettingsData: typeof enSettingsData = {
       summary: { label: 'Riepilogo', desc: 'KPI del periodo, % riuscita, medie benessere e formule live' },
       routinesAndVaults: { label: 'Esercizi', desc: 'Riepilogo giornaliero esercizi con % riuscita' },
       skills: { label: 'Elementi', desc: 'Riepilogo giornaliero elementi, codici CdP e ambienti' },
-      dailyLogs: { label: 'Diario giornaliero', desc: 'Durate, valutazioni benessere, indolenzimento e note' },
+      dailyLogs: { label: 'Diario giornaliero', desc: 'Durate, valutazioni benessere, dolore e note' },
       prep: { label: 'Preparazione', desc: 'Sessioni Prep completate, esercizi e durata' },
       plan: { label: 'Piano', desc: 'Sessioni pianificate, blocchi, obiettivi e completamento' },
       challenges: { label: 'Sfide', desc: 'Classifiche sfide e regole di punteggio' },

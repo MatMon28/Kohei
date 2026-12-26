@@ -534,7 +534,7 @@ export function CoachScheduleView() {
       </Collapse>
 
       {/* 4. Group Selection Strip + Persistent Double-Button Layout Toggle */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         <div
           ref={chipStripRef}
           className="kh-chip-scroll-fade flex-1 min-w-0"
@@ -561,18 +561,18 @@ export function CoachScheduleView() {
             onChange={updateLayoutMode}
             label={t.coach.schedule.viewMode}
             variant="pill"
-            className="!w-auto"
+            className="!w-auto !p-0.5 !gap-0.5 [&>button]:!min-h-7 [&>button]:!px-2.5"
             options={[
               {
                 value: 'TIMELINE',
-                label: <LayoutGrid size={16} />,
+                label: <LayoutGrid size={14} />,
                 ariaLabel: viewMode === 'DAY' ? t.coach.schedule.timelineView : t.coach.schedule.weekGridView,
                 holdLabel: viewMode === 'DAY' ? t.coach.schedule.timelineView : t.coach.schedule.weekGridView,
                 title: viewMode === 'DAY' ? t.coach.schedule.timelineView : t.coach.schedule.weekGridView,
               },
               {
                 value: 'CARDS',
-                label: <Rows3 size={16} />,
+                label: <Rows3 size={14} />,
                 ariaLabel: viewMode === 'DAY' ? t.coach.schedule.cardsView : t.coach.schedule.weekCardsView,
                 holdLabel: viewMode === 'DAY' ? t.coach.schedule.cardsView : t.coach.schedule.weekCardsView,
                 title: viewMode === 'DAY' ? t.coach.schedule.cardsView : t.coach.schedule.weekCardsView,

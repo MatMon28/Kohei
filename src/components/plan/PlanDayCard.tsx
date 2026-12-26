@@ -1,8 +1,9 @@
 import { ChevronDown, Moon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import type { Language } from '../../types';
 import { cn } from '../../utils/cn';
 import { formatPlanDayCardDate } from '../../utils/dates';
+import { useTileCollapseResize } from '../../utils/tileCollapseResize';
 import { Collapse } from '../common/Collapse';
 
 export interface PlanDayCardProps {
@@ -67,7 +68,9 @@ export function PlanDayCard({
   children,
 }: PlanDayCardProps) {
   const { dayNumber, weekdayName } = formatPlanDayCardDate(date, lang);
+  const localSectionRef = useRef<HTMLElement | null>(null);
   const isGridCard = !open && !spanFull;
+  useTileCollapseResize(localSectionRef, { isGridCard, expanded: open });
 
   const dayNumberBadge = (
     <span
@@ -93,6 +96,7 @@ export function PlanDayCard({
           className={cn('kh-mini-btn pressable relative z-10', compactBtns && '!size-7')}
           aria-label={secondaryAction.label}
           title={secondaryAction.label}
+          data-toggle-hold-label={secondaryAction.label}
           onClick={(e) => {
             e.stopPropagation();
             secondaryAction.onClick();
@@ -137,7 +141,10 @@ export function PlanDayCard({
 
   return (
     <section
-      ref={sectionRef}
+      ref={(el) => {
+        localSectionRef.current = el;
+        sectionRef?.(el);
+      }}
       data-tour-id={tourId}
       data-tone={isRest ? 'SR' : undefined}
       data-today={isToday ? 'true' : undefined}
@@ -259,7 +266,7 @@ export function PlanDayCard({
         </div>
       )}
 
-      {!isRest && <Collapse open={open}>{children}</Collapse>}
+      {!isRest && <Collapse open={open} instant={isGridCard}>{children}</Collapse>}
     </section>
   );
 }

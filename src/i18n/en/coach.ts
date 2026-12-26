@@ -38,8 +38,6 @@ export const enCoach = {
       shiftSession: 'Shift session time',
       shiftBy: 'Quick shift',
       newStartTime: 'New start time',
-      currentRange: 'Current',
-      shiftedRange: 'New',
       programDetails: 'Rotation program',
       linkedPrepPlan: 'Linked Prep plan',
       noProgramNotes: 'No notes or exercises added yet.',
@@ -130,7 +128,7 @@ export const enCoach = {
       autoTag: 'Auto', customTag: 'Custom', weekShort: 'wk', noCoaches: 'No coaches added yet.',
     },
     stats: {
-      allAthletes: 'All athletes', attendanceTitle: 'Attendance %', noAttendanceData: 'No attendance data in this period.',
+      allAthletes: 'All athletes', attendanceTitle: 'Attendance', noAttendanceData: 'No attendance data in this period.',
       injuriesTitle: 'Injuries & limitations', activeInjuries: 'active', archivedInjuries: 'past',
       avgRecovery: 'avg recovery', affectedApparatus: 'Affected apparatus',
       plannedHoursTitle: 'Apparatus & Prep hours', totalPlanned: 'total planned',

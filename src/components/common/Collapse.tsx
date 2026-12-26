@@ -9,12 +9,15 @@ import { prefersReducedMotion } from '../../utils/spring';
 export function Collapse({
   open,
   keepMounted = false,
+  instant = false,
   autoScroll = true,
   scrollAlign = 'center',
   children,
 }: {
   open: boolean;
   keepMounted?: boolean;
+  /** Skip the closing transition and unmount children immediately (e.g. when a tile resizes into a half-row grid card). */
+  instant?: boolean;
   autoScroll?: boolean;
   scrollAlign?: ScrollFocusAlign;
   children: ReactNode;
@@ -34,12 +37,14 @@ export function Collapse({
 
   const reduced = prefersReducedMotion();
   if ((open || keepMounted) && !mounted && !reduced) setMounted(true);
-  const showChildren = open || keepMounted || (mounted && !reduced);
+  if (!open && !keepMounted && instant && mounted) setMounted(false);
+  const showChildren = open || keepMounted || (mounted && !reduced && !instant);
   return (
     <div
       ref={rootRef}
       className="kh-collapse"
       data-open={open}
+      data-instant={!open && instant ? 'true' : undefined}
       onTransitionEnd={(event) => {
         if (!keepMounted && !open && event.target === event.currentTarget) setMounted(false);
       }}

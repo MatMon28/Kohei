@@ -115,8 +115,9 @@ export function CopyFromPastModal(props: CopyProps) {
                       apparatus.map((ap) => (
                         <span
                           key={ap}
-                          className="kh-tag inline-flex items-center justify-center"
+                          className="grid size-6 flex-none place-items-center rounded-full bg-tone text-tone-ink"
                           data-tone={ap}
+                          data-tone-ink
                           aria-label={apparatusName(ap)}
                           title={apparatusName(ap)}
                         >
