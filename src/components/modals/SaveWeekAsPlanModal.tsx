@@ -94,6 +94,7 @@ export function SaveWeekAsPlanModal({
       eyebrow={isSingleDay && singleDate ? formatDay(singleDate, lang) : undefined}
       onClose={onClose}
       tone="HB"
+      tall
       unsaved={{ dirty, onSave: save, canSave }}
       footer={(
         <button type="button" className="kh-btn pressable w-full" data-variant="tone" data-tone="HB" data-size="lg" disabled={!canSave} onClick={save}>

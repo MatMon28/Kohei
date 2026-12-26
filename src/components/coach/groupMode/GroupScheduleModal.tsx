@@ -42,7 +42,7 @@ export function ActivityIconBadge({
       ? apparatusName(activity as Apparatus)
       : (cat ? prepCategoryName(cat, lang) : activity));
   const boxCls =
-    size === 'xs' ? 'size-6 rounded-lg' : size === 'sm' ? 'size-7 rounded-xl' : 'size-8 rounded-xl';
+    size === 'xs' ? 'size-6 rounded-full' : size === 'sm' ? 'size-7 rounded-full' : 'size-8 rounded-full';
   const iconSize = size === 'xs' ? 14 : size === 'sm' ? 15 : 17;
 
   return (

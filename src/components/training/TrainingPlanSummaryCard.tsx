@@ -492,7 +492,7 @@ export function DailyLogTile({
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
-  const { t, toggleExpanded, setExpanded, dayMetaByDate } = useApp();
+  const { t, toggleExpanded, dayMetaByDate } = useApp();
   const meta = dayMetaByDate.get(date);
   const key = 'training:daily';
   const tileExpanded = useTileExpanded(key);
@@ -518,8 +518,6 @@ export function DailyLogTile({
       empty={isEmpty}
       expanded={expandedOverride ?? tileExpanded}
       onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
-      onAdd={() => setExpanded(key, true)}
-      addLabel={t.daily.open}
       compactSummary={isEmpty ? t.daily.empty : parts.slice(0, 2).join(' · ')}
       summary={isEmpty ? t.daily.empty : <span className="flex flex-wrap gap-x-2.5 gap-y-0.5">{parts.map((part) => <span key={part}>{part}</span>)}</span>}
     >

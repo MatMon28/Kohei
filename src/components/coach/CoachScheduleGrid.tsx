@@ -443,18 +443,18 @@ export function CoachScheduleGrid({
   const showNowPill = date === todayDate && nowMinutes >= minMin && nowMinutes <= maxMin;
 
   return (
-    <div ref={scrollContainerRef} className="kh-card overflow-auto max-h-[75dvh] px-3 pb-3 pt-0">
-      <div className="min-w-full" style={{ minWidth: `max(100%, ${minMatrixWidth})` }}>
+    <div ref={scrollContainerRef} className="kh-card overflow-auto max-h-[75dvh] pb-3 pt-0">
+      <div className="min-w-full pr-3" style={{ minWidth: `max(100%, ${minMatrixWidth})` }}>
         {/* Sticky Top Header Row */}
         <div
-          className="kh-schedule-sticky-head -mx-3 grid gap-2 border-b border-line px-3 pb-2 pt-3"
+          className="kh-schedule-sticky-head -mr-3 grid gap-2 border-b border-line pr-3"
           style={{ gridTemplateColumns }}
         >
-          <div className="kh-schedule-sticky-corner -ml-3 -mt-3 -mb-2 flex items-end pl-3 pt-3 pb-3 text-[11px] font-extrabold uppercase text-muted">
+          <div className="kh-schedule-sticky-corner flex items-end pl-2.5 pt-3 pb-3 text-[11px] font-extrabold uppercase text-muted">
             {t.coach.schedule.timeCol}
           </div>
           {filteredEntries.map(({ group, displaySessions }) => (
-            <div key={group.id} className="space-y-1">
+            <div key={group.id} className="space-y-1 pt-3 pb-2">
               <div className="flex items-center justify-between gap-1">
                 <span className="truncate text-xs font-extrabold text-ink">{group.name}</span>
                 {renderGroupActions(group, displaySessions)}
@@ -473,11 +473,11 @@ export function CoachScheduleGrid({
           }}
         >
           {/* Sticky Left Time Ruler */}
-          <div className="kh-schedule-sticky-time -ml-3 h-full pl-3">
+          <div className="kh-schedule-sticky-time h-full pl-2.5">
             {ticks.map((m) => (
               <div
                 key={m}
-                className="absolute left-3 right-1 -translate-y-1/2 text-[10px] font-bold tabular-nums text-muted"
+                className="absolute left-2.5 right-1 -translate-y-1/2 text-[10px] font-bold tabular-nums text-muted"
                 style={{ top: `${(m - minMin) * TIMELINE_PX_PER_MIN}px` }}
               >
                 {formatTimeMinutes(m)}
@@ -485,7 +485,7 @@ export function CoachScheduleGrid({
             ))}
             {showNowPill && (
               <div
-                className="kh-schedule-now-time absolute left-3 z-10 -translate-y-1/2 text-[10px] tabular-nums"
+                className="kh-schedule-now-time absolute left-2.5 z-10 -translate-y-1/2 text-[10px] tabular-nums"
                 style={{ top: `${(nowMinutes - minMin) * TIMELINE_PX_PER_MIN}px` }}
               >
                 {formatTimeMinutes(nowMinutes)}

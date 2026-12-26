@@ -107,7 +107,7 @@ function GroupModeNavPillInner({
 
   return (
     <div
-      className="kh-nav-wrap sticky top-2 z-20 flex justify-center pb-2 pointer-events-none"
+      className="kh-nav-wrap sticky top-2 z-20 mb-3 flex justify-center pb-2 pointer-events-none"
       data-hidden={hidden ? 'true' : undefined}
       inert={hidden || undefined}
     >

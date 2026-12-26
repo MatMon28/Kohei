@@ -67,7 +67,7 @@ export function GroupSidebar({
       <aside
         data-group-sidebar="rail"
         data-no-swipe
-        className="flex h-full w-16 flex-none flex-col items-center border-r border-line bg-card/80 py-2.5"
+        className="flex h-full w-16 flex-none flex-col items-center border-r border-line bg-canvas py-2.5"
       >
         <div className="flex flex-col items-center gap-1.5 pb-2">
           {onToggleCollapse && (
@@ -96,7 +96,7 @@ export function GroupSidebar({
             onClick={onOpenSchedule}
             aria-label={gm.openSchedule}
             title={gm.openSchedule}
-            className="pressable flex flex-col items-center gap-0.5 rounded-xl border border-line bg-inset p-1"
+            className="kh-card pressable flex flex-col items-center gap-0.5 !rounded-2xl p-1.5"
           >
             {live.nowActivities.length > 0 ? (
               <span className="flex flex-wrap justify-center gap-0.5">
@@ -126,10 +126,8 @@ export function GroupSidebar({
                     title={ath.name}
                     onClick={() => handlePickAthlete(ath.id)}
                     className={cn(
-                      'pressable grid size-10 place-items-center rounded-full text-xs font-extrabold transition-colors',
-                      isSelected
-                        ? 'kh-tile ring-2 ring-tone-border'
-                        : 'border border-line bg-inset text-ink hover:bg-hover',
+                      'pressable grid size-10 place-items-center !rounded-full text-xs font-extrabold transition-colors',
+                      isSelected ? 'kh-tile' : 'kh-icon-btn !size-10 text-ink',
                     )}
                   >
                     <span data-tone-ink={isSelected ? '' : undefined}>{initialsOf(ath.name)}</span>
@@ -140,7 +138,7 @@ export function GroupSidebar({
           ))}
 
           {roster.absent.length > 0 && (
-            <div className="mt-1 flex flex-col items-center gap-1.5 border-t border-line pt-1.5 opacity-50">
+            <div className="mt-1 flex flex-col items-center gap-1.5 border-t border-line pt-1.5 opacity-55">
               {roster.absent.map((ath) => {
                 const isSelected = ath.id === selectedAthlete.id;
                 return (
@@ -153,11 +151,11 @@ export function GroupSidebar({
                     title={`${ath.name} (${gm.absentSection})`}
                     onClick={() => handlePickAthlete(ath.id)}
                     className={cn(
-                      'pressable grid size-9 place-items-center rounded-full border text-[11px] font-extrabold',
-                      isSelected ? 'border-tone-border bg-tone text-tone-ink' : 'border-line bg-inset text-muted',
+                      'pressable grid size-9 place-items-center !rounded-full text-[11px] font-extrabold',
+                      isSelected ? 'kh-tile' : 'kh-icon-btn !size-9 text-muted',
                     )}
                   >
-                    {initialsOf(ath.name)}
+                    <span data-tone-ink={isSelected ? '' : undefined}>{initialsOf(ath.name)}</span>
                   </button>
                 );
               })}
@@ -165,7 +163,7 @@ export function GroupSidebar({
           )}
         </div>
 
-        <div className="flex flex-col items-center gap-1.5 border-t border-line pt-2">
+        <div className="flex flex-col items-center gap-1.5 pt-2">
           <button
             type="button"
             className="kh-icon-btn pressable !size-9"
@@ -196,20 +194,21 @@ export function GroupSidebar({
       data-group-sidebar="full"
       data-no-swipe
       className={cn(
-        'flex h-full w-64 flex-none flex-col border-r border-line bg-card/95',
+        'flex h-full w-64 flex-none flex-col border-r border-line bg-canvas',
         portraitOverlay && 'shadow-2xl',
       )}
     >
-      {/* Top: Single-select Group Pill */}
-      <div className="space-y-2 border-b border-line p-3">
+      {/* Top: Single-select Group Tile + NOW / NEXT Schedule Card */}
+      <div className="space-y-2 p-3 pb-2">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             data-tone={activeGroup.tone}
+            data-size="sm"
             onClick={onOpenGroupPicker}
             aria-label={`${gm.switchGroup}: ${activeGroup.name}`}
             title={gm.switchGroup}
-            className="kh-tile pressable flex min-w-0 flex-1 items-center gap-2 !rounded-2xl px-3 py-2 text-left"
+            className="kh-tile pressable flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left"
           >
             <span data-tone-ink className="min-w-0 flex-1 truncate text-sm font-extrabold">
               {activeGroup.name}
@@ -219,7 +218,7 @@ export function GroupSidebar({
           {onToggleCollapse && (
             <button
               type="button"
-              className="kh-mini-btn pressable flex-none"
+              className="kh-icon-btn pressable !size-9 flex-none"
               onClick={onToggleCollapse}
               aria-label={gm.collapseSidebar}
               title={gm.collapseSidebar}
@@ -229,14 +228,14 @@ export function GroupSidebar({
           )}
         </div>
 
-        {/* NOW / NEXT & Full Schedule Card (apparatus icons only; paired subgroups side by side) */}
+        {/* NOW / NEXT & Full Schedule Card (circular apparatus icons; paired subgroups side by side) */}
         <button
           type="button"
           data-group-schedule-card
           onClick={onOpenSchedule}
           aria-label={gm.openSchedule}
           title={gm.openSchedule}
-          className="kh-inner pressable flex w-full flex-col gap-1.5 p-2.5 text-left"
+          className="kh-card pressable flex w-full flex-col gap-1.5 p-2.5 text-left"
         >
           {live.nowActivities.length === 0 && live.nextActivities.length === 0 ? (
             <div className="flex items-center gap-2 text-xs font-bold text-muted">
@@ -289,15 +288,15 @@ export function GroupSidebar({
       </div>
 
       {/* Fixed Subgroup-Divided Roster + Dimmed Absent immediately at bottom of list */}
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-2.5 py-2.5" data-group-roster>
-        <div className="space-y-3">
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-1.5" data-group-roster>
+        <div className="space-y-2.5">
           {roster.sections.map((section) => {
             const sgActivity = section.subgroup ? live.activityBySubgroupId.get(section.subgroup.id) : undefined;
             const showHeader = Boolean(section.subgroup || (roster.sections.length > 1 && section.id === '__unassigned__'));
             return (
-              <div key={section.id} className="space-y-1">
+              <div key={section.id} className="space-y-1.5">
                 {showHeader && (
-                  <div className="flex items-center justify-between gap-2 px-1.5 pb-0.5">
+                  <div className="flex items-center justify-between gap-2 px-1">
                     <span className="truncate text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">
                       {section.subgroup ? section.label : gm.unassignedSection}
                     </span>
@@ -306,7 +305,7 @@ export function GroupSidebar({
                     )}
                   </div>
                 )}
-                <div className="space-y-1">
+                <div className="kh-card space-y-0.5 p-1.5">
                   {section.athletes.map((ath) => {
                     const isSelected = ath.id === selectedAthlete.id;
                     const status = roster.attendanceByAthleteId.get(ath.id);
@@ -316,20 +315,18 @@ export function GroupSidebar({
                         type="button"
                         data-group-athlete-id={ath.id}
                         data-tone={isSelected ? activeGroup.tone : undefined}
+                        data-size={isSelected ? 'sm' : undefined}
                         aria-pressed={isSelected}
                         onClick={() => handlePickAthlete(ath.id)}
                         className={cn(
-                          'pressable flex w-full items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition-colors',
-                          isSelected
-                            ? 'kh-tile ring-1 ring-tone-border'
-                            : 'hover:bg-hover',
+                          'pressable flex w-full items-center gap-2.5 px-2.5 py-2 text-left transition-colors',
+                          isSelected ? 'kh-tile' : 'rounded-xl hover:bg-hover',
                         )}
                       >
                         <span
-                          data-tone={activeGroup.tone}
                           className={cn(
-                            'grid size-8 flex-none place-items-center rounded-full text-xs font-extrabold',
-                            isSelected ? 'bg-card text-ink' : 'bg-inset text-ink',
+                            'grid size-7 flex-none place-items-center rounded-full text-[11px] font-extrabold',
+                            isSelected ? 'bg-card text-ink' : 'bg-inset text-muted',
                           )}
                         >
                           {initialsOf(ath.name)}
@@ -357,43 +354,56 @@ export function GroupSidebar({
 
           {/* Absent gymnasts flow immediately after the last subgroup (no empty gap) */}
           {roster.absent.length > 0 && (
-            <div className="space-y-1 border-t border-line pt-2 opacity-55" data-group-absent-section>
-              <div className="px-1.5 pb-0.5 text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">
+            <div className="space-y-1.5 opacity-60" data-group-absent-section>
+              <div className="px-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">
                 {gm.absentSection}
               </div>
-              {roster.absent.map((ath) => {
-                const isSelected = ath.id === selectedAthlete.id;
-                return (
-                  <button
-                    key={ath.id}
-                    type="button"
-                    data-group-athlete-id={ath.id}
-                    data-absent="true"
-                    data-tone={isSelected ? activeGroup.tone : undefined}
-                    aria-pressed={isSelected}
-                    onClick={() => handlePickAthlete(ath.id)}
-                    className={cn(
-                      'pressable flex w-full items-center gap-2.5 rounded-2xl px-2.5 py-1.5 text-left transition-colors',
-                      isSelected ? 'kh-tile ring-1 ring-tone-border' : 'hover:bg-hover',
-                    )}
-                  >
-                    <span className="grid size-7 flex-none place-items-center rounded-full bg-inset text-[11px] font-extrabold text-muted">
-                      {initialsOf(ath.name)}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-xs font-bold">{ath.name}</span>
-                  </button>
-                );
-              })}
+              <div className="kh-card space-y-0.5 p-1.5">
+                {roster.absent.map((ath) => {
+                  const isSelected = ath.id === selectedAthlete.id;
+                  return (
+                    <button
+                      key={ath.id}
+                      type="button"
+                      data-group-athlete-id={ath.id}
+                      data-absent="true"
+                      data-tone={isSelected ? activeGroup.tone : undefined}
+                      data-size={isSelected ? 'sm' : undefined}
+                      aria-pressed={isSelected}
+                      onClick={() => handlePickAthlete(ath.id)}
+                      className={cn(
+                        'pressable flex w-full items-center gap-2.5 px-2.5 py-1.5 text-left transition-colors',
+                        isSelected ? 'kh-tile' : 'rounded-xl hover:bg-hover',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'grid size-7 flex-none place-items-center rounded-full text-[11px] font-extrabold',
+                          isSelected ? 'bg-card text-ink' : 'bg-inset text-muted',
+                        )}
+                      >
+                        {initialsOf(ath.name)}
+                      </span>
+                      <span
+                        data-tone-ink={isSelected ? '' : undefined}
+                        className="min-w-0 flex-1 truncate text-xs font-bold"
+                      >
+                        {ath.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
       </div>
 
       {/* Bottom: Exit + Settings */}
-      <div className="flex items-center gap-1.5 border-t border-line p-2.5">
+      <div className="flex items-center gap-1.5 p-3 pt-2">
         <button
           type="button"
-          className="kh-btn pressable flex-1 justify-center !min-h-10 text-xs"
+          className="kh-btn pressable flex-1 justify-center !min-h-10 bg-card text-xs"
           data-size="sm"
           onClick={requestExitGroupMode}
         >

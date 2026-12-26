@@ -368,6 +368,7 @@ export function CoachBlockModal({
       title={existingBlock ? t.coach.schedule.editBlock : t.coach.schedule.addSlot}
       eyebrow={athlete && group ? `${group.name} · ${athlete.name}` : undefined}
       tone={group?.tone ?? 'FX'}
+      tall
       unsaved={{ dirty, onSave: save, canSave }}
       dockId={dockId}
       onClose={onClose}

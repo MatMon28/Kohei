@@ -555,6 +555,7 @@ describe('MonthCalendarModal & CoachPlanView swipe parity', () => {
     const stickyTime = container.querySelector('.kh-schedule-sticky-time') as HTMLElement;
     expect(stickyTime).not.toBeNull();
     expect(stickyTime.classList.contains('relative')).toBe(false);
+    expect(stickyTime.classList.contains('-ml-3')).toBe(false);
   });
 
   it('CoachShiftSessionModal lets the user tap the top time range directly to change start time', () => {

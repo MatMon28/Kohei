@@ -1,4 +1,4 @@
-import { CalendarClock, Check, KeyRound, Lock, UsersRound } from 'lucide-react';
+import { KeyRound, Lock, UsersRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAppState } from '../../../context/AppContext';
 import { useCoachGroupMode } from '../../../context/CoachGroupModeContext';
@@ -6,9 +6,8 @@ import { isAndroidApp } from '../../../utils/android';
 import { extractBlockActivityIcons, sortGroupAthletesForRoster } from '../../../utils/coachGroupMode';
 import { hasCoachPin, hasCoachRecovery, hashCoachPin, hashRecoveryAnswer } from '../../../utils/coachPin';
 import { resolveEffectiveGroupDay } from '../../../utils/coachSchedule';
-import { cn } from '../../../utils/cn';
 import { todayKey } from '../../../utils/dates';
-import { SwitchRow } from '../../common/Controls';
+import { Field, SwitchRow } from '../../common/Controls';
 import { Modal } from '../../common/Modal';
 import { EmptyHint } from '../../common/Tile';
 import { GroupPinModal } from './GroupPinModal';
@@ -16,10 +15,9 @@ import { GroupPinRecoveryModal, GroupRecoverySetupModal } from './GroupPinRecove
 import { ActivityIconBadge } from './GroupScheduleModal';
 
 /**
- * Focus-Mode-style launch confirmation sheet opened from Coach Header's top-left Group Mode button.
- * Lets the Coach pick the active group, preview today's Coach-planned rotations, optionally configure
- * a 4-digit Coach PIN, and configure page-blocking Focus Mode toggles, read-only Apparatus lock,
- * Wake Lock, and Android Screen Pinning.
+ * Launch sheet opened from Coach Header's Group Mode button.
+ * Uses Kohei's standard modal controls (`.kh-chip` group selector, inset option rows,
+ * compact PIN controls) with concise copy.
  */
 export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
   const { state, t } = useAppState();
@@ -90,15 +88,9 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
     <>
       <Modal
         title={gm.title}
-        eyebrow={gm.subtitle}
         onClose={onClose}
-        tall
+        fitContent
         tone={tone}
-        headerAction={
-          <span className="kh-tile-icon" data-tone={tone} data-tone-ink aria-hidden="true">
-            <UsersRound size={20} />
-          </span>
-        }
         footer={
           <button
             type="button"
@@ -116,12 +108,11 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
       >
         <div className="space-y-4">
           {/* 1. Training group picker */}
-          <div className="space-y-2">
-            <div className="kh-label">{gm.pickGroup}</div>
+          <Field label={gm.pickGroup}>
             {allLaunchableGroups.length === 0 ? (
               <EmptyHint variant="inset">{gm.noGroupsHint}</EmptyHint>
             ) : (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="flex flex-wrap gap-1.5">
                 {allLaunchableGroups.map((g) => {
                   const r = sortGroupAthletesForRoster(g, state.coachAthletes, state.coachAttendance, today);
                   const active = g.id === selectedGroupId;
@@ -132,47 +123,27 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
                       data-tone={g.tone}
                       aria-pressed={active}
                       onClick={() => setSelectedGroupId(g.id)}
-                      className={cn(
-                        'pressable flex items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-left transition-colors',
-                        active
-                          ? 'kh-tile border-tone-border ring-2 ring-tone-border'
-                          : 'border-line bg-inset hover:bg-hover',
-                      )}
+                      className="kh-chip pressable"
                     >
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-extrabold" data-tone-ink={active ? '' : undefined}>
-                          {g.name}
-                        </span>
-                        <span className="block text-xs font-semibold text-muted tabular-nums">
-                          {r.presentAthletes.length}/{r.allOrdered.length} {t.coach.groups.athletes.toLowerCase()}
-                        </span>
+                      <span>{g.name}</span>
+                      <span className="text-[11px] font-bold opacity-75 tabular-nums">
+                        {r.presentAthletes.length}/{r.allOrdered.length}
                       </span>
-                      {active && (
-                        <span className="grid size-6 flex-none place-items-center rounded-full bg-card text-ink">
-                          <Check size={13} strokeWidth={3} />
-                        </span>
-                      )}
                     </button>
                   );
                 })}
               </div>
             )}
             {selectedGroup && roster && roster.allOrdered.length === 0 && (
-              <p className="text-xs font-bold text-fail-accent">{gm.noAthletesInGroup}</p>
+              <p className="mt-1.5 text-xs font-bold text-fail-accent">{gm.noAthletesInGroup}</p>
             )}
-          </div>
+          </Field>
 
-          {/* 2. Today's planned rotations preview */}
-          {selectedGroup && (
-            <div className="kh-card space-y-2 p-3">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.06em] text-muted">
-                <CalendarClock size={14} aria-hidden="true" />
-                <span>{gm.rotationsPreview}</span>
-              </div>
+          {/* 2. Today's planned rotations (compact icon strip, shown only when scheduled) */}
+          {selectedGroup && (effectiveDay?.isRest || plannedBlocks.length > 0) && (
+            <Field label={gm.rotationsPreview}>
               {effectiveDay?.isRest ? (
                 <p className="text-xs font-semibold text-muted">{gm.restDayToday}</p>
-              ) : plannedBlocks.length === 0 ? (
-                <p className="text-xs font-semibold text-muted">{gm.noRotationsToday}</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {plannedBlocks.map((blk) => {
@@ -180,7 +151,7 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
                     return (
                       <div
                         key={blk.id}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-inset px-2 py-1"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-inset py-1 pl-2.5 pr-1.5"
                       >
                         <span className="text-[11px] font-extrabold tabular-nums text-muted">
                           {blk.startTime}
@@ -191,7 +162,7 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
                               key={`${blk.id}:${ic.laneId}`}
                               kind={ic.kind}
                               activity={ic.activity}
-                              size="sm"
+                              size="xs"
                             />
                           ))}
                         </span>
@@ -200,36 +171,54 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
                   })}
                 </div>
               )}
-            </div>
+            </Field>
           )}
 
-          {/* 3. Coach 4-digit PIN & Recovery Question */}
-          <div className="kh-card divide-y divide-line">
-            <div className="flex flex-wrap items-center justify-between gap-2.5 p-3">
-              <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <span
-                  className={cn(
-                    'grid size-9 flex-none place-items-center rounded-xl',
-                    hasPin ? 'bg-tone text-tone-ink' : 'bg-inset text-muted',
-                  )}
-                  data-tone={hasPin ? 'OK' : undefined}
-                  data-tone-ink={hasPin ? '' : undefined}
-                  aria-hidden="true"
-                >
-                  <Lock size={17} />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-sm font-extrabold">{gm.pinSection}</div>
-                  <div className="text-xs font-medium text-muted">
-                    {hasPin ? gm.pinSavedHint : gm.pinSetupHint}
-                  </div>
-                </div>
+          {/* 3. Session options */}
+          <div className="divide-y divide-line rounded-2xl bg-inset px-3.5">
+            <SwitchRow
+              label={gm.hideApparatusLabel}
+              checked={hideApparatusTab}
+              onChange={setHideApparatusTab}
+            />
+            {!hideApparatusTab && (
+              <SwitchRow
+                label={gm.lockApparatusLabel}
+                checked={lockApparatusTab}
+                onChange={setLockApparatusTab}
+              />
+            )}
+            <SwitchRow
+              label={gm.hideStatsLabel}
+              checked={hideStatsTab}
+              onChange={setHideStatsTab}
+            />
+            <SwitchRow
+              label={gm.keepAwakeLabel}
+              checked={keepScreenAwake}
+              onChange={setKeepScreenAwake}
+            />
+            {showAndroidPin && (
+              <SwitchRow
+                label={gm.androidPinLabel}
+                checked={androidPinScreen}
+                onChange={setAndroidPinScreen}
+              />
+            )}
+          </div>
+
+          {/* 4. Coach PIN & recovery */}
+          <div className="divide-y divide-line rounded-2xl bg-inset px-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
+                <Lock size={15} className="flex-none text-muted" aria-hidden="true" />
+                <span className="truncate">{gm.pinSection}</span>
               </div>
               {hasPin ? (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    className="kh-btn pressable flex-none"
+                    className="kh-btn pressable flex-none bg-card"
                     data-size="sm"
                     onClick={() => setPinModal('VERIFY_THEN_CHANGE')}
                   >
@@ -248,7 +237,7 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
               ) : (
                 <button
                   type="button"
-                  className="kh-btn pressable flex-none"
+                  className="kh-btn pressable flex-none bg-card"
                   data-size="sm"
                   onClick={() => setPinModal('CREATE')}
                 >
@@ -258,25 +247,14 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
             </div>
 
             {hasPin && (
-              <div className="flex items-center justify-between gap-3 p-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    className="grid size-9 flex-none place-items-center rounded-xl bg-tone text-tone-ink"
-                    data-tone={hasRecovery ? 'OK' : 'COND'}
-                    data-tone-ink
-                  >
-                    <KeyRound size={17} />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-sm font-extrabold">{gm.recoverySection}</div>
-                    <div className="text-xs font-medium text-muted">
-                      {hasRecovery ? gm.recoverySavedHint : gm.recoveryMissingHint}
-                    </div>
-                  </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <div className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
+                  <KeyRound size={15} className="flex-none text-muted" aria-hidden="true" />
+                  <span className="truncate">{gm.recoverySection}</span>
                 </div>
                 <button
                   type="button"
-                  className="kh-btn pressable flex-none"
+                  className="kh-btn pressable flex-none bg-card"
                   data-size="sm"
                   data-variant={hasRecovery ? undefined : 'tone'}
                   data-tone="COND"
@@ -285,42 +263,6 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
                   {hasRecovery ? gm.recoveryEditBtn : gm.recoverySetBtn}
                 </button>
               </div>
-            )}
-          </div>
-
-          {/* 4. Safeguards */}
-          <div className="kh-card divide-y divide-line px-3">
-            <SwitchRow
-              label={gm.hideApparatusLabel}
-              hint={gm.hideApparatusHint}
-              checked={hideApparatusTab}
-              onChange={setHideApparatusTab}
-            />
-            <SwitchRow
-              label={gm.lockApparatusLabel}
-              hint={gm.lockApparatusHint}
-              checked={lockApparatusTab}
-              onChange={setLockApparatusTab}
-            />
-            <SwitchRow
-              label={gm.hideStatsLabel}
-              hint={gm.hideStatsHint}
-              checked={hideStatsTab}
-              onChange={setHideStatsTab}
-            />
-            <SwitchRow
-              label={gm.keepAwakeLabel}
-              hint={gm.keepAwakeHint}
-              checked={keepScreenAwake}
-              onChange={setKeepScreenAwake}
-            />
-            {showAndroidPin && (
-              <SwitchRow
-                label={gm.androidPinLabel}
-                hint={gm.androidPinHint}
-                checked={androidPinScreen}
-                onChange={setAndroidPinScreen}
-              />
             )}
           </div>
         </div>

@@ -64,6 +64,7 @@ export function CoachSaveWeekModal({ group, weekStart, onClose }: CoachSaveWeekM
       title={t.coach.plan.savePlan}
       eyebrow={group.name}
       tone={group.tone}
+      tall
       unsaved={{ dirty, onSave: saveCreate, canSave: mode === 'create' && Boolean(name.trim()) }}
       onClose={onClose}
     >
