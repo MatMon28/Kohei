@@ -31,7 +31,10 @@ const isEmptyWeekMeta = (meta: WeekPlanMeta): boolean =>
   !Object.keys(meta.extraTargetByRoutineKey ?? {}).length &&
   !Object.keys(meta.extraTargetBySkillKey ?? {}).length &&
   !Object.values(meta.weeklyOnlyRoutines ?? {}).some((list) => (list?.length ?? 0) > 0) &&
-  !Object.values(meta.weeklyOnlySkills ?? {}).some((list) => (list?.length ?? 0) > 0);
+  !Object.values(meta.weeklyOnlySkills ?? {}).some((list) => (list?.length ?? 0) > 0) &&
+  !(meta.selectedApparatus?.length ?? 0) &&
+  !(meta.selectedPrepCategories?.length ?? 0) &&
+  !Object.values(meta.weeklyPrepPlans ?? {}).some((list) => (list?.length ?? 0) > 0);
 
 export function upsertWeekPlanMeta(state: AppState, meta: WeekPlanMeta): AppState {
   const rest = state.weekPlans.filter((entry) => entry.weekStart !== meta.weekStart);
@@ -78,6 +81,9 @@ export function copyFromPastWeek(state: AppState, fromWeekStart: string, toWeekS
         : undefined,
       weeklyOnlySkills: fromMeta.weeklyOnlySkills
         ? Object.fromEntries(Object.entries(fromMeta.weeklyOnlySkills).map(([ap, list]) => [ap, list?.map((st) => ({ ...st, id: uid() }))]))
+        : undefined,
+      weeklyPrepPlans: fromMeta.weeklyPrepPlans
+        ? Object.fromEntries(Object.entries(fromMeta.weeklyPrepPlans).map(([catId, list]) => [catId, list.map((p) => ({ ...p, id: uid() }))]))
         : undefined,
     });
   }

@@ -14,6 +14,7 @@ export interface PlanBuilderAddedItem {
   label: string;
   tone: string;
   icon: ReactNode;
+  removable?: boolean;
 }
 
 export interface PlanBlockBuilderProps {
@@ -215,7 +216,7 @@ export function PlanBlockBuilder({
                   <span className="inline-flex items-center gap-0.5" data-tone-ink aria-label={item.label}>
                     {item.icon}
                   </span>
-                  {onRemoveItem && (
+                  {onRemoveItem && item.removable !== false && (
                     <button
                       type="button"
                       onClick={() => onRemoveItem(item.id)}

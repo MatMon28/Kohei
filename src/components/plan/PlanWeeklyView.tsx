@@ -33,61 +33,60 @@ import { PlanBlockBuilder, type PlanBuilderAddedItem } from './PlanBlockBuilder'
 
 function WeeklyApparatusTile({
   rollup,
-  weekStart,
-  weekMeta,
   compact = false,
   spanFull = false,
+  onUpdateWeekMeta,
 }: {
   rollup: WeeklyApparatusRollup;
-  weekStart: string;
-  weekMeta: WeekPlanMeta;
   compact?: boolean;
   spanFull?: boolean;
+  onUpdateWeekMeta: (updater: (current: WeekPlanMeta) => WeekPlanMeta) => void;
 }) {
-  const { state, mutate, t, apparatusName, resolveSkill, skillName } = useAppState();
+  const { state, t, apparatusName, resolveSkill, skillName } = useAppState();
   const ap = rollup.apparatus;
   const expanded = useTileExpanded(`plan-week:${ap}`);
   const isVT = ap === 'VT';
   const items = useTargetItems(ap);
   const [addingKind, setAddingKind] = useState<'ROUTINE' | 'SKILL' | null>(null);
 
-  const patchMeta = (next: WeekPlanMeta) => mutate((s) => upsertWeekPlanMeta(s, next));
-
   const setDailyExtra = (kind: 'ROUTINE' | 'SKILL', key: string, scheduled: number, nextTotal: number) => {
     const extra = Math.max(0, nextTotal - scheduled);
-    if (kind === 'ROUTINE') {
-      const nextMap = { ...(weekMeta.extraTargetByRoutineKey ?? {}) };
+    onUpdateWeekMeta((current) => {
+      if (kind === 'ROUTINE') {
+        const nextMap = { ...(current.extraTargetByRoutineKey ?? {}) };
+        if (extra > 0) nextMap[key] = extra; else delete nextMap[key];
+        return { ...current, extraTargetByRoutineKey: Object.keys(nextMap).length ? nextMap : undefined };
+      }
+      const nextMap = { ...(current.extraTargetBySkillKey ?? {}) };
       if (extra > 0) nextMap[key] = extra; else delete nextMap[key];
-      patchMeta({ ...weekMeta, weekStart, extraTargetByRoutineKey: Object.keys(nextMap).length ? nextMap : undefined });
-    } else {
-      const nextMap = { ...(weekMeta.extraTargetBySkillKey ?? {}) };
-      if (extra > 0) nextMap[key] = extra; else delete nextMap[key];
-      patchMeta({ ...weekMeta, weekStart, extraTargetBySkillKey: Object.keys(nextMap).length ? nextMap : undefined });
-    }
+      return { ...current, extraTargetBySkillKey: Object.keys(nextMap).length ? nextMap : undefined };
+    });
   };
 
   const updateWeeklyOnlyTarget = (kind: 'ROUTINE' | 'SKILL', id: string, target: number) => {
-    if (kind === 'ROUTINE') {
-      const list = (weekMeta.weeklyOnlyRoutines?.[ap] ?? []).map((item) => (item.id === id ? { ...item, target } : item));
-      patchMeta({ ...weekMeta, weekStart, weeklyOnlyRoutines: { ...(weekMeta.weeklyOnlyRoutines ?? {}), [ap]: list } });
-    } else {
-      const list = (weekMeta.weeklyOnlySkills?.[ap] ?? []).map((item) => (item.id === id ? { ...item, target } : item));
-      patchMeta({ ...weekMeta, weekStart, weeklyOnlySkills: { ...(weekMeta.weeklyOnlySkills ?? {}), [ap]: list } });
-    }
+    onUpdateWeekMeta((current) => {
+      if (kind === 'ROUTINE') {
+        const list = (current.weeklyOnlyRoutines?.[ap] ?? []).map((item) => (item.id === id ? { ...item, target } : item));
+        return { ...current, weeklyOnlyRoutines: { ...(current.weeklyOnlyRoutines ?? {}), [ap]: list } };
+      }
+      const list = (current.weeklyOnlySkills?.[ap] ?? []).map((item) => (item.id === id ? { ...item, target } : item));
+      return { ...current, weeklyOnlySkills: { ...(current.weeklyOnlySkills ?? {}), [ap]: list } };
+    });
   };
 
   const removeWeeklyOnly = (kind: 'ROUTINE' | 'SKILL', id: string) => {
-    if (kind === 'ROUTINE') {
-      const list = (weekMeta.weeklyOnlyRoutines?.[ap] ?? []).filter((item) => item.id !== id);
-      const nextMap = { ...(weekMeta.weeklyOnlyRoutines ?? {}) };
+    onUpdateWeekMeta((current) => {
+      if (kind === 'ROUTINE') {
+        const list = (current.weeklyOnlyRoutines?.[ap] ?? []).filter((item) => item.id !== id);
+        const nextMap = { ...(current.weeklyOnlyRoutines ?? {}) };
+        if (list.length) nextMap[ap] = list; else delete nextMap[ap];
+        return { ...current, weeklyOnlyRoutines: Object.keys(nextMap).length ? nextMap : undefined };
+      }
+      const list = (current.weeklyOnlySkills?.[ap] ?? []).filter((item) => item.id !== id);
+      const nextMap = { ...(current.weeklyOnlySkills ?? {}) };
       if (list.length) nextMap[ap] = list; else delete nextMap[ap];
-      patchMeta({ ...weekMeta, weekStart, weeklyOnlyRoutines: Object.keys(nextMap).length ? nextMap : undefined });
-    } else {
-      const list = (weekMeta.weeklyOnlySkills?.[ap] ?? []).filter((item) => item.id !== id);
-      const nextMap = { ...(weekMeta.weeklyOnlySkills ?? {}) };
-      if (list.length) nextMap[ap] = list; else delete nextMap[ap];
-      patchMeta({ ...weekMeta, weekStart, weeklyOnlySkills: Object.keys(nextMap).length ? nextMap : undefined });
-    }
+      return { ...current, weeklyOnlySkills: Object.keys(nextMap).length ? nextMap : undefined };
+    });
   };
 
   const addWeeklyRoutine = (routineId: string | undefined, genericLabel?: string) => {
@@ -103,8 +102,10 @@ function WeeklyApparatusTile({
       countMode: 'ATTEMPTS',
       isGeneric: !routine,
     };
-    const prev = weekMeta.weeklyOnlyRoutines?.[ap] ?? [];
-    patchMeta({ ...weekMeta, weekStart, weeklyOnlyRoutines: { ...(weekMeta.weeklyOnlyRoutines ?? {}), [ap]: [...prev, target] } });
+    onUpdateWeekMeta((current) => {
+      const prev = current.weeklyOnlyRoutines?.[ap] ?? [];
+      return { ...current, weeklyOnlyRoutines: { ...(current.weeklyOnlyRoutines ?? {}), [ap]: [...prev, target] } };
+    });
     setAddingKind(null);
   };
 
@@ -120,8 +121,10 @@ function WeeklyApparatusTile({
       countMode: 'ATTEMPTS',
       isGeneric: !skill,
     };
-    const prev = weekMeta.weeklyOnlySkills?.[ap] ?? [];
-    patchMeta({ ...weekMeta, weekStart, weeklyOnlySkills: { ...(weekMeta.weeklyOnlySkills ?? {}), [ap]: [...prev, target] } });
+    onUpdateWeekMeta((current) => {
+      const prev = current.weeklyOnlySkills?.[ap] ?? [];
+      return { ...current, weeklyOnlySkills: { ...(current.weeklyOnlySkills ?? {}), [ap]: [...prev, target] } };
+    });
     setAddingKind(null);
   };
 
@@ -441,6 +444,15 @@ export function PlanWeeklyView({
     () => new Map(weekAggregate.byApparatus.map((r) => [r.apparatus, r])),
     [weekAggregate.byApparatus],
   );
+  const dailyScheduledApparatus = useMemo(() => {
+    const set = new Set<Apparatus>();
+    for (const r of weekAggregate.byApparatus) {
+      if (r.routines.some((item) => item.scheduled > 0) || r.skills.some((item) => item.scheduled > 0)) {
+        set.add(r.apparatus);
+      }
+    }
+    return set;
+  }, [weekAggregate.byApparatus]);
   const effectiveSelectedApparatus = useMemo(() => {
     const selected = new Set<Apparatus>(weekMeta.selectedApparatus ?? []);
     for (const r of weekAggregate.byApparatus) {
@@ -459,7 +471,7 @@ export function PlanWeeklyView({
       if (list.length > 0) selected.add(catId);
     }
     for (const r of weekAggregate.byPrepCategory) {
-      selected.add(r.categoryId);
+      if (r.plans.length > 0) selected.add(r.categoryId);
     }
     return sortedCategories.filter((cat) => selected.has(cat.id)).map((cat) => cat.id);
   }, [sortedCategories, weekMeta.selectedPrepCategories, weekMeta.weeklyPrepPlans, weekAggregate.byPrepCategory]);
@@ -488,6 +500,9 @@ export function PlanWeeklyView({
     if (effectiveSelectedApparatus.includes(ap)) {
       const hasWeeklyOnly = (weekMeta.weeklyOnlyRoutines?.[ap]?.length ?? 0) > 0
         || (weekMeta.weeklyOnlySkills?.[ap]?.length ?? 0) > 0;
+      if (dailyScheduledApparatus.has(ap) && !hasWeeklyOnly) {
+        return;
+      }
       if (hasWeeklyOnly) {
         const ok = await confirm({
           title: t.confirm.deleteTitle,
@@ -550,12 +565,17 @@ export function PlanWeeklyView({
   const weeklyPrepCounts: Record<string, number> = {};
   for (const id of effectiveSelectedPrepIds) weeklyPrepCounts[id] = 1;
   const weeklyAddedItems: PlanBuilderAddedItem[] = [
-    ...effectiveSelectedApparatus.map((ap) => ({
-      id: `ap:${ap}`,
-      label: apparatusName(ap),
-      tone: ap,
-      icon: <ApparatusIcon apparatus={ap} size={15} />,
-    })),
+    ...effectiveSelectedApparatus.map((ap) => {
+      const hasWeeklyOnly = (weekMeta.weeklyOnlyRoutines?.[ap]?.length ?? 0) > 0
+        || (weekMeta.weeklyOnlySkills?.[ap]?.length ?? 0) > 0;
+      return {
+        id: `ap:${ap}`,
+        label: apparatusName(ap),
+        tone: ap,
+        icon: <ApparatusIcon apparatus={ap} size={15} />,
+        removable: !(dailyScheduledApparatus.has(ap) && !hasWeeklyOnly),
+      };
+    }),
     ...effectiveSelectedPrepIds
       .map((id) => sortedCategories.find((c) => c.id === id))
       .filter((cat): cat is PrepCategory => Boolean(cat))
@@ -579,9 +599,8 @@ export function PlanWeeklyView({
           min={0}
           max={28}
           label={t.plan.plannedSessions}
-          onChange={(targetSessions) => mutate((s) => upsertWeekPlanMeta(s, {
-            ...weekMeta,
-            weekStart,
+          onChange={(targetSessions) => updateWeekMeta((current) => ({
+            ...current,
             targetSessions,
           }))}
         />
@@ -644,8 +663,7 @@ export function PlanWeeklyView({
               <WeeklyApparatusTile
                 key={ap}
                 rollup={rollup}
-                weekStart={weekStart}
-                weekMeta={weekMeta}
+                onUpdateWeekMeta={updateWeekMeta}
                 compact
                 spanFull={weeklyTileSpans[`plan-week:${ap}`] === 2}
               />

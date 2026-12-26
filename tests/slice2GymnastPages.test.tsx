@@ -8,15 +8,18 @@ import { UndoRemovalNotice } from '../src/components/common/UndoRemovalNotice';
 import { EventScoreGrid } from '../src/components/competition/EventScoreGrid';
 import { PlanApparatusBlockBody } from '../src/components/plan/PlanApparatusBlockBody';
 import { PlanDayEditor } from '../src/components/plan/PlanDayEditor';
+import { PlanWeeklyView } from '../src/components/plan/PlanWeeklyView';
 import { PrepLogCard } from '../src/components/prep/PrepLogCard';
 import { RoutinesView } from '../src/components/routines/RoutinesView';
 import { DailyLogEditor } from '../src/components/training/DailyLogEditor';
-import { AppProvider } from '../src/context/AppContext';
+import { AppProvider, useAppState } from '../src/context/AppContext';
 import { emptyState } from '../src/context/appStorage';
 import { FocusProvider } from '../src/context/FocusContext';
 import { en } from '../src/i18n/en';
+import { prepCategoryName } from '../src/data/prepCategories';
 import type { Apparatus, AppState, PlannedBlock, PlannedSession, PrepLog, Skill } from '../src/types';
 import { formatDay } from '../src/utils/dates';
+import { aggregateWeekPlan } from '../src/utils/planning';
 import { dismissRemoval, getRemovals } from '../src/utils/undoRemoval';
 
 const clearRemovals = () => {
@@ -380,5 +383,91 @@ describe('Slice 2 Gymnast Pages regression suite', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Floor' }));
     const apDialog = screen.getByRole('dialog');
     expect(within(apDialog).getByText('Floor')).toBeTruthy();
+  });
+
+  it('8. PlanWeeklyView adds and removes apparatus/prep blocks on an empty week and does not lock empty daily prep categories', async () => {
+    const weekStart = '2026-06-15';
+    function Harness() {
+      const { state, dayPlanByDate, apparatusList } = useAppState();
+      const weekMeta = state.weekPlans.find((w) => w.weekStart === weekStart) ?? { weekStart };
+      const agg = aggregateWeekPlan(weekStart, dayPlanByDate, weekMeta, [], apparatusList, { prepLogs: state.prepLogs });
+      return (
+        <PlanWeeklyView
+          weekStart={weekStart}
+          weekMeta={weekMeta}
+          weekAggregate={agg}
+          pickerOpenOverride={true}
+          onSetPickerOpen={() => {}}
+        />
+      );
+    }
+
+    const state = makeBaseState({
+      dayPlans: [
+        {
+          date: '2026-06-15',
+          isRest: false,
+          sessions: [
+            {
+              id: 's1',
+              name: 'Session 1',
+              durationMinutes: 60,
+              blocks: [
+                {
+                  id: 'b-fx',
+                  kind: 'APPARATUS',
+                  apparatus: 'FX',
+                  minutes: 30,
+                  routines: [{ id: 'rt-1', label: 'Full', length: 'FULL', target: 2, countMode: 'ATTEMPTS', isGeneric: true }],
+                  skills: [],
+                },
+                {
+                  id: 'b-prep',
+                  kind: 'PREP',
+                  categoryId: 'conditioning',
+                  title: 'Core',
+                  mode: 'SIMPLE',
+                  durationMinutes: 20,
+                  items: [],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    const { container } = renderWithProviders(<Harness />, state);
+
+    // Daily-scheduled FX is active and its pill has no remove button; empty daily prep category is not forced active.
+    const floorBtn = screen.getByRole('button', { name: 'Floor' });
+    expect(floorBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('button', { name: `${en.common.remove}: Floor` })).toBeNull();
+
+    const prepCat = state.prepCategories.find((c) => c.id === 'conditioning');
+    expect(prepCat).toBeTruthy();
+    const prepLabel = prepCategoryName(prepCat!, 'en');
+    const prepBtn = screen.getByRole('button', { name: prepLabel });
+    expect(prepBtn.getAttribute('aria-pressed')).toBe('false');
+
+    // Add Still Rings and Conditioning on a week with NO targetSessions set.
+    const srName = 'Still Rings';
+    const ringsBtn = screen.getByRole('button', { name: srName });
+    fireEvent.click(ringsBtn);
+    expect(ringsBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('#plan-week-tile-SR')).toBeTruthy();
+
+    fireEvent.click(prepBtn);
+    expect(prepBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('#plan-week-prep-conditioning')).toBeTruthy();
+
+    // Remove Still Rings via the pill remove button and Conditioning via toggle button.
+    fireEvent.click(screen.getByRole('button', { name: `${en.common.remove}: ${srName}` }));
+    expect(ringsBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(container.querySelector('#plan-week-tile-SR')).toBeNull();
+
+    fireEvent.click(prepBtn);
+    expect(prepBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(container.querySelector('#plan-week-prep-conditioning')).toBeNull();
   });
 });

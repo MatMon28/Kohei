@@ -725,4 +725,33 @@ describe('planning helpers & actions', () => {
       result.find((d) => d.date === '2026-12-04')?.sessions[0].id,
     );
   });
+
+  it('persists selectedApparatus, selectedPrepCategories, and weeklyPrepPlans in WeekPlanMeta and prunes only when truly empty', () => {
+    let state = makeBaseState();
+    state = upsertWeekPlanMeta(state, { weekStart: '2026-11-30', selectedApparatus: ['FX'] });
+    expect(state.weekPlans).toHaveLength(1);
+    expect(state.weekPlans[0].selectedApparatus).toEqual(['FX']);
+
+    state = upsertWeekPlanMeta(state, {
+      weekStart: '2026-11-30',
+      selectedPrepCategories: ['conditioning'],
+    });
+    expect(state.weekPlans[0].selectedPrepCategories).toEqual(['conditioning']);
+
+    state = upsertWeekPlanMeta(state, {
+      weekStart: '2026-11-30',
+      weeklyPrepPlans: {
+        conditioning: [{ id: 'wp-1', categoryId: 'conditioning', label: 'Core', target: 2 }],
+      },
+    });
+    expect(state.weekPlans[0].weeklyPrepPlans?.conditioning).toHaveLength(1);
+
+    const copied = copyFromPastWeek(state, '2026-11-30', '2026-12-07');
+    const copiedPrep = copied.weekPlans.find((w) => w.weekStart === '2026-12-07')?.weeklyPrepPlans?.conditioning;
+    expect(copiedPrep).toHaveLength(1);
+    expect(copiedPrep?.[0].id).not.toBe('wp-1');
+
+    state = upsertWeekPlanMeta(state, { weekStart: '2026-11-30' });
+    expect(state.weekPlans).toHaveLength(0);
+  });
 });
