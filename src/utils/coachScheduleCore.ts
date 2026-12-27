@@ -12,6 +12,11 @@ import type {
 } from '../types';
 import { uid } from './ids';
 import { weekdayKeyOf } from './planning';
+import {
+  isGroupActiveOnDate,
+  orderGroupAthletes,
+  resolveGroupDefaultSessions,
+} from './coachGroups';
 import { getBlockSubgroupLanes } from './coachScheduleSplit';
 
 export function parseTimeMinutes(hhmm: string): number {
@@ -146,6 +151,9 @@ export function resolveEffectiveGroupDay(
   group: CoachGroup,
   date: string,
 ): EffectiveGroupDay {
+  if (!isGroupActiveOnDate(group, date)) {
+    return { source: 'NONE', isRest: true, sessions: [] };
+  }
   const {
     dayPlanMap,
     recurringPlanMap,
@@ -190,22 +198,14 @@ export function resolveEffectiveGroupDay(
   }
 
   if (group.trainingDays.includes(weekday)) {
-    return {
-      source: 'GROUP_DEFAULT',
-      isRest: false,
-      sessions: [
-        {
-          id: `default:${group.id}:${weekday}`,
-          groupId: group.id,
-          placeId: group.defaultPlaceId,
-          startTime: group.startTime,
-          endTime: group.endTime,
-          name: group.name,
-          isRest: false,
-          blocks: [],
-        },
-      ],
-    };
+    const defaultSessions = resolveGroupDefaultSessions(group, weekday);
+    if (defaultSessions.length > 0) {
+      return {
+        source: 'GROUP_DEFAULT',
+        isRest: false,
+        sessions: defaultSessions,
+      };
+    }
   }
 
   return { source: 'NONE', isRest: true, sessions: [] };
@@ -829,9 +829,10 @@ export function resolveScheduleDayForGroup(
   const overlapsOccupied = (start: number, end: number): boolean =>
     occupied.some((iv) => start < iv.end && iv.start < end);
 
-  const groupAthletes = (state.coachAthletes ?? [])
-    .filter((a) => a.groupIds.includes(group.id))
-    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  const groupAthletes = orderGroupAthletes(
+    group,
+    (state.coachAthletes ?? []).filter((a) => a.groupIds.includes(group.id)),
+  );
 
   for (const athlete of groupAthletes) {
     const athResolved = resolveEffectiveAthleteDay(state, group, athlete.id, date);

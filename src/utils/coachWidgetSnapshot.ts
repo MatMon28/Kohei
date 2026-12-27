@@ -4,6 +4,7 @@
  */
 
 import type { AppState, CoachGroup, CoachPlannedBlock, PrepPlan, ResolvedMode, ThemeId, WeekdayKey } from '../types';
+import { isGroupArchived } from './coachGroups';
 import { computeBlockMinutes, getBlockSubgroupLanes, parseTimeMinutes, resolveEffectiveGroupDay } from './coachSchedule';
 import { parseNoteLines } from './coachScheduleSplit';
 import { shiftDay, weekdayKeyOf } from './dates';
@@ -391,7 +392,7 @@ export function buildCoachWidgetSnapshot(args: BuildCoachWidgetSnapshotArgs): Co
   const groups: WidgetGroupSchedule[] = [];
   const groupQueues: Record<string, WidgetMusicTrack[]> = {};
 
-  for (const group of state.coachGroups) {
+  for (const group of state.coachGroups.filter((g) => !isGroupArchived(g))) {
     const blocks = collectChronologicalBlocks(state, group, dateKey, placeNames, prepPlans, catTones);
     const hasTrainingToday = blocks.length > 0;
     let nextFutureBlock: (WidgetBlock & { dayLabel: string }) | undefined;
