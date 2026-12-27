@@ -41,6 +41,15 @@ export function shiftDay(key: string, days: number): string {
   return dayKey(d);
 }
 
+/** Signed calendar-day difference (`to - from`) in whole days, DST-safe via Date.UTC. */
+export function diffDays(from: string, to: string): number {
+  const [fy, fm, fd] = from.split('-').map(Number);
+  const [ty, tm, td] = to.split('-').map(Number);
+  const fromUtc = Date.UTC(fy, (fm || 1) - 1, fd || 1);
+  const toUtc = Date.UTC(ty, (tm || 1) - 1, td || 1);
+  return Math.round((toUtc - fromUtc) / 86_400_000);
+}
+
 /** Inclusive list of day keys. */
 export function rangeDays(from: string, to: string): string[] {
   if (from > to) return [];

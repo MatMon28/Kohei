@@ -1,8 +1,9 @@
 import { ENVIRONMENTS } from '../data/apparatus';
-import type { EnvironmentTag, PrepLog, PrepSet, RoutineType } from '../types';
-import type { UAttempt } from './attempts';
+import type { Competition, CompetitionEvent, EnvironmentTag, PrepLog, PrepSet, Routine, RoutineType } from '../types';
+import type { AttemptIndex, UAttempt } from './attempts';
+import { diffDays, rangeDays, shiftDay } from './dates';
 import { computePrepCompletionPct, isPrepSetMarked, isTimeOnlySet, prepSetAchieved, prepSetTarget } from './prep';
-import { bucketPrepCompletion, bucketRates, rate, type StatsRange, type TimeBucket } from './stats';
+import { bucketPrepCompletion, bucketRates, buildTimeBuckets, rate, type BucketGranularity, type StatsRange, type TimeBucket } from './stats';
 
 export interface ItemAttemptFilters {
   lengths?: RoutineType[];
@@ -412,5 +413,140 @@ export function computePrepPlanQuickStats(
       completion: completionSeries,
       sessions: sessionsSeries,
     },
+  };
+}
+
+export interface CompetitionCountdown {
+  phase: 'UPCOMING' | 'TODAY' | 'PAST';
+  daysLeft: number;
+  weeks: number;
+  remDays: number;
+}
+
+export interface CompetitionEventTrackingSeries {
+  id: string;
+  routineId: string;
+  name: string;
+  values: Array<number | null>;
+  dashed?: boolean;
+}
+
+export interface CompetitionEventTracking {
+  hasLinkedRoutine: boolean;
+  linkedRoutineNames: string[];
+  nailed: number;
+  total: number;
+  pct: number | null;
+  granularity: BucketGranularity;
+  buckets: TimeBucket[];
+  series: CompetitionEventTrackingSeries[];
+}
+
+export function hasCompetitionScores(meet: Pick<Competition, 'events'>): boolean {
+  return meet.events.some(
+    (event) =>
+      event.finalScore !== undefined ||
+      event.dScore !== undefined ||
+      event.eScore !== undefined ||
+      (event.vaults ?? []).some(
+        (v) => v.score !== undefined || v.dScore !== undefined || v.eScore !== undefined,
+      ),
+  );
+}
+
+export function getCompetitionCountdown(meetDate: string, today: string): CompetitionCountdown {
+  const daysLeft = diffDays(today, meetDate);
+  if (daysLeft > 0) {
+    return {
+      phase: 'UPCOMING',
+      daysLeft,
+      weeks: Math.floor(daysLeft / 7),
+      remDays: daysLeft % 7,
+    };
+  }
+  if (daysLeft === 0) {
+    return { phase: 'TODAY', daysLeft: 0, weeks: 0, remDays: 0 };
+  }
+  return { phase: 'PAST', daysLeft, weeks: 0, remDays: 0 };
+}
+
+export function sortCompetitionsForDisplay(meets: readonly Competition[], today: string): Competition[] {
+  const upcoming = meets
+    .filter((m) => m.date > today)
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.name.localeCompare(b.name)));
+  const pastOrToday = meets
+    .filter((m) => m.date <= today)
+    .sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : a.name.localeCompare(b.name)));
+  return [...upcoming, ...pastOrToday];
+}
+
+function resolveCompetitionEventRoutines(
+  event: CompetitionEvent,
+  routinesById: ReadonlyMap<string, Routine>,
+): Routine[] {
+  const rawIds: string[] = [];
+  if (event.apparatus === 'VT') {
+    for (const vault of event.vaults ?? []) {
+      if (vault.vaultRoutineId && !rawIds.includes(vault.vaultRoutineId)) {
+        rawIds.push(vault.vaultRoutineId);
+      }
+    }
+    if (rawIds.length === 0 && event.routineId) {
+      rawIds.push(event.routineId);
+    }
+  } else if (event.routineId) {
+    rawIds.push(event.routineId);
+  }
+  const resolved: Routine[] = [];
+  for (const id of rawIds) {
+    const routine = routinesById.get(id);
+    if (routine) resolved.push(routine);
+  }
+  return resolved;
+}
+
+export function computeCompetitionEventTracking(
+  meet: Pick<Competition, 'date' | 'trackingStartedAt'>,
+  event: CompetitionEvent,
+  attemptIndex: AttemptIndex,
+  routinesById: ReadonlyMap<string, Routine>,
+  today: string,
+): CompetitionEventTracking {
+  const linkedRoutines = resolveCompetitionEventRoutines(event, routinesById);
+  const toDate = meet.date < today ? meet.date : today;
+  const defaultStart = shiftDay(toDate, -29);
+  const fromDate =
+    meet.trackingStartedAt && meet.trackingStartedAt < defaultStart
+      ? meet.trackingStartedAt
+      : defaultStart;
+  const { granularity, buckets } = buildTimeBuckets(rangeDays(fromDate, toDate));
+  const matchesKind = (kind: UAttempt['kind']) =>
+    event.apparatus === 'VT' ? kind === 'vault' || kind === 'routine' : kind === 'routine';
+
+  const allMatchedAttempts: UAttempt[] = [];
+  const series: CompetitionEventTrackingSeries[] = linkedRoutines.map((routine, idx) => {
+    const attemptsForTarget = (attemptIndex.byTargetId.get(routine.id) ?? []).filter(
+      (a) => a.date >= fromDate && a.date <= toDate && matchesKind(a.kind),
+    );
+    allMatchedAttempts.push(...attemptsForTarget);
+    return {
+      id: routine.id,
+      routineId: routine.id,
+      name: routine.name,
+      values: bucketRates(attemptsForTarget, buckets),
+      ...(idx > 0 ? { dashed: true } : {}),
+    };
+  });
+
+  const { nailed, total, pct } = rate(allMatchedAttempts);
+  return {
+    hasLinkedRoutine: linkedRoutines.length > 0,
+    linkedRoutineNames: linkedRoutines.map((r) => r.name),
+    nailed,
+    total,
+    pct,
+    granularity,
+    buckets,
+    series,
   };
 }

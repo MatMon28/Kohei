@@ -285,4 +285,8 @@ export interface Competition {
   events: CompetitionEvent[];
   allAroundTotal: number;
   allAroundPlacement?: number;
+  /** When true, displays linked routine hit-rate % and trend charts until scores are entered. */
+  trackRoutines?: boolean;
+  /** Local YYYY-MM-DD date when routine tracking was enabled. */
+  trackingStartedAt?: string;
 }
