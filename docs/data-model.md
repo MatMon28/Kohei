@@ -46,7 +46,7 @@ Conventions: UUID ids, `YYYY-MM-DD` local day keys, ISO timestamps. Schemas are 
 | `CoachAthlete` | `id`, `name`, `discipline ('MAG'\|'WAG')`, `categoryId?`, `groupIds[]`, `subgroupByGroup` (`Record<groupId, subgroupId?>`), `skillsToLearn[]` (`id`, `apparatus`, `name`, `status`, `notes?`), `notes`, `updatedAt` |
 | `CoachInjury` | `id`, `athleteId`, `title`, `bodyParts?[]`, `restrictedApparatus[]`, `fromDate`, `toDate?`, `notes?`, `archived`, `updatedAt` |
 | `CoachAttendanceRecord` | `id` (`<date>:<groupId>:<athleteId>`), `date`, `groupId`, `athleteId`, `status ('PRESENT'\|'ABSENT'\|'LATE')`, `updatedAt` |
-| `CoachNote` | `id`, `date`, `loggedAt`, `groupId`, `athleteId?`, `text`, `updatedAt` |
+| `CoachNote` | `id`, `date`, `loggedAt`, `groupId`, `athleteId?`, `text`, `pinned?` (`boolean`), `updatedAt` |
 | `CoachRecurringPlan` | `id` (`<groupId>:<weekday>`), `groupId`, `weekday`, `isRest`, `sessions[]` (`CoachPlannedSession[]`), `updatedAt` |
 | `CoachDayPlan` | `id` (`<date>:<groupId>`), `date`, `groupId`, `isRest`, `sessions[]` (`CoachPlannedSession[]`), `updatedAt` |
 | `CoachAthleteRecurringPlan` | `id` (`<groupId>:<athleteId>:<weekday>`), `groupId`, `athleteId`, `weekday`, `isRest`, `sessions[]` (`CoachPlannedSession[]`), `updatedAt` |
