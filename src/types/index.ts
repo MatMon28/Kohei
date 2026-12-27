@@ -10,6 +10,7 @@ import type {
   CoachAthleteRecurringPlan,
   CoachAttendanceRecord,
   CoachCategory,
+  CoachCompetition,
   CoachDayPlan,
   CoachGroup,
   CoachInjury,
@@ -88,4 +89,5 @@ export interface AppState {
   coachMusicFolders: CoachMusicFolder[];
   coachMusicAssignments: CoachMusicAssignment[];
   coachAthleteDiaries: CoachAthleteDiary[];
+  coachCompetitions: CoachCompetition[];
 }

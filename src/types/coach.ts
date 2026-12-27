@@ -304,3 +304,25 @@ export interface CoachMusicAssignment {
   order: number;
   addedAt: string;
 }
+
+export type CoachCompetitionStatus = 'COMPETING' | 'MAYBE' | 'RESERVE';
+
+export interface CoachCompetitionParticipant {
+  athleteId: string;
+  status: CoachCompetitionStatus;
+}
+
+export interface CoachCompetition {
+  id: string;
+  groupId: string;
+  name: string;
+  /** Local YYYY-MM-DD day key. */
+  date: string;
+  competitionContext: 'INDIVIDUAL' | 'TEAM';
+  location?: string;
+  notes?: string;
+  participants: CoachCompetitionParticipant[];
+  /** When true, suppresses regular group training on this date until restored or toggled back. */
+  cancelGroupTraining?: boolean;
+  updatedAt: string;
+}

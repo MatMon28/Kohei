@@ -9,7 +9,7 @@ import { ENTITY_STORES, type EntityStore } from './storeRegistry';
  * Steps run in order on the whole athlete state right after it is read, before the first render.
  * Never write a destructive step: the atomic attempt records must survive the CoP catalogue import (docs/roadmap.md).
  */
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 type Migration = (state: AppState) => AppState;
 
@@ -168,6 +168,11 @@ const MIGRATIONS: Record<number, Migration> = {
     ...state,
     coachAthleteDayPlans: state.coachAthleteDayPlans ?? [],
     coachAthleteRecurringPlans: state.coachAthleteRecurringPlans ?? [],
+  }),
+  // v17 -> v18: Coach Competitions store (coachCompetitions).
+  17: (state) => ({
+    ...state,
+    coachCompetitions: state.coachCompetitions ?? [],
   }),
 };
 
