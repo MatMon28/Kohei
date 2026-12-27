@@ -159,14 +159,13 @@ function MeetCard({
           {countdown.phase === 'UPCOMING' && !hasScores ? (
             <>
               <div className="py-2 text-center">
-                <div className="flex flex-wrap items-baseline justify-center gap-2">
-                  <span className="text-[1.625rem] font-extrabold leading-none tabular-nums tracking-tight text-ink">
-                    {daysText}
-                  </span>
+                <div className="flex flex-wrap items-baseline justify-center gap-2 text-[1.625rem] font-extrabold leading-none tabular-nums tracking-tight text-ink">
+                  <span>{daysText}</span>
                   {weeksText && (
-                    <span className="kh-tag !h-6 !px-2.5 !text-xs font-extrabold tabular-nums" data-tone="PB">
-                      {weeksText}
-                    </span>
+                    <>
+                      <span className="text-muted" aria-hidden="true">·</span>
+                      <span>{weeksText}</span>
+                    </>
                   )}
                 </div>
                 <p className="mt-1 text-xs font-semibold text-muted">{t.comp.untilMeet}</p>

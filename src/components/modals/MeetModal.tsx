@@ -635,7 +635,12 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
               <div className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] text-muted">{t.comp.untilMeet}</div>
               <div className="truncate text-lg font-extrabold tabular-nums">
                 {countdownMain}
-                {countdownBreakdown && <span className="text-sm font-bold text-muted"> · {countdownBreakdown}</span>}
+                {countdownBreakdown && (
+                  <>
+                    <span className="text-muted" aria-hidden="true"> · </span>
+                    <span>{countdownBreakdown}</span>
+                  </>
+                )}
               </div>
             </div>
           ) : (
