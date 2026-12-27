@@ -1,8 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useApp } from '../../../context/AppContext';
-import { deleteCoachGroup, upsertCoachGroup } from '../../../context/actions';
-import { restoreCoachGroupBundle, snapshotCoachGroupDelete } from '../../../context/coachUndoActions';
+import { upsertCoachGroup } from '../../../context/actions';
 import { COACH_TONES } from '../../../data/coachDefaults';
 import type {
   CoachDiscipline,
@@ -18,7 +17,6 @@ import {
 } from '../../../utils/coachGroups';
 import { uid } from '../../../utils/ids';
 import { orderedWeekdays } from '../../../utils/planning';
-import { offerRemovalUndo } from '../../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../../utils/useUnsavedGuard';
 import { ColorSwatchPicker } from '../../common/ColorSwatchPicker';
 import { ChipChoice, ChipMulti, Field, Segmented } from '../../common/Controls';
@@ -73,7 +71,7 @@ export function CoachGroupModal({
   dockId?: string;
   onClose: () => void;
 }): ReactElement {
-  const { state, mutate, confirm, t } = useApp();
+  const { state, mutate, t } = useApp();
   const existing = groupId ? state.coachGroups.find((g) => g.id === groupId) : undefined;
 
   const [name, setName] = useState(existing?.name ?? '');
@@ -156,7 +154,7 @@ export function CoachGroupModal({
         .map((sg) => ({
           ...sg,
           name: sg.name.trim(),
-          short: sg.short.trim() || sg.name.trim().slice(0, 2).toUpperCase(),
+          short: sg.name.trim().slice(0, 2).toUpperCase(),
         })),
       updatedAt: now,
     };
@@ -184,21 +182,6 @@ export function CoachGroupModal({
     commitSave(nextGroup, false);
   };
 
-  const remove = async () => {
-    if (!existing) return;
-    if (!(await confirm({ title: t.confirm.deleteTitle, message: existing.name, danger: true }))) {
-      return;
-    }
-    const snap = snapshotCoachGroupDelete(state, existing.id);
-    mutate((s) => deleteCoachGroup(s, existing.id));
-    onClose();
-    if (snap) {
-      offerRemovalUndo(() => mutate((s) => restoreCoachGroupBundle(s, snap)), {
-        label: t.common.deleted,
-      });
-    }
-  };
-
   const addSubgroup = () => {
     const trimmed = newSubName.trim();
     if (!trimmed) return;
@@ -224,65 +207,46 @@ export function CoachGroupModal({
         onClose={onClose}
         unsaved={{ dirty, onSave: save, canSave: Boolean(name.trim()) }}
         footer={
-          <div className="flex gap-2">
-            {existing && (
-              <button
-                type="button"
-                className="kh-btn pressable"
-                data-variant="danger"
-                onClick={() => void remove()}
-                aria-label={t.common.delete}
-                title={t.common.delete}
-              >
-                <Trash2 size={16} aria-hidden="true" />
-              </button>
-            )}
-            <button
-              type="button"
-              className="kh-btn pressable flex-1"
-              data-variant="tone"
-              data-tone={tone}
-              disabled={!name.trim()}
-              onClick={save}
-            >
-              {t.common.save}
-            </button>
-          </div>
+          <button
+            type="button"
+            className="kh-btn pressable w-full"
+            data-variant="tone"
+            data-tone={tone}
+            disabled={!name.trim()}
+            onClick={save}
+          >
+            {t.common.save}
+          </button>
         }
       >
         <div className="space-y-4">
-          <Field label={t.coach.groups.groupName}>
-            <input
-              type="text"
-              className="kh-input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t.coach.groups.groupNamePlaceholder}
-              autoFocus={!existing}
-            />
-          </Field>
+          <Segmented
+            value={discipline}
+            onChange={setDiscipline}
+            label={t.discipline.title}
+            options={[
+              { value: 'MAG', label: t.discipline.MAG },
+              { value: 'WAG', label: t.discipline.WAG },
+              { value: 'BOTH', label: t.coach.groups.bothDisciplines },
+            ]}
+          />
 
-          <Field label={t.discipline.title}>
-            <Segmented
-              value={discipline}
-              onChange={setDiscipline}
-              label={t.discipline.title}
-              options={[
-                { value: 'MAG', label: t.discipline.MAG },
-                { value: 'WAG', label: t.discipline.WAG },
-                { value: 'BOTH', label: t.coach.groups.bothDisciplines },
-              ]}
-            />
-          </Field>
+          <input
+            type="text"
+            className="kh-input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t.coach.groups.groupName}
+            aria-label={t.coach.groups.groupName}
+            autoFocus={!existing}
+          />
 
-          <Field label={t.coach.groups.toneLabel}>
-            <ColorSwatchPicker
-              tones={COACH_TONES}
-              value={tone}
-              onChange={setTone}
-              ariaLabel={t.coach.groups.toneLabel}
-            />
-          </Field>
+          <ColorSwatchPicker
+            tones={COACH_TONES}
+            value={tone}
+            onChange={setTone}
+            ariaLabel={t.coach.groups.toneLabel}
+          />
 
           <Field label={t.coach.groups.trainingDays}>
             <ChipMulti
@@ -321,43 +285,40 @@ export function CoachGroupModal({
             />
           </div>
 
-          <Field label={t.coach.groups.subgroupsTitle} hint={t.coach.groups.subgroupsHint}>
+          <Field label={t.coach.groups.subgroupsTitle}>
             <div className="space-y-2">
               {subgroups.map((sg, idx) => (
-                <div key={sg.id} className="kh-inner flex flex-wrap items-center gap-2 p-2">
-                  <input
-                    type="text"
-                    className="kh-input flex-1"
-                    data-size="sm"
-                    value={sg.name}
-                    onChange={(e) =>
-                      setSubgroups((list) =>
-                        list.map((item, i) =>
-                          i === idx ? { ...item, name: e.target.value } : item,
-                        ),
-                      )
-                    }
-                    placeholder={t.coach.groups.subgroupNamePlaceholder}
-                    aria-label={t.coach.groups.subgroupNamePlaceholder}
-                  />
-                  <input
-                    type="text"
-                    className="kh-input w-14 text-center"
-                    data-size="sm"
-                    value={sg.short}
-                    maxLength={4}
-                    onChange={(e) =>
-                      setSubgroups((list) =>
-                        list.map((item, i) =>
-                          i === idx ? { ...item, short: e.target.value } : item,
-                        ),
-                      )
-                    }
-                    aria-label={t.coach.groups.shortCodeLabel}
-                  />
+                <div key={sg.id} className="kh-inner space-y-2 p-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      className="kh-input flex-1 min-w-0"
+                      data-size="sm"
+                      value={sg.name}
+                      onChange={(e) =>
+                        setSubgroups((list) =>
+                          list.map((item, i) =>
+                            i === idx ? { ...item, name: e.target.value } : item,
+                          ),
+                        )
+                      }
+                      placeholder={t.coach.groups.subgroupNamePlaceholder}
+                      aria-label={t.coach.groups.subgroupNamePlaceholder}
+                    />
+                    <button
+                      type="button"
+                      className="kh-mini-btn pressable flex-none"
+                      onClick={() => setSubgroups((list) => list.filter((_, i) => i !== idx))}
+                      aria-label={t.common.remove}
+                      title={t.common.remove}
+                    >
+                      <Trash2 size={13} aria-hidden="true" />
+                    </button>
+                  </div>
                   {state.coachPeople.length > 0 && (
                     <ChipChoice
                       compact
+                      allowDeselect
                       value={sg.defaultCoachId}
                       onChange={(cid) =>
                         setSubgroups((list) =>
@@ -374,21 +335,12 @@ export function CoachGroupModal({
                       }))}
                     />
                   )}
-                  <button
-                    type="button"
-                    className="kh-mini-btn pressable flex-none"
-                    onClick={() => setSubgroups((list) => list.filter((_, i) => i !== idx))}
-                    aria-label={t.common.remove}
-                    title={t.common.remove}
-                  >
-                    <Trash2 size={13} aria-hidden="true" />
-                  </button>
                 </div>
               ))}
               <div className="flex gap-2">
                 <input
                   type="text"
-                  className="kh-input flex-1"
+                  className="kh-input flex-1 min-w-0"
                   data-size="sm"
                   value={newSubName}
                   onChange={(e) => setNewSubName(e.target.value)}
@@ -403,12 +355,14 @@ export function CoachGroupModal({
                 />
                 <button
                   type="button"
-                  className="kh-btn pressable"
+                  className="kh-btn pressable w-10 flex-none !px-0"
                   data-size="sm"
                   onClick={addSubgroup}
                   disabled={!newSubName.trim()}
+                  aria-label={t.common.add}
+                  title={t.common.add}
                 >
-                  <Plus size={14} aria-hidden="true" /> {t.common.add}
+                  <Plus size={15} aria-hidden="true" />
                 </button>
               </div>
             </div>

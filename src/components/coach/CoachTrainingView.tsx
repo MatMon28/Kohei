@@ -216,10 +216,16 @@ export function CoachTrainingView() {
 
   const dayNotes = useMemo(() => {
     if (!activeGroup) return [];
+    const groupAthleteIds = new Set(groupAthletes.map((a) => a.id));
     return state.coachNotes
-      .filter((n) => n.date === selectedDate && n.groupId === activeGroup.id)
+      .filter(
+        (n) =>
+          n.date === selectedDate &&
+          (n.groupId === activeGroup.id ||
+            (!n.groupId && Boolean(n.athleteId && groupAthleteIds.has(n.athleteId)))),
+      )
       .sort((a, b) => (a.loggedAt < b.loggedAt ? 1 : -1));
-  }, [state.coachNotes, selectedDate, activeGroup]);
+  }, [state.coachNotes, selectedDate, activeGroup, groupAthletes]);
 
   const markedDates = useMemo(() => {
     const dates = new Set<string>();

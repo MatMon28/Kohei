@@ -8,6 +8,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  Trash2,
 } from 'lucide-react';
 import { useMemo, useState, type ReactElement } from 'react';
 import {
@@ -30,6 +31,7 @@ import { cn } from '../../utils/cn';
 import {
   getGroupDaySessionSlots,
   groupMembersBySubgroup,
+  isGroupArchived,
   moveGroupAthleteToSubgroup,
   reorderGroupSubgroupAthletes,
   type GroupRosterBucket,
@@ -54,9 +56,11 @@ export interface CoachGroupRosterCardProps {
     { count: number; restricted: Apparatus[]; injuries: CoachInjury[] }
   >;
   allAthletes: CoachAthlete[];
+  allGroups: CoachGroup[];
   onOpenAttendance: () => void;
   onToggleArchive: () => void;
   onEdit: () => void;
+  onDelete: () => void;
   onOpenAthlete: (athleteId: string) => void;
 }
 
@@ -395,9 +399,11 @@ export function CoachGroupRosterCard({
   categoryMap,
   activeInjuriesByAthlete,
   allAthletes,
+  allGroups,
   onOpenAttendance,
   onToggleArchive,
   onEdit,
+  onDelete,
   onOpenAthlete,
 }: CoachGroupRosterCardProps): ReactElement {
   const { state, mutate, t } = useAppState();
@@ -424,11 +430,14 @@ export function CoachGroupRosterCard({
     [group, members, includeEmptySubgroups],
   );
 
+  const groupMap = useMemo(() => new Map(allGroups.map((g) => [g.id, g])), [allGroups]);
+
   const existingCandidates = useMemo(() => {
-    const memberIds = new Set(members.map((m) => m.id));
     const trimmed = quickName.trim();
+    if (!trimmed) return [];
+    const memberIds = new Set(members.map((m) => m.id));
     return allAthletes
-      .filter((ath) => !memberIds.has(ath.id) && (!trimmed || matches(trimmed, ath.name)))
+      .filter((ath) => !memberIds.has(ath.id) && matches(trimmed, ath.name))
       .slice(0, MAX_EXISTING_QUICK_PICKS);
   }, [allAthletes, members, quickName]);
 
@@ -460,6 +469,7 @@ export function CoachGroupRosterCard({
         subgroupId: effectiveSubgroupId,
       }),
     );
+    setQuickName('');
   };
 
   return (
@@ -563,19 +573,40 @@ export function CoachGroupRosterCard({
                 <p className="px-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-muted">
                   {t.coach.groups.existingAthletesHint}
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {existingCandidates.map((ath) => (
-                    <button
-                      key={ath.id}
-                      type="button"
-                      className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                      data-tone={group.tone}
-                      onClick={() => handleAddExisting(ath.id)}
-                    >
-                      <Plus size={12} /> {ath.name}
-                    </button>
-                  ))}
-                </div>
+                <ul className="max-h-48 space-y-1 overflow-y-auto">
+                  {existingCandidates.map((ath) => {
+                    const catName = ath.categoryId ? categoryMap.get(ath.categoryId)?.name : undefined;
+                    const activeGroupNames = ath.groupIds
+                      .map((gid) => groupMap.get(gid))
+                      .filter((g): g is CoachGroup => Boolean(g && !isGroupArchived(g)))
+                      .map((g) => g.name);
+                    const metaText = [catName, ...activeGroupNames]
+                      .filter((part): part is string => Boolean(part))
+                      .join(' · ');
+
+                    return (
+                      <li key={ath.id}>
+                        <button
+                          type="button"
+                          className="flex w-full items-center justify-between gap-2 rounded-xl bg-card px-2.5 py-2 text-left hover:bg-hover pressable"
+                          onClick={() => handleAddExisting(ath.id)}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-sm font-extrabold text-ink">
+                              {ath.name}
+                            </div>
+                            {metaText && (
+                              <div className="truncate text-[11px] font-semibold text-muted">
+                                {metaText}
+                              </div>
+                            )}
+                          </div>
+                          <Plus size={14} className="flex-none text-muted" aria-hidden="true" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             )}
           </div>
@@ -615,26 +646,35 @@ export function CoachGroupRosterCard({
           <CalendarCheck2 size={15} />
           <span>{t.coach.groups.attendanceSection}</span>
         </button>
-        <button
-          type="button"
-          className="kh-btn pressable w-10 flex-none !px-0"
-          data-size="sm"
-          aria-label={group.archived ? t.common.unarchive : t.common.archive}
-          title={group.archived ? t.common.unarchive : t.common.archive}
-          onClick={onToggleArchive}
-        >
-          {group.archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
-        </button>
-        <button
-          type="button"
-          className="kh-btn pressable w-10 flex-none !px-0"
-          data-size="sm"
-          aria-label={t.coach.groups.editGroup}
-          title={t.coach.groups.editGroup}
-          onClick={onEdit}
-        >
-          <Pencil size={16} />
-        </button>
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            className="kh-mini-btn pressable"
+            aria-label={t.coach.groups.editGroup}
+            title={t.coach.groups.editGroup}
+            onClick={onEdit}
+          >
+            <Pencil size={15} />
+          </button>
+          <button
+            type="button"
+            className="kh-mini-btn pressable"
+            aria-label={group.archived ? t.common.unarchive : t.common.archive}
+            title={group.archived ? t.common.unarchive : t.common.archive}
+            onClick={onToggleArchive}
+          >
+            {group.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
+          </button>
+          <button
+            type="button"
+            className="kh-mini-btn pressable"
+            aria-label={t.common.delete}
+            title={t.common.delete}
+            onClick={onDelete}
+          >
+            <Trash2 size={15} />
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,8 +1,9 @@
-import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { type ReactElement, useMemo, useState } from 'react';
+import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { type ReactElement, useMemo, useRef, useState } from 'react';
 import { cycleCoachAttendance, isInjuryActiveOnDate } from '../../../context/actions';
 import { useAppState, useAppUi } from '../../../context/AppContext';
 import type { AttendanceStatus } from '../../../types';
+import { cn } from '../../../utils/cn';
 import { groupMembersBySubgroup } from '../../../utils/coachGroups';
 import {
   computeGroupAttendanceMatrix,
@@ -26,6 +27,7 @@ import { DateRangePills } from '../../common/DateRangePills';
 import { Modal } from '../../common/Modal';
 import { MonthCalendarModal } from '../../common/MonthCalendarModal';
 import { PeriodNavigator } from '../../common/PeriodNavigator';
+import { ReturnToTodayButton, useFitsSideButton } from '../../common/ReturnToTodayButton';
 import { EmptyHint } from '../../common/Tile';
 
 type AttendanceMode = 'DAY' | 'MONTH' | 'CUSTOM';
@@ -103,13 +105,18 @@ export function CoachGroupAttendanceModal({
   const { state, mutate, lang, t } = useAppState();
   const { openModal } = useAppUi();
   const today = todayKey();
+  const todayDate = useMemo(() => parseDay(today), [today]);
+  const todayYear = todayDate.getFullYear();
+  const todayMonth = todayDate.getMonth();
+  const monthNavRef = useRef<HTMLDivElement>(null);
+  const fitsSide = useFitsSideButton(monthNavRef);
   const [mode, setMode] = useState<AttendanceMode>('DAY');
   const [dayDate, setDayDate] = useState(today);
   const [calOpen, setCalOpen] = useState(false);
-  const [monthCursor, setMonthCursor] = useState(() => {
-    const d = parseDay(today);
-    return { year: d.getFullYear(), month: d.getMonth() };
-  });
+  const [monthCursor, setMonthCursor] = useState(() => ({
+    year: todayYear,
+    month: todayMonth,
+  }));
   const [customFrom, setCustomFrom] = useState(() => shiftDay(today, -13));
   const [customTo, setCustomTo] = useState(today);
 
@@ -246,38 +253,41 @@ export function CoachGroupAttendanceModal({
     });
   };
 
-  const renderMatrixRow = (matrix: GroupAttendanceMatrix, row: GroupAttendanceMatrixRow) => (
-    <tr key={row.athleteId}>
-      <td
-        className="sticky left-0 z-10 max-w-[8rem] truncate bg-card pr-2.5 text-xs font-bold text-ink"
-        title={row.name}
-      >
-        {row.name}
-      </td>
-      {row.statuses.map((st, idx) => {
-        const d = matrix.scheduledDates[idx];
-        const dateLabel = formatDay(d, lang, 'short');
-        const statusLabel = t.coach.attendance[st];
-        return (
-          <td key={d} className="px-0.5 text-center">
-            <span
-              className="mx-auto block size-5 rounded-md bg-tone"
-              data-tone={STATUS_TONE[st]}
-              role="img"
-              title={`${row.name} · ${dateLabel}: ${statusLabel}`}
-              aria-label={`${row.name}, ${dateLabel}: ${statusLabel}`}
-            />
-          </td>
-        );
-      })}
-      <td className="whitespace-nowrap pl-2 text-right text-[11px] font-extrabold tabular-nums text-ink">
-        {row.pct !== null ? `${row.pct}%` : '—'}
-        <span className="ml-1 font-semibold text-muted">
-          {row.present + row.late}/{row.total}
-        </span>
-      </td>
-    </tr>
-  );
+  const renderMatrixRow = (matrix: GroupAttendanceMatrix, row: GroupAttendanceMatrixRow) => {
+    const lastDateIdx = matrix.scheduledDates.length - 1;
+    return (
+      <tr key={row.athleteId}>
+        <td
+          className="kh-attendance-sticky max-w-[8.5rem] truncate border-r border-line/60 pl-3 pr-2.5 text-xs font-bold text-ink"
+          title={row.name}
+        >
+          {row.name}
+        </td>
+        <td className="whitespace-nowrap px-2 text-right text-[11px] font-extrabold tabular-nums text-ink">
+          {row.pct !== null ? `${row.pct}%` : '—'}
+          <span className="ml-1 font-semibold text-muted">
+            {row.present + row.late}/{row.total}
+          </span>
+        </td>
+        {row.statuses.map((st, idx) => {
+          const d = matrix.scheduledDates[idx];
+          const dateLabel = formatDay(d, lang, 'short');
+          const statusLabel = t.coach.attendance[st];
+          return (
+            <td key={d} className={cn('px-0.5 text-center', idx === lastDateIdx && 'pr-3')}>
+              <span
+                className="mx-auto block size-5 rounded-md bg-tone"
+                data-tone={STATUS_TONE[st]}
+                role="img"
+                title={`${row.name} · ${dateLabel}: ${statusLabel}`}
+                aria-label={`${row.name}, ${dateLabel}: ${statusLabel}`}
+              />
+            </td>
+          );
+        })}
+      </tr>
+    );
+  };
 
   const renderMatrix = (matrix: GroupAttendanceMatrix) => {
     if (matrix.scheduledDates.length === 0) {
@@ -288,6 +298,7 @@ export function CoachGroupAttendanceModal({
     }
 
     const colSpan = matrix.scheduledDates.length + 2;
+    const lastDateIdx = matrix.scheduledDates.length - 1;
 
     return (
       <div className="space-y-2.5">
@@ -297,20 +308,25 @@ export function CoachGroupAttendanceModal({
           absent={matrix.absent}
           labels={t.coach.attendance}
         />
-        <p className="px-1 text-[11px] font-semibold text-muted">{t.coach.groups.jumpToDayHint}</p>
-        <div className="no-scrollbar overflow-x-auto rounded-2xl border border-line bg-card p-2.5">
-          <table className="w-full border-separate border-spacing-y-1">
+        <div className="no-scrollbar overflow-x-auto rounded-2xl border border-line bg-card py-2.5">
+          <table className="w-full border-separate border-spacing-x-0 border-spacing-y-1">
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 bg-card pr-2.5 text-left text-[10px] font-extrabold uppercase tracking-[0.06em] text-muted">
+                <th className="kh-attendance-sticky max-w-[8.5rem] truncate border-r border-line/60 pl-3 pr-2.5 text-left text-[10px] font-extrabold uppercase tracking-[0.06em] text-muted">
                   {t.coach.groups.athletes}
                 </th>
-                {matrix.scheduledDates.map((d) => {
+                <th className="whitespace-nowrap px-2 text-right text-[10px] font-extrabold uppercase tracking-[0.06em] text-muted">
+                  %
+                </th>
+                {matrix.scheduledDates.map((d, idx) => {
                   const dateAria = fmt(t.coach.groups.openDayAttendance, {
                     date: formatDay(d, lang, 'long'),
                   });
                   return (
-                    <th key={d} className="px-0.5 text-center align-bottom">
+                    <th
+                      key={d}
+                      className={cn('px-0.5 text-center align-bottom', idx === lastDateIdx && 'pr-3')}
+                    >
                       <button
                         type="button"
                         onClick={() => {
@@ -327,21 +343,18 @@ export function CoachGroupAttendanceModal({
                     </th>
                   );
                 })}
-                <th className="pl-2 text-right text-[10px] font-extrabold uppercase tracking-[0.06em] text-muted">
-                  %
-                </th>
               </tr>
             </thead>
             <tbody>
               {hasSubgroups
                 ? matrixBuckets.flatMap((bucket) => [
-                    <tr key={`sg-${bucket.id}`} className="bg-inset/60">
-                      <td colSpan={colSpan} className="rounded-lg bg-inset/60 px-2 py-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-[10px] font-extrabold uppercase tracking-[0.06em] text-muted">
+                    <tr key={`sg-${bucket.id}`}>
+                      <td colSpan={colSpan} className="bg-inset p-0">
+                        <div className="sticky left-0 inline-flex items-center gap-2 bg-inset px-3 py-1">
+                          <span className="whitespace-nowrap text-[10px] font-extrabold uppercase tracking-[0.06em] text-muted">
                             {bucket.label}
                           </span>
-                          <span className="flex-none text-[10px] font-bold tabular-nums text-muted">
+                          <span className="whitespace-nowrap text-[10px] font-bold tabular-nums text-muted">
                             {formatPctSummary(bucket.attended, bucket.total)}
                           </span>
                         </div>
@@ -377,17 +390,20 @@ export function CoachGroupAttendanceModal({
       }
     >
       <div className="space-y-3">
-        <Segmented<AttendanceMode>
-          uniform
-          value={mode}
-          onChange={setMode}
-          label={t.coach.groups.attendanceSection}
-          options={[
-            { value: 'DAY', label: t.coach.groups.dayView },
-            { value: 'MONTH', label: t.coach.groups.monthView },
-            { value: 'CUSTOM', label: t.coach.groups.customView },
-          ]}
-        />
+        <div className="flex justify-center">
+          <Segmented<AttendanceMode>
+            uniform
+            variant="pill"
+            value={mode}
+            onChange={setMode}
+            label={t.coach.groups.attendanceSection}
+            options={[
+              { value: 'DAY', label: t.coach.groups.dayView },
+              { value: 'MONTH', label: t.coach.groups.monthView },
+              { value: 'CUSTOM', label: t.coach.groups.customView },
+            ]}
+          />
+        </div>
 
         {mode === 'DAY' && (
           <div className="space-y-3">
@@ -509,28 +525,47 @@ export function CoachGroupAttendanceModal({
 
         {mode === 'MONTH' && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                className="kh-mini-btn pressable"
-                aria-label={t.coach.groups.prevMonth}
-                title={t.coach.groups.prevMonth}
-                onClick={() => stepMonth(-1)}
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <span className="text-sm font-extrabold capitalize text-ink">
-                {formatMonth(monthCursor.year, monthCursor.month, lang)}
-              </span>
-              <button
-                type="button"
-                className="kh-mini-btn pressable"
-                aria-label={t.coach.groups.nextMonth}
-                title={t.coach.groups.nextMonth}
-                onClick={() => stepMonth(1)}
-              >
-                <ChevronRight size={16} />
-              </button>
+            <div ref={monthNavRef} className="w-full">
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  className="kh-icon-btn pressable"
+                  aria-label={t.coach.groups.prevMonth}
+                  title={t.coach.groups.prevMonth}
+                  onClick={() => stepMonth(-1)}
+                >
+                  <ChevronLeft size={20} />
+                </button>
+                <div className="flex h-11 min-w-[12.5rem] items-center justify-center gap-2 rounded-full border border-line bg-card px-4 text-[0.9375rem] font-extrabold capitalize text-ink">
+                  <CalendarDays size={16} className="shrink-0 text-muted" aria-hidden="true" />
+                  <span>{formatMonth(monthCursor.year, monthCursor.month, lang)}</span>
+                </div>
+                <button
+                  type="button"
+                  className="kh-icon-btn pressable"
+                  aria-label={t.coach.groups.nextMonth}
+                  title={t.coach.groups.nextMonth}
+                  onClick={() => stepMonth(1)}
+                >
+                  <ChevronRight size={20} />
+                </button>
+                {(monthCursor.year !== todayYear || monthCursor.month !== todayMonth) && fitsSide && (
+                  <ReturnToTodayButton
+                    label={t.coach.groups.currentMonth}
+                    tone={group.tone}
+                    onClick={() => setMonthCursor({ year: todayYear, month: todayMonth })}
+                  />
+                )}
+              </div>
+              {(monthCursor.year !== todayYear || monthCursor.month !== todayMonth) && !fitsSide && (
+                <div className="mt-2 flex justify-center">
+                  <ReturnToTodayButton
+                    label={t.coach.groups.currentMonth}
+                    tone={group.tone}
+                    onClick={() => setMonthCursor({ year: todayYear, month: todayMonth })}
+                  />
+                </div>
+              )}
             </div>
             {periodMatrix && renderMatrix(periodMatrix)}
           </div>
