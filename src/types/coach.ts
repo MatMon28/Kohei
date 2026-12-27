@@ -124,6 +124,7 @@ export interface CoachNote {
   groupId: string;
   athleteId?: string;
   text: string;
+  pinned?: boolean;
   updatedAt: string;
 }
 

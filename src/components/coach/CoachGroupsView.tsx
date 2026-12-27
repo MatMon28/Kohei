@@ -12,10 +12,12 @@ import {
 import { useMemo, useState } from 'react';
 import {
   archiveCoachGroup,
+  deleteCoachGroup,
   formatInjuryLabel,
   isInjuryActiveOnDate,
   unarchiveCoachGroup,
 } from '../../context/actions';
+import { restoreCoachGroupBundle, snapshotCoachGroupDelete } from '../../context/coachUndoActions';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import type { Apparatus, CoachAthlete, CoachGroup, CoachInjury, CoachPerson } from '../../types';
 import { formatGroupDaysShort, isGroupArchived } from '../../utils/coachGroups';
@@ -42,7 +44,7 @@ type GroupsSubtab = 'groups' | 'athletes' | 'coaches';
 
 export function CoachGroupsView() {
   const { state, mutate, lang, code, apparatusName, t } = useAppState();
-  const { openModal } = useAppUi();
+  const { openModal, confirm } = useAppUi();
   const { open: tourOpen, closeTour } = useCoachPageTour('groups');
   const [subtab, setSubtab] = useState<GroupsSubtab>('groups');
   const [athleteQuery, setAthleteQuery] = useState(() => readUiState().coachFilters?.athletes?.query ?? '');
@@ -93,6 +95,19 @@ export function CoachGroupsView() {
     offerRemovalUndo(() => mutate((s) => archiveCoachGroup(s, group.id, group.archivedAt)), {
       label: t.coach.groups.restoredGroupNotice,
     });
+  };
+
+  const handleDeleteGroup = async (group: CoachGroup) => {
+    if (!(await confirm({ title: t.confirm.deleteTitle, message: group.name, danger: true }))) {
+      return;
+    }
+    const snap = snapshotCoachGroupDelete(state, group.id);
+    mutate((s) => deleteCoachGroup(s, group.id));
+    if (snap) {
+      offerRemovalUndo(() => mutate((s) => restoreCoachGroupBundle(s, snap)), {
+        label: t.common.deleted,
+      });
+    }
   };
 
   const formatGroupSummary = (group: CoachGroup, members: CoachAthlete[]) => {
@@ -365,9 +380,11 @@ export function CoachGroupsView() {
                               categoryMap={categoryMap}
                               activeInjuriesByAthlete={activeInjuriesByAthlete}
                               allAthletes={state.coachAthletes}
+                              allGroups={state.coachGroups}
                               onOpenAttendance={() => openModal({ type: 'coachGroupAttendance', groupId: group.id })}
                               onToggleArchive={() => handleArchiveGroup(group)}
                               onEdit={() => openModal({ type: 'coachGroup', groupId: group.id })}
+                              onDelete={() => void handleDeleteGroup(group)}
                               onOpenAthlete={(athleteId) => openModal({ type: 'coachAthlete', athleteId })}
                             />
                           </StoredTile>
@@ -420,9 +437,11 @@ export function CoachGroupsView() {
                                   categoryMap={categoryMap}
                                   activeInjuriesByAthlete={activeInjuriesByAthlete}
                                   allAthletes={state.coachAthletes}
+                                  allGroups={state.coachGroups}
                                   onOpenAttendance={() => openModal({ type: 'coachGroupAttendance', groupId: group.id })}
                                   onToggleArchive={() => handleRestoreGroup(group)}
                                   onEdit={() => openModal({ type: 'coachGroup', groupId: group.id })}
+                                  onDelete={() => void handleDeleteGroup(group)}
                                   onOpenAthlete={(athleteId) => openModal({ type: 'coachAthlete', athleteId })}
                                 />
                               </ExpandRow>
@@ -524,6 +543,9 @@ export function CoachGroupsView() {
                           const injuryCount = injuryInfo?.count ?? 0;
                           const restrictedAps = injuryInfo?.restricted ?? [];
                           const cat = ath.categoryId ? categoryMap.get(ath.categoryId) : undefined;
+                          const activeAthGroups = ath.groupIds
+                            .map((gid) => groupMap.get(gid))
+                            .filter((g): g is CoachGroup => Boolean(g && !isGroupArchived(g)));
                           return (
                             <button
                               key={ath.id}
@@ -533,13 +555,12 @@ export function CoachGroupsView() {
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="truncate text-sm font-extrabold text-ink">{ath.name}</div>
-                                {(cat || ath.groupIds.length > 0) && (
+                                {(cat || activeAthGroups.length > 0) && (
                                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
                                     {cat && <span>{cat.name}</span>}
-                                    {ath.groupIds.map((gid) => {
-                                      const g = groupMap.get(gid);
-                                      return g ? <span key={gid} className="kh-tag !py-0 text-[10px]" data-tone={g.tone}>{g.name}</span> : null;
-                                    })}
+                                    {activeAthGroups.map((g) => (
+                                      <span key={g.id} className="kh-tag !py-0 text-[10px]" data-tone={g.tone}>{g.name}</span>
+                                    ))}
                                   </div>
                                 )}
                               </div>

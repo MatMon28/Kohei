@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, ChevronRight, ClipboardCheck, NotebookPen, Send, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronRight, ClipboardCheck, NotebookPen, Pin, Send, Trash2, X } from 'lucide-react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
 import { formatInjuryLabel } from '../../context/actions';
 import { useApp } from '../../context/AppContext';
@@ -346,6 +346,9 @@ export function CoachNotesTile({
                       <span className="kh-tag" data-tone={targetAthlete ? 'SR' : 'NEUTRAL'}>
                         {targetAthlete ? targetAthlete.name : t.coach.training.wholeGroup}
                       </span>
+                      {note.pinned && (
+                        <Pin size={12} className="flex-none text-ink" aria-label={t.coach.athletes.pinNote} />
+                      )}
                     </div>
                     <p className="mt-1 text-sm font-semibold text-ink break-words">{note.text}</p>
                   </div>

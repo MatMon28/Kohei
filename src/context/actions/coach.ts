@@ -78,6 +78,28 @@ export function addCoachNote(state: AppState, note: CoachNote): AppState {
   return { ...state, coachNotes: [note, ...state.coachNotes] };
 }
 
+export function updateCoachNote(state: AppState, noteId: string, text: string): AppState {
+  const trimmed = text.trim();
+  if (!trimmed) return state;
+  const now = new Date().toISOString();
+  return {
+    ...state,
+    coachNotes: state.coachNotes.map((n) =>
+      n.id === noteId ? { ...n, text: trimmed, updatedAt: now } : n,
+    ),
+  };
+}
+
+export function toggleCoachNotePinned(state: AppState, noteId: string): AppState {
+  const now = new Date().toISOString();
+  return {
+    ...state,
+    coachNotes: state.coachNotes.map((n) =>
+      n.id === noteId ? { ...n, pinned: !n.pinned, updatedAt: now } : n,
+    ),
+  };
+}
+
 export function deleteCoachNote(state: AppState, noteId: string): AppState {
   return { ...state, coachNotes: removeById(state.coachNotes, noteId) };
 }
@@ -129,6 +151,46 @@ export function reorderCoachGroupAthletes(
   return {
     ...state,
     settings: nextSettings,
+    coachGroups: state.coachGroups.map((g) =>
+      g.id === groupId ? { ...g, athleteOrder: nextOrder, updatedAt: now } : g,
+    ),
+  };
+}
+
+export function moveCoachGroupAthlete(
+  state: AppState,
+  groupId: string,
+  athleteId: string,
+  subgroupId: string | undefined,
+  nextOrder: string[],
+): AppState {
+  const now = new Date().toISOString();
+  let nextSettings = state.settings;
+  if (state.settings.coachGymnastMusicOrder && groupId in state.settings.coachGymnastMusicOrder) {
+    const nextMusicOrder = { ...state.settings.coachGymnastMusicOrder };
+    delete nextMusicOrder[groupId];
+    nextSettings = { ...state.settings, coachGymnastMusicOrder: nextMusicOrder };
+  }
+
+  const nextAthletes = state.coachAthletes.map((a) => {
+    if (a.id !== athleteId) return a;
+    const currentSub = a.subgroupByGroup[groupId];
+    if (currentSub === subgroupId && (!subgroupId || groupId in a.subgroupByGroup)) {
+      return a;
+    }
+    const nextSub = { ...a.subgroupByGroup };
+    if (subgroupId) {
+      nextSub[groupId] = subgroupId;
+    } else {
+      delete nextSub[groupId];
+    }
+    return { ...a, subgroupByGroup: nextSub, updatedAt: now };
+  });
+
+  return {
+    ...state,
+    settings: nextSettings,
+    coachAthletes: nextAthletes,
     coachGroups: state.coachGroups.map((g) =>
       g.id === groupId ? { ...g, athleteOrder: nextOrder, updatedAt: now } : g,
     ),

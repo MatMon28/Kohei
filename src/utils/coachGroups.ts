@@ -346,6 +346,69 @@ export function reorderGroupSubgroupAthletes(
   return nextIds;
 }
 
+export function moveGroupAthleteToSubgroup(
+  group: CoachGroup,
+  members: CoachAthlete[],
+  athleteId: string,
+  targetSectionId: string,
+  targetIndex: number,
+): { subgroupId: string | undefined; nextOrder: string[]; changed: boolean } {
+  const buckets = groupMembersBySubgroup(group, members, true).map((b) => ({
+    ...b,
+    athletes: [...b.athletes],
+  }));
+
+  let fromSectionId: string | undefined;
+  let fromIndex = -1;
+  let moved: CoachAthlete | undefined;
+
+  for (const bucket of buckets) {
+    const idx = bucket.athletes.findIndex((a) => a.id === athleteId);
+    if (idx !== -1) {
+      fromSectionId = bucket.id;
+      fromIndex = idx;
+      [moved] = bucket.athletes.splice(idx, 1);
+      break;
+    }
+  }
+
+  const subgroupId =
+    targetSectionId === '__unassigned__' || targetSectionId === '__all__'
+      ? undefined
+      : targetSectionId;
+
+  if (!moved || !fromSectionId) {
+    return {
+      subgroupId,
+      nextOrder: buckets.flatMap((b) => b.athletes.map((a) => a.id)),
+      changed: false,
+    };
+  }
+
+  let dest = buckets.find((b) => b.id === targetSectionId);
+  if (!dest && targetSectionId === '__unassigned__') {
+    dest = { id: '__unassigned__', athletes: [] };
+    buckets.push(dest);
+  }
+  if (!dest) {
+    return {
+      subgroupId,
+      nextOrder: orderGroupAthletes(group, members).map((a) => a.id),
+      changed: false,
+    };
+  }
+
+  const clampedIndex = Math.max(0, Math.min(targetIndex, dest.athletes.length));
+  dest.athletes.splice(clampedIndex, 0, moved);
+
+  const changed = fromSectionId !== targetSectionId || fromIndex !== clampedIndex;
+  return {
+    subgroupId,
+    nextOrder: buckets.flatMap((b) => b.athletes.map((a) => a.id)),
+    changed,
+  };
+}
+
 export function formatGroupDaysShort(
   trainingDays: WeekdayKey[],
   weekdaysShort: Record<WeekdayKey, string>,
