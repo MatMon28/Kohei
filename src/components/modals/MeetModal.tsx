@@ -10,12 +10,13 @@ import type { Apparatus, Competition, CompetitionEvent, CompetitionVault, Diffic
 import { cn } from '../../utils/cn';
 import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
+import { getCompetitionCountdown, hasCompetitionScores } from '../../utils/itemStats';
 import { fmt, formatScore, round3 } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { useUnsavedGuard } from '../../utils/useUnsavedGuard';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { Field, Segmented, Stepper } from '../common/Controls';
+import { Field, Segmented, Stepper, SwitchRow } from '../common/Controls';
 import { DatePickerField } from '../common/DateTimeFields';
 import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
 import { Modal } from '../common/Modal';
@@ -118,13 +119,19 @@ function ScoreFields({ apparatus, d, e, nd, score, scoreLabel, onChange }: {
 }
 
 /** Scores, routine / vault traceability and per-meet skill credit for one competed event. */
-function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; isDropped?: boolean; onChange: (event: CompetitionEvent) => void }) {
-  const { state, t, lang, code, apparatusName, openModal, skillName, resolveSkill, allSkills } = useApp();
+function EventEditor({ event, isDropped, isFuture, onChange }: {
+  event: CompetitionEvent;
+  isDropped?: boolean;
+  isFuture: boolean;
+  onChange: (event: CompetitionEvent) => void;
+}) {
+  const { state, t, lang, apparatusName, openModal, skillName, resolveSkill, allSkills } = useApp();
   const items = useTargetItems(event.apparatus);
   const isVT = event.apparatus === 'VT';
   const vaults = event.vaults ?? [{}];
   const routine = event.routineId ? state.routines.find((entry) => entry.id === event.routineId) : undefined;
   const [manualDEdited, setManualDEdited] = useState(false);
+  const [overridesOpen, setOverridesOpen] = useState(false);
   const [openOverrideSlotId, setOpenOverrideSlotId] = useState<string | null>(null);
 
   const computeRoutineD = (targetRoutine: NonNullable<typeof routine>, overrides: SkillOverride[], fallCount: number): number | undefined =>
@@ -140,7 +147,7 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
     !routine.goldProgram &&
     !routine.gamGoldLevel,
   );
-  const fgiResult = isFgiRoutine && routine
+  const fgiResult = !isFuture && isFgiRoutine && routine
     ? calculateDScore(routine, allSkills, {
       discipline: routine.discipline,
       category: routine.category,
@@ -152,14 +159,16 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
   const attach = (routineId: string | undefined) => {
     setManualDEdited(false);
     const nextRoutine = routineId ? state.routines.find((entry) => entry.id === routineId) : undefined;
-    const nextD = nextRoutine ? computeRoutineD(nextRoutine, [], event.fallCount) : event.dScore;
+    const nextD = !isFuture && nextRoutine ? computeRoutineD(nextRoutine, [], event.fallCount) : event.dScore;
     onChange({
       ...event,
       routineId,
       routineMode: routineId ? 'SAVED' : 'NONE',
       skillOverrides: [],
-      dScore: nextD,
-      finalScore: nextD !== undefined && event.eScore !== undefined ? total(nextD, event.eScore, event.neutralDeduction) : event.finalScore,
+      dScore: isFuture ? event.dScore : nextD,
+      finalScore: !isFuture && nextD !== undefined && event.eScore !== undefined
+        ? total(nextD, event.eScore, event.neutralDeduction)
+        : event.finalScore,
     });
   };
   const setOverride = (slotId: string, skillId: string, status: SkillOverrideStatus, downgradedTo?: DifficultyLetter) => {
@@ -190,248 +199,340 @@ function EventEditor({ event, isDropped, onChange }: { event: CompetitionEvent; 
   };
 
   return (
-    <section data-tone={event.apparatus} className="rounded-[20px] border border-line bg-card p-3">
-      <h3 className="mb-3 flex items-center gap-2">
-        <span className="kh-tile-icon !size-9 text-tone-accent"><ApparatusIcon apparatus={event.apparatus} size={19} /></span>
-        <span className="text-lg font-extrabold leading-none">{code(event.apparatus)}</span>
-        <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-muted">{apparatusName(event.apparatus)}</span>
-        {isDropped && <span className="kh-tag !h-5 !px-2 !text-[10px]" data-tone="NEUTRAL">{t.comp.droppedEvent}</span>}
-        <span className={`text-lg font-extrabold tabular-nums ${isDropped ? 'opacity-50 line-through' : ''}`}>{formatScore(event.finalScore, lang, 3)}</span>
-      </h3>
+    <section data-tone={event.apparatus} className="kh-tile p-3 space-y-3">
+      <div className="flex items-center gap-2" data-tone-ink>
+        <span className="kh-tile-icon !size-8" data-tone-ink>
+          <ApparatusIcon apparatus={event.apparatus} size={19} />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-base font-extrabold leading-tight" data-tone-ink>
+          {apparatusName(event.apparatus)}
+        </span>
+        {!isFuture && isDropped && (
+          <span className="kh-inner rounded-full px-2 py-0.5 text-[10px] font-extrabold">{t.comp.droppedEvent}</span>
+        )}
+        {!isFuture && (
+          <span className={cn('text-lg font-extrabold tabular-nums', isDropped && 'opacity-50 line-through')} data-tone-ink>
+            {formatScore(event.finalScore, lang, 3)}
+          </span>
+        )}
+      </div>
 
-      <div className="space-y-3">
-        {isVT ? (
-          <>
-            <Segmented value={String(vaults.length)} label={t.comp.vaultCount}
-              options={[{ value: '1', label: t.comp.oneVault }, { value: '2', label: t.comp.twoVaults }]}
-              onChange={(value) => onChange(withVaults(event, value === '2' ? [vaults[0], vaults[1] ?? {}] : [vaults[0]]))} />
-            {vaults.map((vault, index) => {
-              const saved = vault.vaultRoutineId ? state.routines.find((entry) => entry.id === vault.vaultRoutineId) : undefined;
-              const setVault = (vaultRoutineId: string | undefined) => {
-                const picked = vaultRoutineId ? state.routines.find((entry) => entry.id === vaultRoutineId) : undefined;
-                const autoD = picked ? effectiveDScore(picked, allSkills, { discipline: picked.discipline, category: picked.category }) : vault.dScore;
-                const nextVaults = vaults.map((entry, i) => (i === index
-                  ? { ...entry, vaultRoutineId, dScore: autoD, score: total(autoD, entry.eScore, entry.neutralDeduction) ?? entry.score }
-                  : entry));
-                onChange(withVaults(event, nextVaults));
-              };
-              return (
-                <div key={index} className="space-y-2 rounded-2xl bg-inset p-2.5 [&_.kh-input]:!bg-card">
-                  <div className="text-xs font-extrabold uppercase tracking-[0.05em] text-muted">{fmt(t.comp.vaultN, { n: index + 1 })}</div>
-                  {saved ? (
-                    <div className="flex items-center gap-2 rounded-xl bg-card p-2 pl-3">
-                      <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{saved.name}</span>
-                      <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => setVault(undefined)}>{t.comp.detach}</button>
-                    </div>
-                  ) : (
-                    <SearchPicker items={items.vaults} placeholder={t.comp.searchVault} onPick={setVault}
-                      onCreate={(name) => openModal({ type: 'vault', name, stacked: true, onSaved: setVault })} />
-                  )}
-                  <ScoreFields apparatus={event.apparatus} d={vault.dScore} e={vault.eScore} nd={vault.neutralDeduction} score={vault.score} scoreLabel={t.common.total}
-                    onChange={(change, recompute) => patchVault(index, change, recompute)} />
-                </div>
-              );
-            })}
-            {vaults.length === 2 && (() => {
-              const v1 = vaults[0]?.vaultRoutineId ? state.routines.find((e) => e.id === vaults[0].vaultRoutineId) : undefined;
-              const v2 = vaults[1]?.vaultRoutineId ? state.routines.find((e) => e.id === vaults[1].vaultRoutineId) : undefined;
-              const vtWarnings = validateTwoVaults(v1?.vaultGroup, v2?.vaultGroup);
-              return (
-                <>
-                  {vtWarnings.length > 0 && (
-                    <div data-tone="FAIL" className="flex items-center gap-2 rounded-2xl bg-tone px-3 py-2 text-xs font-bold text-tone-ink">
-                      <AlertTriangle size={14} className="flex-none" aria-hidden="true" />
-                      <span>{t.dscore.warnings.VT_SAME_GROUP_WARNING}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between rounded-2xl bg-tone px-3.5 py-2.5 text-tone-ink">
-                    <span className="text-[0.8125rem] font-bold">{t.comp.average} · {t.comp.final}</span>
-                    <span className="text-lg font-extrabold tabular-nums">{formatScore(event.finalScore, lang, 3)}</span>
+      {isVT ? (
+        <>
+          <Segmented
+            onTile
+            value={String(vaults.length)}
+            label={t.comp.vaultCount}
+            options={[{ value: '1', label: t.comp.oneVault }, { value: '2', label: t.comp.twoVaults }]}
+            onChange={(value) => onChange(withVaults(event, value === '2' ? [vaults[0], vaults[1] ?? {}] : [vaults[0]]))}
+          />
+          {vaults.map((vault, index) => {
+            const saved = vault.vaultRoutineId ? state.routines.find((entry) => entry.id === vault.vaultRoutineId) : undefined;
+            const setVault = (vaultRoutineId: string | undefined) => {
+              const picked = vaultRoutineId ? state.routines.find((entry) => entry.id === vaultRoutineId) : undefined;
+              const autoD = !isFuture && picked
+                ? effectiveDScore(picked, allSkills, { discipline: picked.discipline, category: picked.category })
+                : vault.dScore;
+              const nextVaults = vaults.map((entry, i) => (i === index
+                ? {
+                  ...entry,
+                  vaultRoutineId,
+                  dScore: isFuture ? entry.dScore : autoD,
+                  score: !isFuture ? total(autoD, entry.eScore, entry.neutralDeduction) ?? entry.score : entry.score,
+                }
+                : entry));
+              onChange(withVaults(event, nextVaults));
+            };
+            return (
+              <div key={index} className="kh-inner space-y-2 p-2.5">
+                <div className="text-xs font-extrabold uppercase tracking-[0.05em] text-muted">{fmt(t.comp.vaultN, { n: index + 1 })}</div>
+                {saved ? (
+                  <div className="flex items-center gap-2 rounded-xl bg-inset p-2 pl-3">
+                    <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{saved.name}</span>
+                    <button type="button" className="kh-btn pressable !bg-card" data-size="sm" onClick={() => setVault(undefined)}>{t.comp.detach}</button>
                   </div>
-                </>
-              );
-            })()}
-          </>
-        ) : (
-          <>
-              <Field label={t.comp.routine}>
-              {routine ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-inset p-2 pl-3">
-                  <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{routine.name}</span>
-                  {routine.discipline === 'WAG' && routine.track === 'SILVER' && routine.silverLevel && (
-                    <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
-                      {fmt(isEccellenzaLevel(routine.silverLevel) ? t.goldDscore.pinnedEccellenzaBadge : t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(routine.silverLevel) })}
-                    </span>
-                  )}
-                  {routine.goldProgram && routine.goldLevel && (
-                    <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
-                      {fmt(routine.goldProgram === 'BASE' ? t.goldDscore.pinnedBaseBadge : t.goldDscore.pinnedAvanzatoBadge, { level: formatGoldLevelLabel(routine.goldLevel) })}
-                    </span>
-                  )}
-                  {routine.discipline === 'MAG' && routine.gamGoldLevel && (
-                    <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
-                      {fmt(t.gamDscore.pinnedGoldBadge, { level: routine.gamGoldLevel })}
-                    </span>
-                  )}
-                  {routine.discipline === 'MAG' && routine.gamSilverLevel && (
-                    <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
-                      {fmt(t.gamDscore.pinnedSilverBadge, { level: formatGamSilverLevelLabel(routine.gamSilverLevel) })}
-                    </span>
-                  )}
-                  {engineD !== undefined && event.dScore !== engineD && (
-                    <button
-                      type="button"
-                      className="kh-btn pressable !bg-card"
-                      data-size="sm"
-                      onClick={() => {
-                        setManualDEdited(false);
-                        onChange({
-                          ...event,
-                          dScore: engineD,
-                          finalScore: event.eScore !== undefined ? total(engineD, event.eScore, event.neutralDeduction) : event.finalScore,
-                        });
-                      }}
-                    >
-                      <RotateCcw size={13} /> {t.dscore.recalculate}
-                    </button>
-                  )}
-                  <button type="button" className="kh-btn pressable !bg-card" data-size="sm" onClick={() => attach(undefined)}>{t.comp.detach}</button>
+                ) : (
+                  <SearchPicker
+                    items={items.vaults}
+                    placeholder={t.comp.searchVault}
+                    onPick={setVault}
+                    onCreate={(name) => openModal({ type: 'vault', name, stacked: true, onSaved: setVault })}
+                  />
+                )}
+                {!isFuture && (
+                  <ScoreFields
+                    apparatus={event.apparatus}
+                    d={vault.dScore}
+                    e={vault.eScore}
+                    nd={vault.neutralDeduction}
+                    score={vault.score}
+                    scoreLabel={t.common.total}
+                    onChange={(change, recompute) => patchVault(index, change, recompute)}
+                  />
+                )}
+              </div>
+            );
+          })}
+          {!isFuture && vaults.length === 2 && (() => {
+            const v1 = vaults[0]?.vaultRoutineId ? state.routines.find((e) => e.id === vaults[0].vaultRoutineId) : undefined;
+            const v2 = vaults[1]?.vaultRoutineId ? state.routines.find((e) => e.id === vaults[1].vaultRoutineId) : undefined;
+            const vtWarnings = validateTwoVaults(v1?.vaultGroup, v2?.vaultGroup);
+            return (
+              <>
+                {vtWarnings.length > 0 && (
+                  <div data-tone="FAIL" className="flex items-center gap-2 rounded-2xl bg-tone px-3 py-2 text-xs font-bold text-tone-ink">
+                    <AlertTriangle size={14} className="flex-none" aria-hidden="true" />
+                    <span>{t.dscore.warnings.VT_SAME_GROUP_WARNING}</span>
+                  </div>
+                )}
+                <div className="kh-inner flex items-center justify-between px-3.5 py-2.5">
+                  <span className="text-[0.8125rem] font-bold">{t.comp.average} · {t.comp.final}</span>
+                  <span className="text-lg font-extrabold tabular-nums">{formatScore(event.finalScore, lang, 3)}</span>
                 </div>
-              ) : (
-                <SearchPicker items={items.routines} placeholder={t.comp.searchRoutine} onPick={attach}
-                  onCreate={(name) => openModal({ type: 'routine', apparatus: event.apparatus, name, stacked: true, onSaved: attach })} />
+              </>
+            );
+          })()}
+        </>
+      ) : (
+        <div className="kh-inner p-2">
+          {routine ? (
+            <div className="flex flex-wrap items-center gap-2 px-1 py-0.5">
+              <span className="min-w-0 flex-1 truncate text-[0.875rem] font-bold">{routine.name}</span>
+              {routine.discipline === 'WAG' && routine.track === 'SILVER' && routine.silverLevel && (
+                <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
+                  {fmt(isEccellenzaLevel(routine.silverLevel) ? t.goldDscore.pinnedEccellenzaBadge : t.silverDscore.pinnedBadge, { level: formatSilverLevelLabel(routine.silverLevel) })}
+                </span>
               )}
+              {routine.goldProgram && routine.goldLevel && (
+                <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
+                  {fmt(routine.goldProgram === 'BASE' ? t.goldDscore.pinnedBaseBadge : t.goldDscore.pinnedAvanzatoBadge, { level: formatGoldLevelLabel(routine.goldLevel) })}
+                </span>
+              )}
+              {routine.discipline === 'MAG' && routine.gamGoldLevel && (
+                <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
+                  {fmt(t.gamDscore.pinnedGoldBadge, { level: routine.gamGoldLevel })}
+                </span>
+              )}
+              {routine.discipline === 'MAG' && routine.gamSilverLevel && (
+                <span className="kh-tag !h-6 !px-2 !text-[11px] font-extrabold">
+                  {fmt(t.gamDscore.pinnedSilverBadge, { level: formatGamSilverLevelLabel(routine.gamSilverLevel) })}
+                </span>
+              )}
+              {!isFuture && engineD !== undefined && event.dScore !== engineD && (
+                <button
+                  type="button"
+                  className="kh-btn pressable"
+                  data-size="sm"
+                  onClick={() => {
+                    setManualDEdited(false);
+                    onChange({
+                      ...event,
+                      dScore: engineD,
+                      finalScore: event.eScore !== undefined ? total(engineD, event.eScore, event.neutralDeduction) : event.finalScore,
+                    });
+                  }}
+                >
+                  <RotateCcw size={13} /> {t.dscore.recalculate}
+                </button>
+              )}
+              <button type="button" className="kh-btn pressable" data-size="sm" onClick={() => attach(undefined)}>{t.comp.detach}</button>
+            </div>
+          ) : (
+            <SearchPicker
+              items={items.routines}
+              placeholder={t.comp.searchRoutine}
+              onPick={attach}
+              onCreate={(name) => openModal({ type: 'routine', apparatus: event.apparatus, name, stacked: true, onSaved: attach })}
+            />
+          )}
+        </div>
+      )}
+
+      {!isFuture && (
+        <>
+          {!isVT && (
+            <div className="kh-inner p-2.5">
+              <ScoreFields
+                apparatus={event.apparatus}
+                d={event.dScore}
+                e={event.eScore}
+                nd={event.neutralDeduction}
+                score={event.finalScore}
+                scoreLabel={t.comp.final}
+                onChange={(change, recompute) => {
+                  if (change.d !== event.dScore) setManualDEdited(true);
+                  onChange({
+                    ...event,
+                    dScore: change.d,
+                    eScore: change.e,
+                    neutralDeduction: change.nd,
+                    finalScore: recompute ? total(change.d, change.e, change.nd) ?? change.score : change.score,
+                  });
+                }}
+              />
+            </div>
+          )}
+
+          <div className="kh-inner flex flex-wrap items-end gap-x-4 gap-y-2 p-2.5">
+            <Field label={t.comp.falls}>
+              <Stepper
+                value={event.fallCount}
+                onChange={(fallCount) => {
+                  const nextD = routine && !manualDEdited
+                    ? computeRoutineD(routine, event.skillOverrides, fallCount)
+                    : event.dScore;
+                  onChange({
+                    ...event,
+                    fallCount,
+                    dScore: nextD,
+                    finalScore: nextD !== undefined && event.eScore !== undefined
+                      ? total(nextD, event.eScore, event.neutralDeduction)
+                      : event.finalScore,
+                  });
+                }}
+                max={9}
+                label={t.comp.falls}
+              />
             </Field>
-            {routine && routine.slots.length > 0 && (
-              <Field label={t.comp.overrides} hint={t.comp.overridesHint}>
-                <ul className="space-y-1">
-                  {[...routine.slots].sort((a, b) => a.order - b.order).map((slot, index) => {
-                    const skill = resolveSkill(slot.skillId);
-                    const override = event.skillOverrides.find((entry) => entry.slotId === slot.slotId);
-                    const status = override?.status ?? 'CREDITED';
-                    const isOpen = openOverrideSlotId === slot.slotId;
-                    return (
-                      <li key={slot.slotId}>
-                        <div className="flex items-center gap-2">
-                          <span className="w-4 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
-                          <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">{skill ? skillName(skill) : t.common.deletedItem}</span>
-                          <button
-                            type="button"
-                            className="kh-chip pressable !min-h-7 !px-2.5 !text-xs flex-none"
-                            data-tone={status === 'CREDITED' ? 'OK' : status === 'DOWNGRADED' ? 'PB' : 'FAIL'}
-                            aria-expanded={isOpen}
-                            aria-label={`${t.comp.overrides} · ${index + 1}`}
-                            onClick={() => setOpenOverrideSlotId(isOpen ? null : slot.slotId)}
-                          >
-                            <span>{status === 'DOWNGRADED' && override?.downgradedTo ? `${t.comp.DOWNGRADED} → ${override.downgradedTo}` : t.comp[status]}</span>
-                            <ChevronDown size={12} className={cn('transition-transform duration-200', isOpen && 'rotate-180')} aria-hidden="true" />
-                          </button>
-                        </div>
-                        <Collapse open={isOpen}>
-                          <div className="mt-1.5 space-y-2 rounded-xl bg-inset p-2">
-                            <div className="flex flex-wrap gap-1.5">
-                              {(allowsDowngrade ? OVERRIDE_STATUSES : SILVER_OVERRIDE_STATUSES).map((entry) => (
-                                <button
-                                  key={entry}
-                                  type="button"
-                                  className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                                  data-tone={entry === 'CREDITED' ? 'OK' : entry === 'DOWNGRADED' ? 'PB' : 'FAIL'}
-                                  aria-pressed={status === entry}
-                                  onClick={() => {
-                                    setOverride(slot.slotId, slot.skillId, entry, entry === 'DOWNGRADED' ? override?.downgradedTo : undefined);
-                                    if (entry !== 'DOWNGRADED') setOpenOverrideSlotId(null);
-                                  }}
-                                >
-                                  {t.comp[entry]}
-                                </button>
-                              ))}
-                            </div>
-                            {allowsDowngrade && status === 'DOWNGRADED' && (
-                              <div className="flex flex-wrap gap-1">
-                                {DIFFICULTY_LETTERS.map((letter) => (
+            <Field label={t.common.placement}>
+              <KeypadNumField
+                size="sm"
+                className="w-20"
+                value={event.placement}
+                placeholder="#"
+                label={t.common.placement}
+                ariaLabel={t.common.placement}
+                min={1}
+                max={999}
+                tone={event.apparatus}
+                onChange={(placement) => onChange({ ...event, placement: placement ? Math.round(placement) : undefined })}
+              />
+            </Field>
+          </div>
+
+          <div className="kh-inner p-2">
+            <textarea
+              className="kh-input"
+              data-size="sm"
+              rows={1}
+              value={event.notes ?? ''}
+              placeholder={t.common.notes}
+              aria-label={`${t.common.notes} · ${apparatusName(event.apparatus)}`}
+              style={{ minHeight: '2.75rem', paddingTop: '0.625rem' }}
+              onChange={(change) => onChange({ ...event, notes: change.target.value || undefined })}
+            />
+          </div>
+
+          {!isVT && routine && routine.slots.length > 0 && (
+            <div>
+              <button
+                type="button"
+                className="pressable flex w-full items-center justify-between gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--tone-ink)_10%,transparent)] px-3 py-2 text-left text-xs font-extrabold text-tone-ink"
+                aria-expanded={overridesOpen}
+                onClick={() => setOverridesOpen((open) => !open)}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate">{t.comp.overrides}</span>
+                  {event.skillOverrides.length > 0 && (
+                    <span className="kh-inner rounded-full px-2 py-0.5 text-[10px] font-extrabold text-ink">
+                      {fmt(t.comp.overridesCount, { n: event.skillOverrides.length })}
+                    </span>
+                  )}
+                </span>
+                <ChevronDown size={14} className={cn('flex-none transition-transform duration-200', overridesOpen && 'rotate-180')} aria-hidden="true" />
+              </button>
+              <Collapse open={overridesOpen}>
+                <div className="kh-inner mt-2 space-y-2 p-2.5">
+                  <p className="text-xs font-medium text-muted">{t.comp.overridesHint}</p>
+                  <ul className="space-y-1">
+                    {[...routine.slots].sort((a, b) => a.order - b.order).map((slot, index) => {
+                      const skill = resolveSkill(slot.skillId);
+                      const override = event.skillOverrides.find((entry) => entry.slotId === slot.slotId);
+                      const status = override?.status ?? 'CREDITED';
+                      const isOpen = openOverrideSlotId === slot.slotId;
+                      return (
+                        <li key={slot.slotId}>
+                          <div className="flex items-center gap-2">
+                            <span className="w-4 flex-none text-center text-xs font-extrabold tabular-nums text-muted">{index + 1}</span>
+                            <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">{skill ? skillName(skill) : t.common.deletedItem}</span>
+                            <button
+                              type="button"
+                              className="kh-chip pressable !min-h-7 !px-2.5 !text-xs flex-none"
+                              data-tone={status === 'CREDITED' ? 'OK' : status === 'DOWNGRADED' ? 'PB' : 'FAIL'}
+                              aria-expanded={isOpen}
+                              aria-label={`${t.comp.overrides} · ${index + 1}`}
+                              onClick={() => setOpenOverrideSlotId(isOpen ? null : slot.slotId)}
+                            >
+                              <span>{status === 'DOWNGRADED' && override?.downgradedTo ? `${t.comp.DOWNGRADED} → ${override.downgradedTo}` : t.comp[status]}</span>
+                              <ChevronDown size={12} className={cn('transition-transform duration-200', isOpen && 'rotate-180')} aria-hidden="true" />
+                            </button>
+                          </div>
+                          <Collapse open={isOpen}>
+                            <div className="mt-1.5 space-y-2 rounded-xl bg-inset p-2">
+                              <div className="flex flex-wrap gap-1.5">
+                                {(allowsDowngrade ? OVERRIDE_STATUSES : SILVER_OVERRIDE_STATUSES).map((entry) => (
                                   <button
-                                    key={letter}
+                                    key={entry}
                                     type="button"
-                                    className="kh-chip pressable !min-h-7 !px-2 !text-xs"
-                                    data-tone="PB"
-                                    aria-pressed={override?.downgradedTo === letter}
+                                    className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                                    data-tone={entry === 'CREDITED' ? 'OK' : entry === 'DOWNGRADED' ? 'PB' : 'FAIL'}
+                                    aria-pressed={status === entry}
                                     onClick={() => {
-                                      setOverride(slot.slotId, slot.skillId, 'DOWNGRADED', letter);
-                                      setOpenOverrideSlotId(null);
+                                      setOverride(slot.slotId, slot.skillId, entry, entry === 'DOWNGRADED' ? override?.downgradedTo : undefined);
+                                      if (entry !== 'DOWNGRADED') setOpenOverrideSlotId(null);
                                     }}
                                   >
-                                    {letter}
+                                    {t.comp[entry]}
                                   </button>
                                 ))}
                               </div>
-                            )}
-                          </div>
-                        </Collapse>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {fgiResult?.silverDeductions && fgiResult.silverDeductions.length > 0 && (
-                  <div className="mt-2">
-                    <SilverDeductionTags deductions={fgiResult.silverDeductions} />
-                  </div>
-                )}
-                {fgiResult?.fgiDeductions && fgiResult.fgiDeductions.length > 0 && (
-                  <div className="mt-2">
-                    <FgiDeductionTags deductions={fgiResult.fgiDeductions} />
-                  </div>
-                )}
-                {fgiResult && fgiResult.warnings.length > 0 && (
-                  <ul className="mt-2 space-y-1">
-                    {fgiResult.warnings.map((codeKey) => (
-                      <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-                        <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-                        <span>{t.dscore.warnings[codeKey]}</span>
-                      </li>
-                    ))}
+                              {allowsDowngrade && status === 'DOWNGRADED' && (
+                                <div className="flex flex-wrap gap-1">
+                                  {DIFFICULTY_LETTERS.map((letter) => (
+                                    <button
+                                      key={letter}
+                                      type="button"
+                                      className="kh-chip pressable !min-h-7 !px-2 !text-xs"
+                                      data-tone="PB"
+                                      aria-pressed={override?.downgradedTo === letter}
+                                      onClick={() => {
+                                        setOverride(slot.slotId, slot.skillId, 'DOWNGRADED', letter);
+                                        setOpenOverrideSlotId(null);
+                                      }}
+                                    >
+                                      {letter}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </Collapse>
+                        </li>
+                      );
+                    })}
                   </ul>
-                )}
-              </Field>
-            )}
-            <ScoreFields apparatus={event.apparatus} d={event.dScore} e={event.eScore} nd={event.neutralDeduction} score={event.finalScore} scoreLabel={t.comp.final}
-              onChange={(change, recompute) => {
-                if (change.d !== event.dScore) setManualDEdited(true);
-                onChange({
-                  ...event, dScore: change.d, eScore: change.e, neutralDeduction: change.nd,
-                  finalScore: recompute ? total(change.d, change.e, change.nd) ?? change.score : change.score,
-                });
-              }} />
-          </>
-        )}
-
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-          <Field label={t.comp.falls}>
-            <Stepper
-              value={event.fallCount}
-              onChange={(fallCount) => {
-                const nextD = routine && !manualDEdited
-                  ? computeRoutineD(routine, event.skillOverrides, fallCount)
-                  : event.dScore;
-                onChange({
-                  ...event,
-                  fallCount,
-                  dScore: nextD,
-                  finalScore: nextD !== undefined && event.eScore !== undefined
-                    ? total(nextD, event.eScore, event.neutralDeduction)
-                    : event.finalScore,
-                });
-              }}
-              max={9}
-              label={t.comp.falls}
-            />
-          </Field>
-          <Field label={t.common.placement} hint={t.common.optional}>
-            <KeypadNumField size="sm" className="w-20" value={event.placement} placeholder="#" label={t.common.placement} ariaLabel={t.common.placement} min={1} max={999} tone={event.apparatus} onChange={(placement) => onChange({ ...event, placement: placement ? Math.round(placement) : undefined })} />
-          </Field>
-        </div>
-        <textarea className="kh-input" data-size="sm" rows={1} value={event.notes ?? ''} placeholder={t.common.notes} aria-label={`${t.common.notes} · ${apparatusName(event.apparatus)}`}
-          style={{ minHeight: '2.75rem', paddingTop: '0.625rem' }} onChange={(change) => onChange({ ...event, notes: change.target.value || undefined })} />
-      </div>
+                  {fgiResult?.silverDeductions && fgiResult.silverDeductions.length > 0 && (
+                    <SilverDeductionTags deductions={fgiResult.silverDeductions} />
+                  )}
+                  {fgiResult?.fgiDeductions && fgiResult.fgiDeductions.length > 0 && (
+                    <FgiDeductionTags deductions={fgiResult.fgiDeductions} />
+                  )}
+                  {fgiResult && fgiResult.warnings.length > 0 && (
+                    <ul className="space-y-1">
+                      {fgiResult.warnings.map((codeKey) => (
+                        <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
+                          <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
+                          <span>{t.dscore.warnings[codeKey]}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </Collapse>
+            </div>
+          )}
+        </>
+      )}
     </section>
   );
 }
@@ -448,13 +549,16 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
   const meetApparatusChoices = apparatusList.filter(
     (ap) => !OPTIONAL_HIDDEN.includes(ap) || !hiddenSet.has(ap) || existing?.events.some((e) => e.apparatus === ap),
   );
+  const today = todayKey();
   const [name, setName] = useState(existing?.name ?? '');
-  const [date, setDate] = useState(existing?.date ?? todayKey());
+  const [date, setDate] = useState(existing?.date ?? today);
   const [location, setLocation] = useState(existing?.location ?? '');
   const [context, setContext] = useState<Competition['competitionContext']>(existing?.competitionContext ?? 'INDIVIDUAL');
   const [events, setEvents] = useState<CompetitionEvent[]>(existing?.events ?? meetApparatusChoices.map(blankEvent));
   const [aaPlacement, setAaPlacement] = useState<number | undefined>(existing?.allAroundPlacement);
+  const [trackRoutines, setTrackRoutines] = useState<boolean>(existing?.trackRoutines ?? false);
 
+  const isFuture = date > today;
   const meetDiscipline = existing?.discipline ?? state.profile?.discipline ?? 'MAG';
   const meetCategory = existing?.category ?? state.profile?.category ?? 'SENIOR';
   const meetGoldLevel = existing?.goldLevel ?? (isGoldAllieveProfile(state.profile) ? state.profile?.goldLevel : undefined);
@@ -466,6 +570,16 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
     goldLevel: meetGoldLevel,
     competitionContext: context,
   });
+  const countdown = isFuture ? getCompetitionCountdown(date, today) : null;
+  const countdownMain = countdown
+    ? (countdown.daysLeft === 1 ? t.comp.daysLeftOne : fmt(t.comp.daysLeft, { n: countdown.daysLeft }))
+    : '';
+  const countdownBreakdown = countdown && countdown.weeks > 0
+    ? (countdown.remDays > 0
+      ? fmt(t.comp.weeksDaysShort, { w: countdown.weeks, d: countdown.remDays })
+      : fmt(t.comp.weeksShort, { w: countdown.weeks }))
+    : null;
+
   const toggle = (apparatus: Apparatus) => setEvents((list) => (list.some((event) => event.apparatus === apparatus)
     ? list.filter((event) => event.apparatus !== apparatus) : [...list, blankEvent(apparatus)]));
 
@@ -478,10 +592,15 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
       discipline: meetDiscipline,
       category: meetCategory,
       goldLevel: meetGoldLevel,
+      regionalProgram: existing?.regionalProgram,
+      gamGoldLevel: existing?.gamGoldLevel,
+      gamSilverLevel: existing?.gamSilverLevel,
       competitionContext: context,
       events: ordered,
-      allAroundTotal: aaTotal,
-      allAroundPlacement: aaPlacement ? Math.round(aaPlacement) : undefined,
+      allAroundTotal: isFuture ? 0 : aaTotal,
+      allAroundPlacement: isFuture ? undefined : (aaPlacement ? Math.round(aaPlacement) : undefined),
+      trackRoutines,
+      trackingStartedAt: trackRoutines ? (existing?.trackingStartedAt ?? today) : existing?.trackingStartedAt,
     };
     mutate((s) => ({ ...s, competitions: upsert(s.competitions, meet) }));
     onClose();
@@ -502,6 +621,7 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
     context,
     events,
     aaPlacement,
+    trackRoutines,
   });
 
   return (
@@ -510,10 +630,20 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
       footer={(
         <div className="flex items-center gap-2">
           {existing && <button type="button" className="kh-btn pressable" data-variant="danger" onClick={() => void remove()} aria-label={t.common.delete} title={t.common.delete}><Trash2 size={17} /></button>}
-          <div className="min-w-0 flex-1 leading-tight">
-            <div className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] text-muted">{t.comp.aaTotal}</div>
-            <div className="text-xl font-extrabold tabular-nums">{formatScore(aaTotal, lang, 3)}</div>
-          </div>
+          {isFuture ? (
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] text-muted">{t.comp.untilMeet}</div>
+              <div className="truncate text-lg font-extrabold tabular-nums">
+                {countdownMain}
+                {countdownBreakdown && <span className="text-sm font-bold text-muted"> · {countdownBreakdown}</span>}
+              </div>
+            </div>
+          ) : (
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="text-[0.625rem] font-extrabold uppercase tracking-[0.06em] text-muted">{t.comp.aaTotal}</div>
+              <div className="text-xl font-extrabold tabular-nums">{formatScore(aaTotal, lang, 3)}</div>
+            </div>
+          )}
           <button type="button" className="kh-btn pressable px-8" data-variant="tone" data-size="lg" disabled={!name.trim()} onClick={save} title={name.trim() ? undefined : t.comp.needName}>{t.common.save}</button>
         </div>
       )}>
@@ -525,7 +655,7 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
           <Field label={t.common.date}>
             <DatePickerField value={date} onChange={setDate} label={t.common.date} />
           </Field>
-          <Field label={t.common.location} hint={t.common.optional}>
+          <Field label={t.common.location}>
             <input className="kh-input" value={location} onChange={(event) => setLocation(event.target.value)} placeholder={t.comp.locationPlaceholder} maxLength={60} aria-label={t.common.location} />
           </Field>
         </div>
@@ -533,24 +663,46 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
           <Segmented value={context} onChange={setContext} label={t.comp.context}
             options={[{ value: 'INDIVIDUAL', label: t.comp.INDIVIDUAL }, { value: 'TEAM', label: t.comp.TEAM }]} />
         </Field>
+        {!isFuture && (
+          <Field label={t.comp.aaPlacement}>
+            <KeypadNumField className="max-w-36" value={aaPlacement} onChange={setAaPlacement} placeholder="#" label={t.comp.aaPlacement} ariaLabel={t.comp.aaPlacement} min={1} max={999} tone="PB" />
+          </Field>
+        )}
+        {(isFuture || !hasCompetitionScores({ events })) && (
+          <div className="rounded-2xl bg-inset px-3.5 py-3">
+            <SwitchRow label={t.comp.trackRoutines} checked={trackRoutines} onChange={setTrackRoutines} />
+          </div>
+        )}
         <Field label={t.comp.events}>
-          <div role="group" aria-label={t.comp.events} className="flex flex-wrap gap-1.5">
+          <div role="group" aria-label={t.comp.events} className="flex flex-wrap gap-2">
             {meetApparatusChoices.map((apparatus) => (
-              <button key={apparatus} type="button" className="kh-chip pressable" data-tone={apparatus} aria-pressed={events.some((event) => event.apparatus === apparatus)}
-                aria-label={`${code(apparatus)} · ${apparatusName(apparatus)}`} title={apparatusName(apparatus)} onClick={() => toggle(apparatus)}>
+              <button
+                key={apparatus}
+                type="button"
+                className="kh-ap-circle pressable"
+                data-tone={apparatus}
+                aria-pressed={events.some((event) => event.apparatus === apparatus)}
+                aria-label={`${code(apparatus)} · ${apparatusName(apparatus)}`}
+                title={apparatusName(apparatus)}
+                onClick={() => toggle(apparatus)}
+              >
                 <ApparatusIcon apparatus={apparatus} size={18} />
               </button>
             ))}
           </div>
         </Field>
 
-        {ordered.length ? ordered.map((event) => (
-          <EventEditor key={event.apparatus} event={event} isDropped={event.apparatus === droppedApparatus} onChange={(next) => setEvents((list) => list.map((entry) => (entry.apparatus === next.apparatus ? next : entry)))} />
-        )) : <EmptyHint variant="inset">{t.comp.noEvents}</EmptyHint>}
-
-        <Field label={t.comp.aaPlacement} hint={t.common.optional}>
-          <KeypadNumField className="max-w-32" value={aaPlacement} onChange={setAaPlacement} placeholder="#" label={t.comp.aaPlacement} ariaLabel={t.comp.aaPlacement} min={1} max={999} tone="PB" />
-        </Field>
+        {(!isFuture || trackRoutines) && (
+          ordered.length ? ordered.map((event) => (
+            <EventEditor
+              key={event.apparatus}
+              event={event}
+              isDropped={event.apparatus === droppedApparatus}
+              isFuture={isFuture}
+              onChange={(next) => setEvents((list) => list.map((entry) => (entry.apparatus === next.apparatus ? next : entry)))}
+            />
+          )) : <EmptyHint variant="inset">{t.comp.noEvents}</EmptyHint>
+        )}
       </div>
     </Modal>
   );

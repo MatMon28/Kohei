@@ -52,11 +52,9 @@ function makeMeet(
 const defaultGridProps = {
   droppedApparatus: undefined as Apparatus | undefined,
   pbApparatusSet: new Set<Apparatus>(),
-  meetExpanded: false,
-  expandedApparatus: null as Apparatus | null,
+  expandedApparatus: new Set<Apparatus>() as ReadonlySet<Apparatus>,
   onToggleApparatus: vi.fn(),
   routines: [] as Routine[],
-  profile: null,
   lang: 'en' as const,
   t: en,
   code: (ap: Apparatus) => ap,
@@ -129,11 +127,19 @@ describe('computeDisciplinePersonalBests', () => {
 });
 
 describe('EventScoreGrid', () => {
-  it('uses grid-cols-3 for 3 and 6 events, grid-cols-2 for 4 events, and grid-cols-1 when meetExpanded is true', () => {
-    const threeEvents = [makeEvent('VT', 12.1), makeEvent('UB', 11.4), makeEvent('BB', 12.0)];
+  it('uses grid-cols-1 for 1 event, grid-cols-2 for 2 and 4 events, and grid-cols-3 for 3 and 6 events', () => {
+    const oneEvent = [makeEvent('VT', 12.1)];
     const { container, rerender } = render(
-      <EventScoreGrid {...defaultGridProps} events={threeEvents} />,
+      <EventScoreGrid {...defaultGridProps} events={oneEvent} />,
     );
+    expect(container.firstElementChild?.className).toContain('grid-cols-1');
+
+    const twoEvents = [makeEvent('VT', 12.1), makeEvent('UB', 11.4)];
+    rerender(<EventScoreGrid {...defaultGridProps} events={twoEvents} />);
+    expect(container.firstElementChild?.className).toContain('grid-cols-2');
+
+    const threeEvents = [makeEvent('VT', 12.1), makeEvent('UB', 11.4), makeEvent('BB', 12.0)];
+    rerender(<EventScoreGrid {...defaultGridProps} events={threeEvents} />);
     expect(container.firstElementChild?.className).toContain('grid-cols-3');
 
     const sixEvents = [
@@ -155,12 +161,9 @@ describe('EventScoreGrid', () => {
     ];
     rerender(<EventScoreGrid {...defaultGridProps} events={fourEvents} />);
     expect(container.firstElementChild?.className).toContain('grid-cols-2');
-
-    rerender(<EventScoreGrid {...defaultGridProps} events={fourEvents} meetExpanded={true} />);
-    expect(container.firstElementChild?.className).toContain('grid-cols-1');
   });
 
-  it('compressed mode omits PB badge, shows Drop badge + line-through on dropped score, and shows chevron on each button', () => {
+  it('collapsed tiles show PB badge on PBs, Drop badge + line-through on dropped score, and chevron on each button', () => {
     const events = [
       makeEvent('VT', 13.1),
       makeEvent('UB', 10.5),
@@ -171,18 +174,18 @@ describe('EventScoreGrid', () => {
         {...defaultGridProps}
         events={events}
         droppedApparatus="UB"
-        pbApparatusSet={new Set<Apparatus>(['VT'])}
-        meetExpanded={false}
+        pbApparatusSet={new Set<Apparatus>(['VT', 'UB'])}
       />,
     );
 
-    expect(screen.queryByText(en.comp.pb)).toBeNull();
+    // PB appears on VT, while UB shows Drop instead of PB
+    expect(screen.getAllByText(en.comp.pb)).toHaveLength(1);
     expect(screen.getByText(en.comp.drop).textContent).toBe(en.comp.drop);
-    expect(screen.getByText('10.500').textContent).toBe('10.500');
+    expect(screen.getByText('10.500').className).toContain('line-through');
     expect(screen.getAllByRole('button')).toHaveLength(3);
   });
 
-  it('whole-meet expanded shows routine name, D/E chips (and V1/V2 for 2-vault finals), while hiding notes and fall pills', () => {
+  it('allows multiple apparatus tiles to be expanded simultaneously with routine names, V1/V2, D/E chips, fall pills, and notes', () => {
     const routines: Routine[] = [
       {
         id: 'r-bb',
@@ -242,26 +245,23 @@ describe('EventScoreGrid', () => {
         {...defaultGridProps}
         events={events}
         routines={routines}
-        meetExpanded={true}
+        expandedApparatus={new Set<Apparatus>(['VT', 'BB'])}
       />,
     );
 
     expect(screen.getByText('Beam Clean')).toBeTruthy();
     expect(screen.getByText('Yurchenko Full · Tsukahara Layout')).toBeTruthy();
-    expect(screen.getByText('V1')).toBeTruthy();
+    expect(screen.getByText('Vault 1 · Yurchenko Full')).toBeTruthy();
     expect(screen.getByText('13.500')).toBeTruthy();
-    expect(screen.getByText('V2')).toBeTruthy();
+    expect(screen.getByText('Vault 2 · Tsukahara Layout')).toBeTruthy();
     expect(screen.getByText('13.400')).toBeTruthy();
-    expect(screen.getByText('D')).toBeTruthy();
     expect(screen.getByText('4.700')).toBeTruthy();
-    expect(screen.getByText('E')).toBeTruthy();
     expect(screen.getByText('7.600')).toBeTruthy();
-
-    expect(screen.queryByText('Wobble on acro series')).toBeNull();
-    expect(screen.queryByText(en.comp.oneFall)).toBeNull();
+    expect(screen.getByText('Wobble on acro series')).toBeTruthy();
+    expect(screen.getByText(en.comp.oneFall)).toBeTruthy();
   });
 
-  it('tapping an apparatus tile expands it with 4-col breakdown, Note, PB badge, conditional fall pill, collapse on 2nd tap, and switch on another tap', () => {
+  it('tapping apparatus tiles independently toggles multi-expand with 4-col breakdown, Note, PB badge, and conditional fall pill', () => {
     const events: CompetitionEvent[] = [
       makeEvent('VT', 13.2, {
         dScore: 4.6,
@@ -280,7 +280,14 @@ describe('EventScoreGrid', () => {
     ];
 
     const onToggle = vi.fn();
-    let expandedApparatus: Apparatus | null = null;
+    let expandedApparatus = new Set<Apparatus>();
+    const toggle = (ap: Apparatus) => {
+      onToggle(ap);
+      const next = new Set(expandedApparatus);
+      if (next.has(ap)) next.delete(ap);
+      else next.add(ap);
+      expandedApparatus = next;
+    };
 
     const { rerender } = render(
       <EventScoreGrid
@@ -288,10 +295,7 @@ describe('EventScoreGrid', () => {
         events={events}
         pbApparatusSet={new Set<Apparatus>(['VT'])}
         expandedApparatus={expandedApparatus}
-        onToggleApparatus={(ap) => {
-          onToggle(ap);
-          expandedApparatus = expandedApparatus === ap ? null : ap;
-        }}
+        onToggleApparatus={toggle}
       />,
     );
 
@@ -305,10 +309,7 @@ describe('EventScoreGrid', () => {
         events={events}
         pbApparatusSet={new Set<Apparatus>(['VT'])}
         expandedApparatus={expandedApparatus}
-        onToggleApparatus={(ap) => {
-          onToggle(ap);
-          expandedApparatus = expandedApparatus === ap ? null : ap;
-        }}
+        onToggleApparatus={toggle}
       />,
     );
 
@@ -333,7 +334,7 @@ describe('EventScoreGrid', () => {
     expect(within(expandedVtBtn).getByText(en.comp.pb)).toBeTruthy();
     expect(expandedVtBtn.querySelector('svg.lucide-triangle-alert')).toBeNull();
 
-    // Switch expansion to BB
+    // Also expand BB (VT remains expanded in multi-expand mode)
     fireEvent.click(screen.getAllByRole('button')[1]);
     expect(onToggle).toHaveBeenLastCalledWith('BB');
 
@@ -343,22 +344,19 @@ describe('EventScoreGrid', () => {
         events={events}
         pbApparatusSet={new Set<Apparatus>(['VT'])}
         expandedApparatus={expandedApparatus}
-        onToggleApparatus={(ap) => {
-          onToggle(ap);
-          expandedApparatus = expandedApparatus === ap ? null : ap;
-        }}
+        onToggleApparatus={toggle}
       />,
     );
 
-    const [collapsedVtBtn, expandedBbBtn] = screen.getAllByRole('button');
+    const [stillExpandedVtBtn, expandedBbBtn] = screen.getAllByRole('button');
     const expandedBbCard = expandedBbBtn.parentElement as HTMLElement;
-    expect(collapsedVtBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(stillExpandedVtBtn.getAttribute('aria-expanded')).toBe('true');
     expect(expandedBbBtn.getAttribute('aria-expanded')).toBe('true');
     expect(expandedBbCard.className).toContain('col-span-full');
     expect(within(expandedBbBtn).getByText('2 falls')).toBeTruthy();
     expect(within(expandedBbCard).getByText('Fell on dismount')).toBeTruthy();
 
-    // Collapse on second tap
+    // Collapse BB on second tap while VT stays expanded
     fireEvent.click(expandedBbBtn);
     expect(onToggle).toHaveBeenLastCalledWith('BB');
     rerender(
@@ -367,13 +365,12 @@ describe('EventScoreGrid', () => {
         events={events}
         pbApparatusSet={new Set<Apparatus>(['VT'])}
         expandedApparatus={expandedApparatus}
-        onToggleApparatus={(ap) => {
-          onToggle(ap);
-          expandedApparatus = expandedApparatus === ap ? null : ap;
-        }}
+        onToggleApparatus={toggle}
       />,
     );
-    expect(screen.getAllByRole('button')[1].getAttribute('aria-expanded')).toBe('false');
+    const [finalVtBtn, finalBbBtn] = screen.getAllByRole('button');
+    expect(finalVtBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(finalBbBtn.getAttribute('aria-expanded')).toBe('false');
   });
 });
 
@@ -395,7 +392,7 @@ describe('CompetitionView integration', () => {
     };
   }
 
-  it('filters meets by active discipline, orders newest first, shows AA PB badge on expand, and supports Confirm Delete + Undo', async () => {
+  it('filters meets by active discipline, orders newest first, shows PB badges directly, and supports Confirm Delete + Undo', async () => {
     const olderWag = makeMeet('m-old', [makeEvent('VT', 12.5), makeEvent('FX', 12.0)], {
       name: 'Winter Open',
       date: '2026-01-15',
@@ -427,10 +424,8 @@ describe('CompetitionView integration', () => {
     expect(cards[0].textContent).toContain('Spring Nationals');
     expect(cards[1].textContent).toContain('Winter Open');
 
-    // Expand best AA meet -> PB badges appear (AA + apparatus PBs); older meet has none
-    fireEvent.click(within(cards[0]).getByRole('button', { name: /Spring Nationals/i }));
+    // Best AA meet shows PB badges directly (AA + apparatus PBs); older meet has none
     expect(within(cards[0]).getAllByText(en.comp.pb).length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(within(cards[1]).getByRole('button', { name: /Winter Open/i }));
     expect(within(cards[1]).queryAllByText(en.comp.pb)).toHaveLength(0);
 
     // Delete meet -> Confirm dialog -> removed -> Undo restores it

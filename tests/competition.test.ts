@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { computeDisciplinePersonalBests } from '../src/components/competition/EventScoreGrid';
 import type { Apparatus, Competition, CompetitionEvent, Routine } from '../src/types';
 import type { AttemptIndex, UAttempt } from '../src/utils/attempts';
 import { diffDays } from '../src/utils/dates';
@@ -428,5 +429,77 @@ describe('computeCompetitionEventTracking', () => {
     expect(result.nailed).toBe(0);
     expect(result.total).toBe(0);
     expect(result.pct).toBeNull();
+  });
+});
+
+describe('computeDisciplinePersonalBests', () => {
+  it('ignores unlogged meets when only one scored meet exists', () => {
+    const scored = makeCompetition({
+      id: 'scored-1',
+      date: '2026-04-10',
+      events: [
+        makeEvent({ apparatus: 'FX', finalScore: 13.1 }),
+        makeEvent({ apparatus: 'BB', finalScore: 12.4 }),
+      ],
+    });
+    const upcoming = makeCompetition({
+      id: 'upcoming-1',
+      date: '2026-07-01',
+      allAroundTotal: 99,
+      events: [
+        makeEvent({ apparatus: 'FX', routineMode: 'SAVED', routineId: 'r-fx' }),
+        makeEvent({ apparatus: 'BB', routineMode: 'SAVED', routineId: 'r-bb' }),
+      ],
+    });
+
+    const result = computeDisciplinePersonalBests([scored, upcoming]);
+
+    expect(result.bestAAMeetId).toBeNull();
+    expect(result.pbByApparatus.get('FX')).toBe(13.1);
+    expect(result.pbByApparatus.get('BB')).toBe(12.4);
+  });
+
+  it('computes bestAAMeetId and pbByApparatus only across scored meets', () => {
+    const meetA = makeCompetition({
+      id: 'scored-a',
+      date: '2026-03-10',
+      events: [
+        makeEvent({ apparatus: 'FX', finalScore: 13.0 }),
+        makeEvent({ apparatus: 'BB', finalScore: 12.8 }),
+      ],
+    });
+    const meetB = makeCompetition({
+      id: 'scored-b',
+      date: '2026-05-10',
+      events: [
+        makeEvent({ apparatus: 'FX', finalScore: 13.4 }),
+        makeEvent({ apparatus: 'BB', finalScore: 12.1 }),
+      ],
+    });
+    const unlogged = makeCompetition({
+      id: 'unlogged-past',
+      date: '2026-05-20',
+      allAroundTotal: 60,
+      events: [makeEvent({ apparatus: 'FX', routineMode: 'SAVED', routineId: 'r-fx' })],
+    });
+
+    const result = computeDisciplinePersonalBests([meetA, meetB, unlogged]);
+
+    expect(result.bestAAMeetId).toBe('scored-a');
+    expect(result.pbByApparatus.get('FX')).toBe(13.4);
+    expect(result.pbByApparatus.get('BB')).toBe(12.8);
+  });
+
+  it('returns null bestAAMeetId and empty map when no meets are scored', () => {
+    const upcoming = makeCompetition({
+      id: 'upcoming-only',
+      date: '2026-07-01',
+      events: [makeEvent({ apparatus: 'VT', routineMode: 'SAVED', vaults: [{ vaultRoutineId: 'v-1' }] })],
+    });
+
+    const result = computeDisciplinePersonalBests([upcoming]);
+
+    expect(result.bestAAMeetId).toBeNull();
+    expect(result.pbByApparatus.size).toBe(0);
   });
 });

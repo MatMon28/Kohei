@@ -330,11 +330,9 @@ describe('Slice 2 Gymnast Pages regression suite', () => {
       <EventScoreGrid
         events={events}
         pbApparatusSet={new Set()}
-        meetExpanded={false}
-        expandedApparatus="VT"
+        expandedApparatus={new Set<Apparatus>(['VT'])}
         onToggleApparatus={onToggleApparatus}
         routines={[]}
-        profile={null}
         lang="en"
         t={en}
         code={(ap) => ap}

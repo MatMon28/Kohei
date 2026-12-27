@@ -6,15 +6,18 @@ import type {
   Apparatus,
   Competition,
   CompetitionEvent,
-  GymnastProfile,
   Language,
   Routine,
   Skill,
 } from '../../types';
+import type { AttemptIndex } from '../../utils/attempts';
 import { cn } from '../../utils/cn';
+import { computeCompetitionEventTracking, hasCompetitionScores } from '../../utils/itemStats';
 import { fmt, formatScore } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
+import { EmptyHint } from '../common/Tile';
+import { formatBucketLabels, InteractiveLineChart } from '../stats/charts';
 
 export interface DisciplinePersonalBests {
   pbByApparatus: ReadonlyMap<Apparatus, number>;
@@ -25,11 +28,12 @@ export interface DisciplinePersonalBests {
 export function computeDisciplinePersonalBests(
   meets: readonly Competition[],
 ): DisciplinePersonalBests {
+  const scoredMeets = meets.filter((meet) => hasCompetitionScores(meet));
   const pbByApparatus = new Map<Apparatus, number>();
   let bestAATotal = 0;
   let bestAAMeetId: string | null = null;
 
-  for (const meet of meets) {
+  for (const meet of scoredMeets) {
     const { allAroundTotal, droppedApparatus } = computeCompetitionAllAround(meet.events, {
       discipline: meet.discipline,
       category: meet.category,
@@ -52,7 +56,7 @@ export function computeDisciplinePersonalBests(
 
   return {
     pbByApparatus,
-    bestAAMeetId: meets.length > 1 && bestAATotal > 0 ? bestAAMeetId : null,
+    bestAAMeetId: scoredMeets.length > 1 && bestAATotal > 0 ? bestAAMeetId : null,
   };
 }
 
@@ -60,17 +64,37 @@ export interface EventScoreGridProps {
   events: readonly CompetitionEvent[];
   droppedApparatus?: Apparatus;
   pbApparatusSet: ReadonlySet<Apparatus>;
-  meetExpanded: boolean;
-  expandedApparatus: Apparatus | null;
+  expandedApparatus: ReadonlySet<Apparatus>;
   onToggleApparatus: (apparatus: Apparatus) => void;
   routines: readonly Routine[];
-  profile: GymnastProfile | null;
   lang: Language;
   t: Translations;
   code: (apparatus: Apparatus) => string;
   apparatusName: (apparatus: Apparatus) => string;
   skillName: (skill: Skill) => string;
   resolveSkill: (skillId: string) => Skill | undefined;
+}
+
+export interface EventTrackingGridProps {
+  meet: Competition;
+  today: string;
+  expandedApparatus: ReadonlySet<Apparatus>;
+  onToggleApparatus: (apparatus: Apparatus) => void;
+  attemptIndex: AttemptIndex;
+  routinesById: ReadonlyMap<string, Routine>;
+  onEditMeet: () => void;
+  lang: Language;
+  t: Translations;
+  code: (apparatus: Apparatus) => string;
+  apparatusName: (apparatus: Apparatus) => string;
+}
+
+function getEventGridColsClass(count: number): string {
+  return count === 1
+    ? 'grid-cols-1'
+    : count === 2 || count === 4
+      ? 'grid-cols-2'
+      : 'grid-cols-3';
 }
 
 function ScoreBox({
@@ -100,15 +124,6 @@ function StatusPill({ label }: { label: string }) {
   );
 }
 
-function InlineChip({ label, value }: { label: string; value: string }) {
-  return (
-    <span className="kh-inner inline-flex items-center gap-1 !rounded-[8px] px-2 py-[3px] text-[11px] font-extrabold tabular-nums leading-tight">
-      <span className="text-muted">{label}</span>
-      <span>{value}</span>
-    </span>
-  );
-}
-
 function resolveEventTitle(
   event: CompetitionEvent,
   routine: Routine | undefined,
@@ -131,12 +146,11 @@ function resolveEventTitle(
   return apparatusName(event.apparatus);
 }
 
-/** Pastel apparatus score grid supporting compressed tiles, full-width meet rows, and expanded scorecards. */
+/** Pastel apparatus score grid with multi-expandable individual apparatus scorecards. */
 export function EventScoreGrid({
   events,
   droppedApparatus,
   pbApparatusSet,
-  meetExpanded,
   expandedApparatus,
   onToggleApparatus,
   routines,
@@ -147,18 +161,10 @@ export function EventScoreGrid({
   skillName,
   resolveSkill,
 }: EventScoreGridProps): React.JSX.Element {
-  const gridColsClass = meetExpanded
-    ? 'grid-cols-1'
-    : events.length === 1
-      ? 'grid-cols-1'
-      : events.length === 2 || events.length === 4
-        ? 'grid-cols-2'
-        : 'grid-cols-3';
-
   return (
-    <div className={cn('grid gap-[6px]', gridColsClass)}>
+    <div className={cn('grid gap-[6px]', getEventGridColsClass(events.length))}>
       {events.map((event) => {
-        const isExpanded = expandedApparatus === event.apparatus;
+        const isExpanded = expandedApparatus.has(event.apparatus);
         const isDropped = event.apparatus === droppedApparatus;
         const isPB = !isDropped && pbApparatusSet.has(event.apparatus);
         const routine = event.routineId ? routines.find((r) => r.id === event.routineId) : undefined;
@@ -174,9 +180,7 @@ export function EventScoreGrid({
             : 'bg-tone text-tone-ink',
           isExpanded
             ? 'col-span-full p-[12px] gap-[12px] shadow-[inset_0_0_0_2px_var(--tone-ink)]'
-            : meetExpanded
-              ? 'p-[10px] gap-[6px]'
-              : 'p-[6px] gap-[4px]',
+            : 'p-[6px] gap-[4px]',
         );
 
         if (isExpanded) {
@@ -327,49 +331,148 @@ export function EventScoreGrid({
           );
         }
 
-        if (meetExpanded) {
+        return (
+          <button
+            key={event.apparatus}
+            type="button"
+            data-tone={event.apparatus}
+            aria-expanded={false}
+            onClick={() => onToggleApparatus(event.apparatus)}
+            className={baseClasses}
+          >
+            <div className="flex w-full items-center justify-between gap-1">
+              <span className="inline-flex flex-none" data-tone-ink>
+                <ApparatusIcon apparatus={event.apparatus} size={18} />
+              </span>
+              <span className="flex items-center gap-1">
+                {statusPill && <StatusPill label={statusPill} />}
+                <ChevronDown size={14} strokeWidth={2.4} className="opacity-55" aria-hidden="true" />
+              </span>
+            </div>
+            <span
+              data-tone-ink
+              className={cn(
+                'text-[15px] font-extrabold tabular-nums leading-tight',
+                isDropped && 'line-through opacity-70',
+              )}
+            >
+              {finalScoreText}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Pastel apparatus routine-tracking grid showing hit-rate % tiles and expandable time charts. */
+export function EventTrackingGrid({
+  meet,
+  today,
+  expandedApparatus,
+  onToggleApparatus,
+  attemptIndex,
+  routinesById,
+  onEditMeet,
+  lang,
+  t,
+  code,
+  apparatusName,
+}: EventTrackingGridProps): React.JSX.Element {
+  return (
+    <div className={cn('grid gap-[6px]', getEventGridColsClass(meet.events.length))}>
+      {meet.events.map((event) => {
+        const isExpanded = expandedApparatus.has(event.apparatus);
+        const tracking = computeCompetitionEventTracking(meet, event, attemptIndex, routinesById, today);
+        const pctText = tracking.pct !== null ? `${tracking.pct}%` : '–';
+        const baseClasses = cn(
+          'flex w-full min-w-0 flex-col items-start rounded-[12px] bg-tone text-left text-tone-ink transition-[box-shadow,filter,transform] duration-150',
+          isExpanded
+            ? 'col-span-full p-[12px] gap-[10px] shadow-[inset_0_0_0_2px_var(--tone-ink)]'
+            : 'p-[6px] gap-[4px]',
+        );
+
+        if (isExpanded) {
+          const apparatusLabel = `${code(event.apparatus)} · ${apparatusName(event.apparatus)}`;
+          const apparatusTooltip = apparatusName(event.apparatus);
+          const routineTitle = tracking.linkedRoutineNames.length > 0
+            ? tracking.linkedRoutineNames.join(' · ')
+            : t.comp.noRoutineLinked;
+
           return (
-            <button
+            <div
               key={event.apparatus}
-              type="button"
               data-tone={event.apparatus}
-              aria-expanded={false}
-              onClick={() => onToggleApparatus(event.apparatus)}
               className={baseClasses}
             >
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="flex min-w-0 flex-1 items-center gap-2" data-tone-ink>
-                  <ApparatusIcon apparatus={event.apparatus} size={18} className="flex-none" />
-                  <span className="min-w-0 truncate text-[14px] font-extrabold leading-tight">{title}</span>
-                </span>
-                <span className="flex flex-none items-center gap-1.5">
-                  {statusPill && <StatusPill label={statusPill} />}
-                  <span
-                    data-tone-ink
-                    className={cn(
-                      'text-[15px] font-extrabold tabular-nums leading-tight',
-                      isDropped && 'line-through opacity-70',
+              <button
+                type="button"
+                aria-expanded={true}
+                onClick={() => onToggleApparatus(event.apparatus)}
+                className="flex w-full flex-col gap-[8px] text-left"
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="flex min-w-0 flex-1 items-center gap-2" title={apparatusTooltip} data-tone-ink>
+                    <ApparatusIcon apparatus={event.apparatus} size={18} className="flex-none" />
+                    <span className="min-w-0 truncate text-[11px] font-extrabold uppercase tracking-[0.06em]">
+                      {apparatusLabel}
+                    </span>
+                  </span>
+                  <span className="flex flex-none items-center gap-1.5">
+                    <StatusPill label={pctText} />
+                    <ChevronDown size={14} strokeWidth={2.4} className="rotate-180 opacity-55" aria-hidden="true" />
+                  </span>
+                </div>
+
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="min-w-0 flex-1 truncate text-[16px] font-extrabold leading-[1.2] tracking-tight" data-tone-ink>
+                    {routineTitle}
+                  </span>
+                  {tracking.total > 0 && (
+                    <StatusPill label={fmt(t.comp.trackingWindow, { nailed: tracking.nailed, total: tracking.total })} />
+                  )}
+                </div>
+              </button>
+
+              <div className="kh-inner w-full !rounded-[12px] !p-[10px] text-left">
+                {!tracking.hasLinkedRoutine ? (
+                  <EmptyHint
+                    variant="plain"
+                    action={(
+                      <button
+                        type="button"
+                        className="kh-btn pressable"
+                        data-size="sm"
+                        onClick={onEditMeet}
+                      >
+                        {t.common.edit}
+                      </button>
                     )}
                   >
-                    {finalScoreText}
-                  </span>
-                  <ChevronDown size={14} strokeWidth={2.4} className="opacity-55" aria-hidden="true" />
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-[4px] pl-[26px]">
-                {vaults.length === 2 ? (
-                  <>
-                    <InlineChip label="V1" value={formatScore(vaults[0]?.score, lang, 3)} />
-                    <InlineChip label="V2" value={formatScore(vaults[1]?.score, lang, 3)} />
-                  </>
+                    {t.comp.linkRoutineHint}
+                  </EmptyHint>
+                ) : tracking.total === 0 ? (
+                  <EmptyHint variant="inset">{t.comp.noTrackingAttempts}</EmptyHint>
                 ) : (
-                  <>
-                    <InlineChip label="D" value={formatScore(event.dScore, lang, 3)} />
-                    <InlineChip label="E" value={formatScore(event.eScore, lang, 3)} />
-                  </>
+                  <InteractiveLineChart
+                    series={tracking.series.map((s) => ({
+                      id: s.id,
+                      name: s.name || apparatusName(event.apparatus),
+                      tone: event.apparatus,
+                      values: s.values,
+                      dashed: s.dashed,
+                    }))}
+                    buckets={tracking.buckets.map((b) => formatBucketLabels(b, tracking.granularity, lang))}
+                    min={0}
+                    max={100}
+                    yLabels={['100%', '50%', '0%']}
+                    unit="%"
+                    height={132}
+                    label={`${apparatusName(event.apparatus)} · ${t.comp.successRate}`}
+                  />
                 )}
               </div>
-            </button>
+            </div>
           );
         }
 
@@ -386,19 +489,10 @@ export function EventScoreGrid({
               <span className="inline-flex flex-none" data-tone-ink>
                 <ApparatusIcon apparatus={event.apparatus} size={18} />
               </span>
-              <span className="flex items-center gap-1">
-                {isDropped && <StatusPill label={t.comp.drop} />}
-                <ChevronDown size={14} strokeWidth={2.4} className="opacity-55" aria-hidden="true" />
-              </span>
+              <ChevronDown size={14} strokeWidth={2.4} className="opacity-55" aria-hidden="true" />
             </div>
-            <span
-              data-tone-ink
-              className={cn(
-                'text-[15px] font-extrabold tabular-nums leading-tight',
-                isDropped && 'line-through opacity-70',
-              )}
-            >
-              {finalScoreText}
+            <span data-tone-ink className="text-[15px] font-extrabold tabular-nums leading-tight">
+              {pctText}
             </span>
           </button>
         );
