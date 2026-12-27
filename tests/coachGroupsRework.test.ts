@@ -3,6 +3,7 @@ import { emptyState } from '../src/context/appStorage';
 import {
   addAthleteToCoachGroup,
   archiveCoachGroup,
+  moveCoachGroupAthlete,
   reorderCoachGroupAthletes,
   unarchiveCoachGroup,
 } from '../src/context/actions/coach';
@@ -20,6 +21,7 @@ import type {
 import { sortGroupAthletesForRoster } from '../src/utils/coachGroupMode';
 import {
   groupScheduleChanged,
+  moveGroupAthleteToSubgroup,
   orderGroupAthletes,
   reorderGroupSubgroupAthletes,
   resolveGroupDefaultSessions,
@@ -662,5 +664,93 @@ describe('buildCoachDemoState', () => {
       Object.values(g.daySchedules ?? {}).some((slots) => (slots?.length ?? 0) >= 2),
     );
     expect(hasMultiSessionDay).toBe(true);
+  });
+});
+
+describe('moveGroupAthleteToSubgroup & moveCoachGroupAthlete', () => {
+  const makeSubgrouped = () =>
+    makeGroup({
+      id: 'grp_1',
+      subgroups: [
+        { id: 'sg_a', name: 'A', short: 'A' },
+        { id: 'sg_b', name: 'B', short: 'B' },
+        { id: 'sg_empty', name: 'C', short: 'C' },
+      ],
+      athleteOrder: ['a1', 'a2', 'b1'],
+    });
+
+  it('moves an athlete across subgroups and updates order', () => {
+    const group = makeSubgrouped();
+    const members = [
+      makeAthlete('a1', 'Alice', { groupIds: ['grp_1'], subgroupByGroup: { grp_1: 'sg_a' } }),
+      makeAthlete('a2', 'Bea', { groupIds: ['grp_1'], subgroupByGroup: { grp_1: 'sg_a' } }),
+      makeAthlete('b1', 'Cara', { groupIds: ['grp_1'], subgroupByGroup: { grp_1: 'sg_b' } }),
+    ];
+
+    const res = moveGroupAthleteToSubgroup(group, members, 'a1', 'sg_b', 1);
+    expect(res).toEqual({
+      subgroupId: 'sg_b',
+      nextOrder: ['a2', 'b1', 'a1'],
+      changed: true,
+    });
+  });
+
+  it('moves an athlete into an empty subgroup and into unassigned', () => {
+    const group = makeSubgrouped();
+    const members = [
+      makeAthlete('a1', 'Alice', { groupIds: ['grp_1'], subgroupByGroup: { grp_1: 'sg_a' } }),
+      makeAthlete('a2', 'Bea', { groupIds: ['grp_1'], subgroupByGroup: { grp_1: 'sg_a' } }),
+      makeAthlete('b1', 'Cara', { groupIds: ['grp_1'], subgroupByGroup: { grp_1: 'sg_b' } }),
+    ];
+
+    const toEmpty = moveGroupAthleteToSubgroup(group, members, 'a2', 'sg_empty', 0);
+    expect(toEmpty).toEqual({
+      subgroupId: 'sg_empty',
+      nextOrder: ['a1', 'b1', 'a2'],
+      changed: true,
+    });
+
+    const toUnassigned = moveGroupAthleteToSubgroup(group, members, 'b1', '__unassigned__', 0);
+    expect(toUnassigned).toEqual({
+      subgroupId: undefined,
+      nextOrder: ['a1', 'a2', 'b1'],
+      changed: true,
+    });
+  });
+
+  it('detects no-op when dropped back in the same slot', () => {
+    const group = makeSubgrouped();
+    const members = [
+      makeAthlete('a1', 'Alice', { groupIds: ['grp_1'], subgroupByGroup: { grp_1: 'sg_a' } }),
+      makeAthlete('a2', 'Bea', { groupIds: ['grp_1'], subgroupByGroup: { grp_1: 'sg_a' } }),
+    ];
+
+    const res = moveGroupAthleteToSubgroup(group, members, 'a1', 'sg_a', 0);
+    expect(res.changed).toBe(false);
+    expect(res.subgroupId).toBe('sg_a');
+    expect(res.nextOrder).toEqual(['a1', 'a2']);
+  });
+
+  it('atomically updates subgroupByGroup, clears music order, and removes key when unassigned', () => {
+    const group = makeSubgrouped();
+    const a1 = makeAthlete('a1', 'Alice', { groupIds: ['grp_1'], subgroupByGroup: { grp_1: 'sg_a' } });
+    const b1 = makeAthlete('b1', 'Cara', { groupIds: ['grp_1'], subgroupByGroup: { grp_1: 'sg_b' } });
+    const base = makeState({
+      coachGroups: [group],
+      coachAthletes: [a1, b1],
+      settings: {
+        ...emptyState().settings,
+        coachGymnastMusicOrder: { grp_1: ['b1', 'a1'], grp_other: ['x1'] },
+      },
+    });
+
+    const moved = moveCoachGroupAthlete(base, 'grp_1', 'a1', 'sg_b', ['b1', 'a1']);
+    expect(moved.coachAthletes.find((a) => a.id === 'a1')?.subgroupByGroup.grp_1).toBe('sg_b');
+    expect(moved.coachGroups[0].athleteOrder).toEqual(['b1', 'a1']);
+    expect(moved.settings.coachGymnastMusicOrder).toEqual({ grp_other: ['x1'] });
+
+    const unassigned = moveCoachGroupAthlete(moved, 'grp_1', 'a1', undefined, ['b1', 'a1']);
+    const updatedA1 = unassigned.coachAthletes.find((a) => a.id === 'a1');
+    expect('grp_1' in (updatedA1?.subgroupByGroup ?? {})).toBe(false);
   });
 });

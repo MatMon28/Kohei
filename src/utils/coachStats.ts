@@ -8,7 +8,8 @@ import {
   type AthleteScheduleStateSlice,
 } from './coachSchedule';
 import { getBlockSubgroupLanes } from './coachScheduleSplit';
-import { parseDay } from './dates';
+import { parseDay, rangeDays, shiftDay, todayKey } from './dates';
+import { weekDaysOf, weekStartOf } from './planning';
 
 export interface CoachAttendanceStats {
   totalSlots: number;
@@ -228,6 +229,126 @@ export function computeGroupAttendanceMatrix(
     total,
     pct: total > 0 ? Math.round((attended / total) * 100) : null,
     rows,
+  };
+}
+
+export interface AthleteAttendanceDayEntry {
+  groupId: string;
+  groupName: string;
+  groupTone: string;
+  status: AttendanceStatus;
+}
+
+export interface AthleteAttendanceDayCell {
+  date: string;
+  inRange: boolean;
+  isFuture: boolean;
+  entries: AthleteAttendanceDayEntry[];
+  /** Worst status if multiple groups trained that day: ABSENT > LATE > PRESENT. Undefined if no scheduled sessions. */
+  status?: AttendanceStatus;
+}
+
+export interface AthleteAttendanceWeekRow {
+  weekStart: string;
+  /** Always 7 cells ordered by `orderedWeekdays(weekStartsOnMonday)`. */
+  days: AthleteAttendanceDayCell[];
+}
+
+export interface AthleteAttendancePeriod {
+  present: number;
+  late: number;
+  absent: number;
+  attended: number;
+  total: number;
+  pct: number | null;
+  weeks: AthleteAttendanceWeekRow[];
+}
+
+function worstAttendanceStatus(entries: AthleteAttendanceDayEntry[]): AttendanceStatus | undefined {
+  if (entries.length === 0) return undefined;
+  if (entries.some((e) => e.status === 'ABSENT')) return 'ABSENT';
+  if (entries.some((e) => e.status === 'LATE')) return 'LATE';
+  return 'PRESENT';
+}
+
+export function computeAthleteAttendancePeriod(
+  state: Pick<AppState, 'coachGroups' | 'coachAttendance' | 'coachRecurringPlans' | 'coachDayPlans'>,
+  athlete: Pick<CoachAthlete, 'id' | 'groupIds'>,
+  fromDate: string,
+  toDate: string,
+  weekStartsOnMonday: boolean,
+  today?: string,
+): AthleteAttendancePeriod {
+  const from = fromDate <= toDate ? fromDate : toDate;
+  const to = fromDate <= toDate ? toDate : fromDate;
+  const todayDate = today ?? todayKey();
+
+  const attMap = new Map<string, AttendanceStatus>();
+  for (const rec of state.coachAttendance) {
+    if (rec.athleteId === athlete.id) {
+      attMap.set(`${rec.date}:${rec.groupId}`, rec.status);
+    }
+  }
+
+  const groupIdSet = new Set(athlete.groupIds);
+  const athleteGroups = state.coachGroups.filter((g) => groupIdSet.has(g.id));
+
+  let present = 0;
+  let late = 0;
+  let absent = 0;
+  const dayDataMap = new Map<string, { entries: AthleteAttendanceDayEntry[]; status?: AttendanceStatus }>();
+
+  for (const date of rangeDays(from, to)) {
+    if (date > todayDate) continue;
+    const entries: AthleteAttendanceDayEntry[] = [];
+    for (const group of athleteGroups) {
+      const resolved = resolveEffectiveGroupDay(state, group, date);
+      if (resolved.isRest || resolved.sessions.length === 0) continue;
+      const status = attMap.get(`${date}:${group.id}`) ?? 'PRESENT';
+      entries.push({
+        groupId: group.id,
+        groupName: group.name,
+        groupTone: group.tone,
+        status,
+      });
+      if (status === 'PRESENT') present += 1;
+      else if (status === 'LATE') late += 1;
+      else absent += 1;
+    }
+    if (entries.length > 0) {
+      dayDataMap.set(date, { entries, status: worstAttendanceStatus(entries) });
+    }
+  }
+
+  const weeks: AthleteAttendanceWeekRow[] = [];
+  let ws = weekStartOf(from, weekStartsOnMonday);
+  while (ws <= to) {
+    const days: AthleteAttendanceDayCell[] = weekDaysOf(ws).map((d) => {
+      const inRange = d >= from && d <= to;
+      const isFuture = d > todayDate;
+      const data = inRange && !isFuture ? dayDataMap.get(d) : undefined;
+      return {
+        date: d,
+        inRange,
+        isFuture,
+        entries: data?.entries ?? [],
+        status: data?.status,
+      };
+    });
+    weeks.push({ weekStart: ws, days });
+    ws = shiftDay(ws, 7);
+  }
+
+  const total = present + late + absent;
+  const attended = present + late;
+  return {
+    present,
+    late,
+    absent,
+    attended,
+    total,
+    pct: total > 0 ? Math.round((attended / total) * 100) : null,
+    weeks,
   };
 }
 

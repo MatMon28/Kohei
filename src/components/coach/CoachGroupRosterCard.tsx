@@ -10,7 +10,11 @@ import {
   Plus,
 } from 'lucide-react';
 import { useMemo, useState, type ReactElement } from 'react';
-import { addAthleteToCoachGroup, reorderCoachGroupAthletes } from '../../context/actions';
+import {
+  addAthleteToCoachGroup,
+  moveCoachGroupAthlete,
+  reorderCoachGroupAthletes,
+} from '../../context/actions';
 import { useAppState } from '../../context/AppContext';
 import type {
   Apparatus,
@@ -26,6 +30,7 @@ import { cn } from '../../utils/cn';
 import {
   getGroupDaySessionSlots,
   groupMembersBySubgroup,
+  moveGroupAthleteToSubgroup,
   reorderGroupSubgroupAthletes,
   type GroupRosterBucket,
 } from '../../utils/coachGroups';
@@ -36,6 +41,7 @@ import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { ChipChoice } from '../common/Controls';
 import { EmptyHint } from '../common/Tile';
+import { useSubgroupRosterDrag, type RosterDropTarget } from './useSubgroupRosterDrag';
 
 export interface CoachGroupRosterCardProps {
   group: CoachGroup;
@@ -89,108 +95,294 @@ function buildSchedulePills(
   return Array.from(daysByPattern.entries()).map(([sig, days]) => `${days.join(', ')} · ${sig}`);
 }
 
-interface RosterSectionListProps {
-  bucket: GroupRosterBucket;
+interface AthleteRosterRowProps {
+  athlete: CoachAthlete;
+  groupTone: CoachGroup['tone'];
+  category?: CoachCategory;
+  injuryInfo?: { count: number; restricted: Apparatus[]; injuries: CoachInjury[] };
+  canReorder: boolean;
+  isDragging: boolean;
+  rowRef: (el: HTMLElement | null) => void;
+  handleProps?: React.HTMLAttributes<HTMLElement>;
+  rowDragProps?: React.HTMLAttributes<HTMLElement>;
+  onOpenAthlete: (athleteId: string) => void;
+}
+
+function AthleteRosterRow({
+  athlete,
+  groupTone,
+  category,
+  injuryInfo,
+  canReorder,
+  isDragging,
+  rowRef,
+  handleProps,
+  rowDragProps,
+  onOpenAthlete,
+}: AthleteRosterRowProps): ReactElement {
+  const { apparatusName, t } = useAppState();
+  const injuryCount = injuryInfo?.count ?? 0;
+  const restrictedAps = injuryInfo?.restricted ?? [];
+
+  return (
+    <div
+      ref={rowRef}
+      data-tone={isDragging ? groupTone : undefined}
+      className={cn(
+        'flex items-center gap-2 rounded-xl border border-line bg-inset/60 px-2.5 py-2',
+        isDragging && 'opacity-75 ring-1 ring-tone-border shadow-md',
+      )}
+      {...(canReorder ? rowDragProps : undefined)}
+    >
+      {canReorder && (
+        <button
+          type="button"
+          className="cursor-grab touch-none text-muted active:cursor-grabbing"
+          aria-label={t.common.dragToReorder}
+          title={t.common.dragToReorder}
+          {...handleProps}
+        >
+          <GripVertical size={15} />
+        </button>
+      )}
+      <button
+        type="button"
+        className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
+        onClick={() => onOpenAthlete(athlete.id)}
+      >
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-extrabold text-ink">{athlete.name}</div>
+          {category && (
+            <div className="truncate text-[11px] font-semibold text-muted">{category.name}</div>
+          )}
+        </div>
+        {injuryCount > 0 && (
+          <div className="flex flex-none flex-wrap items-center justify-end gap-1">
+            {restrictedAps.map((ap) => (
+              <span
+                key={ap}
+                className="grid size-5 flex-none place-items-center rounded-full bg-tone text-tone-ink"
+                data-tone={ap}
+                data-tone-ink
+                aria-label={apparatusName(ap)}
+                title={apparatusName(ap)}
+              >
+                <ApparatusIcon apparatus={ap} size={12} />
+              </span>
+            ))}
+            <span className="kh-tag flex-none" data-tone="FAIL">
+              <AlertTriangle size={11} /> {injuryCount}
+            </span>
+          </div>
+        )}
+      </button>
+    </div>
+  );
+}
+
+interface FlatRosterListProps {
   group: CoachGroup;
-  allMembers: CoachAthlete[];
+  members: CoachAthlete[];
   categoryMap: Map<string, CoachCategory>;
   activeInjuriesByAthlete: CoachGroupRosterCardProps['activeInjuriesByAthlete'];
   onOpenAthlete: (athleteId: string) => void;
 }
 
-function RosterSectionList({
-  bucket,
+function FlatRosterList({
   group,
-  allMembers,
+  members,
   categoryMap,
   activeInjuriesByAthlete,
   onOpenAthlete,
-}: RosterSectionListProps): ReactElement {
-  const { mutate, apparatusName, t } = useAppState();
-  const canReorder = !group.archived && bucket.athletes.length > 1;
+}: FlatRosterListProps): ReactElement {
+  const { mutate } = useAppState();
+  const canReorder = !group.archived && members.length > 1;
 
   const { dragIndex, getHandleProps, getRowDragProps, registerRow } = usePointerReorder(
-    bucket.athletes.length,
+    members.length,
     (from, to) => {
       if (group.archived || from === to) return;
-      const nextOrder = reorderGroupSubgroupAthletes(group, allMembers, bucket.id, from, to);
+      const nextOrder = reorderGroupSubgroupAthletes(group, members, '__all__', from, to);
       mutate((s) => reorderCoachGroupAthletes(s, group.id, nextOrder));
     },
   );
 
   return (
     <div className="space-y-1.5">
-      {group.subgroups.length > 0 && (
-        <div className="px-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">
-          {bucket.subgroup ? bucket.subgroup.name : t.coach.groups.unassignedSubgroup} (
-          {bucket.athletes.length})
-        </div>
-      )}
-      <div className="space-y-1.5">
-        {bucket.athletes.map((ath, idx) => {
-          const cat = ath.categoryId ? categoryMap.get(ath.categoryId) : undefined;
-          const injuryInfo = activeInjuriesByAthlete.get(ath.id);
-          const injuryCount = injuryInfo?.count ?? 0;
-          const restrictedAps = injuryInfo?.restricted ?? [];
-          const isDragging = dragIndex === idx;
+      {members.map((ath, idx) => (
+        <AthleteRosterRow
+          key={ath.id}
+          athlete={ath}
+          groupTone={group.tone}
+          category={ath.categoryId ? categoryMap.get(ath.categoryId) : undefined}
+          injuryInfo={activeInjuriesByAthlete.get(ath.id)}
+          canReorder={canReorder}
+          isDragging={dragIndex === idx}
+          rowRef={registerRow(idx)}
+          handleProps={canReorder ? getHandleProps(idx) : undefined}
+          rowDragProps={canReorder ? getRowDragProps(idx) : undefined}
+          onOpenAthlete={onOpenAthlete}
+        />
+      ))}
+    </div>
+  );
+}
 
-          return (
-            <div
-              key={ath.id}
-              ref={registerRow(idx)}
-              data-tone={isDragging ? group.tone : undefined}
-              className={cn(
-                'flex items-center gap-2 rounded-xl border border-line bg-inset/60 px-2.5 py-2',
-                isDragging && 'opacity-75 ring-1 ring-tone-border',
-              )}
-              {...(canReorder ? getRowDragProps(idx) : {})}
-            >
-              {canReorder && (
-                <button
-                  type="button"
-                  className="cursor-grab touch-none text-muted active:cursor-grabbing"
-                  aria-label={t.common.dragToReorder}
-                  title={t.common.dragToReorder}
-                  {...getHandleProps(idx)}
-                >
-                  <GripVertical size={15} />
-                </button>
-              )}
-              <button
-                type="button"
-                className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
-                onClick={() => onOpenAthlete(ath.id)}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-extrabold text-ink">{ath.name}</div>
-                  {cat && (
-                    <div className="truncate text-[11px] font-semibold text-muted">{cat.name}</div>
-                  )}
-                </div>
-                {injuryCount > 0 && (
-                  <div className="flex flex-none flex-wrap items-center justify-end gap-1">
-                    {restrictedAps.map((ap) => (
-                      <span
-                        key={ap}
-                        className="grid size-5 flex-none place-items-center rounded-full bg-tone text-tone-ink"
-                        data-tone={ap}
-                        data-tone-ink
-                        aria-label={apparatusName(ap)}
-                        title={apparatusName(ap)}
-                      >
-                        <ApparatusIcon apparatus={ap} size={12} />
-                      </span>
-                    ))}
-                    <span className="kh-tag flex-none" data-tone="FAIL">
-                      <AlertTriangle size={11} /> {injuryCount}
-                    </span>
-                  </div>
-                )}
-              </button>
+interface SubgroupRosterListProps {
+  group: CoachGroup;
+  members: CoachAthlete[];
+  baseBuckets: GroupRosterBucket[];
+  categoryMap: Map<string, CoachCategory>;
+  activeInjuriesByAthlete: CoachGroupRosterCardProps['activeInjuriesByAthlete'];
+  onOpenAthlete: (athleteId: string) => void;
+}
+
+function DropInsertionLine({ tone }: { tone: CoachGroup['tone'] }): ReactElement {
+  return (
+    <div
+      className="h-0.5 rounded-full bg-tone-accent"
+      data-tone={tone}
+      aria-hidden="true"
+    />
+  );
+}
+
+function SubgroupRosterList({
+  group,
+  members,
+  baseBuckets,
+  categoryMap,
+  activeInjuriesByAthlete,
+  onOpenAthlete,
+}: SubgroupRosterListProps): ReactElement {
+  const { mutate, t } = useAppState();
+  const canReorder = !group.archived;
+
+  const handleMove = (athleteId: string, targetBucketId: string, targetIndex: number) => {
+    if (group.archived) return;
+    const result = moveGroupAthleteToSubgroup(
+      group,
+      members,
+      athleteId,
+      targetBucketId,
+      targetIndex,
+    );
+    if (!result.changed) return;
+    mutate((s) =>
+      moveCoachGroupAthlete(s, group.id, athleteId, result.subgroupId, result.nextOrder),
+    );
+  };
+
+  const hasUnassigned = baseBuckets.some((b) => b.id === '__unassigned__');
+  const {
+    draggingAthleteId,
+    dropTarget,
+    registerBucket,
+    registerRow,
+    getHandleProps,
+    getRowDragProps,
+  } = useSubgroupRosterDrag(baseBuckets, canReorder, handleMove);
+
+  const visibleBuckets =
+    canReorder && draggingAthleteId && !hasUnassigned
+      ? [...baseBuckets, { id: '__unassigned__', athletes: [] }]
+      : baseBuckets;
+
+  let origin: { bucketId: string; index: number } | null = null;
+  if (draggingAthleteId) {
+    for (const bucket of baseBuckets) {
+      const idx = bucket.athletes.findIndex((a) => a.id === draggingAthleteId);
+      if (idx !== -1) {
+        origin = { bucketId: bucket.id, index: idx };
+        break;
+      }
+    }
+  }
+
+  const isTargetChanged = (target: RosterDropTarget | null, bucketId: string): boolean =>
+    Boolean(
+      target &&
+        target.bucketId === bucketId &&
+        !(origin && origin.bucketId === bucketId && target.index === origin.index),
+    );
+
+  return (
+    <div className="space-y-2.5">
+      {visibleBuckets.map((bucket) => {
+        const isDraggingActive = draggingAthleteId !== null;
+        const isDropBucket = isDraggingActive && dropTarget?.bucketId === bucket.id;
+        const showInsertionLine = isTargetChanged(dropTarget, bucket.id);
+        const targetIndex = dropTarget?.index ?? -1;
+        const nonDraggedCount = bucket.athletes.filter(
+          (a) => a.id !== draggingAthleteId,
+        ).length;
+        let nonDraggedCursor = 0;
+
+        return (
+          <div
+            key={bucket.id}
+            ref={registerBucket(bucket.id)}
+            data-tone={isDropBucket ? group.tone : undefined}
+            className={cn(
+              'space-y-1.5 rounded-xl transition-colors',
+              isDropBucket && '-mx-1.5 bg-tone/10 px-1.5 py-1 ring-1 ring-tone-border',
+            )}
+          >
+            <div className="px-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">
+              {bucket.subgroup ? bucket.subgroup.name : t.coach.groups.unassignedSubgroup} (
+              {bucket.athletes.length})
             </div>
-          );
-        })}
-      </div>
+
+            {bucket.athletes.length === 0 ? (
+              <div
+                data-tone={isDropBucket ? group.tone : undefined}
+                className={cn(
+                  'rounded-xl border border-dashed px-3 py-2 text-center text-[11px] font-medium',
+                  isDropBucket
+                    ? 'border-tone-border text-ink'
+                    : 'border-line text-muted',
+                )}
+              >
+                {t.coach.groups.dropHere}
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {bucket.athletes.map((ath, idx) => {
+                  const isDraggedRow = draggingAthleteId === ath.id;
+                  const showLineBefore =
+                    showInsertionLine && !isDraggedRow && targetIndex === nonDraggedCursor;
+                  if (!isDraggedRow) nonDraggedCursor += 1;
+
+                  return (
+                    <div key={ath.id} className="space-y-1.5">
+                      {showLineBefore && <DropInsertionLine tone={group.tone} />}
+                      <AthleteRosterRow
+                        athlete={ath}
+                        groupTone={group.tone}
+                        category={ath.categoryId ? categoryMap.get(ath.categoryId) : undefined}
+                        injuryInfo={activeInjuriesByAthlete.get(ath.id)}
+                        canReorder={canReorder}
+                        isDragging={isDraggedRow}
+                        rowRef={registerRow(ath.id)}
+                        handleProps={
+                          canReorder ? getHandleProps(ath.id, bucket.id, idx) : undefined
+                        }
+                        rowDragProps={
+                          canReorder ? getRowDragProps(ath.id, bucket.id, idx) : undefined
+                        }
+                        onOpenAthlete={onOpenAthlete}
+                      />
+                    </div>
+                  );
+                })}
+                {showInsertionLine && targetIndex >= nonDraggedCount && (
+                  <DropInsertionLine tone={group.tone} />
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -226,7 +418,11 @@ export function CoachGroupRosterCard({
     [group, t.plan.weekdaysShort, state.settings.weekStartsOnMonday],
   );
 
-  const buckets = useMemo(() => groupMembersBySubgroup(group, members, false), [group, members]);
+  const includeEmptySubgroups = group.subgroups.length > 0 && !group.archived;
+  const buckets = useMemo(
+    () => groupMembersBySubgroup(group, members, includeEmptySubgroups),
+    [group, members, includeEmptySubgroups],
+  );
 
   const existingCandidates = useMemo(() => {
     const memberIds = new Set(members.map((m) => m.id));
@@ -387,20 +583,23 @@ export function CoachGroupRosterCard({
 
         {members.length === 0 ? (
           <EmptyHint variant="inset">{t.coach.training.noAthletesInGroup}</EmptyHint>
+        ) : group.subgroups.length === 0 ? (
+          <FlatRosterList
+            group={group}
+            members={buckets[0]?.athletes ?? members}
+            categoryMap={categoryMap}
+            activeInjuriesByAthlete={activeInjuriesByAthlete}
+            onOpenAthlete={onOpenAthlete}
+          />
         ) : (
-          <div className="space-y-2.5">
-            {buckets.map((bucket) => (
-              <RosterSectionList
-                key={bucket.id}
-                bucket={bucket}
-                group={group}
-                allMembers={members}
-                categoryMap={categoryMap}
-                activeInjuriesByAthlete={activeInjuriesByAthlete}
-                onOpenAthlete={onOpenAthlete}
-              />
-            ))}
-          </div>
+          <SubgroupRosterList
+            group={group}
+            members={members}
+            baseBuckets={buckets}
+            categoryMap={categoryMap}
+            activeInjuriesByAthlete={activeInjuriesByAthlete}
+            onOpenAthlete={onOpenAthlete}
+          />
         )}
       </div>
 

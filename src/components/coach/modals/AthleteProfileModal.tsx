@@ -252,6 +252,7 @@ export function AthleteProfileModal({
                     <span className="font-extrabold">{grp.name}</span>
                     <ChipChoice
                       compact
+                      allowDeselect
                       value={subgroupByGroup[gid]}
                       onChange={(sgId) => setSubgroupByGroup((prev) => ({ ...prev, [gid]: sgId }))}
                       label={grp.name}
