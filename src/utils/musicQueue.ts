@@ -1,4 +1,5 @@
 import type { AppState, CoachMusicAssignment, CoachMusicMark, CoachMusicTrack } from '../types';
+import { orderGroupAthletes } from './coachGroups';
 
 export const START_BEEP_PRE_SILENCE_SEC = 0.5;
 const START_BEEP_TONE_SEC = 0.45;
@@ -124,6 +125,12 @@ export function buildGymnastGroupQueue(
   const athletesWithMusic = groupAthletes.filter((a) => (activeByAthlete.get(a.id)?.length ?? 0) > 0);
   if (athletesWithMusic.length === 0) return null;
 
+  const group = groupId !== 'UNASSIGNED' ? state.coachGroups.find((g) => g.id === groupId) : undefined;
+  const defaultOrdered = group
+    ? orderGroupAthletes(group, athletesWithMusic)
+    : [...athletesWithMusic].sort((a, b) => a.name.localeCompare(b.name));
+  const defaultRank = new Map(defaultOrdered.map((a, idx) => [a.id, idx]));
+
   const savedOrder = state.settings.coachGymnastMusicOrder?.[groupId] ?? [];
   const rank = new Map(savedOrder.map((id, idx) => [id, idx]));
   const orderedAthletes = [...athletesWithMusic].sort((a, b) => {
@@ -132,7 +139,7 @@ export function buildGymnastGroupQueue(
     if (ra !== undefined && rb !== undefined) return ra - rb;
     if (ra !== undefined) return -1;
     if (rb !== undefined) return 1;
-    return a.name.localeCompare(b.name);
+    return (defaultRank.get(a.id) ?? 0) - (defaultRank.get(b.id) ?? 0);
   });
 
   const items: MusicQueueItem[] = [];

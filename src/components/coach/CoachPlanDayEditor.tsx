@@ -13,6 +13,7 @@ import type {
   CoachPlannedSession,
   PrepCategory,
 } from '../../types';
+import { resolveGroupDefaultSessions } from '../../utils/coachGroups';
 import {
   addMinutesToTime,
   computeBlockMinutes,
@@ -24,7 +25,7 @@ import {
   type EffectiveGroupDay,
 } from '../../utils/coachSchedule';
 import { getBlockSubgroupLanes } from '../../utils/coachScheduleSplit';
-import { formatMinutes } from '../../utils/dates';
+import { formatMinutes, weekdayKeyOf } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { fmt } from '../../utils/search';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
@@ -64,6 +65,7 @@ export interface CoachPlanDayEditorProps {
 export function CoachPlanDayEditor({
   group,
   athlete,
+  date,
   sessions,
   daySource,
   athleteSource,
@@ -82,18 +84,24 @@ export function CoachPlanDayEditor({
   registerBlockEl,
 }: CoachPlanDayEditorProps) {
   const { state, t, lang, code } = useApp();
-  const [draftSessions, setDraftSessions] = useState<CoachPlannedSession[]>(() => [
-    {
-      id: uid(),
-      groupId: group.id,
-      placeId: group.defaultPlaceId,
-      startTime: group.startTime,
-      endTime: group.endTime,
-      name: group.name,
-      isRest: false,
-      blocks: [],
-    },
-  ]);
+  const [draftSessions, setDraftSessions] = useState<CoachPlannedSession[]>(() => {
+    const defaults = resolveGroupDefaultSessions(group, weekdayKeyOf(date));
+    if (defaults.length > 0) {
+      return defaults.map((s) => ({ ...s, id: uid() }));
+    }
+    return [
+      {
+        id: uid(),
+        groupId: group.id,
+        placeId: group.defaultPlaceId,
+        startTime: group.startTime,
+        endTime: group.endTime,
+        name: group.name,
+        isRest: false,
+        blocks: [],
+      },
+    ];
+  });
   const [editingTimeSessionId, setEditingTimeSessionId] = useState<string | null>(null);
   const [editingDurationSessionId, setEditingDurationSessionId] = useState<string | null>(null);
   const [builderOpenMap, setBuilderOpenMap] = useState<Record<string, boolean>>({});

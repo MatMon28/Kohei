@@ -5,6 +5,7 @@ import { normalizeCoachGroupModeSettings } from '../../context/appStorage';
 import { useCoachGroupModeOptional } from '../../context/CoachGroupModeContext';
 import { prepCategoryName } from '../../data/prepCategories';
 import { hasGroupRecapActivity } from '../../utils/coachGroupMode';
+import { isGroupArchived } from '../../utils/coachGroups';
 import {
   computeAttendanceStats,
   computeCoachedHoursStats,
@@ -162,12 +163,22 @@ export function CoachStatsView() {
     (groupModeActive ||
       hasRecapForFilter ||
       Boolean(lastGroupId && (!groupFilterId || groupFilterId === lastGroupId)));
+  const filterGroups = useMemo(
+    () =>
+      coachGroups.filter((g) => {
+        if (g.isTemporary) return false;
+        if (!isGroupArchived(g)) return true;
+        return g.id === groupFilterId || att.byGroup.some((r) => r.groupId === g.id);
+      }),
+    [coachGroups, groupFilterId, att.byGroup],
+  );
   const defaultRecapGroupId = useMemo(() => {
     if (groupFilterId) return groupFilterId;
-    if (lastGroupId && state.coachGroups.some((g) => g.id === lastGroupId)) return lastGroupId;
-    const withLogs = state.coachGroups.find((g) => hasGroupRecapActivity(state, g.id));
-    return withLogs?.id ?? state.coachGroups[0]?.id;
-  }, [groupFilterId, lastGroupId, state]);
+    const pool = filterGroups.length > 0 ? filterGroups : coachGroups;
+    if (lastGroupId && pool.some((g) => g.id === lastGroupId)) return lastGroupId;
+    const withLogs = pool.find((g) => hasGroupRecapActivity(state, g.id));
+    return withLogs?.id ?? pool[0]?.id;
+  }, [groupFilterId, filterGroups, coachGroups, lastGroupId, state]);
 
   return (
     <div className="space-y-3">
@@ -231,23 +242,29 @@ export function CoachStatsView() {
               >
                 {t.coach.schedule.allGroupsChip}
               </button>
-              {state.coachGroups.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  data-tone={g.tone}
-                  className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                  aria-pressed={groupFilterId === g.id}
-                  onClick={() => {
-                    const next = groupFilterId === g.id ? '' : g.id;
-                    setGroupFilterId(next);
-                    setAthleteFilterId('');
-                    persistStatsFilters({ groupFilterId: next, athleteFilterId: '' });
-                  }}
-                >
-                  {g.name}
-                </button>
-              ))}
+              {filterGroups.map((g) => {
+                const archived = isGroupArchived(g);
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    data-tone={g.tone}
+                    className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
+                    aria-pressed={groupFilterId === g.id}
+                    onClick={() => {
+                      const next = groupFilterId === g.id ? '' : g.id;
+                      setGroupFilterId(next);
+                      setAthleteFilterId('');
+                      persistStatsFilters({ groupFilterId: next, athleteFilterId: '' });
+                    }}
+                  >
+                    <span>
+                      {g.name}
+                      {archived && <span className="opacity-70"> ({t.common.archived})</span>}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             {filterAthletes.length > 0 && (
               <SearchSelectField

@@ -12,6 +12,7 @@ import { restoreCoachAthleteBundle, snapshotCoachAthleteDelete } from '../../../
 import { deleteTrackBinaries } from '../../../storage/audioStore';
 import { apparatusForCoachDiscipline, DISCIPLINE_APPARATUS, LEARNING_STATUSES, STATUS_TONE } from '../../../data/apparatus';
 import type { Apparatus, AttendanceStatus, CoachAthlete, CoachAthleteSkill, Discipline, LearningStatus } from '../../../types';
+import { isGroupArchived } from '../../../utils/coachGroups';
 import { resolveEffectiveGroupDay } from '../../../utils/coachSchedule';
 import { formatDay, shiftDay, timeOf, todayKey } from '../../../utils/dates';
 import { uid } from '../../../utils/ids';
@@ -56,6 +57,14 @@ export function AthleteProfileModal({
     existing?.skillsToLearn.map((sk) => ({ ...sk })) ?? [],
   );
   const [notes, setNotes] = useState(existing?.notes ?? '');
+
+  const selectableGroups = useMemo(
+    () =>
+      state.coachGroups.filter(
+        (g) => !g.isTemporary && (!isGroupArchived(g) || groupIds.includes(g.id)),
+      ),
+    [state.coachGroups, groupIds],
+  );
 
   const derivedDiscipline = useMemo<Discipline>(() => {
     for (const gid of groupIds) {
@@ -222,14 +231,18 @@ export function AthleteProfileModal({
 
         <CoachCategoryPicker mode="single" value={categoryId} onChange={setCategoryId} />
 
-        {state.coachGroups.length > 0 && (
+        {selectableGroups.length > 0 && (
           <Field label={t.coach.nav.groups}>
             <div className="space-y-2">
               <ChipMulti
                 values={groupIds}
                 onChange={setGroupIds}
                 label={t.coach.nav.groups}
-                options={state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone }))}
+                options={selectableGroups.map((g) => ({
+                  value: g.id,
+                  label: isGroupArchived(g) ? `${g.name} (${t.common.archived})` : g.name,
+                  tone: g.tone,
+                }))}
               />
               {groupIds.map((gid) => {
                 const grp = state.coachGroups.find((g) => g.id === gid);

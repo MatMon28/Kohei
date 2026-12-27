@@ -7,6 +7,7 @@ import { prepCategoryName } from '../../data/prepCategories';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import type { Apparatus } from '../../types';
 import { useNowMinutes } from '../../utils/coachClock';
+import { isGroupArchived } from '../../utils/coachGroups';
 import {
   deleteCoachAthleteBlockFromDay,
   deleteCoachBlockFromDay,
@@ -151,6 +152,7 @@ export function CoachScheduleView() {
     if (preview) return [preview.group];
     const dateSet = viewMode === 'DAY' ? new Set([selectedDate]) : new Set(weekDaysOf(weekStart));
     return state.coachGroups.filter((g) => {
+      if (isGroupArchived(g)) return false;
       if (!g.isTemporary) return true;
       return state.coachDayPlans.some(
         (dp) => dp.groupId === g.id && !dp.isRest && dateSet.has(dp.date),

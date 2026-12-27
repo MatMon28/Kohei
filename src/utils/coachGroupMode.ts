@@ -12,6 +12,7 @@ import type {
   PrepLog,
 } from '../types';
 import { unifiedAttempts, type UAttempt } from './attempts';
+import { compareAthletesInGroup } from './coachGroups';
 import {
   buildAthleteDayPlanFromCoach,
   createEmptyAthleteDiary,
@@ -58,8 +59,6 @@ export interface SortedGroupRoster {
   attendanceByAthleteId: Map<string, 'PRESENT' | 'ABSENT' | 'LATE'>;
 }
 
-const nameCompare = (a: CoachAthlete, b: CoachAthlete) => a.name.localeCompare(b.name);
-
 /**
  * Fixed predictable subgroup-divided roster for a group on a given date (no MRU shuffling).
  * `ABSENT` gymnasts are removed from subgroup sections and returned separately so UI can render
@@ -71,6 +70,7 @@ export function sortGroupAthletesForRoster(
   attendance: CoachAttendanceRecord[],
   date: string,
 ): SortedGroupRoster {
+  const cmp = compareAthletesInGroup(group);
   const attendanceByAthleteId = new Map<string, 'PRESENT' | 'ABSENT' | 'LATE'>();
   for (const rec of attendance) {
     if (rec.date === date && rec.groupId === group.id) {
@@ -86,7 +86,7 @@ export function sortGroupAthletesForRoster(
     if (status === 'ABSENT') absent.push(athlete);
     else present.push(athlete);
   }
-  absent.sort(nameCompare);
+  absent.sort(cmp);
 
   const validSubgroupIds = new Set(group.subgroups.map((sg) => sg.id));
   const sections: GroupRosterSection[] = [];
@@ -95,7 +95,7 @@ export function sortGroupAthletesForRoster(
     for (const sg of group.subgroups) {
       const members = present
         .filter((a) => a.subgroupByGroup[group.id] === sg.id)
-        .sort(nameCompare);
+        .sort(cmp);
       if (members.length > 0) {
         sections.push({
           id: sg.id,
@@ -111,7 +111,7 @@ export function sortGroupAthletesForRoster(
         const sgId = a.subgroupByGroup[group.id];
         return !sgId || !validSubgroupIds.has(sgId);
       })
-      .sort(nameCompare);
+      .sort(cmp);
     if (unassigned.length > 0) {
       sections.push({
         id: '__unassigned__',
@@ -125,7 +125,7 @@ export function sortGroupAthletesForRoster(
       id: '__all__',
       label: '',
       short: '',
-      athletes: [...present].sort(nameCompare),
+      athletes: [...present].sort(cmp),
     });
   }
 

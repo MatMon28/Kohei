@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  Archive,
   Clock,
   MapPin,
   Pencil,
@@ -9,37 +10,49 @@ import {
   Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { formatInjuryLabel, isInjuryActiveOnDate } from '../../context/actions';
+import {
+  archiveCoachGroup,
+  formatInjuryLabel,
+  isInjuryActiveOnDate,
+  unarchiveCoachGroup,
+} from '../../context/actions';
 import { useAppState, useAppUi } from '../../context/AppContext';
-import type { Apparatus, CoachAthlete, CoachGroup, CoachInjury } from '../../types';
+import type { Apparatus, CoachAthlete, CoachGroup, CoachInjury, CoachPerson } from '../../types';
+import { formatGroupDaysShort, isGroupArchived } from '../../utils/coachGroups';
 import { computeCoachRangeHours } from '../../utils/coachHours';
 import { resolveEffectiveGroupDay } from '../../utils/coachSchedule';
 import { todayKey } from '../../utils/dates';
 import { weekDaysOf, weekStartOf } from '../../utils/planning';
 import { fmt, matches } from '../../utils/search';
 import { computeTileGridSpans, useExpandedTileSet } from '../../utils/tileGrid';
+import { offerRemovalUndo } from '../../utils/undoRemoval';
 import { ActionDock } from '../common/ActionDock';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { FilterToggleButton, SearchInput } from '../common/Controls';
 import { SwipeTabs } from '../common/SwipeTabs';
-import { EmptyHint, StoredTile } from '../common/Tile';
+import { EmptyHint, ExpandRow, StoredTile } from '../common/Tile';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
-import { CoachGroupsAttendancePanel } from './CoachGroupsAttendancePanel';
+import { CoachGroupRosterCard } from './CoachGroupRosterCard';
 import { CoachPlacesManager } from './CoachPlacesManager';
 import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
 
 type GroupsSubtab = 'groups' | 'athletes' | 'coaches';
 
 export function CoachGroupsView() {
-  const { state, lang, code, apparatusName, t } = useAppState();
+  const { state, mutate, lang, code, apparatusName, t } = useAppState();
   const { openModal } = useAppUi();
   const { open: tourOpen, closeTour } = useCoachPageTour('groups');
   const [subtab, setSubtab] = useState<GroupsSubtab>('groups');
   const [athleteQuery, setAthleteQuery] = useState(() => readUiState().coachFilters?.athletes?.query ?? '');
   const [athleteGroupFilter, setAthleteGroupFilter] = useState(() => readUiState().coachFilters?.athletes?.groupFilterId ?? '');
   const [athleteFiltersOpen, setAthleteFiltersOpen] = useState(false);
+  const [openArchivedIds, setOpenArchivedIds] = useState<Record<string, boolean>>({});
+
+  const toggleArchivedOpen = (groupId: string) => {
+    setOpenArchivedIds((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
 
   const updateAthleteQuery = (q: string) => {
     setAthleteQuery(q);
@@ -54,10 +67,41 @@ export function CoachGroupsView() {
   const [placeFormOpen, setPlaceFormOpen] = useState(false);
 
   const savedGroups = useMemo(() => state.coachGroups.filter((g) => !g.isTemporary), [state.coachGroups]);
+  const activeGroups = useMemo(() => savedGroups.filter((g) => !isGroupArchived(g)), [savedGroups]);
+  const archivedGroups = useMemo(() => savedGroups.filter((g) => isGroupArchived(g)), [savedGroups]);
   const placeMap = useMemo(() => new Map(state.coachPlaces.map((p) => [p.id, p])), [state.coachPlaces]);
   const personMap = useMemo(() => new Map(state.coachPeople.map((p) => [p.id, p])), [state.coachPeople]);
   const categoryMap = useMemo(() => new Map(state.coachCategories.map((c) => [c.id, c])), [state.coachCategories]);
   const groupMap = useMemo(() => new Map(state.coachGroups.map((g) => [g.id, g])), [state.coachGroups]);
+
+  const athleteFilterGroups = useMemo(() => {
+    if (!athleteGroupFilter) return activeGroups;
+    if (activeGroups.some((g) => g.id === athleteGroupFilter)) return activeGroups;
+    const selected = groupMap.get(athleteGroupFilter);
+    return selected && !selected.isTemporary ? [...activeGroups, selected] : activeGroups;
+  }, [activeGroups, athleteGroupFilter, groupMap]);
+
+  const handleArchiveGroup = (group: CoachGroup) => {
+    mutate((s) => archiveCoachGroup(s, group.id));
+    offerRemovalUndo(() => mutate((s) => unarchiveCoachGroup(s, group.id)), {
+      label: t.coach.groups.archivedGroupNotice,
+    });
+  };
+
+  const handleRestoreGroup = (group: CoachGroup) => {
+    mutate((s) => unarchiveCoachGroup(s, group.id));
+    offerRemovalUndo(() => mutate((s) => archiveCoachGroup(s, group.id, group.archivedAt)), {
+      label: t.coach.groups.restoredGroupNotice,
+    });
+  };
+
+  const formatGroupSummary = (group: CoachGroup, members: CoachAthlete[]) => {
+    const membersLabel = members.length === 0
+      ? t.coach.training.noAthletesShort
+      : `${members.length} ${t.coach.groups.athletes.toLowerCase()}`;
+    const daysLabel = formatGroupDaysShort(group.trainingDays, t.plan.weekdaysShort, state.settings.weekStartsOnMonday);
+    return `${membersLabel}${daysLabel ? ` · ${daysLabel}` : ''}`;
+  };
 
   const membersByGroupId = useMemo(() => {
     const map = new Map<string, CoachAthlete[]>();
@@ -76,7 +120,7 @@ export function CoachGroupsView() {
 
   const groupsByCoachId = useMemo(() => {
     const map = new Map<string, CoachGroup[]>();
-    for (const g of state.coachGroups) {
+    for (const g of activeGroups) {
       for (const cid of g.coachIds) {
         let list = map.get(cid);
         if (!list) {
@@ -87,7 +131,7 @@ export function CoachGroupsView() {
       }
     }
     return map;
-  }, [state.coachGroups]);
+  }, [activeGroups]);
 
   const activeInjuriesByAthlete = useMemo(() => {
     const today = todayKey();
@@ -219,8 +263,12 @@ export function CoachGroupsView() {
   const groupsTourPreview = useMemo(() => (tourOpen && savedGroups.length === 0 ? getCoachTourPreview(lang) : null), [tourOpen, savedGroups.length, lang]);
 
   const groupTileKeys = useMemo(
-    () => [...savedGroups.map((g) => `coach-grp:${g.id}`), 'coach-grp:places'],
-    [savedGroups],
+    () => [
+      ...activeGroups.map((g) => `coach-grp:${g.id}`),
+      ...(archivedGroups.length > 0 ? ['coach-grp:archived'] : []),
+      'coach-grp:places',
+    ],
+    [activeGroups, archivedGroups.length],
   );
   const coachTileKeys = useMemo(
     () => state.coachPeople.map((p) => `coach-per:${p.id}`),
@@ -245,6 +293,9 @@ export function CoachGroupsView() {
     : placesCount === 1
       ? t.coach.groups.onePlace
       : fmt(t.coach.groups.placesCount, { n: placesCount });
+  const archivedGroupsSummary = archivedGroups.length === 1
+    ? t.coach.groups.oneGroup
+    : fmt(t.coach.groups.groupsCount, { n: archivedGroups.length });
 
   return (
     <div className="space-y-3">
@@ -271,79 +322,7 @@ export function CoachGroupsView() {
                         </div>
                       </section>
                     )}
-                    {savedGroups.length > 0 ? (
-                      savedGroups.map((group) => {
-                        const members = membersByGroupId.get(group.id) ?? [];
-                        const place = group.defaultPlaceId ? placeMap.get(group.defaultPlaceId) : undefined;
-                        const coaches = group.coachIds.map((id) => personMap.get(id)).filter(Boolean);
-                        const cats = group.categoryIds.map((id) => categoryMap.get(id)?.name).filter(Boolean);
-                        const discLabel = group.discipline === 'BOTH' ? t.coach.groups.bothDisciplines : t.discipline[group.discipline];
-                        const membersLabel = members.length === 0
-                          ? t.coach.training.noAthletesShort
-                          : `${members.length} ${t.coach.groups.athletes.toLowerCase()}`;
-
-                        return (
-                          <StoredTile
-                            key={group.id}
-                            tileKey={`coach-grp:${group.id}`}
-                            tone={group.tone}
-                            icon={<Users size={20} />}
-                            code={group.name}
-                            label={group.name}
-                            compact
-                            spanFull={groupSpans[`coach-grp:${group.id}`] === 2}
-                            compactSummary={`${membersLabel} · ${discLabel}`}
-                            summary={`${membersLabel} · ${discLabel}${cats.length ? ` · ${cats.join(', ')}` : ''}`}
-                          >
-                            <div className="space-y-3">
-                              <div className="flex flex-wrap gap-1.5 text-xs">
-                                <span className="kh-tag tabular-nums" data-tone={group.tone}>
-                                  <Clock size={12} /> {group.trainingDays.map((wd) => t.plan.weekdaysShort[wd]).join(', ')} · {group.startTime}–{group.endTime}
-                                </span>
-                                {place && (
-                                  <span className="kh-tag" data-tone={place.tone ?? 'NEUTRAL'}>
-                                    <MapPin size={12} /> {place.name}
-                                  </span>
-                                )}
-                                {coaches.map((c) => c && (
-                                  <span key={c.id} className="kh-tag" data-tone={c.tone}>{c.name}</span>
-                                ))}
-                              </div>
-
-                              {group.subgroups.length > 0 && (
-                                <div className="space-y-1.5">
-                                  <div className="text-xs font-extrabold uppercase tracking-[0.06em] text-muted">{t.coach.groups.subgroupsTitle}</div>
-                                  <div className="grid gap-1.5 sm:grid-cols-2">
-                                    {group.subgroups.map((sg) => {
-                                      const sgMembers = members.filter((m) => m.subgroupByGroup[group.id] === sg.id);
-                                      return (
-                                        <div key={sg.id} className="kh-inner p-2.5 text-xs">
-                                          <div className="font-extrabold">{sg.name} ({sgMembers.length})</div>
-                                          {sgMembers.length > 0 && (
-                                            <div className="mt-1 text-muted">{sgMembers.map((m) => m.name).join(', ')}</div>
-                                          )}
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                              )}
-
-                              <CoachGroupsAttendancePanel group={group} members={members} />
-
-                              <button
-                                type="button"
-                                className="kh-btn pressable w-full"
-                                data-size="sm"
-                                onClick={() => openModal({ type: 'coachGroup', groupId: group.id })}
-                              >
-                                <Pencil size={14} /> {t.coach.groups.editGroup}
-                              </button>
-                            </div>
-                          </StoredTile>
-                        );
-                      })
-                    ) : (
+                    {activeGroups.length === 0 && archivedGroups.length === 0 ? (
                       <section className="kh-card col-span-2 p-4">
                         <EmptyHint
                           action={
@@ -355,6 +334,102 @@ export function CoachGroupsView() {
                           {t.coach.training.noGroupsYet}
                         </EmptyHint>
                       </section>
+                    ) : (
+                      activeGroups.map((group) => {
+                        const members = membersByGroupId.get(group.id) ?? [];
+                        const place = group.defaultPlaceId ? placeMap.get(group.defaultPlaceId) : undefined;
+                        const coaches = group.coachIds
+                          .map((id) => personMap.get(id))
+                          .filter((c): c is CoachPerson => Boolean(c));
+                        const summaryText = formatGroupSummary(group, members);
+
+                        return (
+                          <StoredTile
+                            key={group.id}
+                            tileKey={`coach-grp:${group.id}`}
+                            tone={group.tone}
+                            icon={<Users size={20} />}
+                            code={group.name}
+                            label={group.name}
+                            compact
+                            neutralBody
+                            spanFull={groupSpans[`coach-grp:${group.id}`] === 2}
+                            compactSummary={summaryText}
+                            summary={summaryText}
+                          >
+                            <CoachGroupRosterCard
+                              group={group}
+                              members={members}
+                              place={place}
+                              coaches={coaches}
+                              categoryMap={categoryMap}
+                              activeInjuriesByAthlete={activeInjuriesByAthlete}
+                              allAthletes={state.coachAthletes}
+                              onOpenAttendance={() => openModal({ type: 'coachGroupAttendance', groupId: group.id })}
+                              onToggleArchive={() => handleArchiveGroup(group)}
+                              onEdit={() => openModal({ type: 'coachGroup', groupId: group.id })}
+                              onOpenAthlete={(athleteId) => openModal({ type: 'coachAthlete', athleteId })}
+                            />
+                          </StoredTile>
+                        );
+                      })
+                    )}
+
+                    {/* Archived Groups Tile */}
+                    {archivedGroups.length > 0 && (
+                      <StoredTile
+                        tileKey="coach-grp:archived"
+                        tone="NEUTRAL"
+                        icon={<Archive size={20} />}
+                        code={t.common.archived}
+                        label={t.common.archived}
+                        compact
+                        spanFull={groupSpans['coach-grp:archived'] === 2}
+                        compactSummary={archivedGroupsSummary}
+                        summary={archivedGroupsSummary}
+                      >
+                        <div className="space-y-2">
+                          {archivedGroups.map((group) => {
+                            const members = membersByGroupId.get(group.id) ?? [];
+                            const place = group.defaultPlaceId ? placeMap.get(group.defaultPlaceId) : undefined;
+                            const coaches = group.coachIds
+                              .map((id) => personMap.get(id))
+                              .filter((c): c is CoachPerson => Boolean(c));
+                            const summaryText = formatGroupSummary(group, members);
+
+                            return (
+                              <ExpandRow
+                                key={group.id}
+                                open={Boolean(openArchivedIds[group.id])}
+                                onToggle={() => toggleArchivedOpen(group.id)}
+                                header={
+                                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                                    <span className="size-2.5 flex-none rounded-full bg-tone-accent" data-tone={group.tone} aria-hidden="true" />
+                                    <div className="min-w-0 flex-1">
+                                      <div className="truncate text-sm font-extrabold text-ink">{group.name}</div>
+                                      <div className="truncate text-xs text-muted">{summaryText}</div>
+                                    </div>
+                                  </div>
+                                }
+                              >
+                                <CoachGroupRosterCard
+                                  group={group}
+                                  members={members}
+                                  place={place}
+                                  coaches={coaches}
+                                  categoryMap={categoryMap}
+                                  activeInjuriesByAthlete={activeInjuriesByAthlete}
+                                  allAthletes={state.coachAthletes}
+                                  onOpenAttendance={() => openModal({ type: 'coachGroupAttendance', groupId: group.id })}
+                                  onToggleArchive={() => handleRestoreGroup(group)}
+                                  onEdit={() => openModal({ type: 'coachGroup', groupId: group.id })}
+                                  onOpenAthlete={(athleteId) => openModal({ type: 'coachAthlete', athleteId })}
+                                />
+                              </ExpandRow>
+                            );
+                          })}
+                        </div>
+                      </StoredTile>
                     )}
 
                     {/* Gym Places Tile */}
@@ -404,7 +479,7 @@ export function CoachGroupsView() {
                           <RotateCcw size={16} />
                         </button>
                       )}
-                      {savedGroups.length > 0 && (
+                      {athleteFilterGroups.length > 0 && (
                         <FilterToggleButton
                           open={athleteFiltersOpen}
                           onToggle={() => setAthleteFiltersOpen((v) => !v)}
@@ -413,7 +488,7 @@ export function CoachGroupsView() {
                       )}
                     </div>
 
-                    {savedGroups.length > 0 && (
+                    {athleteFilterGroups.length > 0 && (
                       <Collapse open={athleteFiltersOpen}>
                         <div className="kh-card space-y-2 p-2.5">
                           <div className="flex flex-wrap gap-1.5">
@@ -425,7 +500,7 @@ export function CoachGroupsView() {
                             >
                               {t.coach.schedule.allGroupsChip}
                             </button>
-                            {savedGroups.map((g) => (
+                            {athleteFilterGroups.map((g) => (
                               <button
                                 key={g.id}
                                 type="button"

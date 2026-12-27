@@ -1,4 +1,5 @@
 import type { Apparatus, AppState, AttendanceStatus, CoachAthlete, CoachGroup } from '../types';
+import { orderGroupAthletes } from './coachGroups';
 import { computeCoachRangeHours } from './coachHours';
 import {
   computeBlockMinutes,
@@ -137,6 +138,7 @@ export function computeAttendanceStats(
 export interface GroupAttendanceMatrixRow {
   athleteId: string;
   name: string;
+  subgroupId?: string;
   present: number;
   late: number;
   absent: number;
@@ -162,9 +164,10 @@ export function computeGroupAttendanceMatrix(
   group: CoachGroup,
   dates: string[],
 ): GroupAttendanceMatrix {
-  const members = state.coachAthletes
-    .filter((a) => a.groupIds.includes(group.id))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const members = orderGroupAthletes(
+    group,
+    state.coachAthletes.filter((a) => a.groupIds.includes(group.id)),
+  );
 
   const scheduledDates = dates.filter((date) => {
     const resolved = resolveEffectiveGroupDay(state, group, date);
@@ -204,6 +207,7 @@ export function computeGroupAttendanceMatrix(
     return {
       athleteId: athlete.id,
       name: athlete.name,
+      subgroupId: athlete.subgroupByGroup[group.id],
       present: aPresent,
       late: aLate,
       absent: aAbsent,
