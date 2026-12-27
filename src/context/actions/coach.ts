@@ -1,8 +1,9 @@
 import type {
-  AppState, AttendanceStatus, CoachAthlete, CoachAthleteDiary, CoachCategory, CoachGroup,
-  CoachGroupModeSettings, CoachInjury, CoachNote, CoachPerson, CoachPlace,
+  AppState, AttendanceStatus, CoachAthlete, CoachAthleteDiary, CoachCategory, CoachCompetition,
+  CoachGroup, CoachGroupModeSettings, CoachInjury, CoachNote, CoachPerson, CoachPlace,
 } from '../../types';
 import { normalizeCoachGroupModeSettings, normalizeCoachSettings } from '../appStorage';
+import { nextCoachCompetitionStatus } from '../../utils/coachCompetitions';
 import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
 import { pruneOrphanedMusicTracks } from './music';
@@ -284,6 +285,7 @@ export function deleteCoachGroup(state: AppState, groupId: string): AppState {
     coachDayPlans: state.coachDayPlans.filter((dp) => dp.groupId !== groupId),
     coachAthleteRecurringPlans: state.coachAthleteRecurringPlans.filter((rp) => rp.groupId !== groupId),
     coachAthleteDayPlans: state.coachAthleteDayPlans.filter((dp) => dp.groupId !== groupId),
+    coachCompetitions: state.coachCompetitions.filter((c) => c.groupId !== groupId),
     prepPlans: state.prepPlans.map((p) =>
       p.groupIds?.includes(groupId) ? { ...p, groupIds: p.groupIds.filter((id) => id !== groupId) } : p,
     ),
@@ -307,6 +309,10 @@ export function deleteCoachAthlete(state: AppState, athleteId: string): AppState
     coachMusicAssignments: state.coachMusicAssignments.filter(
       (a) => !(a.targetType === 'GYMNAST' && a.targetId === athleteId),
     ),
+    coachCompetitions: state.coachCompetitions.map((c) => {
+      if (!c.participants.some((p) => p.athleteId === athleteId)) return c;
+      return { ...c, participants: c.participants.filter((p) => p.athleteId !== athleteId) };
+    }),
   };
   return pruneOrphanedMusicTracks(next).state;
 }
@@ -405,6 +411,86 @@ export function deleteCoachPlace(state: AppState, placeId: string): AppState {
     coachPlaces: removeById(state.coachPlaces, placeId),
     coachGroups: state.coachGroups.map((g) =>
       g.defaultPlaceId === placeId ? { ...g, defaultPlaceId: undefined } : g,
+    ),
+  };
+}
+
+export function upsertCoachCompetition(state: AppState, competition: CoachCompetition): AppState {
+  return { ...state, coachCompetitions: upsert(state.coachCompetitions, competition) };
+}
+
+export function deleteCoachCompetition(state: AppState, competitionId: string): AppState {
+  return { ...state, coachCompetitions: removeById(state.coachCompetitions, competitionId) };
+}
+
+export function restoreCoachCompetition(state: AppState, competition: CoachCompetition): AppState {
+  return { ...state, coachCompetitions: appendIfMissing(state.coachCompetitions, competition) };
+}
+
+export function cycleCoachCompetitionParticipantStatus(
+  state: AppState,
+  competitionId: string,
+  athleteId: string,
+): AppState {
+  const competition = state.coachCompetitions.find((c) => c.id === competitionId);
+  if (!competition || !competition.participants.some((p) => p.athleteId === athleteId)) {
+    return state;
+  }
+  const now = new Date().toISOString();
+  return {
+    ...state,
+    coachCompetitions: state.coachCompetitions.map((c) => {
+      if (c.id !== competitionId) return c;
+      return {
+        ...c,
+        participants: c.participants.map((p) =>
+          p.athleteId === athleteId ? { ...p, status: nextCoachCompetitionStatus(p.status) } : p,
+        ),
+        updatedAt: now,
+      };
+    }),
+  };
+}
+
+export function removeCoachCompetitionParticipant(
+  state: AppState,
+  competitionId: string,
+  athleteId: string,
+): AppState {
+  const competition = state.coachCompetitions.find((c) => c.id === competitionId);
+  if (!competition || !competition.participants.some((p) => p.athleteId === athleteId)) {
+    return state;
+  }
+  const now = new Date().toISOString();
+  return {
+    ...state,
+    coachCompetitions: state.coachCompetitions.map((c) => {
+      if (c.id !== competitionId) return c;
+      return {
+        ...c,
+        participants: c.participants.filter((p) => p.athleteId !== athleteId),
+        updatedAt: now,
+      };
+    }),
+  };
+}
+
+export function restoreGroupCompetitionsTraining(
+  state: AppState,
+  groupId: string,
+  date: string,
+): AppState {
+  const hasMatch = state.coachCompetitions.some(
+    (c) => c.groupId === groupId && c.date === date && Boolean(c.cancelGroupTraining),
+  );
+  if (!hasMatch) return state;
+  const now = new Date().toISOString();
+  return {
+    ...state,
+    coachCompetitions: state.coachCompetitions.map((c) =>
+      c.groupId === groupId && c.date === date && c.cancelGroupTraining
+        ? { ...c, cancelGroupTraining: false, updatedAt: now }
+        : c,
     ),
   };
 }

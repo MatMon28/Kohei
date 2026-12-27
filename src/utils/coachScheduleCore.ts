@@ -18,6 +18,7 @@ import {
   resolveGroupDefaultSessions,
 } from './coachGroups';
 import { getBlockSubgroupLanes } from './coachScheduleSplit';
+import { hasCompetitionCancellingTraining } from './coachCompetitions';
 
 export function parseTimeMinutes(hhmm: string): number {
   const [hStr, mStr] = (hhmm || '').split(':');
@@ -147,11 +148,16 @@ function getCoachScheduleIndex(
  * 3. Group default trainingDays skeleton (if weekday is in `group.trainingDays`)
  */
 export function resolveEffectiveGroupDay(
-  state: Pick<AppState, 'coachRecurringPlans' | 'coachDayPlans'>,
+  state: Pick<AppState, 'coachRecurringPlans' | 'coachDayPlans'> & {
+    coachCompetitions?: AppState['coachCompetitions'];
+  },
   group: CoachGroup,
   date: string,
 ): EffectiveGroupDay {
   if (!isGroupActiveOnDate(group, date)) {
+    return { source: 'NONE', isRest: true, sessions: [] };
+  }
+  if (hasCompetitionCancellingTraining(state.coachCompetitions, group.id, date)) {
     return { source: 'NONE', isRest: true, sessions: [] };
   }
   const {
@@ -209,6 +215,26 @@ export function resolveEffectiveGroupDay(
   }
 
   return { source: 'NONE', isRest: true, sessions: [] };
+}
+
+/**
+ * Checks whether the group has a regular non-rest training session on `date`,
+ * ignoring any competition `cancelGroupTraining` suppression.
+ */
+export function hasUnderlyingGroupTraining(
+  state: Pick<AppState, 'coachRecurringPlans' | 'coachDayPlans'>,
+  group: CoachGroup,
+  date: string,
+): boolean {
+  const resolved = resolveEffectiveGroupDay(
+    {
+      coachRecurringPlans: state.coachRecurringPlans,
+      coachDayPlans: state.coachDayPlans,
+    },
+    group,
+    date,
+  );
+  return !resolved.isRest && resolved.sessions.length > 0;
 }
 
 export function saveCoachDayOverride(
@@ -460,7 +486,9 @@ export interface LiveCoachRotation {
  * Paired subgroups stay together under their parent group.
  */
 export function resolveLiveCoachRotations(
-  state: Pick<AppState, 'coachGroups' | 'coachRecurringPlans' | 'coachDayPlans'>,
+  state: Pick<AppState, 'coachGroups' | 'coachRecurringPlans' | 'coachDayPlans'> & {
+    coachCompetitions?: AppState['coachCompetitions'];
+  },
   date: string,
   nowMinutes: number,
   onlyCoachId?: string,
@@ -545,6 +573,7 @@ export type AthleteScheduleStateSlice = Pick<AppState, 'coachRecurringPlans' | '
   coachAthleteRecurringPlans?: AppState['coachAthleteRecurringPlans'];
   coachAthleteDayPlans?: AppState['coachAthleteDayPlans'];
   coachAthletes?: AppState['coachAthletes'];
+  coachCompetitions?: AppState['coachCompetitions'];
 };
 
 interface CoachAthleteScheduleIndex {
