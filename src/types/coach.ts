@@ -42,6 +42,13 @@ export interface CoachSubgroup {
   defaultCoachId?: string;
 }
 
+export interface CoachGroupDaySession {
+  id: string;
+  startTime: string;
+  endTime: string;
+  name?: string;
+}
+
 export interface CoachGroup {
   id: string;
   name: string;
@@ -53,6 +60,14 @@ export interface CoachGroup {
   trainingDays: WeekdayKey[];
   startTime: string;
   endTime: string;
+  /** Optional per-weekday session overrides (1+ sessions per active day, each with optional name reused in Plan). */
+  daySchedules?: Partial<Record<WeekdayKey, CoachGroupDaySession[]>>;
+  /** Custom gymnast display order for this group (propagated within subgroups to Attendance, Training, Group Mode, Music). */
+  athleteOrder?: string[];
+  /** Soft-archive flag; preserves all links, plans, and historical data while hiding from active pickers/tabs. */
+  archived?: boolean;
+  /** YYYY-MM-DD archive date; dates >= archivedAt no longer generate default/recurring sessions while history < archivedAt stays intact. */
+  archivedAt?: string;
   subgroups: CoachSubgroup[];
   isTemporary?: boolean;
   updatedAt: string;

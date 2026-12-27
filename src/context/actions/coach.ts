@@ -4,6 +4,7 @@ import type {
 } from '../../types';
 import { normalizeCoachGroupModeSettings, normalizeCoachSettings } from '../appStorage';
 import { todayKey } from '../../utils/dates';
+import { uid } from '../../utils/ids';
 import { pruneOrphanedMusicTracks } from './music';
 import { appendIfMissing, removeById, upsert } from './shared';
 
@@ -87,6 +88,112 @@ export function restoreCoachNote(state: AppState, note: CoachNote): AppState {
 
 export function upsertCoachGroup(state: AppState, group: CoachGroup): AppState {
   return { ...state, coachGroups: upsert(state.coachGroups, group) };
+}
+
+export function archiveCoachGroup(
+  state: AppState,
+  groupId: string,
+  today: string = todayKey(),
+): AppState {
+  const now = new Date().toISOString();
+  return {
+    ...state,
+    coachGroups: state.coachGroups.map((g) =>
+      g.id === groupId ? { ...g, archived: true, archivedAt: today, updatedAt: now } : g,
+    ),
+  };
+}
+
+export function unarchiveCoachGroup(state: AppState, groupId: string): AppState {
+  const now = new Date().toISOString();
+  return {
+    ...state,
+    coachGroups: state.coachGroups.map((g) =>
+      g.id === groupId ? { ...g, archived: false, archivedAt: undefined, updatedAt: now } : g,
+    ),
+  };
+}
+
+export function reorderCoachGroupAthletes(
+  state: AppState,
+  groupId: string,
+  nextOrder: string[],
+): AppState {
+  const now = new Date().toISOString();
+  let nextSettings = state.settings;
+  if (state.settings.coachGymnastMusicOrder && groupId in state.settings.coachGymnastMusicOrder) {
+    const nextMusicOrder = { ...state.settings.coachGymnastMusicOrder };
+    delete nextMusicOrder[groupId];
+    nextSettings = { ...state.settings, coachGymnastMusicOrder: nextMusicOrder };
+  }
+  return {
+    ...state,
+    settings: nextSettings,
+    coachGroups: state.coachGroups.map((g) =>
+      g.id === groupId ? { ...g, athleteOrder: nextOrder, updatedAt: now } : g,
+    ),
+  };
+}
+
+export function addAthleteToCoachGroup(
+  state: AppState,
+  groupId: string,
+  athlete: { existingAthleteId?: string; name?: string; subgroupId?: string },
+): AppState {
+  const group = state.coachGroups.find((g) => g.id === groupId);
+  if (!group) return state;
+
+  const now = new Date().toISOString();
+  const subgroupId = athlete.subgroupId || undefined;
+  let nextAthletes: CoachAthlete[];
+  let targetAthleteId: string;
+
+  if (athlete.existingAthleteId) {
+    const existing = state.coachAthletes.find((a) => a.id === athlete.existingAthleteId);
+    if (!existing) return state;
+    targetAthleteId = existing.id;
+    nextAthletes = state.coachAthletes.map((a) => {
+      if (a.id !== existing.id) return a;
+      const nextGroupIds = a.groupIds.includes(groupId) ? a.groupIds : [...a.groupIds, groupId];
+      return {
+        ...a,
+        groupIds: nextGroupIds,
+        subgroupByGroup: { ...a.subgroupByGroup, [groupId]: subgroupId },
+        updatedAt: now,
+      };
+    });
+  } else {
+    const trimmedName = athlete.name?.trim();
+    if (!trimmedName) return state;
+    const newAthlete: CoachAthlete = {
+      id: uid(),
+      name: trimmedName,
+      discipline: group.discipline === 'BOTH' ? 'MAG' : group.discipline,
+      groupIds: [groupId],
+      subgroupByGroup: subgroupId ? { [groupId]: subgroupId } : {},
+      skillsToLearn: [],
+      notes: '',
+      updatedAt: now,
+    };
+    targetAthleteId = newAthlete.id;
+    nextAthletes = [...state.coachAthletes, newAthlete];
+  }
+
+  const currentOrder = group.athleteOrder;
+  const nextGroups =
+    currentOrder !== undefined && !currentOrder.includes(targetAthleteId)
+      ? state.coachGroups.map((g) =>
+          g.id === groupId
+            ? { ...g, athleteOrder: [...currentOrder, targetAthleteId], updatedAt: now }
+            : g,
+        )
+      : state.coachGroups;
+
+  return {
+    ...state,
+    coachGroups: nextGroups,
+    coachAthletes: nextAthletes,
+  };
 }
 
 export function deleteCoachGroup(state: AppState, groupId: string): AppState {
