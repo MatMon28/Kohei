@@ -88,6 +88,7 @@ export type ModalSpec =
   | { type: 'copyFromPast'; targetType: 'apparatus'; toDate: string; apparatus: Apparatus; targetSessionId?: string; replaceBlockId?: string }
   | { type: 'coachBlock'; groupId?: string; athleteId?: string; date: string; sessionId?: string; blockId?: string; defaultStartTime?: string; defaultScope?: 'DAY' | 'RECURRING'; dockId?: string }
   | { type: 'coachGroup'; groupId?: string; dockId?: string }
+  | { type: 'coachGroupAttendance'; groupId: string }
   | { type: 'coachAthlete'; athleteId?: string; initialTab?: 'attendance' | 'injuries' | 'skills' | 'notes'; defaultGroupId?: string; dockId?: string }
   | { type: 'coachInjury'; athleteId: string; injuryId?: string; date?: string; dockId?: string }
   | { type: 'coachPerson'; personId?: string; dockId?: string }

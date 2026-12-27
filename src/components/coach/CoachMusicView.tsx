@@ -17,6 +17,7 @@ import {
 import { useCoachMusic } from '../../context/CoachMusicContext';
 import { deleteTrackBinaries } from '../../storage/audioStore';
 import type { CoachAthlete, CoachMusicAssignment } from '../../types';
+import { isGroupArchived, orderGroupAthletes } from '../../utils/coachGroups';
 import { effectiveDurationOf, formatAudioDuration } from '../../utils/musicQueue';
 import { fmt, matches } from '../../utils/search';
 import { computeTileGridSpans, useExpandedTileSet } from '../../utils/tileGrid';
@@ -68,6 +69,16 @@ export function CoachMusicView() {
     () => new Map(state.coachGroups.map((g) => [g.id, g])),
     [state.coachGroups],
   );
+  const activeGroups = useMemo(
+    () => state.coachGroups.filter((g) => !g.isTemporary && !isGroupArchived(g)),
+    [state.coachGroups],
+  );
+  const chipGroups = useMemo(() => {
+    if (groupFilter === 'ALL' || groupFilter === 'UNASSIGNED') return activeGroups;
+    if (activeGroups.some((g) => g.id === groupFilter)) return activeGroups;
+    const selected = groupById.get(groupFilter);
+    return selected && !selected.isTemporary ? [...activeGroups, selected] : activeGroups;
+  }, [activeGroups, groupById, groupFilter]);
 
   const hasQuery = Boolean(query.trim());
 
@@ -136,16 +147,18 @@ export function CoachMusicView() {
     }
 
     const groupsToRender: Array<{ id: string; name: string; tone: string; athletes: CoachAthlete[] }> = [];
-    for (const g of state.coachGroups) {
+    for (const g of chipGroups) {
       if (groupFilter !== 'ALL' && groupFilter !== g.id) continue;
-      const members = state.coachAthletes
-        .filter((a) => a.groupIds.includes(g.id))
-        .sort((a, b) => a.name.localeCompare(b.name));
+      const members = orderGroupAthletes(
+        g,
+        state.coachAthletes.filter((a) => a.groupIds.includes(g.id)),
+      );
       groupsToRender.push({ id: g.id, name: g.name, tone: g.tone, athletes: members });
     }
     if (groupFilter === 'ALL' || groupFilter === 'UNASSIGNED') {
+      const activeGroupIds = new Set(activeGroups.map((g) => g.id));
       const unassigned = state.coachAthletes
-        .filter((a) => a.groupIds.length === 0)
+        .filter((a) => !a.groupIds.some((id) => activeGroupIds.has(id)))
         .sort((a, b) => a.name.localeCompare(b.name));
       if (unassigned.length > 0) {
         groupsToRender.push({
@@ -176,7 +189,7 @@ export function CoachMusicView() {
         return { ...grp, athletes: matchedAthletes };
       })
       .filter((grp) => grp.athletes.length > 0);
-  }, [groupFilter, hasQuery, query, showArchived, state.coachAthletes, state.coachGroups, state.coachMusicAssignments, t.music.unassignedGroup, trackById]);
+  }, [activeGroups, chipGroups, groupFilter, hasQuery, query, showArchived, state.coachAthletes, state.coachMusicAssignments, t.music.unassignedGroup, trackById]);
 
   // Prep Plans with music
   const prepPlanEntries = useMemo(() => {
@@ -356,7 +369,7 @@ export function CoachMusicView() {
                 <Collapse open={filtersOpen}>
                   <div className="kh-card space-y-2.5 p-3">
                     <MusicGroupChips
-                      groups={state.coachGroups}
+                      groups={chipGroups}
                       value={groupFilter}
                       onChange={(next) => { setGroupFilter(next); persistMusicFilters({ groupFilter: next }); }}
                       allLabel={t.music.allGroups}

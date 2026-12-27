@@ -4,6 +4,7 @@ import { useAppState } from '../../../context/AppContext';
 import { prepCategoryName } from '../../../data/prepCategories';
 import type { Apparatus, CoachGroup, CoachPerson, CoachPlace, PrepIconId, PrepPlan } from '../../../types';
 import { sortGroupAthletesForRoster, type GroupResolvedLiveRotation } from '../../../utils/coachGroupMode';
+import { isGroupArchived } from '../../../utils/coachGroups';
 import { getBlockSubgroupLanes, parseNoteLines } from '../../../utils/coachScheduleSplit';
 import { cn } from '../../../utils/cn';
 import { formatDay, formatMinutes } from '../../../utils/dates';
@@ -561,8 +562,8 @@ export function GroupPickerModal({
 }) {
   const { state, t } = useAppState();
   const gm = t.coach.groupMode;
-  const groups = state.coachGroups.filter((g) => !g.isTemporary);
-  const list = groups.length > 0 ? groups : state.coachGroups;
+  const groups = state.coachGroups.filter((g) => !g.isTemporary && !isGroupArchived(g));
+  const list = groups.length > 0 ? groups : state.coachGroups.filter((g) => !isGroupArchived(g));
 
   return (
     <Modal title={gm.switchGroupTitle} onClose={onClose} fitContent>

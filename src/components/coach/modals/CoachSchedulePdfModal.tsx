@@ -2,6 +2,7 @@ import { AlertCircle, CheckCircle2, Download, FileDown } from 'lucide-react';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useAppState } from '../../../context/AppContext';
 import { cn } from '../../../utils/cn';
+import { isGroupArchived } from '../../../utils/coachGroups';
 import { buildCoachPdfModel, type CoachPdfExportOptions } from '../../../utils/coachPdfModel';
 import {
   canShareFile,
@@ -50,12 +51,16 @@ export function CoachSchedulePdfModal({
   const lockedGroup = targetAthlete
     ? state.coachGroups.find((g) => g.id === initialGroupIds[0])
     : undefined;
+  const availableGroups = useMemo(
+    () => state.coachGroups.filter((g) => !isGroupArchived(g) || initialGroupIds.includes(g.id)),
+    [state.coachGroups, initialGroupIds],
+  );
 
   const [mode, setMode] = useState<'DAY' | 'WEEK'>(initialMode);
   const [date, setDate] = useState(initialDate);
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>(() => {
-    const valid = initialGroupIds.filter((id) => state.coachGroups.some((g) => g.id === id));
-    return valid.length > 0 ? valid : state.coachGroups.map((g) => g.id);
+    const valid = initialGroupIds.filter((id) => availableGroups.some((g) => g.id === id));
+    return valid.length > 0 ? valid : availableGroups.map((g) => g.id);
   });
   const [hideDate, setHideDate] = useState(false);
   const [separateTimetablePerGroup, setSeparateTimetablePerGroup] = useState(false);
@@ -71,12 +76,12 @@ export function CoachSchedulePdfModal({
     () =>
       targetAthlete && lockedGroup
         ? [lockedGroup.id]
-        : state.coachGroups.filter((g) => selectedGroupIds.includes(g.id)).map((g) => g.id),
-    [targetAthlete, lockedGroup, state.coachGroups, selectedGroupIds],
+        : availableGroups.filter((g) => selectedGroupIds.includes(g.id)).map((g) => g.id),
+    [targetAthlete, lockedGroup, availableGroups, selectedGroupIds],
   );
 
   const allSelected =
-    state.coachGroups.length > 0 && validSelectedGroupIds.length === state.coachGroups.length;
+    availableGroups.length > 0 && validSelectedGroupIds.length === availableGroups.length;
 
   const options = useMemo<CoachPdfExportOptions>(
     () => ({
@@ -115,7 +120,7 @@ export function CoachSchedulePdfModal({
   };
 
   const toggleAllGroups = () => {
-    setSelectedGroupIds(allSelected ? [] : state.coachGroups.map((g) => g.id));
+    setSelectedGroupIds(allSelected ? [] : availableGroups.map((g) => g.id));
   };
 
   const runExport = async (
@@ -270,7 +275,7 @@ export function CoachSchedulePdfModal({
                 <span className="kh-label !mb-0">{t.coach.pdf.groupsLabel}</span>
                 <button
                   type="button"
-                  disabled={state.coachGroups.length === 0}
+                  disabled={availableGroups.length === 0}
                   onClick={toggleAllGroups}
                   className="kh-btn pressable !min-h-0 !py-1 !px-2.5 text-[11px]"
                 >
@@ -278,7 +283,7 @@ export function CoachSchedulePdfModal({
                 </button>
               </div>
               <div role="group" aria-label={t.coach.pdf.groupsLabel} className="flex flex-wrap gap-1.5">
-                {state.coachGroups.map((group) => {
+                {availableGroups.map((group) => {
                   const selected = validSelectedGroupIds.includes(group.id);
                   return (
                     <button

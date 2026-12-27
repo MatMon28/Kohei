@@ -39,8 +39,13 @@ import {
   TrainingSessionBlocksList,
   type BlockDetailTarget,
 } from './CoachTrainingRotations';
-import type { AttendanceStatus, CoachAthlete, CoachGroup, CoachInjury } from '../../types';
+import type { AttendanceStatus, CoachGroup, CoachInjury } from '../../types';
 import { cn } from '../../utils/cn';
+import {
+  groupMembersBySubgroup,
+  isGroupArchived,
+  orderGroupAthletes,
+} from '../../utils/coachGroups';
 import {
   deleteCoachBlockFromDay,
   reorderCoachSessionBlocks,
@@ -117,6 +122,7 @@ export function CoachTrainingView() {
   const visibleGroups = useMemo(
     () =>
       state.coachGroups.filter((g) => {
+        if (isGroupArchived(g)) return false;
         if (!g.isTemporary) return true;
         const dp = state.coachDayPlans.find((d) => d.date === selectedDate && d.groupId === g.id);
         return Boolean(dp && !dp.isRest && dp.sessions.some((s) => !s.isRest && s.blocks.length > 0));
@@ -160,7 +166,13 @@ export function CoachTrainingView() {
   );
 
   const groupAthletes = useMemo(
-    () => (activeGroup ? state.coachAthletes.filter((a) => a.groupIds.includes(activeGroup.id)) : []),
+    () =>
+      activeGroup
+        ? orderGroupAthletes(
+            activeGroup,
+            state.coachAthletes.filter((a) => a.groupIds.includes(activeGroup.id)),
+          )
+        : [],
     [state.coachAthletes, activeGroup],
   );
   useEffect(() => {
@@ -324,35 +336,32 @@ export function CoachTrainingView() {
   // Group athletes by subgroup (keeping unassigned athletes cleanly listed)
   const athleteSections = useMemo(() => {
     if (!activeGroup) return [];
-    if (activeGroup.subgroups.length === 0) {
-      return [{ id: 'all', title: undefined as string | undefined, athletes: groupAthletes }];
-    }
-    const sections: Array<{ id: string; title?: string; athletes: CoachAthlete[] }> = [];
-    for (const sg of activeGroup.subgroups) {
-      const list = groupAthletes.filter((a) => a.subgroupByGroup[activeGroup.id] === sg.id);
-      if (list.length > 0) sections.push({ id: sg.id, title: sg.name, athletes: list });
-    }
-    const unassigned = groupAthletes.filter((a) => {
-      const sgId = a.subgroupByGroup[activeGroup.id];
-      return !sgId || !activeGroup.subgroups.some((s) => s.id === sgId);
-    });
-    if (unassigned.length > 0) {
-      sections.push({
-        id: 'unassigned',
-        title: sections.length > 0 ? t.coach.groups.unassignedSubgroup : undefined,
-        athletes: unassigned,
-      });
-    }
-    return sections;
+    return groupMembersBySubgroup(activeGroup, groupAthletes, false).map((bucket) => ({
+      id: bucket.id,
+      title: bucket.subgroup
+        ? bucket.subgroup.name
+        : bucket.id === '__unassigned__' && activeGroup.subgroups.length > 0
+          ? t.coach.groups.unassignedSubgroup
+          : undefined,
+      athletes: bucket.athletes,
+    }));
   }, [activeGroup, groupAthletes, t.coach.groups.unassignedSubgroup]);
 
-  const tourPreview = useMemo(() => ((tourOpen || coachTour?.phase === 'INTRO') && state.coachGroups.length === 0 ? getCoachTourPreview(lang) : null), [tourOpen, coachTour?.phase, state.coachGroups.length, lang]);
+  const activeGroups = useMemo(
+    () => state.coachGroups.filter((g) => !isGroupArchived(g)),
+    [state.coachGroups],
+  );
 
-  const quickStep1Done = state.coachGroups.length > 0 && state.coachAthletes.length > 0;
+  const tourPreview = useMemo(
+    () => ((tourOpen || coachTour?.phase === 'INTRO') && activeGroups.length === 0 ? getCoachTourPreview(lang) : null),
+    [tourOpen, coachTour?.phase, activeGroups.length, lang],
+  );
+
+  const quickStep1Done = activeGroups.length > 0 && state.coachAthletes.length > 0;
   const quickStep2Done = state.coachRecurringPlans.length > 0 || state.coachDayPlans.length > 0;
   const quickStep3Done = state.coachAttendance.length > 0 || isTimer1Running || isTimer2Running || isCounterActive || isChallengeActive;
   const quickStep4Done = state.coachMusicAssignments.length > 0 || state.prepPlans.length > 0;
-  const showQuickStart = coachTour?.phase !== 'INTRO' && !quickStartDismissed && (state.coachGroups.length === 0 || !(quickStep1Done && quickStep2Done && quickStep3Done && quickStep4Done));
+  const showQuickStart = coachTour?.phase !== 'INTRO' && !quickStartDismissed && (activeGroups.length === 0 || !(quickStep1Done && quickStep2Done && quickStep3Done && quickStep4Done));
 
   const coachTileKeys = useMemo(
     () => (activeGroup ? ['coach-tr:rotations', 'coach-tr:attendance', 'coach-tr:notes'] : []),

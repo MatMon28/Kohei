@@ -8,6 +8,7 @@ import { prepCategoryName } from '../../data/prepCategories';
 import type { Apparatus, CoachAthlete, CoachGroup, CoachPlannedSession, PrepCategory } from '../../types';
 import { cn } from '../../utils/cn';
 import { getActiveInjuriesForAthlete } from '../../utils/coachGroupMode';
+import { isGroupArchived, orderGroupAthletes } from '../../utils/coachGroups';
 import {
   athleteHasWeekOverride,
   clearCoachDayOverride,
@@ -124,7 +125,9 @@ export function CoachPlanView() {
 
   const [weekCalendar, setWeekCalendar] = useState(false);
   const [saveWeekOpen, setSaveWeekOpen] = useState(false);
-  const [selectedGroupId, setSelectedGroupId] = useState<string>(() => state.coachGroups[0]?.id ?? '');
+  const [selectedGroupId, setSelectedGroupId] = useState<string>(
+    () => state.coachGroups.find((g) => !isGroupArchived(g))?.id ?? '',
+  );
   const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
   const [personPickerOpen, setPersonPickerOpen] = useState(false);
   const [athletePdfTarget, setAthletePdfTarget] = useState<{ mode: 'DAY' | 'WEEK'; date: string } | null>(null);
@@ -208,6 +211,7 @@ export function CoachPlanView() {
   const visibleGroups = useMemo(() => {
     const weekDateSet = new Set(weekDates);
     return state.coachGroups.filter((g) => {
+      if (isGroupArchived(g)) return false;
       if (!g.isTemporary) return true;
       return state.coachDayPlans.some(
         (dp) => dp.groupId === g.id && (weekDateSet.has(dp.date) || g.id === selectedGroupId),
@@ -222,9 +226,10 @@ export function CoachPlanView() {
 
   const groupAthletes: CoachAthlete[] = useMemo(() => {
     if (!activeGroup) return [];
-    return state.coachAthletes
-      .filter((a) => a.groupIds.includes(activeGroup.id))
-      .sort((a, b) => a.name.localeCompare(b.name));
+    return orderGroupAthletes(
+      activeGroup,
+      state.coachAthletes.filter((a) => a.groupIds.includes(activeGroup.id)),
+    );
   }, [state.coachAthletes, activeGroup]);
 
   const selectedAthlete: CoachAthlete | null = useMemo(

@@ -12,6 +12,7 @@ import {
 } from '../../storage/audioStore';
 import type { CoachAthlete, CoachMusicAssignment, CoachMusicFolder, CoachMusicTrack } from '../../types';
 import { isAndroidApp } from '../../utils/android';
+import { isGroupArchived } from '../../utils/coachGroups';
 import { blobToBase64 } from '../../utils/fileExport';
 import { uid } from '../../utils/ids';
 import { formatAudioDuration } from '../../utils/musicQueue';
@@ -59,6 +60,10 @@ export function MusicImportModal({
     () => [...state.coachAthletes, ...pendingAthletes].sort((a, b) => a.name.localeCompare(b.name)),
     [state.coachAthletes, pendingAthletes],
   );
+  const activeGroups = useMemo(
+    () => state.coachGroups.filter((g) => !g.isTemporary && !isGroupArchived(g)),
+    [state.coachGroups],
+  );
   const groupNameById = useMemo(
     () => new Map(state.coachGroups.map((g) => [g.id, g.name])),
     [state.coachGroups],
@@ -66,7 +71,7 @@ export function MusicImportModal({
 
   const athletesByGroup = useMemo(() => {
     const map = new Map<string, CoachAthlete[]>();
-    for (const g of state.coachGroups) {
+    for (const g of activeGroups) {
       map.set(
         g.id,
         allAthletes.filter((a) => a.groupIds.includes(g.id)),
@@ -77,7 +82,7 @@ export function MusicImportModal({
       allAthletes.filter((a) => a.groupIds.length === 0),
     );
     return map;
-  }, [allAthletes, state.coachGroups]);
+  }, [allAthletes, activeGroups]);
 
   const updateItem = (idx: number, patch: Partial<DraftImportFile>) => {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
@@ -430,14 +435,14 @@ export function MusicImportModal({
 
                 {item.assignMode === 'gymnast' && (
                   <div className="min-w-0 space-y-2">
-                    {state.coachGroups.length > 0 && (
+                    {activeGroups.length > 0 && (
                       <ChipChoice
                         compact
                         value={item.groupId || undefined}
                         onChange={(id) => handleGroupChange(idx, id ?? '')}
                         label={t.music.pickGroup}
                         options={[
-                          ...state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
+                          ...activeGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone })),
                           { value: 'UNASSIGNED', label: t.music.unassignedGroup },
                         ]}
                       />
@@ -499,14 +504,14 @@ export function MusicImportModal({
                             }}
                           />
                         </Field>
-                        {state.coachGroups.length > 0 && (
+                        {activeGroups.length > 0 && (
                           <Field label={t.music.pickGroup}>
                             <ChipChoice
                               compact
                               value={newAthleteGroupId || undefined}
                               onChange={(id) => setNewAthleteGroupId(id ?? '')}
                               label={t.music.pickGroup}
-                              options={state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone }))}
+                              options={activeGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone }))}
                             />
                           </Field>
                         )}

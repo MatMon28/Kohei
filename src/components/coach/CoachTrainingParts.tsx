@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { useAppState, useAppUi } from '../../context/AppContext';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
 import type { Apparatus, AppState, CoachGroup, CoachWidgetId } from '../../types';
+import { isGroupArchived } from '../../utils/coachGroups';
 import { nowMinutesOf, resolveEffectiveGroupDay, resolveLiveCoachRotations } from '../../utils/coachSchedule';
 import { todayKey } from '../../utils/dates';
 import { ApparatusIcon } from '../common/ApparatusIcon';
@@ -24,20 +25,22 @@ export function pickInitialCoachGroupId(
   state: Pick<AppState, 'coachPeople' | 'coachGroups' | 'coachRecurringPlans' | 'coachDayPlans'>,
   selectedDate: string,
 ): string {
+  const activeGroups = state.coachGroups.filter((g) => !isGroupArchived(g));
+  const activeState = { ...state, coachGroups: activeGroups };
   const todayStr = todayKey();
   const myId = state.coachPeople.find((p) => p.isMe)?.id;
   if (selectedDate === todayStr) {
     const nowM = nowMinutesOf();
-    const mine = resolveLiveCoachRotations(state, todayStr, nowM, myId);
-    const live = mine.length > 0 ? mine : resolveLiveCoachRotations(state, todayStr, nowM);
+    const mine = resolveLiveCoachRotations(activeState, todayStr, nowM, myId);
+    const live = mine.length > 0 ? mine : resolveLiveCoachRotations(activeState, todayStr, nowM);
     if (live[0]) return live[0].group.id;
   }
   // Sort deterministically by id so IndexedDB key-order reload never switches the default group,
   // and prefer groups coached by the signed-in coach (`isMe`).
-  const orderedGroups = [...state.coachGroups].sort((a, b) => a.id.localeCompare(b.id));
+  const orderedGroups = [...activeGroups].sort((a, b) => a.id.localeCompare(b.id));
   const isMine = (g: CoachGroup) => Boolean(myId && g.coachIds.includes(myId));
   const isActive = (g: CoachGroup) => {
-    const res = resolveEffectiveGroupDay(state, g, selectedDate);
+    const res = resolveEffectiveGroupDay(activeState, g, selectedDate);
     return !res.isRest && res.sessions.length > 0;
   };
   const pick =
@@ -67,6 +70,7 @@ export function CoachTrainingQuickStart({
 }) {
   const { state, t } = useAppState();
   const { openModal, setActiveTab } = useAppUi();
+  const activeGroups = state.coachGroups.filter((g) => !isGroupArchived(g));
 
   return (
     <CoachQuickStartCard
@@ -78,12 +82,12 @@ export function CoachTrainingQuickStart({
           tone: 'FX',
           icon: <Users size={15} />,
           label: t.coach.quickStart.step1,
-          actionLabel: state.coachGroups.length === 0 ? t.coach.groups.createGroup : t.coach.groups.addAthlete,
+          actionLabel: activeGroups.length === 0 ? t.coach.groups.createGroup : t.coach.groups.addAthlete,
           onAction: () => {
-            if (state.coachGroups.length === 0) {
+            if (activeGroups.length === 0) {
               openModal({ type: 'coachGroup' });
             } else {
-              openModal({ type: 'coachAthlete', defaultGroupId: state.coachGroups[0].id });
+              openModal({ type: 'coachAthlete', defaultGroupId: activeGroups[0].id });
             }
           },
         },
@@ -95,8 +99,8 @@ export function CoachTrainingQuickStart({
           label: t.coach.quickStart.step2,
           actionLabel: t.coach.schedule.addSlot,
           onAction: () => {
-            if (state.coachGroups.length > 0) {
-              openModal({ type: 'coachBlock', groupId: state.coachGroups[0].id, date: selectedDate });
+            if (activeGroups.length > 0) {
+              openModal({ type: 'coachBlock', groupId: activeGroups[0].id, date: selectedDate });
             } else {
               openModal({ type: 'coachGroup' });
             }

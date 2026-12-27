@@ -18,6 +18,7 @@ import type {
   SharedPlanScope,
 } from '../../../types';
 import { cn } from '../../../utils/cn';
+import { isGroupArchived } from '../../../utils/coachGroups';
 import {
   buildCoachSharedPlanBundle,
   buildSharePlanLink,
@@ -113,10 +114,11 @@ export function CoachSharePlanModal({
   const { state, apparatusName, lang, t } = useApp();
 
   const visibleGroups = useMemo(() => {
-    const filtered = state.coachGroups.filter(
-      (g) => !g.isTemporary || g.id === initialGroupId,
+    const nonArchived = state.coachGroups.filter(
+      (g) => !isGroupArchived(g) || g.id === initialGroupId,
     );
-    return filtered.length > 0 ? filtered : state.coachGroups;
+    const filtered = nonArchived.filter((g) => !g.isTemporary || g.id === initialGroupId);
+    return filtered.length > 0 ? filtered : nonArchived;
   }, [state.coachGroups, initialGroupId]);
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>(() => {

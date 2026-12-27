@@ -11,6 +11,7 @@ import type {
   SharedPlanImportDefaults, SharedPlanImportOptions, WeekdayKey,
 } from '../../../types';
 import { cn } from '../../../utils/cn';
+import { isGroupArchived } from '../../../utils/coachGroups';
 import { parseSharedPlanInput } from '../../../utils/coachPlanShare';
 import { applySharedPlanImport, computeSharedPlanImportDefaults } from '../../../utils/coachPlanShareImport';
 import { formatDay, shiftDay, todayKey } from '../../../utils/dates';
@@ -143,7 +144,7 @@ export function CoachImportPlanModal({
   );
 
   const savedGroupById = useMemo(
-    () => new Map(state.coachGroups.filter((g) => !g.isTemporary).map((g) => [g.id, g])),
+    () => new Map(state.coachGroups.filter((g) => !g.isTemporary && !isGroupArchived(g)).map((g) => [g.id, g])),
     [state.coachGroups],
   );
 

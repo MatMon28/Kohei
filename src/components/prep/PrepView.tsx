@@ -8,6 +8,7 @@ import {
 } from '../../context/actions';
 import { prepCategoryName, sortPrepCategories } from '../../data/prepCategories';
 import type { FocusChallengeLog, FocusCounterLog, PrepCategory, PrepLog, PrepPlan, PrepPlanMode } from '../../types';
+import { isGroupArchived } from '../../utils/coachGroups';
 import { formatDay, todayKey } from '../../utils/dates';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { uid } from '../../utils/ids';
@@ -638,15 +639,23 @@ export function PrepView() {
     if (prepTourSavedRef.current === null) prepTourSavedRef.current = prepSubviewRef.current;
     setSubview(step === 3 ? 'history' : 'plans');
   }, []);
+  const activeCoachGroups = useMemo(
+    () => state.coachGroups.filter((g) => !g.isTemporary && !isGroupArchived(g)),
+    [state.coachGroups],
+  );
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>(() => {
     if (!isCoach) return [];
     const saved = readUiState().coachFilters?.prep;
+    const validIds = new Set(activeCoachGroups.map((g) => g.id));
     if (saved?.selectedGroupIds) {
-      const validIds = new Set(state.coachGroups.map((g) => g.id));
       return saved.selectedGroupIds.filter((id) => validIds.has(id));
     }
-    return saved?.groupFilterId ? [saved.groupFilterId] : [];
+    return saved?.groupFilterId && validIds.has(saved.groupFilterId) ? [saved.groupFilterId] : [];
   });
+  const effectiveSelectedGroupIds = useMemo(() => {
+    const validIds = new Set(activeCoachGroups.map((g) => g.id));
+    return selectedGroupIds.filter((id) => validIds.has(id));
+  }, [activeCoachGroups, selectedGroupIds]);
 
   const selectAllPrepGroups = () => {
     setSelectedGroupIds([]);
@@ -654,9 +663,9 @@ export function PrepView() {
   };
 
   const togglePrepGroup = (gid: string) => {
-    const next = selectedGroupIds.includes(gid)
-      ? selectedGroupIds.filter((id) => id !== gid)
-      : [...selectedGroupIds, gid];
+    const next = effectiveSelectedGroupIds.includes(gid)
+      ? effectiveSelectedGroupIds.filter((id) => id !== gid)
+      : [...effectiveSelectedGroupIds, gid];
     setSelectedGroupIds(next);
     if (isCoach) patchCoachFilters('prep', { selectedGroupIds: next });
   };
@@ -706,23 +715,23 @@ export function PrepView() {
 
       {subview === 'plans' ? (
         <div data-tour-id="gymnast-prep-categories" className="anim-stagger space-y-3">
-          {isCoach && state.coachGroups.length > 0 && (
+          {isCoach && activeCoachGroups.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 className="kh-chip pressable"
-                aria-pressed={selectedGroupIds.length === 0}
+                aria-pressed={effectiveSelectedGroupIds.length === 0}
                 onClick={selectAllPrepGroups}
               >
                 {t.common.all}
               </button>
-              {state.coachGroups.map((g) => (
+              {activeCoachGroups.map((g) => (
                 <button
                   key={g.id}
                   type="button"
                   data-tone={g.tone}
                   className="kh-chip pressable"
-                  aria-pressed={selectedGroupIds.includes(g.id)}
+                  aria-pressed={effectiveSelectedGroupIds.includes(g.id)}
                   onClick={() => togglePrepGroup(g.id)}
                 >
                   {g.name}
@@ -735,7 +744,7 @@ export function PrepView() {
               <PrepCategoryTile
                 key={category.id}
                 category={category}
-                selectedGroupIds={selectedGroupIds}
+                selectedGroupIds={effectiveSelectedGroupIds}
                 logsByPlanId={logsByPlanId}
                 compact
                 spanFull={prepTileSpans[`prep:${category.id}`] === 2}

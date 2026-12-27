@@ -15,6 +15,7 @@ import type {
   CoachNote,
   CoachPerson,
   CoachPlace,
+  CoachPlannedSession,
   CoachPlanTemplate,
   CoachRecurringPlan,
   FocusCounterLog,
@@ -194,10 +195,18 @@ export function buildCoachDemoState(base: AppState): AppState {
     trainingDays: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'],
     startTime: '16:00',
     endTime: '19:00',
+    daySchedules: {
+      wed: [
+        { id: 'mag_wed_am', startTime: '08:30', endTime: '10:30', name: it ? 'Mattina' : 'Morning' },
+        { id: 'mag_wed_pm', startTime: '16:00', endTime: '19:00', name: it ? 'Pomeriggio' : 'Afternoon' },
+      ],
+      sat: [{ id: 'mag_sat', startTime: '09:30', endTime: '12:30' }],
+    },
     subgroups: [
       { id: 'sg_mag_a', name: it ? 'Gruppo A' : 'Subgroup A', short: 'A', defaultCoachId: me.id },
       { id: 'sg_mag_b', name: it ? 'Gruppo B' : 'Subgroup B', short: 'B', defaultCoachId: assistant.id },
     ],
+    athleteOrder: ['ath_1', 'ath_2', 'ath_8', 'ath_3', 'ath_9', 'ath_10', 'ath_11', 'ath_4'],
     updatedAt: now,
   };
 
@@ -212,10 +221,14 @@ export function buildCoachDemoState(base: AppState): AppState {
     trainingDays: ['mon', 'tue', 'thu', 'fri', 'sat'],
     startTime: '15:30',
     endTime: '18:30',
+    daySchedules: {
+      sat: [{ id: 'wag_sat', startTime: '09:00', endTime: '12:00' }],
+    },
     subgroups: [
       { id: 'sg_wag_1', name: it ? 'Squadra 1' : 'Team 1', short: '1', defaultCoachId: me.id },
       { id: 'sg_wag_2', name: it ? 'Squadra 2' : 'Team 2', short: '2', defaultCoachId: assistant.id },
     ],
+    athleteOrder: ['ath_5', 'ath_12', 'ath_13', 'ath_14', 'ath_6', 'ath_15', 'ath_16', 'ath_17'],
     updatedAt: now,
   };
 
@@ -231,100 +244,115 @@ export function buildCoachDemoState(base: AppState): AppState {
     startTime: '17:00',
     endTime: '18:30',
     subgroups: [],
+    athleteOrder: ['ath_6', 'ath_7', 'ath_18', 'ath_19', 'ath_20', 'ath_21'],
     updatedAt: now,
   };
 
+  const gCamp: CoachGroup = {
+    id: 'grp_summer_camp',
+    name: it ? 'Stage Estivo' : 'Summer Camp',
+    discipline: 'BOTH',
+    categoryIds: ['senior', 'junior'],
+    tone: 'SR',
+    coachIds: [me.id],
+    defaultPlaceId: 'place_main',
+    trainingDays: ['mon', 'tue', 'wed', 'thu', 'fri'],
+    startTime: '09:00',
+    endTime: '12:00',
+    archived: true,
+    archivedAt: shiftDay(today, -25),
+    subgroups: [],
+    updatedAt: now,
+  };
+
+  const makeAthlete = (
+    id: string,
+    name: string,
+    discipline: 'MAG' | 'WAG',
+    categoryId: string,
+    groupIds: string[],
+    subgroupByGroup: CoachAthlete['subgroupByGroup'],
+    skillsToLearn: CoachAthlete['skillsToLearn'] = [],
+    notes = '',
+  ): CoachAthlete => ({
+    id, name, discipline, categoryId, groupIds, subgroupByGroup, skillsToLearn, notes, updatedAt: now,
+  });
+
   const athletes: CoachAthlete[] = [
-    {
-      id: 'ath_1',
-      name: it ? 'Luca Rossi' : 'Liam Carter',
-      discipline: 'MAG',
-      categoryId: 'senior',
-      groupIds: [gMag.id],
-      subgroupByGroup: { [gMag.id]: 'sg_mag_a' },
-      skillsToLearn: [
+    makeAthlete(
+      'ath_1', it ? 'Luca Rossi' : 'Liam Carter', 'MAG', 'senior',
+      [gMag.id, gCamp.id], { [gMag.id]: 'sg_mag_a' },
+      [
         { id: uid(), apparatus: 'FX', name: it ? 'Doppio salto teso' : 'Double back layout', status: 'LEARNING' },
         { id: uid(), apparatus: 'PH', name: it ? 'Mulinelli su una maniglia' : 'Single pommel circles', status: 'COMPETITION_READY' },
       ],
-      notes: it ? 'Ottima spinta al volteggio.' : 'Strong block on vault.',
-      updatedAt: now,
-    },
-    {
-      id: 'ath_2',
-      name: it ? 'Matteo Bianchi' : 'Noah Brooks',
-      discipline: 'MAG',
-      categoryId: 'senior',
-      groupIds: [gMag.id],
-      subgroupByGroup: { [gMag.id]: 'sg_mag_a' },
-      skillsToLearn: [
-        { id: uid(), apparatus: 'HB', name: it ? 'Tkachev' : 'Tkachev release', status: 'WISHLIST' },
-      ],
-      notes: '',
-      updatedAt: now,
-    },
-    {
-      id: 'ath_3',
-      name: it ? 'Davide Ferri' : 'Ethan Reed',
-      discipline: 'MAG',
-      categoryId: 'junior',
-      groupIds: [gMag.id],
-      subgroupByGroup: { [gMag.id]: 'sg_mag_b' },
-      skillsToLearn: [
-        { id: uid(), apparatus: 'PB', name: it ? 'Gran volta' : 'Giant swing', status: 'LEARNING' },
-      ],
-      notes: '',
-      updatedAt: now,
-    },
-    {
-      id: 'ath_4',
-      name: it ? 'Tommaso Neri' : 'Owen Hill',
-      discipline: 'MAG',
-      categoryId: 'junior',
-      groupIds: [gMag.id],
-      subgroupByGroup: { [gMag.id]: undefined }, // intentionally unassigned subgroup
-      skillsToLearn: [],
-      notes: '',
-      updatedAt: now,
-    },
-    {
-      id: 'ath_5',
-      name: it ? 'Giulia Moretti' : 'Maya Lin',
-      discipline: 'WAG',
-      categoryId: 'junior',
-      groupIds: [gWag.id],
-      subgroupByGroup: { [gWag.id]: 'sg_wag_1' },
-      skillsToLearn: [
-        { id: uid(), apparatus: 'BB', name: it ? 'Serie acrobatica flic-salto' : 'BHS + Back layout step-out', status: 'LEARNING' },
-      ],
-      notes: '',
-      updatedAt: now,
-    },
-    {
-      id: 'ath_6',
-      name: it ? 'Chiara Esposito' : 'Chloe Bennett',
-      discipline: 'WAG',
-      categoryId: 'junior',
-      groupIds: [gWag.id, gBase.id], // multi-group athlete
-      subgroupByGroup: { [gWag.id]: 'sg_wag_2' },
-      skillsToLearn: [
-        { id: uid(), apparatus: 'UB', name: it ? 'Passaggio Pak' : 'Pak salto', status: 'WISHLIST' },
-      ],
-      notes: '',
-      updatedAt: now,
-    },
-    {
-      id: 'ath_7',
-      name: it ? 'Alice Fontana' : 'Emma Hayes',
-      discipline: 'WAG',
-      categoryId: 'cat_allieve',
-      groupIds: [gBase.id],
-      subgroupByGroup: {},
-      skillsToLearn: [
-        { id: uid(), apparatus: 'FX', name: it ? 'Rondata flic' : 'Round-off BHS', status: 'COMPETITION_READY' },
-      ],
-      notes: '',
-      updatedAt: now,
-    },
+      it ? 'Ottima spinta al volteggio.' : 'Strong block on vault.',
+    ),
+    makeAthlete(
+      'ath_2', it ? 'Matteo Bianchi' : 'Noah Brooks', 'MAG', 'senior',
+      [gMag.id, gCamp.id], { [gMag.id]: 'sg_mag_a' },
+      [{ id: uid(), apparatus: 'HB', name: it ? 'Tkachev' : 'Tkachev release', status: 'WISHLIST' }],
+    ),
+    makeAthlete(
+      'ath_3', it ? 'Davide Ferri' : 'Ethan Reed', 'MAG', 'junior',
+      [gMag.id], { [gMag.id]: 'sg_mag_b' },
+      [{ id: uid(), apparatus: 'PB', name: it ? 'Gran volta' : 'Giant swing', status: 'LEARNING' }],
+    ),
+    makeAthlete(
+      'ath_4', it ? 'Tommaso Neri' : 'Owen Hill', 'MAG', 'junior',
+      [gMag.id], { [gMag.id]: undefined }, // intentionally unassigned subgroup
+    ),
+    makeAthlete(
+      'ath_5', it ? 'Giulia Moretti' : 'Maya Lin', 'WAG', 'junior',
+      [gWag.id, gCamp.id], { [gWag.id]: 'sg_wag_1' },
+      [{ id: uid(), apparatus: 'BB', name: it ? 'Serie acrobatica flic-salto' : 'BHS + Back layout step-out', status: 'LEARNING' }],
+    ),
+    makeAthlete(
+      'ath_6', it ? 'Chiara Esposito' : 'Chloe Bennett', 'WAG', 'junior',
+      [gWag.id, gBase.id, gCamp.id], { [gWag.id]: 'sg_wag_2' }, // multi-group athlete
+      [{ id: uid(), apparatus: 'UB', name: it ? 'Passaggio Pak' : 'Pak salto', status: 'WISHLIST' }],
+    ),
+    makeAthlete(
+      'ath_7', it ? 'Alice Fontana' : 'Emma Hayes', 'WAG', 'cat_allieve',
+      [gBase.id], {},
+      [{ id: uid(), apparatus: 'FX', name: it ? 'Rondata flic' : 'Round-off BHS', status: 'COMPETITION_READY' }],
+    ),
+    // Senior MAG additions (sg_mag_a: 3, sg_mag_b: 4, unassigned: 1)
+    makeAthlete(
+      'ath_8', it ? 'Lorenzo Gallo' : 'Mason Clark', 'MAG', 'senior',
+      [gMag.id], { [gMag.id]: 'sg_mag_a' },
+      [{ id: uid(), apparatus: 'SR', name: it ? 'Croce di ferro' : 'Iron cross', status: 'LEARNING' }],
+    ),
+    makeAthlete(
+      'ath_9', it ? 'Federico Villa' : 'Lucas Price', 'MAG', 'junior',
+      [gMag.id], { [gMag.id]: 'sg_mag_b' },
+      [{ id: uid(), apparatus: 'VT', name: it ? 'Tsukahara raccolto' : 'Tsukahara tuck', status: 'LEARNING' }],
+    ),
+    makeAthlete('ath_10', it ? 'Andrea Riva' : 'Caleb Ward', 'MAG', 'junior', [gMag.id], { [gMag.id]: 'sg_mag_b' }),
+    makeAthlete('ath_11', it ? 'Gabriele Sala' : 'Ryan Foster', 'MAG', 'junior', [gMag.id], { [gMag.id]: 'sg_mag_b' }),
+    // Junior WAG additions (sg_wag_1: 4, sg_wag_2: 4)
+    makeAthlete(
+      'ath_12', it ? 'Sara Martini' : 'Aria Patel', 'WAG', 'junior',
+      [gWag.id], { [gWag.id]: 'sg_wag_1' },
+      [{ id: uid(), apparatus: 'UB', name: it ? 'Gran volta' : 'Giant swing', status: 'LEARNING' }],
+    ),
+    makeAthlete('ath_13', it ? 'Elena De Luca' : 'Mila Chen', 'WAG', 'junior', [gWag.id], { [gWag.id]: 'sg_wag_1' }),
+    makeAthlete('ath_14', it ? 'Beatrice Rizzo' : 'Zoe Kim', 'WAG', 'junior', [gWag.id], { [gWag.id]: 'sg_wag_1' }),
+    makeAthlete(
+      'ath_15', it ? 'Martina Greco' : 'Nora Diaz', 'WAG', 'junior',
+      [gWag.id], { [gWag.id]: 'sg_wag_2' },
+      [{ id: uid(), apparatus: 'FX', name: it ? 'Salto avanti teso' : 'Front layout', status: 'WISHLIST' }],
+    ),
+    makeAthlete('ath_16', it ? 'Camilla Lombardi' : 'Lily Grant', 'WAG', 'junior', [gWag.id], { [gWag.id]: 'sg_wag_2' }),
+    makeAthlete('ath_17', it ? 'Giorgia Bruno' : 'Hannah Cole', 'WAG', 'junior', [gWag.id], { [gWag.id]: 'sg_wag_2' }),
+    // Pre-Team / Allieve additions (6 total, no subgroups)
+    makeAthlete(
+      'ath_18', it ? 'Vittoria Leone' : 'Grace Moore', 'WAG', 'cat_allieve', [gBase.id], {},
+      [{ id: uid(), apparatus: 'BB', name: it ? 'Ruota in trave' : 'Beam cartwheel', status: 'LEARNING' }],
+    ),
+    makeAthlete('ath_19', it ? 'Irene Serra' : 'Ella James', 'WAG', 'cat_allieve', [gBase.id], {}),
+    makeAthlete('ath_20', it ? 'Noemi Pellegrini' : 'Ruby Adams', 'WAG', 'cat_preag', [gBase.id], {}),
+    makeAthlete('ath_21', it ? 'Aurora Marchetti' : 'Leah Perry', 'WAG', 'cat_preag', [gBase.id], {}),
   ];
 
   const injuries: CoachInjury[] = [
@@ -349,6 +377,28 @@ export function buildCoachDemoState(base: AppState): AppState {
       toDate: shiftDay(today, -12),
       notes: it ? 'Recupero completato, rientro graduale.' : 'Recovered, cleared for full landings.',
       archived: true,
+      updatedAt: now,
+    },
+    {
+      id: 'inj_3',
+      athleteId: 'ath_12',
+      title: it ? 'Fastidio spalla sinistra' : 'Left shoulder impingement',
+      bodyParts: ['SHOULDERS'],
+      restrictedApparatus: ['UB', 'VT'],
+      fromDate: shiftDay(today, -4),
+      notes: it ? 'Limitare sospensioni e spinte alte.' : 'Limit heavy swings and blocks.',
+      archived: false,
+      updatedAt: now,
+    },
+    {
+      id: 'inj_4',
+      athleteId: 'ath_9',
+      title: it ? 'Sovraccarico ginocchio destro' : 'Right knee soreness',
+      bodyParts: ['KNEES'],
+      restrictedApparatus: ['FX', 'VT'],
+      fromDate: shiftDay(today, -9),
+      notes: it ? 'Atterraggi morbidi in buca.' : 'Soft pit landings only.',
+      archived: false,
       updatedAt: now,
     },
   ];
@@ -396,79 +446,176 @@ export function buildCoachDemoState(base: AppState): AppState {
     },
   ];
 
+  const buildMagMainSession = (
+    name: string,
+    times: [string, string, string, string, string],
+  ): CoachPlannedSession => ({
+    id: uid(),
+    groupId: gMag.id,
+    placeId: 'place_main',
+    startTime: times[0],
+    endTime: times[4],
+    name,
+    isRest: false,
+    blocks: [
+      {
+        id: uid(),
+        kind: 'PREP',
+        startTime: times[0],
+        endTime: times[1],
+        minutes: 30,
+        placeId: 'place_main',
+        splitBySubgroup: false,
+        activity: 'warmup',
+        prepPlanId: 'cprep_1',
+        title: prepPlans[0].name,
+      },
+      {
+        id: uid(),
+        kind: 'APPARATUS',
+        startTime: times[1],
+        endTime: times[2],
+        minutes: 60,
+        placeId: 'place_main',
+        splitBySubgroup: true,
+        activity: 'FX',
+        bySubgroup: {
+          sg_mag_a: { kind: 'APPARATUS', activity: 'FX', notes: it ? 'Diagonali gara' : 'Comp passes', coachIdOverride: me.id },
+          sg_mag_b: { kind: 'APPARATUS', activity: 'PH', notes: it ? 'Mulinelli base' : 'Circle volume', coachIdOverride: assistant.id },
+        },
+      },
+      {
+        id: uid(),
+        kind: 'APPARATUS',
+        startTime: times[2],
+        endTime: times[3],
+        minutes: 60,
+        placeId: 'place_pit',
+        splitBySubgroup: true,
+        activity: 'VT',
+        bySubgroup: {
+          sg_mag_a: { kind: 'APPARATUS', activity: 'HB', notes: it ? 'Uscite in buca' : 'Pit dismounts', coachIdOverride: me.id },
+          sg_mag_b: { kind: 'APPARATUS', activity: 'VT', notes: it ? 'Rincorsa e battuta' : 'Run & punch', coachIdOverride: assistant.id },
+        },
+      },
+      {
+        id: uid(),
+        kind: 'PREP',
+        startTime: times[3],
+        endTime: times[4],
+        minutes: 30,
+        placeId: 'place_small',
+        splitBySubgroup: false,
+        activity: 'conditioning',
+        prepPlanId: 'cprep_2',
+        title: prepPlans[1].name,
+      },
+    ],
+  });
+
+  const buildWagSession = (times: [string, string, string, string]): CoachPlannedSession => ({
+    id: uid(),
+    groupId: gWag.id,
+    placeId: 'place_main',
+    startTime: times[0],
+    endTime: times[3],
+    name: gWag.name,
+    isRest: false,
+    blocks: [
+      {
+        id: uid(),
+        kind: 'PREP',
+        startTime: times[0],
+        endTime: times[1],
+        minutes: 30,
+        placeId: 'place_main',
+        splitBySubgroup: false,
+        activity: 'warmup',
+        prepPlanId: 'cprep_1',
+      },
+      {
+        id: uid(),
+        kind: 'APPARATUS',
+        startTime: times[1],
+        endTime: times[2],
+        minutes: 75,
+        placeId: 'place_main',
+        splitBySubgroup: true,
+        activity: 'BB',
+        bySubgroup: {
+          sg_wag_1: { kind: 'APPARATUS', activity: 'BB', notes: it ? 'Serie complete' : 'Full series', coachIdOverride: me.id },
+          sg_wag_2: { kind: 'APPARATUS', activity: 'UB', notes: it ? 'Kippe e oscillazioni' : 'Kips & casts', coachIdOverride: assistant.id },
+        },
+      },
+      {
+        id: uid(),
+        kind: 'APPARATUS',
+        startTime: times[2],
+        endTime: times[3],
+        minutes: 75,
+        placeId: 'place_main',
+        splitBySubgroup: false,
+        activity: 'FX',
+        notes: it ? 'Coreografia e diagonali' : 'Choreo & tumbling',
+      },
+    ],
+  });
+
   const recurringPlans: CoachRecurringPlan[] = [];
   const activeDays: WeekdayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
   for (const wd of activeDays) {
+    const magSessions: CoachPlannedSession[] =
+      wd === 'wed'
+        ? [
+            {
+              id: uid(),
+              groupId: gMag.id,
+              placeId: 'place_main',
+              startTime: '08:30',
+              endTime: '10:30',
+              name: it ? 'Mattina' : 'Morning',
+              isRest: false,
+              blocks: [
+                {
+                  id: uid(),
+                  kind: 'PREP',
+                  startTime: '08:30',
+                  endTime: '09:00',
+                  minutes: 30,
+                  placeId: 'place_main',
+                  splitBySubgroup: false,
+                  activity: 'warmup',
+                  prepPlanId: 'cprep_1',
+                  title: prepPlans[0].name,
+                },
+                {
+                  id: uid(),
+                  kind: 'APPARATUS',
+                  startTime: '09:00',
+                  endTime: '10:30',
+                  minutes: 90,
+                  placeId: 'place_main',
+                  splitBySubgroup: true,
+                  activity: 'PH',
+                  bySubgroup: {
+                    sg_mag_a: { kind: 'APPARATUS', activity: 'PH', notes: it ? 'Precisione e linee' : 'Clean lines', coachIdOverride: me.id },
+                    sg_mag_b: { kind: 'APPARATUS', activity: 'PB', notes: it ? 'Verticali e tenute' : 'Handstands & swings', coachIdOverride: assistant.id },
+                  },
+                },
+              ],
+            },
+            buildMagMainSession(it ? 'Pomeriggio' : 'Afternoon', ['16:00', '16:30', '17:30', '18:30', '19:00']),
+          ]
+        : wd === 'sat'
+          ? [buildMagMainSession(gMag.name, ['09:30', '10:00', '11:00', '12:00', '12:30'])]
+          : [buildMagMainSession(gMag.name, ['16:00', '16:30', '17:30', '18:30', '19:00'])];
+
     recurringPlans.push({
       id: `${gMag.id}:${wd}`,
       groupId: gMag.id,
       weekday: wd,
       isRest: false,
-      sessions: [
-        {
-          id: uid(),
-          groupId: gMag.id,
-          placeId: 'place_main',
-          startTime: '16:00',
-          endTime: '19:00',
-          name: gMag.name,
-          isRest: false,
-          blocks: [
-            {
-              id: uid(),
-              kind: 'PREP',
-              startTime: '16:00',
-              endTime: '16:30',
-              minutes: 30,
-              placeId: 'place_main',
-              splitBySubgroup: false,
-              activity: 'warmup',
-              prepPlanId: 'cprep_1',
-              title: prepPlans[0].name,
-            },
-            {
-              id: uid(),
-              kind: 'APPARATUS',
-              startTime: '16:30',
-              endTime: '17:30',
-              minutes: 60,
-              placeId: 'place_main',
-              splitBySubgroup: true,
-              activity: 'FX',
-              bySubgroup: {
-                sg_mag_a: { kind: 'APPARATUS', activity: 'FX', notes: it ? 'Diagonali gara' : 'Comp passes', coachIdOverride: me.id },
-                sg_mag_b: { kind: 'APPARATUS', activity: 'PH', notes: it ? 'Mulinelli base' : 'Circle volume', coachIdOverride: assistant.id },
-              },
-            },
-            {
-              id: uid(),
-              kind: 'APPARATUS',
-              startTime: '17:30',
-              endTime: '18:30',
-              minutes: 60,
-              placeId: 'place_pit',
-              splitBySubgroup: true,
-              activity: 'VT',
-              bySubgroup: {
-                sg_mag_a: { kind: 'APPARATUS', activity: 'HB', notes: it ? 'Uscite in buca' : 'Pit dismounts', coachIdOverride: me.id },
-                sg_mag_b: { kind: 'APPARATUS', activity: 'VT', notes: it ? 'Rincorsa e battuta' : 'Run & punch', coachIdOverride: assistant.id },
-              },
-            },
-            {
-              id: uid(),
-              kind: 'PREP',
-              startTime: '18:30',
-              endTime: '19:00',
-              minutes: 30,
-              placeId: 'place_small',
-              splitBySubgroup: false,
-              activity: 'conditioning',
-              prepPlanId: 'cprep_2',
-              title: prepPlans[1].name,
-            },
-          ],
-        },
-      ],
+      sessions: magSessions,
       updatedAt: now,
     });
 
@@ -479,53 +626,9 @@ export function buildCoachDemoState(base: AppState): AppState {
         weekday: wd,
         isRest: false,
         sessions: [
-          {
-            id: uid(),
-            groupId: gWag.id,
-            placeId: 'place_main',
-            startTime: '15:30',
-            endTime: '18:30',
-            name: gWag.name,
-            isRest: false,
-            blocks: [
-              {
-                id: uid(),
-                kind: 'PREP',
-                startTime: '15:30',
-                endTime: '16:00',
-                minutes: 30,
-                placeId: 'place_main',
-                splitBySubgroup: false,
-                activity: 'warmup',
-                prepPlanId: 'cprep_1',
-              },
-              {
-                id: uid(),
-                kind: 'APPARATUS',
-                startTime: '16:00',
-                endTime: '17:15',
-                minutes: 75,
-                placeId: 'place_main',
-                splitBySubgroup: true,
-                activity: 'BB',
-                bySubgroup: {
-                  sg_wag_1: { kind: 'APPARATUS', activity: 'BB', notes: it ? 'Serie complete' : 'Full series', coachIdOverride: me.id },
-                  sg_wag_2: { kind: 'APPARATUS', activity: 'UB', notes: it ? 'Kippe e oscillazioni' : 'Kips & casts', coachIdOverride: assistant.id },
-                },
-              },
-              {
-                id: uid(),
-                kind: 'APPARATUS',
-                startTime: '17:15',
-                endTime: '18:30',
-                minutes: 75,
-                placeId: 'place_main',
-                splitBySubgroup: false,
-                activity: 'FX',
-                notes: it ? 'Coreografia e diagonali' : 'Choreo & tumbling',
-              },
-            ],
-          },
+          wd === 'sat'
+            ? buildWagSession(['09:00', '09:30', '10:45', '12:00'])
+            : buildWagSession(['15:30', '16:00', '17:15', '18:30']),
         ],
         updatedAt: now,
       });
@@ -606,7 +709,10 @@ export function buildCoachDemoState(base: AppState): AppState {
   };
 
   const pickTrainingDay = (daysAgo: number, groupId: string): string => {
-    const allowed = groupId === gWag.id ? [1, 2, 4, 5, 6] : [1, 2, 3, 4, 5, 6];
+    const allowed =
+      groupId === gWag.id ? [1, 2, 4, 5, 6]
+        : groupId === gBase.id ? [1, 3, 5]
+          : [1, 2, 3, 4, 5, 6];
     let day = shiftDay(today, -daysAgo);
     for (let i = 0; i < 7; i++) {
       const [y, m, d] = day.split('-').map(Number);
@@ -618,15 +724,24 @@ export function buildCoachDemoState(base: AppState): AppState {
   const attendanceSpecs: Array<[number, string, string, 'LATE' | 'ABSENT']> = [
     [1, gMag.id, 'ath_3', 'LATE'],
     [1, gMag.id, 'ath_4', 'ABSENT'],
+    [1, gMag.id, 'ath_9', 'LATE'],
+    [2, gWag.id, 'ath_12', 'ABSENT'],
     [3, gWag.id, 'ath_5', 'LATE'],
+    [3, gBase.id, 'ath_18', 'LATE'],
     [5, gMag.id, 'ath_2', 'LATE'],
+    [5, gMag.id, 'ath_8', 'LATE'],
     [6, gWag.id, 'ath_6', 'ABSENT'],
+    [6, gWag.id, 'ath_15', 'LATE'],
     [8, gMag.id, 'ath_1', 'ABSENT'],
+    [8, gBase.id, 'ath_20', 'ABSENT'],
     [10, gMag.id, 'ath_4', 'LATE'],
+    [10, gMag.id, 'ath_10', 'ABSENT'],
     [12, gWag.id, 'ath_5', 'ABSENT'],
+    [12, gWag.id, 'ath_14', 'LATE'],
     [14, gMag.id, 'ath_3', 'ABSENT'],
     [15, gWag.id, 'ath_6', 'LATE'],
     [17, gMag.id, 'ath_2', 'ABSENT'],
+    [17, gWag.id, 'ath_16', 'ABSENT'],
     [19, gMag.id, 'ath_4', 'ABSENT'],
     [20, gWag.id, 'ath_5', 'LATE'],
   ];
@@ -638,6 +753,17 @@ export function buildCoachDemoState(base: AppState): AppState {
     if (seenAtt.has(id)) continue;
     seenAtt.add(id);
     attendance.push({ id, date, groupId, athleteId, status, updatedAt: now });
+  }
+  const campHistorical: Array<[number, string, 'LATE' | 'ABSENT']> = [
+    [28, 'ath_2', 'LATE'],
+    [26, 'ath_5', 'ABSENT'],
+  ];
+  for (const [daysAgo, athleteId, status] of campHistorical) {
+    const date = shiftDay(today, -daysAgo);
+    const id = `${date}:${gCamp.id}:${athleteId}`;
+    if (seenAtt.has(id)) continue;
+    seenAtt.add(id);
+    attendance.push({ id, date, groupId: gCamp.id, athleteId, status, updatedAt: now });
   }
 
   const coachMusicTracks: CoachMusicTrack[] = [
@@ -725,7 +851,7 @@ export function buildCoachDemoState(base: AppState): AppState {
     coachPeople: [me, assistant],
     coachCategories: categories,
     coachPlaces: places,
-    coachGroups: [gMag, gWag, gBase],
+    coachGroups: [gMag, gWag, gBase, gCamp],
     coachAthletes: athletes,
     coachInjuries: injuries,
     coachAttendance: attendance,

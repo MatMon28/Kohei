@@ -4,6 +4,7 @@ import { useAppState } from '../../../context/AppContext';
 import { useCoachGroupMode } from '../../../context/CoachGroupModeContext';
 import { isAndroidApp } from '../../../utils/android';
 import { extractBlockActivityIcons, sortGroupAthletesForRoster } from '../../../utils/coachGroupMode';
+import { isGroupArchived } from '../../../utils/coachGroups';
 import { hasCoachPin, hasCoachRecovery, hashCoachPin, hashRecoveryAnswer } from '../../../utils/coachPin';
 import { resolveEffectiveGroupDay } from '../../../utils/coachSchedule';
 import { todayKey } from '../../../utils/dates';
@@ -26,10 +27,13 @@ export function GroupLaunchModal({ onClose }: { onClose: () => void }) {
   const today = todayKey();
 
   const groups = useMemo(
-    () => state.coachGroups.filter((g) => !g.isTemporary),
+    () => state.coachGroups.filter((g) => !g.isTemporary && !isGroupArchived(g)),
     [state.coachGroups],
   );
-  const allLaunchableGroups = groups.length > 0 ? groups : state.coachGroups;
+  const allLaunchableGroups = useMemo(
+    () => (groups.length > 0 ? groups : state.coachGroups.filter((g) => !isGroupArchived(g))),
+    [groups, state.coachGroups],
+  );
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>(() => {
     if (groupModeSettings.lastGroupId && allLaunchableGroups.some((g) => g.id === groupModeSettings.lastGroupId)) {

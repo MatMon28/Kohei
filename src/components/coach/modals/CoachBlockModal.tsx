@@ -12,6 +12,7 @@ import type {
   CoachPlannedBlock,
   CoachSubgroupBlockDetail,
 } from '../../../types';
+import { getGroupDaySessionSlots, isGroupArchived } from '../../../utils/coachGroups';
 import {
   addMinutesToTime,
   computeBlockMinutes,
@@ -71,10 +72,14 @@ export function CoachBlockModal({
   const { state, mutate, confirm, t, lang, code } = useApp();
   const defaultMinutes = normalizeCoachSettings(state.settings.coach).defaultBlockMinutes;
 
-  const [groupId, setGroupId] = useState<string>(initialGroupId ?? state.coachGroups[0]?.id ?? '');
+  const selectableGroups = useMemo(
+    () => state.coachGroups.filter((g) => !isGroupArchived(g) || g.id === initialGroupId),
+    [state.coachGroups, initialGroupId],
+  );
+  const [groupId, setGroupId] = useState<string>(initialGroupId ?? selectableGroups[0]?.id ?? '');
   const group: CoachGroup | undefined = useMemo(
-    () => state.coachGroups.find((g) => g.id === groupId) ?? state.coachGroups[0],
-    [state.coachGroups, groupId],
+    () => state.coachGroups.find((g) => g.id === groupId) ?? selectableGroups[0],
+    [state.coachGroups, selectableGroups, groupId],
   );
   const athlete = useMemo(
     () => (athleteId ? state.coachAthletes.find((a) => a.id === athleteId) : undefined),
@@ -111,7 +116,16 @@ export function CoachBlockModal({
   }, [blockId, resolvedDay, sessionId]);
 
   const isEditMode = Boolean(existingBlock);
-  const chainedStartTime = computeChainedStartTime(resolvedDay, sessionId, defaultStartTime, group?.startTime, existingBlock?.startTime);
+  const defaultGroupStartTime = group
+    ? (getGroupDaySessionSlots(group, weekdayKeyOf(date))[0]?.startTime ?? group.startTime)
+    : undefined;
+  const chainedStartTime = computeChainedStartTime(
+    resolvedDay,
+    sessionId,
+    defaultStartTime,
+    defaultGroupStartTime,
+    existingBlock?.startTime,
+  );
 
   const [scope, setScope] = useState<'DAY' | 'RECURRING'>(
     defaultScope ?? (resolvedDay?.source === 'OVERRIDE' ? 'DAY' : 'RECURRING'),
@@ -162,7 +176,9 @@ export function CoachBlockModal({
     setSelectedTiles([]);
     setPlaceId(nextGroup.defaultPlaceId ?? '');
     const nextResolvedDay = resolveEffectiveGroupDay(state, nextGroup, date);
-    const nextStart = computeChainedStartTime(nextResolvedDay, sessionId, defaultStartTime, nextGroup.startTime);
+    const nextDefaultStartTime =
+      getGroupDaySessionSlots(nextGroup, weekdayKeyOf(date))[0]?.startTime ?? nextGroup.startTime;
+    const nextStart = computeChainedStartTime(nextResolvedDay, sessionId, defaultStartTime, nextDefaultStartTime);
     setStartTime(nextStart);
     setEndTime(addMinutesToTime(nextStart, durationMinutes));
     const nextApparatus = apparatusForCoachDiscipline(nextGroup.discipline);
@@ -437,10 +453,10 @@ export function CoachBlockModal({
       }
     >
       <div className="space-y-4">
-        {!initialGroupId && state.coachGroups.length > 1 && (
+        {!initialGroupId && selectableGroups.length > 1 && (
           <Field label={t.coach.nav.groups}>
             <div className="flex flex-wrap gap-1.5">
-              {state.coachGroups.map((g) => (
+              {selectableGroups.map((g) => (
                 <button
                   key={g.id}
                   type="button"

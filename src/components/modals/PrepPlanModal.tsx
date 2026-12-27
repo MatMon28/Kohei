@@ -13,6 +13,7 @@ import {
 } from '../../context/actions';
 import type { ModalSpec } from '../../context/AppContext';
 import type { PrepExerciseItem, PrepPlan, PrepPlanMode, PrepSet } from '../../types';
+import { isGroupArchived } from '../../utils/coachGroups';
 import { uid } from '../../utils/ids';
 import { buildPrepPlanRecord, buildTodayPrepLog } from '../prep/prepPlanModalHelpers';
 import { PrepPlanTimingFields, type MultiKeypadConfig } from '../prep/PrepPlanTimingFields';
@@ -89,6 +90,10 @@ export function PrepPlanModal({
 
   const activeCategory = state.prepCategories.find((c) => c.id === categoryId) ?? state.prepCategories[0];
   const tone = activeCategory?.tone ?? 'COND';
+  const selectableGroups = useMemo(
+    () => state.coachGroups.filter((g) => !g.isTemporary && (!isGroupArchived(g) || groupIds.includes(g.id))),
+    [state.coachGroups, groupIds],
+  );
 
   const reorderItem = useCallback((from: number, to: number) => {
     setItems((prev) => {
@@ -358,13 +363,13 @@ export function PrepPlanModal({
           <PrepModePicker value={mode} tone={tone} onChange={switchMode} />
         </Field>
 
-        {isCoach && state.coachGroups.length > 0 && (
+        {isCoach && selectableGroups.length > 0 && (
           <Field label={t.coach.nav.groups}>
             <ChipMulti
               values={groupIds}
               onChange={setGroupIds}
               label={t.coach.nav.groups}
-              options={state.coachGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone }))}
+              options={selectableGroups.map((g) => ({ value: g.id, label: g.name, tone: g.tone }))}
             />
           </Field>
         )}
