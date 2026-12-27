@@ -41,7 +41,8 @@ Conventions: UUID ids, `YYYY-MM-DD` local day keys, ISO timestamps. Schemas are 
 | `CoachPerson` | `id`, `name`, `initials`, `role`, `tone`, `isMe`, `hourOverrides?` (by `WeekdayKey` or `YYYY-MM-DD`, decimal or `HH:mm-HH:mm`), `updatedAt` |
 | `CoachCategory` | `id`, `name`, `isBuiltin?` (`senior`, `junior`), `order`, `updatedAt?` |
 | `CoachPlace` | `id`, `name`, `tone?`, `order`, `updatedAt?` |
-| `CoachGroup` | `id`, `name`, `discipline ('MAG'\|'WAG'\|'BOTH')`, `categoryIds[]`, `tone`, `coachIds[]`, `defaultPlaceId?`, `trainingDays[]`, `startTime`, `endTime`, `subgroups[]` (`id`, `name`, `short`, `defaultCoachId?`), `isTemporary?`, `updatedAt` |
+| `CoachGroupDaySession` | `id`, `startTime`, `endTime`, `name?` |
+| `CoachGroup` | `id`, `name`, `discipline ('MAG'\|'WAG'\|'BOTH')`, `categoryIds[]`, `tone`, `coachIds[]`, `defaultPlaceId?`, `trainingDays[]`, `startTime`, `endTime`, `daySchedules?` (`Partial<Record<WeekdayKey, CoachGroupDaySession[]>>`, optional per-weekday multi-session overrides), `athleteOrder?` (`string[]`, custom within-subgroup gymnast order), `archived?`, `archivedAt?` (`YYYY-MM-DD`, stops default/recurring sessions on or after this date while preserving prior history), `subgroups[]` (`id`, `name`, `short`, `defaultCoachId?`), `isTemporary?`, `updatedAt` |
 | `CoachAthlete` | `id`, `name`, `discipline ('MAG'\|'WAG')`, `categoryId?`, `groupIds[]`, `subgroupByGroup` (`Record<groupId, subgroupId?>`), `skillsToLearn[]` (`id`, `apparatus`, `name`, `status`, `notes?`), `notes`, `updatedAt` |
 | `CoachInjury` | `id`, `athleteId`, `title`, `bodyParts?[]`, `restrictedApparatus[]`, `fromDate`, `toDate?`, `notes?`, `archived`, `updatedAt` |
 | `CoachAttendanceRecord` | `id` (`<date>:<groupId>:<athleteId>`), `date`, `groupId`, `athleteId`, `status ('PRESENT'\|'ABSENT'\|'LATE')`, `updatedAt` |
