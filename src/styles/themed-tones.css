@@ -27,6 +27,18 @@ html[data-theme="minimal"] .kh-seg[data-tone]:not([data-on-tile="true"]) > butto
 }
 html[data-theme="minimal"] .kh-ap-circle[aria-pressed="true"] { background: var(--bg-hover); color: var(--tone-accent); border-color: var(--tone-accent); }
 html[data-theme="minimal"] .kh-rate[aria-pressed="true"] { background: var(--bg-hover); color: var(--tone-accent); box-shadow: inset 0 0 0 1px var(--tone-accent); }
+html[data-theme="minimal"] .kh-score-tile[data-tone] {
+  background: var(--bg-inset);
+  color: var(--tone-accent);
+  border-color: var(--tone-accent);
+}
+html[data-theme="minimal"] .kh-score-tile[data-tone]:hover:not(:disabled) {
+  background: var(--bg-hover);
+  filter: none;
+}
+html[data-theme="minimal"] .kh-score-tile[data-tone][data-edited="true"] {
+  border-color: var(--tone-accent);
+}
 html[data-theme="minimal"] .kh-btn[data-variant="tone"],
 html[data-theme="minimal"] .kh-btn[data-variant="danger"] { background: var(--bg-inset); box-shadow: inset 0 0 0 1px var(--border-default); }
 html[data-theme="minimal"] .kh-btn[data-variant="tone"] { color: var(--tone-accent); }
