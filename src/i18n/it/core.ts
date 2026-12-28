@@ -13,6 +13,8 @@ export const itCore: typeof enCore = {
     dragToReorder: 'Trascina per riordinare', next: 'Avanti', showMoreLeft: 'Mostra altri ({n} rimasti)',
     filters: 'Filtri', resetFilters: 'Ripristina', advancedOptions: 'Opzioni avanzate',
     selectAll: 'Seleziona tutto', clearAll: 'Deseleziona tutto',
+    allNotes: 'Tutte le note', pinnedOnly: 'Solo fissate', pinnedShort: '{n} fissate', todayShort: '{n} oggi',
+    jumpToDay: 'Vai al giorno', searchNotes: 'Cerca note…', noMatchingNotes: 'Nessuna nota corrisponde ai filtri.',
   },
   nav: {
     primary: 'Pagine', training: 'Allenamento', routines: 'Attrezzi', schedule: 'Orario', plan: 'Piano', prep: 'Preparazione',

@@ -230,6 +230,15 @@ export interface SkillAttempt {
   notes?: string;
 }
 
+export interface DailyNote {
+  id: string;
+  date: string;
+  loggedAt: string;
+  text: string;
+  pinned?: boolean;
+  updatedAt: string;
+}
+
 /** Daily log. Every field is optional. */
 export interface TrainingDayMeta {
   date: string;
@@ -239,7 +248,10 @@ export interface TrainingDayMeta {
   satisfaction?: Rating;
   soreness?: Rating;
   sorenessAreas?: string[];
+  /** Legacy single free-text daily note retained for backward compatibility. */
   dayNotes?: string;
+  /** Discrete pinnable daily notes (newest first). */
+  notes?: DailyNote[];
 }
 
 export type SkillOverrideStatus = 'CREDITED' | 'NOT_RECOGNIZED' | 'NOT_EXECUTED' | 'DOWNGRADED';

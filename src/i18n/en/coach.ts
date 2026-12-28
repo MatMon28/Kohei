@@ -8,7 +8,8 @@ export const enCoach = {
       noBlocksToday: 'No rotations scheduled for this day.', noBlocksShort: 'No blocks yet', attendanceTitle: 'Attendance & limitations',
       presentShort: 'present', lateShort: 'late', absentShort: 'absent',
       addLimitation: 'Limitation', noAthletesInGroup: 'No athletes in this group yet.', noAthletesShort: 'No athletes',
-      notesTitle: 'Coach notes', wholeGroup: 'Whole group', notePlaceholder: 'Write a quick note…',
+      notesTitle: 'Notes', wholeGroup: 'Whole group', notePlaceholder: 'Write a quick note…',
+      addNote: 'Add note', notesFilterLabel: 'Filter notes', targetLabel: 'Target',
       noNotesYet: 'No notes logged for this day.', noNotesShort: 'No notes yet', oneNote: '1 note', notesCount: '{n} notes', noGroupsYet: 'No groups yet. Create your first group.',
       participantFallback: 'Athlete 1',
     },
@@ -196,6 +197,8 @@ export const enCoach = {
       widgetsHint: 'Choose which persistent widgets are available on the Training tab.',
       musicBundleTitle: 'Music bundle (.zip)',
       musicBundleHint: 'Export or import all audio tracks, folders, trims, and assignments in one .zip.',
+      showAthleteNotesTitle: 'Show athlete notes',
+      showAthleteNotesHint: 'Show gymnast notes inside the Notes tile on Training.',
     },
     quickStart: {
       title: 'Quick Start',
@@ -258,7 +261,7 @@ export const enCoach = {
         },
         trainingDock: {
           title: 'Live gym tools',
-          body: 'Use the dock anytime for Attendance, Session Notes, the live Floor Music player, and independent Timers, Counter & Challenge widgets.',
+          body: 'Use the dock anytime for Attendance, Notes, the live Floor Music player, and independent Timers, Counter & Challenge widgets.',
         },
         ready: {
           title: 'You’re all set!',
@@ -281,8 +284,8 @@ export const enCoach = {
         attendanceBody: 'Tap an athlete’s status to cycle Present / Late / Absent, or the warning icon for limitations.',
         dockAttendanceTitle: 'Jump to Attendance',
         dockAttendanceBody: 'Tap here to scroll to and expand the attendance card.',
-        dockNotesTitle: 'Session notes',
-        dockNotesBody: 'Tap here to write a quick coaching note for the group or an athlete.',
+        dockNotesTitle: 'Notes',
+        dockNotesBody: 'Tap here to write notes for the group, a subgroup, or an athlete, pin reminders, or browse all notes.',
         dockMusicTitle: 'Floor music',
         dockMusicBody: 'Tap here to toggle the live music strip with queue and delayed start.',
         dockWidgetsTitle: 'Timers & widgets',

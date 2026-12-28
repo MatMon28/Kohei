@@ -160,7 +160,7 @@ export const enSettingsData = {
       coachRoster: { label: 'Groups, athletes & staff', desc: 'Groups, athlete roster, coaches/staff, places, and custom categories.' },
       coachAttendance: { label: 'Attendance', desc: 'Daily group and athlete attendance records.' },
       coachInjuries: { label: 'Injuries', desc: 'Athlete injury logs and apparatus restrictions.' },
-      coachNotes: { label: 'Session notes', desc: 'Logged coach training and athlete notes.' },
+      coachNotes: { label: 'Notes', desc: 'Logged coach training and athlete notes.' },
       music: { label: 'Music files', desc: 'Imported audio tracks, folders, and gymnast/prep assignments.' },
       settings: { label: 'Settings', desc: 'Resets theme, dock, and schedule preferences while keeping diary data.' },
     },

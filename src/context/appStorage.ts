@@ -150,6 +150,7 @@ export function normalizeCoachSettings(stored?: Partial<CoachSettings>): CoachSe
     enabledWidgets,
     defaultBlockMinutes,
     ...(lastSplitCount !== undefined ? { lastSplitCount } : {}),
+    ...(stored?.showAthleteNotesOnTile === false ? { showAthleteNotesOnTile: false } : {}),
     ...(groupMode ? { groupMode } : {}),
   };
 }

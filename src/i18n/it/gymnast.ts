@@ -28,7 +28,8 @@ export const itGymnast: typeof enGymnast = {
   daily: {
     title: 'Diario del giorno', scores: 'Valutazioni', energy: 'Energia prima dell’allenamento', satisfaction: 'Soddisfazione per l’allenamento', soreness: 'Dolore',
     sorenessAreas: 'Dove?', addAreaPlaceholder: 'Aggiungi zona…', moreAreas: 'Altre zone', totalDuration: 'Durata della sessione', perApparatus: 'Tempo per attrezzo', addDefault: 'Aggiungi {n} min',
-    notes: 'Note del giorno', notesPlaceholder: 'Com’è andato l’allenamento?', clearLog: 'Elimina diario del giorno', empty: 'Non compilato',
+    notes: 'Note', addNote: 'Aggiungi nota', sourceDaily: 'Diario', sourceAttempts: 'Tentativi',
+    notesPlaceholder: 'Com’è andato l’allenamento?', clearLog: 'Elimina diario del giorno', empty: 'Non compilato',
     energyShort: 'Energia', satisfactionShort: 'Soddisf.', sorenessShort: 'Dolori', open: 'Apri il diario del giorno', hasNote: 'nota',
     deleteMsg: 'Eliminare valutazioni, durate e note di questo giorno?',
   },
