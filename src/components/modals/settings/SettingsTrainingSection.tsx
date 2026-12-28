@@ -146,6 +146,20 @@ export function SettingsTrainingSection({
             );
           })}
         </SubSection>
+        <SubSection title={t.coach.training.notesTitle}>
+          <ToggleRow
+            icon={<NotebookPen size={16} />}
+            tone="DAILY"
+            title={t.coach.settings.showAthleteNotesTitle}
+            description={t.coach.settings.showAthleteNotesHint}
+            on={coachSettings.showAthleteNotesOnTile !== false}
+            onToggle={() =>
+              patchCoachSettings({
+                showAthleteNotesOnTile: coachSettings.showAthleteNotesOnTile === false,
+              })
+            }
+          />
+        </SubSection>
       </SettingsSection>
     );
   }

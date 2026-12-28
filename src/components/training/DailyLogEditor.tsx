@@ -1,5 +1,5 @@
 import { ChevronDown, MoreHorizontal, Plus, Trash2, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactElement, type RefObject } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteDayMeta, patchDayMeta, restoreDayMeta } from '../../context/actions';
 import { apparatusMinutes, weekdayDefaultMinutes } from '../../context/appStorage';
@@ -14,13 +14,20 @@ import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
 import { Field, RatingPicker, Stepper } from '../common/Controls';
 import { DurationKeypadModal } from '../common/TimeKeypadModal';
+import { DailyNotesSection } from './DailyNotesSection';
 
 /**
  * The daily log of one day, edited in place. Every field is optional and saves immediately:
  * three 1-5 wellness ratings (soreness with a body-area selector), the whole-session duration (default from
  * Settings), per-apparatus durations (30 min by default, customisable in Settings) and free-text notes.
  */
-export function DailyLogEditor({ date }: { date: string }) {
+export function DailyLogEditor({
+  date,
+  noteInputRef,
+}: {
+  date: string;
+  noteInputRef?: RefObject<HTMLTextAreaElement | null>;
+}): ReactElement {
   const { state, mutate, t, apparatusList, code, apparatusName, confirm, dayMetaByDate } = useApp();
   const meta: TrainingDayMeta = dayMetaByDate.get(date) ?? { date };
   const patch = (change: Partial<TrainingDayMeta>) => mutate((s) => patchDayMeta(s, date, change));
@@ -326,10 +333,7 @@ export function DailyLogEditor({ date }: { date: string }) {
         </Collapse>
       </div>
 
-      <Field label={t.daily.notes}>
-        <textarea className="kh-input" rows={3} value={meta.dayNotes ?? ''} placeholder={t.daily.notesPlaceholder}
-          onChange={(event) => patch({ dayNotes: event.target.value || undefined })} />
-      </Field>
+      <DailyNotesSection date={date} noteInputRef={noteInputRef} />
 
       {hasAny && (
         <button type="button" className="kh-btn pressable" data-variant="danger" data-size="sm"
