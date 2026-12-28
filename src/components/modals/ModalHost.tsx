@@ -11,6 +11,7 @@ const AddSkillPickerModal = lazy(() => import('./AddSkillPickerModal').then((m) 
 const ApplyPlanModal = lazy(() => import('./ApplyPlanModal').then((m) => ({ default: m.ApplyPlanModal })));
 const CopBrowserModal = lazy(() => import('./CopBrowserModal').then((m) => ({ default: m.CopBrowserModal })));
 const CopyFromPastModal = lazy(() => import('./CopyFromPastModal').then((m) => ({ default: m.CopyFromPastModal })));
+const GymnastAllNotesModal = lazy(() => import('./GymnastAllNotesModal').then((m) => ({ default: m.GymnastAllNotesModal })));
 const MeetModal = lazy(() => import('./MeetModal').then((m) => ({ default: m.MeetModal })));
 const PlanTemplatesModal = lazy(() => import('./PlanTemplatesModal').then((m) => ({ default: m.PlanTemplatesModal })));
 const PrepCategoryModal = lazy(() => import('./PrepCategoryModal').then((m) => ({ default: m.PrepCategoryModal })));
@@ -22,6 +23,7 @@ const SaveWeekAsPlanModal = lazy(() => import('./SaveWeekAsPlanModal').then((m) 
 const SettingsModal = lazy(() => import('./SettingsModal').then((m) => ({ default: m.SettingsModal })));
 
 const AthleteProfileModal = lazy(() => import('../coach/modals/AthleteProfileModal').then((m) => ({ default: m.AthleteProfileModal })));
+const CoachAllNotesModal = lazy(() => import('../coach/modals/CoachAllNotesModal').then((m) => ({ default: m.CoachAllNotesModal })));
 const CoachBlockModal = lazy(() => import('../coach/modals/CoachBlockModal').then((m) => ({ default: m.CoachBlockModal })));
 const CoachCompetitionModal = lazy(() => import('../coach/modals/CoachCompetitionModal').then((m) => ({ default: m.CoachCompetitionModal })));
 const CoachCopyWeekModal = lazy(() => import('../coach/modals/CoachCopyWeekModal').then((m) => ({ default: m.CoachCopyWeekModal })));
@@ -133,6 +135,18 @@ export function ModalHost() {
             return (
               <Suspense fallback={null} key={modal.id}>
                 <CoachGroupAttendanceModal groupId={modal.groupId} onClose={onClose} />
+              </Suspense>
+            );
+          case 'coachAllNotes':
+            return (
+              <Suspense fallback={null} key={modal.id}>
+                <CoachAllNotesModal groupId={modal.groupId} onJumpToDay={modal.onJumpToDay} onClose={onClose} />
+              </Suspense>
+            );
+          case 'gymnastAllNotes':
+            return (
+              <Suspense fallback={null} key={modal.id}>
+                <GymnastAllNotesModal onClose={onClose} />
               </Suspense>
             );
           case 'coachAthlete':

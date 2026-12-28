@@ -1,10 +1,9 @@
-import { AlertTriangle, Check, ChevronRight, ClipboardCheck, NotebookPen, Pin, Send, Trash2, X } from 'lucide-react';
-import type { FormEvent, ReactNode, RefObject } from 'react';
+import { AlertTriangle, Check, ChevronRight, ClipboardCheck, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { formatInjuryLabel } from '../../context/actions';
 import { useApp } from '../../context/AppContext';
-import type { AttendanceStatus, CoachAthlete, CoachInjury, CoachNote } from '../../types';
+import type { AttendanceStatus, CoachAthlete, CoachInjury } from '../../types';
 import { cn } from '../../utils/cn';
-import { timeOf } from '../../utils/dates';
 import { fmt } from '../../utils/search';
 import { BodyPartIcon } from '../common/BodyPartIcon';
 import { EmptyHint, StoredTile } from '../common/Tile';
@@ -234,141 +233,6 @@ export function CoachAttendanceTile({
         ) : (
           <EmptyHint>{t.coach.training.noAthletesInGroup}</EmptyHint>
         )}
-    </StoredTile>
-  );
-}
-
-export function CoachNotesTile({
-  groupAthletes,
-  dayNotes,
-  athleteMap,
-  noteTargetAthleteId,
-  onChangeTargetAthleteId,
-  noteText,
-  onChangeNoteText,
-  noteInputRef,
-  compact = false,
-  spanFull = false,
-  onSubmitNote,
-  onDeleteNote,
-}: {
-  groupAthletes: CoachAthlete[];
-  dayNotes: CoachNote[];
-  athleteMap: Map<string, CoachAthlete>;
-  noteTargetAthleteId: string;
-  onChangeTargetAthleteId: (id: string) => void;
-  noteText: string;
-  onChangeNoteText: (text: string) => void;
-  noteInputRef: RefObject<HTMLInputElement | null>;
-  compact?: boolean;
-  spanFull?: boolean;
-  onSubmitNote: (e: FormEvent) => void;
-  onDeleteNote: (note: CoachNote) => void;
-}) {
-  const { t } = useApp();
-  const isEmpty = dayNotes.length === 0;
-  const notesLabel = isEmpty
-    ? t.coach.training.noNotesShort
-    : dayNotes.length === 1
-      ? t.coach.training.oneNote
-      : fmt(t.coach.training.notesCount, { n: dayNotes.length });
-
-  return (
-    <StoredTile
-      id="coach-tile-notes"
-      tileKey="coach-tr:notes"
-      tone="DAILY"
-      icon={<NotebookPen size={20} />}
-      code={t.coach.training.notesTitle}
-      label={t.coach.training.notesTitle}
-      compact={compact}
-      spanFull={spanFull}
-      empty={isEmpty}
-      compactSummary={notesLabel}
-      summary={notesLabel}
-    >
-      <div className="space-y-3">
-        <form onSubmit={onSubmitNote} className="space-y-2">
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-              aria-pressed={!noteTargetAthleteId}
-              onClick={() => onChangeTargetAthleteId('')}
-            >
-              {t.coach.training.wholeGroup}
-            </button>
-            {groupAthletes.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                className="kh-chip pressable !min-h-7 !px-2.5 !text-xs"
-                aria-pressed={noteTargetAthleteId === a.id}
-                onClick={() => onChangeTargetAthleteId(a.id)}
-              >
-                {a.name}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <input
-              ref={noteInputRef}
-              type="text"
-              className="kh-input flex-1"
-              data-size="sm"
-              value={noteText}
-              onChange={(e) => onChangeNoteText(e.target.value)}
-              placeholder={t.coach.training.notePlaceholder}
-            />
-            <button
-              type="submit"
-              className="kh-btn pressable"
-              data-variant="tone"
-              data-tone="DAILY"
-              disabled={!noteText.trim()}
-              aria-label={t.common.add}
-              title={t.common.add}
-            >
-              <Send size={15} />
-            </button>
-          </div>
-        </form>
-
-        {dayNotes.length > 0 ? (
-          <div className="space-y-1.5">
-            {dayNotes.map((note) => {
-              const targetAthlete = note.athleteId ? athleteMap.get(note.athleteId) : undefined;
-              return (
-                <div key={note.id} className="kh-inner flex items-start justify-between gap-2 p-2.5">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-muted">
-                      <span className="tabular-nums">{timeOf(note.loggedAt)}</span>
-                      <span className="kh-tag" data-tone={targetAthlete ? 'SR' : 'NEUTRAL'}>
-                        {targetAthlete ? targetAthlete.name : t.coach.training.wholeGroup}
-                      </span>
-                      {note.pinned && (
-                        <Pin size={12} className="flex-none text-ink" aria-label={t.coach.athletes.pinNote} />
-                      )}
-                    </div>
-                    <p className="mt-1 text-sm font-semibold text-ink break-words">{note.text}</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="kh-mini-btn pressable !size-7"
-                    aria-label={t.common.delete}
-                    title={t.common.delete}
-                    onClick={() => onDeleteNote(note)}
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyHint>{t.coach.training.noNotesYet}</EmptyHint>
-        )}
-      </div>
     </StoredTile>
   );
 }

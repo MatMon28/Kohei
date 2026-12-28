@@ -27,8 +27,6 @@ import { Field } from '../common/Controls';
 export interface DailyNotesSectionProps {
   date: string;
   noteInputRef?: RefObject<HTMLTextAreaElement | null>;
-  /** Temporary optional prop wired to `openModal({ type: 'gymnastAllNotes' })` in Wave 8. */
-  onOpenAllNotes?: () => void;
 }
 
 function autoResize(el: HTMLTextAreaElement | null): void {
@@ -44,9 +42,8 @@ function noteKeyOf(note: DailyNote): string {
 export function DailyNotesSection({
   date,
   noteInputRef,
-  onOpenAllNotes,
 }: DailyNotesSectionProps): ReactElement {
-  const { state, mutate, lang, t } = useApp();
+  const { state, mutate, lang, t, openModal } = useApp();
   const localComposerRef = useRef<HTMLTextAreaElement | null>(null);
   const composerRef = noteInputRef ?? localComposerRef;
 
@@ -281,7 +278,7 @@ export function DailyNotesSection({
         data-size="sm"
         data-variant="tone"
         data-tone="DAILY"
-        onClick={onOpenAllNotes}
+        onClick={() => openModal({ type: 'gymnastAllNotes' })}
       >
         <History size={14} /> {t.common.allNotes}
       </button>
