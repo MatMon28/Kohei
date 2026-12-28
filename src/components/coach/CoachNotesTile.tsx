@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import type { CoachAthlete, CoachGroup, CoachNote } from '../../types';
 import { cn } from '../../utils/cn';
 import { formatDay, timeOf } from '../../utils/dates';
-import { countCoachTileNotes, resolveCoachNoteTarget } from '../../utils/notes';
+import { countCoachTileNotes, getVisibleCoachNotesForDate, resolveCoachNoteTarget } from '../../utils/notes';
 import { fmt } from '../../utils/search';
 import { Collapse } from '../common/Collapse';
 import { Segmented } from '../common/Controls';
@@ -84,9 +84,14 @@ export function CoachNotesTile({
     }
   }, [editingId]);
 
+  const groupAthleteIds = useMemo(
+    () => new Set(groupAthletes.map((a) => a.id)),
+    [groupAthletes],
+  );
+
   const visibleNotes = useMemo(
-    () => (showAthleteNotes ? notes : notes.filter((n) => !n.athleteId)),
-    [notes, showAthleteNotes],
+    () => getVisibleCoachNotesForDate(notes, group, groupAthleteIds, selectedDate, showAthleteNotes),
+    [notes, group, groupAthleteIds, selectedDate, showAthleteNotes],
   );
 
   const { pinnedCount, dayOnlyCount } = useMemo(

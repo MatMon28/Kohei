@@ -12,7 +12,7 @@ export const itCoach: typeof enCoach = {
       addLimitation: 'Limitazione', noAthletesInGroup: 'Nessun atleta in questo gruppo.', noAthletesShort: 'Nessun atleta',
       notesTitle: 'Note', wholeGroup: 'Tutto il gruppo', notePlaceholder: 'Scrivi una nota rapida…',
       addNote: 'Aggiungi nota', notesFilterLabel: 'Filtra note', targetLabel: 'Destinatario',
-      noNotesYet: 'Nessuna nota per questo giorno.', noNotesShort: 'Nessuna nota', oneNote: '1 nota', notesCount: '{n} note', noGroupsYet: 'Nessun gruppo. Crea il primo gruppo.',
+      noNotesShort: 'Nessuna nota', oneNote: '1 nota', notesCount: '{n} note', noGroupsYet: 'Nessun gruppo. Crea il primo gruppo.',
       participantFallback: 'Atleta 1',
     },
     competitions: {

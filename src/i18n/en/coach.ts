@@ -10,7 +10,7 @@ export const enCoach = {
       addLimitation: 'Limitation', noAthletesInGroup: 'No athletes in this group yet.', noAthletesShort: 'No athletes',
       notesTitle: 'Notes', wholeGroup: 'Whole group', notePlaceholder: 'Write a quick note…',
       addNote: 'Add note', notesFilterLabel: 'Filter notes', targetLabel: 'Target',
-      noNotesYet: 'No notes logged for this day.', noNotesShort: 'No notes yet', oneNote: '1 note', notesCount: '{n} notes', noGroupsYet: 'No groups yet. Create your first group.',
+      noNotesShort: 'No notes yet', oneNote: '1 note', notesCount: '{n} notes', noGroupsYet: 'No groups yet. Create your first group.',
       participantFallback: 'Athlete 1',
     },
     competitions: {

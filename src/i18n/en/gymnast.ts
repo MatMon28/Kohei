@@ -28,7 +28,7 @@ export const enGymnast = {
     sorenessAreas: 'Where?', addAreaPlaceholder: 'Add body part…', moreAreas: 'More areas', totalDuration: 'Session duration', perApparatus: 'Time per apparatus', addDefault: 'Add {n} min',
     notes: 'Notes', addNote: 'Add note', sourceDaily: 'Daily', sourceAttempts: 'Attempts',
     notesPlaceholder: 'How did training go?', clearLog: 'Delete daily log', empty: 'Not logged yet',
-    energyShort: 'Energy', satisfactionShort: 'Satisf.', sorenessShort: 'Sore', open: 'Open daily log', hasNote: 'note',
+    energyShort: 'Energy', satisfactionShort: 'Satisf.', sorenessShort: 'Sore', open: 'Open daily log',
     deleteMsg: 'Delete the wellness ratings, durations and notes of this day?',
   },
   routinesTab: {
