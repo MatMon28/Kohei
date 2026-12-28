@@ -14,8 +14,12 @@ import { normalizeCoachSettings } from '../../context/appStorage';
 import {
   addCoachNote,
   cycleCoachAttendance,
+  cycleCoachCompetitionParticipantStatus,
+  deleteCoachCompetition,
   deleteCoachNote,
   isInjuryActiveOnDate,
+  removeCoachCompetitionParticipant,
+  restoreCoachCompetition,
   restoreCoachNote,
 } from '../../context/actions';
 import { useCoachWidgets } from '../../context/CoachWidgetsContext';
@@ -31,6 +35,7 @@ import {
   CoachWidgetsPickerPopover,
   pickInitialCoachGroupId,
 } from './CoachTrainingParts';
+import { CoachCompetitionsTile } from './CoachCompetitionsTile';
 import { CoachAttendanceTile, CoachNotesTile } from './CoachTrainingTiles';
 import { CoachBlockDetailModal } from './modals/CoachBlockDetailModal';
 import {
@@ -60,6 +65,7 @@ import { useNowMinutes } from '../../utils/coachClock';
 import { todayKey } from '../../utils/dates';
 import { sumCounterEntries } from '../../utils/focusChallengeRunner';
 import { uid } from '../../utils/ids';
+import { fmt } from '../../utils/search';
 import { scrollToTileTop } from '../../utils/scrollToTile';
 import { useTileGridSpans } from '../../utils/tileGrid';
 import { offerRemovalUndo } from '../../utils/undoRemoval';
@@ -232,8 +238,9 @@ export function CoachTrainingView() {
     for (const a of state.coachAttendance) dates.add(a.date);
     for (const n of state.coachNotes) dates.add(n.date);
     for (const d of state.coachDayPlans) dates.add(d.date);
+    for (const c of state.coachCompetitions) dates.add(c.date);
     return dates;
-  }, [state.coachAttendance, state.coachNotes, state.coachDayPlans]);
+  }, [state.coachAttendance, state.coachNotes, state.coachDayPlans, state.coachCompetitions]);
 
   const athleteMap = useMemo(() => new Map(state.coachAthletes.map((a) => [a.id, a])), [state.coachAthletes]);
 
@@ -370,7 +377,7 @@ export function CoachTrainingView() {
   const showQuickStart = coachTour?.phase !== 'INTRO' && !quickStartDismissed && (activeGroups.length === 0 || !(quickStep1Done && quickStep2Done && quickStep3Done && quickStep4Done));
 
   const coachTileKeys = useMemo(
-    () => (activeGroup ? ['coach-tr:rotations', 'coach-tr:attendance', 'coach-tr:notes'] : []),
+    () => (activeGroup ? ['coach-tr:rotations', 'coach-tr:attendance', 'coach-tr:competitions', 'coach-tr:notes'] : []),
     [activeGroup],
   );
   const coachTileSpans = useTileGridSpans(coachTileKeys);
@@ -535,6 +542,61 @@ export function CoachTrainingView() {
                 onCycleAttendance={(athleteId) => mutate((s) => cycleCoachAttendance(s, selectedDate, activeGroup.id, athleteId))}
                 onOpenAthlete={(athleteId) => openModal({ type: 'coachAthlete', athleteId })}
                 onOpenInjury={(athleteId, injuryId) => openModal({ type: 'coachInjury', athleteId, injuryId, date: selectedDate })}
+              />
+
+              {/* Competitions Tile */}
+              <CoachCompetitionsTile
+                group={activeGroup}
+                selectedDate={selectedDate}
+                competitions={state.coachCompetitions}
+                groupAthletes={groupAthletes}
+                compact
+                spanFull={coachTileSpans['coach-tr:competitions'] === 2}
+                onAddCompetition={() =>
+                  openModal({ type: 'coachCompetition', groupId: activeGroup.id, defaultDate: selectedDate })
+                }
+                onEditCompetition={(competitionId) =>
+                  openModal({ type: 'coachCompetition', groupId: activeGroup.id, competitionId })
+                }
+                onDeleteCompetition={async (comp) => {
+                  const confirmed = await confirm({
+                    title: t.confirm.deleteTitle,
+                    message: fmt(t.coach.competitions.deleteMsg, { name: comp.name }),
+                    danger: true,
+                  });
+                  if (!confirmed) return;
+                  mutate((s) => deleteCoachCompetition(s, comp.id));
+                  offerRemovalUndo(() => mutate((s) => restoreCoachCompetition(s, comp)), { label: t.common.deleted });
+                }}
+                onCycleParticipantStatus={(competitionId, athleteId) =>
+                  mutate((s) => cycleCoachCompetitionParticipantStatus(s, competitionId, athleteId))
+                }
+                onRemoveParticipant={(comp, athleteId) => {
+                  const removedIdx = comp.participants.findIndex((p) => p.athleteId === athleteId);
+                  if (removedIdx < 0) return;
+                  const removed = comp.participants[removedIdx];
+                  mutate((s) => removeCoachCompetitionParticipant(s, comp.id, athleteId));
+                  offerRemovalUndo(
+                    () =>
+                      mutate((s) => {
+                        const current = s.coachCompetitions.find((c) => c.id === comp.id);
+                        if (!current || current.participants.some((p) => p.athleteId === removed.athleteId)) {
+                          return s;
+                        }
+                        const participants = [...current.participants];
+                        participants.splice(Math.min(removedIdx, participants.length), 0, removed);
+                        return {
+                          ...s,
+                          coachCompetitions: s.coachCompetitions.map((c) =>
+                            c.id === comp.id
+                              ? { ...c, participants, updatedAt: new Date().toISOString() }
+                              : c,
+                          ),
+                        };
+                      }),
+                    { label: t.common.deleted },
+                  );
+                }}
               />
 
               {/* Coach Notes Tile */}

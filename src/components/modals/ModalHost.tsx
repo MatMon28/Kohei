@@ -23,6 +23,7 @@ const SettingsModal = lazy(() => import('./SettingsModal').then((m) => ({ defaul
 
 const AthleteProfileModal = lazy(() => import('../coach/modals/AthleteProfileModal').then((m) => ({ default: m.AthleteProfileModal })));
 const CoachBlockModal = lazy(() => import('../coach/modals/CoachBlockModal').then((m) => ({ default: m.CoachBlockModal })));
+const CoachCompetitionModal = lazy(() => import('../coach/modals/CoachCompetitionModal').then((m) => ({ default: m.CoachCompetitionModal })));
 const CoachCopyWeekModal = lazy(() => import('../coach/modals/CoachCopyWeekModal').then((m) => ({ default: m.CoachCopyWeekModal })));
 const CoachGroupModal = lazy(() => import('../coach/modals/CoachGroupModal').then((m) => ({ default: m.CoachGroupModal })));
 const CoachGroupAttendanceModal = lazy(() => import('../coach/modals/CoachGroupAttendanceModal').then((m) => ({ default: m.CoachGroupAttendanceModal })));
@@ -116,6 +117,18 @@ export function ModalHost() {
             );
           case 'coachGroup':
             return <Suspense fallback={null} key={modal.id}><CoachGroupModal groupId={modal.groupId} dockId={modal.dockId} onClose={onClose} /></Suspense>;
+          case 'coachCompetition':
+            return (
+              <Suspense fallback={null} key={modal.id}>
+                <CoachCompetitionModal
+                  groupId={modal.groupId}
+                  competitionId={modal.competitionId}
+                  defaultDate={modal.defaultDate}
+                  dockId={modal.dockId}
+                  onClose={onClose}
+                />
+              </Suspense>
+            );
           case 'coachGroupAttendance':
             return (
               <Suspense fallback={null} key={modal.id}>

@@ -44,6 +44,7 @@ const COACH_DELETE_CATEGORIES: ReadonlySet<DeleteDataCategory> = new Set([
   'prepLogs',
   'prepPlansAndCategories',
   'focusHistory',
+  'competitions',
   'music',
   'settings',
 ]);
@@ -105,7 +106,9 @@ export function countDeletableRecords(
     focusHistory:
       state.focusCounterLogs.filter((l) => isDateInRange(l.date, range)).length +
       state.focusChallengeLogs.filter((l) => isDateInRange(l.date, range)).length,
-    competitions: state.competitions.filter((c) => isDateInRange(c.date, range)).length,
+    competitions:
+      state.competitions.filter((c) => isDateInRange(c.date, range)).length +
+      state.coachCompetitions.filter((c) => isDateInRange(c.date, range)).length,
     coachRoster: range
       ? 0
       : state.coachGroups.length +
@@ -313,6 +316,7 @@ export function deleteDataSubsections(
     next = {
       ...next,
       competitions: keepOutside(next.competitions, (c) => c.date),
+      coachCompetitions: keepOutside(next.coachCompetitions, (c) => c.date),
     };
   }
 
@@ -335,6 +339,7 @@ export function deleteDataSubsections(
       coachAthleteDayPlans: [],
       coachAthleteRecurringPlans: [],
       coachPlanTemplates: [],
+      coachCompetitions: [],
       coachMusicAssignments: remainingAssignments,
       coachMusicTracks: next.coachMusicTracks.filter((t) => keptTrackIds.has(t.id)),
       prepPlans: next.prepPlans.map((p) => (p.groupIds ? { ...p, groupIds: undefined } : p)),

@@ -15,7 +15,7 @@ import { getCoachTourPreview } from '../../data/coachTourPreview';
 import type { Apparatus, AppState, CoachGroup, CoachWidgetId } from '../../types';
 import { isGroupArchived } from '../../utils/coachGroups';
 import { nowMinutesOf, resolveEffectiveGroupDay, resolveLiveCoachRotations } from '../../utils/coachSchedule';
-import { todayKey } from '../../utils/dates';
+import { formatDay, todayKey } from '../../utils/dates';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Tile } from '../common/Tile';
 import { CoachSpotlightTour } from './CoachSpotlightTour';
@@ -134,7 +134,7 @@ export function CoachTrainingTourPreview({
 }: {
   tourPreview: ReturnType<typeof getCoachTourPreview>;
 }) {
-  const { t } = useAppState();
+  const { t, lang } = useAppState();
 
   return (
     <div className="space-y-3 opacity-90 pointer-events-none" aria-hidden="true">
@@ -180,6 +180,30 @@ export function CoachTrainingTourPreview({
                 <span className="kh-tag" data-tone="OK">{t.coach.attendance.PRESENT}</span>
               </div>
             ))}
+          </div>
+        </Tile>
+      </div>
+      <div data-tour-id="coach-training-competitions">
+        <Tile
+          id="coach-tour-competitions-preview"
+          tone="PB"
+          icon={<Trophy size={20} />}
+          code={t.coach.competitions.title}
+          label={t.coach.competitions.title}
+          summary={tourPreview.competition.name}
+          expanded
+          onToggle={() => {}}
+        >
+          <div className="kh-inner flex items-center justify-between gap-2 px-2.5 py-2">
+            <div className="min-w-0">
+              <div className="truncate text-xs font-extrabold">{tourPreview.competition.name}</div>
+              <div className="truncate text-[0.6875rem] font-semibold text-muted">
+                {formatDay(tourPreview.competition.date, lang, 'short')} · {t.comp[tourPreview.competition.competitionContext]}
+              </div>
+            </div>
+            <span className="kh-tag flex-none" data-tone="OK">
+              {t.coach.competitions.statuses.COMPETING}
+            </span>
           </div>
         </Tile>
       </div>
@@ -319,6 +343,7 @@ export function CoachTrainingSpotlightTour({
         { targetId: 'coach-training-groups', title: t.coach.tour.training.groupsTitle, body: t.coach.tour.training.groupsBody },
         { targetId: 'coach-training-rotations', title: t.coach.tour.training.rotationsTitle, body: t.coach.tour.training.rotationsBody },
         { targetId: 'coach-training-attendance', title: t.coach.tour.training.attendanceTitle, body: t.coach.tour.training.attendanceBody },
+        { targetId: 'coach-training-competitions', title: t.coach.tour.training.competitionsTitle, body: t.coach.tour.training.competitionsBody },
         {
           targetSelector: '[data-dock-action="attendance"]',
           fallbackSelectors: ['[data-dock]'],

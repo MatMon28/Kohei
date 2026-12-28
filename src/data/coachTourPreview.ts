@@ -1,12 +1,13 @@
 import type {
   CoachAthlete,
+  CoachCompetition,
   CoachGroup,
   CoachInjury,
   CoachPlannedSession,
   Language,
   PrepPlan,
 } from '../types';
-import { todayKey } from '../utils/dates';
+import { shiftDay, todayKey } from '../utils/dates';
 
 export interface CoachTourPreviewData {
   group: CoachGroup;
@@ -14,6 +15,7 @@ export interface CoachTourPreviewData {
   injuries: CoachInjury[];
   session: CoachPlannedSession;
   prepPlan: PrepPlan;
+  competition: CoachCompetition;
   musicSampleTitle: string;
 }
 
@@ -113,12 +115,28 @@ export function getCoachTourPreview(lang: Language): CoachTourPreviewData {
     updatedAt: now,
   };
 
+  const competition: CoachCompetition = {
+    id: '__tour_comp_1__',
+    groupId: group.id,
+    name: lang === 'it' ? 'Trofeo Regionale (Esempio)' : 'Regional Meet (Sample)',
+    date: shiftDay(today, 12),
+    competitionContext: 'TEAM',
+    location: lang === 'it' ? 'Palazzetto dello Sport' : 'City Arena',
+    participants: [
+      { athleteId: athletes[0].id, status: 'COMPETING' },
+      { athleteId: athletes[1].id, status: 'MAYBE' },
+    ],
+    cancelGroupTraining: false,
+    updatedAt: now,
+  };
+
   return {
     group,
     athletes,
     injuries,
     session,
     prepPlan,
+    competition,
     musicSampleTitle: lang === 'it' ? 'Musica Corpo Libero (Esempio)' : 'Floor Music (Sample)',
   };
 }

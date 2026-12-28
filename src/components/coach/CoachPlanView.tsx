@@ -3,10 +3,12 @@ import {
 } from 'lucide-react';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { restoreGroupCompetitionsTraining } from '../../context/actions';
 import { getCoachTourPreview } from '../../data/coachTourPreview';
 import { prepCategoryName } from '../../data/prepCategories';
 import type { Apparatus, CoachAthlete, CoachGroup, CoachPlannedSession, PrepCategory } from '../../types';
 import { cn } from '../../utils/cn';
+import { getGroupCompetitionsForDate } from '../../utils/coachCompetitions';
 import { getActiveInjuriesForAthlete } from '../../utils/coachGroupMode';
 import { isGroupArchived, orderGroupAthletes } from '../../utils/coachGroups';
 import {
@@ -15,6 +17,7 @@ import {
   type EffectiveAthleteDay,
   type EffectiveGroupDay,
   getBlockSubgroupLanes,
+  hasUnderlyingGroupTraining,
   resetCoachAthleteDayToGroup,
   resolveEffectiveAthleteDay,
   resolveEffectiveGroupDay,
@@ -35,6 +38,7 @@ import { MonthCalendarModal } from '../common/MonthCalendarModal';
 import { PeriodNavigator } from '../common/PeriodNavigator';
 import { PrepIcon } from '../common/PrepIcon';
 import { EmptyHint } from '../common/Tile';
+import { CoachPlanCompetitionBanner, CoachPlanCompetitionChip } from './CoachCompetitionBanner';
 import { CoachPlanDayEditor } from './CoachPlanDayEditor';
 import { PlanDayCard } from '../plan/PlanDayCard';
 import { CoachSpotlightTour, useCoachPageTour } from './CoachSpotlightTour';
@@ -91,6 +95,11 @@ function CoachWeekCalendarModal({
           set.add(date);
         }
       }
+    }
+    for (const comp of state.coachCompetitions) {
+      if (comp.groupId !== group.id) continue;
+      if (athleteId && !comp.participants.some((p) => p.athleteId === athleteId)) continue;
+      set.add(comp.date);
     }
     return set;
   }, [state, group, athleteId, weekDates]);
@@ -683,17 +692,24 @@ export function CoachPlanView() {
               : null;
             const groupResolved = athleteResolved ? null : resolveEffectiveGroupDay(state, activeGroup, date);
             const resolved = athleteResolved ?? groupResolved!;
-            return { date, athleteResolved, groupResolved, resolved };
+            const rawDayComps = getGroupCompetitionsForDate(state.coachCompetitions, activeGroup.id, date);
+            const dayCompetitions = selectedAthlete
+              ? rawDayComps.filter((c) => c.participants.some((p) => p.athleteId === selectedAthlete.id))
+              : rawDayComps;
+            const hasDayComps = dayCompetitions.length > 0;
+            const cardIsRest = resolved.isRest && !hasDayComps;
+            return { date, athleteResolved, groupResolved, resolved, dayCompetitions, hasDayComps, cardIsRest };
           });
           const daySpans = computeTileGridSpans(
             weekDates,
             (d) => {
               const entry = resolvedByDate.find((item) => item.date === d);
-              return Boolean(entry && !entry.resolved.isRest && expandedDay === d);
+              return Boolean(entry && !entry.cardIsRest && expandedDay === d);
             },
           );
-          return resolvedByDate.map(({ date, athleteResolved, groupResolved, resolved }) => {
+          return resolvedByDate.map(({ date, athleteResolved, groupResolved, resolved, dayCompetitions, hasDayComps, cardIsRest }) => {
             const isRest = resolved.isRest;
+            const underlyingTraining = !selectedAthlete && hasDayComps && hasUnderlyingGroupTraining(state, activeGroup, date);
             const isOverride = groupResolved ? groupResolved.source === 'OVERRIDE' : false;
             const hasAthleteOverride = Boolean(
               athleteResolved &&
@@ -702,10 +718,11 @@ export function CoachPlanView() {
             const dayInjuries = selectedAthlete
               ? getActiveInjuriesForAthlete(state.coachInjuries, selectedAthlete.id, date)
               : undefined;
-            const open = !isRest && expandedDay === date;
+            const open = !cardIsRest && expandedDay === date;
             const isToday = date === today;
             const activeSessions = resolved.sessions.filter((s) => s.blocks.length > 0);
             const hasPlan = activeSessions.length > 0;
+            const hasCardContent = hasPlan || hasDayComps;
             const activities = !isRest ? collectDayActivities(resolved.sessions) : { apparatus: [], prepCategories: [] };
             const timeRangeLabel = hasPlan
               ? activeSessions.map((s) => `${s.startTime}–${s.endTime}`).join(' · ')
@@ -719,16 +736,16 @@ export function CoachPlanView() {
                 ariaLabel={formatDay(date, lang)}
                 isToday={isToday}
                 todayLabel={t.common.today}
-                isRest={isRest}
+                isRest={cardIsRest}
                 open={open}
                 spanFull={daySpans[date] === 2}
                 sectionRef={(el) => { dayEls.current[date] = el; }}
-                hasPlan={hasPlan}
+                hasPlan={hasCardContent}
                 subtitle={timeRangeLabel}
                 unplannedLabel={t.plan.unplannedDay}
                 restLabel={t.plan.restDay}
                 toggleRestLabel={t.plan.toggleRestDay}
-                onToggleRest={() => handleToggleRest(date, isRest, resolved.sessions)}
+                onToggleRest={() => handleToggleRest(date, cardIsRest, resolved.sessions)}
                 onToggleOpen={() => openDay(date, false)}
                 restExtra={selectedAthlete && hasAthleteOverride ? (
                   <button
@@ -740,7 +757,7 @@ export function CoachPlanView() {
                     <RotateCcw size={11} /> {t.coach.plan.resetToGroup}
                   </button>
                 ) : undefined}
-                secondaryAction={!isRest && hasPlan ? {
+                secondaryAction={!cardIsRest && hasPlan ? {
                   icon: <Share2 size={15} />,
                   label: t.coach.share.shareDay,
                   onClick: () => {
@@ -759,6 +776,9 @@ export function CoachPlanView() {
                 } : undefined}
                 activityChips={(
                   <>
+                    {dayCompetitions.map((comp) => (
+                      <CoachPlanCompetitionChip key={comp.id} competition={comp} />
+                    ))}
                     {activities.apparatus.map((ap) => (
                       <span
                         key={`ap:${ap}`}
@@ -787,6 +807,23 @@ export function CoachPlanView() {
                 )}
               >
                 <div className="border-t border-line px-3 pb-3 pt-3">
+                  {hasDayComps && (
+                    <div className="mb-3 space-y-2">
+                      {dayCompetitions.map((comp) => (
+                        <CoachPlanCompetitionBanner
+                          key={comp.id}
+                          competition={comp}
+                          canRestoreTraining={Boolean(!selectedAthlete && comp.cancelGroupTraining && underlyingTraining)}
+                          onEdit={() => openModal({
+                            type: 'coachCompetition',
+                            groupId: activeGroup.id,
+                            competitionId: comp.id,
+                          })}
+                          onRestoreTraining={() => mutate((s) => restoreGroupCompetitionsTraining(s, activeGroup.id, date))}
+                        />
+                      ))}
+                    </div>
+                  )}
                   <CoachPlanDayEditor
                     key={`${activeGroup.id}:${selectedAthlete?.id ?? 'group'}:${date}`}
                     group={activeGroup}
@@ -818,7 +855,12 @@ export function CoachPlanView() {
                       if (selectedAthlete) {
                         mutate((s) => saveCoachAthleteDayOverride(s, activeGroup.id, selectedAthlete.id, date, false, shallow));
                       } else {
-                        mutate((s) => saveCoachDayOverride(s, activeGroup.id, date, false, shallow));
+                        const shouldRestore = shallow.some((s) => s.blocks.length > 0)
+                          && dayCompetitions.some((c) => c.cancelGroupTraining);
+                        mutate((s) => {
+                          const saved = saveCoachDayOverride(s, activeGroup.id, date, false, shallow);
+                          return shouldRestore ? restoreGroupCompetitionsTraining(saved, activeGroup.id, date) : saved;
+                        });
                       }
                     }}
                     onSetAsRecurring={activeGroup.isTemporary ? undefined : () => handleSetAsRecurring(date, resolved)}

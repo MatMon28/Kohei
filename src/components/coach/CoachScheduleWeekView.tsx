@@ -1,8 +1,9 @@
 import { Plus } from 'lucide-react';
 import { useMemo } from 'react';
 import { useAppState } from '../../context/AppContext';
-import type { CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
+import type { CoachCompetition, CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
 import { cn } from '../../utils/cn';
+import { getGroupCompetitionsForDate } from '../../utils/coachCompetitions';
 import {
   blockMatchesCoachFilter,
   blockMatchesPlaceFilter,
@@ -14,6 +15,7 @@ import { formatDay, todayKey } from '../../utils/dates';
 import { weekDaysOf } from '../../utils/planning';
 import { EmptyHint } from '../common/Tile';
 import { CoachBlockTile, SubgroupHeaderStrip } from './CoachBlockTile';
+import { CoachScheduleCompetitionTile } from './CoachCompetitionBanner';
 
 export interface CoachScheduleWeekViewProps {
   weekStart: string;
@@ -33,6 +35,7 @@ export interface CoachScheduleWeekViewProps {
     athleteId?: string;
     athleteName?: string;
   }) => void;
+  onOpenCompetition?: (comp: CoachCompetition) => void;
   onAddBlock: (date: string, groupId?: string) => void;
 }
 
@@ -46,6 +49,7 @@ export function CoachScheduleWeekView({
   todayDate,
   onSelectDay,
   onOpenBlockDetail,
+  onOpenCompetition,
   onAddBlock,
 }: CoachScheduleWeekViewProps) {
   const { state, lang, code, t } = useAppState();
@@ -56,6 +60,7 @@ export function CoachScheduleWeekView({
     coachDayPlans,
     coachAthleteRecurringPlans,
     coachAthleteDayPlans,
+    coachCompetitions,
   } = state;
   const dates = useMemo(() => weekDaysOf(weekStart), [weekStart]);
   const prepCatMap = useMemo(() => new Map(prepCategories.map((c) => [c.id, c])), [prepCategories]);
@@ -82,6 +87,7 @@ export function CoachScheduleWeekView({
       coachDayPlans,
       coachAthleteRecurringPlans,
       coachAthleteDayPlans,
+      coachCompetitions,
     };
     for (const date of dates) {
       const list: Array<{
@@ -121,9 +127,25 @@ export function CoachScheduleWeekView({
     coachDayPlans,
     coachAthleteRecurringPlans,
     coachAthleteDayPlans,
+    coachCompetitions,
     placeIds,
     coachIds,
   ]);
+
+  const weekCompetitionsByDate = useMemo(() => {
+    const byDate = new Map<string, Array<{ group: CoachGroup; competition: CoachCompetition }>>();
+    for (const date of dates) {
+      const list: Array<{ group: CoachGroup; competition: CoachCompetition }> = [];
+      for (const group of groups) {
+        const comps = getGroupCompetitionsForDate(coachCompetitions, group.id, date);
+        for (const competition of comps) {
+          list.push({ group, competition });
+        }
+      }
+      byDate.set(date, list);
+    }
+    return byDate;
+  }, [dates, groups, coachCompetitions]);
 
   if (groups.length === 0) {
     return (
@@ -134,6 +156,7 @@ export function CoachScheduleWeekView({
   }
 
   const getDayGroupEntries = (date: string) => weekEntriesByDate.get(date) ?? [];
+  const getDayCompetitions = (date: string) => weekCompetitionsByDate.get(date) ?? [];
 
   const renderWeekBlock = (
     date: string,
@@ -165,6 +188,8 @@ export function CoachScheduleWeekView({
         {dates.map((date) => {
           const isToday = date === effectiveToday;
           const dayGroups = getDayGroupEntries(date);
+          const dayCompetitions = getDayCompetitions(date);
+          const isCompOnly = dayGroups.length === 0 && dayCompetitions.length > 0;
 
           return (
             <section
@@ -185,19 +210,35 @@ export function CoachScheduleWeekView({
                 >
                   <span data-tone-ink={isToday || undefined}>{formatDay(date, lang, 'long')}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onAddBlock(date, singleGroupId)}
-                  className="kh-mini-btn pressable !size-7 flex-none"
-                  aria-label={t.coach.schedule.addSlot}
-                  title={t.coach.schedule.addSlot}
-                >
-                  <Plus size={14} />
-                </button>
+                {!isCompOnly && (
+                  <button
+                    type="button"
+                    onClick={() => onAddBlock(date, singleGroupId)}
+                    className="kh-mini-btn pressable !size-7 flex-none"
+                    aria-label={t.coach.schedule.addSlot}
+                    title={t.coach.schedule.addSlot}
+                  >
+                    <Plus size={14} />
+                  </button>
+                )}
               </div>
 
+              {dayCompetitions.length > 0 && (
+                <div className="space-y-1.5">
+                  {dayCompetitions.map(({ group, competition }) => (
+                    <CoachScheduleCompetitionTile
+                      key={competition.id}
+                      competition={competition}
+                      groupName={groups.length > 1 ? group.name : undefined}
+                      compact
+                      onSelect={() => onOpenCompetition?.(competition)}
+                    />
+                  ))}
+                </div>
+              )}
+
               {dayGroups.length === 0 ? (
-                <EmptyHint variant="inset">{t.coach.schedule.noSessionsForDay}</EmptyHint>
+                !isCompOnly && <EmptyHint variant="inset">{t.coach.schedule.noSessionsForDay}</EmptyHint>
               ) : (
                 <div className="space-y-2">
                   {dayGroups.map(({ group, sessions }) => (
@@ -250,9 +291,25 @@ export function CoachScheduleWeekView({
         <div className="mt-2 grid grid-cols-7 gap-2">
           {dates.map((date) => {
             const dayGroups = getDayGroupEntries(date);
+            const dayCompetitions = getDayCompetitions(date);
+            const isCompOnly = dayGroups.length === 0 && dayCompetitions.length > 0;
 
             return (
               <div key={date} className="flex flex-col space-y-2 rounded-xl bg-inset p-1.5">
+                {dayCompetitions.length > 0 && (
+                  <div className="space-y-1">
+                    {dayCompetitions.map(({ group, competition }) => (
+                      <CoachScheduleCompetitionTile
+                        key={competition.id}
+                        competition={competition}
+                        groupName={groups.length > 1 ? group.name : undefined}
+                        compact
+                        onSelect={() => onOpenCompetition?.(competition)}
+                      />
+                    ))}
+                  </div>
+                )}
+
                 {dayGroups.map(({ group, sessions }) => (
                   <div key={group.id} className="space-y-1">
                     <div className="truncate px-1 text-[11px] font-extrabold text-muted">{group.name}</div>
@@ -263,13 +320,15 @@ export function CoachScheduleWeekView({
                   </div>
                 ))}
 
-                <button
-                  type="button"
-                  onClick={() => onAddBlock(date, singleGroupId)}
-                  className="kh-btn pressable mt-auto w-full !min-h-7 !text-[11px]"
-                >
-                  <Plus size={12} /> {t.common.add}
-                </button>
+                {!isCompOnly && (
+                  <button
+                    type="button"
+                    onClick={() => onAddBlock(date, singleGroupId)}
+                    className="kh-btn pressable mt-auto w-full !min-h-7 !text-[11px]"
+                  >
+                    <Plus size={12} /> {t.common.add}
+                  </button>
+                )}
               </div>
             );
           })}

@@ -1,7 +1,7 @@
 import { Clock, GripVertical, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import type { CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
+import type { CoachCompetition, CoachGroup, CoachPlannedBlock, CoachPlannedSession } from '../../types';
 import { cn } from '../../utils/cn';
 import {
   blockMatchesCoachFilter,
@@ -17,11 +17,13 @@ import { todayKey } from '../../utils/dates';
 import type { ScheduleDragSource, UseCoachScheduleDragResult } from '../../utils/useCoachScheduleDrag';
 import { EmptyHint } from '../common/Tile';
 import { CoachBlockTile, SubgroupHeaderStrip } from './CoachBlockTile';
+import { CoachScheduleCompetitionTile } from './CoachCompetitionBanner';
 
 export interface ScheduleGroupEntry {
   group: CoachGroup;
   sessions: CoachPlannedSession[];
   displaySessions?: ScheduleDisplaySession[];
+  competitions?: CoachCompetition[];
 }
 
 export interface CoachScheduleGridProps {
@@ -46,6 +48,7 @@ export interface CoachScheduleGridProps {
     group: CoachGroup;
     session: CoachPlannedSession;
   }) => void;
+  onOpenCompetition?: (comp: CoachCompetition) => void;
   onAddBlock?: (groupId: string, sessionId?: string) => void;
   onMoveBlockByKeyboard?: (source: ScheduleDragSource, delta: -1 | 1) => void;
   /** When true (Schedule tab active), auto-scrolls once to 1 tile before the current time on today. */
@@ -82,6 +85,7 @@ export function CoachScheduleGrid({
   drag = NOOP_DRAG,
   onOpenBlockDetail,
   onOpenShiftSession,
+  onOpenCompetition,
   onAddBlock,
   onMoveBlockByKeyboard,
   isTabActive,
@@ -145,13 +149,15 @@ export function CoachScheduleGrid({
               },
             }))
             .filter((ds) => !ds.athleteId || ds.session.blocks.length > 0);
+          const competitions = e.competitions ?? [];
           return {
             group: e.group,
             displaySessions,
             sessions: displaySessions.map((ds) => ds.session),
+            competitions,
           };
         })
-        .filter((e) => e.displaySessions.length > 0),
+        .filter((e) => e.displaySessions.length > 0 || e.competitions.length > 0),
     [entries, effectivePlaceIds, coachIds],
   );
 
@@ -240,7 +246,11 @@ export function CoachScheduleGrid({
     return () => window.cancelAnimationFrame(rafId);
   }, [isTabActive, date, todayDate, layoutMode, filteredEntries, timelineBounds.minMin]);
 
-  const renderGroupActions = (group: CoachGroup, displaySessions: ScheduleDisplaySession[]) => {
+  const isEntryCompOnly = (displaySessions: ScheduleDisplaySession[], competitions: CoachCompetition[]) =>
+    competitions.length > 0 && displaySessions.reduce((sum, ds) => sum + ds.session.blocks.length, 0) === 0;
+
+  const renderGroupActions = (group: CoachGroup, displaySessions: ScheduleDisplaySession[], isCompOnly = false) => {
+    if (isCompOnly) return null;
     const groupSessions = displaySessions.filter((ds) => !ds.athleteId).map((ds) => ds.session);
     const primarySession = groupSessions[0];
     const shiftSession = groupSessions.find((s) => s.blocks.length > 0);
@@ -358,7 +368,8 @@ export function CoachScheduleGrid({
   if (layoutMode === 'CARDS') {
     return (
       <div className={cn('grid gap-3', filteredEntries.length > 1 && 'md:grid-cols-2 lg:grid-cols-3')}>
-        {filteredEntries.map(({ group, displaySessions }) => {
+        {filteredEntries.map(({ group, displaySessions, competitions }) => {
+          const isCompOnly = isEntryCompOnly(displaySessions, competitions);
           const primarySession = displaySessions.find((ds) => !ds.athleteId)?.session;
           const isDropGroup = drag.dropTarget?.groupId === group.id;
 
@@ -372,53 +383,87 @@ export function CoachScheduleGrid({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="truncate text-sm font-extrabold text-ink">{group.name}</div>
-                  {renderGroupActions(group, displaySessions)}
+                  {renderGroupActions(group, displaySessions, isCompOnly)}
                 </div>
                 <SubgroupHeaderStrip subgroups={group.subgroups} />
               </div>
 
-              <div className="space-y-2">
-                {displaySessions.map(({ session, athleteId, athleteName }) => {
-                  const isTargetSession =
-                    !athleteId &&
-                    isDropGroup &&
-                    (!drag.dropTarget?.sessionId || drag.dropTarget.sessionId === session.id);
+              {competitions.length > 0 && (
+                <div className="space-y-1.5">
+                  {competitions.map((comp) => (
+                    <CoachScheduleCompetitionTile
+                      key={comp.id}
+                      competition={comp}
+                      onSelect={() => onOpenCompetition?.(comp)}
+                    />
+                  ))}
+                </div>
+              )}
 
-                  if (session.blocks.length === 0) {
+              {!isCompOnly && (
+                <div className="space-y-2">
+                  {displaySessions.map(({ session, athleteId, athleteName }) => {
+                    const isTargetSession =
+                      !athleteId &&
+                      isDropGroup &&
+                      (!drag.dropTarget?.sessionId || drag.dropTarget.sessionId === session.id);
+
+                    if (session.blocks.length === 0) {
+                      return (
+                        <div key={session.id} className="space-y-1.5">
+                          {isTargetSession && <div className="kh-schedule-drop-indicator" />}
+                          <button
+                            type="button"
+                            onClick={() => handleAddBlock(group.id, session.id)}
+                            className="kh-inner pressable flex w-full items-center justify-center gap-1.5 py-4 text-xs font-extrabold text-muted"
+                          >
+                            <Plus size={14} /> {t.coach.schedule.addSlot} ({session.startTime}–{session.endTime})
+                          </button>
+                        </div>
+                      );
+                    }
+
                     return (
-                      <div key={session.id} className="space-y-1.5">
-                        {isTargetSession && <div className="kh-schedule-drop-indicator" />}
-                        <button
-                          type="button"
-                          onClick={() => handleAddBlock(group.id, session.id)}
-                          className="kh-inner pressable flex w-full items-center justify-center gap-1.5 py-4 text-xs font-extrabold text-muted"
-                        >
-                          <Plus size={14} /> {t.coach.schedule.addSlot} ({session.startTime}–{session.endTime})
-                        </button>
+                      <div key={`${athleteId ?? 'group'}:${session.id}`} className="space-y-1.5">
+                        {session.blocks.map((block, idx) => (
+                          <div key={`${athleteId ?? 'group'}:${block.id}`} className="space-y-1.5">
+                            {isTargetSession && drag.dropTarget?.index === idx && (
+                              <div className="kh-schedule-drop-indicator" />
+                            )}
+                            {renderBlockTile(group, session, block, idx, undefined, { athleteId, athleteName })}
+                          </div>
+                        ))}
+                        {isTargetSession && (drag.dropTarget?.index ?? -1) >= session.blocks.length && (
+                          <div className="kh-schedule-drop-indicator" />
+                        )}
                       </div>
                     );
-                  }
-
-                  return (
-                    <div key={`${athleteId ?? 'group'}:${session.id}`} className="space-y-1.5">
-                      {session.blocks.map((block, idx) => (
-                        <div key={`${athleteId ?? 'group'}:${block.id}`} className="space-y-1.5">
-                          {isTargetSession && drag.dropTarget?.index === idx && (
-                            <div className="kh-schedule-drop-indicator" />
-                          )}
-                          {renderBlockTile(group, session, block, idx, undefined, { athleteId, athleteName })}
-                        </div>
-                      ))}
-                      {isTargetSession && (drag.dropTarget?.index ?? -1) >= session.blocks.length && (
-                        <div className="kh-schedule-drop-indicator" />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                  })}
+                </div>
+              )}
             </section>
           );
         })}
+      </div>
+    );
+  }
+
+  // TIMELINE: Pure competition-only day fallback (no empty 08:00–20:00 grid)
+  const anyTimelineBlocks = filteredEntries.some((e) => e.sessions.some((s) => s.blocks.length > 0));
+  if (!anyTimelineBlocks && filteredEntries.some((e) => e.competitions.length > 0)) {
+    const compEntries = filteredEntries.filter((e) => e.competitions.length > 0);
+    return (
+      <div className={cn('grid gap-3', compEntries.length > 1 && 'md:grid-cols-2 lg:grid-cols-3')}>
+        {compEntries.map(({ group, competitions }) => (
+          <section key={group.id} data-tone={group.tone} className="kh-card space-y-2.5 p-3">
+            <div className="truncate text-sm font-extrabold text-ink">{group.name}</div>
+            <div className="space-y-1.5">
+              {competitions.map((comp) => (
+                <CoachScheduleCompetitionTile key={comp.id} competition={comp} onSelect={() => onOpenCompetition?.(comp)} />
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     );
   }
@@ -453,15 +498,25 @@ export function CoachScheduleGrid({
           <div className="kh-schedule-sticky-corner flex items-end pl-2.5 pt-3 pb-3 text-[11px] font-extrabold uppercase text-muted">
             {t.coach.schedule.timeCol}
           </div>
-          {filteredEntries.map(({ group, displaySessions }) => (
-            <div key={group.id} className="space-y-1 pt-3 pb-2">
-              <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-xs font-extrabold text-ink">{group.name}</span>
-                {renderGroupActions(group, displaySessions)}
+          {filteredEntries.map(({ group, displaySessions, competitions }) => {
+            const isCompOnly = isEntryCompOnly(displaySessions, competitions);
+            return (
+              <div key={group.id} className="space-y-1 pt-3 pb-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate text-xs font-extrabold text-ink">{group.name}</span>
+                  {renderGroupActions(group, displaySessions, isCompOnly)}
+                </div>
+                <SubgroupHeaderStrip subgroups={group.subgroups} useShort compact />
+                {competitions.length > 0 && !isCompOnly && (
+                  <div className="space-y-1">
+                    {competitions.map((comp) => (
+                      <CoachScheduleCompetitionTile key={comp.id} competition={comp} compact onSelect={() => onOpenCompetition?.(comp)} />
+                    ))}
+                  </div>
+                )}
               </div>
-              <SubgroupHeaderStrip subgroups={group.subgroups} useShort compact />
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Proportional Time Grid */}
@@ -494,7 +549,8 @@ export function CoachScheduleGrid({
           </div>
 
           {/* Group Columns */}
-          {filteredEntries.map(({ group, displaySessions }) => {
+          {filteredEntries.map(({ group, displaySessions, competitions }) => {
+            const isCompOnly = isEntryCompOnly(displaySessions, competitions);
             const primarySession = displaySessions.find((ds) => !ds.athleteId)?.session;
             const columnBlocks = displaySessions.flatMap(({ session, athleteId, athleteName }) =>
               session.blocks.map((block, idx) => ({ session, block, idx, athleteId, athleteName })),
@@ -537,6 +593,14 @@ export function CoachScheduleGrid({
                     style={{ top: `${(m - minMin) * TIMELINE_PX_PER_MIN}px` }}
                   />
                 ))}
+
+                {isCompOnly && (
+                  <div className="sticky top-2 z-10 space-y-1.5 p-1.5">
+                    {competitions.map((comp) => (
+                      <CoachScheduleCompetitionTile key={comp.id} competition={comp} onSelect={() => onOpenCompetition?.(comp)} />
+                    ))}
+                  </div>
+                )}
 
                 {dropIndicatorTop !== null && (
                   <div

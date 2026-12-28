@@ -375,6 +375,7 @@ function earliestRecordMs(state: AppState): number | null {
   for (const dp of state.coachDayPlans) consider(dp.date);
   for (const rp of state.coachAthleteRecurringPlans) consider(rp.updatedAt);
   for (const dp of state.coachAthleteDayPlans) consider(dp.date);
+  for (const c of state.coachCompetitions) consider(c.date);
   for (const t of state.coachMusicTracks) consider(t.createdAt);
   return min;
 }
@@ -406,6 +407,7 @@ export function shouldShowBackupReminder(state: AppState, focusActive: boolean, 
     state.coachDayPlans.length +
     state.coachAthleteRecurringPlans.length +
     state.coachAthleteDayPlans.length +
+    state.coachCompetitions.length +
     state.coachMusicTracks.length;
   if (recordCount === 0) return false;
 

@@ -188,6 +188,15 @@ function hasRequiredStoreFields(key: EntityStore, item: Record<string, unknown>)
     );
   }
   if (key === 'competitions') return Array.isArray(item.events);
+  if (key === 'coachCompetitions') {
+    return (
+      typeof item.groupId === 'string' &&
+      Boolean(item.groupId) &&
+      typeof item.date === 'string' &&
+      Boolean(item.date) &&
+      Array.isArray(item.participants)
+    );
+  }
   if (key === 'coachAthleteDiaries') return typeof item.athleteId === 'string' && Boolean(item.athleteId);
   return true;
 }
