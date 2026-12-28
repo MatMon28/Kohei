@@ -152,6 +152,16 @@ export interface RoutineSlot {
   manualConnectionOverride?: { enabled: boolean; value: number };
 }
 
+export interface RoutineDScoreOverrides {
+  dv?: number;
+  eg?: number;
+  cv?: number;
+  bonus?: number;
+  elementGroups?: Partial<Record<1 | 2 | 3 | 4, number>>;
+  vault1?: number;
+  vault2?: number;
+}
+
 /** Includes saved vaults (`isVault`, apparatus `VT`). */
 export interface Routine {
   id: string;
@@ -178,6 +188,7 @@ export interface Routine {
   vaultGroupName?: string;
   manualDScore?: number;
   useManualDScore?: boolean;
+  dScoreOverrides?: RoutineDScoreOverrides;
   slots: RoutineSlot[];
   notes: string;
   isArchived: boolean;
