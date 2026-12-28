@@ -14,7 +14,7 @@ import type {
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
-import { FilterToggleButton, SearchInput } from '../common/Controls';
+import { Field, FilterToggleButton, SearchInput, Segmented } from '../common/Controls';
 import { ImageLightbox } from '../common/ImageLightbox';
 import { Modal } from '../common/Modal';
 import { EmptyHint } from '../common/Tile';
@@ -26,6 +26,13 @@ import {
   ElementSelectorStickyBar,
 } from './ElementSelectorParts';
 import { useElementSelectorState } from './ElementSelectorState';
+import {
+  countActiveFgiExtras,
+  FgiExtrasPanel,
+  hasFgiExtras,
+  type FgiExtrasConfig,
+} from './GamRoutineParts';
+import type { ScoringSystemSwitchConfig } from './GamRoutineVaultEditors';
 import { GamSkillCard, isGamSkillBonusMatch } from './GamSelectorParts';
 import { GoldHybridCopModal } from './GoldHybridCopModal';
 import { GoldRowGroupedList, GoldSkillCard } from './GoldSelectorParts';
@@ -65,6 +72,12 @@ export interface ElementSelectorModalProps {
   gamSilverAgeGroup?: GamSilverAgeGroup;
   /** Whether PH uses Cavallo senza maniglie (CSM). */
   gamPhNoPommels?: boolean;
+  /** Routine/vault mode only: conditional scoring-system switch placed inside the filter drawer (omitted when profile/level already uses CoP). */
+  scoringSystem?: ScoringSystemSwitchConfig;
+  /** Routine mode only: FGI extras (GAM bonuses, CSM, A1 compulsory, Gold L5 steppers) rendered in the Bonuses & Rules tab. */
+  fgiExtras?: FgiExtrasConfig;
+  /** Initial tab when fgiExtras is active ('elements' by default). */
+  initialTab?: 'elements' | 'extras';
   /** Optional: show `+ Create custom` button inside the selector. */
   onCreateCustom?: (typedName: string) => void;
   stacked?: boolean;
@@ -93,6 +106,9 @@ export function ElementSelectorModal({
   gamSilverLevel,
   gamSilverAgeGroup,
   gamPhNoPommels,
+  scoringSystem,
+  fgiExtras,
+  initialTab,
   onCreateCustom,
   stacked,
   dockId,
@@ -103,6 +119,12 @@ export function ElementSelectorModal({
   const [pendingAltSkill, setPendingAltSkill] = useState<Skill | null>(null);
   const [pendingHybridSkill, setPendingHybridSkill] = useState<Skill | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const showExtrasTabs = mode === 'routine' && hasFgiExtras(fgiExtras);
+  const [activeTab, setActiveTab] = useState<'elements' | 'extras'>(() =>
+    initialTab === 'extras' && showExtrasTabs ? 'extras' : 'elements',
+  );
+  const effectiveTab: 'elements' | 'extras' = showExtrasTabs ? activeTab : 'elements';
+  const activeExtrasCount = showExtrasTabs ? countActiveFgiExtras(fgiExtras) : 0;
 
   const {
     bodyRootRef,
@@ -238,6 +260,8 @@ export function ElementSelectorModal({
     />
   );
 
+  const showFilterDrawer = !isCopOnly || Boolean(scoringSystem);
+
   const modalEyebrow = `${code(apparatus)} · ${apparatusName(apparatus)}`;
 
   return (
@@ -252,6 +276,29 @@ export function ElementSelectorModal({
       onClose={onClose}
     >
       <div ref={bodyRootRef} className="space-y-3" data-no-swipe>
+        {showExtrasTabs && (
+          <Segmented<'elements' | 'extras'>
+            value={effectiveTab}
+            onChange={(next) => {
+              confirmSearch();
+              setActiveTab(next);
+            }}
+            tone={apparatus}
+            label={t.selector.fgiExtrasLabel}
+            options={[
+              { value: 'elements', label: t.selector.tabElements },
+              {
+                value: 'extras',
+                label: activeExtrasCount > 0 ? `${t.selector.tabExtras} (${activeExtrasCount})` : t.selector.tabExtras,
+              },
+            ]}
+          />
+        )}
+
+        {effectiveTab === 'extras' && fgiExtras ? (
+          <FgiExtrasPanel config={fgiExtras} />
+        ) : (
+          <>
         <ElementSelectorStickyBar
           stickyVisible={stickyVisible}
           inputRef={stickySearchInputRef}
@@ -316,7 +363,7 @@ export function ElementSelectorModal({
                 <RotateCcw size={16} />
               </button>
             )}
-            {!isCopOnly && (
+            {showFilterDrawer && (
               <FilterToggleButton
                 open={filtersOpen}
                 onToggle={() => setFiltersOpen((v) => !v)}
@@ -375,58 +422,78 @@ export function ElementSelectorModal({
             )}
           </div>
 
-          {!isCopOnly && (
+          {showFilterDrawer && (
             <Collapse open={filtersOpen}>
-              <div className="rounded-[var(--inner-radius)] border border-line bg-inset p-3">
-                <ElementSelectorFilters
-                  discipline={discipline}
-                  apparatus={apparatus}
-                  catalog={effectiveCatalog}
-                  onChangeCatalog={(next) => {
-                    confirmSearch();
-                    setCatalog(next);
-                    setPersonalOnly(false);
-                    setGamBonusOnly(false);
-                    setSelectedGroups(new Set());
-                    setSelectedLetters(new Set());
-                  }}
-                  silverBase={selectedSilverBase}
-                  silverTier={selectedSilverTier}
-                  colBOnly={colBOnly}
-                  onChangeSilverBase={(lvl) => { confirmSearch(); setSelectedSilverBase(lvl); }}
-                  onChangeSilverTier={(tier) => {
-                    confirmSearch();
-                    setSelectedSilverTier(tier);
-                    if (tier !== 'AVANZATO') setColBOnly(false);
-                  }}
-                  onChangeColBOnly={(next) => { confirmSearch(); setColBOnly(next); }}
-                  goldProgram={selectedGoldProgram}
-                  goldLevel={selectedGoldLevel}
-                  onChangeGoldProgram={(prog) => {
-                    confirmSearch();
-                    setSelectedGoldProgram(prog);
-                    if (prog === 'BASE' && (selectedGoldLevel === 'L1' || selectedGoldLevel === 'L2')) {
-                      setSelectedGoldLevel('L3');
-                    }
-                  }}
-                  onChangeGoldLevel={(lvl) => { confirmSearch(); setSelectedGoldLevel(lvl); }}
-                  gamSilverLevel={selectedGamSilverLevel}
-                  gamGoldLevel={selectedGamGoldLevel}
-                  onChangeGamSilverLevel={(lvl) => {
-                    confirmSearch();
-                    setSelectedGamSilverLevel(lvl);
-                    setGamBonusOnly(false);
-                    setSelectedGroups(new Set());
-                    setSelectedLetters(new Set());
-                  }}
-                  onChangeGamGoldLevel={(lvl) => {
-                    confirmSearch();
-                    setSelectedGamGoldLevel(lvl);
-                    setGamBonusOnly(false);
-                    setSelectedGroups(new Set());
-                    setSelectedLetters(new Set());
-                  }}
-                />
+              <div className="space-y-3 rounded-[var(--inner-radius)] border border-line bg-inset p-3">
+                {scoringSystem && (
+                  <Field label={t.silverDscore.trackField}>
+                    <Segmented<'FGI' | 'COP'>
+                      value={scoringSystem.value}
+                      label={t.silverDscore.trackField}
+                      tone={apparatus}
+                      onChange={(next) => {
+                        if (next === scoringSystem.value) return;
+                        confirmSearch();
+                        scoringSystem.onChange(next);
+                      }}
+                      options={[
+                        { value: 'FGI', label: scoringSystem.fgiLabel },
+                        { value: 'COP', label: scoringSystem.copLabel },
+                      ]}
+                    />
+                  </Field>
+                )}
+                {!isCopOnly && (
+                  <ElementSelectorFilters
+                    discipline={discipline}
+                    apparatus={apparatus}
+                    catalog={effectiveCatalog}
+                    onChangeCatalog={(next) => {
+                      confirmSearch();
+                      setCatalog(next);
+                      setPersonalOnly(false);
+                      setGamBonusOnly(false);
+                      setSelectedGroups(new Set());
+                      setSelectedLetters(new Set());
+                    }}
+                    silverBase={selectedSilverBase}
+                    silverTier={selectedSilverTier}
+                    colBOnly={colBOnly}
+                    onChangeSilverBase={(lvl) => { confirmSearch(); setSelectedSilverBase(lvl); }}
+                    onChangeSilverTier={(tier) => {
+                      confirmSearch();
+                      setSelectedSilverTier(tier);
+                      if (tier !== 'AVANZATO') setColBOnly(false);
+                    }}
+                    onChangeColBOnly={(next) => { confirmSearch(); setColBOnly(next); }}
+                    goldProgram={selectedGoldProgram}
+                    goldLevel={selectedGoldLevel}
+                    onChangeGoldProgram={(prog) => {
+                      confirmSearch();
+                      setSelectedGoldProgram(prog);
+                      if (prog === 'BASE' && (selectedGoldLevel === 'L1' || selectedGoldLevel === 'L2')) {
+                        setSelectedGoldLevel('L3');
+                      }
+                    }}
+                    onChangeGoldLevel={(lvl) => { confirmSearch(); setSelectedGoldLevel(lvl); }}
+                    gamSilverLevel={selectedGamSilverLevel}
+                    gamGoldLevel={selectedGamGoldLevel}
+                    onChangeGamSilverLevel={(lvl) => {
+                      confirmSearch();
+                      setSelectedGamSilverLevel(lvl);
+                      setGamBonusOnly(false);
+                      setSelectedGroups(new Set());
+                      setSelectedLetters(new Set());
+                    }}
+                    onChangeGamGoldLevel={(lvl) => {
+                      confirmSearch();
+                      setSelectedGamGoldLevel(lvl);
+                      setGamBonusOnly(false);
+                      setSelectedGroups(new Set());
+                      setSelectedLetters(new Set());
+                    }}
+                  />
+                )}
               </div>
             </Collapse>
           )}
@@ -533,6 +600,8 @@ export function ElementSelectorModal({
           </div>
         )}
         {hasMore && <div ref={sentinelRef} aria-hidden="true" />}
+          </>
+        )}
       </div>
       <ImageLightbox
         skill={lightboxSkill}

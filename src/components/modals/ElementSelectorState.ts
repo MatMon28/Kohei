@@ -369,6 +369,31 @@ export function useElementSelectorState({
     setSelectedLetters(new Set());
   }
 
+  const defaultSyncKey = [
+    defaultCatalog,
+    defaultSilverBase,
+    defaultSilverTier,
+    defaultGoldProgram,
+    defaultGoldLevel,
+    defaultGamSilverLevel,
+    defaultGamGoldLevel,
+  ].join('|');
+  const [seenDefaultsKey, setSeenDefaultsKey] = useState(defaultSyncKey);
+  if (seenDefaultsKey !== defaultSyncKey) {
+    setSeenDefaultsKey(defaultSyncKey);
+    setCatalog(defaultCatalog);
+    setSelectedSilverBase(defaultSilverBase);
+    setSelectedSilverTier(defaultSilverTier);
+    setColBOnly(false);
+    setSelectedGoldProgram(defaultGoldProgram);
+    setSelectedGoldLevel(defaultGoldLevel);
+    setSelectedGamSilverLevel(defaultGamSilverLevel);
+    setSelectedGamGoldLevel(defaultGamGoldLevel);
+    setGamBonusOnly(false);
+    setSelectedGroups(new Set());
+    setSelectedLetters(new Set());
+  }
+
   const scroll = useStickySearchScroll(query, setQuery);
 
   const hasCopFacetFilters = showCopFacetFilters && (selectedGroups.size > 0 || selectedLetters.size > 0);
