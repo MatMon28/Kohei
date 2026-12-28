@@ -7,6 +7,7 @@ import { prepCategoryName } from '../../data/prepCategories';
 import { patchCoachFilters, readUiState } from '../../storage/uiState';
 import type { Apparatus } from '../../types';
 import { useNowMinutes } from '../../utils/coachClock';
+import { getGroupCompetitionsForDate } from '../../utils/coachCompetitions';
 import { isGroupArchived } from '../../utils/coachGroups';
 import {
   deleteCoachAthleteBlockFromDay,
@@ -216,13 +217,19 @@ export function CoachScheduleView() {
     coachDayPlans,
     coachAthleteRecurringPlans,
     coachAthleteDayPlans,
+    coachCompetitions,
   } = state;
 
   const dayEntries: ScheduleGroupEntry[] = useMemo(
     () =>
       visibleGroups.map((group) => {
         if (preview && group.id === preview.group.id) {
-          return { group, sessions: [preview.session], displaySessions: [{ session: preview.session }] };
+          return {
+            group,
+            sessions: [preview.session],
+            displaySessions: [{ session: preview.session }],
+            competitions: [],
+          };
         }
         const displaySessions = resolveScheduleDayForGroup(
           {
@@ -231,6 +238,7 @@ export function CoachScheduleView() {
             coachDayPlans,
             coachAthleteRecurringPlans,
             coachAthleteDayPlans,
+            coachCompetitions,
           },
           group,
           selectedDate,
@@ -239,6 +247,7 @@ export function CoachScheduleView() {
           group,
           sessions: displaySessions.filter((ds) => !ds.athleteId).map((ds) => ds.session),
           displaySessions,
+          competitions: getGroupCompetitionsForDate(coachCompetitions, group.id, selectedDate),
         };
       }),
     [
@@ -249,6 +258,7 @@ export function CoachScheduleView() {
       coachDayPlans,
       coachAthleteRecurringPlans,
       coachAthleteDayPlans,
+      coachCompetitions,
       selectedDate,
     ],
   );
@@ -319,12 +329,13 @@ export function CoachScheduleView() {
             coachDayPlans,
             coachAthleteRecurringPlans,
             coachAthleteDayPlans,
+            coachCompetitions,
           },
           group,
           detailTarget.athleteId,
           detailTarget.date,
         )
-      : resolveEffectiveGroupDay({ coachRecurringPlans, coachDayPlans }, group, detailTarget.date);
+      : resolveEffectiveGroupDay({ coachRecurringPlans, coachDayPlans, coachCompetitions }, group, detailTarget.date);
     const session =
       resolved.sessions.find((s) => s.id === detailTarget.sessionId) ??
       resolved.sessions.find((s) => s.blocks.some((b) => b.id === detailTarget.blockId));
@@ -341,17 +352,18 @@ export function CoachScheduleView() {
     coachDayPlans,
     coachAthleteRecurringPlans,
     coachAthleteDayPlans,
+    coachCompetitions,
   ]);
 
   const resolvedShift = useMemo(() => {
     if (!shiftTarget) return null;
     const group = coachGroups.find((g) => g.id === shiftTarget.groupId);
     if (!group) return null;
-    const resolved = resolveEffectiveGroupDay({ coachRecurringPlans, coachDayPlans }, group, shiftTarget.date);
+    const resolved = resolveEffectiveGroupDay({ coachRecurringPlans, coachDayPlans, coachCompetitions }, group, shiftTarget.date);
     const session = resolved.sessions.find((s) => s.id === shiftTarget.sessionId);
     if (!session) return null;
     return { group, session };
-  }, [shiftTarget, coachGroups, coachRecurringPlans, coachDayPlans]);
+  }, [shiftTarget, coachGroups, coachRecurringPlans, coachDayPlans, coachCompetitions]);
 
   const handleDeleteDetailBlock = async () => {
     if (!detailTarget || !resolvedDetail) return;
@@ -619,6 +631,13 @@ export function CoachScheduleView() {
                 sessionId: session.id,
               })
             }
+            onOpenCompetition={(comp) =>
+              openModal({
+                type: 'coachCompetition',
+                groupId: comp.groupId,
+                competitionId: comp.id,
+              })
+            }
             onAddBlock={(groupId, sessionId) =>
               openModal({
                 type: 'coachBlock',
@@ -671,6 +690,13 @@ export function CoachScheduleView() {
                 subgroupId,
                 athleteId,
                 athleteName,
+              })
+            }
+            onOpenCompetition={(comp) =>
+              openModal({
+                type: 'coachCompetition',
+                groupId: comp.groupId,
+                competitionId: comp.id,
               })
             }
             onAddBlock={(date, groupId) =>
