@@ -11,6 +11,8 @@ export const enCore = {
     dragToReorder: 'Drag to reorder', next: 'Next', showMoreLeft: 'Show more ({n} left)',
     filters: 'Filters', resetFilters: 'Reset', advancedOptions: 'Advanced options',
     selectAll: 'Select all', clearAll: 'Clear all',
+    allNotes: 'All notes', pinnedOnly: 'Pinned only', pinnedShort: '{n} pinned', todayShort: '{n} today',
+    jumpToDay: 'Open day', searchNotes: 'Search notes…', noMatchingNotes: 'No notes match these filters.',
   },
   nav: {
     primary: 'Pages', training: 'Training', routines: 'Apparatus', schedule: 'Schedule', plan: 'Plan', prep: 'Prep',

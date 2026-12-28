@@ -77,6 +77,7 @@ export const MODULES = [
     include: [
       'src/components/common/**',
       'src/components/onboarding/**',
+      'src/components/modals/NotesPeriodFilter.tsx',
       'src/utils/**',
     ],
     exclude: [
@@ -96,7 +97,7 @@ export const MODULES = [
     keyPaths: 'src/components/{training,routines,competition,stats}/**, src/engine/dscore/**, src/data/{apparatus,copCatalog}.ts',
     include: [
       'src/components/{training,routines,competition,stats}/**',
-      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,ElementSelectorParts,SilverSelectorParts,GoldSelectorParts,GoldHybridCopModal,GamSelectorParts,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,RoutineBuilderSections,RoutineSlotList,FgiRoutineShared,SilverRoutineParts,GoldRoutineParts,GamRoutineParts,GamRoutineVaultEditors,MeetModal,NumericKeypadModal,QuickStatsModal}.tsx',
+      'src/components/modals/{ModalHost,LogAttemptModal,AttemptEditModal,SkillFormModal,SkillDetailModal,ElementSelectorModal,ElementSelectorParts,SilverSelectorParts,GoldSelectorParts,GoldHybridCopModal,GamSelectorParts,AddSkillPickerModal,CopBrowserModal,RoutineBuilderModal,RoutineBuilderSections,RoutineSlotList,FgiRoutineShared,SilverRoutineParts,GoldRoutineParts,GamRoutineParts,GamRoutineVaultEditors,MeetModal,NumericKeypadModal,QuickStatsModal,GymnastAllNotesModal}.tsx',
       'src/components/modals/ElementSelectorState.ts',
       'src/context/actions/{training,routines}.ts',
       'src/data/{apparatus,copCatalog}.ts',

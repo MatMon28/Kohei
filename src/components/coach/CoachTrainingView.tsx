@@ -21,6 +21,8 @@ import {
   removeCoachCompetitionParticipant,
   restoreCoachCompetition,
   restoreCoachNote,
+  toggleCoachNotePinned,
+  updateCoachNote,
 } from '../../context/actions';
 import { useCoachWidgets } from '../../context/CoachWidgetsContext';
 import { useCoachMusic } from '../../context/CoachMusicContext';
@@ -36,7 +38,8 @@ import {
   pickInitialCoachGroupId,
 } from './CoachTrainingParts';
 import { CoachCompetitionsTile } from './CoachCompetitionsTile';
-import { CoachAttendanceTile, CoachNotesTile } from './CoachTrainingTiles';
+import { CoachNotesTile } from './CoachNotesTile';
+import { CoachAttendanceTile } from './CoachTrainingTiles';
 import { CoachBlockDetailModal } from './modals/CoachBlockDetailModal';
 import {
   blockActivityLabel,
@@ -78,7 +81,7 @@ export function CoachTrainingView() {
   const { isPlaying: isMusicPlaying, widgetMode, setWidgetMode } = useCoachMusic();
   const { state, mutate, t, lang, code } = useAppState();
   const {
-    selectedDate, setExpanded, openModal, confirm, activeTab, setActiveTab,
+    selectedDate, setSelectedDate, setExpanded, openModal, confirm, activeTab, setActiveTab,
   } = useAppUi();
   const {
     open: widgetsOpen,
@@ -99,8 +102,6 @@ export function CoachTrainingView() {
   const [selectedGroupId, setSelectedGroupId] = useState<string>(() =>
     pickInitialCoachGroupId(state, selectedDate),
   );
-  const [noteTargetAthleteId, setNoteTargetAthleteId] = useState<string>('');
-  const [noteText, setNoteText] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [detailTarget, setDetailTarget] = useState<BlockDetailTarget | null>(null);
   const [prevActiveTab, setPrevActiveTab] = useState(activeTab);
@@ -110,7 +111,7 @@ export function CoachTrainingView() {
       setPickerOpen(false);
     }
   }
-  const noteInputRef = useRef<HTMLInputElement>(null);
+  const noteInputRef = useRef<HTMLTextAreaElement>(null);
 
   const today = todayKey();
   const isToday = selectedDate === today;
@@ -220,19 +221,6 @@ export function CoachTrainingView() {
     return { present, absent, late, total: groupAthletes.length };
   }, [groupAthletes, attendanceMap]);
 
-  const dayNotes = useMemo(() => {
-    if (!activeGroup) return [];
-    const groupAthleteIds = new Set(groupAthletes.map((a) => a.id));
-    return state.coachNotes
-      .filter(
-        (n) =>
-          n.date === selectedDate &&
-          (n.groupId === activeGroup.id ||
-            (!n.groupId && Boolean(n.athleteId && groupAthleteIds.has(n.athleteId)))),
-      )
-      .sort((a, b) => (a.loggedAt < b.loggedAt ? 1 : -1));
-  }, [state.coachNotes, selectedDate, activeGroup, groupAthletes]);
-
   const markedDates = useMemo(() => {
     const dates = new Set<string>();
     for (const a of state.coachAttendance) dates.add(a.date);
@@ -255,25 +243,19 @@ export function CoachTrainingView() {
     return { group, session, block, source: resolved.source };
   }, [detailTarget, state, selectedDate]);
 
-  const submitNote = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeGroup || !noteText.trim()) return;
-    const now = new Date().toISOString();
-    mutate((s) =>
-      addCoachNote(s, {
-        id: uid(),
-        date: selectedDate,
-        loggedAt: now,
-        groupId: activeGroup.id,
-        ...(noteTargetAthleteId ? { athleteId: noteTargetAthleteId } : {}),
-        text: noteText.trim(),
-        updatedAt: now,
-      }),
-    );
-    setNoteText('');
+  const focusNotesComposer = () => {
+    setPickerOpen(false);
+    setExpanded('coach-tr:notes', true);
+    window.setTimeout(() => {
+      const el = document.getElementById('coach-tile-notes');
+      if (el) scrollToTileTop(el);
+      noteInputRef.current?.focus();
+    }, 160);
   };
 
-  const enabledWidgets = normalizeCoachSettings(state.settings.coach).enabledWidgets;
+  const coachSettings = normalizeCoachSettings(state.settings.coach);
+  const showAthleteNotes = coachSettings.showAthleteNotesOnTile !== false;
+  const enabledWidgets = coachSettings.enabledWidgets;
   const secondaryActiveCount =
     (enabledWidgets.includes('timer2') && !widgetsOpen.timer2 && isTimer2Running ? 1 : 0) +
     (enabledWidgets.includes('counter') && !widgetsOpen.counter && isCounterActive ? 1 : 0) +
@@ -300,15 +282,7 @@ export function CoachTrainingView() {
       icon: <NotebookPen size={19} />,
       label: t.coach.training.notesTitle,
       tone: 'DAILY',
-      onClick: () => {
-        setPickerOpen(false);
-        setExpanded('coach-tr:notes', true);
-        window.setTimeout(() => {
-          const el = document.getElementById('coach-tile-notes');
-          if (el) scrollToTileTop(el);
-          noteInputRef.current?.focus();
-        }, 160);
-      },
+      onClick: focusNotesComposer,
     },
     ...(enabledWidgets.includes('timer1')
       ? [
@@ -601,21 +575,47 @@ export function CoachTrainingView() {
 
               {/* Coach Notes Tile */}
               <CoachNotesTile
+                group={activeGroup}
+                selectedDate={selectedDate}
                 groupAthletes={groupAthletes}
-                dayNotes={dayNotes}
+                notes={state.coachNotes}
                 athleteMap={athleteMap}
-                noteTargetAthleteId={noteTargetAthleteId}
-                onChangeTargetAthleteId={setNoteTargetAthleteId}
-                noteText={noteText}
-                onChangeNoteText={setNoteText}
+                showAthleteNotes={showAthleteNotes}
                 noteInputRef={noteInputRef}
                 compact
                 spanFull={coachTileSpans['coach-tr:notes'] === 2}
-                onSubmitNote={submitNote}
+                onQuickAdd={focusNotesComposer}
+                onAddNote={({ text, subgroupId, athleteId }) => {
+                  const now = new Date().toISOString();
+                  mutate((s) =>
+                    addCoachNote(s, {
+                      id: uid(),
+                      date: selectedDate,
+                      loggedAt: now,
+                      groupId: activeGroup.id,
+                      ...(subgroupId ? { subgroupId } : {}),
+                      ...(athleteId ? { athleteId } : {}),
+                      text,
+                      updatedAt: now,
+                    }),
+                  );
+                }}
+                onUpdateNote={(noteId, text) => mutate((s) => updateCoachNote(s, noteId, text))}
+                onTogglePin={(noteId) => mutate((s) => toggleCoachNotePinned(s, noteId))}
                 onDeleteNote={(note) => {
                   mutate((s) => deleteCoachNote(s, note.id));
                   offerRemovalUndo(() => mutate((s) => restoreCoachNote(s, note)), { label: t.common.deleted });
                 }}
+                onOpenAllNotes={() =>
+                  openModal({
+                    type: 'coachAllNotes',
+                    groupId: activeGroup.id,
+                    onJumpToDay: (date, targetGroupId) => {
+                      setSelectedDate(date);
+                      if (targetGroupId) setSelectedGroupId(targetGroupId);
+                    },
+                  })
+                }
               />
             </div>
           )}

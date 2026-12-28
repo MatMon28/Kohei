@@ -17,6 +17,7 @@ import type {
 } from '../types';
 import { skillLabel } from './attempts';
 import { isDateInRange, type DateRange } from './dates';
+import { formatDailyMetaNotesForExport } from './notes';
 import {
   computePrepCompletionPct,
   formatPrepDurationSeconds,
@@ -394,7 +395,7 @@ export function buildDailyLogRows(
       m.satisfaction !== undefined ? { value: m.satisfaction, numFmt: 'int' } : null,
       m.soreness !== undefined ? { value: m.soreness, numFmt: 'int' } : null,
       areas,
-      m.dayNotes?.trim() ? m.dayNotes.trim() : null,
+      formatDailyMetaNotesForExport(m),
     ];
   });
 

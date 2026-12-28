@@ -1,5 +1,5 @@
 import { ArrowRight, CalendarDays, ChevronDown, NotebookPen } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useTileExpanded } from '../../utils/expandedStore';
 import { upsertDayPlan } from '../../context/actions';
@@ -14,7 +14,8 @@ import {
   aggregateWeekPlan, allocateApparatusSessionProgress, summarizeDayPlan, weekDaysOf, weekStartOf,
 } from '../../utils/planning';
 import { createPlanNameResolvers } from '../../utils/planResolvers';
-import { suppressNextExpandScroll } from '../../utils/scrollToTile';
+import { getVisibleDailyNotesForDate } from '../../utils/notes';
+import { scrollToTileTop, suppressNextExpandScroll } from '../../utils/scrollToTile';
 import { fmt } from '../../utils/search';
 import { ApparatusIcon } from '../common/ApparatusIcon';
 import { Collapse } from '../common/Collapse';
@@ -485,20 +486,51 @@ export function DailyLogTile({
   expandedOverride?: boolean;
   onToggleOverride?: () => void;
 }) {
-  const { t, toggleExpanded, dayMetaByDate } = useApp();
+  const { state, t, toggleExpanded, setExpanded, dayMetaByDate } = useApp();
   const meta = dayMetaByDate.get(date);
   const key = 'training:daily';
   const tileExpanded = useTileExpanded(key);
+  const expanded = expandedOverride ?? tileExpanded;
+  const noteInputRef = useRef<HTMLTextAreaElement>(null);
+  const visibleNotes = useMemo(
+    () => getVisibleDailyNotesForDate(state.dayMeta, date),
+    [state.dayMeta, date],
+  );
+  const pinnedCount = visibleNotes.filter((n) => n.pinned).length;
+  const dayOnlyCount = visibleNotes.filter((n) => !n.pinned && n.date === date).length;
+  const noteSummaryParts: string[] = [];
+  if (pinnedCount > 0) {
+    noteSummaryParts.push(fmt(t.common.pinnedShort, { n: pinnedCount }));
+  }
+  if (dayOnlyCount > 0) {
+    noteSummaryParts.push(
+      pinnedCount > 0
+        ? fmt(t.common.todayShort, { n: dayOnlyCount })
+        : dayOnlyCount === 1
+          ? t.coach.training.oneNote
+          : fmt(t.coach.training.notesCount, { n: dayOnlyCount }),
+    );
+  }
   const perApparatus = Object.values(meta?.apparatusDurations ?? {}).reduce((sum, minutes) => sum + (minutes ?? 0), 0);
   const minutes = meta?.totalDurationMinutes ?? (perApparatus || undefined);
-  const parts = meta ? [
-    meta.energyBefore !== undefined && `${t.daily.energyShort} ${meta.energyBefore}`,
-    meta.satisfaction !== undefined && `${t.daily.satisfactionShort} ${meta.satisfaction}`,
-    meta.soreness !== undefined && `${t.daily.sorenessShort} ${meta.soreness}`,
+  const parts = [
+    meta?.energyBefore !== undefined && `${t.daily.energyShort} ${meta.energyBefore}`,
+    meta?.satisfaction !== undefined && `${t.daily.satisfactionShort} ${meta.satisfaction}`,
+    meta?.soreness !== undefined && `${t.daily.sorenessShort} ${meta.soreness}`,
     minutes !== undefined && formatMinutes(minutes),
-    meta.dayNotes && t.daily.hasNote,
-  ].filter(Boolean) as string[] : [];
+    ...noteSummaryParts,
+  ].filter(Boolean) as string[];
   const isEmpty = parts.length === 0;
+  const handleQuickAddNote = () => {
+    if (!expanded) {
+      if (onToggleOverride) onToggleOverride();
+      else setExpanded(key, true);
+    }
+    window.setTimeout(() => {
+      scrollToTileTop(document.getElementById('daily-log-tile'));
+      noteInputRef.current?.focus();
+    }, 160);
+  };
   return (
     <Tile
       id="daily-log-tile"
@@ -509,12 +541,14 @@ export function DailyLogTile({
       compact={compact}
       spanFull={spanFull}
       empty={isEmpty}
-      expanded={expandedOverride ?? tileExpanded}
+      expanded={expanded}
       onToggle={onToggleOverride ?? (() => toggleExpanded(key))}
+      onAdd={handleQuickAddNote}
+      addLabel={t.daily.addNote}
       compactSummary={isEmpty ? t.daily.empty : parts.slice(0, 2).join(' · ')}
       summary={isEmpty ? t.daily.empty : <span className="flex flex-wrap gap-x-2.5 gap-y-0.5">{parts.map((part) => <span key={part}>{part}</span>)}</span>}
     >
-      <DailyLogEditor date={date} />
+      <DailyLogEditor date={date} noteInputRef={noteInputRef} />
     </Tile>
   );
 }

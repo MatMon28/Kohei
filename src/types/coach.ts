@@ -122,6 +122,8 @@ export interface CoachNote {
   date: string;
   loggedAt: string;
   groupId: string;
+  /** Optional target subgroup id within `groupId` (mutually exclusive with `athleteId`). */
+  subgroupId?: string;
   athleteId?: string;
   text: string;
   pinned?: boolean;
@@ -253,6 +255,8 @@ export interface CoachSettings {
   defaultBlockMinutes: number;
   /** Last-used split lane count (>= 2) when splitting blocks on Coach Plan. */
   lastSplitCount?: number;
+  /** Show gymnast notes inside the Coach Training Notes tile (default true when undefined). */
+  showAthleteNotesOnTile?: boolean;
   /** Multi-Gymnast (Group) Mode preferences (PIN, read-only apparatus lock, Wake Lock, Android pinning). */
   groupMode?: CoachGroupModeSettings;
 }

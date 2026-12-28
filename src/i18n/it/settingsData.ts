@@ -162,7 +162,7 @@ export const itSettingsData: typeof enSettingsData = {
       coachRoster: { label: 'Gruppi, atleti e staff', desc: 'Gruppi, elenco atleti, allenatori/staff, luoghi e categorie personalizzate.' },
       coachAttendance: { label: 'Presenze', desc: 'Registri giornalieri delle presenze di gruppi e atleti.' },
       coachInjuries: { label: 'Infortuni', desc: 'Storico infortuni e limitazioni sugli attrezzi.' },
-      coachNotes: { label: 'Note di sessione', desc: 'Note di allenamento e sugli atleti registrate dall’allenatore.' },
+      coachNotes: { label: 'Note', desc: 'Note di allenamento e sugli atleti registrate dall’allenatore.' },
       music: { label: 'File musicali', desc: 'Brani audio importati, cartelle e assegnazioni ginnasti/prep.' },
       settings: { label: 'Impostazioni', desc: 'Ripristina tema, barra e orari mantenendo i dati del diario.' },
     },

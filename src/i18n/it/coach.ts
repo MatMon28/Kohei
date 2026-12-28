@@ -10,8 +10,9 @@ export const itCoach: typeof enCoach = {
       noBlocksToday: 'Nessuna rotazione pianificata per questo giorno.', noBlocksShort: 'Nessun blocco', attendanceTitle: 'Presenze e limitazioni',
       presentShort: 'presenti', lateShort: 'ritardo', absentShort: 'assenti',
       addLimitation: 'Limitazione', noAthletesInGroup: 'Nessun atleta in questo gruppo.', noAthletesShort: 'Nessun atleta',
-      notesTitle: 'Note allenatore', wholeGroup: 'Tutto il gruppo', notePlaceholder: 'Scrivi una nota rapida…',
-      noNotesYet: 'Nessuna nota per questo giorno.', noNotesShort: 'Nessuna nota', oneNote: '1 nota', notesCount: '{n} note', noGroupsYet: 'Nessun gruppo. Crea il primo gruppo.',
+      notesTitle: 'Note', wholeGroup: 'Tutto il gruppo', notePlaceholder: 'Scrivi una nota rapida…',
+      addNote: 'Aggiungi nota', notesFilterLabel: 'Filtra note', targetLabel: 'Destinatario',
+      noNotesShort: 'Nessuna nota', oneNote: '1 nota', notesCount: '{n} note', noGroupsYet: 'Nessun gruppo. Crea il primo gruppo.',
       participantFallback: 'Atleta 1',
     },
     competitions: {
@@ -198,6 +199,8 @@ export const itCoach: typeof enCoach = {
       widgetsHint: 'Scegli quali widget persistenti mostrare nella scheda Allenamento.',
       musicBundleTitle: 'Pacchetto musica (.zip)',
       musicBundleHint: 'Esporta o importa tutti i brani, cartelle, tagli e assegnazioni in un file .zip.',
+      showAthleteNotesTitle: 'Mostra note atleti',
+      showAthleteNotesHint: 'Mostra le note dei ginnasti nel riquadro Note in Allenamento.',
     },
     quickStart: {
       title: 'Avvio rapido',
@@ -260,7 +263,7 @@ export const itCoach: typeof enCoach = {
         },
         trainingDock: {
           title: 'Strumenti live in palestra',
-          body: 'Usa la barra in basso per Presenze, Note sessione, lettore Musica e widget indipendenti Timer, Contatore e Sfide.',
+          body: 'Usa la barra in basso per Presenze, Note, lettore Musica e widget indipendenti Timer, Contatore e Sfide.',
         },
         ready: {
           title: 'Tutto pronto!',
@@ -283,8 +286,8 @@ export const itCoach: typeof enCoach = {
         attendanceBody: 'Tocca lo stato di un atleta per alternare Presente / In ritardo / Assente, o l’avviso per un infortunio.',
         dockAttendanceTitle: 'Vai alle Presenze',
         dockAttendanceBody: 'Tocca qui per scorrere subito alla scheda presenze ed espanderla.',
-        dockNotesTitle: 'Note sessione',
-        dockNotesBody: 'Tocca qui per aggiungere una nota rapida per il gruppo o un atleta.',
+        dockNotesTitle: 'Note',
+        dockNotesBody: 'Tocca qui per scrivere note per il gruppo, un sottogruppo o un atleta, fissare promemoria o aprire tutte le note.',
         dockMusicTitle: 'Musica in palestra',
         dockMusicBody: 'Tocca qui per aprire il lettore musicale con coda e avvio ritardato.',
         dockWidgetsTitle: 'Timer e widget',

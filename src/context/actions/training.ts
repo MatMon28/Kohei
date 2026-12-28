@@ -1,8 +1,9 @@
 import type {
-  Apparatus, AppState, EnvironmentTag, FocusChallengeLog, FocusCounterLog, Landing, LogKind,
+  Apparatus, AppState, DailyNote, EnvironmentTag, FocusChallengeLog, FocusCounterLog, Landing, LogKind,
   Rating, RoutineType, TrainingDayMeta,
 } from '../../types';
 import type { AttemptKind } from '../../utils/attempts';
+import { LEGACY_DAILY_NOTE_ID } from '../../utils/notes';
 import { appendIfMissing, removeById, upsert } from './shared';
 
 export interface NewAttempt {
@@ -85,7 +86,7 @@ export function rememberLog(
 const isEmptyMeta = (meta: TrainingDayMeta): boolean =>
   meta.totalDurationMinutes === undefined && !Object.keys(meta.apparatusDurations ?? {}).length &&
   meta.energyBefore === undefined && meta.satisfaction === undefined && meta.soreness === undefined &&
-  !(meta.sorenessAreas?.length) && !meta.dayNotes;
+  !(meta.sorenessAreas?.length) && !meta.dayNotes && !(meta.notes?.length);
 
 /** Patches the daily log of one day. A log with nothing left in it is removed. */
 export function patchDayMeta(state: AppState, date: string, patch: Partial<TrainingDayMeta>): AppState {
@@ -102,6 +103,89 @@ export const deleteDayMeta = (state: AppState, date: string): AppState =>
 export function restoreDayMeta(state: AppState, meta: TrainingDayMeta): AppState {
   const rest = state.dayMeta.filter((entry) => entry.date !== meta.date);
   return { ...state, dayMeta: [...rest, meta] };
+}
+
+export function addDailyNote(state: AppState, date: string, note: DailyNote): AppState {
+  const current = state.dayMeta.find((entry) => entry.date === date);
+  return patchDayMeta(state, date, { notes: [note, ...(current?.notes ?? [])] });
+}
+
+export function updateDailyNote(
+  state: AppState,
+  date: string,
+  noteId: string,
+  text: string,
+  nowIso: string,
+  promotedId?: string,
+): AppState {
+  const trimmed = text.trim();
+  if (!trimmed) return state;
+  const current = state.dayMeta.find((entry) => entry.date === date);
+  if (!current) return state;
+  if (noteId === LEGACY_DAILY_NOTE_ID) {
+    if (!current.dayNotes?.trim()) return state;
+    const promoted: DailyNote = {
+      id: promotedId ?? nowIso,
+      date,
+      loggedAt: nowIso,
+      text: trimmed,
+      pinned: false,
+      updatedAt: nowIso,
+    };
+    return patchDayMeta(state, date, { notes: [promoted, ...(current.notes ?? [])], dayNotes: undefined });
+  }
+  if (!current.notes?.some((n) => n.id === noteId)) return state;
+  const next = current.notes.map((n) => (n.id === noteId ? { ...n, text: trimmed, updatedAt: nowIso } : n));
+  return patchDayMeta(state, date, { notes: next });
+}
+
+export function toggleDailyNotePinned(
+  state: AppState,
+  date: string,
+  noteId: string,
+  nowIso: string,
+  promotedId?: string,
+): AppState {
+  const current = state.dayMeta.find((entry) => entry.date === date);
+  if (!current) return state;
+  if (noteId === LEGACY_DAILY_NOTE_ID) {
+    const legacyText = current.dayNotes?.trim();
+    if (!legacyText) return state;
+    const promoted: DailyNote = {
+      id: promotedId ?? nowIso,
+      date,
+      loggedAt: nowIso,
+      text: legacyText,
+      pinned: true,
+      updatedAt: nowIso,
+    };
+    return patchDayMeta(state, date, { notes: [promoted, ...(current.notes ?? [])], dayNotes: undefined });
+  }
+  if (!current.notes?.some((n) => n.id === noteId)) return state;
+  const next = current.notes.map((n) => (n.id === noteId ? { ...n, pinned: !n.pinned, updatedAt: nowIso } : n));
+  return patchDayMeta(state, date, { notes: next });
+}
+
+export function deleteDailyNote(state: AppState, date: string, noteId: string): AppState {
+  if (noteId === LEGACY_DAILY_NOTE_ID) {
+    return patchDayMeta(state, date, { dayNotes: undefined });
+  }
+  const current = state.dayMeta.find((entry) => entry.date === date);
+  if (!current?.notes?.length) return state;
+  const next = current.notes.filter((n) => n.id !== noteId);
+  if (next.length === current.notes.length) return state;
+  return patchDayMeta(state, date, { notes: next.length ? next : undefined });
+}
+
+export function restoreDailyNote(state: AppState, date: string, note: DailyNote): AppState {
+  if (note.id === LEGACY_DAILY_NOTE_ID) {
+    return patchDayMeta(state, date, { dayNotes: note.text });
+  }
+  const current = state.dayMeta.find((entry) => entry.date === date);
+  const existing = current?.notes ?? [];
+  if (existing.some((n) => n.id === note.id)) return state;
+  const next = [...existing, note].sort((a, b) => b.loggedAt.localeCompare(a.loggedAt));
+  return patchDayMeta(state, date, { notes: next });
 }
 
 export function restoreAttemptRecord(

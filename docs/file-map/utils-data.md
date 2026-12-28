@@ -46,6 +46,7 @@
 | File | Role |
 | --- | --- |
 | `utils/attempts.ts` | `UAttempt`, `AttemptIndex`, `getAttemptIndex`, `unifiedAttempts`, `findAttempt`, `groupAttempts`, `targetLabel`, `skillLabel`, `lastLoggedByTarget`, `yesterdaySuggestions`. |
+| `utils/notes.ts` | Shared Gymnast & Coach note helpers: `LEGACY_DAILY_NOTE_ID`, `NotesPeriodMode`, `NotesPeriodFilterState`, `ResolvedCoachNoteTarget`, `matchesNotesPeriod`, `resolveCoachNoteTarget`, `getVisibleCoachNotesForDate`, `countCoachTileNotes`, `getDayOwnNotes`, `getVisibleDailyNotesForDate`, `getAllDailyNotes`, and `formatDailyMetaNotesForExport`. |
 | `utils/stats.ts` | `resolveRange`, `previousRange`, `shiftedRange`, `buildTimeBuckets`, `rate`, `bucketRates`, `bucketPrepCompletion`, `prepBucketSeries`, `splitAttempts`, `trainingTime`, `trainingTimeBars`, `sorenessAreaLabel`, `wellness`, `wellnessBucketed`, `prepStats`, `StatsFilters`. |
 | `utils/itemStats.ts` | Item-level Quick Stats aggregations (`filterItemAttempts`, `computeAttemptQuickStats`, `computePrepPlanQuickStats`) and competition countdown/ordering/routine-tracking helpers (`hasCompetitionScores`, `getCompetitionCountdown`, `sortCompetitionsForDisplay`, `computeCompetitionEventTracking`). |
 | `utils/dates.ts` | Day keys, `DateRange`, `normalizeDateRange`, `isDateInRange`, `shiftDay`, `diffDays`, `rangeDays`, `formatDay`, `formatMonth`, `formatPlanDayCardDate`, `weekdayKeyOf`, `weekdayLabels`, `timeOf`, `formatDateTime`, `isoAt`, `nowOn`, `formatMinutes`. |
