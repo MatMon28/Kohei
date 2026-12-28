@@ -1,5 +1,5 @@
-import { Check, Sparkles } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ArrowUpRight, Check, Sparkles } from 'lucide-react';
+import { type ReactElement, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ROMAN } from '../../data/apparatus';
 import type { DScoreResult } from '../../engine/dscore';
@@ -15,7 +15,7 @@ import type {
 } from '../../types';
 import { cn } from '../../utils/cn';
 import { fmt, formatScore } from '../../utils/search';
-import { SwitchRow } from '../common/Controls';
+import { Stepper, SwitchRow } from '../common/Controls';
 import { EmptyHint } from '../common/Tile';
 import { DScoreWarningsList } from './FgiRoutineShared';
 import { GamMtPairEditor, GamVaultEditor } from './GamRoutineVaultEditors';
@@ -28,6 +28,29 @@ import {
 import { SilverDScoreBar } from './SilverRoutineParts';
 
 export { GamMtPairEditor, GamVaultEditor };
+
+function ElementGroupChips({
+  groups,
+}: {
+  groups: NonNullable<DScoreResult['components']>['elementGroups'];
+}) {
+  const { lang } = useApp();
+  if (groups.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {groups.map((g) => (
+        <span
+          key={g.group}
+          data-tone={g.satisfied ? 'OK' : 'NEUTRAL'}
+          className="inline-flex items-center gap-1 rounded-full bg-tone px-2 py-0.5 text-[11px] font-extrabold text-tone-ink"
+        >
+          {g.satisfied && <Check size={11} strokeWidth={3} />}
+          {ROMAN[g.group]} {g.awarded > 0 ? formatScore(g.awarded, lang, 2) : '–'}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 /** Live GAM Gold / Silver D-Score & VE breakdown bar. */
 export function GamDScoreBar({
@@ -102,20 +125,7 @@ export function GamDScoreBar({
         </div>
       </div>
 
-      {isEccellenza && comp && comp.elementGroups.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {comp.elementGroups.map((g) => (
-            <span
-              key={g.group}
-              data-tone={g.satisfied ? 'OK' : 'NEUTRAL'}
-              className="inline-flex items-center gap-1 rounded-full bg-tone px-2 py-0.5 text-[11px] font-extrabold text-tone-ink"
-            >
-              {g.satisfied && <Check size={11} strokeWidth={3} />}
-              {ROMAN[g.group]} {g.awarded > 0 ? formatScore(g.awarded, lang, 2) : '–'}
-            </span>
-          ))}
-        </div>
-      )}
+      {isEccellenza && comp && <ElementGroupChips groups={comp.elementGroups} />}
 
       <FgiDeductionTags deductions={deductions} />
       <DScoreWarningsList warnings={dResult.warnings} />
@@ -445,20 +455,7 @@ export function RoutineDScoreBar({
           </span>
         </div>
       </div>
-      {comp && comp.elementGroups.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {comp.elementGroups.map((g) => (
-            <span
-              key={g.group}
-              data-tone={g.satisfied ? 'OK' : 'NEUTRAL'}
-              className="inline-flex items-center gap-1 rounded-full bg-tone px-2 py-0.5 text-[11px] font-extrabold text-tone-ink"
-            >
-              {g.satisfied && <Check size={11} strokeWidth={3} />}
-              {ROMAN[g.group]} {g.awarded > 0 ? formatScore(g.awarded, lang, 2) : '–'}
-            </span>
-          ))}
-        </div>
-      )}
+      {comp && <ElementGroupChips groups={comp.elementGroups} />}
       <DScoreWarningsList warnings={dResult.warnings} />
     </div>
   );
@@ -504,28 +501,19 @@ export function GamPairOrVaultSection({
   manualDScore: number | undefined;
   onChangeManualD: (val: number | undefined) => void;
 }) {
-  if (isVT && isGamGoldFree && activeGamGoldLevel && activeGamGoldLevel !== 'A1') {
+  const goldVaultLevel = isVT && isGamGoldFree && activeGamGoldLevel && activeGamGoldLevel !== 'A1'
+    ? activeGamGoldLevel
+    : undefined;
+  const silverVaultLevel = !goldVaultLevel && isVT && isGamSilverFree && activeGamSilverLevel !== 'ECCELLENZA'
+    ? activeGamSilverLevel
+    : undefined;
+
+  if (goldVaultLevel || silverVaultLevel) {
     return (
       <GamVaultEditor
-        gamGoldLevel={activeGamGoldLevel}
-        vault1Id={vault1Id}
-        vault2Id={vault2Id}
-        onChangeVault1={onChangeVault1}
-        onChangeVault2={onChangeVault2}
-        dResult={dResult}
-        shownD={shownD}
-        useManualDScore={useManualDScore}
-        onToggleManual={onToggleManual}
-        manualDScore={manualDScore}
-        onChangeManualD={onChangeManualD}
-      />
-    );
-  }
-  if (isVT && isGamSilverFree && activeGamSilverLevel !== 'ECCELLENZA') {
-    return (
-      <GamVaultEditor
-        gamSilverLevel={activeGamSilverLevel}
-        gamSilverAgeGroup={activeGamSilverAge}
+        gamGoldLevel={goldVaultLevel}
+        gamSilverLevel={silverVaultLevel}
+        gamSilverAgeGroup={silverVaultLevel ? activeGamSilverAge : undefined}
         vault1Id={vault1Id}
         vault2Id={vault2Id}
         onChangeVault1={onChangeVault1}
@@ -569,4 +557,163 @@ export function GamPairOrVaultSection({
     );
   }
   return null;
+}
+
+export interface FgiExtrasConfig {
+  apparatus: Apparatus;
+  isVT?: boolean;
+  // GAM A1 compulsory
+  isGamGoldA1?: boolean;
+  hasLoadedA1All?: boolean;
+  onLoadA1Compulsory?: () => void;
+  gamA1BonusEnabled?: boolean;
+  onToggleGamA1Bonus?: (enabled: boolean) => void;
+  // GAM PH no-pommels (CSM)
+  showGamPhNoPommelsToggle?: boolean;
+  isGamGoldFree?: boolean;
+  gamPhNoPommels?: boolean;
+  onChangeGamPhNoPommels?: (next: boolean) => void;
+  // GAM GB1-GB6 bonuses & PH National Final extra
+  gamBonuses?: readonly GamBonusDefinition[];
+  gamBonusIds?: readonly string[];
+  onChangeGamBonusIds?: (nextIds: string[]) => void;
+  hasGamNationalExtra?: boolean;
+  gamNationalExtraBonus?: boolean;
+  onToggleGamNationalExtra?: (enabled: boolean) => void;
+  gamBonusesDisabled?: boolean;
+  // Gold Avanzato L5 CoP bonus steppers
+  showGoldL5Steppers?: boolean;
+  goldL5Bonus?: GoldL5Bonus;
+  onChangeGoldL5Bonus?: (next: GoldL5Bonus) => void;
+}
+
+/** True when at least one FGI bonus or rule control applies to the routine. */
+export function hasFgiExtras(config: FgiExtrasConfig | undefined): boolean {
+  if (!config) return false;
+  return Boolean(
+    config.isGamGoldA1
+      || config.showGamPhNoPommelsToggle
+      || (config.gamBonuses?.length ?? 0) > 0
+      || config.hasGamNationalExtra
+      || config.showGoldL5Steppers,
+  );
+}
+
+/** Counts active FGI bonuses and rule toggles for badge display. */
+export function countActiveFgiExtras(config: FgiExtrasConfig | undefined): number {
+  if (!config) return 0;
+  return (config.gamBonusIds?.length ?? 0)
+    + Number(Boolean(config.gamNationalExtraBonus))
+    + Number(Boolean(config.gamA1BonusEnabled))
+    + Number(Boolean(config.gamPhNoPommels))
+    + (config.goldL5Bonus
+      ? Number(config.goldL5Bonus.copCrCount > 0) + Number(config.goldL5Bonus.copCvCount > 0)
+      : 0);
+}
+
+/** Text-only trigger button opening the Skill Selection modal's Bonuses & Rules tab. */
+export function FgiExtrasSummaryButton({
+  config,
+  onOpen,
+}: {
+  config: FgiExtrasConfig;
+  onOpen: () => void;
+}): ReactElement | null {
+  const { t } = useApp();
+  if (!hasFgiExtras(config)) return null;
+  const count = countActiveFgiExtras(config);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="pressable flex w-full items-center justify-between gap-2 rounded-2xl border border-line bg-inset px-3.5 py-2.5 text-left transition-colors hover:bg-hover"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="truncate text-xs font-extrabold uppercase tracking-[0.04em] text-ink">
+          {t.selector.fgiExtrasLabel}
+        </span>
+        {count > 0 && (
+          <span className="kh-tag !h-5 !px-1.5 !text-[11px] tabular-nums" data-tone={config.apparatus}>
+            {count}
+          </span>
+        )}
+      </span>
+      <ArrowUpRight size={15} className="flex-none text-muted" aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Panel rendered inside the Skill Selection modal's Bonuses & Rules tab. */
+export function FgiExtrasPanel({ config }: { config: FgiExtrasConfig }): ReactElement | null {
+  const { t } = useApp();
+  if (!hasFgiExtras(config)) return null;
+  const l5Bonus = config.goldL5Bonus ?? { copCrCount: 0, copCvCount: 0 };
+  const showBonuses = ((config.gamBonuses?.length ?? 0) > 0 || Boolean(config.hasGamNationalExtra))
+    && Boolean(config.onChangeGamBonusIds);
+
+  return (
+    <div className="space-y-3">
+      {config.isGamGoldA1 && config.onLoadA1Compulsory && config.onToggleGamA1Bonus && (
+        <GamA1CompulsoryCard
+          apparatus={config.apparatus}
+          hasLoadedAll={Boolean(config.hasLoadedA1All)}
+          onLoadCompulsory={config.onLoadA1Compulsory}
+          a1BonusEnabled={Boolean(config.gamA1BonusEnabled)}
+          onToggleA1Bonus={config.onToggleGamA1Bonus}
+          isVT={config.isVT}
+        />
+      )}
+
+      {config.showGamPhNoPommelsToggle && config.onChangeGamPhNoPommels && (
+        <div className="rounded-2xl border border-line bg-inset p-3">
+          <SwitchRow
+            label={t.gamDscore.phNoPommelsLabel}
+            hint={config.isGamGoldFree ? t.gamDscore.phNoPommelsHintGold : t.gamDscore.phNoPommelsHintA3}
+            checked={Boolean(config.gamPhNoPommels)}
+            onChange={config.onChangeGamPhNoPommels}
+          />
+        </div>
+      )}
+
+      {config.showGoldL5Steppers && config.onChangeGoldL5Bonus && (
+        <div className="rounded-2xl border border-line bg-inset p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-muted">{t.goldDscore.l5CrBonus}</span>
+            <Stepper
+              value={l5Bonus.copCrCount}
+              max={4}
+              compact
+              raised
+              label={t.goldDscore.l5CrBonus}
+              onChange={(copCrCount) => config.onChangeGoldL5Bonus?.({ ...l5Bonus, copCrCount })}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-muted">{t.goldDscore.l5CvBonus}</span>
+            <Stepper
+              value={l5Bonus.copCvCount}
+              max={9}
+              compact
+              raised
+              label={t.goldDscore.l5CvBonus}
+              onChange={(copCvCount) => config.onChangeGoldL5Bonus?.({ ...l5Bonus, copCvCount })}
+            />
+          </div>
+        </div>
+      )}
+
+      {showBonuses && config.onChangeGamBonusIds && (
+        <GamBonusToggleList
+          apparatus={config.apparatus}
+          bonuses={config.gamBonuses ?? []}
+          selectedIds={config.gamBonusIds ?? []}
+          onChange={config.onChangeGamBonusIds}
+          showNationalExtraToggle={Boolean(config.hasGamNationalExtra)}
+          nationalExtraEnabled={Boolean(config.gamNationalExtraBonus)}
+          onToggleNationalExtra={config.onToggleGamNationalExtra}
+          disabled={config.gamBonusesDisabled}
+        />
+      )}
+    </div>
+  );
 }
