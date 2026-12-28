@@ -16,7 +16,8 @@ Native `<select>`, `<input type="date">`, `<input type="time">`, and raw OS nume
 | Single date / week | `DatePickerField` (`components/common/DateTimeFields.tsx`) | Use `mode="day" \| "week"` |
 | Clock time | `TimePickerField` + `TimeKeypadModal` (`components/common/TimeKeypadModal.tsx`) | Replaces native time inputs |
 | Durations | `DurationKeypadModal` | Never `<Stepper>` for block or session durations |
-| Numeric values | `NumericKeypad`, `KeypadNumField`, `NumericKeypadModal`, `MultiStepKeypadModal` | Accepts `.` and `,` decimal separators; `NumericKeypad` also supports `preserveLeadingZeros`, `maxLength`, and `hideSubmit` (used by `GroupPinModal` / `GroupPinRecoveryModal`) |
+| Numeric values | `NumericKeypad`, `KeypadNumField`, `NumericKeypadModal`, `MultiStepKeypadModal` | Accepts `.` and `,` decimal separators; `NumericKeypad` also supports `preserveLeadingZeros`, `maxLength`, and `hideSubmit` (used by `GroupPinModal` / `GroupPinRecoveryModal`); `NumericKeypadModal` accepts optional per-tile `onReset` / `resetLabel` action |
+| Editable score tiles | `.kh-score-tile` (`RoutineScoreCard` in `FgiRoutineShared.tsx`) | Squared tap-to-edit score tile (`data-size="sm"`, `data-tone`, `data-edited="true"`) backed by `NumericKeypadModal` with optional per-tile `onReset` |
 | Large pickers | `SearchSelectField` / `SearchPicker` | Smart fuzzy `matches()` / `rankSkillCandidates()` in `src/utils/search.ts` (athletes, prep plans, folders, skills) |
 | Short choice lists | `ChipChoice`, `ChipMulti`, `Segmented` | Places, coaches, groups, subgroups |
 | Search boxes | `SearchInput` | Always pass `onClear` + `clearLabel` |
