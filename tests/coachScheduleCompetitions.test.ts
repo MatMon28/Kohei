@@ -1,7 +1,13 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SCHEMA_VERSION } from '../src/storage/migrations';
+import { restoreGroupCompetitionsTraining } from '../src/context/actions';
+import { migrate, SCHEMA_VERSION } from '../src/storage/migrations';
 import type {
   AppState,
+  CoachAthlete,
+  CoachAthleteDayPlan,
+  CoachAthleteRecurringPlan,
   CoachCompetition,
   CoachDayPlan,
   CoachGroup,
@@ -17,9 +23,11 @@ import {
 } from '../src/utils/backup';
 import {
   hasUnderlyingGroupTraining,
+  resolveEffectiveAthleteDay,
   resolveEffectiveGroupDay,
   resolveLiveCoachRotations,
   resolveScheduleDayForGroup,
+  saveCoachDayOverride,
 } from '../src/utils/coachSchedule';
 
 function createCoachState(overrides: Partial<AppState> = {}): AppState {
@@ -291,11 +299,199 @@ describe('coach schedule competition conflict resolution', () => {
         MONDAY,
       ),
     ).toBe(false);
+
+    const restRecurring: CoachRecurringPlan = {
+      id: 'g1:mon',
+      groupId: 'g1',
+      weekday: 'mon',
+      isRest: true,
+      sessions: [],
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    };
+    expect(
+      hasUnderlyingGroupTraining(
+        { coachRecurringPlans: [restRecurring], coachDayPlans: [] },
+        group,
+        MONDAY,
+      ),
+    ).toBe(false);
+
+    const tuesdayOverride: CoachDayPlan = {
+      id: `${TUESDAY}:g1`,
+      date: TUESDAY,
+      groupId: 'g1',
+      isRest: false,
+      sessions: [makeSession({ id: 's-tue' })],
+      updatedAt: '2026-12-02T10:00:00.000Z',
+    };
+    expect(
+      hasUnderlyingGroupTraining(
+        { coachRecurringPlans: [], coachDayPlans: [tuesdayOverride] },
+        group,
+        TUESDAY,
+      ),
+    ).toBe(true);
+
+    const emptyOverride: CoachDayPlan = {
+      id: `${TUESDAY}:g1`,
+      date: TUESDAY,
+      groupId: 'g1',
+      isRest: false,
+      sessions: [],
+      updatedAt: '2026-12-02T10:00:00.000Z',
+    };
+    expect(
+      hasUnderlyingGroupTraining(
+        { coachRecurringPlans: [], coachDayPlans: [emptyOverride] },
+        group,
+        TUESDAY,
+      ),
+    ).toBe(false);
+
+    const dayScheduleGroup = makeGroup({
+      trainingDays: ['mon'],
+      daySchedules: {
+        mon: [{ id: 'ds-1', startTime: '16:00', endTime: '18:00', name: 'Evening' }],
+      },
+    });
+    expect(
+      hasUnderlyingGroupTraining(
+        { coachRecurringPlans: [], coachDayPlans: [] },
+        dayScheduleGroup,
+        MONDAY,
+      ),
+    ).toBe(true);
+  });
+
+  it('cancels group training when any same-day competition sets cancelGroupTraining, and restores when cleared', () => {
+    const group = makeGroup();
+    const recurring: CoachRecurringPlan = {
+      id: 'g1:mon',
+      groupId: 'g1',
+      weekday: 'mon',
+      isRest: false,
+      sessions: [makeSession()],
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    };
+    const keepComp = makeCompetition({ id: 'c-keep', date: MONDAY, cancelGroupTraining: false });
+    const cancelComp = makeCompetition({ id: 'c-cancel', date: MONDAY, cancelGroupTraining: true });
+
+    const state = createCoachState({
+      coachGroups: [group],
+      coachRecurringPlans: [recurring],
+      coachCompetitions: [keepComp, cancelComp],
+    });
+
+    expect(resolveEffectiveGroupDay(state, group, MONDAY)).toEqual({
+      source: 'NONE',
+      isRest: true,
+      sessions: [],
+    });
+
+    const restored = restoreGroupCompetitionsTraining(state, group.id, MONDAY);
+    expect(restored.coachCompetitions.every((c) => !c.cancelGroupTraining)).toBe(true);
+    expect(resolveEffectiveGroupDay(restored, group, MONDAY).source).toBe('RECURRING');
+  });
+
+  it('preserves individual athlete overrides while suppressing group fallback on cancelled competition days', () => {
+    const group = makeGroup();
+    const alice: CoachAthlete = {
+      id: 'a-alice',
+      name: 'Alice',
+      discipline: 'MAG',
+      groupIds: ['g1'],
+      subgroupByGroup: {},
+      skillsToLearn: [],
+      notes: '',
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    };
+    const bob: CoachAthlete = {
+      id: 'a-bob',
+      name: 'Bob',
+      discipline: 'MAG',
+      groupIds: ['g1'],
+      subgroupByGroup: {},
+      skillsToLearn: [],
+      notes: '',
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    };
+    const cara: CoachAthlete = {
+      id: 'a-cara',
+      name: 'Cara',
+      discipline: 'MAG',
+      groupIds: ['g1'],
+      subgroupByGroup: {},
+      skillsToLearn: [],
+      notes: '',
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    };
+    const groupRec: CoachRecurringPlan = {
+      id: 'g1:mon',
+      groupId: 'g1',
+      weekday: 'mon',
+      isRest: false,
+      sessions: [makeSession({ id: 's-group' })],
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    };
+    const aliceOverride: CoachAthleteDayPlan = {
+      id: `${MONDAY}:g1:a-alice`,
+      date: MONDAY,
+      groupId: 'g1',
+      athleteId: 'a-alice',
+      isRest: false,
+      sessions: [makeSession({ id: 's-alice', blocks: [makeBlock({ id: 'b-alice', startTime: '17:00', endTime: '18:00' })] })],
+      updatedAt: '2026-12-02T10:00:00.000Z',
+    };
+    const bobRecurring: CoachAthleteRecurringPlan = {
+      id: 'g1:a-bob:mon',
+      groupId: 'g1',
+      athleteId: 'a-bob',
+      weekday: 'mon',
+      isRest: false,
+      sessions: [makeSession({ id: 's-bob', blocks: [makeBlock({ id: 'b-bob', startTime: '18:00', endTime: '19:00' })] })],
+      updatedAt: '2026-12-02T10:00:00.000Z',
+    };
+    const cancelComp = makeCompetition({ date: MONDAY, cancelGroupTraining: true });
+
+    const state = {
+      coachAthletes: [alice, bob, cara],
+      coachRecurringPlans: [groupRec],
+      coachDayPlans: [],
+      coachAthleteDayPlans: [aliceOverride],
+      coachAthleteRecurringPlans: [bobRecurring],
+      coachCompetitions: [cancelComp],
+    };
+
+    expect(resolveEffectiveAthleteDay(state, group, 'a-alice', MONDAY).source).toBe('ATHLETE_OVERRIDE');
+    expect(resolveEffectiveAthleteDay(state, group, 'a-bob', MONDAY).source).toBe('ATHLETE_RECURRING');
+    expect(resolveEffectiveAthleteDay(state, group, 'a-cara', MONDAY)).toEqual({
+      source: 'GROUP',
+      groupSource: 'NONE',
+      isRest: true,
+      sessions: [],
+    });
+
+    const scheduleSessions = resolveScheduleDayForGroup(state, group, MONDAY);
+    expect(scheduleSessions.map((s) => s.athleteId)).toEqual(['a-alice', 'a-bob']);
+  });
+
+  it('defaults newly added training on a non-cancelled competition day to keep training', () => {
+    const group = makeGroup({ trainingDays: [] });
+    const compOnOffDay = makeCompetition({ date: TUESDAY, cancelGroupTraining: false });
+    const initial = createCoachState({
+      coachGroups: [group],
+      coachCompetitions: [compOnOffDay],
+    });
+    expect(resolveEffectiveGroupDay(initial, group, TUESDAY).isRest).toBe(true);
+
+    const afterAdd = saveCoachDayOverride(initial, group.id, TUESDAY, false, [makeSession({ id: 's-added' })]);
+    expect(afterAdd.coachCompetitions[0].cancelGroupTraining).toBe(false);
+    expect(resolveEffectiveGroupDay(afterAdd, group, TUESDAY).sessions).toHaveLength(1);
   });
 
   it('resolveLiveCoachRotations and resolveScheduleDayForGroup omit cancelled training while keeping non-cancelled training', () => {
-    const groupA = makeGroup({ id: 'g1', name: 'Group 1' });
-    const groupB = makeGroup({ id: 'g2', name: 'Group 2' });
+    const groupA = makeGroup({ id: 'g1', name: 'Group 1', coachIds: ['c1'] });
+    const groupB = makeGroup({ id: 'g2', name: 'Group 2', coachIds: ['c1'] });
     const recA: CoachRecurringPlan = {
       id: 'g1:mon',
       groupId: 'g1',
@@ -331,6 +527,9 @@ describe('coach schedule competition conflict resolution', () => {
     expect(rotations.map((r) => r.group.id)).toEqual(['g2']);
     expect(rotations[0].currentBlock?.id).toBe('b-b');
 
+    const myRotations = resolveLiveCoachRotations(state, MONDAY, 17 * 60 + 30, 'c1');
+    expect(myRotations.map((r) => r.group.id)).toEqual(['g2']);
+
     expect(resolveScheduleDayForGroup(state, groupA, MONDAY)).toEqual([]);
     const groupBSessions = resolveScheduleDayForGroup(state, groupB, MONDAY);
     expect(groupBSessions).toHaveLength(1);
@@ -354,6 +553,7 @@ describe('coachCompetitions backup validation, reminders, and merge', () => {
     const rawState = parsedRaw.state as Record<string, unknown>;
     rawState.coachCompetitions = [
       valid,
+      { id: '', groupId: 'g1', date: MONDAY, participants: [] },
       { id: 'bad-group', groupId: '', date: MONDAY, participants: [] },
       { id: 'bad-date', groupId: 'g1', participants: [] },
       { id: 'bad-parts', groupId: 'g1', date: MONDAY, participants: 'nope' },
@@ -364,7 +564,26 @@ describe('coachCompetitions backup validation, reminders, and merge', () => {
     expect(sanitized.ok).toBe(true);
     if (!sanitized.ok) return;
     expect(sanitized.state.coachCompetitions).toEqual([valid]);
-    expect(sanitized.droppedRecords).toBe(3);
+    expect(sanitized.droppedRecords).toBe(4);
+  });
+
+  it('migrates v17 state to v18 and parses the frozen backup-v18.json fixture', () => {
+    const v17 = createCoachState({ schemaVersion: 17 });
+    const legacyState = { ...v17 } as Partial<AppState>;
+    delete legacyState.coachCompetitions;
+
+    const migrated = migrate(legacyState as AppState, 17);
+    expect(migrated.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(migrated.coachCompetitions).toEqual([]);
+
+    const fixturePath = path.resolve(__dirname, 'fixtures/backup-v18.json');
+    const fixtureJson = fs.readFileSync(fixturePath, 'utf8');
+    const parsed = parseBackupJson(fixtureJson);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.state.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(parsed.state.coachCompetitions).toHaveLength(1);
+    expect(parsed.state.coachCompetitions[0].cancelGroupTraining).toBe(true);
   });
 
   it('merges coachCompetitions by id respecting priority', () => {

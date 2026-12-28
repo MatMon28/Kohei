@@ -22,6 +22,8 @@ import {
 import type { AppState, CoachAthlete, CoachCompetition, CoachGroup } from '../src/types';
 import {
   formatCoachCompetitionCountdown,
+  getGroupCompetitionsForDate,
+  hasCompetitionCancellingTraining,
   nextCoachCompetitionStatus,
   partitionCoachCompetitions,
   type CoachCompetitionCountdownLabels,
@@ -116,12 +118,68 @@ describe('coachCompetitions helpers', () => {
     expect(formatCoachCompetitionCountdown('2026-12-10', '2026-12-10', COUNTDOWN_LABELS)).toBe('Today');
     expect(formatCoachCompetitionCountdown('2026-12-11', '2026-12-10', COUNTDOWN_LABELS)).toBe('1 day');
     expect(formatCoachCompetitionCountdown('2026-12-15', '2026-12-10', COUNTDOWN_LABELS)).toBe('5 days');
+    expect(formatCoachCompetitionCountdown('2026-12-17', '2026-12-10', COUNTDOWN_LABELS)).toBe('7 days · 1w');
+    expect(formatCoachCompetitionCountdown('2026-12-18', '2026-12-10', COUNTDOWN_LABELS)).toBe('8 days · 1w 1d');
     expect(formatCoachCompetitionCountdown('2026-12-24', '2026-12-10', COUNTDOWN_LABELS)).toBe('14 days · 2w');
     expect(formatCoachCompetitionCountdown('2026-12-27', '2026-12-10', COUNTDOWN_LABELS)).toBe('17 days · 2w 3d');
     expect(formatCoachCompetitionCountdown('2026-12-09', '2026-12-10', COUNTDOWN_LABELS)).toBeNull();
 
     const futureText = formatCoachCompetitionCountdown('2026-12-15', '2026-12-10', COUNTDOWN_LABELS);
     expect(futureText?.toLowerCase().startsWith('in ')).toBe(false);
+
+    const itLabels: CoachCompetitionCountdownLabels = {
+      today: 'Oggi',
+      daysLeftOne: '1 giorno',
+      daysLeft: '{n} giorni',
+      weeksShort: '{w} sett',
+      weeksDaysShort: '{w} sett {d} g',
+    };
+    const itFuture = formatCoachCompetitionCountdown('2026-12-15', '2026-12-10', itLabels);
+    expect(itFuture).toBe('5 giorni');
+    expect(itFuture?.toLowerCase().startsWith('in ')).toBe(false);
+    expect(itFuture?.toLowerCase().startsWith('tra ')).toBe(false);
+  });
+
+  it('looks up and sorts competitions for a specific group and date', () => {
+    expect(getGroupCompetitionsForDate(undefined, 'g1', '2026-12-20')).toEqual([]);
+    expect(getGroupCompetitionsForDate([], 'g1', '2026-12-20')).toEqual([]);
+
+    const comps: CoachCompetition[] = [
+      makeCompetition({ id: 'c-z', groupId: 'g1', date: '2026-12-20', name: 'Zeta Cup' }),
+      makeCompetition({ id: 'c-a2', groupId: 'g1', date: '2026-12-20', name: 'Alpha Cup' }),
+      makeCompetition({ id: 'c-a1', groupId: 'g1', date: '2026-12-20', name: 'Alpha Cup' }),
+      makeCompetition({ id: 'c-other-date', groupId: 'g1', date: '2026-12-21', name: 'Other Day' }),
+      makeCompetition({ id: 'c-other-group', groupId: 'g2', date: '2026-12-20', name: 'Other Group' }),
+    ];
+
+    expect(getGroupCompetitionsForDate(comps, 'g1', '2026-12-20').map((c) => c.id)).toEqual([
+      'c-a1',
+      'c-a2',
+      'c-z',
+    ]);
+  });
+
+  it('detects whether any matching competition cancels group training', () => {
+    expect(hasCompetitionCancellingTraining(undefined, 'g1', '2026-12-20')).toBe(false);
+    expect(hasCompetitionCancellingTraining([], 'g1', '2026-12-20')).toBe(false);
+
+    const nonCancel: CoachCompetition[] = [
+      makeCompetition({ id: 'c-keep', groupId: 'g1', date: '2026-12-20', cancelGroupTraining: false }),
+      makeCompetition({ id: 'c-undef', groupId: 'g1', date: '2026-12-20', cancelGroupTraining: undefined }),
+      makeCompetition({ id: 'c-other-group', groupId: 'g2', date: '2026-12-20', cancelGroupTraining: true }),
+      makeCompetition({ id: 'c-other-date', groupId: 'g1', date: '2026-12-21', cancelGroupTraining: true }),
+    ];
+    expect(hasCompetitionCancellingTraining(nonCancel, 'g1', '2026-12-20')).toBe(false);
+
+    const mixed: CoachCompetition[] = [
+      ...nonCancel,
+      makeCompetition({ id: 'c-cancel', groupId: 'g1', date: '2026-12-20', cancelGroupTraining: true }),
+    ];
+    expect(hasCompetitionCancellingTraining(mixed, 'g1', '2026-12-20')).toBe(true);
+  });
+
+  it('handles empty lists in partitionCoachCompetitions', () => {
+    expect(partitionCoachCompetitions([], 'g1', '2026-12-10')).toEqual({ upcoming: [], past: [] });
   });
 });
 
@@ -143,6 +201,20 @@ describe('coach competition actions', () => {
 
     const afterDuplicateRestore = restoreCoachCompetition(state, updated);
     expect(afterDuplicateRestore.coachCompetitions).toHaveLength(1);
+
+    const afterMissingDelete = deleteCoachCompetition(state, 'missing');
+    expect(afterMissingDelete.coachCompetitions).toEqual([updated]);
+  });
+
+  it('keeps multiple competitions on the same group and date independent', () => {
+    const c1 = makeCompetition({ id: 'c1', name: 'Morning Session Meet' });
+    const c2 = makeCompetition({ id: 'c2', name: 'Afternoon Finals' });
+    let state = upsertCoachCompetition(makeState(), c1);
+    state = upsertCoachCompetition(state, c2);
+    expect(state.coachCompetitions).toHaveLength(2);
+
+    state = deleteCoachCompetition(state, 'c1');
+    expect(state.coachCompetitions).toEqual([c2]);
   });
 
   it('cycles participant status and bumps updatedAt, no-oping when missing', () => {
@@ -163,6 +235,9 @@ describe('coach competition actions', () => {
 
     const twice = cycleCoachCompetitionParticipantStatus(once, 'c1', 'a1');
     expect(twice.coachCompetitions[0].participants[0].status).toBe('RESERVE');
+
+    const thrice = cycleCoachCompetitionParticipantStatus(twice, 'c1', 'a1');
+    expect(thrice.coachCompetitions[0].participants[0].status).toBe('COMPETING');
   });
 
   it('removes a participant and bumps updatedAt, no-oping when missing', () => {
@@ -175,6 +250,9 @@ describe('coach competition actions', () => {
     const next = removeCoachCompetitionParticipant(state, 'c1', 'a1');
     expect(next.coachCompetitions[0].participants).toEqual([{ athleteId: 'a2', status: 'RESERVE' }]);
     expect(next.coachCompetitions[0].updatedAt).not.toBe(comp.updatedAt);
+
+    const empty = removeCoachCompetitionParticipant(next, 'c1', 'a2');
+    expect(empty.coachCompetitions[0].participants).toEqual([]);
   });
 
   it('restores group training for matching cancelling competitions on a date', () => {
@@ -218,6 +296,15 @@ describe('coach competition actions', () => {
     expect(next.coachCompetitions[3]).toBe(otherGroup);
 
     expect(restoreGroupCompetitionsTraining(next, 'g1', '2026-12-20')).toBe(next);
+
+    const twoCancelling = makeState({
+      coachCompetitions: [
+        makeCompetition({ id: 'c-1', groupId: 'g1', date: '2026-12-20', cancelGroupTraining: true }),
+        makeCompetition({ id: 'c-2', groupId: 'g1', date: '2026-12-20', cancelGroupTraining: true }),
+      ],
+    });
+    const restoredBoth = restoreGroupCompetitionsTraining(twoCancelling, 'g1', '2026-12-20');
+    expect(restoredBoth.coachCompetitions.every((c) => c.cancelGroupTraining === false)).toBe(true);
   });
 });
 
