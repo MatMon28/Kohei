@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, RotateCcw } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/cn';
@@ -212,6 +212,9 @@ interface NumericKeypadModalProps {
   min?: number;
   max?: number;
   tone?: string;
+  /** Optional single-tile reset callback; renders a compact Reset button inside the keypad modal. */
+  onReset?: () => void;
+  resetLabel?: string;
   onSave: (value: number | undefined) => void;
   onClose: () => void;
 }
@@ -230,6 +233,8 @@ export function NumericKeypadModal({
   min = 0,
   max = 9999,
   tone = 'COND',
+  onReset,
+  resetLabel,
   onSave,
   onClose,
 }: NumericKeypadModalProps) {
@@ -274,6 +279,17 @@ export function NumericKeypadModal({
           tone={tone}
           replaceOnNextKey={replaceOnNextKey}
         />
+
+        {onReset && (
+          <button
+            type="button"
+            className="kh-btn pressable w-full"
+            data-size="sm"
+            onClick={() => { onReset(); onClose(); }}
+          >
+            <RotateCcw size={14} /> {resetLabel ?? t.common.resetFilters}
+          </button>
+        )}
       </div>
     </Modal>
   );

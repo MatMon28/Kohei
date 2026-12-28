@@ -362,8 +362,10 @@ describe('Core modals & logging workflows', () => {
       state,
     );
 
-    // Dirty the draft by enabling manual D-score without typing a title
-    fireEvent.click(screen.getByRole('switch', { name: new RegExp(en.dscore.manualOverride, 'i') }));
+    // Dirty the draft by setting a manual D-score via the D-Score tile without typing a title
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${en.routinesTab.dScore}`, 'i') }));
+    enterKeypadDigits('5.8');
+    fireEvent.click(screen.getByRole('button', { name: en.common.done }));
     fireEvent.click(screen.getByRole('button', { name: en.common.close }));
 
     // Unsaved-changes dialog opens with Save disabled (title is empty)
@@ -371,14 +373,11 @@ describe('Core modals & logging workflows', () => {
     const dialogSaveBtn = within(unsavedDialog).getByRole('button', { name: en.common.save }) as HTMLButtonElement;
     expect(dialogSaveBtn.disabled).toBe(true);
 
-    // Cancel closing, enter title + manual D-score 5.8, and save
+    // Cancel closing, enter title, and save
     fireEvent.click(within(unsavedDialog).getByRole('button', { name: en.common.cancel }));
     expect(screen.queryByRole('dialog', { name: en.confirm.discardTitle })).toBeNull();
 
     fireEvent.change(screen.getByLabelText(en.routinesTab.routineName), { target: { value: 'Nationals FX' } });
-    fireEvent.click(screen.getByRole('button', { name: en.routinesTab.dScoreManual }));
-    enterKeypadDigits('5.8');
-    fireEvent.click(screen.getByRole('button', { name: en.common.done }));
 
     fireEvent.click(screen.getByRole('button', { name: en.common.save }));
     expect(onSaved).toHaveBeenCalledTimes(1);

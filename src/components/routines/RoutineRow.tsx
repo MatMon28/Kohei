@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteRoutine, restoreRoutineBundle, snapshotRoutineDelete, upsert } from '../../context/actions';
 import { formatGoldLevelLabel, formatSilverLevelLabel, isEccellenzaElementCappedAtC, isEccellenzaLevel } from '../../data/fgiLevels';
-import { calculateDScore } from '../../engine/dscore';
+import { calculateDScore, resolveScoreTileCoherence } from '../../engine/dscore';
 import type { Routine } from '../../types';
 import type { UAttempt } from '../../utils/attempts';
 import { uid } from '../../utils/ids';
@@ -28,6 +28,18 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
     () => calculateDScore(routine, allSkills, { discipline: routine.discipline, category: routine.category }),
     [routine, allSkills],
   );
+  const { totalIncoherent } = resolveScoreTileCoherence(routine, engine);
+  const ov = routine.dScoreOverrides;
+  const fmtBreakdown = (
+    value: number | null | undefined,
+    overrideValue: number | undefined,
+    withPlus = false,
+  ): string => {
+    if (totalIncoherent && overrideValue === undefined) return '--';
+    const text = formatScore(value ?? undefined, lang, 2);
+    if (!withPlus || value === null || value === undefined || text === '–' || text === '--') return text;
+    return `+${text}`;
+  };
   const d =
     routine.useManualDScore && routine.manualDScore !== undefined
       ? routine.manualDScore
@@ -212,14 +224,14 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">
           {isMtRoutine ? (
             <>
-              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.mtJump1}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.fgiMeta?.vault1D ?? undefined, lang, 2)}</dd></div>
-              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.mtJump2}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.fgiMeta?.vault2D ?? undefined, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.mtJump1}</dt><dd className="font-extrabold tabular-nums">{fmtBreakdown(engine.fgiMeta?.vault1D, ov?.vault1)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.mtJump2}</dt><dd className="font-extrabold tabular-nums">{fmtBreakdown(engine.fgiMeta?.vault2D, ov?.vault2)}</dd></div>
               <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.mtAvgScore}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
             </>
           ) : routine.isVault && usesPairVault ? (
             <>
-              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault1D}</dt><dd className="font-extrabold tabular-nums">{formatScore((engine.silverComposition?.vault1D ?? engine.fgiMeta?.vault1D) ?? undefined, lang, 2)}</dd></div>
-              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault2D}</dt><dd className="font-extrabold tabular-nums">{formatScore((engine.silverComposition?.vault2D ?? engine.fgiMeta?.vault2D) ?? undefined, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault1D}</dt><dd className="font-extrabold tabular-nums">{fmtBreakdown(engine.silverComposition?.vault1D ?? engine.fgiMeta?.vault1D, ov?.vault1)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vault2D}</dt><dd className="font-extrabold tabular-nums">{fmtBreakdown(engine.silverComposition?.vault2D ?? engine.fgiMeta?.vault2D, ov?.vault2)}</dd></div>
               <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.silverDscore.vaultAvgD}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
             </>
           ) : routine.isVault ? (
@@ -228,21 +240,21 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
             <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.routinesTab.dScore}</dt><dd className="font-extrabold tabular-nums">{formatScore(d, lang, 2)}</dd></div>
           ) : isGamRoutine ? (
             <>
-              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.veLabel}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.fgiMeta?.gamVeTotal ?? engine.components?.difficultyValueTotal, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.veLabel}</dt><dd className="font-extrabold tabular-nums">{fmtBreakdown(engine.fgiMeta?.gamVeTotal ?? engine.components?.difficultyValueTotal, ov?.dv)}</dd></div>
               {isGamEccellenza && engine.components && (
-                <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.eg}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.components.elementGroupTotal, lang, 2)}</dd></div>
+                <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.eg}</dt><dd className="font-extrabold tabular-nums">{fmtBreakdown(engine.components.elementGroupTotal, ov?.eg)}</dd></div>
               )}
-              {(engine.fgiMeta?.gamBonusTotal ?? 0) > 0 && (
-                <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.bonusTotalLabel}</dt><dd className="font-extrabold tabular-nums">+{formatScore(engine.fgiMeta!.gamBonusTotal!, lang, 2)}</dd></div>
+              {((engine.fgiMeta?.gamBonusTotal ?? 0) > 0 || ov?.bonus !== undefined) && (
+                <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.gamDscore.bonusTotalLabel}</dt><dd className="font-extrabold tabular-nums">{fmtBreakdown(engine.fgiMeta?.gamBonusTotal, ov?.bonus, true)}</dd></div>
               )}
             </>
           ) : engine.components ? (
             <>
-              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.dv}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.components.difficultyValueTotal, lang, 2)}</dd></div>
-              <div className="flex gap-1.5"><dt className="font-bold text-muted">{routine.discipline === 'MAG' ? t.dscore.eg : t.dscore.cr}</dt><dd className="font-extrabold tabular-nums">{formatScore(engine.components.elementGroupTotal, lang, 2)}</dd></div>
-              {engine.components.dismountBonus > 0 && <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.dmt}</dt><dd className="font-extrabold tabular-nums">+{formatScore(engine.components.dismountBonus, lang, 2)}</dd></div>}
-              {(engine.components.connectionTotal > 0 || engine.components.seriesBonusTotal > 0) && (
-                <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.cv}</dt><dd className="font-extrabold tabular-nums">+{formatScore(engine.components.connectionTotal + engine.components.seriesBonusTotal, lang, 2)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.dv}</dt><dd className="font-extrabold tabular-nums">{fmtBreakdown(engine.components.difficultyValueTotal, ov?.dv)}</dd></div>
+              <div className="flex gap-1.5"><dt className="font-bold text-muted">{routine.discipline === 'MAG' ? t.dscore.eg : t.dscore.cr}</dt><dd className="font-extrabold tabular-nums">{fmtBreakdown(engine.components.elementGroupTotal, ov?.eg)}</dd></div>
+              {engine.components.dismountBonus > 0 && <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.dmt}</dt><dd className="font-extrabold tabular-nums">{totalIncoherent ? '--' : `+${formatScore(engine.components.dismountBonus, lang, 2)}`}</dd></div>}
+              {(engine.components.connectionTotal > 0 || engine.components.seriesBonusTotal > 0 || ov?.cv !== undefined) && (
+                <div className="flex gap-1.5"><dt className="font-bold text-muted">{t.dscore.cv}</dt><dd className="font-extrabold tabular-nums">{fmtBreakdown(engine.components.connectionTotal + engine.components.seriesBonusTotal, ov?.cv, true)}</dd></div>
               )}
             </>
           ) : null}

@@ -3,11 +3,14 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import fnmatch
 import json
+import re
 import subprocess
 import time
 import zipfile
 from pathlib import Path
 from typing import Any
+
+DEFERRED_FILE_MAP_FILTER = '-t "^(?!.*documents every src TS)"'
 
 STANDING_PROMPT = (
     "You are executing a wave prompt in `prompts/`. Skip `docs/README.md` routing; "
@@ -52,6 +55,27 @@ def build_verify_cmds(waves: list[dict[str, Any]], root: Path) -> list[str]:
             if cmd not in seen_cmds:
                 seen_cmds.add(cmd)
                 verify_cmds.append(cmd)
+
+    owns_docs_or_manifest = any(
+        (norm := str(p).replace("\\", "/").lstrip("./")).startswith("docs/")
+        or norm == "scripts/export-agent-context.mjs"
+        for w in waves
+        for p in w.get("owned", [])
+        if p
+    )
+    runs_full_invariants = any(
+        "invariants.test.ts" in cmd
+        and not re.search(r"(?:^|\s)(?:-t|--testNamePattern)(?:\s|=|$)", cmd)
+        for cmd in verify_cmds
+    )
+    if not owns_docs_or_manifest and not runs_full_invariants:
+        verify_cmds = [
+            f"{cmd} {DEFERRED_FILE_MAP_FILTER}"
+            if re.search(r"\bvitest\s+related\b", cmd)
+            and not re.search(r"(?:^|\s)(?:-t|--testNamePattern)(?:\s|=|$)", cmd)
+            else cmd
+            for cmd in verify_cmds
+        ]
 
     has_lint = any("eslint" in cmd or "npm run lint" in cmd for cmd in verify_cmds)
     if not has_lint:
@@ -485,6 +509,14 @@ async def main() -> None:
     manifest = json.loads(waves_json_path.read_text(encoding="utf-8"))
     feature = manifest["feature"]
     waves_by_id = {w["id"]: w for w in manifest.get("waves", []) if isinstance(w, dict) and "id" in w}
+    for idx, stage in enumerate(manifest.get("stages", []), start=1):
+        for w in resolve_stage_waves(stage, waves_by_id):
+            owned_norm = [str(p).replace("\\", "/").lstrip("./") for p in w.get("owned", []) if p]
+            if any(p.startswith("docs/file-map/") for p in owned_norm) and "scripts/export-agent-context.mjs" not in owned_norm:
+                log(
+                    f"Warning: {w.get('id', f'stage-{idx}')} owns docs/file-map/ without "
+                    "scripts/export-agent-context.mjs; add it if new files fall outside directory globs."
+                )
     git_checkout_feature(root, feature)
 
     for idx, stage in enumerate(manifest.get("stages", []), start=1):

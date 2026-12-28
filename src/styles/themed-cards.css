@@ -58,6 +58,11 @@ html[data-theme="pop"] .kh-mark[data-size="lg"],
 html[data-theme="pop"] .kh-rate[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--tone-border); }
 html[data-theme="pop"] .kh-verdict-lg { border: 3px solid var(--tone-border); }
 
+/* Editable score tiles: Pop hard shadow & Angular crisp corners. */
+html[data-theme="pop"] .kh-score-tile { border-width: 2px; box-shadow: 2px 2px 0 var(--border-default); }
+html[data-theme="pop"] .kh-score-tile:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+html[data-theme="angular"] .kh-score-tile { border-radius: 0; }
+
 /* Switch: the track and thumb keep the style's radius family. */
 html[data-theme="angular"] .kh-switch,
 html[data-theme="angular"] .kh-switch::after { border-radius: 0; }
