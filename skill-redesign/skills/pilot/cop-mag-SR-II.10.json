@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-SR-II.10",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Support scale at ring height (swallow or Maltese cross) (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_010.svg",
+  "extends": "sr_support_hold_v2"
+}

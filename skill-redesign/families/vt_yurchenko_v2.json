@@ -1,0 +1,260 @@
+{
+  "id": "vt_yurchenko_v2",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": {
+    "type": "VT",
+    "floorY": 0,
+    "springboardX": -1.96,
+    "tableX": -0.22,
+    "tableY": 1.25,
+    "matStart": 0.68,
+    "matEnd": 4.94
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 70
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "yurchenko_entry",
+      "entryStyle": "yurchenko",
+      "roundOffX": -3.18,
+      "flicFlacX": -1.26,
+      "flicFlacY": 1.94,
+      "blockPitch": 164,
+      "emphasis": [
+        "entry",
+        "setup",
+        "setup",
+        "core"
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "post_flight",
+      "endPos": [
+        4.3,
+        0.96,
+        0
+      ],
+      "apexY": 3.52,
+      "direction": "CW",
+      "somersaultDeg": 560,
+      "pitchCurve": "linear",
+      "twistDeg": 360,
+      "twistStartT": 0.12,
+      "twistEndT": 0.9,
+      "legsTogether": true,
+      "tValues": [
+        0.19,
+        0.42,
+        0.64,
+        0.86
+      ],
+      "phaseIds": [
+        "rise_set",
+        "apex_twist",
+        "inverted_twist",
+        "open_out"
+      ],
+      "roles": [
+        "core",
+        "core",
+        "core",
+        "setup"
+      ],
+      "emphasis": [
+        "core",
+        "core",
+        "core",
+        "setup"
+      ],
+      "keyPoses": [
+        {
+          "t": 0.19,
+          "arch": 8,
+          "headTilt": 6,
+          "lSh": [
+            148,
+            12,
+            0
+          ],
+          "rSh": [
+            148,
+            12,
+            0
+          ],
+          "lElb": 10,
+          "rElb": 10,
+          "lHip": [
+            -6,
+            0,
+            0
+          ],
+          "rHip": [
+            -6,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.43,
+          "arch": 4,
+          "headTilt": 4,
+          "lSh": [
+            28,
+            -8,
+            16
+          ],
+          "rSh": [
+            28,
+            -8,
+            16
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.66,
+          "arch": 2,
+          "headTilt": 4,
+          "lSh": [
+            24,
+            -10,
+            18
+          ],
+          "rSh": [
+            24,
+            -10,
+            18
+          ],
+          "lElb": 114,
+          "rElb": 114,
+          "lHip": [
+            -2,
+            0,
+            0
+          ],
+          "rHip": [
+            -2,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.85,
+          "arch": 6,
+          "headTilt": 8,
+          "lSh": [
+            122,
+            22,
+            0
+          ],
+          "rSh": [
+            122,
+            22,
+            0
+          ],
+          "lElb": 10,
+          "rElb": 10,
+          "lHip": [
+            10,
+            0,
+            0
+          ],
+          "rHip": [
+            10,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "landing",
+      "role": "exit",
+      "emphasis": "exit",
+      "direction": "CW",
+      "pitch": 720,
+      "twist": 540,
+      "arch": -8,
+      "headTilt": 10,
+      "lSh": [
+        118,
+        14,
+        0
+      ],
+      "rSh": [
+        118,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        34,
+        0,
+        0
+      ],
+      "rHip": [
+        34,
+        0,
+        0
+      ],
+      "lKnee": 44,
+      "rKnee": 44,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pos": [
+        4.58,
+        0.88,
+        0
+      ],
+      "anchor": {
+        "joint": "feetMid",
+        "to": "landingMat",
+        "offset": [
+          1.8,
+          -0.01,
+          0
+        ]
+      },
+      "pins": {
+        "lFoot": {
+          "anchor": "landingMat",
+          "offset": [
+            1.82,
+            0,
+            0.032
+          ],
+          "flat": true
+        },
+        "rFoot": {
+          "anchor": "landingMat",
+          "offset": [
+            1.78,
+            0,
+            -0.032
+          ],
+          "flat": true
+        }
+      }
+    }
+  ],
+  "arrows": []
+}

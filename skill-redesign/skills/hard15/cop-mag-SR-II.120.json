@@ -1,0 +1,182 @@
+{
+  "id": "cop-mag-SR-II.120",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "name": "Azarian to inverted swallow (2 s.)",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -2.7,
+      -1.65,
+      -0.6,
+      1.0,
+      2.8
+    ],
+    "ringY": 1.55,
+    "ringHalfGap": 0.28,
+    "ringHalfGaps": [
+      0.25,
+      0.28,
+      0.34,
+      0.36,
+      0.34
+    ],
+    "ringAxis": "z",
+    "strapTopY": 2.65
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p1_hang",
+      "role": "entry",
+      "pose": "hang",
+      "station": 0,
+      "pos": [
+        -2.7,
+        0.59,
+        0
+      ],
+      "pitch": 0,
+      "twist": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": [
+          -2.7,
+          1.55,
+          -0.25
+        ],
+        "rHand": [
+          -2.7,
+          1.55,
+          0.25
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p2_roll_pike",
+      "role": "transition",
+      "pose": "pike",
+      "station": 1,
+      "pos": [
+        -1.41,
+        1.29,
+        0
+      ],
+      "pitch": -125,
+      "twist": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": [
+          -1.65,
+          1.55,
+          -0.28
+        ],
+        "rHand": [
+          -1.65,
+          1.55,
+          0.28
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p3_roll_inv",
+      "role": "transition",
+      "pose": "hollow",
+      "station": 2,
+      "pos": [
+        -0.46,
+        1.56,
+        0
+      ],
+      "pitch": -150,
+      "twist": 0,
+      "legsTogether": true,
+      "straightArms": true,
+      "pins": {
+        "lHand": [
+          -0.6,
+          1.55,
+          -0.34
+        ],
+        "rHand": [
+          -0.6,
+          1.55,
+          0.34
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p4_press",
+      "role": "transition",
+      "pose": "hollow",
+      "station": 3,
+      "pos": [
+        1.53,
+        1.28,
+        0
+      ],
+      "pitch": -115,
+      "twist": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": [
+          1.0,
+          1.55,
+          -0.36
+        ],
+        "rHand": [
+          1.0,
+          1.55,
+          0.36
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p5_hold",
+      "role": "exit",
+      "pose": "inverted_swallow",
+      "station": 4,
+      "pos": [
+        3.6,
+        1.85,
+        0
+      ],
+      "pitch": -90,
+      "twist": 0,
+      "facing": "supine",
+      "legsTogether": true,
+      "straightArms": true,
+      "pins": {
+        "lHand": [
+          2.8,
+          1.55,
+          -0.34
+        ],
+        "rHand": [
+          2.8,
+          1.55,
+          0.34
+        ]
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "type": "holdBadge",
+      "phase": 4,
+      "text": "2s",
+      "offset": [
+        0,
+        -0.45,
+        0
+      ]
+    }
+  ],
+  "nameEn": "Azarian to inverted swallow (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_120.svg"
+}

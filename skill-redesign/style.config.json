@@ -1,0 +1,265 @@
+{
+  "preset": "classic-crisp",
+  "presetLabel": "A3 Classic Crisp",
+  "maskCompatible": true,
+  "inkColor": "#000000",
+  "opacity": {
+    "garment": 1.00,
+    "shortsFar": 0.60,
+    "hair": 1.00,
+    "skinNear": 0.70,
+    "skinFar": 0.35,
+    "apparatusFill": 0.24,
+    "apparatusStroke": 0.50,
+    "apparatusGuide": 0.22,
+    "arrow": 0.54,
+    "twistArrow": 0.72,
+    "badgeText": 0.80
+  },
+  "strokes": {
+    "nearSkinRimWidth": 1.38,
+    "nearSkinRimOpacity": 0.94,
+    "farSkinRimWidth": 0,
+    "farSkinRimOpacity": 0,
+    "garmentRimWidth": 0,
+    "farShortsRimWidth": 0,
+    "farShortsRimOpacity": 0,
+    "overlapMaskGap": 1.7,
+    "interPhaseMaskGap": 1.7,
+    "arrowWidth": 1.65,
+    "arrowDash": "4.2 3",
+    "floorWidth": 2.1,
+    "barRadius": 4.2,
+    "twistLabelFontSize": 16.0
+  },
+  "phaseProgression": {
+    "enabled": false,
+    "entry": 0.86,
+    "setup": 0.92,
+    "core": 1.00,
+    "exit": 0.90,
+    "static": 1.00
+  },
+  "depth": {
+    "farTorsoDelta": 0.014,
+    "farPartnerDelta": 0.028
+  },
+  "proportions": {
+    "mag": {
+      "shoulderHalfWidth": 0.106,
+      "hipHalfWidth": 0.068,
+      "shortsLengthRatio": 0.42,
+      "legWidthScale": 1.0,
+      "armWidthScale": 1.0,
+      "torsoWidthScale": 1.0,
+      "headScale": 1.0,
+      "minLimbHalfWidthPx": 0
+    },
+    "wag": {
+      "shoulderHalfWidth": 0.088,
+      "hipHalfWidth": 0.072,
+      "shortsLengthRatio": 0,
+      "legWidthScale": 0.91,
+      "armWidthScale": 0.85,
+      "torsoWidthScale": 1.0,
+      "headScale": 1.0,
+      "minLimbHalfWidthPx": 0
+    }
+  },
+  "layout": {
+    "paddingPx": 15,
+    "minViewHeight": 176,
+    "defaultScale": 90
+  },
+  "presets": {
+    "classic-crisp": {
+      "label": "A3 Classic Crisp",
+      "description": "Locked default: v2 Classic athletic proportions & 0.70/0.35 depth contrast with crisper 1.38px contour lines and Flat 100% phases.",
+      "opacity": {
+        "garment": 1.00,
+        "shortsFar": 0.60,
+        "hair": 1.00,
+        "skinNear": 0.70,
+        "skinFar": 0.35,
+        "apparatusFill": 0.24,
+        "apparatusStroke": 0.50,
+        "apparatusGuide": 0.22,
+        "arrow": 0.54,
+        "twistArrow": 0.72,
+        "badgeText": 0.80
+      },
+      "strokes": {
+        "nearSkinRimWidth": 1.38,
+        "nearSkinRimOpacity": 0.94,
+        "farSkinRimWidth": 0,
+        "farSkinRimOpacity": 0,
+        "garmentRimWidth": 0,
+        "farShortsRimWidth": 0,
+        "farShortsRimOpacity": 0,
+        "overlapMaskGap": 1.7,
+        "interPhaseMaskGap": 1.7,
+        "arrowWidth": 1.65,
+        "arrowDash": "4.2 3",
+        "floorWidth": 2.1,
+        "barRadius": 4.2,
+        "twistLabelFontSize": 16.0
+      },
+      "phaseProgression": {
+        "enabled": false,
+        "entry": 0.86,
+        "setup": 0.92,
+        "core": 1.00,
+        "exit": 0.90,
+        "static": 1.00
+      },
+      "proportions": {
+        "mag": {
+          "shoulderHalfWidth": 0.106,
+          "hipHalfWidth": 0.068,
+          "shortsLengthRatio": 0.42,
+          "legWidthScale": 1.0,
+          "armWidthScale": 1.0,
+          "torsoWidthScale": 1.0,
+          "headScale": 1.0,
+          "minLimbHalfWidthPx": 0
+        },
+        "wag": {
+          "shoulderHalfWidth": 0.088,
+          "hipHalfWidth": 0.072,
+          "shortsLengthRatio": 0,
+          "legWidthScale": 0.91,
+          "armWidthScale": 0.85,
+          "torsoWidthScale": 1.0,
+          "headScale": 1.0,
+          "minLimbHalfWidthPx": 0
+        }
+      }
+    },
+    "bold-contour": {
+      "label": "A3 Bold Contour",
+      "description": "Thicker 1.65px near rim + 1.0px far rim, 0.82/0.48 skin, +14% athletic volume.",
+      "opacity": {
+        "garment": 1.00,
+        "shortsFar": 0.68,
+        "hair": 1.00,
+        "skinNear": 0.82,
+        "skinFar": 0.48,
+        "apparatusFill": 0.26,
+        "apparatusStroke": 0.54,
+        "apparatusGuide": 0.26,
+        "arrow": 0.58,
+        "twistArrow": 0.78,
+        "badgeText": 0.84
+      },
+      "strokes": {
+        "nearSkinRimWidth": 1.65,
+        "nearSkinRimOpacity": 0.98,
+        "farSkinRimWidth": 1.00,
+        "farSkinRimOpacity": 0.62,
+        "garmentRimWidth": 0.55,
+        "farShortsRimWidth": 0.90,
+        "farShortsRimOpacity": 0.74,
+        "overlapMaskGap": 1.7,
+        "interPhaseMaskGap": 1.7,
+        "arrowWidth": 1.85,
+        "arrowDash": "4.5 3.2",
+        "floorWidth": 2.3,
+        "barRadius": 4.4,
+        "twistLabelFontSize": 16.5
+      },
+      "phaseProgression": {
+        "enabled": false,
+        "entry": 0.86,
+        "setup": 0.92,
+        "core": 1.00,
+        "exit": 0.90,
+        "static": 1.00
+      },
+      "proportions": {
+        "mag": {
+          "shoulderHalfWidth": 0.106,
+          "hipHalfWidth": 0.068,
+          "shortsLengthRatio": 0.42,
+          "legWidthScale": 1.13,
+          "armWidthScale": 1.14,
+          "torsoWidthScale": 1.05,
+          "headScale": 1.08,
+          "minLimbHalfWidthPx": 1.75
+        },
+        "wag": {
+          "shoulderHalfWidth": 0.088,
+          "hipHalfWidth": 0.072,
+          "shortsLengthRatio": 0,
+          "legWidthScale": 1.04,
+          "armWidthScale": 0.98,
+          "torsoWidthScale": 1.05,
+          "headScale": 1.08,
+          "minLimbHalfWidthPx": 1.70
+        }
+      }
+    },
+    "v2-classic": {
+      "label": "A3 v2 Classic (0.92px)",
+      "description": "Original v2.0 thin 0.92px rim baseline for A/B contour comparison.",
+      "opacity": {
+        "garment": 1.00,
+        "shortsFar": 0.60,
+        "hair": 1.00,
+        "skinNear": 0.70,
+        "skinFar": 0.35,
+        "apparatusFill": 0.24,
+        "apparatusStroke": 0.44,
+        "apparatusGuide": 0.20,
+        "arrow": 0.48,
+        "twistArrow": 0.60,
+        "badgeText": 0.68
+      },
+      "strokes": {
+        "nearSkinRimWidth": 0.92,
+        "nearSkinRimOpacity": 0.90,
+        "farSkinRimWidth": 0,
+        "farSkinRimOpacity": 0,
+        "garmentRimWidth": 0,
+        "farShortsRimWidth": 0,
+        "farShortsRimOpacity": 0,
+        "overlapMaskGap": 1.7,
+        "interPhaseMaskGap": 1.7,
+        "arrowWidth": 1.5,
+        "arrowDash": "4 3",
+        "floorWidth": 2.0,
+        "barRadius": 3.8,
+        "twistLabelFontSize": 14.5
+      },
+      "phaseProgression": {
+        "enabled": false,
+        "entry": 0.78,
+        "setup": 0.86,
+        "core": 1.00,
+        "exit": 0.85,
+        "static": 1.00
+      },
+      "proportions": {
+        "mag": {
+          "shoulderHalfWidth": 0.106,
+          "hipHalfWidth": 0.068,
+          "shortsLengthRatio": 0.42,
+          "legWidthScale": 1.0,
+          "armWidthScale": 1.0,
+          "torsoWidthScale": 1.0,
+          "headScale": 1.0,
+          "minLimbHalfWidthPx": 0
+        },
+        "wag": {
+          "shoulderHalfWidth": 0.088,
+          "hipHalfWidth": 0.072,
+          "shortsLengthRatio": 0,
+          "legWidthScale": 0.91,
+          "armWidthScale": 0.85,
+          "torsoWidthScale": 1.0,
+          "headScale": 1.0,
+          "minLimbHalfWidthPx": 0
+        }
+      }
+    }
+  }
+}

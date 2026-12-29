@@ -1,0 +1,102 @@
+{
+  "id": "cop-mag-PB-II.48",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Double salto backward piked to upper arm hang",
+  "originalRef": "public/cop-media/skills/mag/PB/PB_GR2_048.svg",
+  "rig": {
+    "type": "PB",
+    "xStart": -2.75,
+    "xEnd": 2.75,
+    "railY": 1.78,
+    "railHalfGap": 0.24,
+    "stations": [
+      -2.3,
+      -1.55,
+      -0.78,
+      1.55,
+      2.25
+    ]
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 5,
+    "scale": 82
+  },
+  "segments": [
+    {
+      "type": "PbSwingSegment",
+      "id": "pb_swing_entry",
+      "mode": "support",
+      "stations": [
+        0,
+        1,
+        2
+      ],
+      "pitches": [
+        172,
+        12,
+        -52
+      ],
+      "twist": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "belle_double_pike",
+      "startPos": [
+        -0.55,
+        2.48,
+        0
+      ],
+      "endPos": [
+        1.45,
+        2.02,
+        0
+      ],
+      "apexY": 3.82,
+      "direction": "CCW",
+      "startPitch": -64,
+      "somersaultDeg": -620,
+      "startTwist": 0,
+      "twistDeg": 0,
+      "tValues": [
+        0.22,
+        0.5,
+        0.78
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.22,
+          "pose": "pike"
+        },
+        {
+          "t": 0.5,
+          "pose": "pike"
+        },
+        {
+          "t": 0.78,
+          "pose": "pike_open"
+        }
+      ]
+    },
+    {
+      "type": "PbSwingSegment",
+      "id": "upper_arm_land",
+      "mode": "upper-arm",
+      "stations": [
+        3,
+        4
+      ],
+      "pitches": [
+        -704,
+        -728
+      ],
+      "twist": 0,
+      "legsTogether": true
+    }
+  ],
+  "arrows": []
+}

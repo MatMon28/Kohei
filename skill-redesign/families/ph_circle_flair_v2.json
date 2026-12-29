@@ -1,0 +1,109 @@
+{
+  "id": "ph_circle_flair_v2",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "camera": {
+    "yaw": 5,
+    "pitch": 17,
+    "scale": 74
+  },
+  "layout": {
+    "rowGapPx": 16,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "circle_row",
+      "label": "Circle",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -2.88,
+          -1.44,
+          0,
+          1.44,
+          2.88
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "bodyHeight": 0.16,
+        "showStubLegs": false,
+        "stripPadLeft": 0.48,
+        "stripPadRight": 0.48
+      },
+      "segments": [
+        {
+          "type": "PhOrbitSegment",
+          "id": "circle_orbit",
+          "form": "circle",
+          "samples": 5,
+          "stations": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "orbitDir": 1,
+          "baseTwist": 90,
+          "emphasis": [
+            "entry",
+            "core",
+            "core",
+            "core",
+            "exit"
+          ]
+        }
+      ],
+      "arrows": []
+    },
+    {
+      "id": "flair_row",
+      "label": "Flair",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -2.88,
+          -1.44,
+          0,
+          1.44,
+          2.88
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "bodyHeight": 0.16,
+        "showStubLegs": false,
+        "stripPadLeft": 0.48,
+        "stripPadRight": 0.48
+      },
+      "segments": [
+        {
+          "type": "PhOrbitSegment",
+          "id": "flair_orbit",
+          "form": "flair",
+          "samples": 5,
+          "stations": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "orbitDir": 1,
+          "baseTwist": 90,
+          "emphasis": [
+            "entry",
+            "core",
+            "core",
+            "core",
+            "exit"
+          ]
+        }
+      ],
+      "arrows": []
+    }
+  ]
+}

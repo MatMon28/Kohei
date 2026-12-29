@@ -1,0 +1,93 @@
+{
+  "id": "hb_tkatchev",
+  "discipline": "MAG",
+  "apparatus": {
+    "type": "HB",
+    "stations": [-1.25, 1.35],
+    "barY": 2.35,
+    "showGuide": true,
+    "showUprights": true
+  },
+  "camera": { "yaw": 6, "pitch": 0, "scale": 88 },
+  "phases": [
+    {
+      "id": "tap",
+      "role": "entry",
+      "station": 0,
+      "pose": "tap_swing",
+      "pos": [-1.85, 1.75, 0],
+      "pitch": -52,
+      "twist": 0,
+      "arch": -16,
+      "headTilt": -6,
+      "lSh": [168, 6, 0],
+      "rSh": [168, 6, 0],
+      "lHip": [22, 2, 0],
+      "rHip": [22, 2, 0],
+      "anchor": { "joint": "handsMid", "to": "highBar" },
+      "pins": {
+        "lHand": { "anchor": "highBar", "offset": [0, 0, -0.10] },
+        "rHand": { "anchor": "highBar", "offset": [0, 0, 0.10] }
+      }
+    },
+    {
+      "id": "flight",
+      "role": "flight",
+      "shapeTarget": true,
+      "pose": "tkatchev_straight",
+      "pos": [-0.12, 2.86, 0],
+      "pitch": 82,
+      "twist": 0,
+      "arch": 26,
+      "headTilt": 16,
+      "lSh": [126, 16, 0],
+      "rSh": [126, 16, 0],
+      "lElb": 10,
+      "rElb": 10,
+      "lHip": [-18, 2, 0],
+      "rHip": [-18, 2, 0]
+    },
+    {
+      "id": "recatch",
+      "role": "recatch",
+      "station": 1,
+      "pose": "hang",
+      "pos": [1.35, 1.38, 0],
+      "pitch": 18,
+      "twist": 0,
+      "arch": -8,
+      "headTilt": 10,
+      "lSh": [174, 6, 0],
+      "rSh": [174, 6, 0],
+      "lHip": [10, 2, 0],
+      "rHip": [10, 2, 0],
+      "anchor": { "joint": "handsMid", "to": "highBar" },
+      "pins": {
+        "lHand": { "anchor": "highBar", "offset": [0, 0, -0.10] },
+        "rHand": { "anchor": "highBar", "offset": [0, 0, 0.10] }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "swing",
+      "type": "swingArc",
+      "station": 0,
+      "pivot": "highBar",
+      "radius": 1.18,
+      "startDeg": -162,
+      "endDeg": -92
+    },
+    {
+      "id": "flight",
+      "type": "flightArc",
+      "fromPhase": 0,
+      "toPhase": 2,
+      "fromJoint": "pelvis",
+      "toJoint": "thorax",
+      "apex": [-0.08, 3.55, 0],
+      "trimStart": 28,
+      "trimEnd": 28
+    }
+  ]
+}

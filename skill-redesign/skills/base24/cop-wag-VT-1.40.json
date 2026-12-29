@@ -1,0 +1,9 @@
+{
+  "id": "cop-wag-VT-1.40",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "VT",
+  "nameEn": "Round-off, flic-flac on – repulsion off",
+  "originalRef": "public/cop-media/skills/wag/VT/VT_1.40.webp",
+  "extends": "vt_yurchenko_v3"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "cop-wag-BB-5.202",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Flic-flac to land on both feet",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_5.202_B.webp",
+  "extends": "bb_acro_v3"
+}

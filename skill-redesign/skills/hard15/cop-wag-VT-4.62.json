@@ -1,0 +1,335 @@
+{
+  "id": "cop-wag-VT-4.62",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "VT",
+  "nameEn": "Round-off, flic-flac on – double piked salto backward off",
+  "originalRef": "public/cop-media/skills/wag/VT/VT_4.62.webp",
+  "rig": {
+    "type": "VT",
+    "floorY": 0,
+    "springboardX": -2.08,
+    "tableX": -0.32,
+    "tableY": 1.25,
+    "matStart": 0.62,
+    "matEnd": 5.8
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 64
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "yurchenko_entry",
+      "entryStyle": "yurchenko",
+      "roundOffX": -3.28,
+      "flicFlacX": -1.36,
+      "flicFlacY": 1.94,
+      "blockPitch": 164,
+      "emphasis": [
+        "entry",
+        "setup",
+        "setup",
+        "core"
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "double_pike_post",
+      "endPos": [
+        5.22,
+        0.96,
+        0
+      ],
+      "apexY": 3.84,
+      "direction": "CW",
+      "somersaultDeg": 896,
+      "pitchCurve": "linear",
+      "twistDeg": 0,
+      "legsTogether": true,
+      "tValues": [
+        0.14,
+        0.29,
+        0.44,
+        0.59,
+        0.74,
+        0.89
+      ],
+      "phaseIds": [
+        "pike1_set",
+        "pike1_inv",
+        "pike1_finish",
+        "pike2_inv",
+        "pike2_descend",
+        "open_out"
+      ],
+      "roles": [
+        "core",
+        "core",
+        "core",
+        "core",
+        "core",
+        "setup"
+      ],
+      "emphasis": [
+        "core",
+        "core",
+        "core",
+        "core",
+        "core",
+        "setup"
+      ],
+      "keyPoses": [
+        {
+          "t": 0.14,
+          "arch": -18,
+          "headTilt": -10,
+          "lSh": [
+            108,
+            10,
+            0
+          ],
+          "rSh": [
+            108,
+            10,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            106,
+            0,
+            0
+          ],
+          "rHip": [
+            106,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.29,
+          "arch": -26,
+          "headTilt": -18,
+          "lSh": [
+            92,
+            8,
+            0
+          ],
+          "rSh": [
+            92,
+            8,
+            0
+          ],
+          "lElb": 12,
+          "rElb": 12,
+          "lHip": [
+            124,
+            0,
+            0
+          ],
+          "rHip": [
+            124,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.44,
+          "arch": -24,
+          "headTilt": -16,
+          "lSh": [
+            90,
+            8,
+            0
+          ],
+          "rSh": [
+            90,
+            8,
+            0
+          ],
+          "lElb": 12,
+          "rElb": 12,
+          "lHip": [
+            120,
+            0,
+            0
+          ],
+          "rHip": [
+            120,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.59,
+          "arch": -26,
+          "headTilt": -18,
+          "lSh": [
+            92,
+            8,
+            0
+          ],
+          "rSh": [
+            92,
+            8,
+            0
+          ],
+          "lElb": 12,
+          "rElb": 12,
+          "lHip": [
+            126,
+            0,
+            0
+          ],
+          "rHip": [
+            126,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.74,
+          "arch": -20,
+          "headTilt": -12,
+          "lSh": [
+            98,
+            8,
+            0
+          ],
+          "rSh": [
+            98,
+            8,
+            0
+          ],
+          "lElb": 10,
+          "rElb": 10,
+          "lHip": [
+            108,
+            0,
+            0
+          ],
+          "rHip": [
+            108,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.89,
+          "arch": -4,
+          "headTilt": 8,
+          "lSh": [
+            124,
+            18,
+            0
+          ],
+          "rSh": [
+            124,
+            18,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 10,
+          "rKnee": 10
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "landing",
+      "role": "exit",
+      "emphasis": "exit",
+      "direction": "CW",
+      "pitch": 1080,
+      "twist": 180,
+      "arch": -8,
+      "headTilt": 10,
+      "lSh": [
+        118,
+        14,
+        0
+      ],
+      "rSh": [
+        118,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        34,
+        0,
+        0
+      ],
+      "rHip": [
+        34,
+        0,
+        0
+      ],
+      "lKnee": 44,
+      "rKnee": 44,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pos": [
+        5.48,
+        0.84,
+        0
+      ],
+      "anchor": {
+        "joint": "feetMid",
+        "to": "landingMat",
+        "offset": [
+          2.26,
+          -0.01,
+          0
+        ]
+      },
+      "pins": {
+        "lFoot": {
+          "anchor": "landingMat",
+          "offset": [
+            2.28,
+            0,
+            0.032
+          ],
+          "flat": true
+        },
+        "rFoot": {
+          "anchor": "landingMat",
+          "offset": [
+            2.24,
+            0,
+            -0.032
+          ],
+          "flat": true
+        }
+      }
+    }
+  ],
+  "arrows": []
+}

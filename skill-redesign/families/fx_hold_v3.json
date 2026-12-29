@@ -1,0 +1,64 @@
+{
+  "id": "fx_hold_v3",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "rig": {
+    "type": "FX",
+    "xStart": -1.1,
+    "xEnd": 1.1,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 2,
+    "scale": 112
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "hold",
+      "role": "hold",
+      "emphasis": "static",
+      "pose": "handstand",
+      "pos": [
+        0,
+        1,
+        0
+      ],
+      "pitch": 180,
+      "twist": 0,
+      "arch": 0,
+      "headTilt": 18,
+      "legsTogether": true,
+      "handFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [0, 0, -0.09],
+          "flat": true,
+          "surfaceNormal": [0, 1, 0]
+        },
+        "rHand": {
+          "pos": [0, 0, 0.09],
+          "flat": true,
+          "surfaceNormal": [0, 1, 0]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hold",
+      "type": "holdBadge",
+      "phase": 0,
+      "text": "2s",
+      "offset": [
+        0,
+        -1.25,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "cop-wag-UB-5.105",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Sole circle forward (piked or straddled)",
+  "layout": {
+    "paddingPx": 12
+  },
+  "rig": {
+    "type": "UB",
+    "layout": "single-bar-sequence",
+    "showLowBarContext": false,
+    "stations": [-2.2, -1.1, 0.0, 1.1, 2.2],
+    "uprightStations": [0, 4],
+    "lowBarStations": [],
+    "lowBarOffsetX": 0.62,
+    "highBarY": 2.48,
+    "lowBarY": 1.66,
+    "floorY": 1.24
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 1,
+    "scale": 82
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "sole_fwd",
+      "pivot": "highBar",
+      "stations": [0, 1, 2, 3, 4],
+      "rotation": "forward",
+      "direction": "CW",
+      "contact": "sole-circle",
+      "exactAngles": true,
+      "angles": [68, -2, -78, -156, -242],
+      "legsTogether": true,
+      "releaseFeetOnLast": false,
+      "roles": ["entry", "setup", "core", "setup", "exit"]
+    }
+  ],
+  "arrows": [
+    {
+      "id": "sole_dir",
+      "type": "swingArc",
+      "pivot": "s0.highBar",
+      "radius": 0.88,
+      "startDeg": 28,
+      "endDeg": -48
+    }
+  ]
+}

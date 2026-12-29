@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-HB-I.31",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Giant swing backward",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR1_031.svg",
+  "extends": "hb_giant_v3"
+}

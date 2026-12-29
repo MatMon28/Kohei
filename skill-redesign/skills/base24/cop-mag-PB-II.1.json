@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-PB-II.1",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Any swing to handstand",
+  "originalRef": "public/cop-media/skills/mag/PB/PB_GR2_001.svg",
+  "extends": "pb_swing_hs_v3"
+}

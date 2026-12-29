@@ -1,0 +1,157 @@
+{
+  "id": "cop-mag-HB-II.78",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Gaylord piked",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_078.svg",
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -2,
+      2
+    ],
+    "pivotDots": [
+      -0.62,
+      0.62
+    ],
+    "barY": 2.35,
+    "showGuide": true,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 86
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "giant_entry",
+      "pivot": "highBar",
+      "station": 0,
+      "direction": "CW",
+      "contact": "hands",
+      "startAngle": -132,
+      "endAngle": -202,
+      "samples": 2,
+      "radius": 0.96,
+      "twist": 0,
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": -8,
+          "lHip": [
+            10,
+            0,
+            0
+          ],
+          "rHip": [
+            10,
+            0,
+            0
+          ],
+          "lSh": [
+            174,
+            6,
+            0
+          ],
+          "rSh": [
+            174,
+            6,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -14,
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ],
+          "lSh": [
+            166,
+            8,
+            0
+          ],
+          "rSh": [
+            166,
+            8,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "gaylord_pike",
+      "startPos": [
+        -1.85,
+        2.86,
+        0
+      ],
+      "endPos": [
+        1.85,
+        1.92,
+        0
+      ],
+      "apexY": 3.68,
+      "direction": "CW",
+      "startPitch": 118,
+      "somersaultDeg": 238,
+      "startTwist": 0,
+      "twistDeg": 0,
+      "tValues": [
+        0.22,
+        0.5,
+        0.78
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.22,
+          "pose": "pike"
+        },
+        {
+          "t": 0.5,
+          "pose": "pike"
+        },
+        {
+          "t": 0.78,
+          "pose": "pike_open"
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "regrasp",
+      "role": "exit",
+      "pose": "hang",
+      "station": 1,
+      "pos": [
+        2,
+        1.4,
+        0
+      ],
+      "pitch": 368,
+      "twist": 0,
+      "legsTogether": true,
+      "anchor": {
+        "joint": "handsMid",
+        "to": "highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "highBar"
+      }
+    }
+  ],
+  "arrows": []
+}

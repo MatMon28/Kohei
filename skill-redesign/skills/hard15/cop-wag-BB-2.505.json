@@ -1,0 +1,95 @@
+{
+  "engineVersion": 2,
+  "id": "cop-wag-BB-2.505",
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "name": "Switch leap to ring position (leg separation 180°)",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "beamY": 1.25,
+    "stations": [
+      -1.75,
+      -0.88,
+      0,
+      0.88,
+      1.75
+    ]
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "takeoff",
+      "role": "entry",
+      "pose": "takeoff_front",
+      "station": 0,
+      "pos": [
+        -1.75,
+        2.13,
+        0
+      ],
+      "pitch": 6,
+      "twist": 0,
+      "lFootFlat": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "switch_swing",
+      "pose": "switch_leap",
+      "station": 1,
+      "pos": [
+        -0.88,
+        2.58,
+        0
+      ],
+      "pitch": 4,
+      "twist": 0
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ring_leap",
+      "pose": "ring_leap",
+      "station": 2,
+      "pos": [
+        0,
+        2.88,
+        0
+      ],
+      "pitch": 2,
+      "twist": 0
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "split_descend",
+      "pose": "split_leap",
+      "station": 3,
+      "pos": [
+        0.88,
+        2.55,
+        0
+      ],
+      "pitch": 4,
+      "twist": 0
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "pose": "landing",
+      "station": 4,
+      "pos": [
+        1.75,
+        2.05,
+        0
+      ],
+      "pitch": 8,
+      "twist": 0,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true
+    }
+  ],
+  "arrows": [],
+  "nameEn": "Switch leap to ring position (leg separation 180°)",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_2.505_E.webp"
+}

@@ -1,0 +1,58 @@
+{
+  "id": "vt_yurchenko_v3",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "VT",
+  "rig": {
+    "type": "VT",
+    "springboardX": -2.18,
+    "tableX": -0.05,
+    "tableY": 1.25,
+    "matStart": 0.9,
+    "matEnd": 3.55
+  },
+  "camera": { "yaw": 5, "pitch": 2, "scale": 80 },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "yur_entry",
+      "entryStyle": "yurchenko",
+      "flicFlacX": -1.26,
+      "flicFlacY": 1.98,
+      "blockPitch": 164
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "yur_post",
+      "startPos": [0.22, 2.26, 0],
+      "endPos": [2.75, 0.92, 0],
+      "apexY": 2.78,
+      "direction": "CW",
+      "startPitch": 174,
+      "somersaultDeg": 176,
+      "startTwist": 180,
+      "twistDeg": 0,
+      "tValues": [0.34, 0.72],
+      "legsTogether": true,
+      "keyPoses": [
+        { "t": 0.34, "arch": 12, "headTilt": 12, "lSh": [166, 8, 0], "rSh": [166, 8, 0], "lHip": [-6, 0, 0], "rHip": [-6, 0, 0] },
+        { "t": 0.72, "arch": -4, "headTilt": 8, "lSh": [128, 12, 0], "rSh": [128, 12, 0], "lHip": [18, 0, 0], "rHip": [18, 0, 0] }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [3.08, 0.82, 0],
+      "pitch": 344,
+      "twist": 180,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": { "joint": "feetMid", "to": [3.08, 0, 0] }
+    }
+  ],
+  "arrows": []
+}

@@ -1,0 +1,102 @@
+{
+  "id": "cop-mag-SR-II.1",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "L-sit (2 s.) or straddled L-sit (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_001.svg",
+  "extends": "sr_static_support_v3",
+  "layout": {
+    "rowGapPx": 10,
+    "paddingPx": 12
+  },
+  "rows": [
+    {
+      "id": "l_sit",
+      "label": "L-sit (2 s.)",
+      "camera": { "yaw": 12, "pitch": 6, "scale": 112 },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "l_sit",
+          "role": "hold",
+          "emphasis": "static",
+          "pose": "l_sit",
+          "pos": [
+            0,
+            1.56,
+            0
+          ],
+          "pitch": 0,
+          "twist": 0,
+          "arch": -4,
+          "headTilt": 4,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "ringL"
+            },
+            "rHand": {
+              "anchor": "ringR"
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "hold1",
+          "type": "holdBadge",
+          "anchor": "ringsMid",
+          "offset": [
+            0,
+            -0.42,
+            0
+          ],
+          "text": "2s"
+        }
+      ]
+    },
+    {
+      "id": "straddle_l",
+      "label": "Straddled L-sit (2 s.)",
+      "camera": { "yaw": 18, "pitch": 6, "scale": 112 },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "straddle_l",
+          "role": "hold",
+          "emphasis": "static",
+          "pose": "l_sit",
+          "pos": [0, 1.56, 0],
+          "pitch": 6,
+          "twist": 0,
+          "arch": -10,
+          "headTilt": 6,
+          "lHip": [92, 46, 0],
+          "rHip": [92, 46, 0],
+          "legsTogether": false,
+          "straightArms": "up",
+          "pins": {
+            "lHand": { "anchor": "ringL" },
+            "rHand": { "anchor": "ringR" }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "hold2",
+          "type": "holdBadge",
+          "anchor": "ringsMid",
+          "offset": [
+            0,
+            -0.42,
+            0
+          ],
+          "text": "2s"
+        }
+      ]
+    }
+  ]
+}

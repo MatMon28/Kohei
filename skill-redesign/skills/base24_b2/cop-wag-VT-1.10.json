@@ -1,0 +1,64 @@
+{
+  "id": "cop-wag-VT-1.10",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "VT",
+  "nameEn": "Yamashita",
+  "rig": {
+    "type": "VT",
+    "springboardX": -2.0,
+    "tableX": -0.25,
+    "tableY": 1.25,
+    "matStart": 0.85,
+    "matEnd": 3.85
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 80
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "ym_entry",
+      "entryStyle": "handspring",
+      "preFlightX": -1.32,
+      "preFlightY": 2.02,
+      "blockPitch": 176
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "ym_post",
+      "startPos": [0.18, 2.30, 0],
+      "endPos": [3.25, 0.94, 0],
+      "apexY": 3.04,
+      "direction": "CW",
+      "startPitch": 176,
+      "somersaultDeg": 182,
+      "startTwist": 0,
+      "twistDeg": 0,
+      "tValues": [0.14, 0.42, 0.78],
+      "legsTogether": true,
+      "keyPoses": [
+        { "t": 0.14, "arch": -4, "headTilt": 10, "lSh": [168, 8, 0], "rSh": [168, 8, 0], "lElb": 4, "rElb": 4, "lHip": [4, 0, 0], "rHip": [4, 0, 0], "lKnee": 0, "rKnee": 0 },
+        { "t": 0.42, "arch": -24, "headTilt": 8, "lSh": [170, 8, 0], "rSh": [170, 8, 0], "lElb": 4, "rElb": 4, "lHip": [108, 0, 0], "rHip": [108, 0, 0], "lKnee": 0, "rKnee": 0 },
+        { "t": 0.78, "arch": 0, "headTilt": 8, "lSh": [138, 12, 0], "rSh": [138, 12, 0], "lElb": 6, "rElb": 6, "lHip": [14, 0, 0], "rHip": [14, 0, 0], "lKnee": 0, "rKnee": 0 }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ym_land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [3.5, 0.82, 0],
+      "pitch": 362,
+      "twist": 0,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": { "joint": "feetMid", "to": [3.5, 0, 0] }
+    }
+  ],
+  "arrows": []
+}

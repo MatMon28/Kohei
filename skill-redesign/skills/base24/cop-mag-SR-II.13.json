@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-SR-II.13",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Hanging scale frontways (front lever) (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_013.svg",
+  "extends": "sr_lever_hold_v3"
+}

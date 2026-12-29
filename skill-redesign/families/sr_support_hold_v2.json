@@ -1,0 +1,54 @@
+{
+  "id": "sr_support_hold_v2",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "apparatus": {
+    "type": "SR",
+    "centerX": 0,
+    "ringY": 1.50,
+    "ringHalfGap": 0.48,
+    "strapTopHalfGap": 0.25,
+    "strapTopY": 2.62,
+    "ringRadius": 0.10,
+    "ringAxis": "z"
+  },
+  "camera": { "yaw": 30, "pitch": 15, "scale": 118 },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "maltese_hold",
+      "role": "hold",
+      "emphasis": "static",
+      "pos": [-0.14, 1.52, 0],
+      "pitch": 90,
+      "roll": 0,
+      "twist": 0,
+      "arch": 2,
+      "headTilt": 16,
+      "legsTogether": true,
+      "straightArms": [1, 0, 0],
+      "lSh": [-28, 56, 0],
+      "rSh": [-28, 56, 0],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [0, 0, 0],
+      "rHip": [0, 0, 0],
+      "lKnee": 0,
+      "rKnee": 0,
+      "pins": {
+        "lHand": { "anchor": "ringL", "gripDir": [0.0, -0.35, -0.94], "pole": [-0.35, 0.85, -0.35] },
+        "rHand": { "anchor": "ringR", "gripDir": [0.0, -0.35, 0.94], "pole": [-0.35, 0.85, 0.35] }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hold",
+      "type": "holdBadge",
+      "anchor": "ringsMid",
+      "offset": [0.08, -0.44, 0],
+      "text": "2s"
+    }
+  ]
+}

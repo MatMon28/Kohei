@@ -1,0 +1,130 @@
+{
+  "id": "vt_handspring_v3",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "rig": {
+    "type": "VT",
+    "springboardX": -1.75,
+    "tableX": -0.2,
+    "tableY": 1.35,
+    "matStart": 0.85,
+    "matEnd": 3.45
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 80
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "hs_entry",
+      "entryStyle": "handspring",
+      "blockPitch": 192
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "hs_post",
+      "startPos": [
+        -0.02,
+        2.38,
+        0
+      ],
+      "endPos": [
+        2.7,
+        0.96,
+        0
+      ],
+      "apexY": 2.9,
+      "direction": "CW",
+      "startPitch": 196,
+      "somersaultDeg": 158,
+      "startTwist": 0,
+      "twistDeg": 0,
+      "tValues": [
+        0.34,
+        0.72
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.34,
+          "arch": 14,
+          "headTilt": 16,
+          "lSh": [
+            168,
+            8,
+            0
+          ],
+          "rSh": [
+            168,
+            8,
+            0
+          ],
+          "lHip": [
+            -10,
+            0,
+            0
+          ],
+          "rHip": [
+            -10,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.72,
+          "arch": 8,
+          "headTilt": 10,
+          "lSh": [
+            152,
+            12,
+            0
+          ],
+          "rSh": [
+            152,
+            12,
+            0
+          ],
+          "lHip": [
+            6,
+            0,
+            0
+          ],
+          "rHip": [
+            6,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [
+        2.95,
+        0.84,
+        0
+      ],
+      "pitch": 374,
+      "twist": 0,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          2.95,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": []
+}

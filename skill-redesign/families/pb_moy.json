@@ -1,0 +1,108 @@
+{
+  "id": "pb_moy",
+  "discipline": "MAG",
+  "apparatus": {
+    "type": "PB",
+    "xStart": -2.45,
+    "xEnd": 2.45,
+    "railY": 1.76,
+    "railHalfGap": 0.24,
+    "floorY": 0.15,
+    "stations": [-1.85, -0.78, 0.52, 1.85],
+    "uprightX": [-2.25, 2.25]
+  },
+  "camera": { "yaw": 10, "pitch": 11, "scale": 82 },
+  "phases": [
+    {
+      "id": "start_hs",
+      "role": "entry",
+      "station": 0,
+      "pose": "handstand",
+      "pos": [-1.85, 2.78, 0],
+      "pitch": 180,
+      "twist": 180,
+      "arch": 2,
+      "headTilt": 20,
+      "anchor": { "joint": "handsMid", "to": "pbMid" },
+      "pins": {
+        "lHand": { "anchor": "pbRailR", "pole": [-1, 0, 0.3] },
+        "rHand": { "anchor": "pbRailL", "pole": [-1, 0, -0.3] }
+      }
+    },
+    {
+      "id": "under_swing",
+      "role": "swing",
+      "station": 1,
+      "pose": "moy_pike",
+      "pos": [-0.82, 0.94, 0],
+      "pitch": 42,
+      "twist": 0,
+      "arch": -14,
+      "headTilt": -8,
+      "lSh": [166, 12, 0],
+      "rSh": [166, 12, 0],
+      "lHip": [78, 3, 0],
+      "rHip": [78, 3, 0],
+      "anchor": { "joint": "handsMid", "to": "pbMid" },
+      "pins": {
+        "lHand": { "anchor": "pbRailL", "pole": [-0.4, -0.3, -1] },
+        "rHand": { "anchor": "pbRailR", "pole": [-0.4, -0.3, 1] }
+      }
+    },
+    {
+      "id": "straddle_cut",
+      "role": "flight",
+      "station": 2,
+      "pose": "moy_straddle",
+      "pos": [0.44, 2.38, 0],
+      "pitch": -46,
+      "twist": 38,
+      "arch": -14,
+      "headTilt": -8,
+      "lSh": [124, 18, 0],
+      "rSh": [124, 18, 0],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [86, 62, 16],
+      "rHip": [86, 62, 16]
+    },
+    {
+      "id": "finish_hs",
+      "role": "exit",
+      "station": 3,
+      "pose": "handstand",
+      "pos": [1.85, 2.78, 0],
+      "pitch": 180,
+      "twist": 180,
+      "arch": 2,
+      "headTilt": 20,
+      "anchor": { "joint": "handsMid", "to": "pbMid" },
+      "pins": {
+        "lHand": { "anchor": "pbRailR", "pole": [-1, 0, 0.3] },
+        "rHand": { "anchor": "pbRailL", "pole": [-1, 0, -0.3] }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "under_arc",
+      "type": "swingArc",
+      "station": 1,
+      "pivot": "pbMid",
+      "radius": 1.12,
+      "startDeg": -140,
+      "endDeg": -35
+    },
+    {
+      "id": "cut_arc",
+      "type": "flightArc",
+      "fromPhase": 2,
+      "toPhase": 3,
+      "fromJoint": "pelvis",
+      "toJoint": "pelvis",
+      "apex": [1.14, 3.06, 0],
+      "trimStart": 26,
+      "trimEnd": 26
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "ub_sole_circle_v3",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "layout": {
+    "paddingPx": 12
+  },
+  "rig": {
+    "type": "UB",
+    "layout": "single-bar-sequence",
+    "showLowBarContext": false,
+    "stations": [-2.2, -1.1, 0.0, 1.1, 2.2],
+    "uprightStations": [0, 4],
+    "lowBarStations": [],
+    "lowBarOffsetX": 0,
+    "highBarY": 2.48,
+    "lowBarY": 1.66,
+    "floorY": 1.24
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 1,
+    "scale": 82
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "sole_bwd",
+      "pivot": "highBar",
+      "stations": [0, 1, 2, 3, 4],
+      "rotation": "backward",
+      "direction": "CCW",
+      "contact": "sole-circle",
+      "exactAngles": true,
+      "angles": [112, 182, 258, 336, 422],
+      "legsTogether": true,
+      "releaseFeetOnLast": false,
+      "roles": ["entry", "setup", "core", "setup", "exit"]
+    }
+  ],
+  "arrows": [
+    {
+      "id": "sole_dir",
+      "type": "swingArc",
+      "pivot": "s2.highBar",
+      "radius": 0.94,
+      "startDeg": -162,
+      "endDeg": -22
+    }
+  ]
+}

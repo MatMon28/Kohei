@@ -1,0 +1,125 @@
+{
+  "id": "cop-wag-FX-4.605",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "FX",
+  "nameEn": "Arabian double salto piked",
+  "originalRef": "public/cop-media/skills/wag/FX/FX_4.605_F.webp",
+  "rig": {
+    "type": "FX",
+    "xStart": -2.9,
+    "xEnd": 2.9,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 86
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "takeoff",
+      "role": "entry",
+      "pose": "takeoff_back",
+      "pos": [
+        -2.6,
+        0.85,
+        0
+      ],
+      "pitch": 12,
+      "twist": 180,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": "floorY",
+        "axis": "y"
+      }
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "arabian_double_pike",
+      "startPos": [
+        -2.35,
+        1.15,
+        0
+      ],
+      "endPos": [
+        2.35,
+        1.05,
+        0
+      ],
+      "apexY": 2.95,
+      "direction": "CW",
+      "startPitch": 20,
+      "somersaultDeg": 700,
+      "startTwist": 180,
+      "twistDeg": 180,
+      "twistStartT": 0,
+      "twistEndT": 0.22,
+      "tValues": [
+        0.1,
+        0.28,
+        0.48,
+        0.68,
+        0.86
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.1,
+          "pose": "layout_twist"
+        },
+        {
+          "t": 0.28,
+          "pose": "pike"
+        },
+        {
+          "t": 0.48,
+          "pose": "pike"
+        },
+        {
+          "t": 0.68,
+          "pose": "pike"
+        },
+        {
+          "t": 0.86,
+          "pose": "pike_open"
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "pose": "landing",
+      "pos": [
+        2.6,
+        0.82,
+        0
+      ],
+      "pitch": 736,
+      "alignTwistToPrev": true,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": "floorY",
+        "axis": "y"
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "type": "twistArrow",
+      "phase": 1,
+      "turns": "½",
+      "dir": 1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    }
+  ]
+}

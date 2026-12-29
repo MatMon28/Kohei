@@ -1,0 +1,141 @@
+{
+  "id": "cop-mag-PH-II.35",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "name": "1/1 spindle with legs straddled or together on the pommels inside max 2 circles",
+  "camera": {
+    "yaw": 5,
+    "pitch": 17,
+    "scale": 70
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "first_circle_spindle",
+      "label": "First Circle — ½ Spindle",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.25,
+          -1.95,
+          -0.65,
+          0.65,
+          1.95,
+          3.25
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "bodyHeight": 0.16,
+        "showStubLegs": false,
+        "stripPadLeft": 0.48,
+        "stripPadRight": 0.48
+      },
+      "segments": [
+        {
+          "type": "PhOrbitSegment",
+          "id": "circle_1_spindle",
+          "form": "flair",
+          "samples": 6,
+          "stations": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "startOrbitDeg": 0,
+          "totalOrbitDeg": 360,
+          "orbitDir": 1,
+          "startTwist": 90,
+          "spindleDeg": -180,
+          "emphasis": [
+            "entry",
+            "core",
+            "core",
+            "core",
+            "core",
+            "exit"
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "row1_spindle_twist",
+          "type": "twistArrow",
+          "phase": 3,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "second_circle_spindle",
+      "label": "Second Circle — 1/1 Spindle Completion",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -2.92,
+          -1.46,
+          0,
+          1.46,
+          2.92
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "bodyHeight": 0.16,
+        "showStubLegs": false,
+        "stripPadLeft": 0.48,
+        "stripPadRight": 0.48
+      },
+      "segments": [
+        {
+          "type": "PhOrbitSegment",
+          "id": "circle_2_spindle",
+          "form": "flair",
+          "samples": 5,
+          "stations": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "startOrbitDeg": 90,
+          "totalOrbitDeg": 270,
+          "orbitDir": 1,
+          "startTwist": -90,
+          "spindleDeg": -180,
+          "emphasis": [
+            "entry",
+            "core",
+            "core",
+            "core",
+            "exit"
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "row2_spindle_twist",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "1/1",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ],
+  "nameEn": "1/1 spindle with legs straddled or together on the pommels inside max 2 circles",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR2_035.svg"
+}

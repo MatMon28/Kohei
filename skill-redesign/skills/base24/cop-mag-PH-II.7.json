@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-PH-II.7",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Circles in cross support frontways on end",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR2_007.svg",
+  "extends": "ph_cross_circle_v3"
+}

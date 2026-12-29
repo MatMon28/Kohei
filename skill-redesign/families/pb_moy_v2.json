@@ -1,0 +1,323 @@
+{
+  "id": "pb_moy_v2",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": {
+    "type": "PB",
+    "xStart": -3.15,
+    "xEnd": 3.05,
+    "railY": 1.76,
+    "railHalfGap": 0.24,
+    "floorY": 0.15,
+    "stations": [
+      -2.52,
+      -1.25,
+      0.25,
+      2.38
+    ],
+    "uprightX": [
+      -2.95,
+      2.85
+    ]
+  },
+  "camera": {
+    "yaw": 8,
+    "pitch": 11,
+    "scale": 74
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "start_hs",
+      "role": "entry",
+      "emphasis": "entry",
+      "station": 0,
+      "direction": "CCW",
+      "pitch": 180,
+      "twist": 0,
+      "arch": 2,
+      "headTilt": 18,
+      "legsTogether": true,
+      "lSh": [
+        174,
+        14,
+        0
+      ],
+      "rSh": [
+        174,
+        14,
+        0
+      ],
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "gripHalfGap": 0.24,
+      "pos": [
+        -2.52,
+        2.74,
+        0
+      ],
+      "anchor": {
+        "joint": "handsMid",
+        "to": "pbMid"
+      },
+      "autoBarGrip": {
+        "anchor": "pbMid"
+      }
+    },
+    {
+      "type": "BarSwingSegment",
+      "id": "under_rail_swing",
+      "station": 1,
+      "pivot": "pbMid",
+      "direction": "CCW",
+      "twist": 0,
+      "gripHalfGap": 0.24,
+      "radius": 0.92,
+      "legsTogether": true,
+      "angles": [
+        -150,
+        -94,
+        -36
+      ],
+      "exactAngles": true,
+      "roles": [
+        "setup",
+        "setup",
+        "core"
+      ],
+      "emphasis": [
+        "setup",
+        "setup",
+        "core"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 8,
+          "headTilt": 8,
+          "lSh": [
+            168,
+            12,
+            0
+          ],
+          "rSh": [
+            168,
+            12,
+            0
+          ],
+          "lHip": [
+            -6,
+            0,
+            0
+          ],
+          "rHip": [
+            -6,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.5,
+          "arch": -14,
+          "headTilt": -6,
+          "lSh": [
+            168,
+            12,
+            0
+          ],
+          "rSh": [
+            168,
+            12,
+            0
+          ],
+          "lHip": [
+            44,
+            0,
+            0
+          ],
+          "rHip": [
+            44,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -24,
+          "headTilt": -14,
+          "lSh": [
+            158,
+            12,
+            0
+          ],
+          "rSh": [
+            158,
+            12,
+            0
+          ],
+          "lHip": [
+            108,
+            0,
+            0
+          ],
+          "rHip": [
+            108,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "moy_straddle_cut",
+      "startPos": [
+        -0.36,
+        1.98,
+        0
+      ],
+      "endPos": [
+        2.05,
+        2.52,
+        0
+      ],
+      "apexY": 2.94,
+      "direction": "CCW",
+      "somersaultDeg": -108,
+      "startPitch": -64,
+      "pitchCurve": "linear",
+      "twistDeg": 0,
+      "tValues": [
+        0.22,
+        0.64
+      ],
+      "phaseIds": [
+        "moy_pike_peak",
+        "straddle_cut"
+      ],
+      "roles": [
+        "core",
+        "core"
+      ],
+      "emphasis": [
+        "core",
+        "core"
+      ],
+      "keyPoses": [
+        {
+          "t": 0.22,
+          "arch": -22,
+          "headTilt": -12,
+          "legsTogether": true,
+          "lSh": [
+            146,
+            16,
+            0
+          ],
+          "rSh": [
+            146,
+            16,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            112,
+            0,
+            0
+          ],
+          "rHip": [
+            112,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.64,
+          "arch": -10,
+          "headTilt": 12,
+          "hipTwist": 22,
+          "shoulderTwist": -8,
+          "legsTogether": false,
+          "lSh": [
+            156,
+            16,
+            0
+          ],
+          "rSh": [
+            156,
+            16,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            82,
+            66,
+            18
+          ],
+          "rHip": [
+            82,
+            66,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "finish_hs",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 3,
+      "direction": "CCW",
+      "pitch": -180,
+      "twist": 0,
+      "arch": 2,
+      "headTilt": 18,
+      "legsTogether": true,
+      "lSh": [
+        174,
+        14,
+        0
+      ],
+      "rSh": [
+        174,
+        14,
+        0
+      ],
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "gripHalfGap": 0.24,
+      "pos": [
+        2.38,
+        2.74,
+        0
+      ],
+      "anchor": {
+        "joint": "handsMid",
+        "to": "pbMid"
+      },
+      "autoBarGrip": {
+        "anchor": "pbMid"
+      }
+    }
+  ],
+  "arrows": []
+}

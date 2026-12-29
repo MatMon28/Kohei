@@ -1,0 +1,67 @@
+{
+  "id": "cop-mag-FX-I.2",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "V-sit (2 s.)",
+  "rig": {
+    "type": "FX",
+    "xStart": -1.1,
+    "xEnd": 1.1,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 2,
+    "scale": 116
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "v_sit_hold",
+      "role": "hold",
+      "emphasis": "static",
+      "pose": "v_sit",
+      "pos": [0, 0.25, 0],
+      "pitch": -44,
+      "twist": 0,
+      "arch": 6,
+      "headTilt": 40,
+      "lSh": [38, 10, 0],
+      "rSh": [38, 10, 0],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [140, 0, 0],
+      "rHip": [140, 0, 0],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "handFlat": true,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [0.0, 0, 0.14],
+          "flat": true,
+          "surfaceNormal": [0, 1, 0]
+        },
+        "rHand": {
+          "pos": [0.0, 0, -0.14],
+          "flat": true,
+          "surfaceNormal": [0, 1, 0]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hold",
+      "type": "holdBadge",
+      "phase": 0,
+      "text": "2s",
+      "offset": [0, -0.78, 0]
+    }
+  ]
+}

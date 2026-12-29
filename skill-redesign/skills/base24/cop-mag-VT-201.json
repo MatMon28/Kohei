@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-VT-201",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Forward handspring",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR2_201.svg",
+  "extends": "vt_handspring_v3"
+}

@@ -1,0 +1,359 @@
+{
+  "id": "cop-wag-UB-5.610",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Pike sole circle backward with counter stretched – reverse hecht in layout position over HB to hang (Nabieva); also with 1/2 turn (180°) to hang in mixed L-grip (Derwael)",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_5.610_F.webp",
+  "camera": {
+    "yaw": 5,
+    "pitch": 1,
+    "scale": 76
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "nabieva",
+      "label": "Nabieva (Straight Reverse Hecht)",
+      "rig": {
+        "type": "UB",
+        "layout": "single-bar-sequence",
+        "showLowBarContext": true,
+        "stations": [
+          -2.1,
+          2.1
+        ],
+        "pivotDots": [
+          -0.65,
+          0.65
+        ],
+        "lowBarOffsetX": -0.78,
+        "highBarY": 2.48,
+        "lowBarY": 1.66,
+        "floorY": 0
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "sole_circle_row1",
+          "pivot": "highBar",
+          "station": 0,
+          "direction": "CW",
+          "contact": "sole-circle",
+          "startAngle": -106,
+          "endAngle": -192,
+          "samples": 3,
+          "twist": 180,
+          "legsTogether": true,
+          "releaseFeetOnLast": true
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "nabieva_flight",
+          "startPos": [
+            -1.85,
+            2.86,
+            0
+          ],
+          "endPos": [
+            1.85,
+            2.05,
+            0
+          ],
+          "apexY": 3.55,
+          "direction": "CW",
+          "startPitch": 106,
+          "somersaultDeg": 226,
+          "startTwist": 180,
+          "twistDeg": 0,
+          "tValues": [
+            0.25,
+            0.55,
+            0.82
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.25,
+              "arch": 24,
+              "headTilt": 18,
+              "lSh": [
+                148,
+                12,
+                0
+              ],
+              "rSh": [
+                148,
+                12,
+                0
+              ],
+              "lHip": [
+                -16,
+                0,
+                0
+              ],
+              "rHip": [
+                -16,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.55,
+              "arch": 12,
+              "headTilt": 12,
+              "lSh": [
+                162,
+                10,
+                0
+              ],
+              "rSh": [
+                162,
+                10,
+                0
+              ],
+              "lHip": [
+                -8,
+                0,
+                0
+              ],
+              "rHip": [
+                -8,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.82,
+              "arch": -4,
+              "headTilt": 8,
+              "lSh": [
+                174,
+                8,
+                0
+              ],
+              "rSh": [
+                174,
+                8,
+                0
+              ],
+              "lHip": [
+                6,
+                0,
+                0
+              ],
+              "rHip": [
+                6,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "nabieva_catch",
+          "role": "exit",
+          "pose": "hang",
+          "station": 1,
+          "direction": "CW",
+          "pos": [
+            2.1,
+            1.56,
+            0
+          ],
+          "pitch": 354,
+          "twist": 180,
+          "legsTogether": true,
+          "anchor": {
+            "joint": "handsMid",
+            "to": "highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "highBar"
+          }
+        }
+      ],
+      "arrows": []
+    },
+    {
+      "id": "derwael_180",
+      "label": "Derwael (1/2 Turn to Mixed L-Grip)",
+      "rig": {
+        "type": "UB",
+        "layout": "single-bar-sequence",
+        "showLowBarContext": true,
+        "stations": [
+          -2.1,
+          2.1
+        ],
+        "pivotDots": [
+          -0.65,
+          0.65
+        ],
+        "lowBarOffsetX": -0.78,
+        "highBarY": 2.48,
+        "lowBarY": 1.66,
+        "floorY": 0
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "sole_circle_row2",
+          "pivot": "highBar",
+          "station": 0,
+          "direction": "CW",
+          "contact": "sole-circle",
+          "startAngle": -106,
+          "endAngle": -192,
+          "samples": 3,
+          "twist": 180,
+          "legsTogether": true,
+          "releaseFeetOnLast": true
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "derwael_flight",
+          "startPos": [
+            -1.85,
+            2.86,
+            0
+          ],
+          "endPos": [
+            1.85,
+            2.05,
+            0
+          ],
+          "apexY": 3.55,
+          "direction": "CW",
+          "startPitch": 106,
+          "somersaultDeg": 226,
+          "startTwist": 180,
+          "twistDeg": 180,
+          "twistStartT": 0.42,
+          "twistEndT": 0.94,
+          "tValues": [
+            0.25,
+            0.55,
+            0.82
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.25,
+              "arch": 24,
+              "headTilt": 18,
+              "lSh": [
+                148,
+                12,
+                0
+              ],
+              "rSh": [
+                148,
+                12,
+                0
+              ],
+              "lHip": [
+                -16,
+                0,
+                0
+              ],
+              "rHip": [
+                -16,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.55,
+              "arch": 10,
+              "headTilt": 12,
+              "lSh": [
+                154,
+                12,
+                0
+              ],
+              "rSh": [
+                154,
+                12,
+                0
+              ],
+              "lHip": [
+                -4,
+                0,
+                0
+              ],
+              "rHip": [
+                -4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.82,
+              "arch": 2,
+              "headTilt": 10,
+              "lSh": [
+                172,
+                10,
+                30
+              ],
+              "rSh": [
+                172,
+                8,
+                0
+              ],
+              "lHip": [
+                4,
+                0,
+                0
+              ],
+              "rHip": [
+                4,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "derwael_catch",
+          "role": "exit",
+          "pose": "mixed_el_grip_hang",
+          "station": 1,
+          "direction": "CW",
+          "pos": [
+            2.1,
+            1.56,
+            0
+          ],
+          "pitch": 354,
+          "twist": 360,
+          "legsTogether": true,
+          "straightArms": true,
+          "anchor": {
+            "joint": "handsMid",
+            "to": "highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "highBar"
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "type": "twistArrow",
+          "phase": 5,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.25,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "id": "cop-mag-HB-I.13",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Giant swing forward",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR1_013.svg",
+  "extends": "hb_giant_v3",
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "giant_fwd",
+      "station": 0,
+      "pivot": "highBar",
+      "direction": "CW",
+      "exactAngles": true,
+      "angles": [
+        90,
+        30,
+        -35,
+        -95,
+        -155,
+        -215
+      ],
+      "twist": 180,
+      "legsTogether": true,
+      "allowOverlap": true,
+      "roles": [
+        "entry",
+        "setup",
+        "core",
+        "core",
+        "setup",
+        "exit"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": -2,
+          "headTilt": 10,
+          "lSh": [
+            176,
+            6,
+            0
+          ],
+          "rSh": [
+            176,
+            6,
+            0
+          ],
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.4,
+          "arch": -14,
+          "headTilt": -6,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.7,
+          "arch": 14,
+          "headTilt": 10,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            -10,
+            0,
+            0
+          ],
+          "rHip": [
+            -10,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": 2,
+          "headTilt": 12,
+          "lSh": [
+            176,
+            6,
+            0
+          ],
+          "rSh": [
+            176,
+            6,
+            0
+          ],
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "arrows": [
+    {
+      "id": "dir_left",
+      "type": "swingArc",
+      "station": 0,
+      "pivot": "highBar",
+      "radius": 1.48,
+      "startDeg": 215,
+      "endDeg": 140
+    },
+    {
+      "id": "dir_right",
+      "type": "swingArc",
+      "station": 0,
+      "pivot": "highBar",
+      "radius": 1.48,
+      "startDeg": 35,
+      "endDeg": -40
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-PB-II.7",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Any L-sit on 1 or 2 rails (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/PB/PB_GR2_007.svg",
+  "extends": "pb_support_hold_v3"
+}

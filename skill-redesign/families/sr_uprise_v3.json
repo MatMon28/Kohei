@@ -1,0 +1,201 @@
+{
+  "id": "sr_uprise_v3",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -2.75,
+      -1.45,
+      -0.15,
+      1.25,
+      2.75
+    ],
+    "ringY": 1.56,
+    "ringHalfGap": 0.24,
+    "ringHalfGaps": [
+      0.24,
+      0.24,
+      0.24,
+      0.46,
+      0.26
+    ],
+    "strapTopY": 2.72,
+    "ringAxis": "z"
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 2,
+    "scale": 80
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "back_hang",
+      "role": "entry",
+      "emphasis": "entry",
+      "station": 0,
+      "pose": "hang",
+      "pos": [
+        -3.4,
+        1.62,
+        0
+      ],
+      "pitch": 84,
+      "twist": 0,
+      "arch": 8,
+      "legsTogether": true,
+      "straightArms": [
+        -1,
+        0.05,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "downswing",
+      "role": "setup",
+      "emphasis": "setup",
+      "station": 1,
+      "pose": "hang",
+      "pos": [
+        -1.62,
+        0.6,
+        0
+      ],
+      "pitch": 24,
+      "twist": 0,
+      "arch": 12,
+      "legsTogether": true,
+      "straightArms": [
+        -0.4,
+        -0.92,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "upswing",
+      "role": "core",
+      "emphasis": "core",
+      "station": 2,
+      "pose": "hang",
+      "pos": [
+        0.35,
+        0.68,
+        0
+      ],
+      "pitch": -36,
+      "twist": 0,
+      "arch": -12,
+      "lHip": [
+        18,
+        0,
+        0
+      ],
+      "rHip": [
+        18,
+        0,
+        0
+      ],
+      "legsTogether": true,
+      "straightArms": [
+        0.55,
+        -0.83,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "uprise_rise",
+      "role": "core",
+      "emphasis": "core",
+      "station": 3,
+      "pose": "support",
+      "pos": [
+        1.35,
+        1.48,
+        0
+      ],
+      "pitch": -18,
+      "twist": 32,
+      "arch": -6,
+      "lHip": [
+        10,
+        0,
+        0
+      ],
+      "rHip": [
+        10,
+        0,
+        0
+      ],
+      "legsTogether": true,
+      "straightArms": [
+        0.32,
+        0.95,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "support_finish",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 4,
+      "pose": "support",
+      "pos": [
+        2.65,
+        1.66,
+        0
+      ],
+      "pitch": 4,
+      "twist": 0,
+      "arch": -4,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    }
+  ],
+  "arrows": []
+}

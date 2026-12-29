@@ -1,0 +1,162 @@
+{
+  "id": "cop-mag-SR-II.4",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -1.2,
+      1.2
+    ],
+    "ringY": 1.18,
+    "ringHalfGap": 0.68,
+    "ringHalfGaps": [
+      0.01,
+      0.68
+    ],
+    "ringAxis": "x",
+    "strapTopY": 2.75
+  },
+  "camera": {
+    "yaw": 0,
+    "pitch": 0,
+    "scale": 92
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "inverted_cross_side",
+      "role": "hold",
+      "emphasis": "static",
+      "station": 0,
+      "pose": "inverted_cross",
+      "facing": "inverted",
+      "pos": [
+        -1.2,
+        1.63,
+        0
+      ],
+      "pitch": 180,
+      "roll": 0,
+      "twist": 12,
+      "arch": 0,
+      "headTilt": 0,
+      "legsTogether": true,
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "inverted_cross_front",
+      "role": "hold",
+      "emphasis": "static",
+      "station": 1,
+      "pose": "inverted_cross",
+      "facing": "inverted",
+      "pos": [
+        1.2,
+        1.63,
+        0
+      ],
+      "pitch": 180,
+      "roll": 0,
+      "twist": 86,
+      "arch": 0,
+      "headTilt": 0,
+      "legsTogether": true,
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "pins": {
+        "lHand": {
+          "anchor": "ringL",
+          "gripDir": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "pole": [
+            0.0,
+            0.0,
+            -1.0
+          ]
+        },
+        "rHand": {
+          "anchor": "ringR",
+          "gripDir": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "pole": [
+            0.0,
+            0.0,
+            -1.0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "equals",
+      "type": "holdBadge",
+      "phase": 0,
+      "offset": [
+        1.2,
+        -0.25,
+        0
+      ],
+      "text": "="
+    },
+    {
+      "id": "hold_side",
+      "type": "holdBadge",
+      "phase": 0,
+      "offset": [
+        0,
+        -1.02,
+        0
+      ],
+      "text": "2s"
+    },
+    {
+      "id": "hold_front",
+      "type": "holdBadge",
+      "phase": 1,
+      "offset": [
+        0,
+        -1.02,
+        0
+      ],
+      "text": "2s"
+    }
+  ],
+  "nameEn": "Inverted cross (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_004.svg",
+  "apparatus": "SR"
+}

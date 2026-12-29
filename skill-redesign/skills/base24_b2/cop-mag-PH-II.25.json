@@ -1,0 +1,34 @@
+{
+  "id": "cop-mag-PH-II.25",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Any 1/4 spindle",
+  "rig": {
+    "type": "PH",
+    "layout": "continuous-strip",
+    "stations": [-2.6, -1.3, 0.0, 1.3, 2.6],
+    "horseTopY": 1.15,
+    "pommelHalfGap": 0.22,
+    "showPommels": false
+  },
+  "camera": { "yaw": 14, "pitch": 22, "scale": 80 },
+  "segments": [
+    {
+      "type": "PhOrbitSegment",
+      "id": "spindle_q",
+      "form": "circle",
+      "samples": 5,
+      "stations": [0, 1, 2, 3, 4],
+      "startOrbitDeg": 0,
+      "totalOrbitDeg": 360,
+      "orbitDir": 1,
+      "startTwist": 90,
+      "spindleDeg": 90
+    }
+  ],
+  "arrows": [
+    { "id": "sp_orb", "type": "orbitArrow", "layer": "back", "station": 2, "center": "pommelMid", "offset": [0, 0.28, 0], "rx": 0.98, "rz": 0.50, "startDeg": 195, "endDeg": 505 },
+    { "id": "sp_tw", "type": "twistArrow", "phase": 2, "turns": "¼", "dir": 1, "radius": 0.34, "labelOffset": "auto" }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-VT-301",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Handspring sideways with 1/4 turn",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR3_301.svg",
+  "extends": "vt_tsukahara_v3"
+}

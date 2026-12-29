@@ -1,0 +1,137 @@
+{
+  "id": "ph_spindle_v2",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "camera": {
+    "yaw": 5,
+    "pitch": 17,
+    "scale": 74
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "circle_spindle_row",
+      "label": "Circle ½ Spindle",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -2.92,
+          -1.46,
+          0,
+          1.46,
+          2.92
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "bodyHeight": 0.16,
+        "showStubLegs": false,
+        "stripPadLeft": 0.48,
+        "stripPadRight": 0.48
+      },
+      "segments": [
+        {
+          "type": "PhOrbitSegment",
+          "id": "circle_spindle",
+          "form": "circle",
+          "samples": 5,
+          "stations": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "orbitDir": 1,
+          "baseTwist": 90,
+          "spindleDeg": -180,
+          "emphasis": [
+            "entry",
+            "core",
+            "core",
+            "core",
+            "exit"
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "circle_spindle_twist",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": [
+            0,
+            0.56
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flair_spindle_row",
+      "label": "Flair ½ Spindle",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -2.92,
+          -1.46,
+          0,
+          1.46,
+          2.92
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "bodyHeight": 0.16,
+        "showStubLegs": false,
+        "stripPadLeft": 0.48,
+        "stripPadRight": 0.48
+      },
+      "segments": [
+        {
+          "type": "PhOrbitSegment",
+          "id": "flair_spindle",
+          "form": "flair",
+          "samples": 5,
+          "stations": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "orbitDir": 1,
+          "baseTwist": 90,
+          "spindleDeg": -180,
+          "emphasis": [
+            "entry",
+            "core",
+            "core",
+            "core",
+            "exit"
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "flair_spindle_twist",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": [
+            0,
+            0.62
+          ]
+        }
+      ]
+    }
+  ]
+}

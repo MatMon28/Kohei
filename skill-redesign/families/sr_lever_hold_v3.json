@@ -1,0 +1,48 @@
+{
+  "id": "sr_lever_hold_v3",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "rig": {
+    "type": "SR",
+    "centerX": 0,
+    "ringY": 1.75,
+    "ringHalfGap": 0.24,
+    "strapTopHalfGap": 0.24,
+    "strapTopY": 2.65,
+    "ringRadius": 0.1,
+    "ringAxis": "z"
+  },
+  "camera": { "yaw": 10, "pitch": 4, "scale": 116 },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "front_lever",
+      "role": "hold",
+      "emphasis": "static",
+      "pose": "front_lever",
+      "pos": [-0.52, 1.28, 0],
+      "pitch": -90,
+      "twist": 0,
+      "facing": "supine",
+      "legsTogether": true,
+      "straightArms": [-0.50, -0.866, 0],
+      "lSh": [122, 14, 0],
+      "rSh": [122, 14, 0],
+      "pins": {
+        "lHand": { "anchor": "ringL" },
+        "rHand": { "anchor": "ringR" }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hold",
+      "type": "holdBadge",
+      "anchor": "ringsMid",
+      "offset": [0, -0.84, 0],
+      "text": "2s"
+    }
+  ]
+}

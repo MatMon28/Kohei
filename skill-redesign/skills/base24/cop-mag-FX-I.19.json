@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-FX-I.19",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "Handstand (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/FX/FX_GR1_019.svg",
+  "extends": "fx_hold_v3"
+}

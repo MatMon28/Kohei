@@ -1,0 +1,105 @@
+{
+  "id": "cop-mag-VT-119",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Handspring sideways with 1/4 turn and salto forward tucked with 1/2 turn, or Tsukahara tucked with 1/1 turn",
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "tsukahara_sideways_tuck_half",
+      "rig": { "type": "VT", "springboardX": -2.2, "tableX": -0.25, "tableY": 1.35, "matStart": 0.95, "matEnd": 4.45 },
+      "camera": { "yaw": 5, "pitch": 2, "scale": 70 },
+      "segments": [
+        { "type": "VaultEntrySegment", "id": "te_a", "entryStyle": "tsukahara", "preFlightX": -1.55, "preFlightY": 2.02, "blockPitch": 176 },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "tp_a",
+          "startPos": [0.35, 2.38, 0],
+          "endPos": [3.8, 0.96, 0],
+          "apexY": 3.16,
+          "direction": "CW",
+          "startPitch": 184,
+          "somersaultDeg": 524,
+          "startTwist": 95,
+          "twistDeg": 265,
+          "twistStartT": 0.08,
+          "twistEndT": 0.85,
+          "tValues": [0.22, 0.50, 0.78],
+          "legsTogether": true,
+          "keyPoses": [
+            { "t": 0.22, "pose": "tuck", "arch": -28, "lHip": [122, 0, 0], "rHip": [122, 0, 0], "lKnee": 120, "rKnee": 120 },
+            { "t": 0.50, "pose": "tuck", "arch": -34, "lHip": [128, 0, 0], "rHip": [128, 0, 0], "lKnee": 124, "rKnee": 124 },
+            { "t": 0.78, "pose": "tuck_open", "arch": -10, "lHip": [42, 0, 0], "rHip": [42, 0, 0], "lKnee": 24, "rKnee": 24 }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tl_a",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [4.05, 0.84, 0],
+          "pitch": 712,
+          "twist": 360,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "anchor": { "joint": "feetMid", "to": [4.05, 0, 0] }
+        }
+      ],
+      "arrows": [
+        { "id": "tw_a", "type": "twistArrow", "phase": 4, "turns": "½", "dir": 1, "radius": 0.24, "labelOffset": "auto" }
+      ]
+    },
+    {
+      "id": "tsukahara_tuck_full",
+      "rig": { "type": "VT", "springboardX": -2.2, "tableX": -0.25, "tableY": 1.35, "matStart": 0.95, "matEnd": 4.45 },
+      "camera": { "yaw": 5, "pitch": 2, "scale": 70 },
+      "segments": [
+        { "type": "VaultEntrySegment", "id": "te_b", "entryStyle": "tsukahara", "preFlightX": -1.55, "preFlightY": 2.02, "blockPitch": 176 },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "tp_b",
+          "startPos": [0.35, 2.38, 0],
+          "endPos": [3.8, 0.96, 0],
+          "apexY": 3.18,
+          "direction": "CW",
+          "startPitch": 184,
+          "somersaultDeg": 524,
+          "startTwist": 180,
+          "twistDeg": 360,
+          "twistStartT": 0.14,
+          "twistEndT": 0.84,
+          "tValues": [0.22, 0.50, 0.78],
+          "legsTogether": true,
+          "keyPoses": [
+            { "t": 0.22, "pose": "tuck", "arch": -30, "lHip": [126, 0, 0], "rHip": [126, 0, 0], "lKnee": 122, "rKnee": 122 },
+            { "t": 0.50, "pose": "tuck", "arch": -32, "lHip": [128, 0, 0], "rHip": [128, 0, 0], "lKnee": 122, "rKnee": 122 },
+            { "t": 0.78, "pose": "tuck_open", "arch": -10, "lHip": [40, 0, 0], "rHip": [40, 0, 0], "lKnee": 22, "rKnee": 22 }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tl_b",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [4.05, 0.84, 0],
+          "pitch": 712,
+          "twist": 540,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "anchor": { "joint": "feetMid", "to": [4.05, 0, 0] }
+        }
+      ],
+      "arrows": [
+        { "id": "tw_b", "type": "twistArrow", "phase": 4, "turns": "1/1", "dir": 1, "radius": 0.26, "labelOffset": "auto" }
+      ]
+    }
+  ]
+}

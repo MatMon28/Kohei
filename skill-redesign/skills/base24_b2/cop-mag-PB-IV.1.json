@@ -1,0 +1,100 @@
+{
+  "id": "cop-mag-PB-IV.1",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Salto forward piked or straight, also with 1/2 turn",
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 12
+  },
+  "rows": [
+    {
+      "id": "pb_fwd_pike",
+      "rig": { "type": "PB", "xStart": -2.6, "xEnd": 4.25, "railY": 1.72, "railHalfGap": 0.24, "showUprights": false, "stations": [-2.0, -0.95, 0.1], "floorY": 0.0 },
+      "camera": { "yaw": 14, "pitch": 8, "scale": 72 },
+      "segments": [
+        { "type": "PbSwingSegment", "id": "d1_sw", "mode": "support", "stations": [0, 1, 2], "pitches": [126, 18, -56], "twist": 0, "legsTogether": true, "roles": ["entry", "setup", "core"] },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "d1_fl",
+          "startPos": [0.35, 2.35, 0.55],
+          "endPos": [3.05, 0.96, 1.35],
+          "apexY": 3.25,
+          "direction": "CW",
+          "startPitch": -42,
+          "somersaultDeg": 398,
+          "startTwist": 0,
+          "twistDeg": 0,
+          "tValues": [0.22, 0.56],
+          "legsTogether": true,
+          "keyPoses": [
+            { "t": 0.22, "arch": -18, "lSh": [168, 8, 0], "rSh": [168, 8, 0], "lElb": 4, "rElb": 4, "lHip": [98, 0, 0], "rHip": [98, 0, 0], "lKnee": 0, "rKnee": 0 },
+            { "t": 0.56, "arch": -22, "lSh": [112, 10, 0], "rSh": [112, 10, 0], "lElb": 8, "rElb": 8, "lHip": [108, 0, 0], "rHip": [108, 0, 0], "lKnee": 0, "rKnee": 0 }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d1_land",
+          "role": "exit",
+          "pose": "landing",
+          "pos": [3.2, 0.84, 1.35],
+          "pitch": 356,
+          "twist": 0,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "anchor": { "joint": "feetMid", "to": [3.2, 0, 1.35] }
+        }
+      ],
+      "arrows": [
+        { "id": "d1_dir", "type": "swingArc", "pivot": [-0.95, 1.72, 0], "radius": 0.88, "startDeg": -146, "endDeg": -34 }
+      ]
+    },
+    {
+      "id": "pb_fwd_pike_half",
+      "rig": { "type": "PB", "xStart": -2.6, "xEnd": 4.25, "railY": 1.72, "railHalfGap": 0.24, "showUprights": false, "stations": [-2.0, -0.95, 0.1], "floorY": 0.0 },
+      "camera": { "yaw": 14, "pitch": 8, "scale": 72 },
+      "segments": [
+        { "type": "PbSwingSegment", "id": "d2_sw", "mode": "support", "stations": [0, 1, 2], "pitches": [126, 18, -56], "twist": 0, "legsTogether": true, "roles": ["entry", "setup", "core"] },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "d2_fl",
+          "startPos": [0.35, 2.35, 0.55],
+          "endPos": [3.05, 0.96, 1.35],
+          "apexY": 3.25,
+          "direction": "CW",
+          "startPitch": -42,
+          "somersaultDeg": 398,
+          "startTwist": 0,
+          "twistDeg": 180,
+          "twistStartT": 0.35,
+          "twistEndT": 0.92,
+          "tValues": [0.22, 0.56],
+          "legsTogether": true,
+          "keyPoses": [
+            { "t": 0.22, "arch": -18, "lSh": [168, 8, 0], "rSh": [168, 8, 0], "lElb": 4, "rElb": 4, "lHip": [98, 0, 0], "rHip": [98, 0, 0], "lKnee": 0, "rKnee": 0 },
+            { "t": 0.56, "arch": -16, "lSh": [112, 10, 0], "rSh": [112, 10, 0], "lElb": 8, "rElb": 8, "lHip": [62, 0, 0], "rHip": [62, 0, 0], "lKnee": 0, "rKnee": 0 }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d2_land",
+          "role": "exit",
+          "pose": "landing",
+          "pos": [3.2, 0.84, 1.35],
+          "pitch": 356,
+          "twist": 180,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "anchor": { "joint": "feetMid", "to": [3.2, 0, 1.35] }
+        }
+      ],
+      "arrows": [
+        { "id": "d2_dir", "type": "swingArc", "pivot": [-0.95, 1.72, 0], "radius": 0.88, "startDeg": -146, "endDeg": -34 },
+        { "id": "d2_tw", "type": "twistArrow", "phase": 4, "turns": "½", "dir": 1, "radius": 0.24, "labelOffset": "auto" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "cop-wag-VT-4.32",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "VT",
+  "nameEn": "Round-off, flic-flac on – stretched salto backward with 1/1 twist (360°) off",
+  "originalRef": "public/cop-media/skills/wag/VT/VT_4.32.webp",
+  "extends": "vt_yurchenko_v2",
+  "twist": {
+    "phaseId": "inverted_twist",
+    "degrees": 360,
+    "label": "1/1",
+    "dir": 1,
+    "radius": 0.27,
+    "labelOffset": "auto"
+  }
+}

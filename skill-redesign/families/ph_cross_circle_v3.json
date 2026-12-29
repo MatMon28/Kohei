@@ -1,0 +1,147 @@
+{
+  "id": "ph_cross_circle_v3",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "rig": {
+    "type": "PH",
+    "layout": "continuous-strip",
+    "stations": [-3.4, -1.7, 0, 1.7, 3.4],
+    "horseTopY": 1.15,
+    "pommelHalfGap": 0.22,
+    "pommelOffsets": [0.38]
+  },
+  "camera": { "yaw": 12, "pitch": 10, "scale": 72 },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "cross_front0",
+      "role": "entry",
+      "emphasis": "entry",
+      "station": 0,
+      "pos": [-3.4, 1.62, 0],
+      "pitch": 62,
+      "roll": 0,
+      "twist": 0,
+      "arch": 4,
+      "lSh": [58, 10, 0],
+      "rSh": [58, 10, 0],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [-4, 0, 0],
+      "rHip": [-4, 0, 0],
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": { "anchor": "horseTop", "offset": [0, 0, -0.14], "flat": true, "surfaceNormal": [0, 1, 0] },
+        "rHand": { "anchor": "horseTop", "offset": [0, 0, 0.14], "flat": true, "surfaceNormal": [0, 1, 0] }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "cross_flank1",
+      "role": "setup",
+      "emphasis": "setup",
+      "station": 1,
+      "pos": [-1.7, 1.68, 0],
+      "pitch": 24,
+      "roll": 34,
+      "twist": 40,
+      "hipTwist": 0,
+      "arch": 4,
+      "lSh": [4, 8, 0],
+      "rSh": [24, 6, 0],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [8, 0, 0],
+      "rHip": [8, 0, 0],
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "rHand": { "anchor": "horseTop", "offset": [0, 0, 0.04], "flat": true, "surfaceNormal": [0, 1, 0] }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "cross_rear",
+      "role": "core",
+      "emphasis": "core",
+      "station": 2,
+      "pos": [0.0, 1.68, 0],
+      "pitch": -74,
+      "roll": 0,
+      "twist": 0,
+      "arch": 2,
+      "lSh": [-70, 10, 0],
+      "rSh": [-70, 10, 0],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [4, 0, 0],
+      "rHip": [4, 0, 0],
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": { "anchor": "horseTop", "offset": [0, 0, -0.14], "flat": true, "surfaceNormal": [0, 1, 0] },
+        "rHand": { "anchor": "horseTop", "offset": [0, 0, 0.14], "flat": true, "surfaceNormal": [0, 1, 0] }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "cross_flank2",
+      "role": "setup",
+      "emphasis": "setup",
+      "station": 3,
+      "pos": [1.7, 1.68, 0],
+      "pitch": -24,
+      "roll": -34,
+      "twist": -40,
+      "hipTwist": 0,
+      "arch": 4,
+      "lSh": [24, 6, 0],
+      "rSh": [4, 8, 0],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [8, 0, 0],
+      "rHip": [8, 0, 0],
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": { "anchor": "horseTop", "offset": [0, 0, -0.04], "flat": true, "surfaceNormal": [0, 1, 0] }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "cross_front1",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 4,
+      "pos": [3.4, 1.62, 0],
+      "pitch": 62,
+      "roll": 0,
+      "twist": 0,
+      "arch": 4,
+      "lSh": [58, 10, 0],
+      "rSh": [58, 10, 0],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [-4, 0, 0],
+      "rHip": [-4, 0, 0],
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": { "anchor": "horseTop", "offset": [0, 0, -0.14], "flat": true, "surfaceNormal": [0, 1, 0] },
+        "rHand": { "anchor": "horseTop", "offset": [0, 0, 0.14], "flat": true, "surfaceNormal": [0, 1, 0] }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "cross_dir",
+      "type": "swingArc",
+      "pivot": [0, 1.25, 0],
+      "radius": 0.96,
+      "startDeg": -38,
+      "endDeg": -142
+    }
+  ]
+}

@@ -1,0 +1,534 @@
+{
+  "id": "cop-mag-HB-II.16",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Tkatchev straight, also with 1/2 turn to mixed el-grip into back uprise to handstand",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_016.svg",
+  "camera": {
+    "yaw": 6,
+    "pitch": 0,
+    "scale": 78
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "straight_overgrip",
+      "label": "Straight Tkatchev",
+      "rig": {
+        "type": "HB",
+        "layout": "single-bar-sequence",
+        "stations": [
+          -2.1,
+          2.1
+        ],
+        "pivotDots": [
+          -0.65,
+          0.65
+        ],
+        "barY": 2.35,
+        "showGuide": true,
+        "showUprights": true
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "tap_swing",
+          "station": 0,
+          "pivot": "highBar",
+          "direction": "CW",
+          "startAngle": -108,
+          "endAngle": -196,
+          "samples": 3,
+          "radius": 0.96,
+          "twist": 180,
+          "legsTogether": true,
+          "roles": [
+            "entry",
+            "setup",
+            "setup"
+          ],
+          "emphasis": [
+            "entry",
+            "setup",
+            "setup"
+          ],
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": -14,
+              "headTilt": -6,
+              "lSh": [
+                172,
+                6,
+                0
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ],
+              "lHip": [
+                20,
+                0,
+                0
+              ],
+              "rHip": [
+                20,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "arch": 6,
+              "headTilt": 6,
+              "lSh": [
+                172,
+                6,
+                0
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ],
+              "lHip": [
+                -4,
+                0,
+                0
+              ],
+              "rHip": [
+                -4,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": 20,
+              "headTilt": 16,
+              "lSh": [
+                162,
+                8,
+                0
+              ],
+              "rSh": [
+                162,
+                8,
+                0
+              ],
+              "lHip": [
+                -16,
+                0,
+                0
+              ],
+              "rHip": [
+                -16,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "straight_flight",
+          "startPos": [
+            -2,
+            2.66,
+            0
+          ],
+          "endPos": [
+            1.85,
+            1.88,
+            0
+          ],
+          "apexY": 3.45,
+          "direction": "CW",
+          "startPitch": 106,
+          "somersaultDeg": 225,
+          "startTwist": 180,
+          "twistDeg": 0,
+          "legsTogether": true,
+          "tValues": [
+            0.22,
+            0.52,
+            0.8
+          ],
+          "roles": [
+            "core",
+            "core",
+            "core"
+          ],
+          "keyPoses": [
+            {
+              "t": 0.22,
+              "arch": 22,
+              "headTilt": 16,
+              "lSh": [
+                146,
+                12,
+                0
+              ],
+              "rSh": [
+                146,
+                12,
+                0
+              ],
+              "lHip": [
+                -16,
+                0,
+                0
+              ],
+              "rHip": [
+                -16,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.52,
+              "arch": 12,
+              "headTilt": 12,
+              "lSh": [
+                158,
+                10,
+                0
+              ],
+              "rSh": [
+                158,
+                10,
+                0
+              ],
+              "lHip": [
+                -8,
+                0,
+                0
+              ],
+              "rHip": [
+                -8,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.8,
+              "arch": -4,
+              "headTilt": 8,
+              "lSh": [
+                172,
+                8,
+                0
+              ],
+              "rSh": [
+                172,
+                8,
+                0
+              ],
+              "lHip": [
+                6,
+                0,
+                0
+              ],
+              "rHip": [
+                6,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "recatch_overgrip",
+          "role": "exit",
+          "station": 1,
+          "direction": "CW",
+          "pose": "hang",
+          "pitch": 352,
+          "twist": 180,
+          "legsTogether": true,
+          "pos": [
+            2.1,
+            1.4,
+            0
+          ],
+          "anchor": {
+            "joint": "handsMid",
+            "to": "highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "highBar"
+          }
+        }
+      ],
+      "arrows": []
+    },
+    {
+      "id": "straight_half_uprise",
+      "label": "Straight Tkatchev 1/2 to Mixed El-Grip + Back Uprise to HS",
+      "rig": {
+        "type": "HB",
+        "layout": "single-bar-sequence",
+        "stations": [
+          -2.3,
+          1.05,
+          2.35
+        ],
+        "pivotDots": [
+          -0.65
+        ],
+        "uprightStations": [
+          0,
+          1,
+          2
+        ],
+        "barY": 2.35,
+        "showGuide": true,
+        "showUprights": true
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "tap_swing_b",
+          "station": 0,
+          "pivot": "highBar",
+          "direction": "CW",
+          "startAngle": -110,
+          "endAngle": -196,
+          "samples": 2,
+          "radius": 0.96,
+          "twist": 180,
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": -12,
+              "lHip": [
+                18,
+                0,
+                0
+              ],
+              "rHip": [
+                18,
+                0,
+                0
+              ],
+              "lSh": [
+                172,
+                6,
+                0
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": 20,
+              "lHip": [
+                -16,
+                0,
+                0
+              ],
+              "rHip": [
+                -16,
+                0,
+                0
+              ],
+              "lSh": [
+                162,
+                8,
+                0
+              ],
+              "rSh": [
+                162,
+                8,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "straight_half_flight",
+          "startPos": [
+            -2.15,
+            2.66,
+            0
+          ],
+          "endPos": [
+            0.88,
+            1.74,
+            0
+          ],
+          "apexY": 3.42,
+          "direction": "CW",
+          "startPitch": 106,
+          "somersaultDeg": 225,
+          "startTwist": 180,
+          "twistDeg": -180,
+          "twistStartT": 0.4,
+          "twistEndT": 0.92,
+          "legsTogether": true,
+          "tValues": [
+            0.28,
+            0.72
+          ],
+          "keyPoses": [
+            {
+              "t": 0.28,
+              "arch": 20,
+              "lSh": [
+                146,
+                12,
+                0
+              ],
+              "rSh": [
+                146,
+                12,
+                0
+              ],
+              "lHip": [
+                -14,
+                0,
+                0
+              ],
+              "rHip": [
+                -14,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.72,
+              "arch": 6,
+              "lSh": [
+                166,
+                10,
+                -24
+              ],
+              "rSh": [
+                168,
+                8,
+                0
+              ],
+              "lHip": [
+                4,
+                0,
+                0
+              ],
+              "rHip": [
+                4,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "BarSwingSegment",
+          "id": "uprise_swing",
+          "station": 1,
+          "pivot": "highBar",
+          "direction": "CCW",
+          "startAngle": -82,
+          "endAngle": -18,
+          "samples": 2,
+          "radius": 0.96,
+          "twist": 0,
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": 8,
+              "lSh": [
+                168,
+                8,
+                -32
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ],
+              "lHip": [
+                -6,
+                0,
+                0
+              ],
+              "rHip": [
+                -6,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": -4,
+              "lSh": [
+                146,
+                8,
+                0
+              ],
+              "rSh": [
+                146,
+                8,
+                0
+              ],
+              "lHip": [
+                6,
+                0,
+                0
+              ],
+              "rHip": [
+                6,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "uprise_hs",
+          "role": "exit",
+          "station": 2,
+          "pose": "handstand",
+          "pitch": -180,
+          "twist": 0,
+          "legsTogether": true,
+          "pos": [
+            2.35,
+            3.26,
+            0
+          ],
+          "anchor": {
+            "joint": "handsMid",
+            "to": "highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "highBar"
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "half_twist",
+          "type": "twistArrow",
+          "phase": 3,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.25,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

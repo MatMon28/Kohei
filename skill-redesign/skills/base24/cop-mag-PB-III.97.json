@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-PB-III.97",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Cast to upper arm hang",
+  "originalRef": "public/cop-media/skills/mag/PB/PB_GR3_097.svg",
+  "extends": "pb_upper_arm_v3"
+}

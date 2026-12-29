@@ -1,0 +1,149 @@
+{
+  "engineVersion": 2,
+  "id": "cop-mag-PB-II.28",
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "name": "Diamidov with 1/4 or 1/2 turn to handstand",
+  "rows": [
+    {
+      "id": "row-1-quarter-turn",
+      "label": "Row 1 (1/4 turn)",
+      "rig": {
+        "type": "PB",
+        "xStart": -3.5,
+        "xEnd": 3.5,
+        "railY": 1.78,
+        "railHalfGap": 0.24,
+        "stations": [
+          -2.75,
+          -1.65,
+          -0.55,
+          0.55,
+          1.65,
+          2.75
+        ]
+      },
+      "segments": [
+        {
+          "type": "PbSwingSegment",
+          "mode": "support",
+          "stations": [
+            0,
+            1,
+            2
+          ],
+          "startPitch": 48,
+          "endPitch": -108,
+          "twist": 0,
+          "legsTogether": true
+        },
+        {
+          "type": "PirouetteSegment",
+          "stations": [
+            3,
+            4,
+            5
+          ],
+          "startPitch": -148,
+          "endPitch": -180,
+          "startTwist": 0,
+          "twistDeg": 90,
+          "supportRail": "pbRailL",
+          "supportHand": "lHand",
+          "finalGrip": "same-rail",
+          "legsTogether": true
+        }
+      ],
+      "arrows": [
+        {
+          "type": "twistArrow",
+          "phase": 3,
+          "turns": "1/4",
+          "dir": 1,
+          "radius": 0.25,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "row-2-half-turn",
+      "label": "Row 2 (1/2 turn)",
+      "rig": {
+        "type": "PB",
+        "xStart": -3.9,
+        "xEnd": 3.65,
+        "railY": 1.78,
+        "railHalfGap": 0.24,
+        "stations": [
+          -3.15,
+          -2.1,
+          -1.05,
+          0,
+          1.05,
+          2.1,
+          3.15
+        ]
+      },
+      "segments": [
+        {
+          "type": "PbSwingSegment",
+          "mode": "support",
+          "stations": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "startPitch": 40,
+          "endPitch": -135,
+          "twist": 0,
+          "legsTogether": true
+        },
+        {
+          "type": "PirouetteSegment",
+          "stations": [
+            4,
+            5,
+            6
+          ],
+          "startPitch": -156,
+          "endPitch": -180,
+          "startTwist": 0,
+          "twistDeg": 180,
+          "supportRail": "pbRailL",
+          "supportHand": "lHand",
+          "finalGrip": "two-rails",
+          "legsTogether": true
+        }
+      ],
+      "arrows": [
+        {
+          "type": "twistArrow",
+          "phase": 3,
+          "turns": "",
+          "dir": 1,
+          "radius": 0.24,
+          "labelOffset": "auto"
+        },
+        {
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.24,
+          "labelOffset": "auto"
+        },
+        {
+          "type": "twistArrow",
+          "phase": 5,
+          "turns": "",
+          "dir": 1,
+          "radius": 0.24,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ],
+  "nameEn": "Diamidov with 1/4 or 1/2 turn to handstand",
+  "originalRef": "public/cop-media/skills/mag/PB/PB_GR2_028.svg"
+}

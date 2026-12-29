@@ -1,0 +1,99 @@
+{
+  "id": "ph_flair",
+  "discipline": "MAG",
+  "apparatus": {
+    "type": "PH",
+    "stations": [-2.15, 0, 2.15],
+    "horseTopY": 1.12,
+    "bodyLength": 1.48,
+    "pommelHalfGap": 0.22,
+    "showFloor": true
+  },
+  "camera": { "yaw": 18, "pitch": 13, "scale": 82 },
+  "phases": [
+    {
+      "id": "front",
+      "role": "entry",
+      "station": 0,
+      "pose": "flair_front",
+      "pos": [-2.15, 1.38, 0.06],
+      "pitch": 16,
+      "roll": -10,
+      "twist": 90,
+      "hipTwist": -32,
+      "shoulderTwist": 4,
+      "arch": 6,
+      "lateralFlex": 10,
+      "lSh": [-16, 14, 0],
+      "rSh": [-12, 16, 0],
+      "lHip": [58, 56, 14],
+      "rHip": [32, 62, 18],
+      "anchor": { "joint": "handsMid", "to": "pommelMid" },
+      "pins": {
+        "rHand": { "anchor": "pommelL", "pole": [-0.3, 0.2, -1] },
+        "lHand": { "anchor": "pommelR", "pole": [0.3, 0.2, -1] }
+      }
+    },
+    {
+      "id": "side",
+      "role": "flight",
+      "station": 1,
+      "pose": "flair_side",
+      "pos": [0.06, 1.44, 0.02],
+      "pitch": -46,
+      "roll": -8,
+      "twist": 74,
+      "hipTwist": 38,
+      "shoulderTwist": -8,
+      "arch": 12,
+      "lateralFlex": 18,
+      "headTilt": 10,
+      "lSh": [122, 28, 0],
+      "lElb": 14,
+      "rSh": [-22, 24, 0],
+      "lHip": [66, 62, 18],
+      "rHip": [12, 58, 16],
+      "anchor": { "joint": "rHand", "to": "pommelL" },
+      "pins": {
+        "rHand": { "anchor": "pommelL", "pole": [-0.4, 0.1, -1] }
+      }
+    },
+    {
+      "id": "rear",
+      "role": "exit",
+      "station": 2,
+      "pose": "flair_rear",
+      "pos": [2.15, 1.48, -0.04],
+      "pitch": -14,
+      "roll": 10,
+      "twist": -90,
+      "hipTwist": 28,
+      "shoulderTwist": -4,
+      "arch": -10,
+      "lateralFlex": -10,
+      "lSh": [-22, 16, 0],
+      "rSh": [-20, 16, 0],
+      "lHip": [78, 58, 16],
+      "rHip": [62, 62, 18],
+      "anchor": { "joint": "handsMid", "to": "pommelMid", "offset": [0, -0.05, 0] },
+      "pins": {
+        "lHand": { "anchor": "pommelL", "pole": [-0.3, 0.2, 1] },
+        "rHand": { "anchor": "pommelR", "pole": [0.3, 0.2, 1] }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "orbit",
+      "type": "orbitArrow",
+      "station": 1,
+      "center": "pommelMid",
+      "offset": [0.06, 0.34, 0],
+      "rx": 0.96,
+      "rz": 0.62,
+      "tiltZ": 10,
+      "startDeg": 205,
+      "endDeg": 515
+    }
+  ]
+}

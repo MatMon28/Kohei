@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="en" data-mode="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kohei Skill Graphics Redesign — Phase 1 Hardest-Skills Pilot Gallery</title>
+  <style>
+    :root {
+      --bg-canvas: #EFE9DD;
+      --bg-card: #FBF8F2;
+      --bg-inset: #EFE9DD;
+      --border: #DDD3C0;
+      --text: #24201C;
+      --muted: #645C53;
+
+      /* Kohei Classic Light apparatus tones */
+      --fx-soft: #E6F8EB; --fx-ink: #17432A; --fx-border: #C9EFD3;
+      --ph-soft: #FBE9E9; --ph-ink: #702D32; --ph-border: #F6D0D0;
+      --sr-soft: #E8F3FF; --sr-ink: #183F66; --sr-border: #CFE7FE;
+      --vt-soft: #FDF3E0; --vt-ink: #6F4410; --vt-border: #FAE0B4;
+      --pb-soft: #FCF4D6; --pb-ink: #5D4911; --pb-border: #F7E9AA;
+      --hb-soft: #F0E9FF; --hb-ink: #49346F; --hb-border: #E2D6FF;
+      --ub-soft: #F0E9FF; --ub-ink: #49346F; --ub-border: #E2D6FF;
+      --bb-soft: #FBE9E9; --bb-ink: #702D32; --bb-border: #F6D0D0;
+    }
+
+    html[data-mode="dark"] {
+      --bg-canvas: #141218;
+      --bg-card: #211F26;
+      --bg-inset: #2B2930;
+      --border: #403C47;
+      --text: #ECE6F0;
+      --muted: #B6AFC0;
+
+      /* Kohei Material Dark apparatus tones (dark surface + light pastel ink through .kh-mono-mask) */
+      --fx-soft: #314C3B; --fx-ink: #CDEBD4; --fx-border: #44634F;
+      --ph-soft: #563239; --ph-ink: #FFD9DD; --ph-border: #71444C;
+      --sr-soft: #2E4354; --sr-ink: #CFE5F7; --sr-border: #445B6D;
+      --vt-soft: #4F3E2D; --vt-ink: #F3DFC4; --vt-border: #695744;
+      --pb-soft: #494528; --pb-ink: #F0E8B0; --pb-border: #615D3B;
+      --hb-soft: #423959; --hb-ink: #E8DEFB; --hb-border: #5A5072;
+      --ub-soft: #423959; --ub-ink: #E8DEFB; --ub-border: #5A5072;
+      --bb-soft: #563239; --bb-ink: #FFD9DD; --bb-border: #71444C;
+    }
+
+    [data-tone="FX"] { --tone-soft: var(--fx-soft); --tone-ink: var(--fx-ink); --tone-border: var(--fx-border); }
+    [data-tone="PH"] { --tone-soft: var(--ph-soft); --tone-ink: var(--ph-ink); --tone-border: var(--ph-border); }
+    [data-tone="SR"] { --tone-soft: var(--sr-soft); --tone-ink: var(--sr-ink); --tone-border: var(--sr-border); }
+    [data-tone="VT"] { --tone-soft: var(--vt-soft); --tone-ink: var(--vt-ink); --tone-border: var(--vt-border); }
+    [data-tone="PB"] { --tone-soft: var(--pb-soft); --tone-ink: var(--pb-ink); --tone-border: var(--pb-border); }
+    [data-tone="HB"] { --tone-soft: var(--hb-soft); --tone-ink: var(--hb-ink); --tone-border: var(--hb-border); }
+    [data-tone="UB"] { --tone-soft: var(--ub-soft); --tone-ink: var(--ub-ink); --tone-border: var(--ub-border); }
+    [data-tone="BB"] { --tone-soft: var(--bb-soft); --tone-ink: var(--bb-ink); --tone-border: var(--bb-border); }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Nunito', 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    /* Exact Kohei .kh-mono-mask implementation from src/styles/cards.css */
+    .kh-mono-mask {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-color: currentColor;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      -webkit-mask-size: contain;
+      mask-size: contain;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    header .sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .preset-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+    }
+    .preset-group button {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    .preset-group button.active {
+      background: var(--text);
+      color: var(--bg-card);
+    }
+    button {
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-inset);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.88; }
+    button.primary {
+      background: var(--text);
+      color: var(--bg-card);
+      border-color: transparent;
+    }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 20px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .skill-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--tone-soft);
+      color: var(--tone-ink);
+      border: 1px solid var(--tone-border);
+    }
+    .pill.neutral {
+      background: var(--bg-inset);
+      color: var(--muted);
+      border-color: var(--border);
+      font-weight: 700;
+    }
+    .skill-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 140px;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .panel-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .stage {
+      border-radius: 14px;
+      background: var(--tone-soft);
+      color: var(--tone-ink);
+      border: 1px solid var(--tone-border);
+      padding: 10px;
+      height: 225px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .thumb-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      justify-content: center;
+    }
+    .thumb-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-inset);
+      border-radius: 12px;
+      padding: 8px;
+      border: 1px solid var(--border);
+    }
+    .thumb-box {
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      border-radius: 10px;
+      background: var(--tone-soft);
+      color: var(--tone-ink);
+      border: 1px solid var(--tone-border);
+      padding: 4px;
+    }
+    .thumb-caption {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Live Pose & Style Tweaker Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      z-index: 40;
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(440px, 95vw);
+      background: var(--bg-card);
+      border-left: 1px solid var(--border);
+      z-index: 50;
+      transform: translateX(100%);
+      transition: transform 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .drawer-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .drawer-tabs button.active {
+      background: var(--text);
+      color: var(--bg-card);
+      border-color: transparent;
+    }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .field {
+      display: grid;
+      grid-template-columns: 125px 1fr 48px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .field input[type="range"] { width: 100%; }
+    .field .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); }
+    .drawer-preview {
+      height: 170px;
+      border-radius: 12px;
+      background: var(--tone-soft);
+      color: var(--tone-ink);
+      border: 1px solid var(--tone-border);
+      padding: 8px;
+    }
+    textarea.json-box {
+      width: 100%;
+      min-height: 180px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      background: var(--bg-inset);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      resize: vertical;
+    }
+    .status-note {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .drawer-actions {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 900px) {
+      .compare-grid { grid-template-columns: 1fr; }
+      .thumb-col { flex-direction: row; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Kohei Skill Graphics Redesign — Phase 1 Hardest-Skills Pilot</h1>
+      <div class="sub">Style A3 (Two-Tone Sculpted Silhouette · Foreground Focus) · Live <code>.kh-mono-mask</code> side-by-side comparison &amp; zero-token tweaker</div>
+    </div>
+    <div class="toolbar">
+      <div class="preset-group" id="presetBar" role="group" aria-label="Visibility Preset">
+        <button data-preset="classic-crisp" class="active">A3 Classic Crisp</button>
+        <button data-preset="bold-contour">A3 Bold Contour</button>
+        <button data-preset="v2-classic">A3 v2 Classic (0.92px)</button>
+      </div>
+      <button id="btnProgression">Phase Progression: Flat (100%)</button>
+      <button id="btnPocFilter">3 v2 PoC Only</button>
+      <button id="btnMode">Dark Mode</button>
+      <button id="btnStyleDrawer">Style Config</button>
+    </div>
+  </header>
+
+  <main id="gallery"></main>
+
+  <div id="backdrop" class="drawer-backdrop"></div>
+  <aside id="drawer" class="drawer" aria-label="Live Pose and Style Tweaker">
+    <div class="drawer-head">
+      <strong id="drawerTitle">Live Tweaker</strong>
+      <button id="btnCloseDrawer">Close</button>
+    </div>
+    <div class="drawer-tabs">
+      <button id="tabPose" class="active">Pose &amp; Phase</button>
+      <button id="tabStyle">Style Tokens</button>
+      <button id="tabJson">Raw JSON</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+    <div class="drawer-actions">
+      <button id="btnCopyJson" class="primary">Copy JSON</button>
+      <button id="btnReset">Reset</button>
+      <span id="copyMsg" class="status-note"></span>
+    </div>
+  </aside>
+
+  <script type="module">
+    import { resolveSkillSpec } from '../engine/resolve.mjs';
+    import { applyStylePreset, renderSkillSvg } from '../engine/renderer.mjs';
+
+    const ALL_PILOT_IDS = [
+      'cop-wag-VT-4.32',
+      'cop-mag-HB-II.23',
+      'cop-mag-PH-II.1',
+      'cop-mag-PH-II.26',
+      'cop-mag-SR-II.10',
+      'cop-mag-HB-II.16',
+      'cop-mag-PB-III.4',
+      'cop-mag-FX-III.4',
+      'cop-wag-UB-3.504',
+      'cop-wag-BB-1.414',
+    ];
+    const V2_POC_IDS = ['cop-wag-VT-4.32', 'cop-mag-HB-II.23', 'cop-mag-PH-II.1'];
+
+    const FAMILY_FILES = [
+      'ph_flair', 'hb_tkatchev', 'sr_support_hold', 'pb_moy',
+      'fx_double_back', 'ub_pak', 'bb_ro_mount', 'vt_yurchenko',
+      'vt_yurchenko_v2', 'hb_tkatchev_v2', 'ph_circle_flair_v2',
+    ];
+
+    // Check ?mode=dark, ?poc=1, ?progression=flat query params
+    const params = new URLSearchParams(location.search);
+    if (params.get('mode') === 'dark') {
+      document.documentElement.dataset.mode = 'dark';
+    }
+    let showPocOnly = params.get('poc') === '1';
+    let PILOT_IDS = showPocOnly ? [...V2_POC_IDS] : [...ALL_PILOT_IDS];
+
+    const fetchJson = async (url) => {
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) throw new Error(`Failed to fetch ${url} (${r.status})`);
+      return r.json();
+    };
+
+    const initialStyle = await fetchJson('../style.config.json');
+    let activePreset = params.get('preset') && initialStyle.presets?.[params.get('preset')]
+      ? params.get('preset')
+      : (initialStyle.preset ?? 'classic-crisp');
+    let progressionEnabled = params.get('progression') === 'on'
+      ? true
+      : (params.get('progression') === 'flat' ? false : (initialStyle.phaseProgression?.enabled === true));
+    let styleConfig = applyStylePreset(initialStyle, activePreset);
+    styleConfig.phaseProgression = { ...(styleConfig.phaseProgression ?? {}), enabled: progressionEnabled };
+    const posesRaw = await fetchJson('../library/poses.json');
+    const poses = Object.fromEntries(Object.entries(posesRaw).filter(([k]) => !k.startsWith('_')));
+
+    const families = {};
+    for (const f of FAMILY_FILES) {
+      const data = await fetchJson(`../families/${f}.json`);
+      families[data.id ?? f] = data;
+    }
+
+    const initialSkills = {};
+    const skills = {};
+    for (const id of ALL_PILOT_IDS) {
+      const data = await fetchJson(`../skills/pilot/${id}.json`);
+      initialSkills[id] = structuredClone(data);
+      skills[id] = structuredClone(data);
+    }
+
+    // Track object URLs for clean revocation on re-render
+    const activeUrls = new Map();
+    function svgToMaskUrl(key, svgString) {
+      const prev = activeUrls.get(key);
+      if (prev) URL.revokeObjectURL(prev);
+      const blob = new Blob([svgString], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      activeUrls.set(key, url);
+      return `url("${url}")`;
+    }
+
+    const renderedCache = {};
+    const galleryEl = document.getElementById('gallery');
+
+    function renderOne(id) {
+      const raw = skills[id];
+      const resolved = resolveSkillSpec(raw, { families, poses, styleConfig });
+      const out = renderSkillSvg(resolved, styleConfig);
+      renderedCache[id] = { raw, resolved, out };
+      return renderedCache[id];
+    }
+
+    function updateCardMask(id) {
+      const { resolved, out } = renderOne(id);
+      const maskUrl = svgToMaskUrl(id, out.svg);
+      const mainEl = document.querySelector(`[data-new-mask="${id}"]`);
+      const thumbEl = document.querySelector(`[data-thumb-mask="${id}"]`);
+      const dimEl = document.querySelector(`[data-dims="${id}"]`);
+      if (mainEl) {
+        mainEl.style.webkitMaskImage = maskUrl;
+        mainEl.style.maskImage = maskUrl;
+      }
+      if (thumbEl) {
+        thumbEl.style.webkitMaskImage = maskUrl;
+        thumbEl.style.maskImage = maskUrl;
+      }
+      if (dimEl) {
+        const maxErr = out.skeletons.flatMap((s) => s.ikDiagnostics.map((d) => d.contactError)).reduce((a, b) => Math.max(a, b), 0);
+        const rowsNote = resolved.rows?.length > 1 ? ` · ${resolved.rows.length} rows` : '';
+        const kb = (new Blob([out.svg]).size / 1024).toFixed(0);
+        dimEl.textContent = `${resolved.phases.length}f${rowsNote} · ${out.viewBox.width}×${out.viewBox.height} · ${kb} KB · IK ${maxErr.toFixed(3)}`;
+      }
+      return out;
+    }
+
+    function buildGallery() {
+      galleryEl.innerHTML = '';
+      PILOT_IDS.forEach((id, idx) => {
+        const raw = skills[id];
+        const isV2 = (raw.engineVersion ?? 1) >= 2;
+        const origUrl = `url('../../${raw.originalRef}')`;
+        const card = document.createElement('section');
+        card.className = 'skill-card';
+        card.dataset.tone = raw.apparatus;
+        card.dataset.skillCard = id;
+        card.innerHTML = `
+          <div class="card-head">
+            <div class="card-meta">
+              <span class="pill">#${idx + 1} · ${raw.apparatus}</span>
+              <span class="pill ${isV2 ? '' : 'neutral'}">${isV2 ? 'v2 Kinematics' : 'v1 Pilot'}</span>
+              <span class="pill neutral">${raw.discipline}</span>
+              <span class="pill neutral">${raw.id}</span>
+              ${raw.extends ? `<span class="pill neutral">extends ${raw.extends}</span>` : ''}
+              <span class="skill-title">${raw.nameEn}</span>
+            </div>
+            <button data-tweak="${id}">Tweak Pose</button>
+          </div>
+          <div class="compare-grid">
+            <div>
+              <div class="panel-label"><span>Original CoP (.kh-mono-mask)</span><span>${raw.originalRef.split('/').pop()}</span></div>
+              <div class="stage"><span class="kh-mono-mask" style="-webkit-mask-image:${origUrl};mask-image:${origUrl}"></span></div>
+            </div>
+            <div>
+              <div class="panel-label"><span>New Style A3 SVG (.kh-mono-mask)</span><span data-dims="${id}"></span></div>
+              <div class="stage"><span class="kh-mono-mask" data-new-mask="${id}"></span></div>
+            </div>
+            <div class="thumb-col">
+              <div class="panel-label"><span>48px Card</span></div>
+              <div class="thumb-row">
+                <div class="thumb-box"><span class="kh-mono-mask" data-thumb-mask="${id}"></span></div>
+                <div class="thumb-caption">New A3<br/>48×48</div>
+              </div>
+              <div class="thumb-row">
+                <div class="thumb-box"><span class="kh-mono-mask" style="-webkit-mask-image:${origUrl};mask-image:${origUrl}"></span></div>
+                <div class="thumb-caption">Orig CoP<br/>48×48</div>
+              </div>
+            </div>
+          </div>
+        `;
+        galleryEl.appendChild(card);
+        updateCardMask(id);
+      });
+
+      galleryEl.querySelectorAll('[data-tweak]').forEach((btn) => {
+        btn.addEventListener('click', () => openDrawer(btn.dataset.tweak, 'pose'));
+      });
+    }
+
+    // Live Style Preset Switcher
+    const presetBar = document.getElementById('presetBar');
+    function syncPresetButtons() {
+      presetBar.querySelectorAll('[data-preset]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.preset === activePreset);
+      });
+    }
+    syncPresetButtons();
+    presetBar.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activePreset = btn.dataset.preset;
+        styleConfig = applyStylePreset(initialStyle, activePreset);
+        styleConfig.phaseProgression = { ...(styleConfig.phaseProgression ?? {}), enabled: progressionEnabled };
+        syncPresetButtons();
+        PILOT_IDS.forEach(updateCardMask);
+        if (drawer.classList.contains('open') && activeTab === 'style') renderDrawer();
+      });
+    });
+
+    // Mode, Progression & PoC Filter toggles
+    const btnProgression = document.getElementById('btnProgression');
+    function syncProgressionBtn() {
+      const on = styleConfig.phaseProgression?.enabled !== false;
+      btnProgression.textContent = on ? 'Phase Progression: On' : 'Phase Progression: Flat (100%)';
+      btnProgression.classList.toggle('primary', on);
+    }
+    syncProgressionBtn();
+    btnProgression.addEventListener('click', () => {
+      progressionEnabled = !(styleConfig.phaseProgression?.enabled !== false);
+      styleConfig.phaseProgression = {
+        ...(styleConfig.phaseProgression ?? {}),
+        enabled: progressionEnabled,
+      };
+      syncProgressionBtn();
+      PILOT_IDS.forEach(updateCardMask);
+    });
+
+    const btnPocFilter = document.getElementById('btnPocFilter');
+    function syncPocBtn() {
+      btnPocFilter.textContent = showPocOnly ? 'Show All 10 Pilot' : '3 v2 PoC Only';
+      btnPocFilter.classList.toggle('primary', showPocOnly);
+    }
+    syncPocBtn();
+    btnPocFilter.addEventListener('click', () => {
+      showPocOnly = !showPocOnly;
+      PILOT_IDS = showPocOnly ? [...V2_POC_IDS] : [...ALL_PILOT_IDS];
+      syncPocBtn();
+      buildGallery();
+    });
+
+    const btnMode = document.getElementById('btnMode');
+    function syncModeBtn() {
+      const dark = document.documentElement.dataset.mode === 'dark';
+      btnMode.textContent = dark ? 'Light Mode' : 'Dark Mode';
+    }
+    syncModeBtn();
+    btnMode.addEventListener('click', () => {
+      document.documentElement.dataset.mode = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark';
+      syncModeBtn();
+    });
+
+    // Live Tweaker Drawer
+    const drawer = document.getElementById('drawer');
+    const backdrop = document.getElementById('backdrop');
+    const drawerTitle = document.getElementById('drawerTitle');
+    const drawerBody = document.getElementById('drawerBody');
+    const copyMsg = document.getElementById('copyMsg');
+    let activeSkillId = PILOT_IDS[0];
+    let activePhaseIdx = 0;
+    let activeTab = 'pose';
+
+    function openDrawer(skillId, tab = 'pose') {
+      activeSkillId = skillId;
+      activePhaseIdx = 0;
+      activeTab = tab;
+      drawer.classList.add('open');
+      backdrop.classList.add('open');
+      renderDrawer();
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove('open');
+      backdrop.classList.remove('open');
+    }
+
+    document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+    document.getElementById('btnStyleDrawer').addEventListener('click', () => openDrawer(activeSkillId, 'style'));
+
+    for (const [id, tab] of [['tabPose', 'pose'], ['tabStyle', 'style'], ['tabJson', 'json']]) {
+      document.getElementById(id).addEventListener('click', () => {
+        activeTab = tab;
+        renderDrawer();
+      });
+    }
+
+    function ensureExplicitPhases(skillId) {
+      const raw = skills[skillId];
+      if (!raw.phases) {
+        const resolved = resolveSkillSpec(raw, { families, poses });
+        raw.phases = structuredClone(resolved.phases);
+      }
+      return raw.phases;
+    }
+
+    function sliderRow(label, value, min, max, step, onChange) {
+      const row = document.createElement('label');
+      row.className = 'field';
+      const valSpan = document.createElement('span');
+      valSpan.className = 'val';
+      valSpan.textContent = Number(value).toFixed(step < 0.1 ? 2 : (step < 1 ? 1 : 0));
+      const inp = document.createElement('input');
+      inp.type = 'range';
+      inp.min = String(min);
+      inp.max = String(max);
+      inp.step = String(step);
+      inp.value = String(value);
+      inp.addEventListener('input', () => {
+        const v = Number(inp.value);
+        valSpan.textContent = v.toFixed(step < 0.1 ? 2 : (step < 1 ? 1 : 0));
+        onChange(v);
+      });
+      const lbl = document.createElement('span');
+      lbl.textContent = label;
+      row.append(lbl, inp, valSpan);
+      return row;
+    }
+
+    function renderDrawer() {
+      for (const [id, tab] of [['tabPose', 'pose'], ['tabStyle', 'style'], ['tabJson', 'json']]) {
+        document.getElementById(id).classList.toggle('active', activeTab === tab);
+      }
+      copyMsg.textContent = '';
+      drawerBody.innerHTML = '';
+
+      if (activeTab === 'style') {
+        drawerTitle.textContent = 'Live Style Config (style.config.json)';
+        const rerenderAll = () => PILOT_IDS.forEach(updateCardMask);
+        const sliders = [
+          ['Garment opacity', ['opacity', 'garment'], 0.4, 1.0, 0.01],
+          ['Far shorts opacity', ['opacity', 'shortsFar'], 0.2, 0.95, 0.01],
+          ['Hair opacity', ['opacity', 'hair'], 0.4, 1.0, 0.01],
+          ['Near skin opacity', ['opacity', 'skinNear'], 0.3, 0.95, 0.01],
+          ['Far skin opacity', ['opacity', 'skinFar'], 0.1, 0.7, 0.01],
+          ['Near rim width', ['strokes', 'nearSkinRimWidth'], 0, 2.6, 0.05],
+          ['Near rim opacity', ['strokes', 'nearSkinRimOpacity'], 0.2, 1.0, 0.02],
+          ['Far rim width', ['strokes', 'farSkinRimWidth'], 0, 2.0, 0.05],
+          ['Far rim opacity', ['strokes', 'farSkinRimOpacity'], 0, 1.0, 0.02],
+          ['Garment rim width', ['strokes', 'garmentRimWidth'], 0, 1.8, 0.05],
+          ['Overlap seam gap', ['strokes', 'overlapMaskGap'], 0, 3.5, 0.1],
+          ['Apparatus fill', ['opacity', 'apparatusFill'], 0.05, 0.6, 0.02],
+          ['Apparatus stroke', ['opacity', 'apparatusStroke'], 0.1, 0.8, 0.02],
+          ['Arrow opacity', ['opacity', 'arrow'], 0.15, 0.9, 0.02],
+          ['Arrow width', ['strokes', 'arrowWidth'], 0.6, 3.0, 0.1],
+          ['Twist font size', ['strokes', 'twistLabelFontSize'], 12, 22, 0.5],
+        ];
+        for (const [label, [grp, key], min, max, step] of sliders) {
+          drawerBody.appendChild(sliderRow(label, styleConfig[grp][key], min, max, step, (v) => {
+            styleConfig[grp][key] = v;
+            rerenderAll();
+          }));
+        }
+        return;
+      }
+
+      const raw = skills[activeSkillId];
+      drawerTitle.textContent = `Tweaker — ${activeSkillId}`;
+      const preview = document.createElement('div');
+      preview.className = 'drawer-preview';
+      preview.dataset.tone = raw.apparatus;
+      const maskSpan = document.createElement('span');
+      maskSpan.className = 'kh-mono-mask';
+      preview.appendChild(maskSpan);
+      const ikStatus = document.createElement('div');
+      ikStatus.className = 'status-note';
+
+      const syncPreview = () => {
+        const out = updateCardMask(activeSkillId);
+        const mUrl = svgToMaskUrl(`drawer_${activeSkillId}`, out.svg);
+        maskSpan.style.webkitMaskImage = mUrl;
+        maskSpan.style.maskImage = mUrl;
+        const diags = out.skeletons.flatMap((s, i) => s.ikDiagnostics.map((d) => `P${i}.${d.limb}:${d.contactError.toFixed(3)}`));
+        ikStatus.textContent = diags.length ? `IK pins: ${diags.join(' · ')}` : 'No IK pins on this skill';
+      };
+
+      drawerBody.append(preview, ikStatus);
+      syncPreview();
+
+      if (activeTab === 'json') {
+        const box = document.createElement('textarea');
+        box.className = 'json-box';
+        box.value = JSON.stringify(skills[activeSkillId], null, 2);
+        const applyBtn = document.createElement('button');
+        applyBtn.textContent = 'Apply Edited JSON';
+        applyBtn.addEventListener('click', () => {
+          try {
+            skills[activeSkillId] = JSON.parse(box.value);
+            syncPreview();
+            copyMsg.textContent = 'Applied!';
+          } catch (err) {
+            copyMsg.textContent = `JSON error: ${err.message}`;
+          }
+        });
+        drawerBody.append(box, applyBtn);
+        return;
+      }
+
+      // Pose & Phase sliders
+      const resolved = resolveSkillSpec(raw, { families, poses });
+      const phaseBar = document.createElement('div');
+      phaseBar.style.display = 'flex';
+      phaseBar.style.gap = '6px';
+      phaseBar.style.flexWrap = 'wrap';
+      resolved.phases.forEach((ph, idx) => {
+        const b = document.createElement('button');
+        b.textContent = `P${idx}${ph.id ? ` (${ph.id})` : ''}`;
+        if (idx === activePhaseIdx) b.classList.add('primary');
+        b.addEventListener('click', () => { activePhaseIdx = idx; renderDrawer(); });
+        phaseBar.appendChild(b);
+      });
+      drawerBody.appendChild(phaseBar);
+
+      const cur = resolved.phases[activePhaseIdx];
+      const setPhaseField = (fn) => {
+        const list = ensureExplicitPhases(activeSkillId);
+        fn(list[activePhaseIdx]);
+        syncPreview();
+      };
+
+      const numFields = [
+        ['pos X', cur.pos?.[0] ?? 0, -3.5, 3.5, 0.04, (v) => setPhaseField((p) => { p.pos = p.pos ?? [0, 1, 0]; p.pos[0] = v; })],
+        ['pos Y', cur.pos?.[1] ?? 1, 0, 4.0, 0.04, (v) => setPhaseField((p) => { p.pos = p.pos ?? [0, 1, 0]; p.pos[1] = v; })],
+        ['pitch (deg)', cur.pitch ?? 0, -180, 180, 2, (v) => setPhaseField((p) => { p.pitch = v; })],
+        ['roll (deg)', cur.roll ?? 0, -90, 90, 2, (v) => setPhaseField((p) => { p.roll = v; })],
+        ['twist (deg)', cur.twist ?? 0, -180, 180, 2, (v) => setPhaseField((p) => { p.twist = v; })],
+        ['hipTwist', cur.hipTwist ?? 0, -90, 90, 2, (v) => setPhaseField((p) => { p.hipTwist = v; })],
+        ['shoulderTwist', cur.shoulderTwist ?? 0, -90, 90, 2, (v) => setPhaseField((p) => { p.shoulderTwist = v; })],
+        ['arch', cur.arch ?? 0, -50, 50, 2, (v) => setPhaseField((p) => { p.arch = v; })],
+        ['lateralFlex', cur.lateralFlex ?? 0, -45, 45, 2, (v) => setPhaseField((p) => { p.lateralFlex = v; })],
+        ['headTilt', cur.headTilt ?? 0, -45, 45, 2, (v) => setPhaseField((p) => { p.headTilt = v; })],
+        ['lHip flex', Array.isArray(cur.lHip) ? cur.lHip[0] : (cur.lHip ?? 0), -90, 145, 2, (v) => setPhaseField((p) => { p.lHip = Array.isArray(p.lHip) ? [...p.lHip] : [0, 0, 0]; p.lHip[0] = v; })],
+        ['lHip abd', Array.isArray(cur.lHip) ? cur.lHip[1] : 0, -15, 85, 2, (v) => setPhaseField((p) => { p.lHip = Array.isArray(p.lHip) ? [...p.lHip] : [0, 0, 0]; p.lHip[1] = v; })],
+        ['rHip flex', Array.isArray(cur.rHip) ? cur.rHip[0] : (cur.rHip ?? 0), -90, 145, 2, (v) => setPhaseField((p) => { p.rHip = Array.isArray(p.rHip) ? [...p.rHip] : [0, 0, 0]; p.rHip[0] = v; })],
+        ['rHip abd', Array.isArray(cur.rHip) ? cur.rHip[1] : 0, -15, 85, 2, (v) => setPhaseField((p) => { p.rHip = Array.isArray(p.rHip) ? [...p.rHip] : [0, 0, 0]; p.rHip[1] = v; })],
+        ['lKnee', cur.lKnee ?? 0, 0, 145, 2, (v) => setPhaseField((p) => { p.lKnee = v; })],
+        ['rKnee', cur.rKnee ?? 0, 0, 145, 2, (v) => setPhaseField((p) => { p.rKnee = v; })],
+        ['lSh flex', Array.isArray(cur.lSh) ? cur.lSh[0] : (cur.lSh ?? 0), -60, 195, 2, (v) => setPhaseField((p) => { p.lSh = Array.isArray(p.lSh) ? [...p.lSh] : [0, 0, 0]; p.lSh[0] = v; })],
+        ['rSh flex', Array.isArray(cur.rSh) ? cur.rSh[0] : (cur.rSh ?? 0), -60, 195, 2, (v) => setPhaseField((p) => { p.rSh = Array.isArray(p.rSh) ? [...p.rSh] : [0, 0, 0]; p.rSh[0] = v; })],
+        ['lElb', cur.lElb ?? 0, 0, 145, 2, (v) => setPhaseField((p) => { p.lElb = v; })],
+        ['rElb', cur.rElb ?? 0, 0, 145, 2, (v) => setPhaseField((p) => { p.rElb = v; })],
+      ];
+      for (const [lbl, val, min, max, step, fn] of numFields) {
+        drawerBody.appendChild(sliderRow(lbl, val, min, max, step, fn));
+      }
+    }
+
+    document.getElementById('btnCopyJson').addEventListener('click', async () => {
+      const payload = activeTab === 'style'
+        ? JSON.stringify(styleConfig, null, 2)
+        : JSON.stringify(skills[activeSkillId], null, 2);
+      await navigator.clipboard.writeText(payload).catch(() => {});
+      copyMsg.textContent = activeTab === 'style' ? 'Copied style.config.json!' : `Copied ${activeSkillId}.json!`;
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      if (activeTab === 'style') {
+        styleConfig = applyStylePreset(initialStyle, activePreset);
+        styleConfig.phaseProgression = { ...(styleConfig.phaseProgression ?? {}), enabled: progressionEnabled };
+        PILOT_IDS.forEach(updateCardMask);
+      } else {
+        skills[activeSkillId] = structuredClone(initialSkills[activeSkillId]);
+        updateCardMask(activeSkillId);
+      }
+      renderDrawer();
+      copyMsg.textContent = 'Reset to saved file.';
+    });
+
+    buildGallery();
+    window.__PILOT_READY__ = true;
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-SR-I.1",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Uprise forward to support",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR1_001.svg",
+  "extends": "sr_uprise_v3"
+}

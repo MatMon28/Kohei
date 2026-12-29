@@ -1,0 +1,17 @@
+{
+  "id": "cop-mag-FX-III.4",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "Salto backward with 1/1 turn and salto backward (double salto backward tucked with 1/1 turn)",
+  "originalRef": "public/cop-media/skills/mag/FX/FX_GR3_004.svg",
+  "extends": "fx_double_back_v2",
+  "twist": {
+    "phaseId": "salto1_twist",
+    "degrees": 360,
+    "label": "1/1",
+    "dir": 1,
+    "radius": 0.27,
+    "labelOffset": "auto"
+  }
+}

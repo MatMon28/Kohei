@@ -1,0 +1,107 @@
+{
+  "engineVersion": 2,
+  "id": "cop-mag-PH-II.51",
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Flair or circle through handstand (with or without 1/2 turn) and lower to flair or circle",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR2_051.svg",
+  "rows": [
+    {
+      "id": "row-1",
+      "label": "Row 1: Flair to handstand (with 1/2 turn)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.9,
+          -2.6,
+          -1.3,
+          0,
+          1.3,
+          2.6,
+          3.9
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22
+      },
+      "camera": {
+        "view": "front",
+        "target": [
+          0,
+          1.55,
+          0
+        ],
+        "zoom": 1
+      },
+      "segments": [
+        {
+          "type": "PhHandstandSegment",
+          "form": "flair",
+          "stations": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "startTwist": 90,
+          "turnDeg": 180
+        }
+      ],
+      "arrows": [
+        {
+          "type": "twistArrow",
+          "phase": 3,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.25,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "row-2",
+      "label": "Row 2: Lower from handstand to flair",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -2.6,
+          -1.3,
+          0,
+          1.3,
+          2.6
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22
+      },
+      "camera": {
+        "view": "front",
+        "target": [
+          0,
+          1.55,
+          0
+        ],
+        "zoom": 1
+      },
+      "segments": [
+        {
+          "type": "PhHandstandSegment",
+          "form": "flair",
+          "stations": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "startTwist": 270,
+          "turnDeg": 0
+        }
+      ],
+      "arrows": []
+    }
+  ]
+}

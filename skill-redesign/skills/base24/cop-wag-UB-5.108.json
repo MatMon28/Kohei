@@ -1,0 +1,9 @@
+{
+  "id": "cop-wag-UB-5.108",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Sole circle backward (piked or straddled)",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_5.108_A.webp",
+  "extends": "ub_sole_circle_v3"
+}

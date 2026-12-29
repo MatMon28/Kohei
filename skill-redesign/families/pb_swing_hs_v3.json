@@ -1,0 +1,44 @@
+{
+  "id": "pb_swing_hs_v3",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "rig": {
+    "type": "PB",
+    "xStart": -2.55,
+    "xEnd": 2.55,
+    "railY": 1.72,
+    "railHalfGap": 0.24,
+    "showUprights": false,
+    "stations": [-1.85, -0.78, 0.52, 1.85],
+    "floorY": 0.72
+  },
+  "camera": { "yaw": 7, "pitch": 6, "scale": 88 },
+  "segments": [
+    {
+      "type": "PbSwingSegment",
+      "id": "swing_to_hs",
+      "mode": "to-handstand",
+      "stations": [0, 1, 2, 3],
+      "pitches": [-18, 86, 138, 180],
+      "twist": 0,
+      "legsTogether": true,
+      "keyPoses": [
+        { "t": 0, "arch": -8, "headTilt": 4, "lHip": [10, 0, 0], "rHip": [10, 0, 0] },
+        { "t": 0.35, "arch": -2, "headTilt": 8, "lHip": [2, 0, 0], "rHip": [2, 0, 0] },
+        { "t": 0.7, "arch": 0, "headTilt": 14, "lHip": [0, 0, 0], "rHip": [0, 0, 0] },
+        { "t": 1, "arch": 0, "headTilt": 18, "lHip": [0, 0, 0], "rHip": [0, 0, 0] }
+      ]
+    }
+  ],
+  "arrows": [
+    {
+      "id": "swing_dir",
+      "type": "swingArc",
+      "pivot": [-1.85, 1.72, 0],
+      "radius": 0.92,
+      "startDeg": -42,
+      "endDeg": -142
+    }
+  ]
+}

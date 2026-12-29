@@ -1,0 +1,254 @@
+{
+  "id": "cop-mag-PH-II.26",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "camera": {
+    "yaw": 5,
+    "pitch": 17,
+    "scale": 74
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "circle_spindle_var1",
+      "label": "Circle ½ Spindle (Var. 1)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.15,
+          -1.05,
+          1.05,
+          3.15
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "bodyHeight": 0.16,
+        "showStubLegs": false,
+        "stripPadLeft": 0.48,
+        "stripPadRight": 0.48
+      },
+      "segments": [
+        {
+          "type": "PhOrbitSegment",
+          "id": "circle_spindle_1",
+          "form": "circle",
+          "samples": 4,
+          "stations": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "startOrbitDeg": 30,
+          "totalOrbitDeg": 300,
+          "orbitDir": 1,
+          "baseTwist": 90,
+          "spindleDeg": -180,
+          "legsTogether": true,
+          "emphasis": [
+            "entry",
+            "core",
+            "core",
+            "exit"
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "circle_spindle_twist_1",
+          "type": "twistArrow",
+          "phase": 1,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "circle_spindle_var2",
+      "label": "Circle ½ Spindle (Var. 2)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -2.92,
+          -1.46,
+          0,
+          1.46,
+          2.92
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "bodyHeight": 0.16,
+        "showStubLegs": false,
+        "stripPadLeft": 0.48,
+        "stripPadRight": 0.48
+      },
+      "segments": [
+        {
+          "type": "PhOrbitSegment",
+          "id": "circle_spindle_2",
+          "form": "circle",
+          "samples": 5,
+          "stations": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "startOrbitDeg": 180,
+          "totalOrbitDeg": 360,
+          "orbitDir": 1,
+          "baseTwist": 270,
+          "spindleDeg": -180,
+          "legsTogether": true,
+          "emphasis": [
+            "entry",
+            "core",
+            "core",
+            "core",
+            "exit"
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "circle_spindle_twist_2",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "flair_spindle_var1",
+      "label": "Flair ½ Spindle (Var. 1)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -2.92,
+          -1.46,
+          0,
+          1.46,
+          2.92
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "bodyHeight": 0.16,
+        "showStubLegs": false,
+        "stripPadLeft": 0.48,
+        "stripPadRight": 0.48
+      },
+      "segments": [
+        {
+          "type": "PhOrbitSegment",
+          "id": "flair_spindle_1",
+          "form": "flair",
+          "samples": 5,
+          "stations": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "startOrbitDeg": 45,
+          "totalOrbitDeg": 270,
+          "orbitDir": 1,
+          "baseTwist": 90,
+          "spindleDeg": -180,
+          "emphasis": [
+            "entry",
+            "core",
+            "core",
+            "core",
+            "exit"
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "flair_spindle_twist_1",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "flair_spindle_var2",
+      "label": "Flair ½ Spindle (Var. 2)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -2.92,
+          -1.46,
+          0,
+          1.46,
+          2.92
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "bodyHeight": 0.16,
+        "showStubLegs": false,
+        "stripPadLeft": 0.48,
+        "stripPadRight": 0.48
+      },
+      "segments": [
+        {
+          "type": "PhOrbitSegment",
+          "id": "flair_spindle_2",
+          "form": "flair",
+          "samples": 5,
+          "stations": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "startOrbitDeg": 45,
+          "totalOrbitDeg": 360,
+          "orbitDir": 1,
+          "baseTwist": 90,
+          "spindleDeg": 180,
+          "emphasis": [
+            "entry",
+            "core",
+            "core",
+            "core",
+            "exit"
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "flair_spindle_twist_2",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ],
+  "nameEn": "Any 1/2 spindle",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR2_026.svg"
+}

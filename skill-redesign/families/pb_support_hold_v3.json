@@ -1,0 +1,60 @@
+{
+  "id": "pb_support_hold_v3",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "rig": {
+    "type": "PB",
+    "xStart": -1.1,
+    "xEnd": 1.1,
+    "railY": 1.65,
+    "railHalfGap": 0.24,
+    "showUprights": false,
+    "stations": [0],
+    "floorY": 0.82
+  },
+  "camera": { "yaw": 14, "pitch": 8, "scale": 120 },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "l_sit",
+      "role": "hold",
+      "emphasis": "static",
+      "station": 0,
+      "pose": "l_sit",
+      "pos": [
+        0,
+        1.72,
+        0
+      ],
+      "pitch": 0,
+      "twist": 0,
+      "arch": -4,
+      "headTilt": 4,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pbRailL"
+        },
+        "rHand": {
+          "anchor": "pbRailR"
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hold",
+      "type": "holdBadge",
+      "phase": 0,
+      "text": "2s",
+      "offset": [
+        0,
+        -0.52,
+        0
+      ]
+    }
+  ]
+}

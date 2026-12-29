@@ -1,0 +1,9 @@
+{
+  "id": "cop-wag-BB-3.101",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "1/1 turn (360°) on one leg – free leg optional below horizontal",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_3.101_A.webp",
+  "extends": "bb_turn_v3"
+}

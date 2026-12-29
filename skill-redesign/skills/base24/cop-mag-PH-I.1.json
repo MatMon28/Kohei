@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-PH-I.1",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Scissor forward",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR1_001.svg",
+  "extends": "ph_scissor_v3"
+}

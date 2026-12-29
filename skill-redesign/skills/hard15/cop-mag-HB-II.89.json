@@ -1,0 +1,174 @@
+{
+  "id": "cop-mag-HB-II.89",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Kovacs with 1/1 turn",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_089.svg",
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -2.2,
+      2.2
+    ],
+    "pivotDots": [
+      -0.72,
+      0.72
+    ],
+    "barY": 2.35,
+    "showGuide": true,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 82
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "giant_tap",
+      "pivot": "highBar",
+      "station": 0,
+      "direction": "CCW",
+      "contact": "hands",
+      "startAngle": -138,
+      "endAngle": -42,
+      "samples": 2,
+      "radius": 0.96,
+      "twist": 0,
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 8,
+          "lHip": [
+            -6,
+            0,
+            0
+          ],
+          "rHip": [
+            -6,
+            0,
+            0
+          ],
+          "lSh": [
+            174,
+            6,
+            0
+          ],
+          "rSh": [
+            174,
+            6,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -16,
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ],
+          "lSh": [
+            168,
+            6,
+            0
+          ],
+          "rSh": [
+            168,
+            6,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "kolman_flight",
+      "startPos": [
+        -1.42,
+        2.66,
+        0
+      ],
+      "endPos": [
+        1.85,
+        1.96,
+        0
+      ],
+      "apexY": 3.85,
+      "direction": "CCW",
+      "startPitch": -60,
+      "somersaultDeg": -620,
+      "startTwist": 0,
+      "twistDeg": 360,
+      "twistStartT": 0.14,
+      "twistEndT": 0.86,
+      "tValues": [
+        0.16,
+        0.42,
+        0.66,
+        0.88
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.16,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.42,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.66,
+          "pose": "tuck_open"
+        },
+        {
+          "t": 0.88,
+          "pose": "hollow"
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "kolman_catch",
+      "role": "exit",
+      "pose": "hang",
+      "station": 1,
+      "direction": "CCW",
+      "pos": [
+        2.2,
+        1.4,
+        0
+      ],
+      "pitch": -712,
+      "twist": 360,
+      "legsTogether": true,
+      "anchor": {
+        "joint": "handsMid",
+        "to": "highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "highBar"
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "type": "twistArrow",
+      "phase": 3,
+      "turns": "1/1",
+      "dir": 1,
+      "radius": 0.26,
+      "labelOffset": "auto"
+    }
+  ]
+}

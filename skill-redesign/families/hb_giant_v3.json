@@ -1,0 +1,172 @@
+{
+  "id": "hb_giant_v3",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "rig": {
+    "type": "HB",
+    "stations": [
+      0
+    ],
+    "barY": 2.35,
+    "floorY": 0.72,
+    "showGuide": false,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 82
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "giant",
+      "station": 0,
+      "pivot": "highBar",
+      "direction": "CCW",
+      "exactAngles": true,
+      "angles": [
+        -270,
+        -210,
+        -145,
+        -85,
+        -25,
+        35
+      ],
+      "twist": 0,
+      "legsTogether": true,
+      "allowOverlap": true,
+      "roles": [
+        "entry",
+        "setup",
+        "core",
+        "core",
+        "setup",
+        "exit"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 2,
+          "headTilt": 12,
+          "lSh": [
+            176,
+            6,
+            0
+          ],
+          "rSh": [
+            176,
+            6,
+            0
+          ],
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.4,
+          "arch": 14,
+          "headTilt": 8,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            -10,
+            0,
+            0
+          ],
+          "rHip": [
+            -10,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.7,
+          "arch": -14,
+          "headTilt": -6,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -4,
+          "headTilt": 6,
+          "lSh": [
+            176,
+            6,
+            0
+          ],
+          "rSh": [
+            176,
+            6,
+            0
+          ],
+          "lHip": [
+            4,
+            0,
+            0
+          ],
+          "rHip": [
+            4,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "arrows": [
+    {
+      "id": "dir_left",
+      "type": "swingArc",
+      "station": 0,
+      "pivot": "highBar",
+      "radius": 1.48,
+      "startDeg": 140,
+      "endDeg": 215
+    },
+    {
+      "id": "dir_right",
+      "type": "swingArc",
+      "station": 0,
+      "pivot": "highBar",
+      "radius": 1.48,
+      "startDeg": -40,
+      "endDeg": 35
+    }
+  ]
+}

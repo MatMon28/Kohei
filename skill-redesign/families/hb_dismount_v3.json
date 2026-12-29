@@ -1,0 +1,85 @@
+{
+  "id": "hb_dismount_v3",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "label": "Salto Forward Piked",
+  "layout": {
+    "rowGapPx": 10,
+    "paddingPx": 12
+  },
+  "rig": {
+    "type": "HB",
+    "stations": [-1.35],
+    "barY": 2.35,
+    "floorY": 0,
+    "uprightDrop": 1.45,
+    "showGuide": false,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 82
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "back_tap",
+      "station": 0,
+      "pivot": "highBar",
+      "rotation": "forward",
+      "direction": "CCW",
+      "exactAngles": true,
+      "angles": [-160, -104, -48],
+      "legsTogether": true,
+      "keyPoses": [
+        { "t": 0, "arch": -6, "lHip": [10, 0, 0], "rHip": [10, 0, 0] },
+        { "t": 0.5, "arch": 8, "lHip": [-8, 0, 0], "rHip": [-8, 0, 0] },
+        { "t": 1, "arch": -14, "lHip": [22, 0, 0], "rHip": [22, 0, 0] }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "salto_fwd_dismount",
+      "startPos": [-0.36, 2.28, 0],
+      "endPos": [2.02, 0.92, 0],
+      "apexY": 3.06,
+      "direction": "CCW",
+      "startPitch": -42,
+      "somersaultDeg": -318,
+      "startTwist": 180,
+      "twistDeg": 0,
+      "tValues": [0.34, 0.66],
+      "legsTogether": true,
+      "keyPoses": [
+        { "t": 0.34, "arch": -22, "headTilt": -14, "lSh": [116, 12, 0], "rSh": [116, 12, 0], "lHip": [112, 0, 0], "rHip": [112, 0, 0] },
+        { "t": 0.66, "arch": -18, "headTilt": -10, "lSh": [112, 12, 0], "rSh": [112, 12, 0], "lHip": [86, 0, 0], "rHip": [86, 0, 0] }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [2.22, 0.86, 0],
+      "pitch": -372,
+      "twist": 180,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": { "joint": "feetMid", "to": [2.22, 0, 0] }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "swing_dir",
+      "type": "swingArc",
+      "pivot": "highBar",
+      "radius": 1.24,
+      "startDeg": -160,
+      "endDeg": -48
+    }
+  ]
+}
