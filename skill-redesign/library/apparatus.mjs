@@ -71,6 +71,16 @@ function projectBox(cx, cy, cz, sx, sy, sz, camera) {
   return { corners, faces };
 }
 
+function getApparatusPalette(style) {
+  const c = style?.colors;
+  const ink = style?.inkColor ?? '#000000';
+  return {
+    fill: c?.apparatusFill ?? ink,
+    stroke: c?.apparatusStroke ?? ink,
+    guide: c?.apparatusGuide ?? ink,
+  };
+}
+
 /** Floor Exercise (FX): clean floor rule + subtle mat thickness band. */
 function buildFX(cfg, camera, style) {
   const x0 = cfg.xStart ?? -2.4;
@@ -81,7 +91,7 @@ function buildFX(cfg, camera, style) {
   const bounds = emptyBounds();
   trackBounds(bounds, [p0, p1, { x: p0.x, y: p0.y + 6 }, { x: p1.x, y: p1.y + 6 }]);
 
-  const ink = style.inkColor;
+  const { fill: fillInk, stroke: strokeInk } = getApparatusPalette(style);
   const opS = style.opacity.apparatusStroke;
   const opF = style.opacity.apparatusFill * 0.55;
   const sw = style.strokes.floorWidth ?? 2.0;
@@ -94,8 +104,8 @@ function buildFX(cfg, camera, style) {
   }
 
   const backSvg = [
-    `<rect x="${fmt(Math.min(p0.x, p1.x))}" y="${fmt(p0.y)}" width="${fmt(Math.abs(p1.x - p0.x))}" height="5" rx="1.5" fill="${ink}" fill-opacity="${opF}"/>`,
-    `<line x1="${fmt(p0.x)}" y1="${fmt(p0.y)}" x2="${fmt(p1.x)}" y2="${fmt(p1.y)}" stroke="${ink}" stroke-opacity="${opS}" stroke-width="${sw}" stroke-linecap="round"/>`,
+    `<rect x="${fmt(Math.min(p0.x, p1.x))}" y="${fmt(p0.y)}" width="${fmt(Math.abs(p1.x - p0.x))}" height="5" rx="1.5" fill="${fillInk}" fill-opacity="${opFmt(opF)}"/>`,
+    `<line x1="${fmt(p0.x)}" y1="${fmt(p0.y)}" x2="${fmt(p1.x)}" y2="${fmt(p1.y)}" stroke="${strokeInk}" stroke-opacity="${opFmt(opS)}" stroke-width="${sw}" stroke-linecap="round"/>`,
   ].join('');
 
   return { anchors, backSvg, frontSvg: '', bounds };
@@ -109,7 +119,7 @@ function buildPH(cfg, camera, style) {
   const pommelH = cfg.pommelHeight ?? 0.12;
   const floorY = cfg.floorY ?? 0;
 
-  const ink = style.inkColor;
+  const { fill: fillInk, stroke: strokeInk, guide: guideInk } = getApparatusPalette(style);
   const opFill = style.opacity.apparatusFill;
   const opStroke = style.opacity.apparatusStroke;
   const opGuide = style.opacity.apparatusGuide;
@@ -142,7 +152,7 @@ function buildPH(cfg, camera, style) {
           projectPoint([lx - 0.052, legBotY, 0], camera),
         ];
         trackBounds(bounds, legPts);
-        backParts.push(`<path d="${polyPath(legPts)}" fill="${ink}" fill-opacity="${fmt(opFill * 0.65)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.65)}" stroke-width="1.05" stroke-linejoin="round"/>`);
+        backParts.push(`<path d="${polyPath(legPts)}" fill="${fillInk}" fill-opacity="${opFmt(opFill * 0.65)}" stroke="${strokeInk}" stroke-opacity="${opFmt(opStroke * 0.65)}" stroke-width="1.05" stroke-linejoin="round"/>`);
       }
     }
 
@@ -157,7 +167,7 @@ function buildPH(cfg, camera, style) {
       const mult = f.role === 'top' ? 0.68 : f.role === 'front' ? 1.02 : 0.88;
       const d = polyPath(f.pts);
       horseOccPaths.push(d);
-      backParts.push(`<path d="${d}" fill="${ink}" fill-opacity="${opFmt(opFill * mult)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 0.92)}" stroke-width="1.35" stroke-linejoin="round"/>`);
+      backParts.push(`<path d="${d}" fill="${fillInk}" fill-opacity="${opFmt(opFill * mult)}" stroke="${strokeInk}" stroke-opacity="${opFmt(opStroke * 0.92)}" stroke-width="1.35" stroke-linejoin="round"/>`);
     }
     const occluders = [
       {
@@ -183,7 +193,7 @@ function buildPH(cfg, camera, style) {
     // Crisp subtle top center ridge / rail line emphasizing continuous horse top edge
     const edgeL = projectPoint([minX, horseY, +bodyDepth * 0.5], camera);
     const edgeR = projectPoint([maxX, horseY, +bodyDepth * 0.5], camera);
-    backParts.push(`<line x1="${fmt(edgeL.x)}" y1="${fmt(edgeL.y)}" x2="${fmt(edgeR.x)}" y2="${fmt(edgeR.y)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 1.15)}" stroke-width="1.55" stroke-linecap="round"/>`);
+    backParts.push(`<line x1="${fmt(edgeL.x)}" y1="${fmt(edgeL.y)}" x2="${fmt(edgeR.x)}" y2="${fmt(edgeR.y)}" stroke="${strokeInk}" stroke-opacity="${opFmt(opStroke * 1.15)}" stroke-width="1.55" stroke-linecap="round"/>`);
 
     // Per-station pommel pairs & exact world anchors
     stations.forEach((sx, idx) => {
@@ -218,7 +228,7 @@ function buildPH(cfg, camera, style) {
         trackBounds(bounds, [baseF, baseB, topF, topB]);
 
         const archD = `M${fmt(baseB.x)},${fmt(baseB.y)} Q${fmt(topB.x)},${fmt(topB.y)} ${fmt((topB.x + topF.x) / 2)},${fmt((topB.y + topF.y) / 2)} Q${fmt(topF.x)},${fmt(topF.y)} ${fmt(baseF.x)},${fmt(baseF.y)}`;
-        backParts.push(`<path d="${archD}" fill="none" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 1.22)}" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>`);
+        backParts.push(`<path d="${archD}" fill="none" stroke="${strokeInk}" stroke-opacity="${opFmt(opStroke * 1.22)}" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>`);
       }
     });
 
@@ -238,7 +248,7 @@ function buildPH(cfg, camera, style) {
     const fl0 = projectPoint([minSx, floorY, 0], camera);
     const fl1 = projectPoint([maxSx, floorY, 0], camera);
     trackBounds(bounds, [fl0, fl1]);
-    backParts.push(`<line x1="${fmt(fl0.x)}" y1="${fmt(fl0.y)}" x2="${fmt(fl1.x)}" y2="${fmt(fl1.y)}" stroke="${ink}" stroke-opacity="${opGuide * 1.4}" stroke-width="1.6" stroke-linecap="round"/>`);
+    backParts.push(`<line x1="${fmt(fl0.x)}" y1="${fmt(fl0.y)}" x2="${fmt(fl1.x)}" y2="${fmt(fl1.y)}" stroke="${guideInk}" stroke-opacity="${opFmt(opGuide * 1.4)}" stroke-width="1.6" stroke-linecap="round"/>`);
   }
 
   stations.forEach((sx, idx) => {
@@ -272,7 +282,7 @@ function buildPH(cfg, camera, style) {
         projectPoint([lxBot - 0.058, floorY, 0], camera),
       ];
       trackBounds(bounds, legPts);
-      backParts.push(`<path d="${polyPath(legPts)}" fill="${ink}" fill-opacity="${fmt(opFill * 0.72)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.72)}" stroke-width="1.1" stroke-linejoin="round"/>`);
+      backParts.push(`<path d="${polyPath(legPts)}" fill="${fillInk}" fill-opacity="${opFmt(opFill * 0.72)}" stroke="${strokeInk}" stroke-opacity="${opFmt(opStroke * 0.72)}" stroke-width="1.1" stroke-linejoin="round"/>`);
     }
 
     // 3D Horse body (rounded leather torso prism in 3/4 view)
@@ -286,7 +296,7 @@ function buildPH(cfg, camera, style) {
       const mult = f.role === 'top' ? 0.72 : f.role === 'front' ? 1.05 : 0.9;
       const d = polyPath(f.pts);
       stOccPaths.push(d);
-      backParts.push(`<path d="${d}" fill="${ink}" fill-opacity="${opFmt(opFill * mult)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 0.9)}" stroke-width="1.25" stroke-linejoin="round"/>`);
+      backParts.push(`<path d="${d}" fill="${fillInk}" fill-opacity="${opFmt(opFill * mult)}" stroke="${strokeInk}" stroke-opacity="${opFmt(opStroke * 0.9)}" stroke-width="1.25" stroke-linejoin="round"/>`);
     }
     occluders.push({
       id: `ph_horse_${idx}`,
@@ -314,7 +324,7 @@ function buildPH(cfg, camera, style) {
       trackBounds(bounds, [baseF, baseB, topF, topB]);
 
       const archD = `M${fmt(baseB.x)},${fmt(baseB.y)} Q${fmt(topB.x)},${fmt(topB.y)} ${fmt((topB.x + topF.x) / 2)},${fmt((topB.y + topF.y) / 2)} Q${fmt(topF.x)},${fmt(topF.y)} ${fmt(baseF.x)},${fmt(baseF.y)}`;
-      backParts.push(`<path d="${archD}" fill="none" stroke="${ink}" stroke-opacity="${fmt(opStroke * 1.15)}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`);
+      backParts.push(`<path d="${archD}" fill="none" stroke="${strokeInk}" stroke-opacity="${opFmt(opStroke * 1.15)}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`);
     }
   });
 
@@ -328,7 +338,7 @@ function buildSR(cfg, camera, style) {
   const defaultHalfGap = cfg.ringHalfGap ?? 0.25;
   const strapTopY = cfg.strapTopY ?? (ringY + 1.05);
   const ringRad = cfg.ringRadius ?? 0.095;
-  const ink = style.inkColor;
+  const { stroke: ink, guide: guideInk } = getApparatusPalette(style);
   const opStroke = style.opacity.apparatusStroke;
   const opGuide = style.opacity.apparatusGuide;
   const bounds = emptyBounds();
@@ -411,7 +421,7 @@ function buildSR(cfg, camera, style) {
   const topYProj = projectPoint([stations[0], strapTopY, 0], camera).y;
   const minX = Math.min(...allTopX) - 16;
   const maxX = Math.max(...allTopX) + 16;
-  backParts.push(`<line x1="${fmt(minX)}" y1="${fmt(topYProj)}" x2="${fmt(maxX)}" y2="${fmt(topYProj)}" stroke="${ink}" stroke-opacity="${opFmt(opGuide * 1.25)}" stroke-width="1.8" stroke-linecap="round"/>`);
+  backParts.push(`<line x1="${fmt(minX)}" y1="${fmt(topYProj)}" x2="${fmt(maxX)}" y2="${fmt(topYProj)}" stroke="${guideInk}" stroke-opacity="${opFmt(opGuide * 1.25)}" stroke-width="1.8" stroke-linecap="round"/>`);
 
   return { anchors, backSvg: backParts.join(''), frontSvg: frontParts.join(''), bounds, occluders: [] };
 }
@@ -420,7 +430,7 @@ function buildSR(cfg, camera, style) {
 function buildHB(cfg, camera, style) {
   const stations = cfg.stations ?? [0];
   const barY = cfg.barY ?? 2.35;
-  const ink = style.inkColor;
+  const { stroke: ink, guide: guideInk } = getApparatusPalette(style);
   const opStroke = style.opacity.apparatusStroke;
   const opGuide = style.opacity.apparatusGuide;
   const r = style.strokes.barRadius ?? 3.8;
@@ -434,7 +444,7 @@ function buildHB(cfg, camera, style) {
     const g0 = projectPoint([Math.min(...stations) - 0.55, barY, 0], camera);
     const g1 = projectPoint([Math.max(...stations) + 0.55, barY, 0], camera);
     trackBounds(bounds, [g0, g1]);
-    backParts.push(`<line x1="${fmt(g0.x)}" y1="${fmt(g0.y)}" x2="${fmt(g1.x)}" y2="${fmt(g1.y)}" stroke="${ink}" stroke-opacity="${opFmt(isSingleBarSeq ? opGuide * 0.85 : opGuide)}" stroke-width="1.1" stroke-dasharray="5 5"/>`);
+    backParts.push(`<line x1="${fmt(g0.x)}" y1="${fmt(g0.y)}" x2="${fmt(g1.x)}" y2="${fmt(g1.y)}" stroke="${guideInk}" stroke-opacity="${opFmt(isSingleBarSeq ? opGuide * 0.85 : opGuide)}" stroke-width="1.1" stroke-dasharray="5 5"/>`);
   }
 
   const uprightSet = isSingleBarSeq
@@ -458,13 +468,13 @@ function buildHB(cfg, camera, style) {
       // Subtle CoP-style bar-pivot dot + tiny reference tick stub (zero duplicate giant uprights)
       const stubBot = projectPoint([sx, barY - 0.22, 0], camera);
       trackBounds(bounds, [stubBot]);
-      backParts.push(`<line x1="${fmt(p.x)}" y1="${fmt(p.y + dotR)}" x2="${fmt(stubBot.x)}" y2="${fmt(stubBot.y)}" stroke="${ink}" stroke-opacity="${opFmt(opGuide * 1.1)}" stroke-width="1.25" stroke-linecap="round"/>`);
+      backParts.push(`<line x1="${fmt(p.x)}" y1="${fmt(p.y + dotR)}" x2="${fmt(stubBot.x)}" y2="${fmt(stubBot.y)}" stroke="${guideInk}" stroke-opacity="${opFmt(opGuide * 1.1)}" stroke-width="1.25" stroke-linecap="round"/>`);
       frontParts.push(`<circle cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="${fmt(dotR)}" fill="${ink}" fill-opacity="${opFmt(opStroke * 1.25)}"/>`);
     } else {
       const bot = projectPoint([sx, barY - (cfg.uprightDrop ?? 1.35), 0], camera);
       if (cfg.showUprights !== false) {
         trackBounds(bounds, [bot]);
-        backParts.push(`<line x1="${fmt(p.x)}" y1="${fmt(p.y + r)}" x2="${fmt(bot.x)}" y2="${fmt(bot.y)}" stroke="${ink}" stroke-opacity="${opFmt(opGuide * 1.15)}" stroke-width="1.5" stroke-linecap="round"/>`);
+        backParts.push(`<line x1="${fmt(p.x)}" y1="${fmt(p.y + r)}" x2="${fmt(bot.x)}" y2="${fmt(bot.y)}" stroke="${guideInk}" stroke-opacity="${opFmt(opGuide * 1.15)}" stroke-width="1.5" stroke-linecap="round"/>`);
       }
       frontParts.push(`<circle cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="${fmt(r)}" fill="${ink}" fill-opacity="${opFmt(opStroke * 1.35)}"/>`);
     }
@@ -482,7 +492,7 @@ function buildHB(cfg, camera, style) {
         { x: p.x + dotR + 2, y: p.y + dotR + 2 },
         stubBot,
       ]);
-      backParts.push(`<line x1="${fmt(p.x)}" y1="${fmt(p.y + dotR)}" x2="${fmt(stubBot.x)}" y2="${fmt(stubBot.y)}" stroke="${ink}" stroke-opacity="${opFmt(opGuide * 1.1)}" stroke-width="1.25" stroke-linecap="round"/>`);
+      backParts.push(`<line x1="${fmt(p.x)}" y1="${fmt(p.y + dotR)}" x2="${fmt(stubBot.x)}" y2="${fmt(stubBot.y)}" stroke="${guideInk}" stroke-opacity="${opFmt(opGuide * 1.1)}" stroke-width="1.25" stroke-linecap="round"/>`);
       frontParts.push(`<circle cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="${fmt(dotR)}" fill="${ink}" fill-opacity="${opFmt(opStroke * 1.25)}"/>`);
     });
   }
@@ -498,7 +508,7 @@ function buildUB(cfg, camera, style) {
   const lbY = cfg.lowBarY ?? 1.66;
   const floorY = cfg.floorY ?? 0;
   const extraLowStations = cfg.extraLowStations ?? [];
-  const ink = style.inkColor;
+  const { fill: fillInk, stroke: ink, guide: guideInk } = getApparatusPalette(style);
   const opFill = style.opacity.apparatusFill;
   const opStroke = style.opacity.apparatusStroke;
   const opGuide = style.opacity.apparatusGuide;
@@ -520,14 +530,14 @@ function buildUB(cfg, camera, style) {
     const matL = projectPoint([minX, floorY, 0], camera);
     const matR = projectPoint([maxX, floorY, 0], camera);
     trackBounds(bounds, [matL, matR, { x: matL.x, y: matL.y + 6 }]);
-    backParts.push(`<rect x="${fmt(matL.x)}" y="${fmt(matL.y)}" width="${fmt(matR.x - matL.x)}" height="6" rx="2" fill="${ink}" fill-opacity="${opFmt(opFill * 0.62)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 0.72)}" stroke-width="1.1"/>`);
+    backParts.push(`<rect x="${fmt(matL.x)}" y="${fmt(matL.y)}" width="${fmt(matR.x - matL.x)}" height="6" rx="2" fill="${fillInk}" fill-opacity="${opFmt(opFill * 0.62)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 0.72)}" stroke-width="1.1"/>`);
 
     // Subtle horizontal High Bar guide line across stations
     if (stations.length > 1 && cfg.showGuide !== false) {
       const g0 = projectPoint([Math.min(...stations) - 0.45, hbY, 0], camera);
       const g1 = projectPoint([Math.max(...stations) + 0.45, hbY, 0], camera);
       trackBounds(bounds, [g0, g1]);
-      backParts.push(`<line x1="${fmt(g0.x)}" y1="${fmt(g0.y)}" x2="${fmt(g1.x)}" y2="${fmt(g1.y)}" stroke="${ink}" stroke-opacity="${opFmt(opGuide * 0.85)}" stroke-width="1.1" stroke-dasharray="5 5"/>`);
+      backParts.push(`<line x1="${fmt(g0.x)}" y1="${fmt(g0.y)}" x2="${fmt(g1.x)}" y2="${fmt(g1.y)}" stroke="${guideInk}" stroke-opacity="${opFmt(opGuide * 0.85)}" stroke-width="1.1" stroke-dasharray="5 5"/>`);
     }
 
     const uprightSet = new Set(cfg.uprightStations ?? (stations.length > 1 ? [0, stations.length - 1] : [0]));
@@ -666,7 +676,7 @@ function buildPB(cfg, camera, style) {
   const floorY = cfg.floorY ?? 0;
   const stations = cfg.stations ?? [0];
 
-  const ink = style.inkColor;
+  const { stroke: ink, guide: guideInk } = getApparatusPalette(style);
   const opStroke = style.opacity.apparatusStroke;
   const opGuide = style.opacity.apparatusGuide;
   const bounds = emptyBounds();
@@ -705,8 +715,8 @@ function buildPB(cfg, camera, style) {
       const nTop = projectPoint([ux, railY, +halfGap], camera);
       const nBot = projectPoint([ux, floorY, +halfGap], camera);
       trackBounds(bounds, [fBot, nBot]);
-      backParts.push(`<line x1="${fmt(fTop.x)}" y1="${fmt(fTop.y)}" x2="${fmt(fBot.x)}" y2="${fmt(fBot.y)}" stroke="${ink}" stroke-opacity="${fmt(opGuide * 1.15)}" stroke-width="2.2" stroke-linecap="round"/>`);
-      backParts.push(`<line x1="${fmt(nTop.x)}" y1="${fmt(nTop.y)}" x2="${fmt(nBot.x)}" y2="${fmt(nBot.y)}" stroke="${ink}" stroke-opacity="${fmt(opGuide * 1.45)}" stroke-width="2.5" stroke-linecap="round"/>`);
+      backParts.push(`<line x1="${fmt(fTop.x)}" y1="${fmt(fTop.y)}" x2="${fmt(fBot.x)}" y2="${fmt(fBot.y)}" stroke="${guideInk}" stroke-opacity="${opFmt(opGuide * 1.15)}" stroke-width="2.2" stroke-linecap="round"/>`);
+      backParts.push(`<line x1="${fmt(nTop.x)}" y1="${fmt(nTop.y)}" x2="${fmt(nBot.x)}" y2="${fmt(nBot.y)}" stroke="${guideInk}" stroke-opacity="${opFmt(opGuide * 1.45)}" stroke-width="2.5" stroke-linecap="round"/>`);
     }
   }
 
@@ -749,7 +759,7 @@ function buildPB(cfg, camera, style) {
   return { anchors, backSvg: backParts.join(''), frontSvg: frontParts.join(''), bounds, occluders };
 }
 function drawSpringboard(bx, floorY, dir, camera, style, bounds) {
-  const ink = style.inkColor;
+  const { fill: fillInk, stroke: ink } = getApparatusPalette(style);
   const opFill = style.opacity.apparatusFill;
   const opStroke = style.opacity.apparatusStroke;
   const len = 0.85;
@@ -766,10 +776,10 @@ function drawSpringboard(bx, floorY, dir, camera, style, bounds) {
   const topCurve = `M${fmt(tail.x)},${fmt(tail.y)} Q${fmt(mid.x)},${fmt(mid.y)} ${fmt(lip.x)},${fmt(lip.y)}`;
   const bodyPoly = `M${fmt(tail.x)},${fmt(tail.y)} Q${fmt(mid.x)},${fmt(mid.y)} ${fmt(lip.x)},${fmt(lip.y)} L${fmt(baseFront.x)},${fmt(baseFront.y)} Z`;
   return [
-    `<path d="${bodyPoly}" fill="${ink}" fill-opacity="${fmt(opFill * 0.55)}"/>`,
-    `<line x1="${fmt(springTop.x)}" y1="${fmt(springTop.y)}" x2="${fmt(springBot.x)}" y2="${fmt(springBot.y)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.9)}" stroke-width="2.4"/>`,
-    `<line x1="${fmt(tail.x)}" y1="${fmt(tail.y)}" x2="${fmt(baseFront.x)}" y2="${fmt(baseFront.y)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.85)}" stroke-width="1.8" stroke-linecap="round"/>`,
-    `<path d="${topCurve}" fill="none" stroke="${ink}" stroke-opacity="${fmt(opStroke * 1.2)}" stroke-width="3.0" stroke-linecap="round"/>`,
+    `<path d="${bodyPoly}" fill="${fillInk}" fill-opacity="${opFmt(opFill * 0.55)}"/>`,
+    `<line x1="${fmt(springTop.x)}" y1="${fmt(springTop.y)}" x2="${fmt(springBot.x)}" y2="${fmt(springBot.y)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 0.9)}" stroke-width="2.4"/>`,
+    `<line x1="${fmt(tail.x)}" y1="${fmt(tail.y)}" x2="${fmt(baseFront.x)}" y2="${fmt(baseFront.y)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 0.85)}" stroke-width="1.8" stroke-linecap="round"/>`,
+    `<path d="${topCurve}" fill="none" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 1.2)}" stroke-width="3.0" stroke-linecap="round"/>`,
   ].join('');
 }
 
@@ -778,7 +788,7 @@ function buildBB(cfg, camera, style) {
   const view = cfg.view ?? 'end';
   const beamY = cfg.beamY ?? 1.25;
   const floorY = cfg.floorY ?? 0;
-  const ink = style.inkColor;
+  const { fill: fillInk, stroke: ink } = getApparatusPalette(style);
   const opFill = style.opacity.apparatusFill;
   const opStroke = style.opacity.apparatusStroke;
   const bounds = emptyBounds();
@@ -793,7 +803,7 @@ function buildBB(cfg, camera, style) {
     const matL = projectPoint([Math.min(...allX) - 0.35, floorY, 0], camera);
     const matR = projectPoint([Math.max(...allX) + 0.55, floorY, 0], camera);
     trackBounds(bounds, [matL, matR, { x: matL.x, y: matL.y + 8 }]);
-    backParts.push(`<rect x="${fmt(matL.x)}" y="${fmt(matL.y)}" width="${fmt(matR.x - matL.x)}" height="8" rx="2" fill="${ink}" fill-opacity="${fmt(opFill * 0.72)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.85)}" stroke-width="1.3"/>`);
+    backParts.push(`<rect x="${fmt(matL.x)}" y="${fmt(matL.y)}" width="${fmt(matR.x - matL.x)}" height="8" rx="2" fill="${fillInk}" fill-opacity="${opFmt(opFill * 0.72)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 0.85)}" stroke-width="1.3"/>`);
 
     if (sbX != null) {
       anchors.springboard = [sbX - 0.08, floorY + 0.21, 0];
@@ -812,8 +822,8 @@ function buildBB(cfg, camera, style) {
       const legB = projectPoint([sx, floorY, 0], camera);
       trackBounds(bounds, [tl, br, legB]);
 
-      backParts.push(`<line x1="${fmt(legT.x)}" y1="${fmt(legT.y)}" x2="${fmt(legB.x)}" y2="${fmt(legB.y)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.95)}" stroke-width="4.2" stroke-linecap="butt"/>`);
-      backParts.push(`<rect x="${fmt(tl.x)}" y="${fmt(tl.y)}" width="${fmt(br.x - tl.x)}" height="${fmt(br.y - tl.y)}" rx="3" fill="${ink}" fill-opacity="${fmt(opFill * 1.15)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 1.15)}" stroke-width="1.5"/>`);
+      backParts.push(`<line x1="${fmt(legT.x)}" y1="${fmt(legT.y)}" x2="${fmt(legB.x)}" y2="${fmt(legB.y)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 0.95)}" stroke-width="4.2" stroke-linecap="butt"/>`);
+      backParts.push(`<rect x="${fmt(tl.x)}" y="${fmt(tl.y)}" width="${fmt(br.x - tl.x)}" height="${fmt(br.y - tl.y)}" rx="3" fill="${fillInk}" fill-opacity="${opFmt(opFill * 1.15)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 1.15)}" stroke-width="1.5"/>`);
       solidBounds.push({
         id: `bb_end_${idx}`,
         minX: sx - 0.068,
@@ -841,7 +851,7 @@ function buildBB(cfg, camera, style) {
     trackBounds(bounds, [tl, br, l1b, l2b]);
     backParts.push(`<line x1="${fmt(l1t.x)}" y1="${fmt(l1t.y)}" x2="${fmt(l1b.x)}" y2="${fmt(l1b.y)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.85)}" stroke-width="4.2"/>`);
     backParts.push(`<line x1="${fmt(l2t.x)}" y1="${fmt(l2t.y)}" x2="${fmt(l2b.x)}" y2="${fmt(l2b.y)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.85)}" stroke-width="4.2"/>`);
-    backParts.push(`<rect x="${fmt(tl.x)}" y="${fmt(tl.y)}" width="${fmt(br.x - tl.x)}" height="${fmt(br.y - tl.y)}" rx="3" fill="${ink}" fill-opacity="${fmt(opFill * 1.05)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 1.1)}" stroke-width="1.5"/>`);
+    backParts.push(`<rect x="${fmt(tl.x)}" y="${fmt(tl.y)}" width="${fmt(br.x - tl.x)}" height="${fmt(br.y - tl.y)}" rx="3" fill="${fillInk}" fill-opacity="${opFmt(opFill * 1.05)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 1.1)}" stroke-width="1.5"/>`);
     solidBounds.push({
       id: 'bb_side',
       minX: x0,
@@ -866,7 +876,7 @@ function buildVT(cfg, camera, style) {
   const matX1 = cfg.matEnd ?? 3.65;
   const matH = 0.14;
 
-  const ink = style.inkColor;
+  const { fill: fillInk, stroke: ink } = getApparatusPalette(style);
   const opFill = style.opacity.apparatusFill;
   const opStroke = style.opacity.apparatusStroke;
   const bounds = emptyBounds();
@@ -885,7 +895,7 @@ function buildVT(cfg, camera, style) {
   const runL = projectPoint([sbX - 1.55, floorY, 0], camera);
   const runR = projectPoint([matX0, floorY, 0], camera);
   trackBounds(bounds, [runL, runR]);
-  backParts.push(`<line x1="${fmt(runL.x)}" y1="${fmt(runL.y)}" x2="${fmt(runR.x)}" y2="${fmt(runR.y)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.85)}" stroke-width="1.8" stroke-linecap="round"/>`);
+  backParts.push(`<line x1="${fmt(runL.x)}" y1="${fmt(runL.y)}" x2="${fmt(runR.x)}" y2="${fmt(runR.y)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 0.85)}" stroke-width="1.8" stroke-linecap="round"/>`);
 
   // Springboard
   backParts.push(drawSpringboard(sbX, floorY, 1, camera, style, bounds));
@@ -906,8 +916,8 @@ function buildVT(cfg, camera, style) {
   trackBounds(bounds, [colB, baseL, baseR, pRearTop, pMidTop, pNose, pUnder, pRearBot]);
 
   // Pedestal column & base
-  backParts.push(`<line x1="${fmt(colT.x)}" y1="${fmt(colT.y)}" x2="${fmt(colB.x)}" y2="${fmt(colB.y)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.95)}" stroke-width="7.5" stroke-linecap="butt"/>`);
-  backParts.push(`<line x1="${fmt(baseL.x)}" y1="${fmt(baseL.y)}" x2="${fmt(baseR.x)}" y2="${fmt(baseR.y)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 1.05)}" stroke-width="3.0" stroke-linecap="round"/>`);
+  backParts.push(`<line x1="${fmt(colT.x)}" y1="${fmt(colT.y)}" x2="${fmt(colB.x)}" y2="${fmt(colB.y)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 0.95)}" stroke-width="7.5" stroke-linecap="butt"/>`);
+  backParts.push(`<line x1="${fmt(baseL.x)}" y1="${fmt(baseL.y)}" x2="${fmt(baseR.x)}" y2="${fmt(baseR.y)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 1.05)}" stroke-width="3.0" stroke-linecap="round"/>`);
 
   // Vault tongue body
   const tongueD = [
@@ -919,13 +929,13 @@ function buildVT(cfg, camera, style) {
     `L${fmt(pRearBot.x)},${fmt(pRearBot.y)}`,
     `Q${fmt(pRearTop.x + 4)},${fmt((pRearTop.y + pRearBot.y) / 2)} ${fmt(pRearTop.x)},${fmt(pRearTop.y)} Z`,
   ].join(' ');
-  backParts.push(`<path d="${tongueD}" fill="${ink}" fill-opacity="${fmt(opFill * 1.15)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 1.2)}" stroke-width="1.6" stroke-linejoin="round"/>`);
+  backParts.push(`<path d="${tongueD}" fill="${fillInk}" fill-opacity="${opFmt(opFill * 1.15)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 1.2)}" stroke-width="1.6" stroke-linejoin="round"/>`);
 
   // Landing mat
   const mTL = projectPoint([matX0, floorY + matH, 0], camera);
   const mBR = projectPoint([matX1, floorY, 0], camera);
   trackBounds(bounds, [mTL, mBR]);
-  backParts.push(`<rect x="${fmt(mTL.x)}" y="${fmt(mTL.y)}" width="${fmt(mBR.x - mTL.x)}" height="${fmt(mBR.y - mTL.y)}" rx="3" fill="${ink}" fill-opacity="${fmt(opFill * 0.85)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.95)}" stroke-width="1.5"/>`);
+  backParts.push(`<rect x="${fmt(mTL.x)}" y="${fmt(mTL.y)}" width="${fmt(mBR.x - mTL.x)}" height="${fmt(mBR.y - mTL.y)}" rx="3" fill="${fillInk}" fill-opacity="${opFmt(opFill * 0.85)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 0.95)}" stroke-width="1.5"/>`);
 
   const solidBounds = [
     {

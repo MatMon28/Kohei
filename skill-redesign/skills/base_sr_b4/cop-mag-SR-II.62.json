@@ -1,0 +1,202 @@
+{
+  "id": "cop-mag-SR-II.62",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "From handstand, lower horizontally to back lever (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_062.svg",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -2.75,
+      -1.4,
+      0,
+      1.4,
+      2.75
+    ],
+    "ringY": 1.62,
+    "ringHalfGap": 0.24,
+    "strapTopY": 3.55,
+    "ringAxis": "z"
+  },
+  "camera": {
+    "yaw": 10,
+    "pitch": 4,
+    "scale": 74
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "hl_hs",
+      "role": "entry",
+      "station": 0,
+      "pose": "handstand",
+      "pos": [
+        -2.75,
+        2.3,
+        0
+      ],
+      "pitch": 180,
+      "twist": 0,
+      "arch": 0,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "hl_diag",
+      "role": "setup",
+      "station": 1,
+      "pose": "planche",
+      "pos": [
+        -1.34,
+        2.22,
+        0
+      ],
+      "pitch": 138,
+      "twist": 0,
+      "arch": 0,
+      "headTilt": 16,
+      "legsTogether": true,
+      "straightArms": [
+        0.18,
+        0.98,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "hl_planche",
+      "role": "core",
+      "station": 2,
+      "pose": "planche",
+      "pos": [
+        0.04,
+        2.12,
+        0
+      ],
+      "pitch": 92,
+      "twist": 0,
+      "arch": -2,
+      "headTilt": 14,
+      "facing": "prone",
+      "legsTogether": true,
+      "straightArms": [
+        0.36,
+        0.93,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "hl_mid",
+      "role": "core",
+      "station": 3,
+      "pose": "back_lever",
+      "pos": [
+        1.34,
+        1.56,
+        0
+      ],
+      "pitch": 90,
+      "twist": 0,
+      "arch": 0,
+      "headTilt": 12,
+      "facing": "prone",
+      "legsTogether": true,
+      "straightArms": [
+        0.95,
+        0.3,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "hl_back_lever",
+      "role": "exit",
+      "station": 4,
+      "pose": "back_lever",
+      "pos": [
+        2.67,
+        1.19,
+        0
+      ],
+      "pitch": 90,
+      "twist": 0,
+      "arch": 2,
+      "headTilt": 10,
+      "facing": "prone",
+      "legsTogether": true,
+      "straightArms": [
+        0.66,
+        -0.75,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hl_down",
+      "type": "swingArc",
+      "pivot": [
+        -0.25,
+        1.56,
+        0
+      ],
+      "radius": 0.34,
+      "startDeg": 55,
+      "endDeg": -55
+    },
+    {
+      "id": "hl_hold",
+      "type": "holdBadge",
+      "phase": 4,
+      "offset": [
+        0,
+        -0.58,
+        0
+      ],
+      "text": "2s"
+    }
+  ]
+}

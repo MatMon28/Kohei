@@ -46,7 +46,11 @@ function createSvgPool(style) {
   const groupEntries = [];
   let maskSeq = 0;
 
-  const ink = shortInk(style.inkColor);
+  const isMultiColor = style.maskCompatible === false && Boolean(style.colors);
+  const c = style.colors ?? {};
+  const cues = style.cues ?? {};
+  const op = style.opacity ?? {};
+  const ink = shortInk(isMultiColor ? (c.ink ?? style.inkColor) : style.inkColor);
   const st = style.strokes ?? {};
   const gapStroke = fmt((st.overlapMaskGap ?? 1.7) * 2);
   const interStroke = fmt((st.interPhaseMaskGap ?? st.overlapMaskGap ?? 1.7) * 2);
@@ -59,6 +63,12 @@ function createSvgPool(style) {
     i: `fill:#000;stroke:#000;stroke-width:${interStroke};stroke-linejoin:round;stroke-linecap:round`,
     w: 'fill:#fff',
   };
+  if (isMultiColor) {
+    classCss.ccl = `fill:none;stroke:${c.seam ?? '#FAF8F4'};stroke-width:${fmt(cues.collarTrimWidth ?? 1.25)};stroke-linecap:round;stroke-linejoin:round`;
+    classCss.csm = `fill:none;stroke:${c.seam ?? '#FAF8F4'};stroke-width:${fmt(cues.chestSeamWidth ?? 1.20)};stroke-linecap:round;stroke-linejoin:round`;
+    classCss.chm = `fill:none;stroke:${c.seam ?? '#FAF8F4'};stroke-width:${fmt(cues.hemTrimWidth ?? 1.20)};stroke-linecap:round;stroke-linejoin:round`;
+    classCss.jtk = `fill:none;stroke:${c.jointTick ?? c.ink ?? '#1C2229'};stroke-opacity:${opFmt(cues.jointTickOpacity ?? op.jointTick ?? 0.48)};stroke-width:${fmt(cues.jointTickWidth ?? 1.05)};stroke-linecap:round`;
+  }
 
   return {
     ink,
@@ -198,6 +208,29 @@ export function applyStylePreset(baseStyleConfig, presetKey = null) {
   out.preset = key;
   out.presetLabel = preset.label ?? key;
 
+  if (preset.maskCompatible !== undefined) {
+    out.maskCompatible = preset.maskCompatible;
+  } else if (!preset.colors) {
+    out.maskCompatible = true;
+  }
+  if (preset.inkColor) {
+    out.inkColor = preset.inkColor;
+  } else if (preset.colors?.ink) {
+    out.inkColor = preset.colors.ink;
+  } else if (out.maskCompatible !== false) {
+    out.inkColor = '#000000';
+  }
+  if (preset.colors) {
+    out.colors = { ...preset.colors };
+  } else {
+    delete out.colors;
+  }
+  if (preset.cues) {
+    out.cues = { ...preset.cues };
+  } else {
+    delete out.cues;
+  }
+
   if (preset.opacity) out.opacity = { ...(out.opacity ?? {}), ...preset.opacity };
   if (preset.strokes) out.strokes = { ...(out.strokes ?? {}), ...preset.strokes };
   if (preset.phaseProgression) {
@@ -321,12 +354,36 @@ function lerpPt(a, b, t) { return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) }
 function lerp3(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
 
 /**
- * Draw a filled + contoured path with ZERO inner-stroke double-blending in .kh-mono-mask!
- * By drawing stroke at opaque alpha (1.0) and interior fill at (fillOp / outerOp) inside a
- * single `<g opacity="outerOp">`, the entire rim has exact uniform alpha = `outerOp` and the
- * entire interior has exact uniform alpha = `fillOp` across all SVG 1.1 renderers & WebViews.
+ * Draw a filled + contoured path with ZERO inner-stroke double-blending!
+ * - Monochrome mode (maskCompatible !== false): stroke at opaque alpha (1.0) and interior fill
+ *   at (fillOp / outerOp) inside `<g opacity="outerOp">`.
+ * - Multi-color mode (`fillColor` / `strokeColor` passed): direct opaque fill & explicit stroke
+ *   color/opacity (no group-opacity muddiness).
  */
-function drawContouredPath(pool, d, fillOp, rimW, rimOp, ink, maskAttr = '', styleKey = null) {
+function drawContouredPath(pool, d, fillOp, rimW, rimOp, ink, maskAttr = '', styleKey = null, colorOpts = null) {
+  if (colorOpts) {
+    const fColor = colorOpts.fillColor ?? ink;
+    const sColor = colorOpts.strokeColor ?? ink;
+    const fOp = clamp(colorOpts.fillOpacity ?? fillOp ?? 1, 0, 1);
+    const rW = rimW ?? 0;
+    const rOp = clamp(colorOpts.strokeOpacity ?? rimOp ?? 1, 0, 1);
+    const parts = [];
+    if (fOp < 0.999) parts.push(`fill-opacity:${opFmt(fOp)}`);
+    parts.unshift(`fill:${fColor}`);
+    if (rW > 0.05 && rOp > 0.01) {
+      parts.push(`stroke:${sColor}`, `stroke-width:${fmt(rW)}`);
+      if (rOp < 0.999) parts.push(`stroke-opacity:${opFmt(rOp)}`);
+    } else {
+      parts.push('stroke:none');
+    }
+    const rule = parts.join(';');
+    if (styleKey) {
+      pool.useClass(styleKey, rule);
+      return pool.shape(d, ` class="${styleKey}"${maskAttr}`);
+    }
+    return pool.shape(d, ` style="${rule}"${maskAttr}`);
+  }
+
   const fOp = clamp(fillOp, 0, 1);
   const rW = rimW ?? 0;
   const rOp = clamp(rimOp ?? 0, 0, 1);
@@ -749,10 +806,17 @@ function buildLegShape(leg, props, camera) {
       { p: pShortEnd, wA: sign >= 0 ? w2F : w2B, wB: sign >= 0 ? w2B : w2F },
     ];
     const shortRes = buildSculptedRibbon(shortStations, { startCap: 0.72, endCap: 0.14 });
+    const thighDir2 = norm2(sub2(pShortEnd, pHip), { x: 0, y: 1 });
+    const thighNorm2 = perp2(thighDir2);
+    const hemL = add2(pShortEnd, mul2(thighNorm2, shortStations[2].wA * 0.92));
+    const hemR = add2(pShortEnd, mul2(thighNorm2, -shortStations[2].wB * 0.92));
+    const hemMid = add2(pShortEnd, mul2(thighDir2, 1.4));
+    const hemTrimPath = `M${fmt(hemL.x)},${fmt(hemL.y)} Q${fmt(hemMid.x)},${fmt(hemMid.y)} ${fmt(hemR.x)},${fmt(hemR.y)}`;
     shorts = {
       d: shortRes.d,
       pts: shortRes.pts,
       bounds: pointsBounds(shortRes.pts, 2),
+      hemTrimPath,
       z: (pHip.z * 0.55 + pShortEnd.z * 0.45),
       worldZ: (leg.hip[2] * 0.55 + thighEnd3[2] * 0.45),
     };
@@ -850,6 +914,46 @@ function buildTorsoShape(skel, props, camera) {
   }
   const scoopMaskPath = smoothClosedPath(scoopPts, 0.22);
 
+  // Paper-white scoop collar trim (lower curved neckline rim facing the chest/camera)
+  const collarPts = [];
+  for (let i = 0; i <= 6; i += 1) {
+    const a = lerp(Math.PI * 1.12, Math.PI * 1.88, i / 6);
+    const rx = Math.cos(a) * scoopR * 1.14;
+    const ry = Math.sin(a) * scoopR * 0.84;
+    collarPts.push(add2(scoopCenter, add2(mul2(thPerp, rx), mul2(thUp2, ry))));
+  }
+  const collarTrimPath = `M${collarPts.map((pt) => `${fmt(pt.x)},${fmt(pt.y)}`).join(' L')}`;
+
+  // Anterior (chest-facing) torso orientation seam: pelvis -> lumbar -> thorax offset along +basis.x
+  const chestDir = projectDir(skel.thoraxBasis.x, camera);
+  const chestProfileLen = Math.hypot(chestDir.x, chestDir.y);
+  let chestSeamPath = null;
+  let chestSeamOpacity = 1;
+  if (!(chestDir.z < -0.25 && chestProfileLen < 0.55)) {
+    const seamSamples = [
+      [add3(pPel, scale3(skel.pelvisBasis.y, 0.01)), skel.pelvisBasis, 0.056 * tw],
+      [pWaist, skel.lumbarBasis, (isWag ? 0.048 : 0.054) * tw],
+      [pChest, skel.thoraxBasis, (isWag ? 0.068 : 0.070) * tw],
+      [add3(pTho, scale3(skel.thoraxBasis.y, -0.01)), skel.thoraxBasis, 0.056 * tw],
+    ].map(([pos3, basis, off]) => projectPoint(add3(pos3, scale3(basis.x, off)), camera));
+    chestSeamPath = `M${fmt(seamSamples[0].x)},${fmt(seamSamples[0].y)} L${fmt(seamSamples[1].x)},${fmt(seamSamples[1].y)} L${fmt(seamSamples[2].x)},${fmt(seamSamples[2].y)} L${fmt(seamSamples[3].x)},${fmt(seamSamples[3].y)}`;
+    if (chestDir.z < -0.10 && chestProfileLen < 0.65) {
+      chestSeamOpacity = 0.5;
+    }
+  }
+
+  // WAG leotard subtle leg-cut rim along the hip opening
+  let wagLegTrimPath = null;
+  if (isWag) {
+    const hipEdgeL = projectPoint(add3(pPel, scale3(skel.pelvisBasis.z, -hipW * 0.88)), camera);
+    const hipEdgeR = projectPoint(add3(pPel, scale3(skel.pelvisBasis.z, hipW * 0.88)), camera);
+    const hipCenter = projectPoint(add3(pPel, scale3(skel.pelvisBasis.y, -0.01)), camera);
+    const nearEdge = hipEdgeR.z >= hipEdgeL.z ? hipEdgeR : hipEdgeL;
+    const midPt = lerpPt(pCrotch, nearEdge, 0.52);
+    const bowCtrl = lerpPt(midPt, hipCenter, 0.35);
+    wagLegTrimPath = `M${fmt(pCrotch.x)},${fmt(pCrotch.y)} Q${fmt(bowCtrl.x)},${fmt(bowCtrl.y)} ${fmt(nearEdge.x)},${fmt(nearEdge.y)}`;
+  }
+
   const avgZ = (projected[1].p.z + projected[3].p.z) * 0.5;
   const worldZ = (skel.pelvis[2] + skel.thorax[2]) * 0.5;
   return {
@@ -857,6 +961,12 @@ function buildTorsoShape(skel, props, camera) {
     pts: res.pts,
     bounds: pointsBounds(res.pts, 2),
     scoopMaskPath,
+    collarTrimPath,
+    chestSeamPath,
+    chestSeamOpacity,
+    chestDirZ: chestDir.z,
+    chestProfileLen,
+    wagLegTrimPath,
     z: avgZ,
     worldZ,
   };
@@ -873,8 +983,10 @@ function buildHeadAndHair(skel, props, camera) {
 
   const up3 = projectDir(skel.headBasis.y, camera);
   const fwd3 = projectDir(skel.headBasis.x, camera);
+  const thUp3 = projectDir(skel.thoraxBasis.y, camera);
 
   const U = norm2({ x: up3.x, y: up3.y }, { x: 0, y: -1 });
+  const T = norm2({ x: thUp3.x, y: thUp3.y }, U);
   const rightPerp = perp2(U);
 
   const f2Len = Math.hypot(fwd3.x, fwd3.y);
@@ -888,8 +1000,8 @@ function buildHeadAndHair(skel, props, camera) {
   const neckW = 0.45 * r;
   const neckTop = pt(-0.08, -0.58);
   const neckStations = [
-    { p: add2(pNeckBase, mul2(U, -0.28 * r)), wA: neckW * 1.15, wB: neckW * 1.15 },
-    { p: lerpPt(pNeckBase, neckTop, 0.5), wA: neckW * 0.92, wB: neckW * 0.96 },
+    { p: add2(pNeckBase, mul2(T, -0.45 * r)), wA: neckW * 1.25, wB: neckW * 1.25 },
+    { p: lerpPt(pNeckBase, neckTop, 0.45), wA: neckW * 0.96, wB: neckW * 1.0 },
     { p: neckTop, wA: neckW * 0.95, wB: neckW * 0.95 },
   ];
   const neckRes = buildSculptedRibbon(neckStations, { startCap: 0.4, endCap: 0.4 });
@@ -1100,17 +1212,32 @@ function resolvePhaseOpacity(phase, phaseCount, style) {
   return Number(clamp(val, 0.4, 1.0).toFixed(3));
 }
 
+function buildJointTickPath(pPrev, pJoint, pNext, length = 3.0) {
+  const d1 = norm2(sub2(pJoint, pPrev), { x: 0, y: 1 });
+  const d2 = norm2(sub2(pNext, pJoint), d1);
+  const avg = norm2(add2(d1, d2), d1);
+  const n = perp2(avg);
+  const half = length * 0.5;
+  const a = add2(pJoint, mul2(n, half));
+  const b = add2(pJoint, mul2(n, -half));
+  return `M${fmt(a.x)},${fmt(a.y)} L${fmt(b.x)},${fmt(b.y)}`;
+}
+
 /**
- * Render a single gymnast phase in Style A3 (v2.2) with exact depth sorting,
+ * Render a single gymnast phase in Style A3 (v2.2) or Multi-Color Precision Blueprint with exact depth sorting,
  * zero-double-blending rims, legsTogether seamless joins, 3D apparatus occlusion,
  * adaptive straight-limb pruning, and shared <defs>/<use>/<style> mask deduplication.
  */
 function renderPhase(skel, phaseSpec, phaseIdx, phaseCount, camera, style, pool, whiteRectId, apparatusOccluders = []) {
   const props = skel.props;
-  const ink = shortInk(style.inkColor);
+  const isMultiColor = style.maskCompatible === false && Boolean(style.colors);
+  const c = style.colors ?? {};
+  const cues = style.cues ?? {};
+  const ink = shortInk(isMultiColor ? (c.ink ?? style.inkColor) : style.inkColor);
   const op = style.opacity;
   const st = style.strokes;
   const gapPx = st.overlapMaskGap ?? 1.7;
+  const tickLen = cues.jointTickLength ?? 3.0;
 
   const torso = buildTorsoShape(skel, props, camera);
   const head = buildHeadAndHair(skel, props, camera);
@@ -1140,55 +1267,82 @@ function renderPhase(skel, phaseSpec, phaseIdx, phaseCount, camera, style, pool,
   const garmentOpaque = (op.garment ?? 1) >= 0.999;
   const hairOpaque = (op.hair ?? 1) >= 0.999;
 
+  const nearSkinColor = isMultiColor ? { fillColor: c.skinNear, strokeColor: c.ink, fillOpacity: op.skinNear ?? 1, strokeOpacity: nearRimOp } : null;
+  const farSkinColor = isMultiColor ? { fillColor: c.skinFar, strokeColor: c.farOutline ?? c.ink, fillOpacity: op.skinFar ?? 1, strokeOpacity: farRimOp } : null;
+  const nearGarmentColor = isMultiColor ? { fillColor: c.garment, strokeColor: c.ink, fillOpacity: op.garment ?? 1, strokeOpacity: 1 } : null;
+  const farShortsColor = isMultiColor ? { fillColor: c.garmentFar ?? c.garment, strokeColor: c.farOutline ?? c.ink, fillOpacity: op.shortsFar ?? 1, strokeOpacity: farShortsRimOp } : null;
+
   const pushLeg = (id, legShape, far) => {
     // When near shorts are 100% opaque, painting them over legSkin gives exact alpha 1.0 (zero mask needed!)
     const needsShortsMask = Boolean(legShape.shorts && (far || !garmentOpaque));
+    const kneeTick = (isMultiColor && !far && tickLen > 0)
+      ? buildJointTickPath(legShape.pHip, legShape.pKnee, legShape.pAnk, tickLen)
+      : '';
     items.push({
       id,
       kind: 'legSkin',
       far,
-      opaque: false,
+      opaque: isMultiColor || (!far && (op.skinNear ?? 0) >= 0.999),
       z: legShape.z,
       worldZ: legShape.worldZ,
       pathEntries: [{ d: legShape.d, bounds: legShape.bounds, pts: legShape.pts }],
       bounds: legShape.bounds,
-      zeroMasks: needsShortsMask ? [legShape.shorts.d] : [],
-      draw: (maskAttr) => (far
-        ? drawContouredPath(pool, legShape.d, op.skinFar, farRimW, farRimOp, ink, maskAttr, 'fs')
-        : drawContouredPath(pool, legShape.d, op.skinNear, nearRimW, nearRimOp, ink, maskAttr, 'ns')),
+      zeroMasks: needsShortsMask && !isMultiColor ? [legShape.shorts.d] : [],
+      draw: (maskAttr) => {
+        const base = far
+          ? drawContouredPath(pool, legShape.d, op.skinFar, farRimW, farRimOp, ink, maskAttr, 'fs', farSkinColor)
+          : drawContouredPath(pool, legShape.d, op.skinNear, nearRimW, nearRimOp, ink, maskAttr, 'ns', nearSkinColor);
+        if (!kneeTick) return base;
+        pool.useClass('jtk');
+        return maskAttr ? `<g${maskAttr}>${base.replace(maskAttr, '')}${pool.shape(kneeTick, ' class="jtk"')}</g>` : `${base}${pool.shape(kneeTick, ' class="jtk"')}`;
+      },
     });
     if (legShape.shorts) {
       items.push({
         id: `${id}_shorts`,
         kind: 'shorts',
         far,
-        opaque: !far && garmentOpaque,
+        opaque: isMultiColor ? (!far || (op.shortsFar ?? 1) >= 0.999) : (!far && garmentOpaque),
         z: Math.max(legShape.shorts.z, legShape.z) + 0.004,
         worldZ: legShape.shorts.worldZ,
         pathEntries: [{ d: legShape.shorts.d, bounds: legShape.shorts.bounds, pts: legShape.shorts.pts }],
         bounds: legShape.shorts.bounds,
         zeroMasks: [],
-        draw: (maskAttr) => (far
-          ? drawContouredPath(pool, legShape.shorts.d, op.shortsFar, farShortsRimW, farShortsRimOp, ink, maskAttr, 'shf')
-          : drawContouredPath(pool, legShape.shorts.d, op.garment, garmentRimW, op.garment, ink, maskAttr, 'gm')),
+        draw: (maskAttr) => {
+          const base = far
+            ? drawContouredPath(pool, legShape.shorts.d, op.shortsFar, farShortsRimW, farShortsRimOp, ink, maskAttr, 'shf', farShortsColor)
+            : drawContouredPath(pool, legShape.shorts.d, op.garment, garmentRimW, op.garment, ink, maskAttr, 'gm', nearGarmentColor);
+          if (!isMultiColor || !legShape.shorts.hemTrimPath) return base;
+          pool.useClass('chm');
+          const hemMarkup = pool.shape(legShape.shorts.hemTrimPath, far ? ' class="chm" stroke-opacity="0.72"' : ' class="chm"');
+          return maskAttr ? `<g${maskAttr}>${base.replace(maskAttr, '')}${hemMarkup}</g>` : `${base}${hemMarkup}`;
+        },
       });
     }
   };
 
   const pushArm = (id, armShape, far) => {
+    const elbowTick = (isMultiColor && !far && tickLen > 0)
+      ? buildJointTickPath(armShape.pSh, armShape.pEl, armShape.pWr, tickLen)
+      : '';
     items.push({
       id,
       kind: 'armSkin',
       far,
-      opaque: false,
+      opaque: isMultiColor || (!far && (op.skinNear ?? 0) >= 0.999),
       z: armShape.z,
       worldZ: armShape.worldZ,
       pathEntries: [{ d: armShape.d, bounds: armShape.bounds, pts: armShape.pts }],
       bounds: armShape.bounds,
       zeroMasks: [],
-      draw: (maskAttr) => (far
-        ? drawContouredPath(pool, armShape.d, op.skinFar, farRimW, farRimOp, ink, maskAttr, 'fs')
-        : drawContouredPath(pool, armShape.d, op.skinNear, nearRimW, nearRimOp, ink, maskAttr, 'ns')),
+      draw: (maskAttr) => {
+        const base = far
+          ? drawContouredPath(pool, armShape.d, op.skinFar, farRimW, farRimOp, ink, maskAttr, 'fs', farSkinColor)
+          : drawContouredPath(pool, armShape.d, op.skinNear, nearRimW, nearRimOp, ink, maskAttr, 'ns', nearSkinColor);
+        if (!elbowTick) return base;
+        pool.useClass('jtk');
+        return maskAttr ? `<g${maskAttr}>${base.replace(maskAttr, '')}${pool.shape(elbowTick, ' class="jtk"')}</g>` : `${base}${pool.shape(elbowTick, ' class="jtk"')}`;
+      },
     });
   };
 
@@ -1202,20 +1356,61 @@ function renderPhase(skel, phaseSpec, phaseIdx, phaseCount, camera, style, pool,
     pathEntries: [{ d: torso.d, bounds: torso.bounds, pts: torso.pts }],
     bounds: torso.bounds,
     zeroMasks: [torso.scoopMaskPath],
-    draw: (maskAttr) => drawContouredPath(pool, torso.d, op.garment, garmentRimW, op.garment, ink, maskAttr, 'gm'),
+    draw: (maskAttr) => {
+      if (!isMultiColor) {
+        return drawContouredPath(pool, torso.d, op.garment, garmentRimW, op.garment, ink, maskAttr, 'gm');
+      }
+      const base = drawContouredPath(pool, torso.d, op.garment, garmentRimW, 1, ink, maskAttr, 'gm', nearGarmentColor);
+      const maskedCues = [];
+      if (torso.chestSeamPath) {
+        pool.useClass('csm');
+        const opAttr = torso.chestSeamOpacity < 0.99 ? ` stroke-opacity="${opFmt(torso.chestSeamOpacity)}"` : '';
+        maskedCues.push(pool.shape(torso.chestSeamPath, ` class="csm"${opAttr}`));
+      }
+      if (torso.wagLegTrimPath) {
+        pool.useClass('chm');
+        maskedCues.push(pool.shape(torso.wagLegTrimPath, ' class="chm"'));
+      }
+      let collarMarkup = '';
+      if (torso.collarTrimPath) {
+        pool.useClass('ccl');
+        collarMarkup = pool.shape(torso.collarTrimPath, ' class="ccl"');
+      }
+      const inner = maskedCues.length > 0
+        ? (maskAttr ? `<g${maskAttr}>${base.replace(maskAttr, '')}${maskedCues.join('')}</g>` : `${base}${maskedCues.join('')}`)
+        : base;
+      return `${inner}${collarMarkup}`;
+    },
   });
 
   items.push({
     id: 'head',
     kind: 'head',
     far: false,
-    opaque: false,
+    opaque: isMultiColor,
     z: head.z + 0.002,
     worldZ: head.worldZ,
     pathEntries: head.pathEntries,
     bounds: head.bounds,
     zeroMasks: [],
     draw: (maskAttr) => {
+      if (isMultiColor) {
+        const skinFill = c.skinNear ?? '#F5F2EB';
+        const outlineInk = c.ink ?? '#1C2229';
+        pool.useClass('hr', `fill:none;stroke:${outlineInk};stroke-width:${fmt(nearRimW)};stroke-linejoin:round;stroke-linecap:round`);
+        pool.useClass('hf', `fill:${outlineInk}`);
+        pool.useClass('hsk', `fill:${skinFill}`);
+        const hairMarkup = head.hairPaths.map((d) => pool.shape(d, ' class="hf"')).join('');
+        return [
+          `<g${maskAttr}>`,
+          pool.shape(head.neckPath, ` class="hsk" stroke="${outlineInk}" stroke-width="${fmt(nearRimW)}"`),
+          pool.shape(head.headPath, ' class="hsk"'),
+          pool.shape(head.headPath, ' class="hr"'),
+          hairMarkup,
+          `</g>`,
+        ].join('');
+      }
+
       // When hair is 100% opaque, painting hair over head skin gives exact alpha 1.0 (zero haircut <mask> needed!)
       let hairMaskAttr = '';
       if (!hairOpaque) {
@@ -1519,8 +1714,9 @@ export function renderSkillSvg(resolvedSpec, styleConfig) {
 
     const vb = composed.viewBox;
     const progFlag = styleConfig.phaseProgression?.enabled === false ? 'flat' : 'on';
+    const modeAttr = styleConfig.maskCompatible === false ? ' data-render-mode="multicolor"' : '';
     const svg = [
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.x} ${vb.y} ${vb.width} ${vb.height}" width="${vb.width}" height="${vb.height}" data-skill-id="${resolvedSpec.id ?? ''}" data-preset="${styleConfig.preset ?? 'A3'}" data-progression="${progFlag}" data-rows="${resolvedSpec.rows.length}">`,
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.x} ${vb.y} ${vb.width} ${vb.height}" width="${vb.width}" height="${vb.height}" data-skill-id="${resolvedSpec.id ?? ''}" data-preset="${styleConfig.preset ?? 'A3'}" data-progression="${progFlag}"${modeAttr} data-rows="${resolvedSpec.rows.length}">`,
       defsInner ? `<defs>${defsInner}</defs>` : '',
       ...resolvedRowGroups,
       `</svg>`,
@@ -1562,8 +1758,9 @@ export function renderSkillSvg(resolvedSpec, styleConfig) {
   const { defsInner, resolved: [resolvedGymnasts] } = pool.finalize([track.whiteRectDef], [rawGymnasts]);
 
   const progFlag = styleConfig.phaseProgression?.enabled === false ? 'flat' : 'on';
+  const modeAttr = styleConfig.maskCompatible === false ? ' data-render-mode="multicolor"' : '';
   const svg = [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${finalVbY} ${vbW} ${vbH}" width="${vbW}" height="${vbH}" data-skill-id="${resolvedSpec.id ?? ''}" data-preset="${styleConfig.preset ?? 'A3'}" data-progression="${progFlag}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${finalVbY} ${vbW} ${vbH}" width="${vbW}" height="${vbH}" data-skill-id="${resolvedSpec.id ?? ''}" data-preset="${styleConfig.preset ?? 'A3'}" data-progression="${progFlag}"${modeAttr}>`,
     defsInner ? `<defs>${defsInner}</defs>` : '',
     `<g data-layer="apparatus-back">${track.backAppSvg}</g>`,
     track.backArrowSvg ? `<g data-layer="arrows-back">${track.backArrowSvg}</g>` : '',

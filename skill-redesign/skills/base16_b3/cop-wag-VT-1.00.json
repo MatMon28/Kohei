@@ -1,0 +1,82 @@
+{
+  "id": "cop-wag-VT-1.00",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "VT",
+  "nameEn": "Handspring forward",
+  "rig": {
+    "type": "VT",
+    "springboardX": -2.08,
+    "tableX": -0.15,
+    "tableY": 1.25,
+    "matStart": 0.85,
+    "matEnd": 3.85
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 80
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "hs_entry",
+      "entryStyle": "handspring",
+      "preFlightX": -1.16,
+      "preFlightY": 2.04,
+      "blockPitch": 186
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "hs_post",
+      "startPos": [0.46, 2.42, 0],
+      "endPos": [3.08, 1.18, 0],
+      "apexY": 3.04,
+      "direction": "CW",
+      "startPitch": 204,
+      "somersaultDeg": 148,
+      "startTwist": 0,
+      "twistDeg": 0,
+      "tValues": [0.22, 0.74],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.22,
+          "arch": 14,
+          "headTilt": 16,
+          "lSh": [168, 8, 0],
+          "rSh": [168, 8, 0],
+          "lHip": [-10, 0, 0],
+          "rHip": [-10, 0, 0]
+        },
+        {
+          "t": 0.74,
+          "arch": 8,
+          "headTilt": 10,
+          "lSh": [152, 12, 0],
+          "rSh": [152, 12, 0],
+          "lHip": [6, 0, 0],
+          "rHip": [6, 0, 0]
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [3.38, 0.96, 0],
+      "pitch": 372,
+      "twist": 0,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [3.38, 0.14, 0]
+      }
+    }
+  ],
+  "arrows": []
+}

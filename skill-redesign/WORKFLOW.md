@@ -73,6 +73,7 @@ skill-redesign/
 ├── DSL_CHEATSHEET.md                     # (v3) Compact ~90-line DSL reference for stateless worker prompts
 ├── SILHOUETTE_SPEC.md                    # Locked Style A3 visual, anatomy & visibility spec
 ├── PROGRESS_AND_POSTMORTEM.md            # Live Section 0 handoff, post-mortem & retrospective log
+├── CATALOG_STATUS.md                     # Auto-generated compact done/pending & family-to-skills map
 ├── style.config.json                     # Single source of truth for Style A3 visual tokens
 ├── .gitignore                            # (v3) Ignores cache/ (cropped refs, fact sheets, clusters)
 ├── workflow/                             # (v3) Python run_workflow orchestrator (run_batch.py)

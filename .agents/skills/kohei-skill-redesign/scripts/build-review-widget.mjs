@@ -54,6 +54,7 @@ function parseArgs(argv) {
     } else if (a === '--skill' && argv[i + 1]) {
       opts.skills = new Set(argv[++i].split(',').map((s) => s.trim()).filter(Boolean));
     } else if (a === '--all') opts.all = true;
+    else if (a === '--presets') opts.allPresets = true;
     else if (a === '--out' && argv[i + 1]) opts.out = path.resolve(argv[++i]);
     else if (a === '--title' && argv[i + 1]) opts.title = argv[++i];
     else if (a === '--verify') opts.verify = true;
@@ -96,6 +97,7 @@ function renderVariant(raw, { families, poses, rawStyle, presetKey, flat }) {
   const rendered = renderSkillSvg(resolved, cfg);
   return {
     uri: svgToDataUri(rendered.svg),
+    maskCompatible: cfg.maskCompatible !== false,
     kb: Number((Buffer.byteLength(rendered.svg, 'utf8') / 1024).toFixed(1)),
     vb: `${rendered.viewBox.width}×${rendered.viewBox.height}`,
     phases: resolved.phases.length,
@@ -236,6 +238,17 @@ function buildWidgetHtml(payload) {
     object-fit: contain;
     display: block;
   }
+  .pane.surface-white { background: #ffffff !important; border-color: var(--border, #d8cfc0); color: #1f1b18; }
+  .paper-backing {
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F5F2EB;
+  }
   .kh-mono-mask {
     display: block;
     width: 100%;
@@ -314,7 +327,14 @@ function buildWidgetHtml(payload) {
       <div class="group hidden" id="group-tabs"></div>
       <div class="group skill-strip" id="skill-tabs"></div>
     </div>
-    <div class="group" id="preset-tabs"></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+      <div class="group" id="surface-tabs">
+        <button class="pill active" data-surface="pastel">Pastel</button>
+        <button class="pill" data-surface="white">White</button>
+        <button class="pill" data-surface="dark">Dark</button>
+      </div>
+      <div class="group" id="preset-tabs"></div>
+    </div>
   </div>
   <div class="meta-line">
     <div><strong id="skill-title"></strong> <span id="skill-name"></span></div>
@@ -337,6 +357,7 @@ const state = {
   group: DATA.groups.length > 1 ? DATA.groups[0].key : 'all',
   skillIdx: 0,
   presetKey: DATA.defaultPreset,
+  surface: 'pastel',
 };
 
 const root = document.getElementById('root');
@@ -397,6 +418,10 @@ function render() {
   document.querySelectorAll('[data-group-key]').forEach((b) => b.classList.toggle('active', b.dataset.groupKey === state.group));
   document.querySelectorAll('[data-skill-idx]').forEach((b) => b.classList.toggle('active', Number(b.dataset.skillIdx) === state.skillIdx));
   document.querySelectorAll('[data-preset-key]').forEach((b) => b.classList.toggle('active', b.dataset.presetKey === p.key));
+  document.querySelectorAll('[data-surface]').forEach((b) => b.classList.toggle('active', b.dataset.surface === state.surface));
+
+  root.classList.toggle('mode-dark', state.surface === 'dark');
+  root.classList.toggle('mode-light', state.surface !== 'dark');
 
   document.getElementById('skill-title').textContent = s.id + ' (' + s.discipline + ' ' + s.apparatus + ' v' + s.engineVersion + ')';
   document.getElementById('skill-name').textContent = '— ' + s.nameEn;
@@ -408,15 +433,24 @@ function render() {
 
   const newPane = document.getElementById('new-pane');
   newPane.dataset.tone = s.apparatus;
-  document.getElementById('new-cap').textContent = p.label;
+  newPane.classList.toggle('surface-white', state.surface === 'white');
+  document.getElementById('new-cap').textContent = p.label + (v.maskCompatible ? '' : ' · multi-color');
   document.getElementById('new-size').textContent = v.kb + ' KB';
 
   const stage = document.getElementById('new-stage');
-  const maskUrl = 'url("' + v.uri + '")';
-  stage.innerHTML = '<span class="kh-mono-mask"></span>';
-  const mEl = stage.firstElementChild;
-  mEl.style.maskImage = maskUrl;
-  mEl.style.webkitMaskImage = maskUrl;
+  if (v.maskCompatible) {
+    const maskUrl = 'url("' + v.uri + '")';
+    stage.innerHTML = '<span class="kh-mono-mask"></span>';
+    const mEl = stage.firstElementChild;
+    mEl.style.maskImage = maskUrl;
+    mEl.style.webkitMaskImage = maskUrl;
+  } else if (state.surface === 'dark') {
+    stage.innerHTML = '<div class="paper-backing"><img alt="' + s.id + '" /></div>';
+    stage.querySelector('img').src = v.uri;
+  } else {
+    stage.innerHTML = '<img alt="' + s.id + '" />';
+    stage.querySelector('img').src = v.uri;
+  }
 }
 
 document.addEventListener('click', (e) => {
@@ -434,6 +468,7 @@ document.addEventListener('click', (e) => {
   }
   if (btn.dataset.skillIdx !== undefined) state.skillIdx = Number(btn.dataset.skillIdx);
   if (btn.dataset.presetKey !== undefined) state.presetKey = btn.dataset.presetKey;
+  if (btn.dataset.surface !== undefined) state.surface = btn.dataset.surface;
   render();
 });
 
@@ -459,10 +494,12 @@ const presetKeys = Object.keys(presetDefs);
 const defaultKey = (rawStyle.preset && presetKeys.includes(rawStyle.preset))
   ? rawStyle.preset
   : (presetKeys[0] ?? 'default');
-const presets = presetKeys.length > 0
-  ? [{ key: defaultKey, label: presetDefs[defaultKey].label ?? defaultKey, description: '' }]
-  : [{ key: defaultKey, label: rawStyle.presetLabel ?? 'Default', description: '' }];
-const defaultPreset = presets[0].key;
+const presets = opts.allPresets && presetKeys.length > 0
+  ? presetKeys.map((k) => ({ key: k, label: presetDefs[k].label ?? k, description: presetDefs[k].description ?? '' }))
+  : presetKeys.length > 0
+    ? [{ key: defaultKey, label: presetDefs[defaultKey].label ?? defaultKey, description: '' }]
+    : [{ key: defaultKey, label: rawStyle.presetLabel ?? 'Default', description: '' }];
+const defaultPreset = defaultKey;
 
 const selected = [];
 const groups = [];
@@ -554,10 +591,13 @@ if (opts.verify) {
     });
     const maskCssOk = await page.evaluate(() => {
       const el = document.querySelector('#new-stage .kh-mono-mask');
-      if (!el) return false;
-      const cs = getComputedStyle(el);
-      const mi = cs.maskImage || cs.webkitMaskImage || '';
-      return mi.startsWith('url(') && mi.includes('data:image/svg+xml');
+      if (el) {
+        const cs = getComputedStyle(el);
+        const mi = cs.maskImage || cs.webkitMaskImage || '';
+        return mi.startsWith('url(') && mi.includes('data:image/svg+xml');
+      }
+      const img = document.querySelector('#new-stage img');
+      return Boolean(img && img.complete && img.naturalWidth > 0);
     });
     // Verify Kohei Mask actually paints visible non-uniform pixels (catches broken mask-image CSS or invisible masks!)
     const maskShot = await page.locator('#new-stage').screenshot();

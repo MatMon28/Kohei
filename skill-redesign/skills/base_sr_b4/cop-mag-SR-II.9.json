@@ -1,0 +1,48 @@
+{
+  "id": "cop-mag-SR-II.9",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Support scale (planche) (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_009.svg",
+  "extends": "sr_static_support_v3",
+  "camera": {
+    "yaw": 12,
+    "pitch": 6,
+    "scale": 112
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "planche",
+      "role": "hold",
+      "emphasis": "static",
+      "pose": "planche",
+      "pos": [
+        0.04,
+        1.98,
+        0
+      ],
+      "pitch": 90,
+      "twist": 0,
+      "arch": -2,
+      "headTilt": 14,
+      "facing": "prone",
+      "legsTogether": true,
+      "straightArms": [
+        0.36,
+        0.93,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    }
+  ]
+}

@@ -27,7 +27,7 @@
       "pitch": -44,
       "twist": 0,
       "arch": 6,
-      "headTilt": 40,
+      "headTilt": -24,
       "lSh": [38, 10, 0],
       "rSh": [38, 10, 0],
       "lElb": 0,
@@ -43,12 +43,12 @@
       "straightArms": "up",
       "pins": {
         "lHand": {
-          "pos": [0.0, 0, 0.14],
+          "pos": [0.0, 0, -0.14],
           "flat": true,
           "surfaceNormal": [0, 1, 0]
         },
         "rHand": {
-          "pos": [0.0, 0, -0.14],
+          "pos": [0.0, 0, 0.14],
           "flat": true,
           "surfaceNormal": [0, 1, 0]
         }

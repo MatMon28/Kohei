@@ -1,0 +1,306 @@
+{
+  "id": "cop-mag-PH-I.27",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Scissor backward with hop sideways from one end to the other (1-2 to 4-5)",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR1_027.svg",
+  "rig": {
+    "type": "PH",
+    "layout": "continuous-strip",
+    "stations": [
+      -3.8,
+      -1.9,
+      0,
+      1.9,
+      3.8
+    ],
+    "horseTopY": 1.15,
+    "pommelHalfGap": 0.22,
+    "showStubLegs": false,
+    "stripPadRight": 0.95
+  },
+  "camera": {
+    "yaw": 0,
+    "pitch": 15,
+    "scale": 72
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "f0_bwd_left_end",
+      "role": "entry",
+      "emphasis": "entry",
+      "station": 0,
+      "pos": [
+        -4.02,
+        1.9,
+        0
+      ],
+      "pitch": 50,
+      "roll": 0,
+      "twist": 90,
+      "arch": 6,
+      "lSh": [
+        14,
+        18,
+        0
+      ],
+      "rSh": [
+        14,
+        42,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -18,
+        -80,
+        0
+      ],
+      "rHip": [
+        28,
+        12,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pommelL"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "f1_left_end_straddle",
+      "role": "setup",
+      "emphasis": "setup",
+      "station": 1,
+      "pos": [
+        -2.5,
+        1.27,
+        0
+      ],
+      "pitch": -8,
+      "roll": 0,
+      "twist": 90,
+      "arch": 0,
+      "lSh": [
+        0,
+        16,
+        0
+      ],
+      "rSh": [
+        0,
+        16,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        54,
+        14,
+        0
+      ],
+      "rHip": [
+        -54,
+        14,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "pins": {
+        "rHand": {
+          "anchor": "horseTop",
+          "offset": [
+            -0.68,
+            0,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "lHand": {
+          "anchor": "pommelL"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "f2_hop_bwd_flight",
+      "role": "core",
+      "emphasis": "core",
+      "station": 2,
+      "pos": [
+        0.14,
+        1.76,
+        0
+      ],
+      "pitch": -56,
+      "roll": 0,
+      "twist": 90,
+      "arch": 6,
+      "lSh": [
+        18,
+        52,
+        0
+      ],
+      "rSh": [
+        12,
+        34,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -16,
+        72,
+        0
+      ],
+      "rHip": [
+        22,
+        -14,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "f3_bwd_right_peak",
+      "role": "core",
+      "emphasis": "core",
+      "station": 3,
+      "pos": [
+        2.12,
+        1.94,
+        0
+      ],
+      "pitch": -52,
+      "roll": 0,
+      "twist": 90,
+      "arch": 6,
+      "lSh": [
+        14,
+        42,
+        0
+      ],
+      "rSh": [
+        14,
+        18,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -16,
+        98,
+        0
+      ],
+      "rHip": [
+        24,
+        -14,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "pins": {
+        "rHand": {
+          "anchor": "pommelR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "f4_right_end_straddle",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 4,
+      "pos": [
+        4.4,
+        1.27,
+        0
+      ],
+      "pitch": 8,
+      "roll": 0,
+      "twist": 90,
+      "arch": 0,
+      "lSh": [
+        0,
+        16,
+        0
+      ],
+      "rSh": [
+        0,
+        16,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -54,
+        14,
+        0
+      ],
+      "rHip": [
+        54,
+        14,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "pins": {
+        "rHand": {
+          "anchor": "pommelR"
+        },
+        "lHand": {
+          "anchor": "horseTop",
+          "offset": [
+            0.68,
+            0,
+            0.08
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "swing_dir",
+      "type": "swingArc",
+      "pivot": [
+        -2.28,
+        1.24,
+        0
+      ],
+      "radius": 0.9,
+      "startDeg": -145,
+      "endDeg": -35
+    },
+    {
+      "id": "hop_dir",
+      "type": "swingArc",
+      "pivot": [
+        0,
+        1.22,
+        0
+      ],
+      "radius": 0.32,
+      "startDeg": 138,
+      "endDeg": 42
+    }
+  ]
+}

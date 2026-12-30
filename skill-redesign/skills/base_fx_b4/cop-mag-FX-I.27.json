@@ -1,0 +1,211 @@
+{
+  "id": "cop-mag-FX-I.27",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "Planche (2 s.) / Swallow (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/FX/FX_GR1_027.svg",
+  "extends": "fx_hold_v3",
+  "rig": {
+    "type": "FX",
+    "xStart": -2.55,
+    "xEnd": 2.55,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 8,
+    "pitch": 4,
+    "scale": 92
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "planche_hold",
+      "role": "hold",
+      "emphasis": "static",
+      "pose": "planche",
+      "pos": [
+        -1.42,
+        0.5,
+        0
+      ],
+      "pitch": 88,
+      "twist": 0,
+      "arch": -4,
+      "headTilt": 18,
+      "lSh": [
+        52,
+        10,
+        0
+      ],
+      "rSh": [
+        52,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "facing": "prone",
+      "handFlat": true,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "straightArms": [
+        0.46,
+        0.88,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "pos": [
+            -1.32,
+            0,
+            -0.12
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            -1.32,
+            0,
+            0.12
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "swallow_hold",
+      "role": "hold",
+      "emphasis": "static",
+      "pose": "maltese",
+      "pos": [
+        1.32,
+        0.18,
+        0
+      ],
+      "pitch": 90,
+      "twist": 0,
+      "arch": 2,
+      "headTilt": 16,
+      "lSh": [
+        16,
+        46,
+        0
+      ],
+      "rSh": [
+        16,
+        46,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -2,
+        0,
+        0
+      ],
+      "rHip": [
+        -2,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "facing": "prone",
+      "handFlat": true,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "straightArms": [
+        0.88,
+        0.3,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "pos": [
+            1.18,
+            0,
+            -0.24
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            1.18,
+            0,
+            0.24
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hold_planche",
+      "type": "holdBadge",
+      "pos": [
+        -1.32,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        -0.26,
+        0
+      ],
+      "text": "2s"
+    },
+    {
+      "id": "hold_swallow",
+      "type": "holdBadge",
+      "pos": [
+        1.18,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        -0.26,
+        0
+      ],
+      "text": "2s"
+    }
+  ]
+}

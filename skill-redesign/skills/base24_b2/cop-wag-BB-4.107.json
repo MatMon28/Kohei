@@ -4,14 +4,14 @@
   "discipline": "WAG",
   "apparatus": "BB",
   "nameEn": "Cartwheel, also with support on one arm, or cartwheel with flight phase before or after hand support",
-  "rig": { "type": "BB", "view": "side", "beamY": 1.25, "xStart": -2.75, "xEnd": 2.75, "floorY": 0.45 },
+  "rig": { "type": "BB", "view": "side", "beamY": 1.25, "xStart": -2.85, "xEnd": 2.85, "floorY": 0.45 },
   "camera": { "yaw": 5, "pitch": 2, "scale": 80 },
   "segments": [
     {
       "type": "StaticPhaseSegment",
       "id": "cw_0",
       "role": "entry",
-      "pos": [-2.25, 2.08, 0],
+      "pos": [-2.35, 2.08, 0],
       "pitch": 0,
       "twist": 0,
       "lSh": [168, 8, 0],
@@ -24,22 +24,22 @@
       "rKnee": 0,
       "lFootFlat": true,
       "rFootFlat": false,
-      "anchor": { "joint": "lFoot", "to": [-2.25, 1.25, 0] }
+      "anchor": { "joint": "lFoot", "to": [-2.35, 1.25, 0] }
     },
     {
       "type": "StaticPhaseSegment",
       "id": "cw_1",
       "role": "setup",
-      "pos": [-1.05, 2.04, 0],
-      "pitch": 134,
-      "twist": -45,
-      "activeTwistDeg": -45,
-      "lSh": [168, 8, 0],
-      "rSh": [168, 8, 0],
+      "pos": [-1.26, 2.12, 0],
+      "pitch": 154,
+      "twist": -74,
+      "activeTwistDeg": -74,
+      "lSh": [164, 10, 0],
+      "rSh": [166, 8, 0],
       "lElb": 0,
       "rElb": 0,
-      "lHip": [-52, 24, 0],
-      "rHip": [44, 12, 0],
+      "lHip": [0, 66, 0],
+      "rHip": [0, 40, 0],
       "lKnee": 0,
       "rKnee": 0,
       "lFootFlat": false,
@@ -47,8 +47,7 @@
       "handFlat": true,
       "straightArms": "up",
       "pins": {
-        "rHand": { "pos": [-0.95, 1.25, 0.0], "flat": true, "surfaceNormal": [0, 1, 0] },
-        "lHand": { "pos": [-0.72, 1.25, 0.0], "flat": true, "surfaceNormal": [0, 1, 0] }
+        "rHand": { "pos": [-1.02, 1.25, 0.0], "flat": true, "surfaceNormal": [0, 1, 0] }
       }
     },
     {
@@ -81,16 +80,16 @@
       "type": "StaticPhaseSegment",
       "id": "cw_3",
       "role": "setup",
-      "pos": [1.05, 2.04, 0],
-      "pitch": 226,
-      "twist": -135,
-      "activeTwistDeg": -45,
-      "lSh": [168, 8, 0],
-      "rSh": [168, 8, 0],
+      "pos": [1.26, 2.12, 0],
+      "pitch": 206,
+      "twist": -106,
+      "activeTwistDeg": -16,
+      "lSh": [166, 8, 0],
+      "rSh": [164, 10, 0],
       "lElb": 0,
       "rElb": 0,
-      "lHip": [44, 12, 0],
-      "rHip": [-52, 24, 0],
+      "lHip": [0, 40, 0],
+      "rHip": [0, 66, 0],
       "lKnee": 0,
       "rKnee": 0,
       "lFootFlat": false,
@@ -98,15 +97,14 @@
       "handFlat": true,
       "straightArms": "up",
       "pins": {
-        "rHand": { "pos": [0.72, 1.25, 0.0], "flat": true, "surfaceNormal": [0, 1, 0] },
-        "lHand": { "pos": [0.95, 1.25, 0.0], "flat": true, "surfaceNormal": [0, 1, 0] }
+        "lHand": { "pos": [1.02, 1.25, 0.05], "flat": true, "surfaceNormal": [0, 1, 0] }
       }
     },
     {
       "type": "StaticPhaseSegment",
       "id": "cw_4",
       "role": "exit",
-      "pos": [2.25, 2.08, 0],
+      "pos": [2.35, 2.08, 0],
       "pitch": 360,
       "twist": -180,
       "activeTwistDeg": -45,
@@ -120,7 +118,7 @@
       "rKnee": 0,
       "lFootFlat": true,
       "rFootFlat": true,
-      "anchor": { "joint": "feetMid", "to": [2.25, 1.25, 0] }
+      "anchor": { "joint": "feetMid", "to": [2.35, 1.25, 0] }
     }
   ],
   "arrows": []

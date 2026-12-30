@@ -101,6 +101,7 @@ export interface Skill {
   hasLanding: boolean;
   shorthandSvgPath: string | null;
   skillImagePath?: string | null;
+  skillImageMultiColor?: boolean;
   customIconId?: ElementIconId;
   copMeta?: CopMeta;
   silverMeta?: SilverSkillMeta;
@@ -127,6 +128,7 @@ export interface CopCatalogSkill {
   hasLanding: boolean;
   shorthandSvgPath: string | null;
   skillImagePath?: string | null;
+  skillImageMultiColor?: boolean;
   copMeta?: CopMeta;
 }
 

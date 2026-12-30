@@ -1,0 +1,225 @@
+{
+  "id": "cop-mag-SR-II.15",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Any cross (2 s.) or V-cross (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_015.svg",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -1.95,
+      0.15,
+      2
+    ],
+    "ringY": 1.62,
+    "ringHalfGap": 0.68,
+    "ringHalfGaps": [
+      0.68,
+      0.7,
+      0.01
+    ],
+    "ringAxis": "x",
+    "strapTopY": 2.75
+  },
+  "camera": {
+    "yaw": 0,
+    "pitch": 0,
+    "scale": 88
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "iron_cross_front",
+      "role": "hold",
+      "emphasis": "static",
+      "station": 0,
+      "pose": "iron_cross",
+      "pos": [
+        -1.95,
+        1.18,
+        0
+      ],
+      "pitch": 0,
+      "twist": 86,
+      "arch": 2,
+      "headTilt": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringR",
+          "gripDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rHand": {
+          "anchor": "ringL",
+          "gripDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "v_cross_front",
+      "role": "hold",
+      "emphasis": "static",
+      "station": 1,
+      "pose": "iron_cross",
+      "pos": [
+        0.15,
+        1.18,
+        0
+      ],
+      "pitch": 0,
+      "twist": 74,
+      "arch": -4,
+      "headTilt": 4,
+      "lHip": [
+        90,
+        0,
+        0
+      ],
+      "rHip": [
+        90,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringR",
+          "gripDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rHand": {
+          "anchor": "ringL",
+          "gripDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "v_cross_side",
+      "role": "hold",
+      "emphasis": "static",
+      "station": 2,
+      "pose": "iron_cross",
+      "pos": [
+        2,
+        1.18,
+        0
+      ],
+      "pitch": 0,
+      "twist": 0,
+      "arch": 0,
+      "headTilt": 0,
+      "lSh": [
+        0,
+        90,
+        0
+      ],
+      "rSh": [
+        0,
+        90,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        90,
+        0,
+        0
+      ],
+      "rHip": [
+        90,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hold_ic",
+      "type": "holdBadge",
+      "phase": 0,
+      "offset": [
+        0,
+        -1.18,
+        0
+      ],
+      "text": "2s"
+    },
+    {
+      "id": "hold_vc_f",
+      "type": "holdBadge",
+      "phase": 1,
+      "offset": [
+        0,
+        -0.58,
+        0
+      ],
+      "text": "2s"
+    },
+    {
+      "id": "equals",
+      "type": "holdBadge",
+      "phase": 1,
+      "offset": [
+        0.95,
+        -0.05,
+        0
+      ],
+      "text": "="
+    },
+    {
+      "id": "hold_vc_s",
+      "type": "holdBadge",
+      "phase": 2,
+      "offset": [
+        0.22,
+        -0.58,
+        0
+      ],
+      "text": "2s"
+    }
+  ]
+}

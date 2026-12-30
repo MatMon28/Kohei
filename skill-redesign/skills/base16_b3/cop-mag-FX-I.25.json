@@ -29,8 +29,8 @@
       "twist": 0,
       "arch": -6,
       "headTilt": 18,
-      "lSh": [56, 12, 0],
-      "rSh": [56, 12, 0],
+      "lSh": [50, 12, 0],
+      "rSh": [50, 12, 0],
       "lElb": 0,
       "rElb": 0,
       "lHip": [-4, 48, 0],
@@ -45,12 +45,12 @@
       "straightArms": "up",
       "pins": {
         "lHand": {
-          "pos": [-1.02, 0, -0.13],
+          "pos": [-1.1, 0, -0.12],
           "flat": true,
           "surfaceNormal": [0, 1, 0]
         },
         "rHand": {
-          "pos": [-1.02, 0, 0.13],
+          "pos": [-1.1, 0, 0.12],
           "flat": true,
           "surfaceNormal": [0, 1, 0]
         }
@@ -85,12 +85,12 @@
       "straightArms": "up",
       "pins": {
         "lHand": {
-          "pos": [1.18, 0, 0.0],
+          "pos": [1.16, 0, -0.02],
           "flat": true,
           "surfaceNormal": [0, 1, 0]
         },
         "rHand": {
-          "pos": [0.92, 0, 0.0],
+          "pos": [0.94, 0, -0.02],
           "flat": true,
           "surfaceNormal": [0, 1, 0]
         }

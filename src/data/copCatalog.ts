@@ -26,6 +26,7 @@ export function toSkill(entry: CopCatalogSkill): Skill {
     hasLanding: entry.hasLanding,
     shorthandSvgPath: entry.shorthandSvgPath,
     skillImagePath: entry.skillImagePath ?? null,
+    ...(entry.skillImageMultiColor ? { skillImageMultiColor: true } : {}),
     copMeta: entry.copMeta,
     tags: [],
     createdAt: '',

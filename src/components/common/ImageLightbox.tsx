@@ -43,7 +43,9 @@ export function ImageLightbox({
   if (!skill) return null;
 
   const title = skillName(skill);
-  const imgPath = sanitizeLocalMediaPath(skill.skillImagePath) || sanitizeLocalMediaPath(skill.shorthandSvgPath);
+  const safeSkillImage = sanitizeLocalMediaPath(skill.skillImagePath);
+  const imgPath = safeSkillImage || sanitizeLocalMediaPath(skill.shorthandSvgPath);
+  const isMultiColor = Boolean(safeSkillImage && skill.skillImageMultiColor);
 
   return createPortal(
     <div
@@ -78,15 +80,27 @@ export function ImageLightbox({
         </div>
 
         {imgPath ? (
-          <div
-            className="flex h-64 w-64 items-center justify-center overflow-hidden rounded-2xl bg-tone-soft p-4 text-tone-ink sm:h-80 sm:w-80"
-            data-tone-ink
-          >
-            <span
-              className="kh-mono-mask"
-              style={{ WebkitMaskImage: `url("${imgPath}")`, maskImage: `url("${imgPath}")` } as CSSProperties}
-            />
-          </div>
+          isMultiColor ? (
+            <div className="kh-illustration-color flex h-64 w-64 items-center justify-center overflow-hidden rounded-2xl bg-tone-soft p-4 sm:h-80 sm:w-80">
+              <img
+                src={imgPath}
+                alt={title}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-contain"
+              />
+            </div>
+          ) : (
+            <div
+              className="flex h-64 w-64 items-center justify-center overflow-hidden rounded-2xl bg-tone-soft p-4 text-tone-ink sm:h-80 sm:w-80"
+              data-tone-ink
+            >
+              <span
+                className="kh-mono-mask"
+                style={{ WebkitMaskImage: `url("${imgPath}")`, maskImage: `url("${imgPath}")` } as CSSProperties}
+              />
+            </div>
+          )
         ) : (
           <ShorthandSymbol skill={skill} size={180} />
         )}

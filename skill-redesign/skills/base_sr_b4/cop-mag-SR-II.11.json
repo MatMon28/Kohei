@@ -1,0 +1,70 @@
+{
+  "id": "cop-mag-SR-II.11",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Inverted swallow (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_011.svg",
+  "rig": {
+    "type": "SR",
+    "centerX": 0,
+    "ringY": 1.5,
+    "ringHalfGap": 0.44,
+    "strapTopHalfGap": 0.25,
+    "strapTopY": 2.62,
+    "ringRadius": 0.1,
+    "ringAxis": "z"
+  },
+  "camera": {
+    "yaw": 24,
+    "pitch": 12,
+    "scale": 116
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "inverted_swallow",
+      "role": "hold",
+      "emphasis": "static",
+      "pose": "inverted_swallow",
+      "pos": [
+        -0.14,
+        1.54,
+        0
+      ],
+      "pitch": 90,
+      "twist": 180,
+      "arch": -4,
+      "headTilt": -8,
+      "facing": "supine",
+      "legsTogether": true,
+      "straightArms": [
+        1,
+        0,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hold",
+      "type": "holdBadge",
+      "anchor": "ringsMid",
+      "offset": [
+        0,
+        -0.44,
+        0
+      ],
+      "text": "2s"
+    }
+  ]
+}

@@ -221,6 +221,7 @@ function sanitizeStoreArray<K extends EntityStore>(
         ...item,
         shorthandSvgPath: sanitizeLocalMediaPath(item.shorthandSvgPath),
         ...(item.skillImagePath !== undefined ? { skillImagePath: sanitizeLocalMediaPath(item.skillImagePath) } : {}),
+        ...(item.skillImageMultiColor === true ? { skillImageMultiColor: true } : {}),
       });
     } else if (key === 'coachAthleteDiaries') {
       const skillsRes = sanitizeStoreArray('skills', item.skills);

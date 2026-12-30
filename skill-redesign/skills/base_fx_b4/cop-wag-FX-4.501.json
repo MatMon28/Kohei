@@ -1,0 +1,230 @@
+{
+  "id": "cop-wag-FX-4.501",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "FX",
+  "nameEn": "Double salto forward tucked",
+  "originalRef": "public/cop-media/skills/wag/FX/FX_4.501_E.webp",
+  "extends": "fx_salto_fwd_v3",
+  "rig": {
+    "type": "FX",
+    "xStart": -3.35,
+    "xEnd": 3.35,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 76
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "takeoff",
+      "role": "entry",
+      "pose": "takeoff_front",
+      "pos": [
+        -2.95,
+        0.9,
+        0
+      ],
+      "pitch": 14,
+      "twist": 0,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -2.95,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "double_fwd_tuck",
+      "startPos": [
+        -2.3,
+        1.25,
+        0
+      ],
+      "endPos": [
+        2.3,
+        1.15,
+        0
+      ],
+      "apexY": 2.95,
+      "direction": "CW",
+      "startPitch": 45,
+      "somersaultDeg": 685,
+      "pitchCurve": "linear",
+      "startTwist": 0,
+      "twistDeg": 0,
+      "tValues": [
+        0.18,
+        0.42,
+        0.67,
+        0.9
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.18,
+          "arch": -34,
+          "headTilt": -22,
+          "lSh": [
+            74,
+            12,
+            0
+          ],
+          "rSh": [
+            74,
+            12,
+            0
+          ],
+          "lElb": 66,
+          "rElb": 66,
+          "lHip": [
+            126,
+            0,
+            0
+          ],
+          "rHip": [
+            126,
+            0,
+            0
+          ],
+          "lKnee": 124,
+          "rKnee": 124
+        },
+        {
+          "t": 0.42,
+          "arch": -34,
+          "headTilt": -22,
+          "lSh": [
+            74,
+            12,
+            0
+          ],
+          "rSh": [
+            74,
+            12,
+            0
+          ],
+          "lElb": 66,
+          "rElb": 66,
+          "lHip": [
+            128,
+            0,
+            0
+          ],
+          "rHip": [
+            128,
+            0,
+            0
+          ],
+          "lKnee": 126,
+          "rKnee": 126
+        },
+        {
+          "t": 0.67,
+          "arch": -32,
+          "headTilt": -20,
+          "lSh": [
+            76,
+            12,
+            0
+          ],
+          "rSh": [
+            76,
+            12,
+            0
+          ],
+          "lElb": 62,
+          "rElb": 62,
+          "lHip": [
+            124,
+            0,
+            0
+          ],
+          "rHip": [
+            124,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122
+        },
+        {
+          "t": 0.9,
+          "arch": -14,
+          "headTilt": 4,
+          "lSh": [
+            112,
+            14,
+            0
+          ],
+          "rSh": [
+            112,
+            14,
+            0
+          ],
+          "lElb": 14,
+          "rElb": 14,
+          "lHip": [
+            72,
+            0,
+            0
+          ],
+          "rHip": [
+            72,
+            0,
+            0
+          ],
+          "lKnee": 56,
+          "rKnee": 56
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "pose": "landing",
+      "pos": [
+        2.95,
+        0.84,
+        0
+      ],
+      "pitch": 734,
+      "twist": 0,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          2.95,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "rot_cw",
+      "type": "swingArc",
+      "anchor": [
+        0,
+        2.86,
+        0
+      ],
+      "radius": 0.82,
+      "startDeg": 118,
+      "endDeg": 62
+    }
+  ]
+}

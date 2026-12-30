@@ -15,7 +15,7 @@
     "stations": [-1.88, -0.62, 0.62, 1.88],
     "floorY": 0.72
   },
-  "camera": { "yaw": 10, "pitch": 6, "scale": 88 },
+  "camera": { "yaw": 10, "pitch": 8, "scale": 88 },
   "segments": [
     {
       "type": "PbSwingSegment",
@@ -64,9 +64,11 @@
       "station": 2,
       "pos": [0.62, 2.75, -0.24],
       "pitch": 180,
-      "twist": 90,
-      "activeTwistDeg": 90,
-      "arch": 0,
+      "twist": 108,
+      "activeTwistDeg": 108,
+      "shoulderTwist": -8,
+      "hipTwist": 16,
+      "arch": 2,
       "headTilt": 12,
       "lSh": [176, 8, 0],
       "rSh": [176, 8, 0],
@@ -79,8 +81,8 @@
       "legsTogether": true,
       "straightArms": "up",
       "pins": {
-        "lHand": { "anchor": "pbRailL", "offset": [-0.14, 0, 0] },
-        "rHand": { "anchor": "pbRailL", "offset": [0.14, 0, 0] }
+        "lHand": { "anchor": "pbRailL", "offset": [-0.15, 0, 0] },
+        "rHand": { "anchor": "pbRailL", "offset": [0.15, 0, 0] }
       }
     },
     {

@@ -1,0 +1,192 @@
+{
+  "id": "cop-wag-VT-4.20",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "VT",
+  "nameEn": "Round-off, flic-flac on – piked salto backward off",
+  "originalRef": "public/cop-media/skills/wag/VT/VT_4.20.webp",
+  "rig": {
+    "type": "VT",
+    "floorY": 0,
+    "springboardX": -2.04,
+    "tableX": -0.26,
+    "tableY": 1.25,
+    "matStart": 0.68,
+    "matEnd": 4.85
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 68
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "yur_entry",
+      "entryStyle": "yurchenko",
+      "roundOffX": -3.22,
+      "flicFlacX": -1.3,
+      "flicFlacY": 1.94,
+      "blockPitch": 164
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "yur_pike_post",
+      "endPos": [
+        4.18,
+        1.02,
+        0
+      ],
+      "apexY": 3.48,
+      "direction": "CW",
+      "somersaultDeg": 534,
+      "pitchCurve": "linear",
+      "twistDeg": 0,
+      "tValues": [
+        0.22,
+        0.5,
+        0.78
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.22,
+          "arch": -24,
+          "headTilt": -14,
+          "lSh": [
+            104,
+            10,
+            0
+          ],
+          "rSh": [
+            104,
+            10,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            116,
+            0,
+            0
+          ],
+          "rHip": [
+            116,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.5,
+          "arch": -26,
+          "headTilt": -16,
+          "lSh": [
+            98,
+            10,
+            0
+          ],
+          "rSh": [
+            98,
+            10,
+            0
+          ],
+          "lElb": 10,
+          "rElb": 10,
+          "lHip": [
+            122,
+            0,
+            0
+          ],
+          "rHip": [
+            122,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.78,
+          "arch": -4,
+          "headTilt": 8,
+          "lSh": [
+            134,
+            14,
+            0
+          ],
+          "rSh": [
+            134,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [
+        4.5,
+        0.88,
+        0
+      ],
+      "pitch": 702,
+      "twist": 180,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [
+        116,
+        14,
+        0
+      ],
+      "rSh": [
+        116,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pins": {
+        "lFoot": {
+          "to": [
+            4.46,
+            0.14,
+            0.025
+          ],
+          "flat": true
+        },
+        "rFoot": {
+          "to": [
+            4.46,
+            0.14,
+            -0.025
+          ],
+          "flat": true
+        }
+      }
+    }
+  ],
+  "arrows": []
+}

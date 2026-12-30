@@ -1,10 +1,36 @@
-# Silhouette & Visual Specification — Style A3 (Locked)
+# Silhouette & Visual Specification — Precision Blueprint (Default) & Style A3 (Legacy)
 
-This document defines the locked visual style (**Style A3 · Two-Tone Sculpted Silhouette · Foreground Focus**) for all redesigned Kohei skill illustrations. All numeric defaults live in `skill-redesign/style.config.json`.
+This document defines the active default visual style (**Precision Blueprint — Multi-Color · Technical**, `maskCompatible: false`) alongside the legacy monochrome **Style A3** presets (`classic-crisp`, `bold-contour`, `v2-classic`). All numeric defaults live in `skill-redesign/style.config.json`.
 
 ---
 
-## 1. Kohei Rendering & `.kh-mono-mask` Rules (Non-Negotiable)
+## 0. Active Default: Precision Blueprint (`precision-blueprint`, Multi-Color · Technical)
+
+Preserves Kohei's 3D orthographic skeleton, IK solver, athletic anatomy, view-adaptive hair (WAG swept cap + bun, MAG short crop), and flat 100% frame weight (`phaseProgression.enabled: false`), rendered as a crisp technical blueprint that pairs cleanly with Kohei's soft pastel apparatus cards.
+
+### Palette & Strokes (`style.config.json` → `presets["precision-blueprint"]`)
+- **Primary contour & hair (`ink`):** `#1C2229` (deep charcoal), `1.65px` round join/cap on near skin, head, torso, and near shorts.
+- **Garment (`garment` / `garmentFar`):** `#263445` (deep technical slate-navy) for WAG leotard, MAG singlet & near shorts; `#4B5C70` for MAG far shorts.
+- **Skin (`skinNear` / `skinFar`):** Opaque `#F5F2EB` (warm paper-white) for head/neck/near limbs; opaque `#D6D1C6` (cool receded paper tone) for far limbs — zero semi-transparent muddiness.
+- **Far outline (`farOutline`):** `#4A5563`, `1.20px` at `0.80` opacity.
+- **Orientation cue seam (`seam`):** `#FAF8F4` (crisp paper-white).
+- **Joint ticks (`jointTick`):** `#1C2229` at `0.48` opacity, `1.05px`, ~`3px` perpendicular tick at near elbow and knee.
+- **Apparatus & motion notation:** `apparatusFill: #CFD6DD` (`0.42`), `apparatusStroke: #3A4654` (`0.82`), `apparatusGuide: #5C6978` (`0.38`), `arrow: #2C3846` (`0.78`), `twistArrow: #2C3846` (`0.92`), `badgeFill: #FAF8F4`, `badgeStroke: #2C3846`, `badgeText: #1C2229`.
+- **Overlap separation:** Painter's order (far limbs → torso → near limbs → head) with `1.4px` separation cutout (`0px` when `legsTogether: true`), preserving true 3D apparatus `<mask>` occlusion (PH horse body, PB near rail).
+
+### Anatomical Orientation Cues (`cues` in `style.config.json`)
+1. **Paper-white scoop collar:** `1.25px` curved neckline trim drawn along the lower/front edge of the collar cutout (outside the scoop `<mask>` so the full curve stays crisp).
+2. **Torso chest-facing seam:** `1.20px` paper-white anterior seam sampled from `pelvis` → `lumbar` → `thorax` offset along `+basis.x`. Shown in side, 3/4, and front views; suppressed when `chestDir.z < -0.25` with low profile projection.
+3. **Shorts hem / leotard leg trim:** `1.20px` paper-white distal hem line on MAG fitted shorts, and subtle hip/leg-cut rim on WAG leotards.
+4. **Subtle joint ticks:** Understated `1.05px` charcoal ticks (`0.48` opacity, `3px` long) centered at near `elbow` and `knee`.
+
+### Dual-Mode Live-App Rendering Contract
+- **Multi-color redesigned SVGs (`data-render-mode="multicolor"`, `skillImageMultiColor: true`):** Rendered directly via `<img>` in `SkillIllustration.tsx` and `ImageLightbox.tsx` (preserving `useInView` lazy loading and `sanitizeLocalMediaPath`). In Light mode they sit directly on Kohei's `bg-tone-soft` pastel apparatus cards; in dark modes (`html:not([data-mode="light"])`) `.kh-illustration-color` applies a light paper backing (`#f5f2eb`) so charcoal outlines and arrows remain readable.
+- **Legacy monochrome CoP assets & shorthands:** Continue rendering through `.kh-mono-mask` (CSS `mask-image`), preserving theme tinting across all 9 themes × 3 modes. `ShorthandSymbol.tsx` is untouched.
+
+---
+
+## 1. Legacy Monochrome Rendering & `.kh-mono-mask` Rules (A3 Presets)
 Kohei renders every `skillImagePath` through `.kh-mono-mask` (`src/components/common/SkillIllustration.tsx`, `src/components/common/ImageLightbox.tsx`), which applies CSS `mask-image: url(...)` on a `bg-tone-soft text-tone-ink` container.
 
 1. **Alpha channel = ink density:** CSS `mask-image` ignores RGB colors and multiplies `currentColor` (the apparatus tone across all 9 themes × 3 modes) by each SVG pixel's **alpha**.

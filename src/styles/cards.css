@@ -485,6 +485,12 @@ textarea.kh-input { padding: 0.75rem 1rem; min-height: 4.5rem; resize: vertical;
   mask-size: contain;
 }
 
+/* Multi-color technical skill illustrations (e.g. precision-blueprint) sit directly on pastel cards in Light mode,
+   and receive a crisp light paper backing in dark modes so deep charcoal outlines & arrows stay readable. */
+html:not([data-mode="light"]) .kh-illustration-color {
+  background-color: #f5f2eb;
+}
+
 /* Responsive Training Mode timer stage: buttons move beside the readout only when vertical space is tight. */
 .kh-timer-stage-wrap {
   container-type: size;

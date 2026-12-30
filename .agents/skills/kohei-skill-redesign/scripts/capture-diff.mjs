@@ -105,6 +105,7 @@ function renderVariant(raw, { families, poses, rawStyle, presetKey, flat }) {
   const rendered = renderSkillSvg(resolved, cfg);
   return {
     uri: svgToDataUri(rendered.svg),
+    maskCompatible: cfg.maskCompatible !== false,
     bytes: Buffer.byteLength(rendered.svg, 'utf8'),
     viewBox: rendered.viewBox,
     phases: resolved.phases.length,
@@ -113,16 +114,25 @@ function renderVariant(raw, { families, poses, rawStyle, presetKey, flat }) {
   };
 }
 
+function renderSvgSlot(v, alt = 'skill') {
+  if (v.maskCompatible) {
+    return `<span class="kh-mono-mask" style="mask-image:url('${v.uri}');-webkit-mask-image:url('${v.uri}')"></span>`;
+  }
+  return `<img src="${v.uri}" alt="${escapeHtml(alt)}" />`;
+}
+
 function buildHtml(entries, { presetKeys, activeLabel, includeFlat, includePresets, pageLabel }) {
   const rowsHtml = entries.map((e) => {
     const meta = `v${e.main.engineVersion} · ${e.main.phases}f${e.main.rows > 1 ? ` (${e.main.rows} rows)` : ''} · ${e.main.viewBox.width}×${e.main.viewBox.height} · ${(e.main.bytes / 1024).toFixed(1)} KB`;
+    const colorCls = e.main.maskCompatible ? '' : ' color-svg';
     const flatCol = includeFlat
-      ? `<div class="cell light" data-tone="${e.apparatus}"><div class="cap">Flat 100%</div><div class="stage"><span class="kh-mono-mask" style="mask-image:url('${e.flat.uri}');-webkit-mask-image:url('${e.flat.uri}')"></span></div></div>`
+      ? `<div class="cell light${colorCls}" data-tone="${e.apparatus}"><div class="cap">Flat 100%</div><div class="stage">${renderSvgSlot(e.flat, e.id)}</div></div>`
       : '';
     const presetStrip = includePresets && presetKeys.length > 1
       ? `<div class="preset-row">${presetKeys.map((pk) => {
           const pv = e.presets[pk];
-          return `<div class="pcell" data-tone="${e.apparatus}"><div class="cap">${escapeHtml(pv.label)} · ${(pv.bytes / 1024).toFixed(1)}KB</div><div class="pstage"><span class="kh-mono-mask" style="mask-image:url('${pv.uri}');-webkit-mask-image:url('${pv.uri}')"></span></div></div>`;
+          const pColorCls = pv.maskCompatible ? '' : ' color-svg';
+          return `<div class="pcell${pColorCls}" data-tone="${e.apparatus}"><div class="cap">${escapeHtml(pv.label)} · ${(pv.bytes / 1024).toFixed(1)}KB</div><div class="pstage">${renderSvgSlot(pv, `${e.id} ${pv.label}`)}</div></div>`;
         }).join('')}</div>`
       : '';
 
@@ -137,20 +147,20 @@ function buildHtml(entries, { presetKeys, activeLabel, includeFlat, includePrese
             <div class="cap">Original CoP</div>
             <div class="stage">${e.origUri ? `<img src="${e.origUri}" alt="orig" />` : '<span class="missing">missing</span>'}</div>
           </div>
-          <div class="cell light" data-tone="${e.apparatus}">
+          <div class="cell light${colorCls}" data-tone="${e.apparatus}">
             <div class="cap">New Light · ${escapeHtml(activeLabel)}</div>
-            <div class="stage"><span class="kh-mono-mask" style="mask-image:url('${e.main.uri}');-webkit-mask-image:url('${e.main.uri}')"></span></div>
+            <div class="stage">${renderSvgSlot(e.main, e.id)}</div>
           </div>
-          <div class="cell dark" data-tone="${e.apparatus}">
+          <div class="cell dark${colorCls}" data-tone="${e.apparatus}">
             <div class="cap">New Dark · ${escapeHtml(activeLabel)}</div>
-            <div class="stage"><span class="kh-mono-mask" style="mask-image:url('${e.main.uri}');-webkit-mask-image:url('${e.main.uri}')"></span></div>
+            <div class="stage">${e.main.maskCompatible ? renderSvgSlot(e.main, e.id) : `<div class="paper-backing">${renderSvgSlot(e.main, e.id)}</div>`}</div>
           </div>
           ${flatCol}
           <div class="cell thumbs">
             <div class="cap">48px Card</div>
             <div class="thumb-stack">
-              <div class="thumb light" data-tone="${e.apparatus}"><span class="kh-mono-mask" style="mask-image:url('${e.main.uri}');-webkit-mask-image:url('${e.main.uri}')"></span></div>
-              <div class="thumb dark" data-tone="${e.apparatus}"><span class="kh-mono-mask" style="mask-image:url('${e.main.uri}');-webkit-mask-image:url('${e.main.uri}')"></span></div>
+              <div class="thumb light${colorCls}" data-tone="${e.apparatus}">${renderSvgSlot(e.main, e.id)}</div>
+              <div class="thumb dark${colorCls}" data-tone="${e.apparatus}">${e.main.maskCompatible ? renderSvgSlot(e.main, e.id) : `<div class="paper-backing-sm">${renderSvgSlot(e.main, e.id)}</div>`}</div>
             </div>
           </div>
         </div>
@@ -183,12 +193,16 @@ function buildHtml(entries, { presetKeys, activeLabel, includeFlat, includePrese
   .cap { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.72; margin-bottom: 4px; }
   .stage { height: 185px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .paper-backing { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 6px; padding: 6px; background: #F5F2EB; }
+  .paper-backing-sm { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 5px; padding: 2px; background: #F5F2EB; }
   .thumb-stack { flex: 1; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; }
-  .thumb { width: 52px; height: 52px; padding: 3px; border-radius: 8px; background: var(--tone-soft); color: var(--tone-ink); border: 1px solid var(--tone-border); }
+  .thumb { width: 52px; height: 52px; padding: 3px; border-radius: 8px; background: var(--tone-soft); color: var(--tone-ink); border: 1px solid var(--tone-border); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .kh-mono-mask { display: block; width: 100%; height: 100%; background-color: currentColor; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
   .preset-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
   .pcell { border-radius: 8px; border: 1px solid var(--tone-border); background: var(--tone-soft); color: var(--tone-ink); padding: 5px 6px; }
-  .pstage { height: 120px; }
+  .pstage { height: 120px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .pstage img { max-width: 100%; max-height: 100%; object-fit: contain; }
   .missing { font-size: 11px; color: #a33; }
 
   .light[data-tone="FX"], .pcell[data-tone="FX"] { --tone-soft: #E6F8EB; --tone-ink: #17432A; --tone-border: #C9EFD3; }

@@ -23,8 +23,10 @@ Whenever you **create, rename, or delete** a file under `src/`, `docs/`, `androi
 
 ## 2. Running or filtering the export
 
-- Full export: `node scripts/export-agent-context.mjs` (clears `exports/agent-context/`, writes size-capped `<= 250 KB` `.txt` chunks plus `README.md` and `CATALOG.md`).
-- Symbol-enriched catalog only: `node scripts/export-agent-context.mjs --catalog` (writes `CATALOG.md` with module summary and per-file `export type`/`interface`/`function`/`const` symbols).
+- Full export: `node scripts/export-agent-context.mjs` (clears `exports/agent-context/`, writes size-capped `<= 250 KB` `.txt` chunks plus `README.md`, `CATALOG.md`, and `CATALOG_STATUS.md`).
+- Symbol-enriched catalog & skill redesign status only: `node scripts/export-agent-context.mjs --catalog` (writes `CATALOG.md` with module summary and per-file `export type`/`interface`/`function`/`const` symbols, and syncs `CATALOG_STATUS.md` from `skill-redesign/CATALOG_STATUS.md`).
 - Module export: `node scripts/export-agent-context.mjs --only=<id1,id2>`
 - Single concatenated bundle: `node scripts/export-agent-context.mjs --files=<path1,path2> [--bundle=<name.md|.txt>] [--line-numbers]` (or combine `--only=<id1>` with `--bundle`; concatenates requested files into one `.txt`/`.md` file with `=== path/to/file.ts ===` separators and optional line numbers).
+- Multiple named bundles (supports globs): `node scripts/export-agent-context.mjs --block=<name1>.md:<path1,glob2> [--line-numbers]`
+- Single-file or size-capped Skill Redesign bundle + optional reference images (Gemini Chat / AI Studio): `node scripts/export-agent-context.mjs --preset=skill-redesign [--apparatus=PH,HB] [--skills=cop-mag-PH-II.31] [--discipline=MAG|WAG] [--group=1] [--limit=20] [--include-done] [--max-kb=250] [--refs[=pdf|sheets|png]] [--refs-per-page=1|2|4] [--bundle=<name.md|.txt>]` (or `--preset=skill-redesign-full` to include all verified skill examples across every apparatus). With `--refs` (default `pdf`), exports the `.md` bundle (split into `<= max-kb` parts when `--max-kb` is set) + 1 single multi-page PDF (`<stem>-refs.pdf`) containing all crisp 900px CoP reference images.
 - Report `exports/agent-context/`, `README.md` / `CATALOG.md`, and the generated file count/sizes to the user.

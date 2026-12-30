@@ -71,24 +71,62 @@ function loadCatalogIndex() {
   return index;
 }
 
-/** Check exported SVG string strictly satisfies .kh-mono-mask alpha-only rules. */
-export function validateMonoMaskSvg(svg) {
+/**
+ * Validate rendered SVG structure and color rules.
+ * - Monochrome presets (`maskCompatible !== false` / no `data-render-mode="multicolor"`):
+ *   strict `.kh-mono-mask` alpha-only rule (`#000` only outside `<mask>`).
+ * - Multi-color presets (`maskCompatible === false` or `data-render-mode="multicolor"`):
+ *   verify all fills/strokes belong to the active preset's allow-listed palette.
+ */
+export function validateMonoMaskSvg(svg, styleConfig = null) {
   const errors = [];
   if (!svg.includes('<svg') || !svg.includes('viewBox=')) {
     errors.push('Missing <svg> root or viewBox attribute');
     return errors;
   }
 
+  const isMultiColor = styleConfig?.maskCompatible === false || /data-render-mode="multicolor"/.test(svg);
   const outsideMasks = svg.replace(/<mask\b[\s\S]*?<\/mask>/gi, '');
 
-  const attrRe = /\b(fill|stroke)\s*=\s*"([^"]+)"/gi;
-  let m;
-  while ((m = attrRe.exec(outsideMasks)) !== null) {
-    const val = m[2].trim().toLowerCase();
-    if (val === 'none' || val === '#000' || val === '#000000' || val === 'black' || val === 'currentcolor') {
-      continue;
+  if (isMultiColor) {
+    const allowed = new Set(['none', 'currentcolor', 'transparent', '#000', '#000000', 'black']);
+    const colors = styleConfig?.colors ?? {};
+    for (const val of Object.values(colors)) {
+      if (typeof val === 'string') allowed.add(val.trim().toLowerCase());
     }
-    errors.push(`Disallowed ${m[1]}="${m[2]}" outside <mask> (violates .kh-mono-mask alpha-only rule)`);
+    if (styleConfig?.inkColor) allowed.add(String(styleConfig.inkColor).trim().toLowerCase());
+
+    const attrRe = /\b(fill|stroke)\s*=\s*"([^"]+)"/gi;
+    let m;
+    while ((m = attrRe.exec(outsideMasks)) !== null) {
+      const val = m[2].trim().toLowerCase();
+      if (!allowed.has(val)) {
+        errors.push(`Disallowed ${m[1]}="${m[2]}" outside <mask> (not in active multi-color preset palette)`);
+      }
+    }
+    const styleRe = /(?:^|[;{\s])(fill|stroke)\s*:\s*([^;}"']+)/gi;
+    const styleBlocks = [...outsideMasks.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
+    for (const sb of styleBlocks) {
+      // Mask-only helper classes (.w backdrop, .z/.a/.g/.i cutout helpers) never paint outside <mask>
+      const cssBody = sb[1].replace(/\.[wzgai]\s*\{[^}]*\}/g, '');
+      let sm;
+      while ((sm = styleRe.exec(cssBody)) !== null) {
+        const val = sm[2].trim().toLowerCase();
+        if (!allowed.has(val)) {
+          errors.push(`Disallowed CSS ${sm[1]}:${sm[2].trim()} in <style> (not in active multi-color preset palette)`);
+        }
+      }
+    }
+  } else {
+    const attrRe = /\b(fill|stroke)\s*=\s*"([^"]+)"/gi;
+    let m;
+    while ((m = attrRe.exec(outsideMasks)) !== null) {
+      const val = m[2].trim().toLowerCase();
+      if (val === 'none' || val === '#000' || val === '#000000' || val === 'black' || val === 'currentcolor') {
+        continue;
+      }
+      errors.push(`Disallowed ${m[1]}="${m[2]}" outside <mask> (violates .kh-mono-mask alpha-only rule)`);
+    }
   }
 
   if (/\b(NaN|Infinity)\b/.test(svg)) {
@@ -629,8 +667,8 @@ export function validateSkill(rawSkill, { families, poses, styleConfig, catalogI
     }
   }
 
-  // 5. .kh-mono-mask alpha-only safety
-  errors.push(...validateMonoMaskSvg(diskSvg ?? rendered.svg));
+  // 5. .kh-mono-mask / multi-color palette safety
+  errors.push(...validateMonoMaskSvg(diskSvg ?? rendered.svg, styleConfig));
 
   // 6. Semantic parity against CoP catalog & v3 biomechanical / fact-sheet checks
   const catalogEntry = catalogIndex.get(resolved.id);

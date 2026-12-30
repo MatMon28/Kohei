@@ -26,8 +26,9 @@ Always reuse via `"extends": "<family_id>"` + compact overrides before creating 
 ## Anatomy & Depth Flags Checklist
 - `legsTogether: true` — Required on all closed-leg phases (straight saltos, twists, bar swings, PH circles, stuck landings). Do **not** set on straddles, splits, scissors, or flairs.
 - `handFlat: true` — Required on flat supporting palms (runway round-off handstand, vault table block, floor/beam handstands).
-- `footFlat: true` — Required on planted landings, springboard stand, and standing mounts.
+- `footFlat: true` — Required on planted landings, springboard stand, and standing mounts. On **VT**, anchor landing `feetMid` to `y = 0.14` (`matH` in `library/apparatus.mjs`) so soles rest flush on top of the landing mat rather than sinking into `y = 0`.
 - `pinGripStyle: "hover"` — Required on PH lifted free hands clearing a pommel so fingers stay extended instead of curled fists.
+- **PH mixed 1-pommel + 1-horseTop end poses** — Keep `camera.yaw: 0` and add `offset.z: 0.08` on the `horseTop` hand pin (`y=1.15`) so positive `camera.pitch` (which brings the higher `pommelR` at `y=1.27` closer to the camera) does not push the lower arm behind `torso.z - dTorso` into faint `class="fs"` (`0.35`) shading.
 - **3D apparatus occlusion** — Confirm `library/apparatus.mjs` emits `occluders` (`{ d, paths, zPlane, bounds }`) when limbs pass behind solid apparatus (e.g., PH front support, PB near rail `pb_near_rail`).
 - **Inverted hand-pin polarity (`pitch ≈ ±180°, twist = 90°`)** — `rotPitch(180) * rotTwist(90)` flips world X, so right shoulder maps to `+X` (`pommelR`/`ringR`) and left shoulder maps to `-X` (`pommelL`/`ringL`), opposite of upright `pitch = 0°`.
 - **Multi-directory review widget** — Use `build-review-widget.mjs --dirs pilot,hard15 --all --verify` to bundle multiple skill directories with group filter tabs and a compact dropdown selector (`<= 450px` height).

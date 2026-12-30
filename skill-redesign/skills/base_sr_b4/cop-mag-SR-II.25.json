@@ -1,0 +1,213 @@
+{
+  "id": "cop-mag-SR-II.25",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Press to handstand with bent body and bent arms (2 s.) (also straddled legs)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_025.svg",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -3,
+      -1.6,
+      0.15,
+      1.55,
+      2.9
+    ],
+    "ringY": 1.48,
+    "ringHalfGap": 0.24,
+    "ringHalfGaps": [
+      0.24,
+      0.26,
+      0.28,
+      0.26,
+      0.24
+    ],
+    "strapTopY": 3.45,
+    "ringAxis": "z"
+  },
+  "camera": {
+    "yaw": 12,
+    "pitch": 4,
+    "scale": 74
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "pb_support",
+      "role": "entry",
+      "station": 0,
+      "pose": "support",
+      "pos": [
+        -3,
+        1.54,
+        0
+      ],
+      "pitch": 4,
+      "twist": 0,
+      "arch": -4,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "pb_bent_pike_dip",
+      "role": "setup",
+      "station": 1,
+      "pose": "support",
+      "pos": [
+        -1.67,
+        1.72,
+        0
+      ],
+      "pitch": 84,
+      "twist": 0,
+      "arch": -10,
+      "headTilt": 12,
+      "lHip": [
+        84,
+        0,
+        0
+      ],
+      "rHip": [
+        84,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "allowBentArms": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "pb_bent_horiz_press",
+      "role": "core",
+      "station": 2,
+      "pose": "support",
+      "pos": [
+        0.17,
+        1.88,
+        0
+      ],
+      "pitch": 130,
+      "twist": 0,
+      "arch": -12,
+      "headTilt": 16,
+      "lHip": [
+        42,
+        34,
+        0
+      ],
+      "rHip": [
+        42,
+        34,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentArms": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "pb_press_extend",
+      "role": "core",
+      "station": 3,
+      "pose": "handstand",
+      "pos": [
+        1.56,
+        2.04,
+        0
+      ],
+      "pitch": 162,
+      "twist": 0,
+      "arch": -4,
+      "headTilt": 16,
+      "lHip": [
+        18,
+        16,
+        0
+      ],
+      "rHip": [
+        18,
+        16,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentArms": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "pb_hs",
+      "role": "exit",
+      "station": 4,
+      "pose": "handstand",
+      "pos": [
+        2.9,
+        2.16,
+        0
+      ],
+      "pitch": 180,
+      "twist": 0,
+      "arch": 0,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "pb_hold",
+      "type": "holdBadge",
+      "phase": 4,
+      "offset": [
+        0,
+        -1.28,
+        0
+      ],
+      "text": "2s"
+    }
+  ]
+}

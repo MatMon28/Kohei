@@ -1,0 +1,292 @@
+{
+  "id": "cop-mag-PH-II.85",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Russian wendeswing with 180° or 270°",
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 12
+  },
+  "rows": [
+    {
+      "id": "russian_180",
+      "label": "Russian Wendeswing 180° (Pommels)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [-2.6, -0.85, 0.95, 2.65],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "showStubLegs": false
+      },
+      "camera": { "yaw": 6, "pitch": 18, "scale": 76 },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r180_f0",
+          "role": "entry",
+          "emphasis": "entry",
+          "station": 0,
+          "pos": [-3.0, 1.66, 0],
+          "pitch": 76,
+          "roll": 0,
+          "twist": 0,
+          "arch": 4,
+          "lSh": [72, 8, 0],
+          "rSh": [72, 8, 0],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [-12, 0, 0],
+          "rHip": [-12, 0, 0],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": { "anchor": "pommelL", "offset": [0, 0, -0.06] },
+            "rHand": { "anchor": "pommelL", "offset": [0, 0, 0.06] }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r180_f1",
+          "role": "setup",
+          "emphasis": "setup",
+          "station": 1,
+          "pos": [-1.05, 1.72, 0.02],
+          "pitch": 62,
+          "roll": 0,
+          "twist": -28,
+          "activeTwistDeg": -28,
+          "arch": 4,
+          "lSh": [64, 8, 0],
+          "rSh": [98, 14, 0],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [-8, 0, 0],
+          "rHip": [-8, 0, 0],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": { "anchor": "pommelL" }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r180_f2",
+          "role": "core",
+          "emphasis": "core",
+          "station": 2,
+          "pos": [1.05, 1.72, 0.14],
+          "pitch": -18,
+          "roll": -76,
+          "twist": -104,
+          "activeTwistDeg": -70,
+          "arch": 4,
+          "lSh": [66, 18, 0],
+          "rSh": [66, 18, 0],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [10, 0, 0],
+          "rHip": [10, 0, 0],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": { "anchor": "pommelL" },
+            "rHand": { "anchor": "pommelR" }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r180_f3",
+          "role": "exit",
+          "emphasis": "exit",
+          "station": 3,
+          "pos": [3.05, 1.66, 0],
+          "pitch": -72,
+          "roll": 0,
+          "twist": -180,
+          "activeTwistDeg": -76,
+          "arch": 4,
+          "lSh": [70, 8, 0],
+          "rSh": [70, 8, 0],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [-4, 0, 0],
+          "rHip": [-4, 0, 0],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": { "anchor": "pommelR", "offset": [0, 0, 0.06] },
+            "rHand": { "anchor": "pommelR", "offset": [0, 0, -0.06] }
+          }
+        }
+      ],
+      "arrows": [
+        { "id": "r180_tw", "type": "twistArrow", "phase": 1, "turns": "½", "dir": 1, "radius": 0.28, "labelOffset": "auto" }
+      ]
+    },
+    {
+      "id": "russian_270",
+      "label": "Russian Wendeswing 270° (Leather End)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [-3.4, -1.75, 0.0, 1.45, 3.35],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "pommelOffsets": [0.36],
+        "stripPadLeft": 0.65,
+        "stripPadRight": 1.35,
+        "showStubLegs": false
+      },
+      "camera": { "yaw": 6, "pitch": 18, "scale": 70 },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r270_f0",
+          "role": "entry",
+          "emphasis": "entry",
+          "station": 0,
+          "pos": [-3.75, 1.56, 0],
+          "pitch": 76,
+          "roll": 0,
+          "twist": 0,
+          "arch": 4,
+          "lSh": [72, 8, 0],
+          "rSh": [72, 8, 0],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [-12, 0, 0],
+          "rHip": [-12, 0, 0],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": { "anchor": "horseTop", "offset": [0, 0, -0.10], "flat": true, "surfaceNormal": [0, 1, 0] },
+            "rHand": { "anchor": "horseTop", "offset": [0, 0, 0.10], "flat": true, "surfaceNormal": [0, 1, 0] }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r270_f1",
+          "role": "setup",
+          "emphasis": "setup",
+          "station": 1,
+          "pos": [-1.96, 1.62, 0.02],
+          "pitch": 62,
+          "roll": 0,
+          "twist": -28,
+          "activeTwistDeg": -28,
+          "arch": 4,
+          "lSh": [64, 8, 0],
+          "rSh": [98, 14, 0],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [-8, 0, 0],
+          "rHip": [-8, 0, 0],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": { "anchor": "horseTop", "offset": [-0.20, 0, -0.06], "flat": true, "surfaceNormal": [0, 1, 0] }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r270_f2",
+          "role": "core",
+          "emphasis": "core",
+          "station": 2,
+          "pos": [0.10, 1.62, 0.14],
+          "pitch": -18,
+          "roll": -76,
+          "twist": -104,
+          "activeTwistDeg": -70,
+          "arch": 4,
+          "lSh": [66, 18, 0],
+          "rSh": [66, 18, 0],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [10, 0, 0],
+          "rHip": [10, 0, 0],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": { "anchor": "horseTop", "offset": [-0.14, 0, 0], "flat": true, "surfaceNormal": [0, 1, 0] },
+            "rHand": { "anchor": "horseTop", "offset": [0.14, 0, 0], "flat": true, "surfaceNormal": [0, 1, 0] }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r270_f3",
+          "role": "setup",
+          "emphasis": "setup",
+          "station": 3,
+          "pos": [2.15, 1.66, 0],
+          "pitch": -72,
+          "roll": 0,
+          "twist": -180,
+          "activeTwistDeg": -76,
+          "arch": 4,
+          "lSh": [70, 8, 0],
+          "rSh": [70, 8, 0],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [-4, 0, 0],
+          "rHip": [-4, 0, 0],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": { "anchor": "horseTop", "offset": [0.36, 0.12, 0.06] },
+            "rHand": { "anchor": "horseTop", "offset": [0.36, 0.12, -0.06] }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r270_f4",
+          "role": "exit",
+          "emphasis": "exit",
+          "station": 4,
+          "pos": [4.35, 1.58, -0.08],
+          "pitch": -66,
+          "roll": 24,
+          "twist": -224,
+          "activeTwistDeg": -44,
+          "arch": 4,
+          "lSh": [62, 12, 0],
+          "rSh": [66, 16, 0],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [-6, 0, 0],
+          "rHip": [-6, 0, 0],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "rHand": { "anchor": "horseTop", "offset": [0.46, 0, -0.08], "flat": true, "surfaceNormal": [0, 1, 0] },
+            "lHand": { "anchor": "horseTop", "offset": [0.76, 0, 0.08], "flat": true, "surfaceNormal": [0, 1, 0] }
+          }
+        }
+      ],
+      "arrows": [
+        { "id": "r270_tw1", "type": "twistArrow", "phase": 1, "turns": "", "dir": 1, "radius": 0.30 },
+        { "id": "r270_tw2", "type": "twistArrow", "phase": 3, "turns": "¾", "dir": 1, "radius": 0.28, "labelOffset": "auto" }
+      ]
+    }
+  ]
+}

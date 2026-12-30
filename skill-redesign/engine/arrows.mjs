@@ -183,6 +183,19 @@ function chevronPath(tx, ty, dx, dy, size = 6.8) {
   return `M${fmt(p1x)},${fmt(p1y)} L${fmt(tx)},${fmt(ty)} L${fmt(p2x)},${fmt(p2y)}`;
 }
 
+function getArrowPalette(style) {
+  const c = style?.colors;
+  const ink = style?.inkColor ?? '#000000';
+  return {
+    arrow: c?.arrow ?? ink,
+    twistArrow: c?.twistArrow ?? c?.arrow ?? ink,
+    badgeFill: c?.badgeFill ?? ink,
+    badgeStroke: c?.badgeStroke ?? c?.arrow ?? ink,
+    badgeText: c?.badgeText ?? ink,
+    isMultiColor: Boolean(c && style?.maskCompatible === false),
+  };
+}
+
 /** Render a flightArc connecting fromPhase -> toPhase (with optional clearance lift). */
 function renderFlightArc(arrow, skeletons, anchors, camera, style, bounds, arcPoints) {
   const fromIdx = arrow.fromPhase ?? 0;
@@ -241,7 +254,7 @@ function renderFlightArc(arrow, skeletons, anchors, camera, style, bounds, arcPo
   const tanX = ex - cx;
   const tanY = ey - cy;
 
-  const ink = style.inkColor;
+  const ink = getArrowPalette(style).arrow;
   const op = opFmt(arrow.opacity ?? style.opacity.arrow);
   const sw = fmt(arrow.strokeWidth ?? style.strokes.arrowWidth);
   const dash = arrow.dashed === false ? '' : ` stroke-dasharray="${arrow.dash ?? style.strokes.arrowDash}"`;
@@ -278,7 +291,7 @@ function renderSwingArc(arrow, _skeletons, anchors, camera, style, bounds, arcPo
   const last = pts[pts.length - 1];
   const prev = pts[pts.length - 2];
 
-  const ink = style.inkColor;
+  const ink = getArrowPalette(style).arrow;
   const op = opFmt(arrow.opacity ?? style.opacity.arrow);
   const sw = fmt(arrow.strokeWidth ?? style.strokes.arrowWidth);
   const dash = arrow.dashed ? ` stroke-dasharray="${style.strokes.arrowDash}"` : '';
@@ -319,7 +332,7 @@ function renderOrbitArrow(arrow, _skeletons, anchors, camera, style, bounds, arc
     if (i % 4 === 0) arcPoints.push({ x: p2.x, y: p2.y });
   }
 
-  const ink = style.inkColor;
+  const ink = getArrowPalette(style).arrow;
   const opBase = arrow.opacity ?? style.opacity.arrow;
   const sw = arrow.strokeWidth ?? (style.strokes.arrowWidth * 1.05);
   const dash = arrow.dashed === false ? '' : ` stroke-dasharray="${arrow.dash ?? style.strokes.arrowDash}"`;
@@ -410,7 +423,8 @@ function renderTwistArrow(arrow, skeletons, anchors, camera, style, bounds, ctx)
     trackPt(bounds, x, y, 6);
   }
 
-  const ink = style.inkColor;
+  const pal = getArrowPalette(style);
+  const ink = pal.twistArrow;
   const op = arrow.opacity ?? style.opacity.twistArrow;
   const sw = arrow.strokeWidth ?? (style.strokes.arrowWidth * 1.1);
   const parts = [];
@@ -477,7 +491,7 @@ function renderTwistArrow(arrow, skeletons, anchors, camera, style, bounds, ctx)
     trackPt(bounds, lx + estW * 0.5, ly + fontSize * 0.55, 3);
 
     parts.push(
-      `<text x="${fmt(lx)}" y="${fmt(ly)}" text-anchor="middle" dominant-baseline="central" font-family="'Space Grotesk','Nunito',system-ui,sans-serif" font-size="${fmt(fontSize)}" font-weight="800" fill="${ink}" fill-opacity="${opFmt(Math.min(0.96, style.opacity.badgeText * 1.08))}">${label}</text>`,
+      `<text x="${fmt(lx)}" y="${fmt(ly)}" text-anchor="middle" dominant-baseline="central" font-family="'Space Grotesk','Nunito',system-ui,sans-serif" font-size="${fmt(fontSize)}" font-weight="800" fill="${pal.badgeText}" fill-opacity="${opFmt(Math.min(0.96, style.opacity.badgeText * 1.08))}">${label}</text>`,
     );
   }
 
@@ -503,10 +517,12 @@ function renderHoldBadge(arrow, skeletons, anchors, camera, style, bounds) {
   trackPt(bounds, rx, ry, 3);
   trackPt(bounds, rx + w, ry + h, 3);
 
-  const ink = style.inkColor;
+  const pal = getArrowPalette(style);
+  const rectFillOp = pal.isMultiColor ? 1 : opFmt(style.opacity.apparatusFill * 0.58);
+  const rectStrokeOp = pal.isMultiColor ? 1 : opFmt(style.opacity.twistArrow * 0.9);
   return [
-    `<rect x="${fmt(rx)}" y="${fmt(ry)}" width="${fmt(w)}" height="${fmt(h)}" rx="${fmt(h / 2)}" fill="${ink}" fill-opacity="${opFmt(style.opacity.apparatusFill * 0.58)}" stroke="${ink}" stroke-opacity="${opFmt(style.opacity.twistArrow * 0.9)}" stroke-width="1.5"/>`,
-    `<text x="${fmt(p2.x)}" y="${fmt(p2.y + 0.5)}" text-anchor="middle" dominant-baseline="central" font-family="'Space Grotesk','Nunito',system-ui,sans-serif" font-size="${fmt(fontSize)}" font-weight="800" fill="${ink}" fill-opacity="${opFmt(style.opacity.badgeText)}">${text}</text>`,
+    `<rect x="${fmt(rx)}" y="${fmt(ry)}" width="${fmt(w)}" height="${fmt(h)}" rx="${fmt(h / 2)}" fill="${pal.badgeFill}" fill-opacity="${rectFillOp}" stroke="${pal.badgeStroke}" stroke-opacity="${rectStrokeOp}" stroke-width="1.5"/>`,
+    `<text x="${fmt(p2.x)}" y="${fmt(p2.y + 0.5)}" text-anchor="middle" dominant-baseline="central" font-family="'Space Grotesk','Nunito',system-ui,sans-serif" font-size="${fmt(fontSize)}" font-weight="800" fill="${pal.badgeText}" fill-opacity="${opFmt(style.opacity.badgeText)}">${text}</text>`,
   ].join('');
 }
 

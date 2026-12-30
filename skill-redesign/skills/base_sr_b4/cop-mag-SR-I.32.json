@@ -1,0 +1,251 @@
+{
+  "id": "cop-mag-SR-I.32",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Uprise backward straight through handstand",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR1_032.svg",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -2.8,
+      -1.4,
+      0,
+      1.4,
+      2.8
+    ],
+    "ringY": 1.56,
+    "ringHalfGap": 0.24,
+    "ringHalfGaps": [
+      0.24,
+      0.24,
+      0.34,
+      0.28,
+      0.24
+    ],
+    "strapTopY": 3.55,
+    "ringAxis": "z"
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 2,
+    "scale": 76
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ubh_front",
+      "role": "entry",
+      "station": 0,
+      "pose": "hang",
+      "pos": [
+        -3.08,
+        0.92,
+        0
+      ],
+      "pitch": 52,
+      "twist": 180,
+      "arch": 6,
+      "legsTogether": true,
+      "straightArms": [
+        -0.52,
+        -0.85,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ubh_bottom",
+      "role": "setup",
+      "station": 1,
+      "pose": "hang",
+      "pos": [
+        -1.4,
+        0.62,
+        0
+      ],
+      "pitch": 10,
+      "twist": 180,
+      "arch": -6,
+      "legsTogether": true,
+      "straightArms": [
+        -0.12,
+        -0.99,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ubh_back_swing",
+      "role": "core",
+      "station": 2,
+      "pose": "hang",
+      "pos": [
+        0.06,
+        1.28,
+        0
+      ],
+      "pitch": -74,
+      "twist": 180,
+      "arch": 4,
+      "lSh": [
+        156,
+        12,
+        0
+      ],
+      "rSh": [
+        156,
+        12,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.22,
+        -0.97,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ubh_rise_inv",
+      "role": "core",
+      "station": 3,
+      "pose": "handstand",
+      "pos": [
+        1.4,
+        1.98,
+        0
+      ],
+      "pitch": -136,
+      "twist": 180,
+      "arch": 0,
+      "lSh": [
+        132,
+        12,
+        0
+      ],
+      "rSh": [
+        132,
+        12,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.24,
+        0.97,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ubh_hs",
+      "role": "exit",
+      "station": 4,
+      "pose": "handstand",
+      "pos": [
+        2.8,
+        2.24,
+        0
+      ],
+      "pitch": -180,
+      "twist": 180,
+      "arch": 0,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "ubh_dir",
+      "type": "swingArc",
+      "pivot": [
+        -1.4,
+        1.56,
+        0
+      ],
+      "radius": 0.96,
+      "startDeg": -146,
+      "endDeg": -34
+    },
+    {
+      "id": "ubh_up",
+      "type": "swingArc",
+      "pivot": [
+        1.4,
+        1.56,
+        0
+      ],
+      "radius": 0.98,
+      "startDeg": -32,
+      "endDeg": 58
+    }
+  ]
+}

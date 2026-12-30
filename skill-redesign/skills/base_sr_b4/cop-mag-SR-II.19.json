@@ -1,0 +1,60 @@
+{
+  "id": "cop-mag-SR-II.19",
+  "engineVersion": 2,
+  "isStatic": true,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Support scale straddled (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_019.svg",
+  "extends": "sr_static_support_v3",
+  "camera": {
+    "yaw": 18,
+    "pitch": 4,
+    "scale": 112
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "planche_straddle",
+      "role": "hold",
+      "emphasis": "static",
+      "pose": "planche",
+      "pos": [
+        0.06,
+        1.98,
+        0
+      ],
+      "pitch": 90,
+      "twist": 0,
+      "arch": 0,
+      "headTilt": 10,
+      "facing": "prone",
+      "lHip": [
+        0,
+        56,
+        0
+      ],
+      "rHip": [
+        0,
+        56,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "straightArms": [
+        0.36,
+        0.93,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    }
+  ]
+}
