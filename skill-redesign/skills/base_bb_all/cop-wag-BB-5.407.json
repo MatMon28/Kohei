@@ -1,0 +1,421 @@
+{
+  "id": "cop-wag-BB-5.407",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Flic-flac with 1/1 twist (360°) – swing down to cross straddle sit",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_5.407_D.webp",
+  "extends": "bb_acro_v3",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": -3.45,
+    "xEnd": 4.63,
+    "beamY": 1.25,
+    "floorY": 0.72
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 56
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h407_0",
+      "role": "entry",
+      "emphasis": "entry",
+      "pos": [
+        -2.8,
+        1.98,
+        0
+      ],
+      "pitch": -14,
+      "twist": 180,
+      "activeTwistDeg": -360,
+      "arch": -6,
+      "lSh": [
+        -24,
+        12,
+        0
+      ],
+      "rSh": [
+        -24,
+        12,
+        0
+      ],
+      "lElb": 12,
+      "rElb": 12,
+      "lHip": [
+        42,
+        0,
+        0
+      ],
+      "rHip": [
+        42,
+        0,
+        0
+      ],
+      "lKnee": 46,
+      "rKnee": 46,
+      "allowBentLegs": true,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -2.8,
+          1.25,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h407_tb1",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        -1.62,
+        2.38,
+        0
+      ],
+      "pitch": 77,
+      "twist": 60,
+      "activeTwistDeg": -360,
+      "arch": 12,
+      "headTilt": 16,
+      "lSh": [
+        168,
+        10,
+        0
+      ],
+      "rSh": [
+        168,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -6,
+        0,
+        0
+      ],
+      "rHip": [
+        -6,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h407_tb2",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        -0.54,
+        2.38,
+        0
+      ],
+      "pitch": 102,
+      "twist": -60,
+      "activeTwistDeg": -360,
+      "arch": 12,
+      "headTilt": 16,
+      "lSh": [
+        168,
+        10,
+        0
+      ],
+      "rSh": [
+        168,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -6,
+        0,
+        0
+      ],
+      "rHip": [
+        -6,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h407_tb3",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        0.54,
+        2.38,
+        0
+      ],
+      "pitch": 127,
+      "twist": -180,
+      "activeTwistDeg": -360,
+      "arch": 12,
+      "headTilt": 16,
+      "lSh": [
+        168,
+        10,
+        0
+      ],
+      "rSh": [
+        168,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -6,
+        0,
+        0
+      ],
+      "rHip": [
+        -6,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h407_hs",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        1.62,
+        2.21,
+        0
+      ],
+      "pitch": 180,
+      "twist": -180,
+      "arch": 2,
+      "headTilt": 18,
+      "lSh": [
+        176,
+        5,
+        0
+      ],
+      "rSh": [
+        176,
+        5,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "handFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            1.585,
+            1.25,
+            0.045
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            1.655,
+            1.25,
+            -0.045
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "activeTwistDeg": -360
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h407_sw",
+      "role": "setup",
+      "emphasis": "setup",
+      "pos": [
+        2.8,
+        1.9,
+        0
+      ],
+      "pitch": 242,
+      "twist": -180,
+      "activeTwistDeg": -360,
+      "arch": 12,
+      "lSh": [
+        122,
+        12,
+        0
+      ],
+      "rSh": [
+        122,
+        12,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -22,
+        34,
+        0
+      ],
+      "rHip": [
+        -22,
+        34,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "handFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            2.784,
+            1.25,
+            0.045
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            2.816,
+            1.25,
+            -0.045
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h407_end",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        3.98,
+        1.41,
+        0
+      ],
+      "pitch": -22,
+      "twist": -180,
+      "arch": 6,
+      "headTilt": 6,
+      "lSh": [
+        34,
+        14,
+        0
+      ],
+      "rSh": [
+        34,
+        14,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -38,
+        36,
+        0
+      ],
+      "rHip": [
+        -38,
+        36,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "handFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            3.752,
+            1.25,
+            0.045
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            3.688,
+            1.25,
+            -0.045
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "activeTwistDeg": -360
+    }
+  ],
+  "arrows": [
+    {
+      "id": "tw_2_1_1",
+      "type": "twistArrow",
+      "phase": 2,
+      "turns": "1/1",
+      "dir": -1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    }
+  ]
+}

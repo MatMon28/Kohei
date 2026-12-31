@@ -1,0 +1,209 @@
+{
+  "id": "cop-wag-BB-2.105",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Stride leap forward with change of legs to wolf position (hip angle at 45°)",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_2.105_A.webp",
+  "extends": "bb_leap_v3",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": -2.21,
+    "xEnd": 2.21,
+    "beamY": 1.25,
+    "floorY": 0.85,
+    "stations": [
+      -1.56,
+      -0.52,
+      0.52,
+      1.56
+    ]
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 72
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "d105_0",
+      "role": "entry",
+      "emphasis": "entry",
+      "pos": [
+        -1.56,
+        2.04,
+        0
+      ],
+      "pitch": 8,
+      "twist": 0,
+      "arch": 4,
+      "lSh": [
+        64,
+        24,
+        0
+      ],
+      "rSh": [
+        -24,
+        20,
+        0
+      ],
+      "lElb": 12,
+      "rElb": 12,
+      "allowBentLegs": true,
+      "lHip": [
+        28,
+        0,
+        0
+      ],
+      "rHip": [
+        -24,
+        0,
+        0
+      ],
+      "lKnee": 16,
+      "rKnee": 4,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": [
+          -1.56,
+          1.25,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "d105_1",
+      "role": "setup",
+      "emphasis": "setup",
+      "pos": [
+        -0.52,
+        2.26,
+        0
+      ],
+      "pitch": 4,
+      "twist": 0,
+      "arch": 8,
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        -24,
+        2,
+        0
+      ],
+      "rHip": [
+        58,
+        2,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "lSh": [
+        132,
+        28,
+        0
+      ],
+      "rSh": [
+        132,
+        28,
+        0
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "d105_2",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        0.52,
+        2.66,
+        0
+      ],
+      "twist": 0,
+      "pose": "wolf_jump",
+      "pitch": 18,
+      "arch": -14,
+      "lSh": [
+        94,
+        16,
+        0
+      ],
+      "rSh": [
+        94,
+        16,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        108,
+        2,
+        0
+      ],
+      "rHip": [
+        112,
+        12,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 112,
+      "allowBentLegs": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "d105_3",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        1.56,
+        2.03,
+        0
+      ],
+      "pitch": 16,
+      "twist": 0,
+      "arch": -6,
+      "headTilt": 4,
+      "lSh": [
+        118,
+        16,
+        0
+      ],
+      "rSh": [
+        118,
+        16,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        36,
+        0,
+        0
+      ],
+      "rHip": [
+        36,
+        0,
+        0
+      ],
+      "lKnee": 24,
+      "rKnee": 24,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "allowBentLegs": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          1.56,
+          1.25,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": []
+}

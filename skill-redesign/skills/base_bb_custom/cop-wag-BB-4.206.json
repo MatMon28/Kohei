@@ -1,0 +1,764 @@
+{
+  "id": "cop-wag-BB-4.206",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Roll sideward, body tucked, straddled, or stretched through neck stand, also with 1/2 turn (180°) over shoulder",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_4.206_B.webp",
+  "layout": {
+    "rowGapPx": 14,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "side_roll_tuck",
+      "label": "Roll sideward tucked through neck stand",
+      "rig": {
+        "type": "BB",
+        "view": "side",
+        "xStart": -3.15,
+        "xEnd": 3.15,
+        "beamY": 1.25,
+        "floorY": 0.65,
+        "stations": [
+          -2.55,
+          -1.28,
+          0,
+          1.28,
+          2.55
+        ]
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 5,
+        "scale": 70
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "side_roll_tuck_0",
+          "role": "entry",
+          "emphasis": "entry",
+          "station": 0,
+          "pos": [
+            -2.55,
+            1.68,
+            0
+          ],
+          "pitch": 0,
+          "twist": 90,
+          "arch": 4,
+          "lSh": [
+            152,
+            24,
+            0
+          ],
+          "rSh": [
+            152,
+            24,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ],
+          "lKnee": 118,
+          "rKnee": 118,
+          "allowBentLegs": true,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "side_roll_tuck_1",
+          "role": "setup",
+          "emphasis": "setup",
+          "station": 1,
+          "pos": [
+            -1.28,
+            1.49,
+            -0.04
+          ],
+          "pitch": 104,
+          "twist": 90,
+          "arch": 2,
+          "lSh": [
+            24,
+            72,
+            0
+          ],
+          "rSh": [
+            24,
+            72,
+            0
+          ],
+          "lElb": 76,
+          "rElb": 76,
+          "allowBentArms": true,
+          "lHip": [
+            56,
+            0,
+            0
+          ],
+          "rHip": [
+            56,
+            0,
+            0
+          ],
+          "lKnee": 96,
+          "rKnee": 96,
+          "allowBentLegs": true,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "pins": {
+            "lHand": {
+              "pos": [
+                -1.12,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                -0.25,
+                -0.08,
+                -1
+              ]
+            },
+            "rHand": {
+              "pos": [
+                -0.64,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                0.3,
+                1,
+                0.05
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "side_roll_tuck_2",
+          "role": "core",
+          "emphasis": "core",
+          "station": 2,
+          "pos": [
+            0,
+            1.88,
+            -0.04
+          ],
+          "pitch": 180,
+          "twist": 90,
+          "arch": 2,
+          "headTilt": -22,
+          "lSh": [
+            18,
+            86,
+            0
+          ],
+          "rSh": [
+            18,
+            86,
+            0
+          ],
+          "lElb": 82,
+          "rElb": 82,
+          "allowBentArms": true,
+          "lHip": [
+            64,
+            0,
+            0
+          ],
+          "rHip": [
+            64,
+            0,
+            0
+          ],
+          "lKnee": 102,
+          "rKnee": 102,
+          "allowBentLegs": true,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "pins": {
+            "lHand": {
+              "pos": [
+                -0.32,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                -0.8,
+                0.6,
+                0
+              ]
+            },
+            "rHand": {
+              "pos": [
+                0.32,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                0.8,
+                0.6,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "side_roll_tuck_3",
+          "role": "setup",
+          "emphasis": "setup",
+          "station": 3,
+          "pos": [
+            1.28,
+            1.49,
+            -0.04
+          ],
+          "pitch": 256,
+          "twist": 90,
+          "arch": 2,
+          "lSh": [
+            24,
+            72,
+            0
+          ],
+          "rSh": [
+            24,
+            72,
+            0
+          ],
+          "lElb": 76,
+          "rElb": 76,
+          "allowBentArms": true,
+          "lHip": [
+            56,
+            0,
+            0
+          ],
+          "rHip": [
+            56,
+            0,
+            0
+          ],
+          "lKnee": 96,
+          "rKnee": 96,
+          "allowBentLegs": true,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "pins": {
+            "lHand": {
+              "pos": [
+                0.64,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                -0.3,
+                1,
+                0.05
+              ]
+            },
+            "rHand": {
+              "pos": [
+                1.12,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                0.25,
+                -0.08,
+                -1
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "side_roll_tuck_4",
+          "role": "exit",
+          "emphasis": "exit",
+          "station": 4,
+          "pos": [
+            2.55,
+            1.52,
+            0.12
+          ],
+          "pitch": 360,
+          "twist": 90,
+          "arch": 2,
+          "lSh": [
+            -8,
+            22,
+            0
+          ],
+          "rSh": [
+            -8,
+            22,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            12,
+            0,
+            0
+          ],
+          "rHip": [
+            12,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false
+        }
+      ],
+      "arrows": [
+        {
+          "id": "side_roll_tuck_arc",
+          "type": "swingArc",
+          "pivot": [
+            -1.88,
+            1.96,
+            0
+          ],
+          "radius": 0.38,
+          "startDeg": 130,
+          "endDeg": 40
+        }
+      ]
+    },
+    {
+      "id": "side_roll_stretched",
+      "label": "Roll sideward straddled / stretched through neck stand",
+      "rig": {
+        "type": "BB",
+        "view": "side",
+        "xStart": -3.15,
+        "xEnd": 3.15,
+        "beamY": 1.25,
+        "floorY": 0.65,
+        "stations": [
+          -2.55,
+          -1.28,
+          0,
+          1.28,
+          2.55
+        ]
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 5,
+        "scale": 70
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "side_roll_stretched_0",
+          "role": "entry",
+          "emphasis": "entry",
+          "station": 0,
+          "pos": [
+            -2.55,
+            1.68,
+            0
+          ],
+          "pitch": 0,
+          "twist": 90,
+          "arch": 4,
+          "lSh": [
+            152,
+            24,
+            0
+          ],
+          "rSh": [
+            152,
+            24,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ],
+          "lKnee": 118,
+          "rKnee": 118,
+          "allowBentLegs": true,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "side_roll_stretched_1",
+          "role": "setup",
+          "emphasis": "setup",
+          "station": 1,
+          "pos": [
+            -1.28,
+            1.49,
+            -0.04
+          ],
+          "pitch": 104,
+          "twist": 90,
+          "arch": 2,
+          "lSh": [
+            24,
+            72,
+            0
+          ],
+          "rSh": [
+            24,
+            72,
+            0
+          ],
+          "lElb": 76,
+          "rElb": 76,
+          "allowBentArms": true,
+          "lHip": [
+            0,
+            14,
+            0
+          ],
+          "rHip": [
+            0,
+            76,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "allowBentLegs": false,
+          "legsTogether": false,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "pins": {
+            "lHand": {
+              "pos": [
+                -1.12,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                -0.25,
+                -0.08,
+                -1
+              ]
+            },
+            "rHand": {
+              "pos": [
+                -0.64,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                0.3,
+                1,
+                0.05
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "side_roll_stretched_2",
+          "role": "core",
+          "emphasis": "core",
+          "station": 2,
+          "pos": [
+            0,
+            1.88,
+            -0.04
+          ],
+          "pitch": 180,
+          "twist": 90,
+          "arch": 2,
+          "headTilt": -22,
+          "lSh": [
+            18,
+            86,
+            0
+          ],
+          "rSh": [
+            18,
+            86,
+            0
+          ],
+          "lElb": 82,
+          "rElb": 82,
+          "allowBentArms": true,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "allowBentLegs": false,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "pins": {
+            "lHand": {
+              "pos": [
+                -0.32,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                -0.8,
+                0.6,
+                0
+              ]
+            },
+            "rHand": {
+              "pos": [
+                0.32,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                0.8,
+                0.6,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "side_roll_stretched_3",
+          "role": "setup",
+          "emphasis": "setup",
+          "station": 3,
+          "pos": [
+            1.28,
+            1.49,
+            -0.04
+          ],
+          "pitch": 256,
+          "twist": 90,
+          "arch": 2,
+          "lSh": [
+            24,
+            72,
+            0
+          ],
+          "rSh": [
+            24,
+            72,
+            0
+          ],
+          "lElb": 76,
+          "rElb": 76,
+          "allowBentArms": true,
+          "lHip": [
+            0,
+            76,
+            0
+          ],
+          "rHip": [
+            0,
+            14,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "allowBentLegs": false,
+          "legsTogether": false,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "pins": {
+            "lHand": {
+              "pos": [
+                0.64,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                -0.3,
+                1,
+                0.05
+              ]
+            },
+            "rHand": {
+              "pos": [
+                1.12,
+                1.25,
+                -0.03
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ],
+              "pole": [
+                0.25,
+                -0.08,
+                -1
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "side_roll_stretched_4",
+          "role": "exit",
+          "emphasis": "exit",
+          "station": 4,
+          "pos": [
+            2.55,
+            1.52,
+            0.12
+          ],
+          "pitch": 360,
+          "twist": 90,
+          "arch": 2,
+          "lSh": [
+            -8,
+            22,
+            0
+          ],
+          "rSh": [
+            -8,
+            22,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            12,
+            0,
+            0
+          ],
+          "rHip": [
+            12,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false
+        }
+      ],
+      "arrows": [
+        {
+          "id": "side_roll_stretched_arc",
+          "type": "swingArc",
+          "pivot": [
+            -1.88,
+            1.96,
+            0
+          ],
+          "radius": 0.38,
+          "startDeg": 130,
+          "endDeg": 40
+        }
+      ]
+    }
+  ]
+}

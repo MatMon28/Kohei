@@ -1,0 +1,267 @@
+{
+  "id": "cop-wag-BB-4.102",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Standing split forward with hand support in front of support leg (180°) – needle scale (2 s.); stand on one leg with foot of free leg in forward hold above head (2 s.); scale forward, support leg extended (180°) (2 s.)",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_4.102_A.webp",
+  "isStatic": true,
+  "layout": {
+    "rowGapPx": 14,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "needle_and_fwd_hold",
+      "label": "Needle scale (2 s.) & Forward hold (2 s.)",
+      "isStatic": true,
+      "rig": {
+        "type": "BB",
+        "view": "side",
+        "xStart": -2.2,
+        "xEnd": 2.2,
+        "beamY": 1.25,
+        "floorY": 0.78,
+        "stations": [
+          -1.15,
+          1.15
+        ]
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 80
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "needle_scale",
+          "role": "core",
+          "emphasis": "core",
+          "station": 0,
+          "pos": [
+            -1.15,
+            2.06,
+            0
+          ],
+          "pitch": 152,
+          "twist": 0,
+          "arch": 4,
+          "headTilt": 10,
+          "lSh": [
+            164,
+            8,
+            0
+          ],
+          "rSh": [
+            164,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            152,
+            0,
+            0
+          ],
+          "rHip": [
+            -28,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "handFlat": true,
+          "straightArms": "up",
+          "anchor": {
+            "joint": "lFoot",
+            "to": "s0.beamTop"
+          },
+          "pins": {
+            "lHand": {
+              "pos": [
+                -0.74,
+                1.25,
+                -0.04
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "pos": [
+                -0.74,
+                1.25,
+                0.04
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "fwd_leg_hold",
+          "role": "core",
+          "emphasis": "core",
+          "station": 1,
+          "pos": [
+            1.15,
+            2.08,
+            0
+          ],
+          "pitch": -4,
+          "twist": 0,
+          "arch": 4,
+          "headTilt": 6,
+          "lSh": [
+            154,
+            12,
+            0
+          ],
+          "rSh": [
+            154,
+            12,
+            0
+          ],
+          "lElb": 12,
+          "rElb": 12,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            166,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": "s1.beamTop"
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "hb_needle",
+          "type": "holdBadge",
+          "phase": 0,
+          "text": "2s",
+          "offset": [
+            0.1,
+            -1.02,
+            0
+          ]
+        },
+        {
+          "id": "hb_fwdhold",
+          "type": "holdBadge",
+          "phase": 1,
+          "text": "2s",
+          "offset": [
+            0,
+            -1.02,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scale_forward_180",
+      "label": "Scale forward 180° (2 s.)",
+      "isStatic": true,
+      "rig": {
+        "type": "BB",
+        "view": "side",
+        "xStart": -1.55,
+        "xEnd": 1.55,
+        "beamY": 1.25,
+        "floorY": 0.78,
+        "stations": [
+          0
+        ]
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 80
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "scale_fwd",
+          "role": "core",
+          "emphasis": "core",
+          "station": 0,
+          "pos": [
+            0,
+            2.08,
+            0
+          ],
+          "pitch": 74,
+          "twist": 0,
+          "arch": 18,
+          "headTilt": 24,
+          "lSh": [
+            172,
+            10,
+            0
+          ],
+          "rSh": [
+            172,
+            10,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            74,
+            0,
+            0
+          ],
+          "rHip": [
+            -106,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": "s0.beamTop"
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "hb_scale",
+          "type": "holdBadge",
+          "phase": 0,
+          "text": "2s",
+          "offset": [
+            0,
+            -1.02,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

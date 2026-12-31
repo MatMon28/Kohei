@@ -1,0 +1,277 @@
+{
+  "id": "cop-mag-SR-I.43",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Slow inlocate from hang",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR1_043.svg",
+  "extends": "sr_uprise_v3",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -3,
+      -1.5,
+      0,
+      1.5,
+      3
+    ],
+    "ringY": 1.62,
+    "ringHalfGap": 0.28,
+    "strapTopY": 2.75,
+    "ringAxis": "z"
+  },
+  "camera": {
+    "yaw": 8,
+    "pitch": 4,
+    "scale": 76
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ri43_0",
+      "role": "entry",
+      "station": 0,
+      "pose": "hang",
+      "pos": [
+        -3,
+        0.7000000000000001,
+        0
+      ],
+      "pitch": 0,
+      "twist": 0,
+      "arch": -4,
+      "legsTogether": true,
+      "straightArms": "down",
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ri43_1",
+      "role": "setup",
+      "station": 1,
+      "pos": [
+        -1.5,
+        0.7800000000000001,
+        0
+      ],
+      "pitch": 18,
+      "twist": 0,
+      "arch": 10,
+      "lSh": [
+        156,
+        12,
+        0
+      ],
+      "rSh": [
+        156,
+        12,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        18,
+        0,
+        0
+      ],
+      "rHip": [
+        18,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        -0.14,
+        -0.99,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ri43_2",
+      "role": "core",
+      "station": 2,
+      "pos": [
+        0,
+        0.9000000000000001,
+        0
+      ],
+      "pitch": 46,
+      "twist": 0,
+      "arch": 18,
+      "lSh": [
+        132,
+        18,
+        0
+      ],
+      "rSh": [
+        132,
+        18,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        28,
+        0,
+        0
+      ],
+      "rHip": [
+        28,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        -0.1,
+        -0.99,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ri43_3",
+      "role": "transition",
+      "station": 3,
+      "pos": [
+        1.42,
+        1.06,
+        0
+      ],
+      "pitch": 92,
+      "twist": 0,
+      "arch": 20,
+      "lSh": [
+        108,
+        22,
+        0
+      ],
+      "rSh": [
+        108,
+        22,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        44,
+        0,
+        0
+      ],
+      "rHip": [
+        44,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        -0.22,
+        -0.97,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ri43_4",
+      "role": "exit",
+      "station": 4,
+      "pos": [
+        3.22,
+        1.2600000000000002,
+        0
+      ],
+      "pitch": 180,
+      "twist": 0,
+      "arch": -8,
+      "lSh": [
+        -48,
+        28,
+        0
+      ],
+      "rSh": [
+        -48,
+        28,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        92,
+        0,
+        0
+      ],
+      "rHip": [
+        92,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.34,
+        -0.94,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "ri43_arc",
+      "type": "swingArc",
+      "pivot": [
+        0,
+        1.62,
+        0
+      ],
+      "radius": 0.96,
+      "startDeg": -148,
+      "endDeg": -38
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+{
+  "id": "cop-mag-SR-II.119",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Slow roll forward with straight body through cross to inverted cross (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_119.svg",
+  "extends": "sr_support_hold_v2",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -2.65,
+      -0.9,
+      0.85,
+      2.65
+    ],
+    "ringY": 1.62,
+    "ringHalfGap": 0.28,
+    "ringHalfGaps": [
+      0.28,
+      0.48,
+      0.56,
+      0.68
+    ],
+    "strapTopY": 2.78,
+    "ringAxis": "x",
+    "ringAxes": [
+      "z",
+      "z",
+      "z",
+      "x"
+    ]
+  },
+  "camera": {
+    "yaw": 0,
+    "pitch": 2,
+    "scale": 76
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r119_0",
+      "role": "entry",
+      "station": 0,
+      "pos": [
+        -2.65,
+        1.1,
+        0
+      ],
+      "pitch": -180,
+      "twist": 0,
+      "arch": -2,
+      "lSh": [
+        165,
+        12,
+        0
+      ],
+      "rSh": [
+        165,
+        12,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": "down",
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r119_1",
+      "role": "core",
+      "station": 1,
+      "pose": "inverted_swallow",
+      "pos": [
+        -0.8200000000000001,
+        1.56,
+        0
+      ],
+      "pitch": -90,
+      "twist": 0,
+      "arch": -2,
+      "headTilt": -14,
+      "facing": "supine",
+      "lSh": [
+        -14,
+        62,
+        0
+      ],
+      "rSh": [
+        -14,
+        62,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        2,
+        0,
+        0
+      ],
+      "rHip": [
+        2,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r119_2",
+      "role": "transition",
+      "station": 2,
+      "pos": [
+        0.99,
+        1.2600000000000002,
+        0
+      ],
+      "pitch": 18,
+      "twist": 0,
+      "arch": 2,
+      "lSh": [
+        -14,
+        62,
+        0
+      ],
+      "rSh": [
+        -14,
+        62,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.24,
+        -0.97,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r119_3",
+      "role": "exit",
+      "station": 3,
+      "pose": "inverted_cross",
+      "pos": [
+        2.65,
+        2.0700000000000003,
+        0
+      ],
+      "pitch": 180,
+      "roll": 0,
+      "twist": 75,
+      "arch": 2,
+      "headTilt": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringL",
+          "gripDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rHand": {
+          "anchor": "ringR",
+          "gripDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "r119_arc",
+      "type": "swingArc",
+      "pivot": [
+        -2.65,
+        1.62,
+        0
+      ],
+      "radius": 0.9,
+      "startDeg": -146,
+      "endDeg": -96
+    },
+    {
+      "id": "r119_hold",
+      "type": "holdBadge",
+      "phase": 3,
+      "text": "2s",
+      "offset": [
+        0,
+        -1.18,
+        0
+      ]
+    }
+  ]
+}

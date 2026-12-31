@@ -1,0 +1,714 @@
+{
+  "id": "cop-wag-BB-1.106",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "From side stand – squat or stoop through to rear support",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_1.106_A.webp",
+  "layout": {
+    "rowGapPx": 14,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "squat_through",
+      "label": "Squat through to rear support",
+      "rig": {
+        "type": "BB",
+        "view": "end",
+        "beamY": 1.25,
+        "floorY": 0,
+        "stations": [
+          -2.05,
+          -0.68,
+          0.68,
+          2.05
+        ]
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 76
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "squat_through_stand",
+          "role": "entry",
+          "emphasis": "entry",
+          "station": 0,
+          "pos": [
+            -2.73,
+            0.82,
+            0
+          ],
+          "pitch": 10,
+          "twist": 0,
+          "arch": 2,
+          "lSh": [
+            76,
+            8,
+            0
+          ],
+          "rSh": [
+            76,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            34,
+            0,
+            0
+          ],
+          "rHip": [
+            34,
+            0,
+            0
+          ],
+          "lKnee": 42,
+          "rKnee": 42,
+          "allowBentLegs": true,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "handFlat": true,
+          "straightArms": [
+            -0.98,
+            -0.18,
+            0
+          ],
+          "anchor": {
+            "joint": "feetMid",
+            "to": [
+              -2.73,
+              0,
+              0
+            ]
+          },
+          "pins": {
+            "lHand": {
+              "anchor": "s0.beamTop",
+              "offset": [
+                0,
+                0,
+                -0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "s0.beamTop",
+              "offset": [
+                0,
+                0,
+                0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "squat_through_lift",
+          "role": "setup",
+          "emphasis": "setup",
+          "station": 1,
+          "pos": [
+            -0.86,
+            1.76,
+            0
+          ],
+          "pitch": 64,
+          "twist": 0,
+          "arch": -10,
+          "headTilt": 16,
+          "lSh": [
+            108,
+            8,
+            0
+          ],
+          "rSh": [
+            108,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            114,
+            0,
+            0
+          ],
+          "rHip": [
+            114,
+            0,
+            0
+          ],
+          "lKnee": 118,
+          "rKnee": 118,
+          "allowBentLegs": true,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "straightArms": [
+            0.32,
+            0.95,
+            0
+          ],
+          "pins": {
+            "lHand": {
+              "anchor": "s1.beamTop",
+              "offset": [
+                0,
+                0,
+                -0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "s1.beamTop",
+              "offset": [
+                0,
+                0,
+                0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "squat_through_pass",
+          "role": "core",
+          "emphasis": "core",
+          "station": 2,
+          "pos": [
+            0.68,
+            1.72,
+            0
+          ],
+          "pitch": 26,
+          "twist": 0,
+          "arch": -12,
+          "headTilt": 10,
+          "lSh": [
+            54,
+            10,
+            0
+          ],
+          "rSh": [
+            54,
+            10,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            118,
+            0,
+            0
+          ],
+          "rHip": [
+            118,
+            0,
+            0
+          ],
+          "lKnee": 110,
+          "rKnee": 110,
+          "allowBentLegs": true,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "straightArms": [
+            0.05,
+            0.99,
+            0
+          ],
+          "pins": {
+            "lHand": {
+              "anchor": "s2.beamTop",
+              "offset": [
+                0,
+                0,
+                -0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "s2.beamTop",
+              "offset": [
+                0,
+                0,
+                0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "squat_through_rear",
+          "role": "exit",
+          "emphasis": "exit",
+          "station": 3,
+          "pos": [
+            2.13,
+            1.35,
+            0
+          ],
+          "pitch": -22,
+          "twist": 0,
+          "arch": 2,
+          "headTilt": 8,
+          "lSh": [
+            -24,
+            10,
+            0
+          ],
+          "rSh": [
+            -24,
+            10,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "straightArms": [
+            -0.22,
+            0.97,
+            0
+          ],
+          "pins": {
+            "lHand": {
+              "anchor": "s3.beamTop",
+              "offset": [
+                0,
+                0,
+                -0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "s3.beamTop",
+              "offset": [
+                0,
+                0,
+                0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": []
+    },
+    {
+      "id": "stoop_through",
+      "label": "Stoop through to rear support",
+      "rig": {
+        "type": "BB",
+        "view": "end",
+        "beamY": 1.25,
+        "floorY": 0,
+        "stations": [
+          -2.05,
+          -0.68,
+          0.68,
+          2.05
+        ]
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 76
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_through_stand",
+          "role": "entry",
+          "emphasis": "entry",
+          "station": 0,
+          "pos": [
+            -2.73,
+            0.82,
+            0
+          ],
+          "pitch": 10,
+          "twist": 0,
+          "arch": 2,
+          "lSh": [
+            76,
+            8,
+            0
+          ],
+          "rSh": [
+            76,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            34,
+            0,
+            0
+          ],
+          "rHip": [
+            34,
+            0,
+            0
+          ],
+          "lKnee": 42,
+          "rKnee": 42,
+          "allowBentLegs": true,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "handFlat": true,
+          "straightArms": [
+            -0.98,
+            -0.18,
+            0
+          ],
+          "anchor": {
+            "joint": "feetMid",
+            "to": [
+              -2.73,
+              0,
+              0
+            ]
+          },
+          "pins": {
+            "lHand": {
+              "anchor": "s0.beamTop",
+              "offset": [
+                0,
+                0,
+                -0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "s0.beamTop",
+              "offset": [
+                0,
+                0,
+                0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_through_lift",
+          "role": "setup",
+          "emphasis": "setup",
+          "station": 1,
+          "pos": [
+            -0.88,
+            1.88,
+            0
+          ],
+          "pitch": 116,
+          "twist": 0,
+          "arch": -10,
+          "headTilt": 16,
+          "lSh": [
+            108,
+            8,
+            0
+          ],
+          "rSh": [
+            108,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            92,
+            0,
+            0
+          ],
+          "rHip": [
+            92,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "allowBentLegs": false,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "straightArms": [
+            0.32,
+            0.95,
+            0
+          ],
+          "pins": {
+            "lHand": {
+              "anchor": "s1.beamTop",
+              "offset": [
+                0,
+                0,
+                -0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "s1.beamTop",
+              "offset": [
+                0,
+                0,
+                0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_through_pass",
+          "role": "core",
+          "emphasis": "core",
+          "station": 2,
+          "pos": [
+            0.68,
+            1.82,
+            0
+          ],
+          "pitch": 54,
+          "twist": 0,
+          "arch": -12,
+          "headTilt": 10,
+          "lSh": [
+            54,
+            10,
+            0
+          ],
+          "rSh": [
+            54,
+            10,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            126,
+            0,
+            0
+          ],
+          "rHip": [
+            126,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "allowBentLegs": false,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "straightArms": [
+            0.05,
+            0.99,
+            0
+          ],
+          "pins": {
+            "lHand": {
+              "anchor": "s2.beamTop",
+              "offset": [
+                0,
+                0,
+                -0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "s2.beamTop",
+              "offset": [
+                0,
+                0,
+                0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_through_rear",
+          "role": "exit",
+          "emphasis": "exit",
+          "station": 3,
+          "pos": [
+            2.13,
+            1.35,
+            0
+          ],
+          "pitch": -22,
+          "twist": 0,
+          "arch": 2,
+          "headTilt": 8,
+          "lSh": [
+            -24,
+            10,
+            0
+          ],
+          "rSh": [
+            -24,
+            10,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "handFlat": true,
+          "straightArms": [
+            -0.22,
+            0.97,
+            0
+          ],
+          "pins": {
+            "lHand": {
+              "anchor": "s3.beamTop",
+              "offset": [
+                0,
+                0,
+                -0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "s3.beamTop",
+              "offset": [
+                0,
+                0,
+                0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": []
+    }
+  ]
+}

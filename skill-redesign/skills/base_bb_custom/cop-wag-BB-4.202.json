@@ -1,0 +1,117 @@
+{
+  "id": "cop-wag-BB-4.202",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Clear pike support with legs together (2 s.)",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_4.202_B.webp",
+  "isStatic": true,
+  "rig": {
+    "type": "BB",
+    "view": "end",
+    "beamY": 1.25,
+    "floorY": 0,
+    "stations": [
+      0
+    ]
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 82
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "clear_pike",
+      "role": "core",
+      "emphasis": "core",
+      "station": 0,
+      "pos": [
+        0.16,
+        1.78,
+        0
+      ],
+      "pitch": -14,
+      "twist": 0,
+      "arch": -6,
+      "headTilt": 6,
+      "lSh": [
+        -18,
+        10,
+        0
+      ],
+      "rSh": [
+        -18,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        162,
+        0,
+        0
+      ],
+      "rHip": [
+        162,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "handFlat": true,
+      "straightArms": [
+        0.16,
+        0.98,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "s0.beamTop",
+          "offset": [
+            0,
+            0,
+            -0.06
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "anchor": "s0.beamTop",
+          "offset": [
+            0,
+            0,
+            0.06
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "cp_2s",
+      "type": "holdBadge",
+      "phase": 0,
+      "text": "2s",
+      "offset": [
+        0.55,
+        -0.35,
+        0
+      ]
+    }
+  ]
+}

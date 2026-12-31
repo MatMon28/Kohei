@@ -1,0 +1,269 @@
+{
+  "id": "cop-wag-BB-4.101",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "From kneeling sit position, rise upward with body wave through toe-balance stand",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_4.101_A.webp",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": -2.55,
+    "xEnd": 2.55,
+    "beamY": 1.25,
+    "floorY": 0.85,
+    "stations": [
+      -2,
+      -1,
+      0,
+      1,
+      2
+    ]
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 84
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "bw_0",
+      "role": "entry",
+      "emphasis": "entry",
+      "station": 0,
+      "pos": [
+        -2,
+        1.46,
+        0
+      ],
+      "pitch": 6,
+      "twist": 0,
+      "arch": 4,
+      "lSh": [
+        -24,
+        14,
+        0
+      ],
+      "rSh": [
+        -24,
+        14,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        62,
+        0,
+        0
+      ],
+      "rHip": [
+        62,
+        0,
+        0
+      ],
+      "lKnee": 148,
+      "rKnee": 148,
+      "allowBentLegs": true,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": "s0.beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "bw_1",
+      "role": "setup",
+      "emphasis": "setup",
+      "station": 1,
+      "pos": [
+        -1,
+        1.56,
+        0
+      ],
+      "pitch": 10,
+      "twist": 0,
+      "arch": 10,
+      "headTilt": 6,
+      "lSh": [
+        122,
+        12,
+        0
+      ],
+      "rSh": [
+        122,
+        12,
+        0
+      ],
+      "lElb": 10,
+      "rElb": 10,
+      "lHip": [
+        58,
+        0,
+        0
+      ],
+      "rHip": [
+        58,
+        0,
+        0
+      ],
+      "lKnee": 122,
+      "rKnee": 122,
+      "allowBentLegs": true,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": "s1.beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "bw_2",
+      "role": "core",
+      "emphasis": "core",
+      "station": 2,
+      "pos": [
+        0,
+        1.84,
+        0
+      ],
+      "pitch": -34,
+      "twist": 0,
+      "arch": 32,
+      "headTilt": 24,
+      "lSh": [
+        166,
+        10,
+        0
+      ],
+      "rSh": [
+        166,
+        10,
+        0
+      ],
+      "lElb": 22,
+      "rElb": 22,
+      "allowBentArms": true,
+      "lHip": [
+        -14,
+        0,
+        0
+      ],
+      "rHip": [
+        -14,
+        0,
+        0
+      ],
+      "lKnee": 74,
+      "rKnee": 74,
+      "allowBentLegs": true,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": "s2.beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "bw_3",
+      "role": "setup",
+      "emphasis": "setup",
+      "station": 3,
+      "pos": [
+        1,
+        2.06,
+        0
+      ],
+      "pitch": 14,
+      "twist": 0,
+      "arch": 8,
+      "headTilt": 6,
+      "lSh": [
+        164,
+        10,
+        0
+      ],
+      "rSh": [
+        164,
+        10,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        34,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 46,
+      "allowBentLegs": true,
+      "legsTogether": false,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": "s3.beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "bw_4",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 4,
+      "pos": [
+        2,
+        2.08,
+        0
+      ],
+      "pitch": 0,
+      "twist": 0,
+      "arch": 6,
+      "lSh": [
+        172,
+        8,
+        0
+      ],
+      "rSh": [
+        172,
+        8,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -14,
+        0,
+        0
+      ],
+      "rHip": [
+        14,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": "s4.beamTop"
+      }
+    }
+  ],
+  "arrows": []
+}

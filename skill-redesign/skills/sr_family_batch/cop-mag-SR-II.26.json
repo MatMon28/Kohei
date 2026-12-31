@@ -1,0 +1,449 @@
+{
+  "id": "cop-mag-SR-II.26",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Press to handstand with straight body and bent arms, or bent body and straight arms, or from straddled support scale (2 s.) (also straddled legs)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_026.svg",
+  "extends": "sr_static_support_v3",
+  "layout": {
+    "rowGapPx": 14,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "press_hs_bent",
+      "label": "Press to HS with straight body and bent arms (2 s.)",
+      "rig": {
+        "type": "SR",
+        "stations": [
+          -2.55,
+          -0.85,
+          0.85,
+          2.55
+        ],
+        "ringY": 1.56,
+        "ringHalfGap": 0.3,
+        "strapTopY": 2.75,
+        "ringAxis": "z"
+      },
+      "camera": {
+        "yaw": 10,
+        "pitch": 4,
+        "scale": 74
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r26b_0",
+          "role": "entry",
+          "station": 0,
+          "pose": "planche",
+          "pos": [
+            -2.71,
+            1.8,
+            0
+          ],
+          "pitch": 90,
+          "twist": 0,
+          "arch": -2,
+          "headTilt": 14,
+          "facing": "prone",
+          "lSh": [
+            58,
+            16,
+            0
+          ],
+          "rSh": [
+            58,
+            16,
+            0
+          ],
+          "lElb": 64,
+          "rElb": 64,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "allowBentArms": true,
+          "pins": {
+            "lHand": {
+              "anchor": "ringL"
+            },
+            "rHand": {
+              "anchor": "ringR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r26b_1",
+          "role": "core",
+          "station": 1,
+          "pos": [
+            -0.95,
+            1.98,
+            0
+          ],
+          "pitch": 124,
+          "twist": 0,
+          "arch": 0,
+          "headTilt": 14,
+          "lSh": [
+            96,
+            16,
+            0
+          ],
+          "rSh": [
+            96,
+            16,
+            0
+          ],
+          "lElb": 48,
+          "rElb": 48,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "allowBentArms": true,
+          "pins": {
+            "lHand": {
+              "anchor": "ringL"
+            },
+            "rHand": {
+              "anchor": "ringR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r26b_2",
+          "role": "transition",
+          "station": 2,
+          "pos": [
+            0.85,
+            2.22,
+            0
+          ],
+          "pitch": 158,
+          "twist": 0,
+          "arch": 0,
+          "headTilt": 16,
+          "lSh": [
+            148,
+            10,
+            0
+          ],
+          "rSh": [
+            148,
+            10,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "ringL"
+            },
+            "rHand": {
+              "anchor": "ringR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r26b_3",
+          "role": "exit",
+          "station": 3,
+          "pose": "handstand",
+          "pos": [
+            2.55,
+            2.38,
+            0
+          ],
+          "pitch": 180,
+          "twist": 0,
+          "arch": 0,
+          "headTilt": 18,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "ringL"
+            },
+            "rHand": {
+              "anchor": "ringR"
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "r26b_hold",
+          "type": "holdBadge",
+          "phase": 3,
+          "text": "2s",
+          "offset": [
+            0,
+            -0.9,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "press_hs_straddle",
+      "label": "Press to HS from straddled support scale (2 s.)",
+      "rig": {
+        "type": "SR",
+        "stations": [
+          -2.55,
+          -0.85,
+          0.85,
+          2.55
+        ],
+        "ringY": 1.56,
+        "ringHalfGap": 0.36,
+        "strapTopY": 2.75,
+        "ringAxis": "z",
+        "ringHalfGaps": [
+          0.32,
+          0.34,
+          0.34,
+          0.32
+        ]
+      },
+      "camera": {
+        "yaw": 10,
+        "pitch": 5,
+        "scale": 74
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r26s_0",
+          "role": "entry",
+          "station": 0,
+          "pose": "planche",
+          "pos": [
+            -2.79,
+            2,
+            0
+          ],
+          "pitch": 90,
+          "twist": 0,
+          "arch": -4,
+          "headTilt": 14,
+          "facing": "prone",
+          "lSh": [
+            58,
+            16,
+            0
+          ],
+          "rSh": [
+            58,
+            16,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            2,
+            24,
+            0
+          ],
+          "rHip": [
+            2,
+            24,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": false,
+          "straightArms": [
+            0.45,
+            0.89,
+            0
+          ],
+          "pins": {
+            "lHand": {
+              "anchor": "ringL"
+            },
+            "rHand": {
+              "anchor": "ringR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r26s_1",
+          "role": "core",
+          "station": 1,
+          "pos": [
+            -0.85,
+            2.16,
+            0
+          ],
+          "pitch": 124.2,
+          "twist": 0,
+          "arch": 0,
+          "headTilt": 10,
+          "lSh": [
+            102.1,
+            22,
+            0
+          ],
+          "rSh": [
+            102.1,
+            22,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            0,
+            18,
+            0
+          ],
+          "rHip": [
+            0,
+            18,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": false,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "ringL"
+            },
+            "rHand": {
+              "anchor": "ringR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r26s_2",
+          "role": "transition",
+          "station": 2,
+          "pos": [
+            0.85,
+            2.26,
+            0
+          ],
+          "pitch": 154.8,
+          "twist": 0,
+          "arch": 0,
+          "headTilt": 10,
+          "lSh": [
+            141.5,
+            22,
+            0
+          ],
+          "rSh": [
+            141.5,
+            22,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            0,
+            18,
+            0
+          ],
+          "rHip": [
+            0,
+            18,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": false,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "ringL"
+            },
+            "rHand": {
+              "anchor": "ringR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r26s_3",
+          "role": "exit",
+          "station": 3,
+          "pose": "handstand",
+          "pos": [
+            2.55,
+            2.38,
+            0
+          ],
+          "pitch": 180,
+          "twist": 0,
+          "arch": 0,
+          "headTilt": 18,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "ringL"
+            },
+            "rHand": {
+              "anchor": "ringR"
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "r26s_hold",
+          "type": "holdBadge",
+          "phase": 3,
+          "text": "2s",
+          "offset": [
+            0,
+            -0.92,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

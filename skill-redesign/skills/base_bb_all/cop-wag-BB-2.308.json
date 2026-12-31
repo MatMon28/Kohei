@@ -1,0 +1,173 @@
+{
+  "id": "cop-wag-BB-2.308",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Jump with upper back arch and head release with feet to head height / closed ring (sheep jump)",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_2.308_C.webp",
+  "extends": "bb_leap_v3",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": -1.69,
+    "xEnd": 1.69,
+    "beamY": 1.25,
+    "floorY": 0.85,
+    "stations": [
+      -1.04,
+      0,
+      1.04
+    ]
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 72
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "e308_0",
+      "role": "entry",
+      "emphasis": "entry",
+      "pos": [
+        -1.04,
+        1.98,
+        0
+      ],
+      "pitch": 10,
+      "twist": 0,
+      "arch": -4,
+      "lSh": [
+        -28,
+        18,
+        0
+      ],
+      "rSh": [
+        -28,
+        18,
+        0
+      ],
+      "lElb": 12,
+      "rElb": 12,
+      "lHip": [
+        40,
+        0,
+        0
+      ],
+      "rHip": [
+        40,
+        0,
+        0
+      ],
+      "lKnee": 46,
+      "rKnee": 46,
+      "allowBentLegs": true,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -1.04,
+          1.25,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "e308_1",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        0,
+        2.66,
+        0
+      ],
+      "twist": 0,
+      "pose": "sheep_jump",
+      "pitch": 4,
+      "arch": 40,
+      "headTilt": 38,
+      "lSh": [
+        154,
+        24,
+        0
+      ],
+      "rSh": [
+        154,
+        24,
+        0
+      ],
+      "lElb": 10,
+      "rElb": 10,
+      "lHip": [
+        -54,
+        0,
+        0
+      ],
+      "rHip": [
+        -54,
+        0,
+        0
+      ],
+      "lKnee": 124,
+      "rKnee": 124,
+      "allowBentLegs": true,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "e308_2",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        1.04,
+        2.03,
+        0
+      ],
+      "pitch": 16,
+      "twist": 0,
+      "arch": -6,
+      "headTilt": 4,
+      "lSh": [
+        118,
+        16,
+        0
+      ],
+      "rSh": [
+        118,
+        16,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        36,
+        0,
+        0
+      ],
+      "rHip": [
+        36,
+        0,
+        0
+      ],
+      "lKnee": 24,
+      "rKnee": 24,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "allowBentLegs": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          1.04,
+          1.25,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": []
+}

@@ -1,0 +1,291 @@
+{
+  "id": "cop-wag-BB-5.403",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Flic-flac with 3/4 twist (270°) to side handstand (2 s.) – lower to optional end position",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_5.403_D.webp",
+  "extends": "bb_acro_v3",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": -3.45,
+    "xEnd": 2.27,
+    "beamY": 1.25,
+    "floorY": 0.72
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 66
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h403_0",
+      "role": "entry",
+      "emphasis": "entry",
+      "pos": [
+        -2.8,
+        1.98,
+        0
+      ],
+      "pitch": -14,
+      "twist": 180,
+      "activeTwistDeg": -270,
+      "arch": -6,
+      "lSh": [
+        -24,
+        12,
+        0
+      ],
+      "rSh": [
+        -24,
+        12,
+        0
+      ],
+      "lElb": 12,
+      "rElb": 12,
+      "lHip": [
+        42,
+        0,
+        0
+      ],
+      "rHip": [
+        42,
+        0,
+        0
+      ],
+      "lKnee": 46,
+      "rKnee": 46,
+      "allowBentLegs": true,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -2.8,
+          1.25,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h403_tb1",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        -1.62,
+        2.38,
+        0
+      ],
+      "pitch": 77,
+      "twist": 90,
+      "activeTwistDeg": -270,
+      "arch": 12,
+      "headTilt": 16,
+      "lSh": [
+        168,
+        10,
+        0
+      ],
+      "rSh": [
+        168,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -6,
+        0,
+        0
+      ],
+      "rHip": [
+        -6,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h403_tb2",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        -0.54,
+        2.38,
+        0
+      ],
+      "pitch": 102,
+      "twist": 0,
+      "activeTwistDeg": -270,
+      "arch": 12,
+      "headTilt": 16,
+      "lSh": [
+        168,
+        10,
+        0
+      ],
+      "rSh": [
+        168,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -6,
+        0,
+        0
+      ],
+      "rHip": [
+        -6,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h403_tb3",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        0.54,
+        2.38,
+        0
+      ],
+      "pitch": 127,
+      "twist": -90,
+      "activeTwistDeg": -270,
+      "arch": 12,
+      "headTilt": 16,
+      "lSh": [
+        168,
+        10,
+        0
+      ],
+      "rSh": [
+        168,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -6,
+        0,
+        0
+      ],
+      "rHip": [
+        -6,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "h403_hs",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        1.62,
+        2.21,
+        0
+      ],
+      "pitch": 180,
+      "twist": -90,
+      "arch": 2,
+      "headTilt": 4,
+      "lSh": [
+        176,
+        5,
+        0
+      ],
+      "rSh": [
+        176,
+        5,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "handFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            1.72,
+            1.25,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            1.52,
+            1.25,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "activeTwistDeg": -270
+    }
+  ],
+  "arrows": [
+    {
+      "id": "tw_2_3_4",
+      "type": "twistArrow",
+      "phase": 2,
+      "turns": "3/4",
+      "dir": -1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    },
+    {
+      "id": "hold_4",
+      "type": "holdBadge",
+      "phase": 4,
+      "text": "2s",
+      "offset": [
+        0.36,
+        0.24,
+        0
+      ]
+    }
+  ]
+}

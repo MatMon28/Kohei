@@ -795,6 +795,7 @@ function buildBB(cfg, camera, style) {
   const anchors = { floorY: [0, floorY, 0] };
   const backParts = [];
   const solidBounds = [];
+  const occluders = [];
 
   if (view === 'end') {
     const stations = cfg.stations ?? [0.6];
@@ -849,6 +850,22 @@ function buildBB(cfg, camera, style) {
     const l2t = projectPoint([x1 - 0.35, beamY - 0.16, 0], camera);
     const l2b = projectPoint([x1 - 0.35, floorY, 0], camera);
     trackBounds(bounds, [tl, br, l1b, l2b]);
+    const beamQuad = [
+      { x: tl.x, y: tl.y },
+      { x: br.x, y: tl.y },
+      { x: br.x, y: br.y },
+      { x: tl.x, y: br.y },
+    ];
+    const beamD = polyPath(beamQuad);
+    const beamBoxBounds = emptyBounds();
+    trackBounds(beamBoxBounds, beamQuad);
+    occluders.push({
+      id: 'bb_side',
+      d: beamD,
+      paths: [beamD],
+      zPlane: -0.02,
+      bounds: beamBoxBounds,
+    });
     backParts.push(`<line x1="${fmt(l1t.x)}" y1="${fmt(l1t.y)}" x2="${fmt(l1b.x)}" y2="${fmt(l1b.y)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.85)}" stroke-width="4.2"/>`);
     backParts.push(`<line x1="${fmt(l2t.x)}" y1="${fmt(l2t.y)}" x2="${fmt(l2b.x)}" y2="${fmt(l2b.y)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.85)}" stroke-width="4.2"/>`);
     backParts.push(`<rect x="${fmt(tl.x)}" y="${fmt(tl.y)}" width="${fmt(br.x - tl.x)}" height="${fmt(br.y - tl.y)}" rx="3" fill="${fillInk}" fill-opacity="${opFmt(opFill * 1.05)}" stroke="${ink}" stroke-opacity="${opFmt(opStroke * 1.1)}" stroke-width="1.5"/>`);
@@ -863,7 +880,7 @@ function buildBB(cfg, camera, style) {
     });
   }
 
-  return { anchors, backSvg: backParts.join(''), frontSvg: '', bounds, solidBounds };
+  return { anchors, backSvg: backParts.join(''), frontSvg: '', bounds, occluders, solidBounds };
 }
 
 /** Vault (VT): runway, springboard, iconic curved vaulting table, and landing mat. */

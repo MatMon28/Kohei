@@ -1,0 +1,267 @@
+{
+  "id": "cop-mag-SR-II.94",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "From inverted cross, lower slowly to inverted hang and felge backward slowly to cross (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_094.svg",
+  "extends": "sr_lever_hold_v3",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -2.9,
+      -1,
+      0.95,
+      2.9
+    ],
+    "ringY": 1.62,
+    "ringHalfGap": 0.28,
+    "ringHalfGaps": [
+      0.68,
+      0.65,
+      0.28,
+      0.68
+    ],
+    "strapTopY": 2.78,
+    "ringAxis": "x",
+    "ringAxes": [
+      "x",
+      "x",
+      "z",
+      "x"
+    ]
+  },
+  "camera": {
+    "yaw": 0,
+    "pitch": 2,
+    "scale": 72
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r94_0",
+      "role": "entry",
+      "station": 0,
+      "pose": "inverted_cross",
+      "pos": [
+        -2.9,
+        2.0700000000000003,
+        0
+      ],
+      "pitch": 180,
+      "roll": 0,
+      "twist": 75,
+      "arch": 2,
+      "headTilt": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringL",
+          "gripDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rHand": {
+          "anchor": "ringR",
+          "gripDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r94_1",
+      "role": "core",
+      "station": 1,
+      "pos": [
+        -1,
+        1.48,
+        0
+      ],
+      "pitch": 180,
+      "roll": 0,
+      "twist": 75,
+      "arch": 0,
+      "lSh": [
+        42,
+        74,
+        0
+      ],
+      "rSh": [
+        42,
+        74,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": "down",
+      "pins": {
+        "lHand": {
+          "anchor": "ringL",
+          "gripDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rHand": {
+          "anchor": "ringR",
+          "gripDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r94_2",
+      "role": "core",
+      "station": 2,
+      "pos": [
+        0.83,
+        1.28,
+        0
+      ],
+      "pitch": 122,
+      "twist": 0,
+      "arch": 0,
+      "lSh": [
+        108,
+        18,
+        0
+      ],
+      "rSh": [
+        108,
+        18,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.48,
+        -0.88,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r94_3",
+      "role": "exit",
+      "station": 3,
+      "pose": "iron_cross",
+      "pos": [
+        2.9,
+        1.1700000000000002,
+        0
+      ],
+      "pitch": 0,
+      "roll": 0,
+      "twist": 75,
+      "arch": 2,
+      "headTilt": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringR",
+          "gripDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rHand": {
+          "anchor": "ringL",
+          "gripDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "r94_hold",
+      "type": "holdBadge",
+      "phase": 3,
+      "text": "2s",
+      "offset": [
+        0,
+        -0.6,
+        0
+      ]
+    }
+  ]
+}

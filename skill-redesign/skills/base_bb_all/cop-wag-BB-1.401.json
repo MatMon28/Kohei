@@ -1,0 +1,254 @@
+{
+  "id": "cop-wag-BB-1.401",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Leap forward with leg change (free leg swing to 45°) to cross split",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_1.401_D.webp",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": 1.05,
+    "xEnd": 3.35,
+    "beamY": 1.25,
+    "floorY": 0,
+    "springboardX": -0.72,
+    "singleLeg": "left",
+    "floorXStart": -2.35,
+    "floorXEnd": 3.45
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 70
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m401_0",
+      "role": "entry",
+      "emphasis": "entry",
+      "pos": [
+        -1.95,
+        0.78,
+        0
+      ],
+      "pitch": 14,
+      "twist": 0,
+      "arch": 4,
+      "lSh": [
+        -30,
+        18,
+        0
+      ],
+      "rSh": [
+        64,
+        20,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        -34,
+        0,
+        0
+      ],
+      "rHip": [
+        34,
+        0,
+        0
+      ],
+      "lKnee": 16,
+      "rKnee": 22,
+      "allowBentLegs": true,
+      "rFootFlat": true,
+      "lFootFlat": false,
+      "anchor": {
+        "joint": "rFoot",
+        "to": [
+          -1.95,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m401_1",
+      "role": "setup",
+      "emphasis": "setup",
+      "pos": [
+        -0.82,
+        1.05,
+        0
+      ],
+      "pitch": 8,
+      "twist": 0,
+      "arch": 8,
+      "lSh": [
+        152,
+        14,
+        0
+      ],
+      "rSh": [
+        152,
+        14,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        -24,
+        0,
+        0
+      ],
+      "rHip": [
+        58,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentLegs": false,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": [
+          -0.82,
+          0.21,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m401_2",
+      "role": "setup",
+      "emphasis": "setup",
+      "pos": [
+        0.22,
+        2.18,
+        0
+      ],
+      "pitch": 4,
+      "twist": 0,
+      "arch": 10,
+      "lSh": [
+        134,
+        28,
+        0
+      ],
+      "rSh": [
+        134,
+        28,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        -32,
+        2,
+        0
+      ],
+      "rHip": [
+        58,
+        2,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m401_3",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "split_leap",
+      "pos": [
+        1.45,
+        2.54,
+        0
+      ],
+      "pitch": 4,
+      "twist": 0,
+      "arch": 18,
+      "lSh": [
+        152,
+        26,
+        0
+      ],
+      "rSh": [
+        152,
+        26,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        88,
+        4,
+        0
+      ],
+      "rHip": [
+        -88,
+        4,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m401_4",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        2.72,
+        2.05,
+        0
+      ],
+      "pitch": 14,
+      "twist": 0,
+      "arch": 22,
+      "headTilt": 8,
+      "lSh": [
+        214,
+        22,
+        0
+      ],
+      "rSh": [
+        214,
+        22,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        -90,
+        2,
+        0
+      ],
+      "rHip": [
+        18,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 18,
+      "allowBentLegs": true,
+      "rFootFlat": true,
+      "lFootFlat": false,
+      "anchor": {
+        "joint": "rFoot",
+        "to": [
+          2.72,
+          1.25,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": []
+}

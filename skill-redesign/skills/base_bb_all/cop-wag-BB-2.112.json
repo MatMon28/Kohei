@@ -1,0 +1,344 @@
+{
+  "id": "cop-wag-BB-2.112",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Wolf hop or jump from cross position (hip angle at 45°, knees together)",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_2.112_A.webp",
+  "extends": "bb_leap_v3",
+  "layout": {
+    "rowGapPx": 14,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "wolf_hop",
+      "rig": {
+        "type": "BB",
+        "view": "side",
+        "xStart": -1.69,
+        "xEnd": 1.69,
+        "beamY": 1.25,
+        "floorY": 0.85,
+        "stations": [
+          -1.04,
+          0,
+          1.04
+        ]
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 72
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "e112a_0",
+          "role": "entry",
+          "emphasis": "entry",
+          "pos": [
+            -1.04,
+            2.04,
+            0
+          ],
+          "pitch": 8,
+          "twist": 0,
+          "arch": 4,
+          "lSh": [
+            64,
+            24,
+            0
+          ],
+          "rSh": [
+            -24,
+            20,
+            0
+          ],
+          "lElb": 12,
+          "rElb": 12,
+          "allowBentLegs": true,
+          "lHip": [
+            -24,
+            0,
+            0
+          ],
+          "rHip": [
+            28,
+            0,
+            0
+          ],
+          "lKnee": 4,
+          "rKnee": 16,
+          "lFootFlat": false,
+          "rFootFlat": true,
+          "anchor": {
+            "joint": "rFoot",
+            "to": [
+              -1.04,
+              1.25,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "e112a_1",
+          "role": "core",
+          "emphasis": "core",
+          "pos": [
+            0,
+            2.66,
+            0
+          ],
+          "twist": 0,
+          "pose": "wolf_jump",
+          "pitch": 18,
+          "arch": -14,
+          "lSh": [
+            94,
+            16,
+            0
+          ],
+          "rSh": [
+            94,
+            16,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            108,
+            2,
+            0
+          ],
+          "rHip": [
+            112,
+            12,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 112,
+          "allowBentLegs": true
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "e112a_2",
+          "role": "exit",
+          "emphasis": "exit",
+          "pos": [
+            1.04,
+            2.03,
+            0
+          ],
+          "pitch": 16,
+          "twist": 0,
+          "arch": -6,
+          "headTilt": 4,
+          "lSh": [
+            118,
+            16,
+            0
+          ],
+          "rSh": [
+            118,
+            16,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            36,
+            0,
+            0
+          ],
+          "rHip": [
+            36,
+            0,
+            0
+          ],
+          "lKnee": 24,
+          "rKnee": 24,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "allowBentLegs": true,
+          "anchor": {
+            "joint": "feetMid",
+            "to": [
+              1.04,
+              1.25,
+              0
+            ]
+          }
+        }
+      ],
+      "arrows": []
+    },
+    {
+      "id": "wolf_jump",
+      "rig": {
+        "type": "BB",
+        "view": "side",
+        "xStart": -1.69,
+        "xEnd": 1.69,
+        "beamY": 1.25,
+        "floorY": 0.85,
+        "stations": [
+          -1.04,
+          0,
+          1.04
+        ]
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 72
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "e112b_0",
+          "role": "entry",
+          "emphasis": "entry",
+          "pos": [
+            -1.04,
+            1.98,
+            0
+          ],
+          "pitch": 10,
+          "twist": 0,
+          "arch": -4,
+          "lSh": [
+            -28,
+            18,
+            0
+          ],
+          "rSh": [
+            -28,
+            18,
+            0
+          ],
+          "lElb": 12,
+          "rElb": 12,
+          "lHip": [
+            40,
+            0,
+            0
+          ],
+          "rHip": [
+            40,
+            0,
+            0
+          ],
+          "lKnee": 46,
+          "rKnee": 46,
+          "allowBentLegs": true,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "anchor": {
+            "joint": "feetMid",
+            "to": [
+              -1.04,
+              1.25,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "e112b_1",
+          "role": "core",
+          "emphasis": "core",
+          "pos": [
+            0,
+            2.66,
+            0
+          ],
+          "twist": 0,
+          "pose": "wolf_jump",
+          "pitch": 18,
+          "arch": -14,
+          "lSh": [
+            94,
+            16,
+            0
+          ],
+          "rSh": [
+            94,
+            16,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            108,
+            2,
+            0
+          ],
+          "rHip": [
+            112,
+            12,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 112,
+          "allowBentLegs": true
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "e112b_2",
+          "role": "exit",
+          "emphasis": "exit",
+          "pos": [
+            1.04,
+            2.03,
+            0
+          ],
+          "pitch": 16,
+          "twist": 0,
+          "arch": -6,
+          "headTilt": 4,
+          "lSh": [
+            118,
+            16,
+            0
+          ],
+          "rSh": [
+            118,
+            16,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            36,
+            0,
+            0
+          ],
+          "rHip": [
+            36,
+            0,
+            0
+          ],
+          "lKnee": 24,
+          "rKnee": 24,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "allowBentLegs": true,
+          "anchor": {
+            "joint": "feetMid",
+            "to": [
+              1.04,
+              1.25,
+              0
+            ]
+          }
+        }
+      ],
+      "arrows": []
+    }
+  ]
+}

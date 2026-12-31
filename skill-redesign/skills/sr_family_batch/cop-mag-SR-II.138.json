@@ -1,0 +1,242 @@
+{
+  "id": "cop-mag-SR-II.138",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "From hang, vertical pull up to inverted cross (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_138.svg",
+  "extends": "sr_support_hold_v2",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -2.55,
+      -0.85,
+      0.85,
+      2.55
+    ],
+    "ringY": 1.62,
+    "ringHalfGap": 0.28,
+    "ringHalfGaps": [
+      0.24,
+      0.28,
+      0.48,
+      0.68
+    ],
+    "strapTopY": 2.78,
+    "ringAxis": "x",
+    "ringAxes": [
+      "z",
+      "z",
+      "z",
+      "x"
+    ]
+  },
+  "camera": {
+    "yaw": 0,
+    "pitch": 2,
+    "scale": 76
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r138_0",
+      "role": "entry",
+      "station": 0,
+      "pose": "hang",
+      "pos": [
+        -2.55,
+        0.7000000000000001,
+        0
+      ],
+      "pitch": 0,
+      "twist": 0,
+      "arch": -4,
+      "legsTogether": true,
+      "straightArms": "down",
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r138_1",
+      "role": "core",
+      "station": 1,
+      "pos": [
+        -0.85,
+        1.02,
+        0
+      ],
+      "pitch": 36,
+      "twist": 0,
+      "arch": 0,
+      "lSh": [
+        112,
+        18,
+        0
+      ],
+      "rSh": [
+        112,
+        18,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        -0.28,
+        -0.96,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r138_2",
+      "role": "transition",
+      "station": 2,
+      "pose": "maltese",
+      "pos": [
+        0.75,
+        1.56,
+        0
+      ],
+      "pitch": 122,
+      "twist": 0,
+      "arch": 4,
+      "headTilt": 16,
+      "facing": "prone",
+      "lSh": [
+        -14,
+        62,
+        0
+      ],
+      "rSh": [
+        -14,
+        62,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -4,
+        0,
+        0
+      ],
+      "rHip": [
+        -4,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r138_3",
+      "role": "exit",
+      "station": 3,
+      "pose": "inverted_cross",
+      "pos": [
+        2.55,
+        2.0700000000000003,
+        0
+      ],
+      "pitch": 180,
+      "roll": 0,
+      "twist": 75,
+      "arch": 2,
+      "headTilt": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringL",
+          "gripDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rHand": {
+          "anchor": "ringR",
+          "gripDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "r138_up",
+      "type": "arrow",
+      "from": [
+        -0.39999999999999997,
+        0.9000000000000001,
+        0
+      ],
+      "to": [
+        -0.39999999999999997,
+        1.54,
+        0
+      ]
+    },
+    {
+      "id": "r138_hold",
+      "type": "holdBadge",
+      "phase": 3,
+      "text": "2s",
+      "offset": [
+        0,
+        -1.18,
+        0
+      ]
+    }
+  ]
+}

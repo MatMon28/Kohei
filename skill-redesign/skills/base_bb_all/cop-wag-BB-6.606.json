@@ -1,0 +1,447 @@
+{
+  "id": "cop-wag-BB-6.606",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Gainer salto backward stretched with 3/1 twist (1080°) to side of beam",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_6.606_F.webp",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": -2.75,
+    "xEnd": 7.15,
+    "beamY": 1.25,
+    "floorY": 0,
+    "singleLeg": "right",
+    "floorXStart": -2.85,
+    "floorXEnd": 7.66
+  },
+  "camera": {
+    "yaw": 10,
+    "pitch": 6,
+    "scale": 44
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "l606_to",
+      "role": "entry",
+      "emphasis": "entry",
+      "pos": [
+        -1.95,
+        2.08,
+        0
+      ],
+      "pitch": -10,
+      "twist": 0,
+      "activeTwistDeg": -1080,
+      "arch": 12,
+      "headTilt": 6,
+      "lSh": [
+        152,
+        12,
+        0
+      ],
+      "rSh": [
+        152,
+        12,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        70,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": [
+          -1.95,
+          1.25,
+          0
+        ]
+      }
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "l606_fl",
+      "startPos": [
+        -2.15,
+        2.32,
+        0
+      ],
+      "endPos": [
+        6.65,
+        1.18,
+        0.24
+      ],
+      "apexY": 4.15,
+      "direction": "CCW",
+      "startPitch": -20,
+      "somersaultDeg": 318,
+      "startTwist": 0,
+      "twistDeg": -1080,
+      "twistStartT": 0.06,
+      "twistEndT": 0.9,
+      "legsTogether": true,
+      "tValues": [
+        0.1,
+        0.2,
+        0.3,
+        0.39,
+        0.49,
+        0.59,
+        0.69,
+        0.78,
+        0.88
+      ],
+      "keyPoses": [
+        {
+          "t": 0.1,
+          "pose": "layout",
+          "arch": 6,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lSh": [
+            34,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "allowBentArms": true
+        },
+        {
+          "t": 0.2,
+          "pose": "layout",
+          "arch": 6,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lSh": [
+            34,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "allowBentArms": true
+        },
+        {
+          "t": 0.3,
+          "pose": "layout",
+          "arch": 6,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lSh": [
+            34,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "allowBentArms": true
+        },
+        {
+          "t": 0.39,
+          "pose": "layout",
+          "arch": 6,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lSh": [
+            34,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "allowBentArms": true
+        },
+        {
+          "t": 0.49,
+          "pose": "layout",
+          "arch": 6,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lSh": [
+            34,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "allowBentArms": true
+        },
+        {
+          "t": 0.59,
+          "pose": "layout",
+          "arch": 6,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lSh": [
+            34,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "allowBentArms": true
+        },
+        {
+          "t": 0.69,
+          "pose": "layout",
+          "arch": 6,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lSh": [
+            34,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "allowBentArms": true
+        },
+        {
+          "t": 0.78,
+          "pose": "layout",
+          "arch": 6,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lSh": [
+            34,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "allowBentArms": true
+        },
+        {
+          "t": 0.88,
+          "pose": "layout",
+          "arch": -6,
+          "lHip": [
+            28,
+            0,
+            0
+          ],
+          "rHip": [
+            28,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "allowBentLegs": false,
+          "lSh": [
+            34,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "allowBentArms": true
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "l606_land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        7.01,
+        0.78,
+        0.24
+      ],
+      "pitch": -344,
+      "twist": -1080,
+      "arch": -6,
+      "headTilt": 4,
+      "lSh": [
+        118,
+        16,
+        0
+      ],
+      "rSh": [
+        118,
+        16,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        36,
+        0,
+        0
+      ],
+      "rHip": [
+        36,
+        0,
+        0
+      ],
+      "lKnee": 24,
+      "rKnee": 24,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "allowBentLegs": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          7.01,
+          0,
+          0.24
+        ]
+      },
+      "activeTwistDeg": -1080
+    }
+  ],
+  "arrows": [
+    {
+      "id": "tw_1_3_1",
+      "type": "twistArrow",
+      "phase": 1,
+      "turns": "3/1",
+      "dir": -1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    }
+  ]
+}

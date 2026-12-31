@@ -325,8 +325,11 @@ function checkBiomechanicalSemantics(resolved, rendered, catalogEntry, factSheet
   }
 
   // 2. Supine vs Prone chest polarity on horizontal SR/FX/PB strength holds
-  const needsSupine = /\b(inverted swallow|victorian|front lever)\b/i.test(name);
-  const needsProne = !needsSupine && /\b(swallow|maltese|planche|back lever)\b/i.test(name);
+  const finalPoseName = name
+    .replace(/^from\s+[^,]+,\s*/i, '')
+    .replace(/\s+(?:from|through|via)\s+.+$/i, '');
+  const needsSupine = /\b(inverted swallow|victorian|front lever)\b/i.test(finalPoseName);
+  const needsProne = !needsSupine && /\b(swallow|maltese|planche|back lever)\b/i.test(finalPoseName);
   if ((needsSupine || needsProne) && rendered.skeletons.length > 0) {
     const lastSkel = rendered.skeletons[rendered.skeletons.length - 1];
     const facing = getBodyFacing(lastSkel);

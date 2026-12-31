@@ -1,0 +1,311 @@
+{
+  "id": "cop-mag-VT-519",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Yurchenko and salto backward tucked (double salto backward tucked)",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR5_519.svg",
+  "extends": "vt_yurchenko_v3",
+  "rig": {
+    "type": "VT",
+    "floorY": 0,
+    "springboardX": -2.08,
+    "tableX": -0.32,
+    "tableY": 1.35,
+    "matStart": 0.62,
+    "matEnd": 5.95
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 56
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "yurchenko_entry",
+      "entryStyle": "yurchenko",
+      "roundOffX": -3.28,
+      "flicFlacX": -1.36,
+      "flicFlacY": 1.98,
+      "blockPitch": 164,
+      "emphasis": [
+        "entry",
+        "setup",
+        "setup",
+        "core"
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "double_tuck_post",
+      "endPos": [
+        5.22,
+        0.98,
+        0
+      ],
+      "apexY": 3.92,
+      "direction": "CW",
+      "somersaultDeg": 896,
+      "pitchCurve": "linear",
+      "twistDeg": 0,
+      "legsTogether": true,
+      "tValues": [
+        0.14,
+        0.29,
+        0.44,
+        0.59,
+        0.74,
+        0.89
+      ],
+      "keyPoses": [
+        {
+          "t": 0.14,
+          "arch": -28,
+          "headTilt": -14,
+          "lSh": [
+            56,
+            14,
+            0
+          ],
+          "rSh": [
+            56,
+            14,
+            0
+          ],
+          "lElb": 88,
+          "rElb": 88,
+          "lHip": [
+            124,
+            0,
+            0
+          ],
+          "rHip": [
+            124,
+            0,
+            0
+          ],
+          "lKnee": 120,
+          "rKnee": 120
+        },
+        {
+          "t": 0.29,
+          "arch": -28,
+          "headTilt": -14,
+          "lSh": [
+            56,
+            14,
+            0
+          ],
+          "rSh": [
+            56,
+            14,
+            0
+          ],
+          "lElb": 88,
+          "rElb": 88,
+          "lHip": [
+            124,
+            0,
+            0
+          ],
+          "rHip": [
+            124,
+            0,
+            0
+          ],
+          "lKnee": 120,
+          "rKnee": 120
+        },
+        {
+          "t": 0.44,
+          "arch": -28,
+          "headTilt": -14,
+          "lSh": [
+            56,
+            14,
+            0
+          ],
+          "rSh": [
+            56,
+            14,
+            0
+          ],
+          "lElb": 88,
+          "rElb": 88,
+          "lHip": [
+            124,
+            0,
+            0
+          ],
+          "rHip": [
+            124,
+            0,
+            0
+          ],
+          "lKnee": 120,
+          "rKnee": 120
+        },
+        {
+          "t": 0.59,
+          "arch": -28,
+          "headTilt": -14,
+          "lSh": [
+            56,
+            14,
+            0
+          ],
+          "rSh": [
+            56,
+            14,
+            0
+          ],
+          "lElb": 88,
+          "rElb": 88,
+          "lHip": [
+            124,
+            0,
+            0
+          ],
+          "rHip": [
+            124,
+            0,
+            0
+          ],
+          "lKnee": 120,
+          "rKnee": 120
+        },
+        {
+          "t": 0.74,
+          "arch": -28,
+          "headTilt": -14,
+          "lSh": [
+            56,
+            14,
+            0
+          ],
+          "rSh": [
+            56,
+            14,
+            0
+          ],
+          "lElb": 88,
+          "rElb": 88,
+          "lHip": [
+            124,
+            0,
+            0
+          ],
+          "rHip": [
+            124,
+            0,
+            0
+          ],
+          "lKnee": 120,
+          "rKnee": 120
+        },
+        {
+          "t": 0.89,
+          "arch": -8,
+          "headTilt": 8,
+          "lSh": [
+            124,
+            18,
+            0
+          ],
+          "rSh": [
+            124,
+            18,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ],
+          "lKnee": 14,
+          "rKnee": 14
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        5.56,
+        0.88,
+        0
+      ],
+      "pitch": 1064,
+      "twist": 180,
+      "arch": -8,
+      "headTilt": 10,
+      "lSh": [
+        118,
+        14,
+        0
+      ],
+      "rSh": [
+        118,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        34,
+        0,
+        0
+      ],
+      "rHip": [
+        34,
+        0,
+        0
+      ],
+      "lKnee": 44,
+      "rKnee": 44,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pins": {
+        "lFoot": {
+          "to": [
+            5.56,
+            0.14,
+            0.028
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            5.56,
+            0.14,
+            -0.028
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": []
+}

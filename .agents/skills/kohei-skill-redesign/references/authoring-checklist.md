@@ -36,6 +36,20 @@ Always reuse via `"extends": "<family_id>"` + compact overrides before creating 
 - **Inverted hand-pin polarity (`pitch ≈ ±180°, twist = 90°`)** — `rotPitch(180) * rotTwist(90)` flips world X, so right shoulder maps to `+X` (`pommelR`/`ringR`) and left shoulder maps to `-X` (`pommelL`/`ringL`), opposite of upright `pitch = 0°`.
 - **Multi-directory review widget** — Use `build-review-widget.mjs --dirs pilot,hard15 --all --verify` to bundle multiple skill directories with group filter tabs and a compact dropdown selector (`<= 450px` height).
 - **`labelOffset: "auto"`** — Always use `"auto"` on `twist` first; only override manually if the screenshot still shows a real collision.
+- **BB custom mounts, rolls, prone spins & turns (`bb-custom-20`):**
+  - *End-on mounts to rear support*: Start Frame 1 on the left (`-X`) side of `s0` reaching onto the beam, and place the final rear-support pelvis touching the beam top (`y ≈ 1.35`).
+  - *Zero floating & zero head-through-beam on rolls/sits*: Verify solved `pelvis.y ≈ 1.31–1.34` on sits/prone frames, `thorax.y ≈ 1.31` on back-roll contact frames, and `headCenter.y >= 1.30` on all inverted shoulder/neck-stand roll frames.
+  - *Prone horizontal spins*: Verify `lSh.y ≈ rSh.y` and `chest.y < -0.75` on every spinning frame so the stomach stays on the beam/floor.
+  - *Non-crossing hand pins on sideward rolls*: Keep `lHand` left (`-X`) and `rHand` right (`+X`) across flanking/inverted frames (`pole.z < 0` on near-beam arm).
+  - *Cartwheel & round-off handstand pins*: Use negative twist (`0 -> -90 -> -158 -> -180`, matching `cop-wag-BB-4.107`) with centered symmetric hand pins (`rHand: station - 0.13`, `lHand: station + 0.13`).
+  - *Bent-arm hand pins & hand-to-foot grasp turns*: Pass explicit `pole` vectors whenever FK default pole bends elbows downward/backward; pin `lHand`/`rHand` directly to solved foot coords (`dist < 0.03m`) while keeping foot ~0.25–0.30m clear of head.
+  - *Back-attitude / ring turns & twist labels*: Show core frames in alternating side profiles (`|Δtwist| <= 150°`) and position `twistArrow` labels clearly clear of figures.
+  - *Cartwheels / half-cartwheels (pure side abduction)*: Use `lHip/rHip: [0, abd, 0]` (never sagittal `±flex`) during `±45°`/`±135°` oblique turns so legs never cross in Z and invert shading.
+- **Extra apparatus locks:**
+  - *HB/SR facing*: `CCW + twist: 180` = back-leading back uprise; `CCW + twist: 0` = chest-leading backward giant/forward swing.
+  - *PH scissors (`ph_scissor_v3`)*: Start legs LEFT when possible (`F0` left peak `pitch: 44`, `twist: 162`, `pos.y: 1.94`, `lHand->pommelR`, `rSh:[108,32,0]` free, `lHip:[42,12,0]` horiz, `rHip:[132,16,0]` up; `F1`/`F3` straddles `twist: 90`, both hands on pommels, `abd: 46`, near leg LEFT on `F1` / RIGHT on `F3`; `F2` right peak `pitch: -44`, `twist: 18`, `pos.y: 1.94`, `rHand->pommelL`, `lSh:[108,32,0]` free, `lHip:[132,16,0]` up, `rHip:[42,12,0]` horiz).
+  - *PB side dismounts*: `xEnd >= 4.25` past landing, oblique camera (`yaw: 14, pitch: 8`), front-side landing `z`.
+  - *SR straddles*: Legs clearly outside rings/straps, camera `yaw ~18°`.
 
 ## Phase 2 Batch Scaling Notes
 1. Pre-cluster `public/data/cop-{mag,wag}-2025.json` deterministically by `apparatus + elementGroup + normalized nameEn`.

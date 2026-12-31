@@ -1,0 +1,192 @@
+{
+  "id": "cop-mag-SR-II.23",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Vertical pull up with straight arms to V-cross (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_023.svg",
+  "extends": "sr_support_hold_v2",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -2.2,
+      0,
+      2.2
+    ],
+    "ringY": 1.62,
+    "ringHalfGap": 0.24,
+    "strapTopY": 2.78,
+    "ringAxis": "x",
+    "ringHalfGaps": [
+      0.24,
+      0.48,
+      0.65
+    ]
+  },
+  "camera": {
+    "yaw": 0,
+    "pitch": 2,
+    "scale": 80
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r23_0",
+      "role": "entry",
+      "station": 0,
+      "pose": "hang",
+      "pos": [
+        -2.2,
+        0.7200000000000001,
+        0
+      ],
+      "pitch": 0,
+      "twist": 90,
+      "arch": -2,
+      "legsTogether": true,
+      "straightArms": "down",
+      "pins": {
+        "lHand": {
+          "anchor": "ringR"
+        },
+        "rHand": {
+          "anchor": "ringL"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r23_1",
+      "role": "core",
+      "station": 1,
+      "pose": "iron_cross",
+      "pos": [
+        0,
+        0.9400000000000001,
+        0
+      ],
+      "pitch": 0,
+      "twist": 68,
+      "arch": -4,
+      "lSh": [
+        118,
+        42,
+        0
+      ],
+      "rSh": [
+        118,
+        42,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        58,
+        0,
+        0
+      ],
+      "rHip": [
+        58,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": "down",
+      "pins": {
+        "lHand": {
+          "anchor": "ringR"
+        },
+        "rHand": {
+          "anchor": "ringL"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r23_2",
+      "role": "exit",
+      "station": 2,
+      "pose": "iron_cross",
+      "pos": [
+        2.2,
+        1.1700000000000002,
+        0
+      ],
+      "pitch": 0,
+      "roll": 0,
+      "twist": 48,
+      "arch": -2,
+      "headTilt": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringR",
+          "gripDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rHand": {
+          "anchor": "ringL",
+          "gripDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        }
+      },
+      "lHip": [
+        128,
+        0,
+        0
+      ],
+      "rHip": [
+        128,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0
+    }
+  ],
+  "arrows": [
+    {
+      "id": "r23_up",
+      "type": "arrow",
+      "from": [
+        -1.7200000000000002,
+        0.9000000000000001,
+        0
+      ],
+      "to": [
+        -1.7200000000000002,
+        1.54,
+        0
+      ]
+    },
+    {
+      "id": "r23_hold",
+      "type": "holdBadge",
+      "phase": 2,
+      "text": "2s",
+      "offset": [
+        0,
+        -0.6,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+{
+  "id": "cop-mag-SR-III.77",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Uprise backward to inverted cross (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR3_077.svg",
+  "extends": "sr_support_hold_v2",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -3.2,
+      -1.6,
+      0,
+      1.6,
+      3.2
+    ],
+    "ringY": 1.62,
+    "ringHalfGap": 0.28,
+    "ringHalfGaps": [
+      0.24,
+      0.24,
+      0.34,
+      0.32,
+      0.68
+    ],
+    "strapTopY": 2.78,
+    "ringAxis": "x",
+    "ringAxes": [
+      "z",
+      "z",
+      "z",
+      "z",
+      "x"
+    ]
+  },
+  "camera": {
+    "yaw": 0,
+    "pitch": 2,
+    "scale": 72
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r77u_0",
+      "role": "entry",
+      "station": 0,
+      "pose": "hang",
+      "pos": [
+        -3.3800000000000003,
+        1.06,
+        0
+      ],
+      "pitch": 54,
+      "twist": 180,
+      "arch": 6,
+      "legsTogether": true,
+      "straightArms": [
+        -0.46,
+        -0.89,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringR"
+        },
+        "rHand": {
+          "anchor": "ringL"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r77u_1",
+      "role": "setup",
+      "station": 1,
+      "pose": "hang",
+      "pos": [
+        -1.6,
+        0.7200000000000001,
+        0
+      ],
+      "pitch": 10,
+      "twist": 180,
+      "arch": -6,
+      "legsTogether": true,
+      "straightArms": [
+        -0.12,
+        -0.99,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringR"
+        },
+        "rHand": {
+          "anchor": "ringL"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r77u_2",
+      "role": "core",
+      "station": 2,
+      "pos": [
+        0.08,
+        1.32,
+        0
+      ],
+      "pitch": -72,
+      "twist": 180,
+      "arch": 4,
+      "lSh": [
+        154,
+        12,
+        0
+      ],
+      "rSh": [
+        154,
+        12,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.22,
+        -0.97,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringR"
+        },
+        "rHand": {
+          "anchor": "ringL"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r77u_3",
+      "role": "transition",
+      "station": 3,
+      "pos": [
+        1.7400000000000002,
+        1.48,
+        0
+      ],
+      "pitch": -138,
+      "twist": 180,
+      "arch": 0,
+      "lSh": [
+        128,
+        18,
+        0
+      ],
+      "rSh": [
+        128,
+        18,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.68,
+        -0.73,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringR"
+        },
+        "rHand": {
+          "anchor": "ringL"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "r77u_4",
+      "role": "exit",
+      "station": 4,
+      "pose": "inverted_cross",
+      "pos": [
+        3.2,
+        2.0700000000000003,
+        0
+      ],
+      "pitch": -180,
+      "roll": 0,
+      "twist": 105,
+      "arch": 2,
+      "headTilt": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringL",
+          "gripDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rHand": {
+          "anchor": "ringR",
+          "gripDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "r77u_arc",
+      "type": "swingArc",
+      "pivot": [
+        -1.6,
+        1.62,
+        0
+      ],
+      "radius": 0.96,
+      "startDeg": -146,
+      "endDeg": -32
+    },
+    {
+      "id": "r77u_up",
+      "type": "swingArc",
+      "pivot": [
+        1.6,
+        1.62,
+        0
+      ],
+      "radius": 0.94,
+      "startDeg": -32,
+      "endDeg": 58
+    },
+    {
+      "id": "r77u_hold",
+      "type": "holdBadge",
+      "phase": 4,
+      "text": "2s",
+      "offset": [
+        0,
+        -1.18,
+        0
+      ]
+    }
+  ]
+}
