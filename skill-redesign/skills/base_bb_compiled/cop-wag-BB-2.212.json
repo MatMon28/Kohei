@@ -1,0 +1,222 @@
+{
+  "id": "cop-wag-BB-2.212",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Wolf hop or jump with 1/2 turn (180°) from cross position",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_2.212_B.webp",
+  "extends": "bb_leap_v3",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": -2.57,
+    "xEnd": 2.57,
+    "beamY": 1.25,
+    "floorY": 0.85
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 80
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p_0",
+      "role": "entry",
+      "emphasis": "entry",
+      "pos": [
+        -1.92,
+        1.98,
+        0
+      ],
+      "pitch": 14,
+      "twist": 0,
+      "arch": 2,
+      "lSh": [
+        -44,
+        14,
+        0
+      ],
+      "rSh": [
+        -44,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        36,
+        0,
+        0
+      ],
+      "rHip": [
+        36,
+        0,
+        0
+      ],
+      "lKnee": 42,
+      "rKnee": 42,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -1.92,
+          1.25,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p_1",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        -0.64,
+        2.66,
+        0
+      ],
+      "pitch": 0,
+      "twist": -90,
+      "activeTwistDeg": -180,
+      "arch": 2,
+      "headTilt": 2,
+      "lSh": [
+        172,
+        10,
+        0
+      ],
+      "rSh": [
+        172,
+        10,
+        0
+      ],
+      "lElb": 4,
+      "rElb": 4,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "lFootFlat": false,
+      "rFootFlat": false
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p_2",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        0.64,
+        2.66,
+        0
+      ],
+      "pitch": 22,
+      "twist": -180,
+      "arch": -10,
+      "headTilt": 4,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "lSh": [
+        108,
+        14,
+        0
+      ],
+      "rSh": [
+        108,
+        14,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        108,
+        6,
+        0
+      ],
+      "rHip": [
+        110,
+        0,
+        0
+      ],
+      "lKnee": 114,
+      "rKnee": 0,
+      "allowBentLegs": true,
+      "legsTogether": false,
+      "activeTwistDeg": -180
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p_3",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        1.92,
+        2,
+        0
+      ],
+      "pitch": 12,
+      "twist": -180,
+      "arch": 0,
+      "lSh": [
+        46,
+        16,
+        0
+      ],
+      "rSh": [
+        46,
+        16,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        34,
+        0,
+        0
+      ],
+      "rHip": [
+        34,
+        0,
+        0
+      ],
+      "lKnee": 40,
+      "rKnee": 40,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          1.92,
+          1.25,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "p_tw",
+      "type": "twistArrow",
+      "phase": 1,
+      "turns": "½",
+      "dir": -1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    }
+  ]
+}

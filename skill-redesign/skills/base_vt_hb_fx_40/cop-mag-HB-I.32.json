@@ -1,0 +1,402 @@
+{
+  "id": "cop-mag-HB-I.32",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "One arm giant swing backward",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR1_032.svg",
+  "extends": "hb_giant_v3",
+  "camera": {
+    "yaw": 30,
+    "pitch": 12,
+    "scale": 82
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "one_arm_0",
+      "role": "entry",
+      "emphasis": "entry",
+      "station": 0,
+      "allowOverlap": true,
+      "pos": [
+        0,
+        3.37,
+        0
+      ],
+      "pitch": 180,
+      "twist": 0,
+      "arch": 2,
+      "headTilt": 12,
+      "lSh": [
+        20,
+        24,
+        0
+      ],
+      "rSh": [
+        176,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "anchor": {
+        "joint": "rHand",
+        "to": "highBar",
+        "offset": [
+          0,
+          0,
+          0.08
+        ]
+      },
+      "pins": {
+        "rHand": {
+          "anchor": "highBar",
+          "offset": [
+            0,
+            0,
+            0.08
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "one_arm_1",
+      "role": "core",
+      "emphasis": "core",
+      "station": 0,
+      "allowOverlap": true,
+      "pos": [
+        -0.883,
+        2.86,
+        0
+      ],
+      "pitch": 120,
+      "twist": 0,
+      "arch": 12,
+      "headTilt": 8,
+      "lSh": [
+        20,
+        24,
+        0
+      ],
+      "rSh": [
+        176,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -8,
+        0,
+        0
+      ],
+      "rHip": [
+        -8,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "anchor": {
+        "joint": "rHand",
+        "to": "highBar",
+        "offset": [
+          0,
+          0,
+          0.08
+        ]
+      },
+      "pins": {
+        "rHand": {
+          "anchor": "highBar",
+          "offset": [
+            0,
+            0,
+            0.08
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "one_arm_2",
+      "role": "core",
+      "emphasis": "core",
+      "station": 0,
+      "allowOverlap": true,
+      "pos": [
+        -0.836,
+        1.765,
+        0
+      ],
+      "pitch": 55,
+      "twist": 0,
+      "arch": 12,
+      "headTilt": 8,
+      "lSh": [
+        20,
+        24,
+        0
+      ],
+      "rSh": [
+        176,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -8,
+        0,
+        0
+      ],
+      "rHip": [
+        -8,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "anchor": {
+        "joint": "rHand",
+        "to": "highBar",
+        "offset": [
+          0,
+          0,
+          0.08
+        ]
+      },
+      "pins": {
+        "rHand": {
+          "anchor": "highBar",
+          "offset": [
+            0,
+            0,
+            0.08
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "one_arm_3",
+      "role": "core",
+      "emphasis": "core",
+      "station": 0,
+      "allowOverlap": true,
+      "pos": [
+        0.089,
+        1.334,
+        0
+      ],
+      "pitch": -5,
+      "twist": 0,
+      "arch": -12,
+      "headTilt": -4,
+      "lSh": [
+        20,
+        24,
+        0
+      ],
+      "rSh": [
+        176,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        14,
+        0,
+        0
+      ],
+      "rHip": [
+        14,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "anchor": {
+        "joint": "rHand",
+        "to": "highBar",
+        "offset": [
+          0,
+          0,
+          0.08
+        ]
+      },
+      "pins": {
+        "rHand": {
+          "anchor": "highBar",
+          "offset": [
+            0,
+            0,
+            0.08
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "one_arm_4",
+      "role": "core",
+      "emphasis": "core",
+      "station": 0,
+      "allowOverlap": true,
+      "pos": [
+        0.924,
+        1.919,
+        0
+      ],
+      "pitch": -65,
+      "twist": 0,
+      "arch": -12,
+      "headTilt": -4,
+      "lSh": [
+        20,
+        24,
+        0
+      ],
+      "rSh": [
+        176,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        14,
+        0,
+        0
+      ],
+      "rHip": [
+        14,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "anchor": {
+        "joint": "rHand",
+        "to": "highBar",
+        "offset": [
+          0,
+          0,
+          0.08
+        ]
+      },
+      "pins": {
+        "rHand": {
+          "anchor": "highBar",
+          "offset": [
+            0,
+            0,
+            0.08
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "one_arm_5",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 0,
+      "allowOverlap": true,
+      "pos": [
+        0.836,
+        2.935,
+        0
+      ],
+      "pitch": -125,
+      "twist": 0,
+      "arch": 2,
+      "headTilt": 12,
+      "lSh": [
+        20,
+        24,
+        0
+      ],
+      "rSh": [
+        176,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "anchor": {
+        "joint": "rHand",
+        "to": "highBar",
+        "offset": [
+          0,
+          0,
+          0.08
+        ]
+      },
+      "pins": {
+        "rHand": {
+          "anchor": "highBar",
+          "offset": [
+            0,
+            0,
+            0.08
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "dir_left",
+      "type": "swingArc",
+      "station": 0,
+      "pivot": "highBar",
+      "radius": 1.48,
+      "startDeg": 140,
+      "endDeg": 215
+    },
+    {
+      "id": "dir_right",
+      "type": "swingArc",
+      "station": 0,
+      "pivot": "highBar",
+      "radius": 1.48,
+      "startDeg": -40,
+      "endDeg": 35
+    }
+  ]
+}

@@ -20,11 +20,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../../..');
 const redesignRoot = path.join(repoRoot, 'skill-redesign');
 
-const { loadProjectAssets, renderBatch } = await import(
+const { loadProjectAssets, renderBatch, collectExistingSkillIds } = await import(
   pathToFileURL(path.join(redesignRoot, 'engine/render-cli.mjs')).href
 );
 const { validateSkill } = await import(
   pathToFileURL(path.join(redesignRoot, 'engine/validate.mjs')).href
+);
+const { loadOverlaps, getIdenticalPartner, synthesizeAliasSpec } = await import(
+  pathToFileURL(path.join(redesignRoot, 'engine/overlaps.mjs')).href
 );
 
 function parseArgs(argv) {
@@ -131,13 +134,25 @@ if (!fs.existsSync(skillsDir)) {
   process.exit(1);
 }
 
+const overlaps = loadOverlaps(redesignRoot);
+const existingSkillIds = collectExistingSkillIds(redesignRoot);
+const effectiveSkills = opts.skills
+  ? new Set(
+      [...opts.skills].map((id) => {
+        if (existingSkillIds.has(id)) return id;
+        const partner = getIdenticalPartner(id, overlaps);
+        return partner && existingSkillIds.has(partner.partnerId) ? partner.partnerId : id;
+      })
+    )
+  : null;
+
 const files = fs.readdirSync(skillsDir).filter((f) => f.endsWith('.json')).sort();
 const selectedSpecs = [];
 const prevSizes = new Map();
 
 for (const file of files) {
   const raw = JSON.parse(fs.readFileSync(path.join(skillsDir, file), 'utf8'));
-  if (opts.skills && !opts.skills.has(raw.id)) continue;
+  if (effectiveSkills && !effectiveSkills.has(raw.id)) continue;
   const isV2 = (raw.engineVersion ?? 1) >= 2 || Boolean(raw.segments || raw.rows);
   if (opts.onlyV2 && !isV2) continue;
   selectedSpecs.push(raw);
@@ -154,9 +169,30 @@ const t0 = Date.now();
 const { styleConfig, poses, families } = loadProjectAssets(opts.preset);
 const catalogIndex = loadCatalogIndex();
 
+// Expand selectedSpecs with synthesized identical alias specs (when partner has no own JSON)
+const specsToValidate = [];
+const seenSpecIds = new Set();
+for (const raw of selectedSpecs) {
+  if (!seenSpecIds.has(raw.id)) {
+    seenSpecIds.add(raw.id);
+    specsToValidate.push(raw);
+  }
+  const partner = getIdenticalPartner(raw.id, overlaps);
+  if (partner && !existingSkillIds.has(partner.partnerId) && !seenSpecIds.has(partner.partnerId)) {
+    const partnerEntry = catalogIndex.get(partner.partnerId);
+    if (partnerEntry) {
+      const aliasRaw = synthesizeAliasSpec(raw, partnerEntry, partner.rigAdapt);
+      const aliasSvgPath = path.join(outDir, `${aliasRaw.id}.svg`);
+      prevSizes.set(aliasRaw.id, fs.existsSync(aliasSvgPath) ? fs.statSync(aliasSvgPath).size : null);
+      seenSpecIds.add(aliasRaw.id);
+      specsToValidate.push(aliasRaw);
+    }
+  }
+}
+
 // Render each selected skill (reuses renderBatch when no multi-skill filter is set)
 const renderedById = new Map();
-if (!opts.skills) {
+if (!effectiveSkills) {
   const rendered = renderBatch({
     skillsDir,
     outDir,
@@ -165,7 +201,7 @@ if (!opts.skills) {
   });
   for (const r of rendered) renderedById.set(r.id, r);
 } else {
-  for (const id of opts.skills) {
+  for (const id of effectiveSkills) {
     const rendered = renderBatch({
       skillsDir,
       outDir,
@@ -181,7 +217,7 @@ let totalErrors = 0;
 let totalWarnings = 0;
 const reportItems = [];
 
-for (const raw of selectedSpecs) {
+for (const raw of specsToValidate) {
   const ren = renderedById.get(raw.id);
   const factSheet = loadFactSheetFor(raw.id, opts.factSheet);
   const val = validateSkill(raw, { families, poses, styleConfig, catalogIndex, outDir, factSheet });
@@ -191,6 +227,7 @@ for (const raw of selectedSpecs) {
   const nextBytes = ren?.bytes ?? 0;
   reportItems.push({
     id: val.id,
+    aliasOf: raw._aliasOf ?? null,
     engineVersion: val.engineVersion,
     extends: val.extends ?? null,
     phases: val.phases,
@@ -231,7 +268,9 @@ for (const item of reportItems) {
   const rowTag = item.rows > 1 ? ` ${item.rows}rows` : '';
   const kb = `${(item.bytes / 1024).toFixed(1)}KB`;
   const delta = formatDelta(item.prevBytes, item.bytes);
-  const ext = item.extends ? ` (${item.extends})` : '';
+  const ext = item.aliasOf
+    ? ` (alias of ${item.aliasOf})`
+    : (item.extends ? ` (${item.extends})` : '');
   console.log(
     `${status}  [v${item.engineVersion}] ${item.id.padEnd(18)}  ${String(item.phases).padStart(2)}f${rowTag.padEnd(6)}  ` +
     `${item.viewBox.width}x${item.viewBox.height}`.padEnd(8) +

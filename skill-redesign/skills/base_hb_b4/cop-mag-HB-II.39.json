@@ -1,0 +1,221 @@
+{
+  "id": "cop-mag-HB-II.39",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Swing backward and salto forward tucked or straddled to hang, also from el-grip",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_039.svg",
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -2.15,
+      2.75
+    ],
+    "uprightStations": [
+      0,
+      1
+    ],
+    "barY": 2.35,
+    "floorY": 0.65,
+    "showGuide": false,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 0,
+    "scale": 76
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "jg_swing",
+      "station": 0,
+      "pivot": "highBar",
+      "rotation": "forward",
+      "direction": "CCW",
+      "exactAngles": true,
+      "angles": [
+        -168,
+        -108,
+        -42
+      ],
+      "twist": 180,
+      "legsTogether": true,
+      "allowOverlap": true,
+      "roles": [
+        "entry",
+        "setup",
+        "setup"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": -8,
+          "headTilt": -4,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            12,
+            0,
+            0
+          ],
+          "rHip": [
+            12,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.5,
+          "arch": 8,
+          "headTilt": 6,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            -6,
+            0,
+            0
+          ],
+          "rHip": [
+            -6,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -14,
+          "headTilt": -6,
+          "lSh": [
+            166,
+            6,
+            0
+          ],
+          "rSh": [
+            166,
+            6,
+            0
+          ],
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "jg_salto",
+      "startPos": [
+        -0.95,
+        2.68,
+        0
+      ],
+      "endPos": [
+        2.25,
+        2.12,
+        0
+      ],
+      "apexY": 3.74,
+      "direction": "CCW",
+      "startPitch": -48,
+      "somersaultDeg": -274,
+      "startTwist": 180,
+      "twistDeg": 0,
+      "tValues": [
+        0.18,
+        0.48,
+        0.78
+      ],
+      "phaseIds": [
+        "jaeger_tuck_1",
+        "jaeger_tuck_2",
+        "jaeger_tuck_open"
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.18,
+          "pose": "tuck",
+          "twist": 180
+        },
+        {
+          "t": 0.48,
+          "pose": "tuck",
+          "twist": 180
+        },
+        {
+          "t": 0.78,
+          "pose": "tuck_open",
+          "twist": 180
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "jg_catch",
+      "role": "exit",
+      "station": 1,
+      "pose": "hang",
+      "pos": [
+        2.75,
+        1.4,
+        0
+      ],
+      "pitch": -342,
+      "twist": 180,
+      "legsTogether": true,
+      "straightArms": "down",
+      "autoBarGrip": {
+        "anchor": "highBar"
+      },
+      "gripHalfGap": 0.085
+    }
+  ],
+  "arrows": [
+    {
+      "id": "jg_dir",
+      "type": "swingArc",
+      "pivot": "s0.highBar",
+      "radius": 1.24,
+      "startDeg": -160,
+      "endDeg": -38
+    },
+    {
+      "id": "jg_salto_dir",
+      "type": "swingArc",
+      "pivot": [
+        0.7,
+        3.3,
+        0
+      ],
+      "radius": 0.68,
+      "startDeg": -142,
+      "endDeg": -38,
+      "strokeWidth": 2
+    }
+  ]
+}

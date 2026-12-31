@@ -1,0 +1,393 @@
+{
+  "id": "cop-mag-PB-II.92",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Any 1/1 pirouette in handstand on 2 rails",
+  "originalRef": "public/cop-media/skills/mag/PB/PB_GR2_092.svg",
+  "layout": {
+    "rowGapPx": 10,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "pirouette_from_swing",
+      "rig": {
+        "type": "PB",
+        "xStart": -3.15,
+        "xEnd": 3.15,
+        "railY": 1.72,
+        "railHalfGap": 0.24,
+        "showUprights": false,
+        "stations": [
+          -2.45,
+          -1.45,
+          -0.45,
+          0.55,
+          1.55,
+          2.55
+        ],
+        "floorY": 0.72
+      },
+      "camera": {
+        "yaw": 12,
+        "pitch": 8,
+        "scale": 80
+      },
+      "segments": [
+        {
+          "type": "PbSwingSegment",
+          "id": "p92_entry",
+          "mode": "to-handstand",
+          "stations": [
+            0
+          ],
+          "pitches": [
+            132
+          ],
+          "twist": 0,
+          "legsTogether": true,
+          "roles": [
+            "entry"
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p92_hs0",
+          "role": "setup",
+          "station": 1,
+          "pose": "pb_support_hs",
+          "pos": [
+            -1.45,
+            2.75,
+            0
+          ],
+          "pitch": 180,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p92_q1",
+          "role": "core",
+          "station": 2,
+          "pose": "pb_support_hs",
+          "pos": [
+            -0.45,
+            2.75,
+            -0.24
+          ],
+          "pitch": 180,
+          "twist": 90,
+          "activeTwistDeg": 90,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL",
+              "offset": [
+                -0.15,
+                0,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "pbRailL",
+              "offset": [
+                0.15,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p92_q2",
+          "role": "core",
+          "station": 3,
+          "pose": "pb_support_hs",
+          "pos": [
+            0.55,
+            2.75,
+            0
+          ],
+          "pitch": 180,
+          "twist": 180,
+          "activeTwistDeg": 90,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailR"
+            },
+            "rHand": {
+              "anchor": "pbRailL"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p92_q3",
+          "role": "core",
+          "station": 4,
+          "pose": "pb_support_hs",
+          "pos": [
+            1.55,
+            2.75,
+            0.24
+          ],
+          "pitch": 180,
+          "twist": 270,
+          "activeTwistDeg": 90,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailR",
+              "offset": [
+                0.15,
+                0,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "pbRailR",
+              "offset": [
+                -0.15,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p92_q4",
+          "role": "exit",
+          "station": 5,
+          "pose": "pb_support_hs",
+          "pos": [
+            2.55,
+            2.75,
+            0
+          ],
+          "pitch": 180,
+          "twist": 360,
+          "activeTwistDeg": 90,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "p92_tw1",
+          "type": "twistArrow",
+          "phase": 3,
+          "turns": "1/1",
+          "dir": 1,
+          "radius": 0.25,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "pirouette_from_hs",
+      "rig": {
+        "type": "PB",
+        "xStart": -2.85,
+        "xEnd": 2.85,
+        "railY": 1.72,
+        "railHalfGap": 0.24,
+        "showUprights": false,
+        "stations": [
+          -2.12,
+          -1.06,
+          0,
+          1.06,
+          2.12
+        ],
+        "floorY": 0.72
+      },
+      "camera": {
+        "yaw": 12,
+        "pitch": 8,
+        "scale": 80
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p92b_0",
+          "role": "entry",
+          "station": 0,
+          "pose": "pb_support_hs",
+          "pos": [
+            -2.12,
+            2.75,
+            0
+          ],
+          "pitch": 180,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p92b_1",
+          "role": "core",
+          "station": 1,
+          "pose": "pb_support_hs",
+          "pos": [
+            -1.06,
+            2.75,
+            0.24
+          ],
+          "pitch": 180,
+          "twist": -90,
+          "activeTwistDeg": -90,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailR",
+              "offset": [
+                0.15,
+                0,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "pbRailR",
+              "offset": [
+                -0.15,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p92b_2",
+          "role": "core",
+          "station": 2,
+          "pose": "pb_support_hs",
+          "pos": [
+            0,
+            2.75,
+            0
+          ],
+          "pitch": 180,
+          "twist": -180,
+          "activeTwistDeg": -90,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailR"
+            },
+            "rHand": {
+              "anchor": "pbRailL"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p92b_3",
+          "role": "core",
+          "station": 3,
+          "pose": "pb_support_hs",
+          "pos": [
+            1.06,
+            2.75,
+            -0.24
+          ],
+          "pitch": 180,
+          "twist": -270,
+          "activeTwistDeg": -90,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL",
+              "offset": [
+                -0.15,
+                0,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "pbRailL",
+              "offset": [
+                0.15,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p92b_4",
+          "role": "exit",
+          "station": 4,
+          "pose": "pb_support_hs",
+          "pos": [
+            2.12,
+            2.75,
+            0
+          ],
+          "pitch": 180,
+          "twist": -360,
+          "activeTwistDeg": -90,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "p92_tw2",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "1/1",
+          "dir": -1,
+          "radius": 0.25,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,260 @@
+{
+  "id": "cop-mag-SR-II.88",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "From cross, press to planche without first going to support (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_088.svg",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -3.15,
+      -1.25,
+      0.95,
+      3.05
+    ],
+    "ringY": 1.62,
+    "ringHalfGap": 0.24,
+    "ringHalfGaps": [
+      0.7,
+      0.01,
+      0.01,
+      0.01
+    ],
+    "ringAxis": "x",
+    "strapTopY": 2.75
+  },
+  "camera": {
+    "yaw": 0,
+    "pitch": 2,
+    "scale": 72
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "cp_0",
+      "role": "entry",
+      "station": 0,
+      "pose": "iron_cross",
+      "pos": [
+        -3.15,
+        1.18,
+        0
+      ],
+      "pitch": 0,
+      "twist": 90,
+      "arch": 2,
+      "headTilt": 0,
+      "legsTogether": true,
+      "pins": {
+        "lHand": {
+          "anchor": "ringR",
+          "gripDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "rHand": {
+          "anchor": "ringL",
+          "gripDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "cp_1",
+      "role": "setup",
+      "station": 1,
+      "pos": [
+        -1.39,
+        1.44,
+        0
+      ],
+      "pitch": 46,
+      "twist": 20,
+      "arch": 4,
+      "headTilt": 10,
+      "lSh": [
+        112,
+        14,
+        0
+      ],
+      "rSh": [
+        112,
+        14,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.58,
+        -0.02,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL",
+          "offset": [
+            0,
+            0,
+            -0.2
+          ]
+        },
+        "rHand": {
+          "anchor": "ringR",
+          "offset": [
+            0,
+            0,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "cp_2",
+      "role": "core",
+      "station": 2,
+      "pos": [
+        0.87,
+        1.66,
+        0
+      ],
+      "pitch": 68,
+      "twist": 0,
+      "arch": 2,
+      "headTilt": 12,
+      "facing": "prone",
+      "lSh": [
+        52,
+        10,
+        0
+      ],
+      "rSh": [
+        52,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.34,
+        0.56,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL",
+          "offset": [
+            0,
+            0,
+            -0.2
+          ]
+        },
+        "rHand": {
+          "anchor": "ringR",
+          "offset": [
+            0,
+            0,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "cp_3",
+      "role": "exit",
+      "station": 3,
+      "pose": "planche",
+      "pos": [
+        2.97,
+        2.04,
+        0
+      ],
+      "pitch": 90,
+      "twist": 0,
+      "arch": -2,
+      "headTilt": 14,
+      "facing": "prone",
+      "legsTogether": true,
+      "straightArms": [
+        0.36,
+        0.93,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL",
+          "offset": [
+            0,
+            0,
+            -0.2
+          ]
+        },
+        "rHand": {
+          "anchor": "ringR",
+          "offset": [
+            0,
+            0,
+            0.2
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "cp_hold",
+      "type": "holdBadge",
+      "phase": 3,
+      "offset": [
+        0,
+        -0.62,
+        0
+      ],
+      "text": "2s"
+    }
+  ]
+}

@@ -27,7 +27,7 @@ Follow this loop to iterate fast with minimal tokens, zero repeated setup, and a
    - For large Phase 2 catalog scaling, still prefer verified parameterized families (`families/*_v3.json`), 1 reused `flash_lite` tagger (8–10 refs/call, tiny JSON tags, zero 3D coords), and deterministic 0-token compilation.
 8. **Never edit from memory — fresh individual ref reads on EVERY pass (especially reworks):** Never rely on reference images read earlier in the chat or edit from user text notes alone. Right before authoring **or reworking** any skill, read its **individual** `skill-redesign/cache/refs/<id>.png` at `MediaResolution: "high"` (never 4-up sheets as a substitute), at most **1–2 skills per turn**.
 9. **Targeted rendering on error corrections ONLY:** When the user asks to correct errors on specific skills, pass `--skill <id1,id2,...>` to **every** command (`prep-references.mjs`, `preflight.mjs`, `capture-diff.mjs`, and `build-review-widget.mjs`). Render, diff, and show **only** the skills requested for correction — never re-render or rebuild the whole batch (`--all`).
-10. **No duplicate MAG/WAG pairs & compact JSON:** When a skill exists in both male (MAG) and female (WAG) gymnastics, create it with a **single** shared script/family where the only difference is the silhouette (`discipline: "MAG"` vs `"WAG"`) and rendered filename — if asked for `N` new skills (e.g. 10), produce `N` distinct skills, not `N/2` gender-duplicated pairs. Keep every new skill JSON compact/compressed like existing ones (`extends` on a `*_v3`/`*_v2` family + minimal overrides, no redundant defaults).
+10. **No duplicate MAG/WAG pairs & compact JSON:** `skill-redesign/skill-overlaps.json` + `skill-redesign/engine/overlaps.mjs` auto-synthesize & validate `identical` MAG↔WAG twin SVGs (including `HB ↔ UB` rig adaptation) from one primary `.json` during `render-cli.mjs` / `preflight.mjs` — never author duplicate alias `.json` files on disk. If asked for `N` new skills (e.g. 10), produce `N` distinct skills, not `N/2` gender-duplicated pairs. Keep every new skill JSON compact/compressed like existing ones (`extends` on a `*_v3`/`*_v2` family + minimal overrides, no redundant defaults).
 
 ---
 
@@ -36,7 +36,7 @@ Follow this loop to iterate fast with minimal tokens, zero repeated setup, and a
 ### 1. Load Live State (No Prompt Needed)
 Read these files first (only what the task needs):
 - [PROGRESS_AND_POSTMORTEM.md](../../../skill-redesign/PROGRESS_AND_POSTMORTEM.md) — start with **Section 0 (Current Status & Next Step)**; this replaces hand-written continuation prompts.
-- [CATALOG_STATUS.md](../../../skill-redesign/CATALOG_STATUS.md) — compact auto-generated map of all done vs. pending CoP skills grouped by apparatus and matched `*_v3`/`*_v2` family (regenerated via `cluster-catalog.mjs`).
+- [CATALOG_STATUS.md](../../../skill-redesign/CATALOG_STATUS.md) — compact auto-generated map of all done vs. pending CoP skills grouped by apparatus and matched `*_v3`/`*_v2` family (regenerated via `cluster-catalog.mjs`; excludes pending `identical` MAG/WAG aliases and tags `verySimilar` pending skills with `[reuse: <partnerId> — <diff>]`).
 - [V3_PIPELINE_PLAN.md](../../../skill-redesign/V3_PIPELINE_PLAN.md) — approved v3 reference-first, non-VT/FX primitive & tiered `run_workflow` implementation plan (follow this when implementing or running the v3 batch pipeline).
 - [SILHOUETTE_SPEC.md](../../../skill-redesign/SILHOUETTE_SPEC.md) — locked Style A3 anatomy, contact, hair, outfit, and occlusion rules.
 - [style.config.json](../../../skill-redesign/style.config.json) — active preset, tokens, and `presets` definitions.
@@ -124,7 +124,7 @@ Only finish after any workflow improvement discovered in that check is applied t
 ### 8. Importing a Gemini Chat / AI Studio Redesign `.zip` from `prompts/`
 When the user places a `skill-redesign-*.zip` exported from Gemini Chat / Google AI Studio (following [gemini-chat-skill.md](../../../skill-redesign/prompts/gemini-chat-skill.md)) into `prompts/` and asks to import/move the skills and update docs:
 
-1. **Inspect & extract into `skill-redesign/`** (validates JSON schemas, blocks path traversal / disallowed files, places `skills/<batchDir>/<id>.json` and optional `families/<id>.json`, and prints `docs-updates/*.md`):
+1. **Inspect & extract into `skill-redesign/`** (validates JSON schemas, blocks path traversal / disallowed files, places `skills/<batchDir>/<id>.json`, optional `families/<id>.json`, and optional `scripts/<name>.mjs|.js`, and prints `docs-updates/*.md`):
    ```powershell
    node .agents/skills/kohei-skill-redesign/scripts/import-gemini-zip.mjs --zip prompts/<file>.zip --dry-run
    node .agents/skills/kohei-skill-redesign/scripts/import-gemini-zip.mjs --zip prompts/<file>.zip

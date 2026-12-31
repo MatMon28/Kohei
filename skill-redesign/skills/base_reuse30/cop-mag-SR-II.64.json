@@ -1,0 +1,392 @@
+{
+  "id": "cop-mag-SR-II.64",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Vertical pull up to cross or L-cross (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR2_064.svg",
+  "layout": {
+    "rowGapPx": 14,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "pullup_to_cross",
+      "rig": {
+        "type": "SR",
+        "stations": [
+          -1.85,
+          0,
+          1.85
+        ],
+        "ringY": 1.62,
+        "ringHalfGap": 0.24,
+        "ringHalfGaps": [
+          0.24,
+          0.52,
+          0.68
+        ],
+        "ringAxis": "x",
+        "strapTopY": 2.75
+      },
+      "camera": {
+        "yaw": 0,
+        "pitch": 2,
+        "scale": 80
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "vp_0",
+          "role": "entry",
+          "station": 0,
+          "pos": [
+            -1.85,
+            0.72,
+            0
+          ],
+          "pitch": 0,
+          "twist": 90,
+          "arch": 0,
+          "headTilt": 0,
+          "lSh": [
+            172,
+            12,
+            0
+          ],
+          "rSh": [
+            172,
+            12,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "down",
+          "pins": {
+            "lHand": {
+              "anchor": "ringR"
+            },
+            "rHand": {
+              "anchor": "ringL"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "vp_1",
+          "role": "core",
+          "station": 1,
+          "pos": [
+            0,
+            0.96,
+            0
+          ],
+          "pitch": 0,
+          "twist": 90,
+          "arch": 0,
+          "headTilt": 0,
+          "lSh": [
+            122,
+            48,
+            0
+          ],
+          "rSh": [
+            122,
+            48,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "down",
+          "pins": {
+            "lHand": {
+              "anchor": "ringR"
+            },
+            "rHand": {
+              "anchor": "ringL"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "vp_2",
+          "role": "exit",
+          "station": 2,
+          "pose": "iron_cross",
+          "pos": [
+            1.85,
+            1.18,
+            0
+          ],
+          "pitch": 0,
+          "twist": 90,
+          "arch": 2,
+          "headTilt": 0,
+          "legsTogether": true,
+          "pins": {
+            "lHand": {
+              "anchor": "ringR",
+              "gripDir": [
+                1,
+                0,
+                0
+              ],
+              "pole": [
+                0,
+                0,
+                -1
+              ]
+            },
+            "rHand": {
+              "anchor": "ringL",
+              "gripDir": [
+                -1,
+                0,
+                0
+              ],
+              "pole": [
+                0,
+                0,
+                -1
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "vp_h1",
+          "type": "holdBadge",
+          "phase": 2,
+          "offset": [
+            0,
+            -1.12,
+            0
+          ],
+          "text": "2s"
+        }
+      ]
+    },
+    {
+      "id": "pullup_to_l_cross",
+      "rig": {
+        "type": "SR",
+        "stations": [
+          -1.85,
+          0,
+          1.85
+        ],
+        "ringY": 1.62,
+        "ringHalfGap": 0.24,
+        "ringHalfGaps": [
+          0.24,
+          0.52,
+          0.65
+        ],
+        "ringAxis": "x",
+        "strapTopY": 2.75
+      },
+      "camera": {
+        "yaw": 0,
+        "pitch": 2,
+        "scale": 80
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "vpl_0",
+          "role": "entry",
+          "station": 0,
+          "pos": [
+            -1.85,
+            0.72,
+            0
+          ],
+          "pitch": 0,
+          "twist": 90,
+          "arch": 0,
+          "headTilt": 0,
+          "lSh": [
+            172,
+            12,
+            0
+          ],
+          "rSh": [
+            172,
+            12,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "down",
+          "pins": {
+            "lHand": {
+              "anchor": "ringR"
+            },
+            "rHand": {
+              "anchor": "ringL"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "vpl_1",
+          "role": "core",
+          "station": 1,
+          "pos": [
+            0,
+            0.96,
+            0
+          ],
+          "pitch": 0,
+          "twist": 90,
+          "arch": 0,
+          "headTilt": 0,
+          "lSh": [
+            122,
+            48,
+            0
+          ],
+          "rSh": [
+            122,
+            48,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "down",
+          "pins": {
+            "lHand": {
+              "anchor": "ringR"
+            },
+            "rHand": {
+              "anchor": "ringL"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "vpl_2",
+          "role": "exit",
+          "station": 2,
+          "pose": "iron_cross",
+          "pos": [
+            1.85,
+            1.18,
+            0
+          ],
+          "pitch": 0,
+          "twist": 48,
+          "arch": -2,
+          "headTilt": 2,
+          "lHip": [
+            90,
+            0,
+            0
+          ],
+          "rHip": [
+            90,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "pins": {
+            "lHand": {
+              "anchor": "ringR",
+              "gripDir": [
+                1,
+                0,
+                0
+              ],
+              "pole": [
+                0,
+                0,
+                -1
+              ]
+            },
+            "rHand": {
+              "anchor": "ringL",
+              "gripDir": [
+                -1,
+                0,
+                0
+              ],
+              "pole": [
+                0,
+                0,
+                -1
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "vp_h2",
+          "type": "holdBadge",
+          "phase": 2,
+          "offset": [
+            0,
+            -0.62,
+            0
+          ],
+          "text": "2s"
+        }
+      ]
+    }
+  ]
+}

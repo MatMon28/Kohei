@@ -1,0 +1,464 @@
+{
+  "id": "cop-mag-VT-120",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Tsukahara tucked with 3/2 turn or Kasamatsu tucked with 1/2 turn",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR1_120.svg",
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "tsukahara_tuck_3_2",
+      "rig": {
+        "type": "VT",
+        "springboardX": -2.2,
+        "tableX": -0.25,
+        "tableY": 1.35,
+        "matStart": 0.95,
+        "matEnd": 6.15
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 56
+      },
+      "segments": [
+        {
+          "type": "VaultEntrySegment",
+          "id": "te_a",
+          "entryStyle": "tsukahara",
+          "preFlightX": -1.55,
+          "preFlightY": 2.02,
+          "blockPitch": 176
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "tp_a",
+          "startPos": [
+            0.35,
+            2.38,
+            0
+          ],
+          "endPos": [
+            5.38,
+            1.04,
+            0
+          ],
+          "apexY": 3.68,
+          "direction": "CW",
+          "startPitch": 184,
+          "somersaultDeg": 524,
+          "startTwist": 180,
+          "twistDeg": 540,
+          "twistStartT": 0.1,
+          "twistEndT": 0.92,
+          "tValues": [
+            0.14,
+            0.3,
+            0.46,
+            0.62,
+            0.78,
+            0.9
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.14,
+              "pose": "tuck",
+              "arch": -30,
+              "lHip": [
+                124,
+                0,
+                0
+              ],
+              "rHip": [
+                124,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.3,
+              "pose": "tuck",
+              "arch": -32,
+              "lHip": [
+                128,
+                0,
+                0
+              ],
+              "rHip": [
+                128,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.46,
+              "pose": "tuck",
+              "arch": -32,
+              "lHip": [
+                128,
+                0,
+                0
+              ],
+              "rHip": [
+                128,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.62,
+              "pose": "tuck",
+              "arch": -30,
+              "lHip": [
+                122,
+                0,
+                0
+              ],
+              "rHip": [
+                122,
+                0,
+                0
+              ],
+              "lKnee": 118,
+              "rKnee": 118
+            },
+            {
+              "t": 0.78,
+              "pose": "tuck_open",
+              "arch": -10,
+              "lHip": [
+                42,
+                0,
+                0
+              ],
+              "rHip": [
+                42,
+                0,
+                0
+              ],
+              "lKnee": 24,
+              "rKnee": 24
+            },
+            {
+              "t": 0.9,
+              "arch": -4,
+              "headTilt": 6,
+              "lSh": [
+                126,
+                12,
+                0
+              ],
+              "rSh": [
+                126,
+                12,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                18,
+                0,
+                0
+              ],
+              "rHip": [
+                18,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tl_a",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [
+            5.72,
+            0.92,
+            0
+          ],
+          "pitch": 732,
+          "twist": 720,
+          "arch": -6,
+          "headTilt": 10,
+          "lSh": [
+            116,
+            14,
+            0
+          ],
+          "rSh": [
+            116,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "pins": {
+            "lFoot": {
+              "to": [
+                5.72,
+                0.14,
+                0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rFoot": {
+              "to": [
+                5.72,
+                0.14,
+                -0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "tw_a",
+          "type": "twistArrow",
+          "phase": 5,
+          "turns": "3/2",
+          "dir": 1,
+          "radius": 0.25,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "kasamatsu_tuck_half",
+      "rig": {
+        "type": "VT",
+        "springboardX": -2.2,
+        "tableX": -0.25,
+        "tableY": 1.35,
+        "matStart": 0.95,
+        "matEnd": 5.5
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 60
+      },
+      "segments": [
+        {
+          "type": "VaultEntrySegment",
+          "id": "te_b",
+          "entryStyle": "tsukahara",
+          "preFlightX": -1.55,
+          "preFlightY": 2.02,
+          "blockPitch": 176
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "tp_b",
+          "startPos": [
+            0.35,
+            2.38,
+            0
+          ],
+          "endPos": [
+            4.75,
+            1.04,
+            0
+          ],
+          "apexY": 3.45,
+          "direction": "CW",
+          "startPitch": 184,
+          "somersaultDeg": 524,
+          "startTwist": 90,
+          "twistDeg": 270,
+          "twistStartT": 0.08,
+          "twistEndT": 0.88,
+          "tValues": [
+            0.18,
+            0.42,
+            0.66,
+            0.88
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.18,
+              "pose": "tuck",
+              "arch": -30,
+              "lHip": [
+                122,
+                0,
+                0
+              ],
+              "rHip": [
+                122,
+                0,
+                0
+              ],
+              "lKnee": 120,
+              "rKnee": 120
+            },
+            {
+              "t": 0.42,
+              "pose": "tuck",
+              "arch": -34,
+              "lHip": [
+                128,
+                0,
+                0
+              ],
+              "rHip": [
+                128,
+                0,
+                0
+              ],
+              "lKnee": 124,
+              "rKnee": 124
+            },
+            {
+              "t": 0.66,
+              "pose": "tuck_open",
+              "arch": -10,
+              "lHip": [
+                44,
+                0,
+                0
+              ],
+              "rHip": [
+                44,
+                0,
+                0
+              ],
+              "lKnee": 26,
+              "rKnee": 26
+            },
+            {
+              "t": 0.88,
+              "arch": -4,
+              "headTilt": 6,
+              "lSh": [
+                126,
+                12,
+                0
+              ],
+              "rSh": [
+                126,
+                12,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                18,
+                0,
+                0
+              ],
+              "rHip": [
+                18,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tl_b",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [
+            5.08,
+            0.92,
+            0
+          ],
+          "pitch": 732,
+          "twist": 360,
+          "arch": -6,
+          "headTilt": 10,
+          "lSh": [
+            116,
+            14,
+            0
+          ],
+          "rSh": [
+            116,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "pins": {
+            "lFoot": {
+              "to": [
+                5.08,
+                0.14,
+                0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rFoot": {
+              "to": [
+                5.08,
+                0.14,
+                -0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "tw_b",
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.25,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,631 @@
+{
+  "id": "cop-mag-HB-IV.10",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Double salto forward tucked or piked with 1/1 or 3/2 turn",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR4_010.svg",
+  "extends": "hb_dismount_v3",
+  "layout": {
+    "rowGapPx": 6,
+    "paddingPx": 8
+  },
+  "rows": [
+    {
+      "id": "tuck_1_1",
+      "rig": {
+        "type": "HB",
+        "stations": [
+          -0.95
+        ],
+        "barY": 2.35,
+        "floorY": 0.55,
+        "uprightDrop": 1,
+        "showGuide": false,
+        "showUprights": true
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 0,
+        "scale": 64
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "tap_tuck_1_1",
+          "station": 0,
+          "pivot": "highBar",
+          "rotation": "forward",
+          "direction": "CCW",
+          "exactAngles": true,
+          "angles": [
+            -160,
+            -104,
+            -48
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": -6,
+              "lHip": [
+                10,
+                0,
+                0
+              ],
+              "rHip": [
+                10,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "arch": 8,
+              "lHip": [
+                -8,
+                0,
+                0
+              ],
+              "rHip": [
+                -8,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": -14,
+              "lHip": [
+                22,
+                0,
+                0
+              ],
+              "rHip": [
+                22,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "fl_tuck_1_1",
+          "startPos": [
+            0.14,
+            2.28,
+            0
+          ],
+          "endPos": [
+            4.3,
+            1.57,
+            0
+          ],
+          "apexY": 3.58,
+          "direction": "CCW",
+          "startPitch": -42,
+          "somersaultDeg": -678,
+          "startTwist": 180,
+          "twistDeg": 360,
+          "twistStartT": 0.08,
+          "twistEndT": 0.92,
+          "tValues": [
+            0.18,
+            0.36,
+            0.64,
+            0.82
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.18,
+              "pose": "tuck",
+              "arch": -28,
+              "lHip": [
+                120,
+                0,
+                0
+              ],
+              "rHip": [
+                120,
+                0,
+                0
+              ],
+              "lKnee": 118,
+              "rKnee": 118
+            },
+            {
+              "t": 0.36,
+              "pose": "tuck",
+              "arch": -32,
+              "lSh": [
+                54,
+                14,
+                0
+              ],
+              "rSh": [
+                50,
+                14,
+                0
+              ],
+              "lElb": 88,
+              "rElb": 92,
+              "lHip": [
+                124,
+                0,
+                0
+              ],
+              "rHip": [
+                124,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.64,
+              "pose": "tuck",
+              "arch": -32,
+              "lSh": [
+                54,
+                14,
+                0
+              ],
+              "rSh": [
+                50,
+                14,
+                0
+              ],
+              "lElb": 88,
+              "rElb": 92,
+              "lHip": [
+                124,
+                0,
+                0
+              ],
+              "rHip": [
+                124,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.82,
+              "pose": "tuck_open",
+              "arch": -8,
+              "lHip": [
+                36,
+                0,
+                0
+              ],
+              "rHip": [
+                36,
+                0,
+                0
+              ],
+              "lKnee": 14,
+              "rKnee": 14
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "land_tuck_1_1",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [
+            4.68,
+            1.33,
+            0
+          ],
+          "pitch": -732,
+          "twist": 540,
+          "arch": -6,
+          "headTilt": 10,
+          "lSh": [
+            116,
+            14,
+            0
+          ],
+          "rSh": [
+            116,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "pins": {
+            "lFoot": {
+              "to": [
+                4.68,
+                0.55,
+                0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rFoot": {
+              "to": [
+                4.68,
+                0.55,
+                -0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "sw_tuck_1_1",
+          "type": "swingArc",
+          "pivot": "highBar",
+          "radius": 1.24,
+          "startDeg": -160,
+          "endDeg": -48
+        },
+        {
+          "id": "tw_tuck_1_1",
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "1/1",
+          "dir": 1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "pike_3_2",
+      "rig": {
+        "type": "HB",
+        "stations": [
+          -0.95
+        ],
+        "barY": 2.35,
+        "floorY": 0.55,
+        "uprightDrop": 1,
+        "showGuide": false,
+        "showUprights": true
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 0,
+        "scale": 60
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "tap_pike_3_2",
+          "station": 0,
+          "pivot": "highBar",
+          "rotation": "forward",
+          "direction": "CCW",
+          "exactAngles": true,
+          "angles": [
+            -160,
+            -104,
+            -48
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": -6,
+              "lHip": [
+                10,
+                0,
+                0
+              ],
+              "rHip": [
+                10,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "arch": 8,
+              "lHip": [
+                -8,
+                0,
+                0
+              ],
+              "rHip": [
+                -8,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": -14,
+              "lHip": [
+                22,
+                0,
+                0
+              ],
+              "rHip": [
+                22,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "fl_pike_3_2",
+          "startPos": [
+            0.14,
+            2.28,
+            0
+          ],
+          "endPos": [
+            4.75,
+            1.57,
+            0
+          ],
+          "apexY": 3.68,
+          "direction": "CCW",
+          "startPitch": -42,
+          "somersaultDeg": -678,
+          "startTwist": 180,
+          "twistDeg": 540,
+          "twistStartT": 0.08,
+          "twistEndT": 0.92,
+          "tValues": [
+            0.15,
+            0.31,
+            0.5,
+            0.69,
+            0.85
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.15,
+              "arch": -22,
+              "headTilt": -14,
+              "lSh": [
+                104,
+                10,
+                0
+              ],
+              "rSh": [
+                104,
+                10,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                116,
+                0,
+                0
+              ],
+              "rHip": [
+                116,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.31,
+              "arch": -24,
+              "headTilt": -14,
+              "lSh": [
+                94,
+                10,
+                0
+              ],
+              "rSh": [
+                94,
+                10,
+                0
+              ],
+              "lElb": 12,
+              "rElb": 12,
+              "lHip": [
+                118,
+                0,
+                0
+              ],
+              "rHip": [
+                118,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.5,
+              "arch": -10,
+              "headTilt": 0,
+              "lSh": [
+                42,
+                -4,
+                16
+              ],
+              "rSh": [
+                42,
+                -4,
+                16
+              ],
+              "lElb": 92,
+              "rElb": 92,
+              "lHip": [
+                74,
+                0,
+                0
+              ],
+              "rHip": [
+                74,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.69,
+              "arch": -10,
+              "headTilt": 0,
+              "lSh": [
+                42,
+                -4,
+                16
+              ],
+              "rSh": [
+                42,
+                -4,
+                16
+              ],
+              "lElb": 92,
+              "rElb": 92,
+              "lHip": [
+                74,
+                0,
+                0
+              ],
+              "rHip": [
+                74,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.85,
+              "arch": -4,
+              "headTilt": 6,
+              "lSh": [
+                128,
+                14,
+                0
+              ],
+              "rSh": [
+                128,
+                14,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                18,
+                0,
+                0
+              ],
+              "rHip": [
+                18,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "land_pike_3_2",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [
+            5.12,
+            1.33,
+            0
+          ],
+          "pitch": -708,
+          "twist": 720,
+          "arch": -6,
+          "headTilt": 10,
+          "lSh": [
+            116,
+            14,
+            0
+          ],
+          "rSh": [
+            116,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "pins": {
+            "lFoot": {
+              "to": [
+                5.12,
+                0.55,
+                -0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rFoot": {
+              "to": [
+                5.12,
+                0.55,
+                0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "sw_pike_3_2",
+          "type": "swingArc",
+          "pivot": "highBar",
+          "radius": 1.24,
+          "startDeg": -160,
+          "endDeg": -48
+        },
+        {
+          "id": "tw_pike_3_2",
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "3/2",
+          "dir": 1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

@@ -26,8 +26,14 @@ const { resolveSkillSpec } = await import(
 const { applyStylePreset, renderSkillSvg } = await import(
   pathToFileURL(path.join(redesignRoot, 'engine/renderer.mjs')).href
 );
-const { ensurePreppedRefs } = await import(
+const { ensurePreppedRefs, loadCatalogMap } = await import(
   pathToFileURL(path.join(__dirname, 'prep-references.mjs')).href
+);
+const { collectExistingSkillIds } = await import(
+  pathToFileURL(path.join(redesignRoot, 'engine/render-cli.mjs')).href
+);
+const { loadOverlaps, getIdenticalPartner, synthesizeAliasSpec } = await import(
+  pathToFileURL(path.join(redesignRoot, 'engine/overlaps.mjs')).href
 );
 
 const MIME = {
@@ -241,6 +247,10 @@ const presetDefs = rawStyle.presets ?? {};
 const presetKeys = Object.keys(presetDefs);
 const activeLabel = (activePresetKey && presetDefs[activePresetKey]?.label) || rawStyle.presetLabel || activePresetKey || 'default';
 
+const overlaps = loadOverlaps(redesignRoot);
+const catalogMap = loadCatalogMap(repoRoot);
+const existingSkillIds = collectExistingSkillIds(redesignRoot);
+
 const selected = [];
 const seenIds = new Set();
 for (const dirName of opts.dirs) {
@@ -251,15 +261,36 @@ for (const dirName of opts.dirs) {
   }
   for (const file of fs.readdirSync(skillsDir).filter((f) => f.endsWith('.json')).sort()) {
     const raw = JSON.parse(fs.readFileSync(path.join(skillsDir, file), 'utf8'));
-    if (seenIds.has(raw.id)) continue;
+    const partner = getIdenticalPartner(raw.id, overlaps);
+    const hasSynthAlias = Boolean(partner && !existingSkillIds.has(partner.partnerId) && catalogMap.has(partner.partnerId));
+    const aliasMatches = hasSynthAlias && opts.skills?.has(partner.partnerId);
+
     if (opts.skills) {
-      if (!opts.skills.has(raw.id)) continue;
-    } else if (!opts.all) {
+      if (opts.skills.has(raw.id) && !seenIds.has(raw.id)) {
+        seenIds.add(raw.id);
+        selected.push(raw);
+      }
+      if (aliasMatches && !seenIds.has(partner.partnerId)) {
+        const aliasRaw = synthesizeAliasSpec(raw, catalogMap.get(partner.partnerId), partner.rigAdapt);
+        seenIds.add(aliasRaw.id);
+        selected.push(aliasRaw);
+      }
+      continue;
+    }
+
+    if (!opts.all) {
       const isV2 = (raw.engineVersion ?? 1) >= 2 || Boolean(raw.segments || raw.rows);
       if (!isV2) continue;
     }
-    seenIds.add(raw.id);
-    selected.push(raw);
+    if (!seenIds.has(raw.id)) {
+      seenIds.add(raw.id);
+      selected.push(raw);
+    }
+    if (hasSynthAlias && !seenIds.has(partner.partnerId)) {
+      const aliasRaw = synthesizeAliasSpec(raw, catalogMap.get(partner.partnerId), partner.rigAdapt);
+      seenIds.add(aliasRaw.id);
+      selected.push(aliasRaw);
+    }
   }
 }
 

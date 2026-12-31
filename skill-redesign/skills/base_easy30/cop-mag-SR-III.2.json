@@ -1,0 +1,250 @@
+{
+  "id": "cop-mag-SR-III.2",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "SR",
+  "nameEn": "Uprise forward to L-sit (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/SR/SR_GR3_002.svg",
+  "extends": "sr_uprise_v3",
+  "rig": {
+    "type": "SR",
+    "stations": [
+      -2.75,
+      -1.45,
+      -0.15,
+      1.25,
+      2.75
+    ],
+    "ringY": 1.56,
+    "ringHalfGap": 0.24,
+    "ringHalfGaps": [
+      0.24,
+      0.24,
+      0.24,
+      0.46,
+      0.26
+    ],
+    "strapTopY": 2.72,
+    "ringAxis": "z"
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 2,
+    "scale": 80
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "back_hang",
+      "role": "entry",
+      "emphasis": "entry",
+      "station": 0,
+      "pose": "hang",
+      "pos": [
+        -3.4,
+        1.62,
+        0
+      ],
+      "pitch": 84,
+      "twist": 0,
+      "arch": 8,
+      "legsTogether": true,
+      "straightArms": [
+        -1,
+        0.05,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "downswing",
+      "role": "setup",
+      "emphasis": "setup",
+      "station": 1,
+      "pose": "hang",
+      "pos": [
+        -1.62,
+        0.6,
+        0
+      ],
+      "pitch": 24,
+      "twist": 0,
+      "arch": 12,
+      "legsTogether": true,
+      "straightArms": [
+        -0.4,
+        -0.92,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "upswing",
+      "role": "core",
+      "emphasis": "core",
+      "station": 2,
+      "pose": "hang",
+      "pos": [
+        0.35,
+        0.68,
+        0
+      ],
+      "pitch": -36,
+      "twist": 0,
+      "arch": -12,
+      "lHip": [
+        18,
+        0,
+        0
+      ],
+      "rHip": [
+        18,
+        0,
+        0
+      ],
+      "legsTogether": true,
+      "straightArms": [
+        0.55,
+        -0.83,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "uprise_rise",
+      "role": "core",
+      "emphasis": "core",
+      "station": 3,
+      "pose": "support",
+      "pos": [
+        1.35,
+        1.48,
+        0
+      ],
+      "pitch": -18,
+      "twist": 32,
+      "arch": -6,
+      "lHip": [
+        10,
+        0,
+        0
+      ],
+      "rHip": [
+        10,
+        0,
+        0
+      ],
+      "legsTogether": true,
+      "straightArms": [
+        0.32,
+        0.95,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "l_sit_hold",
+      "role": "exit",
+      "emphasis": "static",
+      "station": 4,
+      "pose": "l_sit",
+      "pos": [
+        2.65,
+        1.66,
+        0
+      ],
+      "pitch": 4,
+      "twist": 0,
+      "arch": -4,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "ringL"
+        },
+        "rHand": {
+          "anchor": "ringR"
+        }
+      },
+      "lHip": [
+        88,
+        0,
+        0
+      ],
+      "rHip": [
+        88,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "lSh": [
+        0,
+        8,
+        0
+      ],
+      "rSh": [
+        0,
+        8,
+        0
+      ]
+    }
+  ],
+  "arrows": [
+    {
+      "id": "up_sw",
+      "type": "swingArc",
+      "pivot": [
+        -0.85,
+        1.56,
+        0
+      ],
+      "radius": 0.96,
+      "startDeg": -156,
+      "endDeg": -28
+    },
+    {
+      "id": "lsit_hold",
+      "type": "holdBadge",
+      "phase": 4,
+      "offset": [
+        0,
+        -0.44,
+        0
+      ],
+      "text": "2s"
+    }
+  ]
+}

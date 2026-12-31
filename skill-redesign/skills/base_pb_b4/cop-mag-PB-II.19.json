@@ -1,0 +1,223 @@
+{
+  "id": "cop-mag-PB-II.19",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Straddle cut forward to support or L-sit (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/PB/PB_GR2_019.svg",
+  "rig": {
+    "type": "PB",
+    "xStart": -3.35,
+    "xEnd": 3.35,
+    "railY": 1.72,
+    "railHalfGap": 0.24,
+    "showUprights": false,
+    "stations": [
+      -2.75,
+      -1.48,
+      0.05,
+      1.48,
+      2.75
+    ],
+    "floorY": 0.72
+  },
+  "camera": {
+    "yaw": 10,
+    "pitch": 7,
+    "scale": 78
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "scf_fwd0",
+      "role": "entry",
+      "station": 0,
+      "pos": [
+        -2.75,
+        1.88,
+        0
+      ],
+      "pitch": -44,
+      "twist": 0,
+      "arch": -6,
+      "headTilt": 4,
+      "lSh": [
+        -32,
+        10,
+        0
+      ],
+      "rSh": [
+        -32,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        6,
+        0,
+        0
+      ],
+      "rHip": [
+        6,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pbRailL"
+        },
+        "rHand": {
+          "anchor": "pbRailR"
+        }
+      }
+    },
+    {
+      "type": "PbSwingSegment",
+      "id": "scf_bot",
+      "mode": "support",
+      "stations": [
+        1
+      ],
+      "pitches": [
+        -12
+      ],
+      "twist": 0,
+      "legsTogether": true,
+      "roles": [
+        "setup"
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "scf_f3_fly",
+      "role": "core",
+      "station": 2,
+      "pos": [
+        0.05,
+        2.4,
+        0
+      ],
+      "pitch": 82,
+      "twist": 0,
+      "arch": -6,
+      "headTilt": 8,
+      "lSh": [
+        76,
+        16,
+        0
+      ],
+      "rSh": [
+        76,
+        16,
+        0
+      ],
+      "lElb": 10,
+      "rElb": 10,
+      "lHip": [
+        28,
+        24,
+        6
+      ],
+      "rHip": [
+        28,
+        24,
+        6
+      ],
+      "lKnee": 0,
+      "rKnee": 0
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "scf_cut",
+      "role": "core",
+      "station": 3,
+      "pos": [
+        1.48,
+        2.5,
+        0
+      ],
+      "pitch": 18,
+      "twist": 0,
+      "arch": -14,
+      "headTilt": 10,
+      "lSh": [
+        44,
+        18,
+        0
+      ],
+      "rSh": [
+        44,
+        18,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        108,
+        56,
+        14
+      ],
+      "rHip": [
+        108,
+        56,
+        14
+      ],
+      "lKnee": 0,
+      "rKnee": 0
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "scf_lsit1",
+      "role": "exit",
+      "station": 4,
+      "pose": "l_sit",
+      "pos": [
+        2.75,
+        1.79,
+        0
+      ],
+      "pitch": 0,
+      "twist": 0,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pbRailL"
+        },
+        "rHand": {
+          "anchor": "pbRailR"
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "scf_dir",
+      "type": "swingArc",
+      "pivot": [
+        -1.48,
+        1.72,
+        0
+      ],
+      "radius": 0.9,
+      "startDeg": -42,
+      "endDeg": -142
+    },
+    {
+      "id": "scf_hold",
+      "type": "holdBadge",
+      "phase": 4,
+      "text": "2s",
+      "offset": [
+        0,
+        -0.58,
+        0
+      ]
+    }
+  ]
+}

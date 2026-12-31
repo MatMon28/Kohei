@@ -1,0 +1,168 @@
+{
+  "id": "cop-wag-BB-2.202",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Split jump (leg separation 180°) from cross position",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_2.202_B.webp",
+  "extends": "bb_leap_v3",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": -2.19,
+    "xEnd": 2.19,
+    "beamY": 1.25,
+    "floorY": 0.85
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 86
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p_0",
+      "role": "entry",
+      "emphasis": "entry",
+      "pos": [
+        -1.54,
+        1.98,
+        0
+      ],
+      "pitch": 14,
+      "twist": 0,
+      "arch": 2,
+      "lSh": [
+        -44,
+        14,
+        0
+      ],
+      "rSh": [
+        -44,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        36,
+        0,
+        0
+      ],
+      "rHip": [
+        36,
+        0,
+        0
+      ],
+      "lKnee": 42,
+      "rKnee": 42,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -1.54,
+          1.25,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p_1",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        0,
+        2.76,
+        0
+      ],
+      "pitch": 4,
+      "twist": 0,
+      "arch": 16,
+      "headTilt": 10,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "pose": "split_leap",
+      "lSh": [
+        134,
+        46,
+        0
+      ],
+      "rSh": [
+        134,
+        46,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        -88,
+        4,
+        0
+      ],
+      "rHip": [
+        90,
+        4,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p_2",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        1.54,
+        2,
+        0
+      ],
+      "pitch": 12,
+      "twist": 0,
+      "arch": 0,
+      "lSh": [
+        46,
+        16,
+        0
+      ],
+      "rSh": [
+        46,
+        16,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        34,
+        0,
+        0
+      ],
+      "rHip": [
+        34,
+        0,
+        0
+      ],
+      "lKnee": 40,
+      "rKnee": 40,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          1.54,
+          1.25,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": []
+}

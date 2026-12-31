@@ -1,0 +1,363 @@
+{
+  "id": "cop-mag-PH-I.32",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Double scissor backward (1/4 turn forward and 1/4 turn backward)",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR1_032.svg",
+  "extends": "ph_scissor_v3",
+  "rig": {
+    "type": "PH",
+    "layout": "continuous-strip",
+    "stations": [
+      -4.3,
+      -2.7,
+      -1,
+      0.85,
+      2.7,
+      4.3
+    ],
+    "horseTopY": 1.15,
+    "pommelHalfGap": 0.22,
+    "showStubLegs": false
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 15,
+    "scale": 68
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "f0_left_peak",
+      "role": "entry",
+      "emphasis": "entry",
+      "station": 0,
+      "pos": [
+        -4.3,
+        1.94,
+        0
+      ],
+      "pitch": 56,
+      "roll": 0,
+      "twist": 90,
+      "arch": 6,
+      "lSh": [
+        14,
+        18,
+        0
+      ],
+      "rSh": [
+        14,
+        42,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -24,
+        -12,
+        0
+      ],
+      "rHip": [
+        20,
+        88,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pommelR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "f1_straddle",
+      "role": "setup",
+      "emphasis": "setup",
+      "station": 1,
+      "pos": [
+        -2.7,
+        1.72,
+        0
+      ],
+      "pitch": 0,
+      "roll": 2,
+      "twist": 90,
+      "arch": 0,
+      "lSh": [
+        0,
+        14,
+        0
+      ],
+      "rSh": [
+        0,
+        14,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        38,
+        42,
+        0
+      ],
+      "rHip": [
+        -32,
+        42,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "pins": {
+        "rHand": {
+          "anchor": "pommelL"
+        },
+        "lHand": {
+          "anchor": "pommelR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "f2_quarter_fwd",
+      "role": "setup",
+      "emphasis": "setup",
+      "station": 2,
+      "pos": [
+        -1,
+        1.92,
+        0
+      ],
+      "pitch": -64,
+      "roll": 0,
+      "twist": 138,
+      "activeTwistDeg": 48,
+      "arch": 4,
+      "lSh": [
+        18,
+        22,
+        0
+      ],
+      "rSh": [
+        20,
+        16,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -14,
+        62,
+        0
+      ],
+      "rHip": [
+        16,
+        -4,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "pins": {
+        "rHand": {
+          "anchor": "pommelL"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "f3_prone_support",
+      "role": "core",
+      "emphasis": "core",
+      "station": 3,
+      "pos": [
+        0.85,
+        1.74,
+        0
+      ],
+      "pitch": -74,
+      "roll": 0,
+      "twist": 180,
+      "activeTwistDeg": 42,
+      "arch": 4,
+      "lSh": [
+        72,
+        10,
+        0
+      ],
+      "rSh": [
+        72,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -10,
+        0,
+        0
+      ],
+      "rHip": [
+        -10,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pommelL",
+          "offset": [
+            0,
+            0,
+            0.06
+          ]
+        },
+        "rHand": {
+          "anchor": "pommelL",
+          "offset": [
+            0,
+            0,
+            -0.06
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "f4_quarter_bwd_peak",
+      "role": "core",
+      "emphasis": "core",
+      "station": 4,
+      "pos": [
+        2.7,
+        1.94,
+        0
+      ],
+      "pitch": -68,
+      "roll": 0,
+      "twist": 248,
+      "activeTwistDeg": 68,
+      "arch": 6,
+      "lSh": [
+        24,
+        16,
+        0
+      ],
+      "rSh": [
+        20,
+        22,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -12,
+        32,
+        0
+      ],
+      "rHip": [
+        -12,
+        74,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pommelL"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "f5_exit_straddle",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 5,
+      "pos": [
+        4.3,
+        1.72,
+        0
+      ],
+      "pitch": 0,
+      "roll": 0,
+      "twist": 270,
+      "activeTwistDeg": 22,
+      "arch": 0,
+      "lSh": [
+        0,
+        14,
+        0
+      ],
+      "rSh": [
+        0,
+        14,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -38,
+        32,
+        0
+      ],
+      "rHip": [
+        40,
+        32,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pommelL"
+        },
+        "rHand": {
+          "anchor": "pommelR"
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "swing_dir",
+      "type": "swingArc",
+      "pivot": [
+        -2.7,
+        1.25,
+        0
+      ],
+      "radius": 0.9,
+      "startDeg": -145,
+      "endDeg": -35
+    },
+    {
+      "id": "tw_q1",
+      "type": "twistArrow",
+      "phase": 2,
+      "turns": "¼",
+      "dir": 1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    },
+    {
+      "id": "tw_q2",
+      "type": "twistArrow",
+      "phase": 4,
+      "turns": "¼",
+      "dir": 1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    }
+  ]
+}

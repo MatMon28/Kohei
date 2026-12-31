@@ -1,0 +1,1352 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "rawIllustrated": 1250,
+    "rawDone": 129,
+    "rawPending": 1121,
+    "identicalPairs": 71,
+    "identicalSkills": 142,
+    "identicalBothDone": 2,
+    "identicalOneDoneFreeUnlocks": 14,
+    "identicalNeitherDone": 55,
+    "verySimilarGroups": 54,
+    "verySimilarSkills": 137,
+    "verySimilarFastReusePending": 78,
+    "netUniqueScriptsTotal": 1179,
+    "netRemainingToAuthor": 1052,
+    "netBrandNewToAuthor": 974
+  },
+  "identical": [
+    {
+      "primary": "cop-mag-VT-201",
+      "alias": "cop-wag-VT-1.00",
+      "appPair": "VT",
+      "status": "both-done",
+      "label": "Forward handspring"
+    },
+    {
+      "primary": "cop-mag-VT-202",
+      "alias": "cop-wag-VT-1.01",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Forward handspring with 1/2 turn (180°) off"
+    },
+    {
+      "primary": "cop-mag-VT-203",
+      "alias": "cop-wag-VT-1.02",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Forward handspring with 1/1 turn (360°) off"
+    },
+    {
+      "primary": "cop-mag-VT-204",
+      "alias": "cop-wag-VT-1.03",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Forward handspring with 3/2 turn (540°) off"
+    },
+    {
+      "primary": "cop-mag-VT-205",
+      "alias": "cop-wag-VT-1.04",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Forward handspring with 2/1 turn (720°) off"
+    },
+    {
+      "primary": "cop-mag-VT-206",
+      "alias": "cop-wag-VT-1.05",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Forward handspring with 5/2 turn (900°) off"
+    },
+    {
+      "primary": "cop-mag-VT-207",
+      "alias": "cop-wag-VT-2.10",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Handspring forward + tucked salto forward"
+    },
+    {
+      "primary": "cop-mag-VT-101",
+      "alias": "cop-wag-VT-2.11",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Handspring forward + tucked salto forward 1/2 twist / Cuervo tucked"
+    },
+    {
+      "primary": "cop-mag-VT-102",
+      "alias": "cop-wag-VT-2.12",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Handspring forward + tucked salto forward 1/1 twist"
+    },
+    {
+      "primary": "cop-mag-VT-103",
+      "alias": "cop-wag-VT-2.13",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Handspring forward + tucked salto forward 3/2 twist"
+    },
+    {
+      "primary": "cop-mag-VT-213",
+      "alias": "cop-wag-VT-2.20",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Handspring forward + piked salto forward"
+    },
+    {
+      "primary": "cop-mag-VT-107",
+      "alias": "cop-wag-VT-2.21",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Handspring forward + piked salto forward 1/2 twist / Cuervo piked"
+    },
+    {
+      "primary": "cop-mag-VT-108",
+      "alias": "cop-wag-VT-2.22",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Handspring forward + piked salto forward 1/1 twist"
+    },
+    {
+      "primary": "cop-mag-VT-219",
+      "alias": "cop-wag-VT-2.30",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Handspring forward + stretched salto forward"
+    },
+    {
+      "primary": "cop-mag-VT-113",
+      "alias": "cop-wag-VT-2.31",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Handspring forward + stretched salto forward 1/2 twist"
+    },
+    {
+      "primary": "cop-mag-VT-114",
+      "alias": "cop-wag-VT-2.32",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Handspring forward + stretched salto forward 1/1 twist"
+    },
+    {
+      "primary": "cop-mag-VT-225",
+      "alias": "cop-wag-VT-2.50",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Handspring forward + double tucked salto forward (Roche/Produnova)"
+    },
+    {
+      "primary": "cop-mag-VT-307",
+      "alias": "cop-wag-VT-3.10",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Tsukahara tucked"
+    },
+    {
+      "primary": "cop-mag-VT-309",
+      "alias": "cop-wag-VT-3.11",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Tsukahara tucked with 1/2 twist"
+    },
+    {
+      "primary": "cop-mag-VT-119",
+      "alias": "cop-wag-VT-3.12",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Tsukahara tucked with 1/1 twist / Kasamatsu tucked"
+    },
+    {
+      "primary": "cop-mag-VT-120",
+      "alias": "cop-wag-VT-3.13",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Tsukahara tucked with 3/2 twist / Kasamatsu tucked 1/2"
+    },
+    {
+      "primary": "cop-mag-VT-121",
+      "alias": "cop-wag-VT-3.14",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Tsukahara tucked with 2/1 twist / Kasamatsu tucked 1/1"
+    },
+    {
+      "primary": "cop-mag-VT-308",
+      "alias": "cop-wag-VT-3.20",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Tsukahara piked"
+    },
+    {
+      "primary": "cop-wag-VT-3.30",
+      "alias": "cop-mag-VT-313",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Tsukahara stretched"
+    },
+    {
+      "primary": "cop-mag-VT-314",
+      "alias": "cop-wag-VT-3.31",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Tsukahara stretched with 1/2 twist"
+    },
+    {
+      "primary": "cop-mag-VT-125",
+      "alias": "cop-wag-VT-3.32",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Tsukahara stretched with 1/1 twist / Kasamatsu straight"
+    },
+    {
+      "primary": "cop-mag-VT-126",
+      "alias": "cop-wag-VT-3.33",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Tsukahara stretched with 3/2 twist / Kasamatsu straight 1/2"
+    },
+    {
+      "primary": "cop-mag-VT-127",
+      "alias": "cop-wag-VT-3.34",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Tsukahara stretched with 2/1 twist / Kasamatsu straight 1/1"
+    },
+    {
+      "primary": "cop-mag-VT-131",
+      "alias": "cop-wag-VT-3.35",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Tsukahara stretched with 5/2 twist / Kasamatsu straight 3/2"
+    },
+    {
+      "primary": "cop-wag-VT-1.40",
+      "alias": "cop-mag-VT-501",
+      "appPair": "VT",
+      "status": "both-done",
+      "label": "Round-off, flic-flac on – repulsion off (Yurchenko timer)"
+    },
+    {
+      "primary": "cop-wag-VT-4.10",
+      "alias": "cop-mag-VT-507",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Yurchenko tucked"
+    },
+    {
+      "primary": "cop-mag-VT-508",
+      "alias": "cop-wag-VT-4.11",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Yurchenko tucked with 1/2 twist"
+    },
+    {
+      "primary": "cop-mag-VT-401",
+      "alias": "cop-wag-VT-4.12",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Yurchenko tucked with 1/1 twist"
+    },
+    {
+      "primary": "cop-mag-VT-402",
+      "alias": "cop-wag-VT-4.13",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Yurchenko tucked with 3/2 twist"
+    },
+    {
+      "primary": "cop-mag-VT-403",
+      "alias": "cop-wag-VT-4.14",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Yurchenko tucked with 2/1 twist"
+    },
+    {
+      "primary": "cop-wag-VT-4.20",
+      "alias": "cop-mag-VT-509",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Yurchenko piked"
+    },
+    {
+      "primary": "cop-wag-VT-4.30",
+      "alias": "cop-mag-VT-510",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Yurchenko stretched"
+    },
+    {
+      "primary": "cop-mag-VT-511",
+      "alias": "cop-wag-VT-4.31",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Yurchenko stretched with 1/2 twist"
+    },
+    {
+      "primary": "cop-wag-VT-4.32",
+      "alias": "cop-mag-VT-404",
+      "appPair": "VT",
+      "status": "one-done",
+      "label": "Yurchenko stretched with 1/1 twist"
+    },
+    {
+      "primary": "cop-mag-VT-405",
+      "alias": "cop-wag-VT-4.33",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Yurchenko stretched with 3/2 twist"
+    },
+    {
+      "primary": "cop-mag-VT-406",
+      "alias": "cop-wag-VT-4.34",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Yurchenko stretched with 2/1 twist"
+    },
+    {
+      "primary": "cop-mag-VT-407",
+      "alias": "cop-wag-VT-4.35",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "Yurchenko stretched with 5/2 twist (Amanar)"
+    },
+    {
+      "primary": "cop-mag-VT-513",
+      "alias": "cop-wag-VT-1.50",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "RO flic-flac 1/2 turn on – handspring forward off"
+    },
+    {
+      "primary": "cop-mag-VT-514",
+      "alias": "cop-wag-VT-1.51",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "RO flic-flac 1/2 turn on – handspring forward 1/2 turn off"
+    },
+    {
+      "primary": "cop-mag-VT-516",
+      "alias": "cop-wag-VT-5.10",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "RO flic-flac 1/2 turn on – tucked salto forward off"
+    },
+    {
+      "primary": "cop-mag-VT-518",
+      "alias": "cop-wag-VT-5.30",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "RO flic-flac 1/2 turn on – stretched salto forward off"
+    },
+    {
+      "primary": "cop-mag-VT-415",
+      "alias": "cop-wag-VT-5.31",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "RO flic-flac 1/2 turn on – stretched salto forward 1/2 twist off"
+    },
+    {
+      "primary": "cop-mag-VT-416",
+      "alias": "cop-wag-VT-5.32",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "RO flic-flac 1/2 turn on – stretched salto forward 1/1 twist off"
+    },
+    {
+      "primary": "cop-mag-VT-417",
+      "alias": "cop-wag-VT-5.33",
+      "appPair": "VT",
+      "status": "pending",
+      "label": "RO flic-flac 1/2 turn on – stretched salto forward 3/2 twist off (Cheng)"
+    },
+    {
+      "primary": "cop-mag-FX-II.7",
+      "alias": "cop-wag-FX-3.102",
+      "appPair": "FX",
+      "status": "pending",
+      "label": "Dive roll / Hecht roll"
+    },
+    {
+      "primary": "cop-mag-FX-II.14",
+      "alias": "cop-wag-FX-4.202",
+      "appPair": "FX",
+      "status": "one-done",
+      "label": "Salto forward stretched, also with 1/2 twist"
+    },
+    {
+      "primary": "cop-wag-FX-4.302",
+      "alias": "cop-mag-FX-IV.3",
+      "appPair": "FX",
+      "status": "one-done",
+      "label": "Salto forward stretched with 1/1 or 3/2 twist"
+    },
+    {
+      "primary": "cop-mag-FX-IV.4",
+      "alias": "cop-wag-FX-4.402",
+      "appPair": "FX",
+      "status": "pending",
+      "label": "Salto forward stretched with 2/1 twist"
+    },
+    {
+      "primary": "cop-mag-FX-IV.5",
+      "alias": "cop-wag-FX-4.502",
+      "appPair": "FX",
+      "status": "pending",
+      "label": "Salto forward stretched with 5/2 twist"
+    },
+    {
+      "primary": "cop-mag-FX-IV.6",
+      "alias": "cop-wag-FX-4.602",
+      "appPair": "FX",
+      "status": "pending",
+      "label": "Salto forward stretched with 3/1 twist"
+    },
+    {
+      "primary": "cop-mag-FX-IV.9",
+      "alias": "cop-wag-FX-5.301",
+      "appPair": "FX",
+      "status": "pending",
+      "label": "Salto backward stretched with 3/2 or 2/1 twist"
+    },
+    {
+      "primary": "cop-mag-FX-IV.10",
+      "alias": "cop-wag-FX-5.401",
+      "appPair": "FX",
+      "status": "pending",
+      "label": "Salto backward stretched with 5/2 twist"
+    },
+    {
+      "primary": "cop-mag-FX-IV.22",
+      "alias": "cop-wag-FX-5.501",
+      "appPair": "FX",
+      "status": "pending",
+      "label": "Salto backward stretched with 3/1 twist"
+    },
+    {
+      "primary": "cop-mag-FX-IV.11",
+      "alias": "cop-wag-FX-5.601",
+      "appPair": "FX",
+      "status": "pending",
+      "label": "Salto backward stretched with 7/2 twist"
+    },
+    {
+      "primary": "cop-mag-FX-III.54",
+      "alias": "cop-wag-FX-5.903",
+      "appPair": "FX",
+      "status": "pending",
+      "label": "Double salto backward stretched with 2/1 twist"
+    },
+    {
+      "primary": "cop-mag-FX-III.6",
+      "alias": "cop-wag-FX-5.1002",
+      "appPair": "FX",
+      "status": "pending",
+      "label": "Double salto backward tucked with 3/1 twist"
+    },
+    {
+      "primary": "cop-mag-HB-I.14",
+      "alias": "cop-wag-UB-3.306",
+      "appPair": "HB-UB",
+      "rigAdapt": "HB_TO_UB",
+      "status": "pending",
+      "label": "Giant swing forward with 1/1 turn to handstand"
+    },
+    {
+      "primary": "cop-mag-HB-I.75",
+      "alias": "cop-wag-UB-3.410",
+      "appPair": "HB-UB",
+      "rigAdapt": "HB_TO_UB",
+      "status": "pending",
+      "label": "L-grip giant swing forward with 1/1 turn through handstand"
+    },
+    {
+      "primary": "cop-mag-HB-II.51",
+      "alias": "cop-wag-UB-5.403",
+      "appPair": "HB-UB",
+      "rigAdapt": "HB_TO_UB",
+      "status": "pending",
+      "label": "Czech giant / clear rear pike circle bwd with counter straddle flight to hang"
+    },
+    {
+      "primary": "cop-mag-HB-II.52",
+      "alias": "cop-wag-UB-3.604",
+      "appPair": "HB-UB",
+      "rigAdapt": "HB_TO_UB",
+      "status": "pending",
+      "label": "Swing forward and counter salto forward straddled to hang"
+    },
+    {
+      "primary": "cop-mag-HB-II.60",
+      "alias": "cop-wag-UB-3.705",
+      "appPair": "HB-UB",
+      "rigAdapt": "HB_TO_UB",
+      "status": "pending",
+      "label": "Swing forward and salto backward stretched with 3/2 turn (Def)"
+    },
+    {
+      "primary": "cop-mag-HB-IV.26",
+      "alias": "cop-wag-UB-6.304",
+      "appPair": "HB-UB",
+      "rigAdapt": "HB_TO_UB",
+      "status": "pending",
+      "label": "Salto backward stretched dismount with 3/2 or 2/1 twist"
+    },
+    {
+      "primary": "cop-mag-HB-IV.34",
+      "alias": "cop-wag-UB-6.605",
+      "appPair": "HB-UB",
+      "rigAdapt": "HB_TO_UB",
+      "status": "pending",
+      "label": "Double salto backward tucked dismount with 2/1 twist"
+    },
+    {
+      "primary": "cop-mag-HB-IV.39",
+      "alias": "cop-wag-UB-6.406",
+      "appPair": "HB-UB",
+      "rigAdapt": "HB_TO_UB",
+      "status": "pending",
+      "label": "Double salto backward stretched dismount"
+    },
+    {
+      "primary": "cop-mag-HB-IV.40",
+      "alias": "cop-wag-UB-6.606",
+      "appPair": "HB-UB",
+      "rigAdapt": "HB_TO_UB",
+      "status": "pending",
+      "label": "Double salto backward stretched dismount with 1/1 twist"
+    },
+    {
+      "primary": "cop-mag-HB-IV.41",
+      "alias": "cop-wag-UB-6.706",
+      "appPair": "HB-UB",
+      "rigAdapt": "HB_TO_UB",
+      "status": "pending",
+      "label": "Double salto backward stretched dismount with 2/1 twist"
+    }
+  ],
+  "verySimilar": [
+    {
+      "id": "vt-halfon-tuck-half",
+      "appPair": "VT",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-VT-413"
+      ],
+      "wag": [
+        "cop-wag-VT-5.11"
+      ],
+      "done": [],
+      "diff": "WAG 5.11 adds 2nd Cuervo variation row"
+    },
+    {
+      "id": "vt-halfon-pike-half",
+      "appPair": "VT",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-VT-414"
+      ],
+      "wag": [
+        "cop-wag-VT-5.21"
+      ],
+      "done": [],
+      "diff": "WAG 5.21 adds 2nd Cuervo variation row"
+    },
+    {
+      "id": "fx-hs-turn",
+      "appPair": "FX",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-FX-I.31"
+      ],
+      "wag": [
+        "cop-wag-FX-3.101"
+      ],
+      "done": [],
+      "diff": "WAG 3.101 also shows base kick/press to handstand"
+    },
+    {
+      "id": "fx-roll-bwd-hs-turn",
+      "appPair": "FX",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-FX-I.109",
+        "cop-mag-FX-I.110"
+      ],
+      "wag": [
+        "cop-wag-FX-3.103"
+      ],
+      "done": [],
+      "diff": "MAG splits 1/2 (I.109) & hop 1/1 (I.110); WAG bundles 1/2 & 1/1 (3.103)"
+    },
+    {
+      "id": "fx-butterfly",
+      "appPair": "FX",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-FX-I.73"
+      ],
+      "wag": [
+        "cop-wag-FX-1.203"
+      ],
+      "done": [],
+      "diff": "WAG 1.203 adds backward butterfly / front lying support row"
+    },
+    {
+      "id": "fx-handspring-fwd",
+      "appPair": "FX",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-FX-II.1"
+      ],
+      "wag": [
+        "cop-wag-FX-3.105"
+      ],
+      "done": [],
+      "diff": "WAG 3.105 adds jump-back 1/2 twist to handspring fwd row"
+    },
+    {
+      "id": "fx-flic-flac",
+      "appPair": "FX",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-FX-III.13"
+      ],
+      "wag": [
+        "cop-wag-FX-3.107"
+      ],
+      "done": [],
+      "diff": "WAG 3.107 adds gainer & 1-arm flic-flac rows"
+    },
+    {
+      "id": "fx-salto-fwd-tp",
+      "appPair": "FX",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-FX-II.13"
+      ],
+      "wag": [
+        "cop-wag-FX-4.101"
+      ],
+      "done": [
+        "cop-wag-FX-4.101"
+      ],
+      "diff": "MAG II.13 adds 1/2 turn row on top of WAG 4.101"
+    },
+    {
+      "id": "fx-salto-fwd-tuck-twist",
+      "appPair": "FX",
+      "kind": "minor-variant",
+      "mag": [
+        "cop-mag-FX-IV.2"
+      ],
+      "wag": [
+        "cop-wag-FX-4.201"
+      ],
+      "done": [],
+      "diff": "MAG IV.2 pairs 1/1+3/2 tucked; WAG 4.201 pairs 1/2+1/1 tucked & 1/2 piked"
+    },
+    {
+      "id": "fx-dbl-fwd-tp",
+      "appPair": "FX",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-FX-II.16",
+        "cop-mag-FX-II.17"
+      ],
+      "wag": [
+        "cop-wag-FX-4.501",
+        "cop-wag-FX-4.601"
+      ],
+      "done": [
+        "cop-wag-FX-4.501"
+      ],
+      "diff": "MAG pairs base+1/2 by shape; WAG splits tucked (4.501) vs tucked 1/2 + piked (4.601)"
+    },
+    {
+      "id": "fx-arabian-tp",
+      "appPair": "FX",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-FX-III.7"
+      ],
+      "wag": [
+        "cop-wag-FX-4.205"
+      ],
+      "done": [],
+      "diff": "MAG III.7 also includes salto back tucked/piked 1/2 turn"
+    },
+    {
+      "id": "fx-arabian-dbl-tuck",
+      "appPair": "FX",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-FX-III.10"
+      ],
+      "wag": [
+        "cop-wag-FX-4.505"
+      ],
+      "done": [],
+      "diff": "MAG III.10 adds 1/2 turn variation"
+    },
+    {
+      "id": "fx-arabian-dbl-pike",
+      "appPair": "FX",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-FX-III.11"
+      ],
+      "wag": [
+        "cop-wag-FX-4.605"
+      ],
+      "done": [
+        "cop-wag-FX-4.605"
+      ],
+      "diff": "MAG III.11 adds 1/2 turn variation on top of WAG 4.605"
+    },
+    {
+      "id": "fx-salto-bwd-base-whip",
+      "appPair": "FX",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-FX-III.1",
+        "cop-mag-FX-III.2"
+      ],
+      "wag": [
+        "cop-wag-FX-5.101",
+        "cop-wag-FX-5.104"
+      ],
+      "done": [
+        "cop-mag-FX-III.1",
+        "cop-mag-FX-III.2"
+      ],
+      "diff": "WAG 5.101 stacks III.1 + III.2 row 0; WAG 5.104 reuses III.2 whip row"
+    },
+    {
+      "id": "fx-salto-bwd-half-full",
+      "appPair": "FX",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-FX-III.8",
+        "cop-mag-FX-IV.8"
+      ],
+      "wag": [
+        "cop-wag-FX-5.201"
+      ],
+      "done": [
+        "cop-mag-FX-IV.8"
+      ],
+      "diff": "WAG 5.201 stacks MAG III.8 (1/2) + MAG IV.8 (1/1)"
+    },
+    {
+      "id": "fx-dbl-bwd-tp",
+      "appPair": "FX",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-FX-III.3",
+        "cop-mag-FX-III.16"
+      ],
+      "wag": [
+        "cop-wag-FX-5.402"
+      ],
+      "done": [
+        "cop-mag-FX-III.3",
+        "cop-mag-FX-III.16"
+      ],
+      "diff": "WAG 5.402 stacks done MAG III.3 (tucked) + MAG III.16 (piked)"
+    },
+    {
+      "id": "fx-dbl-bwd-full",
+      "appPair": "FX",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-FX-III.4",
+        "cop-mag-FX-III.35"
+      ],
+      "wag": [
+        "cop-wag-FX-5.502"
+      ],
+      "done": [
+        "cop-mag-FX-III.4"
+      ],
+      "diff": "WAG 5.502 bundles MAG III.4 (tucked 1/1) + MAG III.35 (piked 1/1)"
+    },
+    {
+      "id": "fx-dbl-bwd-tuck-32-21",
+      "appPair": "FX",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-FX-III.5"
+      ],
+      "wag": [
+        "cop-wag-FX-5.602",
+        "cop-wag-FX-5.802"
+      ],
+      "done": [],
+      "diff": "MAG III.5 bundles WAG 5.602 (3/2) + WAG 5.802 (2/1)"
+    },
+    {
+      "id": "fx-dbl-bwd-str-base",
+      "appPair": "FX",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-FX-III.41"
+      ],
+      "wag": [
+        "cop-wag-FX-5.603",
+        "cop-wag-FX-5.703",
+        "cop-wag-FX-4.805"
+      ],
+      "done": [
+        "cop-wag-FX-5.603"
+      ],
+      "diff": "MAG III.41 bundles WAG 5.603 + 5.703 (1/2) + 4.805 (Arabian str)"
+    },
+    {
+      "id": "fx-dbl-bwd-str-full",
+      "appPair": "FX",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-FX-III.48"
+      ],
+      "wag": [
+        "cop-wag-FX-5.803"
+      ],
+      "done": [],
+      "diff": "MAG III.48 adds Arabian double straight 1/2 turn variation"
+    },
+    {
+      "id": "bar-giant-bwd",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-I.31",
+        "cop-mag-HB-I.32",
+        "cop-mag-HB-I.37"
+      ],
+      "wag": [
+        "cop-wag-UB-3.201"
+      ],
+      "done": [
+        "cop-mag-HB-I.31",
+        "cop-mag-HB-I.37"
+      ],
+      "diff": "WAG 3.201 bundles MAG I.31 (giant bwd) + I.32 (1-arm) + I.37 (1/2 turn)"
+    },
+    {
+      "id": "bar-giant-fwd",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-I.13",
+        "cop-mag-HB-I.19"
+      ],
+      "wag": [
+        "cop-wag-UB-3.206"
+      ],
+      "done": [
+        "cop-mag-HB-I.13"
+      ],
+      "diff": "WAG 3.206 bundles MAG I.13 (giant fwd) + I.19 (1/2 turn)"
+    },
+    {
+      "id": "bar-lgrip-giant",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-I.68"
+      ],
+      "wag": [
+        "cop-wag-UB-3.310"
+      ],
+      "done": [],
+      "diff": "WAG 3.310 adds 1/2 turn to handstand"
+    },
+    {
+      "id": "bar-lgrip-giant-full",
+      "appPair": "HB-UB",
+      "kind": "minor-variant",
+      "mag": [
+        "cop-mag-HB-I.15"
+      ],
+      "wag": [
+        "cop-wag-UB-3.510"
+      ],
+      "done": [],
+      "diff": "MAG I.15 = double L-grip 1/1; WAG 3.510 = 1/1 on 1 arm or 3/2 in L-grip"
+    },
+    {
+      "id": "bar-onearm-giant-fwd",
+      "appPair": "HB-UB",
+      "kind": "minor-variant",
+      "mag": [
+        "cop-mag-HB-I.27"
+      ],
+      "wag": [
+        "cop-wag-UB-3.506"
+      ],
+      "done": [],
+      "diff": "MAG I.27 turns to L-grip + 1/1; WAG 3.506 is reverse-grip 1-arm 1/1 or 3/2"
+    },
+    {
+      "id": "bar-giant-bwd-32",
+      "appPair": "HB-UB",
+      "kind": "minor-variant",
+      "mag": [
+        "cop-mag-HB-I.51"
+      ],
+      "wag": [
+        "cop-wag-UB-3.401"
+      ],
+      "done": [],
+      "diff": "MAG I.51 = hop 3/2; WAG 3.401 = 3/2 or 2/1 / hop 1/1 to HS"
+    },
+    {
+      "id": "bar-tkatchev-straddle",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-II.15",
+        "cop-mag-HB-II.23"
+      ],
+      "wag": [
+        "cop-wag-UB-3.403"
+      ],
+      "done": [
+        "cop-mag-HB-II.23"
+      ],
+      "diff": "WAG 3.403 covers Tkatchev straddled + 1/2 (HB II.15/II.23) + Monckton"
+    },
+    {
+      "id": "bar-tkatchev-pike",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-II.21"
+      ],
+      "wag": [
+        "cop-wag-UB-3.503"
+      ],
+      "done": [],
+      "diff": "MAG II.21 adds 1/2 turn; WAG 3.503 adds Shushunova row"
+    },
+    {
+      "id": "bar-inbar-tkatchev-straddle",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-II.28"
+      ],
+      "wag": [
+        "cop-wag-UB-4.502",
+        "cop-wag-UB-2.506"
+      ],
+      "done": [],
+      "diff": "MAG II.28 bundles Stalder (WAG 4.502 Ricna) & clear hip (WAG 2.506 Hindorff)"
+    },
+    {
+      "id": "bar-inbar-tkatchev-pike",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-II.34"
+      ],
+      "wag": [
+        "cop-wag-UB-4.602",
+        "cop-wag-UB-2.606"
+      ],
+      "done": [],
+      "diff": "MAG II.34 bundles Piatti piked; WAG splits Stalder (4.602) & clear hip (2.606)"
+    },
+    {
+      "id": "bar-inbar-tkatchev-str",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-II.29"
+      ],
+      "wag": [
+        "cop-wag-UB-2.706"
+      ],
+      "done": [],
+      "diff": "MAG II.29 adds 1/2 turn to mixed L-grip row"
+    },
+    {
+      "id": "bar-jaeger-tsp",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-II.39",
+        "cop-mag-HB-II.40"
+      ],
+      "wag": [
+        "cop-wag-UB-3.408"
+      ],
+      "done": [],
+      "diff": "WAG 3.408 bundles MAG II.39 (tucked/straddled) + MAG II.40 (piked)"
+    },
+    {
+      "id": "bar-mo-jaeger-full",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-II.42",
+        "cop-mag-HB-II.65"
+      ],
+      "wag": [
+        "cop-wag-UB-3.708"
+      ],
+      "done": [],
+      "diff": "WAG 3.708 bundles MAG II.65 (Mo) + MAG II.42 (Jaeger straight 1/1)"
+    },
+    {
+      "id": "bar-deltchev-gienger",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-II.57",
+        "cop-mag-HB-II.58"
+      ],
+      "wag": [
+        "cop-wag-UB-3.405"
+      ],
+      "done": [],
+      "diff": "WAG 3.405 bundles MAG II.57 (Deltchev) + MAG II.58 (Gienger)"
+    },
+    {
+      "id": "bar-markelov",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-II.3"
+      ],
+      "wag": [
+        "cop-wag-UB-3.309"
+      ],
+      "done": [],
+      "diff": "MAG II.3 adds extra 1/2 turn; WAG 3.309 adds stoop variant"
+    },
+    {
+      "id": "bar-clear-hip-bwd",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-III.13",
+        "cop-mag-HB-III.25"
+      ],
+      "wag": [
+        "cop-wag-UB-2.305"
+      ],
+      "done": [
+        "cop-mag-HB-III.13",
+        "cop-wag-UB-2.305"
+      ],
+      "diff": "WAG 2.305 bundles MAG III.13 + III.25 (hop) + 1/2 turn"
+    },
+    {
+      "id": "bar-weiler-fwd",
+      "appPair": "HB-UB",
+      "kind": "minor-variant",
+      "mag": [
+        "cop-mag-HB-III.8"
+      ],
+      "wag": [
+        "cop-wag-UB-2.404"
+      ],
+      "done": [],
+      "diff": "WAG 2.404 adds 1/1 turn to Weiler (WAG 2.304 without turn is skip-missing)"
+    },
+    {
+      "id": "bar-stalder-bwd",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-III.38",
+        "cop-mag-HB-III.56"
+      ],
+      "wag": [
+        "cop-wag-UB-4.304"
+      ],
+      "done": [],
+      "diff": "WAG 4.304 bundles MAG III.38 + III.56 (hop) + 1/2 turn"
+    },
+    {
+      "id": "bar-endo-fwd",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-III.32"
+      ],
+      "wag": [
+        "cop-wag-UB-4.401"
+      ],
+      "done": [],
+      "diff": "WAG 4.401 adds 1/2 turn to handstand"
+    },
+    {
+      "id": "bar-endo-lgrip",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-III.99"
+      ],
+      "wag": [
+        "cop-wag-UB-4.403"
+      ],
+      "done": [],
+      "diff": "WAG 4.403 adds 1/2 turn to handstand"
+    },
+    {
+      "id": "bar-pike-circle-fwd",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-III.33"
+      ],
+      "wag": [
+        "cop-wag-UB-4.406"
+      ],
+      "done": [],
+      "diff": "WAG 4.406 adds 1/2 turn to handstand"
+    },
+    {
+      "id": "bar-pike-circle-bwd",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-III.45"
+      ],
+      "wag": [
+        "cop-wag-UB-4.407"
+      ],
+      "done": [
+        "cop-mag-HB-III.45"
+      ],
+      "diff": "WAG 4.407 adds 1/2 turn to MAG III.45"
+    },
+    {
+      "id": "bar-seat-circle-cut",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-III.103"
+      ],
+      "wag": [
+        "cop-wag-UB-5.101"
+      ],
+      "done": [],
+      "diff": "MAG III.103 also allows finish to support"
+    },
+    {
+      "id": "bar-adler",
+      "appPair": "HB-UB",
+      "kind": "minor-variant",
+      "mag": [
+        "cop-mag-HB-III.63"
+      ],
+      "wag": [
+        "cop-wag-UB-5.501"
+      ],
+      "done": [],
+      "diff": "WAG 5.501 finishes in L-grip, also with 1/2 turn"
+    },
+    {
+      "id": "bar-dism-fwd-single",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-IV.1"
+      ],
+      "wag": [
+        "cop-wag-UB-6.108"
+      ],
+      "done": [
+        "cop-mag-HB-IV.1"
+      ],
+      "diff": "MAG IV.1 = piked/str + 1/2; WAG 6.108 = tucked/piked/str + straddle-circle row"
+    },
+    {
+      "id": "bar-dism-fwd-twist",
+      "appPair": "HB-UB",
+      "kind": "minor-variant",
+      "mag": [
+        "cop-mag-HB-IV.2",
+        "cop-mag-HB-IV.3"
+      ],
+      "wag": [
+        "cop-wag-UB-6.208",
+        "cop-wag-UB-6.308"
+      ],
+      "done": [],
+      "diff": "Overlapping 1/1, 3/2, 2/1 stretched forward dismount pairs"
+    },
+    {
+      "id": "bar-dism-dbl-fwd",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-IV.9"
+      ],
+      "wag": [
+        "cop-wag-UB-6.408",
+        "cop-wag-UB-6.508",
+        "cop-wag-UB-6.608"
+      ],
+      "done": [],
+      "diff": "MAG IV.9 bundles tucked/piked (+ 1/2); WAG splits across 6.408, 6.508, 6.608"
+    },
+    {
+      "id": "bar-dism-flyaway",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-IV.25"
+      ],
+      "wag": [
+        "cop-wag-UB-6.104",
+        "cop-wag-UB-6.204"
+      ],
+      "done": [
+        "cop-mag-HB-IV.25",
+        "cop-wag-UB-6.104"
+      ],
+      "diff": "MAG IV.25 bundles base (6.104) + 1/2 or 1/1 (6.204)"
+    },
+    {
+      "id": "bar-dism-bwd-52-31",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-IV.27"
+      ],
+      "wag": [
+        "cop-wag-UB-6.404",
+        "cop-wag-UB-6.504"
+      ],
+      "done": [],
+      "diff": "MAG IV.27 bundles WAG 6.404 (5/2) + WAG 6.504 (3/1)"
+    },
+    {
+      "id": "bar-dism-dbl-bwd-tp",
+      "appPair": "HB-UB",
+      "kind": "row-split-merge",
+      "mag": [
+        "cop-mag-HB-IV.32"
+      ],
+      "wag": [
+        "cop-wag-UB-6.205",
+        "cop-wag-UB-6.305"
+      ],
+      "done": [],
+      "diff": "MAG IV.32 bundles WAG 6.205 (tucked) + WAG 6.305 (piked)"
+    },
+    {
+      "id": "bar-dism-dbl-bwd-full",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-IV.33"
+      ],
+      "wag": [
+        "cop-wag-UB-6.405"
+      ],
+      "done": [],
+      "diff": "WAG 6.405 adds piked & 1st/2nd salto twist variations"
+    },
+    {
+      "id": "bar-dism-triple-bwd",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-IV.48"
+      ],
+      "wag": [
+        "cop-wag-UB-6.707"
+      ],
+      "done": [],
+      "diff": "MAG IV.48 also allows over-the-bar variation"
+    },
+    {
+      "id": "bar-dism-hecht",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-IV.61"
+      ],
+      "wag": [
+        "cop-wag-UB-6.209"
+      ],
+      "done": [],
+      "diff": "MAG IV.61 includes straddled/hecht/hecht 1/2; WAG 6.209 is hip-circle hecht"
+    },
+    {
+      "id": "bar-dism-hecht-full",
+      "appPair": "HB-UB",
+      "kind": "extra-variation",
+      "mag": [
+        "cop-mag-HB-IV.62"
+      ],
+      "wag": [
+        "cop-wag-UB-6.309"
+      ],
+      "done": [],
+      "diff": "MAG IV.62 also includes 3/2 turn"
+    }
+  ],
+  "skippedTwinNotes": [
+    {
+      "active": "cop-wag-VT-4.62",
+      "skipped": "cop-mag-VT-520",
+      "skipReason": "skip-shorthand",
+      "label": "Yurchenko double piked (active WAG is DONE)"
+    },
+    {
+      "active": "cop-wag-VT-5.20",
+      "skipped": "cop-mag-VT-517",
+      "skipReason": "skip-shorthand",
+      "label": "RO 1/2 on + piked salto fwd"
+    },
+    {
+      "active": "cop-mag-VT-515",
+      "skipped": "cop-wag-VT-1.52",
+      "skipReason": "skip-missing",
+      "label": "RO 1/2 on + handspring fwd 1/1 off"
+    },
+    {
+      "active": "cop-mag-VT-115",
+      "skipped": "cop-wag-VT-2.33",
+      "skipReason": "skip-missing",
+      "label": "Handspring fwd + stretched salto fwd 3/2"
+    },
+    {
+      "active": "cop-mag-VT-116",
+      "skipped": "cop-wag-VT-2.34",
+      "skipReason": "skip-missing",
+      "label": "Handspring fwd + stretched salto fwd 2/1"
+    },
+    {
+      "active": "cop-mag-VT-419",
+      "skipped": "cop-wag-VT-5.34",
+      "skipReason": "skip-missing",
+      "label": "RO 1/2 on + stretched salto fwd 2/1"
+    },
+    {
+      "active": "cop-wag-UB-5.302",
+      "skipped": "cop-mag-HB-I.70",
+      "skipReason": "skip-shorthand",
+      "label": "Czech giant / Steinemann circle"
+    },
+    {
+      "active": "cop-mag-HB-III.8",
+      "skipped": "cop-wag-UB-2.304",
+      "skipReason": "skip-missing",
+      "label": "Clear hip forward (Weiler) to handstand"
+    },
+    {
+      "active": "cop-mag-HB-II.41",
+      "skipped": "cop-wag-UB-3.508",
+      "skipReason": "skip-missing",
+      "label": "Jaeger stretched"
+    }
+  ]
+}

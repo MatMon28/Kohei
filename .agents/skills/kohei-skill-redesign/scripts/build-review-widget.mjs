@@ -25,8 +25,14 @@ const { resolveSkillSpec } = await import(
 const { applyStylePreset, renderSkillSvg } = await import(
   pathToFileURL(path.join(redesignRoot, 'engine/renderer.mjs')).href
 );
-const { ensurePreppedRefs } = await import(
+const { ensurePreppedRefs, loadCatalogMap } = await import(
   pathToFileURL(path.join(__dirname, 'prep-references.mjs')).href
+);
+const { collectExistingSkillIds } = await import(
+  pathToFileURL(path.join(redesignRoot, 'engine/render-cli.mjs')).href
+);
+const { loadOverlaps, getIdenticalPartner, synthesizeAliasSpec } = await import(
+  pathToFileURL(path.join(redesignRoot, 'engine/overlaps.mjs')).href
 );
 
 const MIME = {
@@ -501,7 +507,12 @@ const presets = opts.allPresets && presetKeys.length > 0
     : [{ key: defaultKey, label: rawStyle.presetLabel ?? 'Default', description: '' }];
 const defaultPreset = defaultKey;
 
+const overlaps = loadOverlaps(redesignRoot);
+const catalogMap = loadCatalogMap(repoRoot);
+const existingSkillIds = collectExistingSkillIds(redesignRoot);
+
 const selected = [];
+const seenSelectedIds = new Set();
 const groups = [];
 for (const dirName of opts.dirs) {
   const skillsDir = path.join(redesignRoot, 'skills', dirName);
@@ -512,14 +523,40 @@ for (const dirName of opts.dirs) {
   let dirCount = 0;
   for (const file of fs.readdirSync(skillsDir).filter((f) => f.endsWith('.json')).sort()) {
     const raw = JSON.parse(fs.readFileSync(path.join(skillsDir, file), 'utf8'));
+    const partner = getIdenticalPartner(raw.id, overlaps);
+    const hasSynthAlias = Boolean(partner && !existingSkillIds.has(partner.partnerId) && catalogMap.has(partner.partnerId));
+    const aliasMatches = hasSynthAlias && opts.skills?.has(partner.partnerId);
+
     if (opts.skills) {
-      if (!opts.skills.has(raw.id)) continue;
-    } else if (!opts.all) {
+      if (opts.skills.has(raw.id) && !seenSelectedIds.has(raw.id)) {
+        seenSelectedIds.add(raw.id);
+        selected.push({ raw, group: dirName });
+        dirCount += 1;
+      }
+      if (aliasMatches && !seenSelectedIds.has(partner.partnerId)) {
+        const aliasRaw = synthesizeAliasSpec(raw, catalogMap.get(partner.partnerId), partner.rigAdapt);
+        seenSelectedIds.add(aliasRaw.id);
+        selected.push({ raw: aliasRaw, group: dirName });
+        dirCount += 1;
+      }
+      continue;
+    }
+
+    if (!opts.all) {
       const isV2 = (raw.engineVersion ?? 1) >= 2 || Boolean(raw.segments || raw.rows);
       if (!isV2) continue;
     }
-    selected.push({ raw, group: dirName });
-    dirCount += 1;
+    if (!seenSelectedIds.has(raw.id)) {
+      seenSelectedIds.add(raw.id);
+      selected.push({ raw, group: dirName });
+      dirCount += 1;
+    }
+    if (hasSynthAlias && !seenSelectedIds.has(partner.partnerId)) {
+      const aliasRaw = synthesizeAliasSpec(raw, catalogMap.get(partner.partnerId), partner.rigAdapt);
+      seenSelectedIds.add(aliasRaw.id);
+      selected.push({ raw: aliasRaw, group: dirName });
+      dirCount += 1;
+    }
   }
   if (dirCount > 0) {
     const labelMap = { pilot: `Pilot (${dirCount})`, hard15: `Hard 15 (${dirCount})` };
@@ -616,8 +653,9 @@ if (opts.verify) {
     // Cycle one skill to confirm interactive navigation works
     if (skills.length > 1) {
       const nextBtn = await page.$('[data-nav="1"]');
+      const secondTab = await page.$('[data-skill-idx="1"]');
       if (nextBtn) await nextBtn.click();
-      else await page.click('[data-skill-idx="1"]');
+      else if (secondTab) await secondTab.click();
     }
     await page.waitForTimeout(80);
     if (!origLoaded) errors.push('Original image failed to load');

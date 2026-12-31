@@ -8,6 +8,15 @@
 
 ## 0. Current Status & Next Step (Zero-Prompt Handoff)
 
+- **Deterministic Tag→Compile Pipeline (pilot started for BB):**
+  - A zero-dependency **BB deterministic compiler** now exists (`skill-redesign/scripts/compile-bb.mjs` + tag manifest `skill-redesign/manifests/bb-tags.json`) to batch-generate family-matched BB skills (`bb_leap_v3`, `bb_acro_v3`, `bb_turn_v3`, `bb_ro_mount_v2`).
+  - **Status — NEEDS FIX FIRST:** The generated BB pilot results are **not good enough yet**; fix the compiler output quality before scaling it across all pending BB skills.
+  - **Future opportunity:** Once fixed and proven on BB, this same tag→compile pattern can be replicated for the other apparatus (`PB`, `UB`, `SR`, `HB`, `PH`, `FX`, `VT`) to dramatically speed up the remaining ~617 family-matched skills.
+- **Latest Imported Batches (`base_family30_b2` + `base_vt_hb_fx_40`):**
+  - `base_family30_b2`: **26** distinct non-alias skills (FX 10, HB 5, VT 11); 26/26 primary PASS (`0` err, `0` warn). Note: 2 auto-linked WAG aliases (`cop-wag-FX-5.601`, `cop-wag-VT-3.35`) hit a validator twist-label regex mismatch (`"7/2"` / `"5/2"` vs expected `½`/`180°`).
+  - `base_vt_hb_fx_40`: **40** distinct non-alias skills (VT 16, HB 12, FX 12) + 3 auto-linked WAG aliases; **43/43 PASS** (`0` err, `0` warn).
+  - Current `CATALOG_STATUS.md` totals: **`done=348`** (`289` authored + `59` auto-linked), **`pendingUnique=892`** (+`10` future identical twins).
+
 - **Active Default Preset:** **`precision-blueprint`** (**Multi-Color · Technical**, `maskCompatible: false`, `data-render-mode="multicolor"`) replaces `classic-crisp` as the active default in `skill-redesign/style.config.json` (`classic-crisp`, `bold-contour`, and `v2-classic` preserved for A/B comparison).
   - **Engine & QA pipeline updated:** `renderer.mjs` (explicit palette classes, paper-white scoop collar outside `<mask>`, anterior chest-facing seam suppressed on back views, MAG shorts hem / WAG leotard hip trim, subtle near elbow/knee joint ticks), `apparatus.mjs`, `arrows.mjs`, `validate.mjs` (gates strict `#000`-only rule on `maskCompatible !== false` and allow-lists active palette colors in multi-color mode), `capture-diff.mjs`, `build-review-widget.mjs` (`--presets` + Pastel/White/Dark surface toggle), and `canvas-preview-builder.py`.
   - **Live-app dual-mode rendering enabled:** Added optional `skillImageMultiColor?: boolean` on `Skill` & `CopCatalogSkill` (`src/types/gymnast.ts`, `src/data/copCatalog.ts`, `src/utils/backup.ts`). `SkillIllustration.tsx` and `ImageLightbox.tsx` render multi-color SVGs via `<img>` (with `.kh-illustration-color` light paper backing `#f5f2eb` in dark modes via `src/styles/cards.css`) while keeping `.kh-mono-mask` for legacy monochrome CoP assets and leaving `ShorthandSymbol.tsx` untouched.
@@ -18,7 +27,19 @@
     - `cop-mag-SR-II.10`: `1f`, `213×230`, `6.2 KB`, `IK:2 err=0.0173`, `PASS` (`0` err, `0` warn).
   - **Next step:** After user sign-off on the `Original CoP` vs `classic-crisp` vs `precision-blueprint` comparison widget, re-render the remaining completed skills in `precision-blueprint` and continue Phase 2 authoring.
 
-- **Phase / Engine:** **v3.3 + Batch 3 (`base16_b3/`) + FX/PH/SR/VT Batch 4 (`base_fx_b4/`, `base_ph_b4/`, `base_sr_b4/`, `base_vt_b4/`) Complete (`129/1250` done, `1121` pending).**
+- **Phase / Engine:** **v3.3 + Batch 3 (`base16_b3/`) + FX/PH/SR/VT/PB/HB Batch 4 (`base_fx_b4/`, `base_ph_b4/`, `base_sr_b4/`, `base_vt_b4/`, `base_pb_b4/`, `base_hb_b4/`) + Reuse Batch (`base_reuse30/`) Complete.**
+  - **Reuse Batch (`base_reuse30` — 25 high-reuse cross-apparatus skills across 7 apparatus + 3 synthesized VT aliases, imported via `import-gemini-zip.mjs`):**
+    - **PB (3):** `cop-mag-PB-III.116`, `cop-mag-PB-II.104`, `cop-mag-PB-III.59`.
+    - **VT (3 + 3 aliases):** `cop-mag-VT-516` (`cop-wag-VT-5.10`), `cop-mag-VT-219` (`cop-wag-VT-2.30`), `cop-mag-VT-125` (`cop-wag-VT-3.32`).
+    - **BB (8):** `cop-wag-BB-2.203`, `cop-wag-BB-5.312`, `cop-wag-BB-2.305`, `cop-wag-BB-3.305` (reuses `bb_turn_v3`), `cop-wag-BB-6.106`, `cop-wag-BB-5.409`, `cop-wag-BB-3.207` (reuses `bb_turn_v3`), `cop-wag-BB-3.304` (reuses `bb_turn_v3`).
+    - **HB (3):** `cop-mag-HB-III.32`, `cop-mag-HB-IV.9`, `cop-mag-HB-IV.61`.
+    - **UB (3):** `cop-wag-UB-2.307`, `cop-wag-UB-5.308`, `cop-wag-UB-6.201`.
+    - **SR (3):** `cop-mag-SR-II.64`, `cop-mag-SR-II.88`, `cop-mag-SR-III.57`.
+    - **FX (2):** `cop-mag-FX-I.80`, `cop-mag-FX-III.7` (reuses `fx_salto_bwd_v3`).
+    - **Validator:** `28/28` PASS (`0` errors, `0` warnings) after fixing the `validate.mjs` regex false-positive on unparenthesized `180° split` (`18.2–55.7 KB`, `max IK err=0.0172`).
+  - **PB & HB Batch 4 (`base_pb_b4`, `base_hb_b4` — 20 new skills: 10 MAG PB + 10 MAG HB + synthesized alias `cop-wag-UB-6.406`, imported via `import-gemini-zip.mjs`):**
+    - `base_pb_b4`: `cop-mag-PB-I.38`, `cop-mag-PB-II.8`, `cop-mag-PB-II.13`, `cop-mag-PB-II.19`, `cop-mag-PB-II.62`, `cop-mag-PB-II.92`, `cop-mag-PB-III.21`, `cop-mag-PB-III.73`, `cop-mag-PB-III.98`, `cop-mag-PB-IV.33`. Validation: `10/10` PASS, `0` errors, `0` warnings, `max IK err=0.0231` (`18.4–57.0 KB`).
+    - `base_hb_b4`: `cop-mag-HB-I.7`, `cop-mag-HB-I.19`, `cop-mag-HB-I.43`, `cop-mag-HB-I.68` (reuses `hb_giant_v3`), `cop-mag-HB-II.15`, `cop-mag-HB-II.39`, `cop-mag-HB-III.1`, `cop-mag-HB-III.38`, `cop-mag-HB-IV.32`, `cop-mag-HB-IV.39` (synthesizes alias `cop-wag-UB-6.406`). Validation: `11/11` PASS, `0` errors, `0` warnings, `max IK err=0.0000` (`17.2–52.9 KB`).
   - **SR & VT Batch 4 (`base_sr_b4`, `base_vt_b4` — 20 new skills: 10 MAG SR + 10 MAG/WAG VT, imported via `import-gemini-zip.mjs`):**
     - `base_sr_b4`: `cop-mag-SR-I.32`, `cop-mag-SR-I.37`, `cop-mag-SR-II.2`, `cop-mag-SR-II.9`, `cop-mag-SR-II.11`, `cop-mag-SR-II.15`, `cop-mag-SR-II.19`, `cop-mag-SR-II.25`, `cop-mag-SR-II.62`, `cop-mag-SR-IV.32`. Validation: `10/10` PASS, `0` errors, `0` warnings, `max IK err=0.0248` (`5.5–56.4 KB`).
     - `base_vt_b4`: `cop-mag-VT-202`, `cop-mag-VT-207`, `cop-mag-VT-213`, `cop-wag-VT-1.11`, `cop-mag-VT-307`, `cop-mag-VT-308`, `cop-wag-VT-3.30`, `cop-wag-VT-4.10`, `cop-wag-VT-4.20`, `cop-wag-VT-4.30`. Validation: `10/10` PASS, `0` errors, `0` warnings, `max IK err=0.0011` (`23.9–30.3 KB`).
@@ -347,5 +368,6 @@ User visual review of the 25 v2.2 skills flagged that while **VT** and **FX** lo
 | 2026-12-30 (`base_ph_b4` Gemini Import) | `continuous-strip` defaults `stripPadLeft/Right = 0.52` (too short for outer leather `offset: [±0.68,0,0]`); `pommelMid` pins float between pommels; `twist: 146–162` turns side-facing PH entries sideways | Set `stripPadRight/Left: 0.95` for outer-leather hands, use `twist: 90`/`-90` parallel to horse, pin to `pommelL`/`pommelR` (never `pommelMid`), and model travel hops as unpinned airborne `StaticPhaseSegment`s (`10/10` PASS, `0` err, `0` warn, `max IK err=0.0000`) |
 | 2026-12-30 (`base_sr_b4` / `base_vt_b4` Gemini Import) | Parallel batch of 10 MAG SR + 10 MAG/WAG VT skills imported cleanly | Validated `20/20` PASS (`0` err, `0` warn, `max IK err=0.0248` SR / `0.0011` VT) |
 | 2026-12-30 (`base_ph_b4` Left-Arm Fix) | On front-facing PH end poses with one hand on `pommelR` (`y=1.27`) and the other on `horseTop` (`y=1.15`), `camera.yaw: 5` + `camera.pitch: 15` pushed the lower `lArm` behind `torso.z - dTorso` into faint `class="fs"` (`0.35` opacity) shading | Set `camera.yaw: 0` + `lHand` `horseTop` `offset.z: 0.08` (`PH-I.2`, `PH-I.3`, `PH-I.26`, `PH-I.27`; `4/4` PASS, `IK err=0.0032`) and locked the rule in `authoring-checklist.md` |
+| 2026-12-30 (`pb-hb-b4` Gemini Import) | `footFlat: true` on athletic landing squats tilted feet downward into the mat; dual-hand `twist: 90` half-turn poses crowded arms; kip/cast transitions and aerial saltos needed explicit intermediate frames and rotation arcs | Imported 20 MAG PB/HB skills (`base_pb_b4`, `base_hb_b4`, `21/21` incl. `cop-wag-UB-6.406` PASS, `0` err, `0` warn) and merged landing flat-foot, single-arm half-turn `twistArrow`, salto `swingArc`, and zero-penetration/PB upper-arm rules into `authoring-checklist.md` and `SILHOUETTE_SPEC.md` |
 
 

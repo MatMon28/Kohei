@@ -1,0 +1,213 @@
+{
+  "id": "cop-mag-VT-219",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Handspring forward and salto forward straight",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR2_219.svg",
+  "rig": {
+    "type": "VT",
+    "springboardX": -2.05,
+    "tableX": -0.35,
+    "tableY": 1.35,
+    "matStart": 0.85,
+    "matEnd": 4.55
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 72
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "hs219_e",
+      "entryStyle": "handspring",
+      "preFlightX": -1.38,
+      "preFlightY": 2.02,
+      "blockPitch": 184
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "hs219_post",
+      "startPos": [
+        0.22,
+        2.38,
+        0
+      ],
+      "endPos": [
+        3.95,
+        1.02,
+        0
+      ],
+      "apexY": 3.44,
+      "direction": "CW",
+      "startPitch": 196,
+      "somersaultDeg": 518,
+      "startTwist": 0,
+      "twistDeg": 0,
+      "tValues": [
+        0.2,
+        0.5,
+        0.8
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.2,
+          "arch": 34,
+          "headTilt": 16,
+          "lSh": [
+            162,
+            12,
+            0
+          ],
+          "rSh": [
+            162,
+            12,
+            0
+          ],
+          "lElb": 4,
+          "rElb": 4,
+          "lHip": [
+            -18,
+            0,
+            0
+          ],
+          "rHip": [
+            -18,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.5,
+          "arch": 42,
+          "headTilt": 20,
+          "lSh": [
+            148,
+            14,
+            0
+          ],
+          "rSh": [
+            148,
+            14,
+            0
+          ],
+          "lElb": 4,
+          "rElb": 4,
+          "lHip": [
+            -24,
+            0,
+            0
+          ],
+          "rHip": [
+            -24,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.8,
+          "arch": 28,
+          "headTilt": 14,
+          "lSh": [
+            132,
+            16,
+            0
+          ],
+          "rSh": [
+            132,
+            16,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -16,
+            0,
+            0
+          ],
+          "rHip": [
+            -16,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "vt219_land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        4.22,
+        0.92,
+        0
+      ],
+      "pitch": 740,
+      "twist": 0,
+      "arch": -4,
+      "headTilt": 8,
+      "lSh": [
+        104,
+        14,
+        0
+      ],
+      "rSh": [
+        104,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        50,
+        0,
+        0
+      ],
+      "rHip": [
+        50,
+        0,
+        0
+      ],
+      "lKnee": 46,
+      "rKnee": 46,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "lFootAngle": 97,
+      "rFootAngle": 97,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          4.22,
+          0.14,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "vt219_rot",
+      "type": "swingArc",
+      "pivot": [
+        2.05,
+        3.16,
+        0
+      ],
+      "radius": 0.92,
+      "startDeg": 145,
+      "endDeg": 35
+    }
+  ]
+}

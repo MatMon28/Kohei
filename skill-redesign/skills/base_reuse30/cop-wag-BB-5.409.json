@@ -1,0 +1,536 @@
+{
+  "id": "cop-wag-BB-5.409",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Free (aerial) walkover forward, landing on one or both feet",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_5.409_D.webp",
+  "layout": {
+    "rowGapPx": 14,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "aerial_walkover_one_foot",
+      "rig": {
+        "type": "BB",
+        "view": "side",
+        "xStart": -3.35,
+        "xEnd": 3.35,
+        "beamY": 1.25,
+        "floorY": 0.72
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 72
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "aw1_0",
+          "role": "entry",
+          "pos": [
+            -2.75,
+            2.04,
+            0
+          ],
+          "pitch": 10,
+          "twist": 0,
+          "arch": 8,
+          "lSh": [
+            150,
+            12,
+            0
+          ],
+          "rSh": [
+            150,
+            12,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            34,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              -2.75,
+              1.25,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "aw1_1",
+          "role": "setup",
+          "pos": [
+            -1.52,
+            1.9,
+            0
+          ],
+          "pitch": 96,
+          "twist": 0,
+          "arch": 8,
+          "headTilt": 14,
+          "lSh": [
+            -74,
+            16,
+            0
+          ],
+          "rSh": [
+            -74,
+            16,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            116,
+            0,
+            0
+          ],
+          "rHip": [
+            -52,
+            0,
+            0
+          ],
+          "lKnee": 62,
+          "rKnee": 0,
+          "allowBentLegs": true,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              -1.52,
+              1.25,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "aw1_2",
+          "role": "core",
+          "pos": [
+            -0.15,
+            2.48,
+            0
+          ],
+          "pitch": 182,
+          "twist": 0,
+          "arch": 16,
+          "headTilt": 12,
+          "lSh": [
+            -38,
+            40,
+            0
+          ],
+          "rSh": [
+            -38,
+            40,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            -86,
+            0,
+            0
+          ],
+          "rHip": [
+            92,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": false,
+          "rFootFlat": false
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "aw1_3",
+          "role": "setup",
+          "pos": [
+            1.45,
+            2.08,
+            0
+          ],
+          "pitch": 288,
+          "twist": 0,
+          "arch": 24,
+          "headTilt": 12,
+          "lSh": [
+            168,
+            12,
+            0
+          ],
+          "rSh": [
+            168,
+            12,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            108,
+            0,
+            0
+          ],
+          "rHip": [
+            -68,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": false,
+          "rFootFlat": true,
+          "anchor": {
+            "joint": "rFoot",
+            "to": [
+              1.45,
+              1.25,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "aw1_4",
+          "role": "exit",
+          "pos": [
+            2.72,
+            2.08,
+            0
+          ],
+          "pitch": 344,
+          "twist": 0,
+          "arch": 12,
+          "headTilt": 8,
+          "lSh": [
+            162,
+            14,
+            0
+          ],
+          "rSh": [
+            162,
+            14,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            82,
+            0,
+            0
+          ],
+          "rHip": [
+            -16,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": false,
+          "rFootFlat": true,
+          "anchor": {
+            "joint": "rFoot",
+            "to": [
+              2.72,
+              1.25,
+              0
+            ]
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "aw1_arc",
+          "type": "swingArc",
+          "pivot": [
+            -0.15,
+            2.42,
+            0
+          ],
+          "radius": 0.72,
+          "startDeg": 145,
+          "endDeg": 35
+        }
+      ]
+    },
+    {
+      "id": "aerial_walkover_two_feet",
+      "rig": {
+        "type": "BB",
+        "view": "side",
+        "xStart": -3.35,
+        "xEnd": 3.35,
+        "beamY": 1.25,
+        "floorY": 0.72
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 72
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "aw2_0",
+          "role": "entry",
+          "pos": [
+            -2.75,
+            2.04,
+            0
+          ],
+          "pitch": 10,
+          "twist": 0,
+          "arch": 8,
+          "lSh": [
+            150,
+            12,
+            0
+          ],
+          "rSh": [
+            150,
+            12,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            34,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              -2.75,
+              1.25,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "aw2_1",
+          "role": "setup",
+          "pos": [
+            -1.52,
+            1.9,
+            0
+          ],
+          "pitch": 96,
+          "twist": 0,
+          "arch": 8,
+          "headTilt": 14,
+          "lSh": [
+            -74,
+            16,
+            0
+          ],
+          "rSh": [
+            -74,
+            16,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            116,
+            0,
+            0
+          ],
+          "rHip": [
+            -52,
+            0,
+            0
+          ],
+          "lKnee": 62,
+          "rKnee": 0,
+          "allowBentLegs": true,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              -1.52,
+              1.25,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "aw2_2",
+          "role": "core",
+          "pos": [
+            -0.25,
+            2.48,
+            0
+          ],
+          "pitch": 190,
+          "twist": 0,
+          "arch": 18,
+          "headTilt": 12,
+          "lSh": [
+            -38,
+            40,
+            0
+          ],
+          "rSh": [
+            -38,
+            40,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            -84,
+            0,
+            0
+          ],
+          "rHip": [
+            90,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": false,
+          "rFootFlat": false
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "aw2_3",
+          "role": "core",
+          "pos": [
+            1.38,
+            2.58,
+            0
+          ],
+          "pitch": 276,
+          "twist": 0,
+          "arch": 32,
+          "headTilt": 16,
+          "lSh": [
+            166,
+            12,
+            0
+          ],
+          "rSh": [
+            166,
+            12,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -24,
+            0,
+            0
+          ],
+          "rHip": [
+            -24,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "aw2_4",
+          "role": "exit",
+          "pos": [
+            2.75,
+            2.04,
+            0
+          ],
+          "pitch": 348,
+          "twist": 0,
+          "arch": 16,
+          "headTilt": 8,
+          "lSh": [
+            160,
+            14,
+            0
+          ],
+          "rSh": [
+            160,
+            14,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -12,
+            0,
+            0
+          ],
+          "rHip": [
+            -12,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "anchor": {
+            "joint": "feetMid",
+            "to": [
+              2.75,
+              1.25,
+              0
+            ]
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "aw2_arc",
+          "type": "swingArc",
+          "pivot": [
+            -0.25,
+            2.42,
+            0
+          ],
+          "radius": 0.72,
+          "startDeg": 145,
+          "endDeg": 35
+        }
+      ]
+    }
+  ]
+}

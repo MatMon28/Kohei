@@ -1,0 +1,353 @@
+{
+  "id": "cop-mag-HB-IV.57",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Double salto backward straight over the bar",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR4_057.svg",
+  "extends": "hb_dismount_v3",
+  "rig": {
+    "type": "HB",
+    "stations": [
+      -1.85
+    ],
+    "barY": 2.35,
+    "floorY": 0.35,
+    "uprightDrop": 1.25,
+    "showGuide": false,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 56
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "tap_main",
+      "station": 0,
+      "pivot": "highBar",
+      "rotation": "backward",
+      "direction": "CW",
+      "exactAngles": true,
+      "angles": [
+        -136,
+        -210
+      ],
+      "twist": 180,
+      "legsTogether": true,
+      "allowOverlap": true,
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 10,
+          "headTilt": 8,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            -8,
+            0,
+            0
+          ],
+          "rHip": [
+            -8,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -12,
+          "headTilt": -4,
+          "lSh": [
+            168,
+            6,
+            0
+          ],
+          "rSh": [
+            168,
+            6,
+            0
+          ],
+          "lHip": [
+            14,
+            0,
+            0
+          ],
+          "rHip": [
+            14,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "fl_main",
+      "startPos": [
+        -1.35,
+        2.95,
+        0
+      ],
+      "endPos": [
+        3.85,
+        1.38,
+        0
+      ],
+      "apexY": 4.06,
+      "direction": "CW",
+      "startPitch": 120,
+      "somersaultDeg": 600,
+      "startTwist": 180,
+      "twistDeg": 0,
+      "twistStartT": 0.1,
+      "twistEndT": 0.92,
+      "tValues": [
+        0.167,
+        0.333,
+        0.5,
+        0.667,
+        0.833
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.167,
+          "arch": 24,
+          "headTilt": 12,
+          "lSh": [
+            164,
+            10,
+            0
+          ],
+          "rSh": [
+            164,
+            10,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -14,
+            0,
+            0
+          ],
+          "rHip": [
+            -14,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.333,
+          "arch": 28,
+          "headTilt": 14,
+          "lSh": [
+            160,
+            10,
+            0
+          ],
+          "rSh": [
+            160,
+            10,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -18,
+            0,
+            0
+          ],
+          "rHip": [
+            -18,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.5,
+          "arch": 24,
+          "headTilt": 12,
+          "lSh": [
+            154,
+            12,
+            0
+          ],
+          "rSh": [
+            154,
+            12,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -14,
+            0,
+            0
+          ],
+          "rHip": [
+            -14,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.667,
+          "arch": 16,
+          "headTilt": 8,
+          "lSh": [
+            146,
+            12,
+            0
+          ],
+          "rSh": [
+            146,
+            12,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -8,
+            0,
+            0
+          ],
+          "rHip": [
+            -8,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.833,
+          "arch": 4,
+          "headTilt": 6,
+          "lSh": [
+            132,
+            14,
+            0
+          ],
+          "rSh": [
+            132,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            6,
+            0,
+            0
+          ],
+          "rHip": [
+            6,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land_main",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [
+        4.28,
+        1.13,
+        0
+      ],
+      "pitch": 708,
+      "twist": 180,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [
+        116,
+        14,
+        0
+      ],
+      "rSh": [
+        116,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pins": {
+        "lFoot": {
+          "to": [
+            4.28,
+            0.35,
+            0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            4.28,
+            0.35,
+            -0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "sw_main",
+      "type": "swingArc",
+      "pivot": "highBar",
+      "radius": 1.24,
+      "startDeg": -145,
+      "endDeg": -215
+    },
+    {
+      "id": "rot_main",
+      "type": "swingArc",
+      "anchor": [
+        1.25,
+        3.88,
+        0
+      ],
+      "radius": 0.95,
+      "startDeg": 122,
+      "endDeg": 58
+    }
+  ]
+}

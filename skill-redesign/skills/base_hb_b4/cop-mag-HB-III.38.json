@@ -1,0 +1,225 @@
+{
+  "id": "cop-mag-HB-III.38",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Free circle backward straddled through handstand",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR3_038.svg",
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -2.4,
+      -1.2,
+      0,
+      1.2,
+      2.4
+    ],
+    "uprightStations": [
+      0,
+      4
+    ],
+    "barY": 2.35,
+    "floorY": 0.85
+  },
+  "camera": {
+    "yaw": 8,
+    "pitch": 2,
+    "scale": 80
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "stalder_straddle",
+      "pivot": "highBar",
+      "stations": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "direction": "CCW",
+      "rotation": "backward",
+      "exactAngles": true,
+      "angles": [
+        -266,
+        -188,
+        -108,
+        22,
+        86
+      ],
+      "twist": 0,
+      "radius": 0.62,
+      "roles": [
+        "entry",
+        "setup",
+        "core",
+        "setup",
+        "exit"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 0,
+          "headTilt": 12,
+          "legsTogether": true,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            4,
+            0,
+            0
+          ],
+          "rHip": [
+            4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.25,
+          "arch": -26,
+          "headTilt": -12,
+          "legsTogether": false,
+          "lSh": [
+            118,
+            8,
+            0
+          ],
+          "rSh": [
+            118,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            120,
+            56,
+            16
+          ],
+          "rHip": [
+            120,
+            56,
+            16
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.5,
+          "arch": -30,
+          "headTilt": -16,
+          "legsTogether": false,
+          "lSh": [
+            124,
+            8,
+            0
+          ],
+          "rSh": [
+            124,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            126,
+            60,
+            16
+          ],
+          "rHip": [
+            126,
+            60,
+            16
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.75,
+          "arch": -22,
+          "headTilt": -10,
+          "legsTogether": false,
+          "lSh": [
+            120,
+            8,
+            0
+          ],
+          "rSh": [
+            120,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            118,
+            54,
+            14
+          ],
+          "rHip": [
+            118,
+            54,
+            14
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 1,
+          "arch": 0,
+          "headTilt": 12,
+          "legsTogether": true,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            4,
+            0,
+            0
+          ],
+          "rHip": [
+            4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    }
+  ],
+  "arrows": [
+    {
+      "id": "st38_dir",
+      "type": "swingArc",
+      "pivot": "s2.highBar",
+      "radius": 0.92,
+      "startDeg": -156,
+      "endDeg": -28
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "id": "cop-mag-VT-102",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Handspring forward and salto forward tucked with 1/1 turn (Cuervo tucked with 1/2 turn)",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR1_102.svg",
+  "rig": {
+    "type": "VT",
+    "springboardX": -2.05,
+    "tableX": -0.25,
+    "tableY": 1.35,
+    "matStart": 0.85,
+    "matEnd": 5.5
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 62
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "hs_entry",
+      "entryStyle": "handspring",
+      "preFlightX": -1.38,
+      "preFlightY": 2.02,
+      "blockPitch": 186
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "post",
+      "startPos": [
+        0.22,
+        2.38,
+        0
+      ],
+      "endPos": [
+        4.75,
+        1.04,
+        0
+      ],
+      "apexY": 3.45,
+      "direction": "CW",
+      "startPitch": 198,
+      "somersaultDeg": 514,
+      "startTwist": 0,
+      "twistDeg": 360,
+      "twistStartT": 0.12,
+      "twistEndT": 0.92,
+      "tValues": [
+        0.16,
+        0.36,
+        0.56,
+        0.76,
+        0.9
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.16,
+          "pose": "tuck",
+          "arch": -28,
+          "lHip": [
+            122,
+            0,
+            0
+          ],
+          "rHip": [
+            122,
+            0,
+            0
+          ],
+          "lKnee": 120,
+          "rKnee": 120
+        },
+        {
+          "t": 0.36,
+          "pose": "tuck",
+          "arch": -32,
+          "lHip": [
+            126,
+            0,
+            0
+          ],
+          "rHip": [
+            126,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122
+        },
+        {
+          "t": 0.56,
+          "pose": "tuck",
+          "arch": -32,
+          "lHip": [
+            126,
+            0,
+            0
+          ],
+          "rHip": [
+            126,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122
+        },
+        {
+          "t": 0.76,
+          "pose": "tuck_open",
+          "arch": -12,
+          "lHip": [
+            62,
+            0,
+            0
+          ],
+          "rHip": [
+            62,
+            0,
+            0
+          ],
+          "lKnee": 36,
+          "rKnee": 36
+        },
+        {
+          "t": 0.9,
+          "arch": -4,
+          "headTilt": 6,
+          "lSh": [
+            126,
+            12,
+            0
+          ],
+          "rSh": [
+            126,
+            12,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [
+        5.08,
+        0.92,
+        0
+      ],
+      "pitch": 732,
+      "twist": 360,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [
+        116,
+        14,
+        0
+      ],
+      "rSh": [
+        116,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pins": {
+        "lFoot": {
+          "to": [
+            5.08,
+            0.14,
+            0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            5.08,
+            0.14,
+            -0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "tw",
+      "type": "twistArrow",
+      "phase": 4,
+      "turns": "1/1",
+      "dir": 1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    }
+  ]
+}

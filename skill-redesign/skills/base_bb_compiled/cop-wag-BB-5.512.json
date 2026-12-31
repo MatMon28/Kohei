@@ -1,0 +1,225 @@
+{
+  "id": "cop-wag-BB-5.512",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Salto backward stretched with legs together",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_5.512_E.webp",
+  "extends": "bb_acro_v3",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": -2.7,
+    "xEnd": 2.7,
+    "beamY": 1.25,
+    "floorY": 0.72
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 75
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p_to",
+      "role": "entry",
+      "emphasis": "entry",
+      "pose": "takeoff_back",
+      "pos": [
+        -1.98,
+        2.08,
+        0
+      ],
+      "pitch": 14,
+      "twist": 180,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -1.98,
+          1.25,
+          0
+        ]
+      }
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "p_fl",
+      "startPos": [
+        -1.86,
+        2.28,
+        0
+      ],
+      "endPos": [
+        1.86,
+        2.24,
+        0
+      ],
+      "apexY": 3.56,
+      "direction": "CW",
+      "startPitch": 22,
+      "somersaultDeg": 316,
+      "startTwist": 180,
+      "twistDeg": 0,
+      "twistStartT": 0.14,
+      "twistEndT": 0.88,
+      "tValues": [
+        0.22,
+        0.5,
+        0.78
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.22,
+          "arch": 18,
+          "headTilt": 14,
+          "lSh": [
+            162,
+            12,
+            0
+          ],
+          "rSh": [
+            162,
+            12,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -12,
+            0,
+            0
+          ],
+          "rHip": [
+            -12,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": false,
+          "rFootFlat": false
+        },
+        {
+          "t": 0.5,
+          "arch": 18,
+          "headTilt": 14,
+          "lSh": [
+            162,
+            12,
+            0
+          ],
+          "rSh": [
+            162,
+            12,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -12,
+            0,
+            0
+          ],
+          "rHip": [
+            -12,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": false,
+          "rFootFlat": false
+        },
+        {
+          "t": 0.78,
+          "arch": 4,
+          "headTilt": 6,
+          "lSh": [
+            132,
+            16,
+            0
+          ],
+          "rSh": [
+            132,
+            16,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            8,
+            0,
+            0
+          ],
+          "rHip": [
+            8,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": false,
+          "rFootFlat": false
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p_land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        1.98,
+        2.02,
+        0
+      ],
+      "pitch": 340,
+      "twist": 180,
+      "arch": -4,
+      "headTilt": 8,
+      "lSh": [
+        104,
+        14,
+        0
+      ],
+      "rSh": [
+        104,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        46,
+        0,
+        0
+      ],
+      "rHip": [
+        46,
+        0,
+        0
+      ],
+      "lKnee": 44,
+      "rKnee": 44,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          1.98,
+          1.25,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": []
+}

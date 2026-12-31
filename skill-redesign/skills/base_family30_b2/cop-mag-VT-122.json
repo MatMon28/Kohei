@@ -1,0 +1,441 @@
+{
+  "id": "cop-mag-VT-122",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Tsukahara tucked with 5/2 turn (or Kasamatsu tucked with 3/2 turn)",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR1_122.svg",
+  "extends": "vt_tsukahara_v3",
+  "rows": [
+    {
+      "id": "tsu_tuck_5_2",
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 49
+      },
+      "segments": [
+        {
+          "type": "VaultEntrySegment",
+          "id": "e_tsu_tuck_5_2",
+          "entryStyle": "tsukahara",
+          "preFlightX": -1.55,
+          "preFlightY": 2.02,
+          "blockPitch": 176
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "p_tsu_tuck_5_2",
+          "startPos": [
+            0.35,
+            2.38,
+            0
+          ],
+          "endPos": [
+            6.2,
+            1.04,
+            0
+          ],
+          "apexY": 3.92,
+          "direction": "CW",
+          "startPitch": 196,
+          "somersaultDeg": 524,
+          "startTwist": 180,
+          "twistDeg": 900,
+          "twistStartT": 0.123,
+          "twistEndT": 1,
+          "tValues": [
+            0.143,
+            0.286,
+            0.429,
+            0.571,
+            0.714,
+            0.857
+          ],
+          "legsTogether": true,
+          "allowBentLegs": true,
+          "keyPoses": [
+            {
+              "t": 0.143,
+              "pose": "tuck",
+              "arch": -28,
+              "lHip": [
+                122,
+                0,
+                0
+              ],
+              "rHip": [
+                122,
+                0,
+                0
+              ],
+              "lKnee": 120,
+              "rKnee": 120
+            },
+            {
+              "t": 0.286,
+              "pose": "tuck",
+              "arch": -32,
+              "lHip": [
+                126,
+                0,
+                0
+              ],
+              "rHip": [
+                126,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.429,
+              "pose": "tuck",
+              "arch": -32,
+              "lHip": [
+                126,
+                0,
+                0
+              ],
+              "rHip": [
+                126,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.571,
+              "pose": "tuck",
+              "arch": -32,
+              "lHip": [
+                126,
+                0,
+                0
+              ],
+              "rHip": [
+                126,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.714,
+              "pose": "tuck",
+              "arch": -32,
+              "lHip": [
+                126,
+                0,
+                0
+              ],
+              "rHip": [
+                126,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.857,
+              "pose": "tuck",
+              "arch": -22,
+              "lHip": [
+                84,
+                0,
+                0
+              ],
+              "rHip": [
+                84,
+                0,
+                0
+              ],
+              "lKnee": 78,
+              "rKnee": 78
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "l_tsu_tuck_5_2",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [
+            6.56,
+            0.92,
+            0
+          ],
+          "pitch": 732,
+          "twist": 1080,
+          "arch": -6,
+          "headTilt": 10,
+          "lSh": [
+            116,
+            14,
+            0
+          ],
+          "rSh": [
+            116,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "pins": {
+            "lFoot": {
+              "to": [
+                6.56,
+                0.14,
+                0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rFoot": {
+              "to": [
+                6.56,
+                0.14,
+                -0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "tw_tsu_tuck_5_2",
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "5/2",
+          "dir": 1,
+          "radius": 0.25,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "kas_tuck_3_2",
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 56
+      },
+      "segments": [
+        {
+          "type": "VaultEntrySegment",
+          "id": "e_kas_tuck_3_2",
+          "entryStyle": "tsukahara",
+          "preFlightX": -1.55,
+          "preFlightY": 2.02,
+          "blockPitch": 176
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "p_kas_tuck_3_2",
+          "startPos": [
+            0.35,
+            2.38,
+            0
+          ],
+          "endPos": [
+            5.3,
+            1.04,
+            0
+          ],
+          "apexY": 3.68,
+          "direction": "CW",
+          "startPitch": 196,
+          "somersaultDeg": 524,
+          "startTwist": 90,
+          "twistDeg": 630,
+          "twistStartT": 0,
+          "twistEndT": 1,
+          "tValues": [
+            0.167,
+            0.333,
+            0.5,
+            0.667,
+            0.833
+          ],
+          "legsTogether": true,
+          "allowBentLegs": true,
+          "keyPoses": [
+            {
+              "t": 0.167,
+              "pose": "tuck",
+              "arch": -28,
+              "lHip": [
+                122,
+                0,
+                0
+              ],
+              "rHip": [
+                122,
+                0,
+                0
+              ],
+              "lKnee": 120,
+              "rKnee": 120
+            },
+            {
+              "t": 0.333,
+              "pose": "tuck",
+              "arch": -32,
+              "lHip": [
+                126,
+                0,
+                0
+              ],
+              "rHip": [
+                126,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.5,
+              "pose": "tuck",
+              "arch": -32,
+              "lHip": [
+                126,
+                0,
+                0
+              ],
+              "rHip": [
+                126,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.667,
+              "pose": "tuck",
+              "arch": -32,
+              "lHip": [
+                126,
+                0,
+                0
+              ],
+              "rHip": [
+                126,
+                0,
+                0
+              ],
+              "lKnee": 122,
+              "rKnee": 122
+            },
+            {
+              "t": 0.833,
+              "pose": "tuck",
+              "arch": -22,
+              "lHip": [
+                84,
+                0,
+                0
+              ],
+              "rHip": [
+                84,
+                0,
+                0
+              ],
+              "lKnee": 78,
+              "rKnee": 78
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "l_kas_tuck_3_2",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [
+            5.66,
+            0.92,
+            0
+          ],
+          "pitch": 732,
+          "twist": 720,
+          "arch": -6,
+          "headTilt": 10,
+          "lSh": [
+            116,
+            14,
+            0
+          ],
+          "rSh": [
+            116,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "pins": {
+            "lFoot": {
+              "to": [
+                5.66,
+                0.14,
+                0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rFoot": {
+              "to": [
+                5.66,
+                0.14,
+                -0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "tw_kas_tuck_3_2",
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "3/2",
+          "dir": 1,
+          "radius": 0.25,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

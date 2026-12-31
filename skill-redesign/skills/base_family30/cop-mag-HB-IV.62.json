@@ -1,0 +1,789 @@
+{
+  "id": "cop-mag-HB-IV.62",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Hecht with 1/1 or 3/2 turn",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR4_062.svg",
+  "extends": "hb_dismount_v3",
+  "layout": {
+    "rowGapPx": 14,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "hecht_1_1",
+      "rig": {
+        "type": "HB",
+        "stations": [
+          -3.15,
+          -0.55
+        ],
+        "barY": 2.35,
+        "floorY": 0,
+        "uprightDrop": 1.45,
+        "showGuide": false,
+        "showUprights": true
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 0,
+        "scale": 52
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "hc2_sw0",
+          "station": 0,
+          "pivot": "highBar",
+          "rotation": "forward",
+          "direction": "CW",
+          "exactAngles": true,
+          "angles": [
+            114,
+            -12
+          ],
+          "twist": 0,
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": 2,
+              "lHip": [
+                0,
+                0,
+                0
+              ],
+              "rHip": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": 18,
+              "headTilt": 8,
+              "lHip": [
+                -10,
+                0,
+                0
+              ],
+              "rHip": [
+                -10,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "BarSwingSegment",
+          "id": "hc2_sw1",
+          "station": 1,
+          "pivot": "highBar",
+          "rotation": "forward",
+          "direction": "CW",
+          "exactAngles": true,
+          "angles": [
+            -156
+          ],
+          "twist": 0,
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": -12,
+              "lHip": [
+                36,
+                0,
+                0
+              ],
+              "rHip": [
+                36,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "hc2_rel",
+          "role": "core",
+          "station": 1,
+          "pos": [
+            -0.32,
+            3.06,
+            0
+          ],
+          "pitch": 88,
+          "twist": 0,
+          "arch": 16,
+          "headTilt": 12,
+          "lSh": [
+            76,
+            14,
+            0
+          ],
+          "rSh": [
+            76,
+            14,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -10,
+            0,
+            0
+          ],
+          "rHip": [
+            -10,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "fl_hecht_1_1",
+          "startPos": [
+            0.65,
+            2.74,
+            0
+          ],
+          "endPos": [
+            4.55,
+            1.04,
+            0
+          ],
+          "apexY": 3.6,
+          "direction": "CCW",
+          "startPitch": 86,
+          "somersaultDeg": -68,
+          "startTwist": 0,
+          "twistDeg": 360,
+          "twistStartT": 0.1,
+          "twistEndT": 0.9,
+          "counterRotationRelease": true,
+          "tValues": [
+            0.18,
+            0.41,
+            0.63,
+            0.86
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.18,
+              "arch": 10,
+              "headTilt": 6,
+              "lSh": [
+                162,
+                10,
+                0
+              ],
+              "rSh": [
+                162,
+                10,
+                0
+              ],
+              "lElb": 6,
+              "rElb": 6,
+              "lHip": [
+                -6,
+                0,
+                0
+              ],
+              "rHip": [
+                -6,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.41,
+              "arch": 4,
+              "headTilt": 4,
+              "lSh": [
+                38,
+                14,
+                0
+              ],
+              "rSh": [
+                34,
+                14,
+                0
+              ],
+              "lElb": 100,
+              "rElb": 104,
+              "lHip": [
+                -4,
+                0,
+                0
+              ],
+              "rHip": [
+                -4,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.63,
+              "arch": 4,
+              "headTilt": 4,
+              "lSh": [
+                38,
+                14,
+                0
+              ],
+              "rSh": [
+                34,
+                14,
+                0
+              ],
+              "lElb": 100,
+              "rElb": 104,
+              "lHip": [
+                -4,
+                0,
+                0
+              ],
+              "rHip": [
+                -4,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.86,
+              "arch": -4,
+              "headTilt": 4,
+              "lSh": [
+                128,
+                14,
+                0
+              ],
+              "rSh": [
+                128,
+                14,
+                0
+              ],
+              "lElb": 6,
+              "rElb": 6,
+              "lHip": [
+                12,
+                0,
+                0
+              ],
+              "rHip": [
+                12,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "land_hecht_1_1",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [
+            4.9,
+            0.78,
+            0
+          ],
+          "pitch": 12,
+          "twist": 360,
+          "arch": -4,
+          "headTilt": 8,
+          "lSh": [
+            116,
+            14,
+            0
+          ],
+          "rSh": [
+            116,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "pins": {
+            "lFoot": {
+              "to": [
+                4.9,
+                0,
+                0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rFoot": {
+              "to": [
+                4.9,
+                0,
+                -0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "a0_hecht_1_1",
+          "type": "swingArc",
+          "pivot": "s0.highBar",
+          "radius": 1.05,
+          "startDeg": 86,
+          "endDeg": 2
+        },
+        {
+          "id": "a1_hecht_1_1",
+          "type": "swingArc",
+          "pivot": "s1.highBar",
+          "radius": 1.05,
+          "startDeg": -118,
+          "endDeg": -192
+        },
+        {
+          "id": "tw_hecht_1_1",
+          "type": "twistArrow",
+          "phase": 6,
+          "turns": "1/1",
+          "dir": 1,
+          "radius": 0.28,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "hecht_3_2",
+      "rig": {
+        "type": "HB",
+        "stations": [
+          -3.15,
+          -0.55
+        ],
+        "barY": 2.35,
+        "floorY": 0,
+        "uprightDrop": 1.45,
+        "showGuide": false,
+        "showUprights": true
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 0,
+        "scale": 46
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "hc2_sw0",
+          "station": 0,
+          "pivot": "highBar",
+          "rotation": "forward",
+          "direction": "CW",
+          "exactAngles": true,
+          "angles": [
+            114,
+            -12
+          ],
+          "twist": 0,
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": 2,
+              "lHip": [
+                0,
+                0,
+                0
+              ],
+              "rHip": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": 18,
+              "headTilt": 8,
+              "lHip": [
+                -10,
+                0,
+                0
+              ],
+              "rHip": [
+                -10,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "BarSwingSegment",
+          "id": "hc2_sw1",
+          "station": 1,
+          "pivot": "highBar",
+          "rotation": "forward",
+          "direction": "CW",
+          "exactAngles": true,
+          "angles": [
+            -156
+          ],
+          "twist": 0,
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": -12,
+              "lHip": [
+                36,
+                0,
+                0
+              ],
+              "rHip": [
+                36,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "hc2_rel",
+          "role": "core",
+          "station": 1,
+          "pos": [
+            -0.32,
+            3.06,
+            0
+          ],
+          "pitch": 88,
+          "twist": 0,
+          "arch": 16,
+          "headTilt": 12,
+          "lSh": [
+            76,
+            14,
+            0
+          ],
+          "rSh": [
+            76,
+            14,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -10,
+            0,
+            0
+          ],
+          "rHip": [
+            -10,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "fl_hecht_3_2",
+          "startPos": [
+            0.65,
+            2.74,
+            0
+          ],
+          "endPos": [
+            5.6,
+            1.04,
+            0
+          ],
+          "apexY": 3.6,
+          "direction": "CCW",
+          "startPitch": 86,
+          "somersaultDeg": -68,
+          "startTwist": 0,
+          "twistDeg": 540,
+          "twistStartT": 0.1,
+          "twistEndT": 0.9,
+          "counterRotationRelease": true,
+          "tValues": [
+            0.14,
+            0.33,
+            0.51,
+            0.69,
+            0.88
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.14,
+              "arch": 10,
+              "headTilt": 6,
+              "lSh": [
+                162,
+                10,
+                0
+              ],
+              "rSh": [
+                162,
+                10,
+                0
+              ],
+              "lElb": 6,
+              "rElb": 6,
+              "lHip": [
+                -6,
+                0,
+                0
+              ],
+              "rHip": [
+                -6,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.33,
+              "arch": 4,
+              "headTilt": 4,
+              "lSh": [
+                38,
+                14,
+                0
+              ],
+              "rSh": [
+                34,
+                14,
+                0
+              ],
+              "lElb": 100,
+              "rElb": 104,
+              "lHip": [
+                -4,
+                0,
+                0
+              ],
+              "rHip": [
+                -4,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.51,
+              "arch": 4,
+              "headTilt": 4,
+              "lSh": [
+                38,
+                14,
+                0
+              ],
+              "rSh": [
+                34,
+                14,
+                0
+              ],
+              "lElb": 100,
+              "rElb": 104,
+              "lHip": [
+                -4,
+                0,
+                0
+              ],
+              "rHip": [
+                -4,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.69,
+              "arch": 4,
+              "headTilt": 4,
+              "lSh": [
+                38,
+                14,
+                0
+              ],
+              "rSh": [
+                34,
+                14,
+                0
+              ],
+              "lElb": 100,
+              "rElb": 104,
+              "lHip": [
+                -4,
+                0,
+                0
+              ],
+              "rHip": [
+                -4,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.88,
+              "arch": -4,
+              "headTilt": 4,
+              "lSh": [
+                128,
+                14,
+                0
+              ],
+              "rSh": [
+                128,
+                14,
+                0
+              ],
+              "lElb": 6,
+              "rElb": 6,
+              "lHip": [
+                12,
+                0,
+                0
+              ],
+              "rHip": [
+                12,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "land_hecht_3_2",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [
+            5.95,
+            0.78,
+            0
+          ],
+          "pitch": -12,
+          "twist": 540,
+          "arch": -4,
+          "headTilt": 8,
+          "lSh": [
+            116,
+            14,
+            0
+          ],
+          "rSh": [
+            116,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "legsTogether": true,
+          "lFootFlat": true,
+          "rFootFlat": true,
+          "pins": {
+            "lFoot": {
+              "to": [
+                5.95,
+                0,
+                0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rFoot": {
+              "to": [
+                5.95,
+                0,
+                -0.025
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "a0_hecht_3_2",
+          "type": "swingArc",
+          "pivot": "s0.highBar",
+          "radius": 1.05,
+          "startDeg": 86,
+          "endDeg": 2
+        },
+        {
+          "id": "a1_hecht_3_2",
+          "type": "swingArc",
+          "pivot": "s1.highBar",
+          "radius": 1.05,
+          "startDeg": -118,
+          "endDeg": -192
+        },
+        {
+          "id": "tw_hecht_3_2",
+          "type": "twistArrow",
+          "phase": 6,
+          "turns": "3/2",
+          "dir": 1,
+          "radius": 0.28,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "id": "cop-mag-HB-I.68",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "El-grip giant swing",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR1_068.svg",
+  "extends": "hb_giant_v3",
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "el_giant",
+      "station": 0,
+      "pivot": "highBar",
+      "direction": "CCW",
+      "exactAngles": true,
+      "angles": [
+        -270,
+        -210,
+        -145,
+        -85,
+        -25,
+        35
+      ],
+      "radius": 0.97,
+      "twist": 180,
+      "legsTogether": true,
+      "allowOverlap": true,
+      "roles": [
+        "entry",
+        "setup",
+        "core",
+        "core",
+        "setup",
+        "exit"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 6,
+          "headTilt": 12,
+          "lSh": [
+            174,
+            8,
+            36
+          ],
+          "rSh": [
+            174,
+            8,
+            36
+          ],
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.4,
+          "arch": -10,
+          "headTilt": -4,
+          "lSh": [
+            172,
+            8,
+            36
+          ],
+          "rSh": [
+            172,
+            8,
+            36
+          ],
+          "lHip": [
+            14,
+            0,
+            0
+          ],
+          "rHip": [
+            14,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.7,
+          "arch": 14,
+          "headTilt": 10,
+          "lSh": [
+            172,
+            8,
+            36
+          ],
+          "rSh": [
+            172,
+            8,
+            36
+          ],
+          "lHip": [
+            -10,
+            0,
+            0
+          ],
+          "rHip": [
+            -10,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": 4,
+          "headTilt": 12,
+          "lSh": [
+            174,
+            8,
+            36
+          ],
+          "rSh": [
+            174,
+            8,
+            36
+          ],
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

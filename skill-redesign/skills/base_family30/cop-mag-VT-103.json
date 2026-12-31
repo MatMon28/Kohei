@@ -1,0 +1,248 @@
+{
+  "id": "cop-mag-VT-103",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Handspring forward and salto forward tucked with 3/2 turn (Cuervo tucked with 1/1 turn)",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR1_103.svg",
+  "rig": {
+    "type": "VT",
+    "springboardX": -2.05,
+    "tableX": -0.25,
+    "tableY": 1.35,
+    "matStart": 0.85,
+    "matEnd": 6.15
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 56
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "hs_entry",
+      "entryStyle": "handspring",
+      "preFlightX": -1.38,
+      "preFlightY": 2.02,
+      "blockPitch": 186
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "post",
+      "startPos": [
+        0.22,
+        2.38,
+        0
+      ],
+      "endPos": [
+        5.38,
+        1.04,
+        0
+      ],
+      "apexY": 3.68,
+      "direction": "CW",
+      "startPitch": 198,
+      "somersaultDeg": 514,
+      "startTwist": 0,
+      "twistDeg": 540,
+      "twistStartT": 0.1,
+      "twistEndT": 0.94,
+      "tValues": [
+        0.14,
+        0.3,
+        0.46,
+        0.62,
+        0.78,
+        0.92
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.14,
+          "pose": "tuck",
+          "arch": -28,
+          "lHip": [
+            122,
+            0,
+            0
+          ],
+          "rHip": [
+            122,
+            0,
+            0
+          ],
+          "lKnee": 120,
+          "rKnee": 120
+        },
+        {
+          "t": 0.3,
+          "pose": "tuck",
+          "arch": -32,
+          "lHip": [
+            126,
+            0,
+            0
+          ],
+          "rHip": [
+            126,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122
+        },
+        {
+          "t": 0.46,
+          "pose": "tuck",
+          "arch": -32,
+          "lHip": [
+            126,
+            0,
+            0
+          ],
+          "rHip": [
+            126,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122
+        },
+        {
+          "t": 0.62,
+          "pose": "tuck",
+          "arch": -30,
+          "lHip": [
+            120,
+            0,
+            0
+          ],
+          "rHip": [
+            120,
+            0,
+            0
+          ],
+          "lKnee": 112,
+          "rKnee": 112
+        },
+        {
+          "t": 0.78,
+          "pose": "tuck_open",
+          "arch": -10,
+          "lHip": [
+            46,
+            0,
+            0
+          ],
+          "rHip": [
+            46,
+            0,
+            0
+          ],
+          "lKnee": 24,
+          "rKnee": 24
+        },
+        {
+          "t": 0.92,
+          "arch": -4,
+          "headTilt": 6,
+          "lSh": [
+            126,
+            12,
+            0
+          ],
+          "rSh": [
+            126,
+            12,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [
+        5.72,
+        0.92,
+        0
+      ],
+      "pitch": 708,
+      "twist": 540,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [
+        116,
+        14,
+        0
+      ],
+      "rSh": [
+        116,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pins": {
+        "lFoot": {
+          "to": [
+            5.72,
+            0.14,
+            0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            5.72,
+            0.14,
+            -0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "tw",
+      "type": "twistArrow",
+      "phase": 5,
+      "turns": "3/2",
+      "dir": 1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    }
+  ]
+}

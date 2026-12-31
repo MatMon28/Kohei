@@ -1,0 +1,432 @@
+{
+  "id": "cop-mag-VT-125",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Tsukahara straight with 1/1 turn or Kasamatsu straight",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR1_125.svg",
+  "layout": {
+    "rowGapPx": 14,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "tsukahara_straight_full",
+      "rig": {
+        "type": "VT",
+        "springboardX": -2.2,
+        "tableX": -0.25,
+        "tableY": 1.35,
+        "matStart": 0.95,
+        "matEnd": 4.65
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 68
+      },
+      "segments": [
+        {
+          "type": "VaultEntrySegment",
+          "id": "t125_ea",
+          "entryStyle": "tsukahara",
+          "preFlightX": -1.55,
+          "preFlightY": 2.02,
+          "blockPitch": 176
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "t125_pa",
+          "startPos": [
+            0.35,
+            2.38,
+            0
+          ],
+          "endPos": [
+            4.05,
+            1.02,
+            0
+          ],
+          "apexY": 3.48,
+          "direction": "CW",
+          "startPitch": 184,
+          "somersaultDeg": 520,
+          "startTwist": 180,
+          "twistDeg": 360,
+          "twistStartT": 0.12,
+          "twistEndT": 0.86,
+          "tValues": [
+            0.2,
+            0.5,
+            0.8
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.2,
+              "arch": 0,
+              "headTilt": 0,
+              "lSh": [
+                24,
+                -10,
+                20
+              ],
+              "rSh": [
+                24,
+                -10,
+                20
+              ],
+              "lElb": 114,
+              "rElb": 114,
+              "allowBentArms": true,
+              "lHip": [
+                0,
+                0,
+                0
+              ],
+              "rHip": [
+                0,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.5,
+              "arch": 0,
+              "headTilt": 0,
+              "lSh": [
+                24,
+                -10,
+                20
+              ],
+              "rSh": [
+                24,
+                -10,
+                20
+              ],
+              "lElb": 114,
+              "rElb": 114,
+              "allowBentArms": true,
+              "lHip": [
+                0,
+                0,
+                0
+              ],
+              "rHip": [
+                0,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.8,
+              "arch": 0,
+              "headTilt": 6,
+              "lSh": [
+                124,
+                24,
+                0
+              ],
+              "rSh": [
+                124,
+                24,
+                0
+              ],
+              "lElb": 14,
+              "rElb": 14,
+              "lHip": [
+                8,
+                0,
+                0
+              ],
+              "rHip": [
+                8,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t125_la",
+          "role": "exit",
+          "emphasis": "exit",
+          "pos": [
+            4.32,
+            0.92,
+            0
+          ],
+          "pitch": 700,
+          "twist": 540,
+          "arch": -4,
+          "headTilt": 8,
+          "lSh": [
+            104,
+            14,
+            0
+          ],
+          "rSh": [
+            104,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            50,
+            0,
+            0
+          ],
+          "rHip": [
+            50,
+            0,
+            0
+          ],
+          "lKnee": 46,
+          "rKnee": 46,
+          "legsTogether": true,
+          "allowBentLegs": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "lFootAngle": 97,
+          "rFootAngle": 97,
+          "anchor": {
+            "joint": "feetMid",
+            "to": [
+              4.32,
+              0.14,
+              0
+            ]
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "t125_twa",
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "1/1",
+          "dir": 1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "kasamatsu_straight",
+      "rig": {
+        "type": "VT",
+        "springboardX": -2.2,
+        "tableX": -0.25,
+        "tableY": 1.35,
+        "matStart": 0.95,
+        "matEnd": 4.65
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 2,
+        "scale": 68
+      },
+      "segments": [
+        {
+          "type": "VaultEntrySegment",
+          "id": "t125_eb",
+          "entryStyle": "tsukahara",
+          "preFlightX": -1.55,
+          "preFlightY": 2.02,
+          "blockPitch": 176
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "t125_pb",
+          "startPos": [
+            0.35,
+            2.38,
+            0
+          ],
+          "endPos": [
+            4.05,
+            1.02,
+            0
+          ],
+          "apexY": 3.48,
+          "direction": "CW",
+          "startPitch": 184,
+          "somersaultDeg": 520,
+          "startTwist": 90,
+          "twistDeg": 270,
+          "twistStartT": 0.06,
+          "twistEndT": 0.82,
+          "tValues": [
+            0.2,
+            0.5,
+            0.8
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.2,
+              "arch": 0,
+              "headTilt": 0,
+              "lSh": [
+                24,
+                -10,
+                20
+              ],
+              "rSh": [
+                24,
+                -10,
+                20
+              ],
+              "lElb": 114,
+              "rElb": 114,
+              "allowBentArms": true,
+              "lHip": [
+                0,
+                0,
+                0
+              ],
+              "rHip": [
+                0,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.5,
+              "arch": 0,
+              "headTilt": 0,
+              "lSh": [
+                24,
+                -10,
+                20
+              ],
+              "rSh": [
+                24,
+                -10,
+                20
+              ],
+              "lElb": 114,
+              "rElb": 114,
+              "allowBentArms": true,
+              "lHip": [
+                0,
+                0,
+                0
+              ],
+              "rHip": [
+                0,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.8,
+              "arch": 0,
+              "headTilt": 6,
+              "lSh": [
+                124,
+                24,
+                0
+              ],
+              "rSh": [
+                124,
+                24,
+                0
+              ],
+              "lElb": 14,
+              "rElb": 14,
+              "lHip": [
+                8,
+                0,
+                0
+              ],
+              "rHip": [
+                8,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t125_lb",
+          "role": "exit",
+          "emphasis": "exit",
+          "pos": [
+            4.32,
+            0.92,
+            0
+          ],
+          "pitch": 740,
+          "twist": 360,
+          "arch": -4,
+          "headTilt": 8,
+          "lSh": [
+            104,
+            14,
+            0
+          ],
+          "rSh": [
+            104,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            50,
+            0,
+            0
+          ],
+          "rHip": [
+            50,
+            0,
+            0
+          ],
+          "lKnee": 46,
+          "rKnee": 46,
+          "legsTogether": true,
+          "allowBentLegs": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "lFootAngle": 97,
+          "rFootAngle": 97,
+          "anchor": {
+            "joint": "feetMid",
+            "to": [
+              4.32,
+              0.14,
+              0
+            ]
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "t125_twb",
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "1/1",
+          "dir": 1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

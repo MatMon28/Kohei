@@ -1,0 +1,404 @@
+{
+  "id": "cop-mag-PB-II.8",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Any press with bent arm straight body, or straight arm bent body to handstand on 1 or 2 rails (2 s.), also straddled",
+  "originalRef": "public/cop-media/skills/mag/PB/PB_GR2_008.svg",
+  "layout": {
+    "rowGapPx": 10,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "bent_arm_straight_body",
+      "rig": {
+        "type": "PB",
+        "xStart": -3.05,
+        "xEnd": 3.05,
+        "railY": 1.65,
+        "railHalfGap": 0.24,
+        "showUprights": false,
+        "stations": [
+          -2.35,
+          -0.62,
+          0.85,
+          2.25
+        ],
+        "floorY": 0.72
+      },
+      "camera": {
+        "yaw": 8,
+        "pitch": 6,
+        "scale": 80
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p8_lsit",
+          "role": "entry",
+          "station": 0,
+          "pose": "l_sit",
+          "pos": [
+            -2.35,
+            1.72,
+            0
+          ],
+          "pitch": 0,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p8_planche",
+          "role": "setup",
+          "station": 1,
+          "pos": [
+            -0.72,
+            1.96,
+            0
+          ],
+          "pitch": 88,
+          "twist": 0,
+          "arch": -4,
+          "headTilt": 16,
+          "lSh": [
+            58,
+            16,
+            0
+          ],
+          "rSh": [
+            58,
+            16,
+            0
+          ],
+          "lElb": 62,
+          "rElb": 62,
+          "lHip": [
+            4,
+            0,
+            0
+          ],
+          "rHip": [
+            4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "allowBentArms": true,
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p8_press",
+          "role": "core",
+          "station": 2,
+          "pos": [
+            0.68,
+            2.28,
+            0
+          ],
+          "pitch": 138,
+          "twist": 0,
+          "arch": -2,
+          "headTilt": 16,
+          "lSh": [
+            132,
+            12,
+            0
+          ],
+          "rSh": [
+            132,
+            12,
+            0
+          ],
+          "lElb": 38,
+          "rElb": 38,
+          "lHip": [
+            2,
+            0,
+            0
+          ],
+          "rHip": [
+            2,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "allowBentArms": true,
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p8_hs1",
+          "role": "exit",
+          "station": 3,
+          "pose": "pb_support_hs",
+          "pos": [
+            2.02,
+            2.68,
+            0
+          ],
+          "pitch": 180,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "p8_hold1",
+          "type": "holdBadge",
+          "phase": 3,
+          "text": "2s",
+          "offset": [
+            0,
+            -1.25,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "straight_arm_straddle",
+      "rig": {
+        "type": "PB",
+        "xStart": -2.75,
+        "xEnd": 2.75,
+        "railY": 1.65,
+        "railHalfGap": 0.24,
+        "showUprights": false,
+        "stations": [
+          -1.9,
+          -0.68,
+          0.72,
+          2.02
+        ],
+        "floorY": 0.72
+      },
+      "camera": {
+        "yaw": 10,
+        "pitch": 7,
+        "scale": 82
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p8b_lsit",
+          "role": "entry",
+          "station": 0,
+          "pos": [
+            -2.06,
+            1.74,
+            0
+          ],
+          "pitch": 16,
+          "twist": 0,
+          "arch": -10,
+          "headTilt": 6,
+          "lSh": [
+            -14,
+            10,
+            0
+          ],
+          "rSh": [
+            -14,
+            10,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            108,
+            46,
+            12
+          ],
+          "rHip": [
+            108,
+            46,
+            12
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p8b_press1",
+          "role": "setup",
+          "station": 1,
+          "pos": [
+            -0.58,
+            2.46,
+            0
+          ],
+          "pitch": 104,
+          "twist": 0,
+          "arch": -14,
+          "headTilt": 14,
+          "lSh": [
+            132,
+            10,
+            0
+          ],
+          "rSh": [
+            132,
+            10,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            108,
+            54,
+            14
+          ],
+          "rHip": [
+            108,
+            54,
+            14
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p8b_press2",
+          "role": "core",
+          "station": 2,
+          "pos": [
+            0.72,
+            2.64,
+            0
+          ],
+          "pitch": 154,
+          "twist": 0,
+          "arch": -4,
+          "headTilt": 16,
+          "lSh": [
+            168,
+            8,
+            0
+          ],
+          "rSh": [
+            168,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            42,
+            42,
+            10
+          ],
+          "rHip": [
+            42,
+            42,
+            10
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "p8b_hs2",
+          "role": "exit",
+          "station": 3,
+          "pose": "pb_support_hs",
+          "pos": [
+            2.02,
+            2.68,
+            0
+          ],
+          "pitch": 180,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "pins": {
+            "lHand": {
+              "anchor": "pbRailL"
+            },
+            "rHand": {
+              "anchor": "pbRailR"
+            }
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "p8_hold2",
+          "type": "holdBadge",
+          "phase": 3,
+          "text": "2s",
+          "offset": [
+            0,
+            -1.25,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

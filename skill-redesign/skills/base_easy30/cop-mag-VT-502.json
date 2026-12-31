@@ -1,0 +1,206 @@
+{
+  "id": "cop-mag-VT-502",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Round-off, handspring backward with 1/2 turn",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR5_502.svg",
+  "rig": {
+    "type": "VT",
+    "springboardX": -2.35,
+    "tableX": -0.05,
+    "tableY": 1.35,
+    "matStart": 0.9,
+    "matEnd": 4.15
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 74
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "yur_entry",
+      "entryStyle": "yurchenko",
+      "flicFlacX": -1.4,
+      "flicFlacY": 2.26,
+      "blockPitch": 164
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "yur_post",
+      "startPos": [
+        0.32,
+        2.4,
+        0
+      ],
+      "endPos": [
+        3.3000000000000003,
+        1.14,
+        0
+      ],
+      "apexY": 3.04,
+      "direction": "CW",
+      "startPitch": 174,
+      "somersaultDeg": 176,
+      "startTwist": 180,
+      "twistDeg": 180,
+      "tValues": [
+        0.22,
+        0.52,
+        0.82
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.22,
+          "arch": 12,
+          "headTilt": 10,
+          "lSh": [
+            164,
+            8,
+            0
+          ],
+          "rSh": [
+            164,
+            8,
+            0
+          ],
+          "lHip": [
+            -6,
+            0,
+            0
+          ],
+          "rHip": [
+            -6,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.52,
+          "arch": 2,
+          "headTilt": 4,
+          "lSh": [
+            18,
+            22,
+            0
+          ],
+          "rSh": [
+            18,
+            22,
+            0
+          ],
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.82,
+          "arch": -4,
+          "headTilt": 6,
+          "lSh": [
+            128,
+            12,
+            0
+          ],
+          "rSh": [
+            128,
+            12,
+            0
+          ],
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ]
+        }
+      ],
+      "twistStartT": 0.2,
+      "twistEndT": 0.88
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [
+        3.8000000000000003,
+        0.92,
+        0
+      ],
+      "pitch": 372,
+      "twist": 360,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [
+        116,
+        14,
+        0
+      ],
+      "rSh": [
+        116,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "pins": {
+        "lFoot": {
+          "to": [
+            3.8,
+            0.14,
+            0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            3.8,
+            0.14,
+            -0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "tw",
+      "type": "twistArrow",
+      "phase": 5,
+      "turns": "½",
+      "dir": 1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    }
+  ]
+}

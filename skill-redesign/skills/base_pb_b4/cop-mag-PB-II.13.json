@@ -1,0 +1,211 @@
+{
+  "id": "cop-mag-PB-II.13",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Straddle cut backward to support",
+  "originalRef": "public/cop-media/skills/mag/PB/PB_GR2_013.svg",
+  "rig": {
+    "type": "PB",
+    "xStart": -3.15,
+    "xEnd": 3.15,
+    "railY": 1.72,
+    "railHalfGap": 0.24,
+    "showUprights": false,
+    "stations": [
+      -2.45,
+      -1.22,
+      0,
+      1.25,
+      2.45
+    ],
+    "floorY": 0.72
+  },
+  "camera": {
+    "yaw": 10,
+    "pitch": 7,
+    "scale": 80
+  },
+  "segments": [
+    {
+      "type": "PbSwingSegment",
+      "id": "scb_sw",
+      "mode": "support",
+      "stations": [
+        0,
+        1
+      ],
+      "pitches": [
+        42,
+        -32
+      ],
+      "twist": 0,
+      "legsTogether": true,
+      "roles": [
+        "entry",
+        "setup"
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "scb_fwd",
+      "role": "setup",
+      "station": 2,
+      "pos": [
+        0,
+        1.98,
+        0
+      ],
+      "pitch": -44,
+      "twist": 0,
+      "arch": -8,
+      "headTilt": 4,
+      "lSh": [
+        -28,
+        12,
+        0
+      ],
+      "rSh": [
+        -28,
+        12,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        36,
+        32,
+        8
+      ],
+      "rHip": [
+        36,
+        32,
+        8
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pbRailL"
+        },
+        "rHand": {
+          "anchor": "pbRailR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "scb_cut",
+      "role": "core",
+      "station": 3,
+      "pos": [
+        1.25,
+        2.24,
+        0
+      ],
+      "pitch": 18,
+      "twist": 0,
+      "arch": -18,
+      "headTilt": -6,
+      "lSh": [
+        52,
+        26,
+        0
+      ],
+      "rSh": [
+        52,
+        26,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        108,
+        56,
+        14
+      ],
+      "rHip": [
+        108,
+        56,
+        14
+      ],
+      "lKnee": 0,
+      "rKnee": 0
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "scb_catch",
+      "role": "exit",
+      "station": 4,
+      "pos": [
+        2.45,
+        2.24,
+        0
+      ],
+      "pitch": 62,
+      "twist": 0,
+      "arch": -12,
+      "headTilt": 10,
+      "lSh": [
+        56,
+        12,
+        0
+      ],
+      "rSh": [
+        56,
+        12,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        72,
+        42,
+        10
+      ],
+      "rHip": [
+        72,
+        42,
+        10
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pbRailL"
+        },
+        "rHand": {
+          "anchor": "pbRailR"
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "scb_dir1",
+      "type": "swingArc",
+      "pivot": [
+        -1.84,
+        1.72,
+        0
+      ],
+      "radius": 0.92,
+      "startDeg": -146,
+      "endDeg": -38
+    },
+    {
+      "id": "scb_dir2",
+      "type": "swingArc",
+      "pivot": [
+        1.25,
+        2.15,
+        0
+      ],
+      "radius": 0.72,
+      "startDeg": 118,
+      "endDeg": 28
+    }
+  ]
+}

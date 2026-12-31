@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { getVerySimilarGroup, loadOverlaps } from '../skill-redesign/engine/overlaps.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = path.resolve(__dirname, '..');
@@ -27,6 +28,7 @@ const SKILL_REDESIGN_CORE_FILES = [
   'skill-redesign/engine/arrows.mjs',
   'skill-redesign/engine/renderer.mjs',
   'skill-redesign/engine/validate.mjs',
+  'skill-redesign/engine/overlaps.mjs',
   'skill-redesign/gallery/canvas-preview-builder.py',
 ];
 
@@ -434,8 +436,8 @@ function formatOriginalRef(skillImagePath) {
     : normalizeRelPath(skillImagePath);
 }
 
-function loadCompletedSkillIds(rootDir) {
-  const completed = new Set();
+function loadCompletedSkillFiles(rootDir) {
+  const completed = new Map();
   const skillsDir = path.join(rootDir, 'skill-redesign', 'skills');
   if (!fs.existsSync(skillsDir)) return completed;
   const visit = (dir) => {
@@ -443,7 +445,8 @@ function loadCompletedSkillIds(rootDir) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) visit(full);
       else if (entry.name.endsWith('.json')) {
-        completed.add(path.basename(entry.name, '.json'));
+        const id = path.basename(entry.name, '.json');
+        completed.set(id, normalizeRelPath(path.relative(rootDir, full)));
       }
     }
   };
@@ -497,23 +500,28 @@ function buildSkillRedesignPreamble({
     '   - `legsTogether: true` on closed-leg phases; `handFlat: true` on flat supporting palms (fingers pointing forward under face/chest); `footFlat: false` on all airborne/unanchored feet.',
     '   - Exact CoP key-frame count (do not pad filler frames), zero apparatus penetration, and direction arrows (`swingArc`/`orbitArrow`/`twistArrow`/`holdBadge`) whenever needed.',
     '4. **Output Format & Final ZIP Handoff:** Return clean standalone JSON per skill (`engineVersion: 2`, `id`, `discipline`, `apparatus`, `nameEn`, `originalRef`, plus `extends` or `rig`/`camera`/`segments`/`rows`/`arrows`). Render a side-by-side comparison (`Original CoP` vs `New Style A3 SVG` via the bundled engine) for user review; once approved, package `manifest.json`, `skills/<batch>/<id>.json`, optional `families/<id>.json`, and `docs-updates/*.md` into `skill-redesign-<batch>.zip` for `prompts/`.',
+    '5. **MAG/WAG Deduplication:** Never author duplicate JSONs for `identical` MAG/WAG aliases (`engine/overlaps.mjs` auto-generates the opposite-gender SVG and HB↔UB rig from the primary spec). When `Target CoP Skills Metadata` includes a `reuseHint`, adapt the bundled partner JSON with minimal overrides.',
   ];
 
   if (targetSkills.length > 0) {
-    const compact = targetSkills.map((s) => ({
-      id: s.id,
-      discipline: s.discipline,
-      apparatus: s.apparatus,
-      codeNumber: s.codeNumber,
-      elementGroup: s.elementGroup,
-      nameEn: s.nameEn,
-      difficultyLetter: s.difficultyLetter,
-      difficultyValue: s.difficultyValue,
-      isDismount: s.isDismount,
-      hasLanding: s.hasLanding,
-      originalRef: formatOriginalRef(s.skillImagePath),
-      copMeta: s.copMeta,
-    }));
+    const compact = targetSkills.map((s) => {
+      const item = {
+        id: s.id,
+        discipline: s.discipline,
+        apparatus: s.apparatus,
+        codeNumber: s.codeNumber,
+        elementGroup: s.elementGroup,
+        nameEn: s.nameEn,
+        difficultyLetter: s.difficultyLetter,
+        difficultyValue: s.difficultyValue,
+        isDismount: s.isDismount,
+        hasLanding: s.hasLanding,
+        originalRef: formatOriginalRef(s.skillImagePath),
+        copMeta: s.copMeta,
+      };
+      if (s._reuseHint) item.reuseHint = s._reuseHint;
+      return item;
+    });
     const refAttachHint =
       refsMode === 'pdf' && refsFileName
         ? `Attach the companion reference PDF (\`${refsFileName}\`) alongside this bundle — every target skill image is labeled with its ID and name:`
@@ -617,6 +625,9 @@ export function resolvePreset(
   const targetSkills = [];
   const skillRefs = [];
   const catalog = loadCopCatalogIndex(rootDir);
+  const overlaps = loadOverlaps(path.join(rootDir, 'skill-redesign'));
+  const identicalAliasIds = new Set(overlaps.identical.map((p) => p.alias));
+  const completedFiles = loadCompletedSkillFiles(rootDir);
 
   if (skills && skills.length > 0) {
     const missingSkills = [];
@@ -658,12 +669,13 @@ export function resolvePreset(
       );
     }
     const appSet = normalizedApparatus.length > 0 ? new Set(normalizedApparatus) : null;
-    const completedIds = includeDone ? new Set() : loadCompletedSkillIds(rootDir);
+    const completedIds = includeDone ? new Set() : new Set(completedFiles.keys());
     for (const entry of catalog.values()) {
       if (appSet && !appSet.has(String(entry.apparatus).toUpperCase())) continue;
       if (normalizedDiscipline && String(entry.discipline).toUpperCase() !== normalizedDiscipline) continue;
       if (normalizedGroups && !normalizedGroups.has(Number(entry.elementGroup))) continue;
       if (!includeDone && completedIds.has(entry.id)) continue;
+      if (!includeDone && identicalAliasIds.has(entry.id)) continue;
       if (!hasIllustratedRefFile(rootDir, entry)) continue;
       targetSkills.push(entry);
       if (normalizedLimit !== null && targetSkills.length >= normalizedLimit) break;
@@ -672,6 +684,28 @@ export function resolvePreset(
       throw new Error('No matching illustrated CoP skills found for the selected filters.');
     }
   }
+
+  // Attach verySimilar reuseHints and collect already-done partner JSONs to bundle
+  const extraPartnerFiles = [];
+  const extraPartnerSeen = new Set();
+  const annotatedTargets = targetSkills.map((entry) => {
+    const vsGroup = getVerySimilarGroup(entry.id, overlaps);
+    if (!vsGroup) return entry;
+    const donePartnerId = (vsGroup.done ?? []).find((id) => id !== entry.id && completedFiles.has(id));
+    if (donePartnerId) {
+      const partnerPath = completedFiles.get(donePartnerId);
+      if (partnerPath && !extraPartnerSeen.has(partnerPath)) {
+        extraPartnerSeen.add(partnerPath);
+        extraPartnerFiles.push(partnerPath);
+      }
+      return { ...entry, _reuseHint: `${donePartnerId} (${partnerPath}) — ${vsGroup.diff}` };
+    }
+    const fallbackId = (vsGroup.mag ?? []).find((id) => id !== entry.id) ?? (vsGroup.wag ?? []).find((id) => id !== entry.id);
+    if (fallbackId) {
+      return { ...entry, _reuseHint: `${fallbackId} — ${vsGroup.diff}` };
+    }
+    return entry;
+  });
 
   for (const entry of targetSkills) {
     const refRelPath = `skill-redesign/cache/refs/${entry.id}.png`;
@@ -701,6 +735,7 @@ export function resolvePreset(
     ...familyPatterns,
     ...SKILL_REDESIGN_CORE_FILES.slice(7),
     ...examplePatterns,
+    ...extraPartnerFiles,
   ];
 
   const { files, missing } = expandFileSpecs(rootDir, specs);
@@ -719,7 +754,7 @@ export function resolvePreset(
   const preamble = buildSkillRedesignPreamble({
     presetId: preset.id,
     apparatusList: scopedApparatus,
-    targetSkills,
+    targetSkills: annotatedTargets,
     includeExamples,
     refsMode: normalizedRefs,
     refsFileName,

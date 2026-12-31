@@ -6,6 +6,7 @@
  *   - Validates ZIP structure & blocks path traversal / disallowed paths
  *   - Copies `skills/<batchDir>/<id>.json` -> `skill-redesign/skills/<batchDir>/<id>.json`
  *   - Copies optional `families/<id>.json` -> `skill-redesign/families/<id>.json`
+ *   - Copies optional `scripts/<name>.mjs|.js` -> `skill-redesign/scripts/<name>.mjs|.js`
  *   - Prints extracted `docs-updates/*.md` content and exact next preflight/widget commands
  *   - Optionally deletes the processed ZIP from `prompts/` via `--clean-zip`
  *
@@ -97,6 +98,7 @@ function stripOptionalTopFolder(entries) {
       e.name === 'manifest.json' ||
       e.name.startsWith('skills/') ||
       e.name.startsWith('families/') ||
+      e.name.startsWith('scripts/') ||
       e.name.startsWith('docs-updates/'),
   );
   if (!hasKnownRoot && firstSegments.size === 1) {
@@ -126,6 +128,10 @@ function classifyZipEntry(relPath) {
     const [, fileName] = relPath.split('/');
     return { kind: 'family', fileName };
   }
+  if (/^scripts\/[A-Za-z0-9][A-Za-z0-9_.-]*\.(mjs|js)$/.test(relPath)) {
+    const [, fileName] = relPath.split('/');
+    return { kind: 'script', fileName };
+  }
   if (/^docs-updates\/[A-Za-z0-9_.-]+\.(md|txt)$/.test(relPath)) {
     const [, fileName] = relPath.split('/');
     return { kind: 'docUpdate', fileName };
@@ -152,6 +158,7 @@ export function importGeminiZip({
   let manifest = null;
   const skillWrites = [];
   const familyWrites = [];
+  const scriptWrites = [];
   const docUpdates = [];
   const disallowed = [];
 
@@ -209,6 +216,20 @@ export function importGeminiZip({
         existed: fs.existsSync(targetAbs),
         content: text.endsWith('\n') ? text : `${text}\n`,
       });
+    } else if (cls.kind === 'script') {
+      if (text.trim().length === 0) {
+        throw new Error(`Script file "${entry.name}" is empty.`);
+      }
+      const targetRel = `skill-redesign/scripts/${cls.fileName}`;
+      const targetAbs = path.join(rootDir, targetRel);
+      scriptWrites.push({
+        name: cls.fileName,
+        zipPath: entry.name,
+        targetRel,
+        targetAbs,
+        existed: fs.existsSync(targetAbs),
+        content: text.endsWith('\n') ? text : `${text}\n`,
+      });
     } else if (cls.kind === 'docUpdate') {
       docUpdates.push({
         name: cls.fileName,
@@ -222,15 +243,22 @@ export function importGeminiZip({
 
   if (disallowed.length > 0) {
     throw new Error(
-      `ZIP contains disallowed file(s) outside manifest.json, skills/<dir>/<id>.json, families/<id>.json, docs-updates/*.md:\n${disallowed.map((d) => `  - ${d}`).join('\n')}`,
+      `ZIP contains disallowed file(s) outside manifest.json, skills/<dir>/<id>.json, families/<id>.json, scripts/<name>.mjs|.js, docs-updates/*.md:\n${disallowed.map((d) => `  - ${d}`).join('\n')}`,
     );
   }
-  if (skillWrites.length === 0 && familyWrites.length === 0 && docUpdates.length === 0) {
-    throw new Error(`ZIP archive "${absZip}" contains no importable skills, families, or doc updates.`);
+  if (
+    skillWrites.length === 0 &&
+    familyWrites.length === 0 &&
+    scriptWrites.length === 0 &&
+    docUpdates.length === 0
+  ) {
+    throw new Error(
+      `ZIP archive "${absZip}" contains no importable skills, families, scripts, or doc updates.`,
+    );
   }
 
   if (!dryRun) {
-    for (const item of [...familyWrites, ...skillWrites]) {
+    for (const item of [...familyWrites, ...scriptWrites, ...skillWrites]) {
       fs.mkdirSync(path.dirname(item.targetAbs), { recursive: true });
       fs.writeFileSync(item.targetAbs, item.content, 'utf8');
     }
@@ -257,6 +285,11 @@ export function importGeminiZip({
       action: existed ? 'updated' : 'created',
     })),
     families: familyWrites.map(({ name, targetRel, existed }) => ({
+      name,
+      targetRel,
+      action: existed ? 'updated' : 'created',
+    })),
+    scripts: scriptWrites.map(({ name, targetRel, existed }) => ({
       name,
       targetRel,
       action: existed ? 'updated' : 'created',
@@ -326,6 +359,10 @@ if (isMain) {
     if (result.families.length > 0) {
       console.log(`\nFamilies (${result.families.length}):`);
       for (const f of result.families) console.log(`  [${f.action}] ${f.targetRel}`);
+    }
+    if (result.scripts.length > 0) {
+      console.log(`\nScripts (${result.scripts.length}):`);
+      for (const s of result.scripts) console.log(`  [${s.action}] ${s.targetRel}`);
     }
     if (result.skills.length > 0) {
       console.log(`\nSkills (${result.skills.length}):`);

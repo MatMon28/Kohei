@@ -1,0 +1,337 @@
+{
+  "id": "cop-mag-VT-118",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Handspring forward and salto forward straight with 3/1 turn",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR1_118.svg",
+  "extends": "vt_handspring_v3",
+  "rig": {
+    "type": "VT",
+    "springboardX": -2.05,
+    "tableX": -0.25,
+    "tableY": 1.35,
+    "matStart": 0.85,
+    "matEnd": 7.95
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 40
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "hs_entry",
+      "entryStyle": "handspring",
+      "preFlightX": -1.38,
+      "preFlightY": 2.02,
+      "blockPitch": 186
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "post",
+      "startPos": [
+        0.22,
+        2.38,
+        0
+      ],
+      "endPos": [
+        7.05,
+        1.04,
+        0
+      ],
+      "apexY": 4.45,
+      "direction": "CW",
+      "startPitch": 196,
+      "somersaultDeg": 524,
+      "startTwist": 0,
+      "twistDeg": 1080,
+      "twistStartT": 0,
+      "twistEndT": 0.98,
+      "tValues": [
+        0.125,
+        0.25,
+        0.375,
+        0.5,
+        0.625,
+        0.75,
+        0.875
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.125,
+          "arch": 12,
+          "headTilt": 6,
+          "lSh": [
+            162,
+            10,
+            0
+          ],
+          "rSh": [
+            162,
+            10,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -6,
+            0,
+            0
+          ],
+          "rHip": [
+            -6,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.25,
+          "arch": 4,
+          "headTilt": 4,
+          "lSh": [
+            38,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 100,
+          "rElb": 104,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.375,
+          "arch": 4,
+          "headTilt": 4,
+          "lSh": [
+            38,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 100,
+          "rElb": 104,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.5,
+          "arch": 4,
+          "headTilt": 4,
+          "lSh": [
+            38,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 100,
+          "rElb": 104,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.625,
+          "arch": 4,
+          "headTilt": 4,
+          "lSh": [
+            38,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 100,
+          "rElb": 104,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.75,
+          "arch": 4,
+          "headTilt": 4,
+          "lSh": [
+            38,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 100,
+          "rElb": 104,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.875,
+          "arch": 4,
+          "headTilt": 4,
+          "lSh": [
+            84,
+            52,
+            0
+          ],
+          "rSh": [
+            84,
+            52,
+            0
+          ],
+          "lElb": 16,
+          "rElb": 16,
+          "lHip": [
+            6,
+            0,
+            0
+          ],
+          "rHip": [
+            6,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [
+        7.45,
+        0.92,
+        0
+      ],
+      "pitch": 732,
+      "twist": 1080,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [
+        116,
+        14,
+        0
+      ],
+      "rSh": [
+        116,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pins": {
+        "lFoot": {
+          "to": [
+            7.45,
+            0.14,
+            -0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            7.45,
+            0.14,
+            0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "tw",
+      "type": "twistArrow",
+      "phase": 4,
+      "turns": "3/1",
+      "dir": 1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    }
+  ]
+}

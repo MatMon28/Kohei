@@ -1,0 +1,264 @@
+{
+  "id": "cop-mag-HB-IV.34",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Double salto backward tucked with 2/1 turn",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR4_034.svg",
+  "extends": "hb_dismount_v3",
+  "rig": {
+    "type": "HB",
+    "stations": [
+      -1.45
+    ],
+    "barY": 2.35,
+    "floorY": 0,
+    "uprightDrop": 1.45,
+    "showGuide": false,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 52
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "tap",
+      "station": 0,
+      "pivot": "highBar",
+      "rotation": "backward",
+      "direction": "CCW",
+      "exactAngles": true,
+      "angles": [
+        -148,
+        -42
+      ],
+      "twist": 0,
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 12,
+          "headTilt": 8,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            -8,
+            0,
+            0
+          ],
+          "rHip": [
+            -8,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -16,
+          "headTilt": -6,
+          "lSh": [
+            168,
+            6,
+            0
+          ],
+          "rSh": [
+            168,
+            6,
+            0
+          ],
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "dbl_tuck_2_1",
+      "startPos": [
+        -0.35,
+        2.35,
+        0
+      ],
+      "endPos": [
+        6.45,
+        1.08,
+        0
+      ],
+      "apexY": 3.75,
+      "direction": "CCW",
+      "startPitch": -46,
+      "somersaultDeg": -654,
+      "startTwist": 0,
+      "twistDeg": 720,
+      "twistStartT": 0.1,
+      "twistEndT": 0.92,
+      "tValues": [
+        0.1,
+        0.22,
+        0.33,
+        0.45,
+        0.57,
+        0.69,
+        0.8,
+        0.92
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.1,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.22,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.33,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.45,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.57,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.69,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.8,
+          "pose": "tuck_open"
+        },
+        {
+          "t": 0.92,
+          "arch": -4,
+          "headTilt": 6,
+          "lSh": [
+            126,
+            12,
+            0
+          ],
+          "rSh": [
+            126,
+            12,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [
+        6.95,
+        0.78,
+        0
+      ],
+      "pitch": -708,
+      "twist": 720,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [
+        116,
+        14,
+        0
+      ],
+      "rSh": [
+        116,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pins": {
+        "lFoot": {
+          "to": [
+            6.95,
+            0,
+            0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            6.95,
+            0,
+            -0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "sw",
+      "type": "swingArc",
+      "pivot": "highBar",
+      "radius": 1.18,
+      "startDeg": -150,
+      "endDeg": -40
+    },
+    {
+      "id": "tw",
+      "type": "twistArrow",
+      "phase": 5,
+      "turns": "2/1",
+      "dir": 1,
+      "radius": 0.26,
+      "labelOffset": "auto"
+    }
+  ]
+}

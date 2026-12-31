@@ -1,0 +1,236 @@
+{
+  "id": "cop-mag-HB-III.1",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Kip to handstand or from mixed grip to handstand",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR3_001.svg",
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -2.25,
+      -1.08,
+      0.72,
+      2.25
+    ],
+    "uprightStations": [
+      0,
+      3
+    ],
+    "barY": 2.35,
+    "floorY": 0.55,
+    "showGuide": false,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 80
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "kip_glide",
+      "pivot": "highBar",
+      "stations": [
+        0
+      ],
+      "direction": "CCW",
+      "exactAngles": true,
+      "angles": [
+        -136
+      ],
+      "twist": 0,
+      "legsTogether": true,
+      "roles": [
+        "entry"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": -10,
+          "headTilt": -4,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            14,
+            0,
+            0
+          ],
+          "rHip": [
+            14,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "kip_pike",
+      "role": "setup",
+      "station": 1,
+      "pos": [
+        -0.82,
+        1.54,
+        0
+      ],
+      "pitch": -48,
+      "twist": 0,
+      "arch": -18,
+      "headTilt": -8,
+      "lSh": [
+        146,
+        6,
+        0
+      ],
+      "rSh": [
+        146,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        104,
+        0,
+        0
+      ],
+      "rHip": [
+        104,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        -0.26,
+        -0.97,
+        0
+      ],
+      "autoBarGrip": {
+        "anchor": "highBar"
+      },
+      "gripHalfGap": 0.085
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "kip_pull",
+      "role": "core",
+      "station": 2,
+      "pos": [
+        0.46,
+        2.18,
+        0
+      ],
+      "pitch": -24,
+      "twist": 0,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [
+        26,
+        6,
+        0
+      ],
+      "rSh": [
+        26,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        58,
+        0,
+        0
+      ],
+      "rHip": [
+        58,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        -0.88,
+        0.47,
+        0
+      ],
+      "autoBarGrip": {
+        "anchor": "highBar"
+      },
+      "gripHalfGap": 0.085
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "kip_hs",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 3,
+      "pos": [
+        2.25,
+        2.95,
+        0
+      ],
+      "pitch": -180,
+      "twist": 0,
+      "arch": 0,
+      "headTilt": 14,
+      "lSh": [
+        172,
+        6,
+        0
+      ],
+      "rSh": [
+        172,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": "up",
+      "autoBarGrip": {
+        "anchor": "highBar"
+      },
+      "gripHalfGap": 0.085
+    }
+  ],
+  "arrows": [
+    {
+      "id": "kip_dir",
+      "type": "swingArc",
+      "pivot": "s0.highBar",
+      "radius": 1.18,
+      "startDeg": -138,
+      "endDeg": -48
+    }
+  ]
+}

@@ -1,0 +1,238 @@
+{
+  "id": "cop-wag-BB-6.405",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "Double salto backward tucked",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_6.405_D.webp",
+  "extends": "bb_acro_v3",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": -3.45,
+    "xEnd": -2.15,
+    "beamY": 1.25,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 58
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p_to",
+      "role": "entry",
+      "emphasis": "entry",
+      "pose": "takeoff_back",
+      "pos": [
+        -2.32,
+        2.08,
+        0
+      ],
+      "pitch": 12,
+      "twist": 180,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -2.32,
+          1.25,
+          0
+        ]
+      }
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "p_fl",
+      "startPos": [
+        -1.98,
+        2.34,
+        0
+      ],
+      "endPos": [
+        3.67,
+        1.18,
+        0
+      ],
+      "apexY": 4.24,
+      "direction": "CW",
+      "startPitch": 16,
+      "somersaultDeg": 665,
+      "startTwist": 180,
+      "twistDeg": 0,
+      "twistStartT": 0.1,
+      "twistEndT": 0.88,
+      "tValues": [
+        0.14,
+        0.33,
+        0.52,
+        0.71,
+        0.87
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.14,
+          "pose": "tuck",
+          "arch": -30,
+          "lHip": [
+            122,
+            0,
+            0
+          ],
+          "rHip": [
+            122,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122,
+          "allowBentLegs": true,
+          "allowBentArms": true,
+          "lFootFlat": false,
+          "rFootFlat": false
+        },
+        {
+          "t": 0.33,
+          "pose": "tuck",
+          "arch": -30,
+          "lHip": [
+            122,
+            0,
+            0
+          ],
+          "rHip": [
+            122,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122,
+          "allowBentLegs": true,
+          "allowBentArms": true,
+          "lFootFlat": false,
+          "rFootFlat": false
+        },
+        {
+          "t": 0.52,
+          "pose": "tuck",
+          "arch": -30,
+          "lHip": [
+            122,
+            0,
+            0
+          ],
+          "rHip": [
+            122,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122,
+          "allowBentLegs": true,
+          "allowBentArms": true,
+          "lFootFlat": false,
+          "rFootFlat": false
+        },
+        {
+          "t": 0.71,
+          "pose": "tuck",
+          "arch": -30,
+          "lHip": [
+            122,
+            0,
+            0
+          ],
+          "rHip": [
+            122,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122,
+          "allowBentLegs": true,
+          "allowBentArms": true,
+          "lFootFlat": false,
+          "rFootFlat": false
+        },
+        {
+          "t": 0.87,
+          "pose": "tuck_open",
+          "arch": -10,
+          "lHip": [
+            42,
+            0,
+            0
+          ],
+          "rHip": [
+            42,
+            0,
+            0
+          ],
+          "lKnee": 16,
+          "rKnee": 16,
+          "allowBentLegs": true,
+          "lFootFlat": false,
+          "rFootFlat": false
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "p_land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        3.85,
+        0.84,
+        0
+      ],
+      "pitch": 700,
+      "twist": 180,
+      "arch": -4,
+      "headTilt": 8,
+      "lSh": [
+        104,
+        14,
+        0
+      ],
+      "rSh": [
+        104,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        48,
+        0,
+        0
+      ],
+      "rHip": [
+        48,
+        0,
+        0
+      ],
+      "lKnee": 46,
+      "rKnee": 46,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          3.85,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": []
+}

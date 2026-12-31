@@ -1,0 +1,525 @@
+{
+  "id": "cop-wag-BB-3.507",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "BB",
+  "nameEn": "3/1 turn (1080°) in tuck stand on one leg – free leg straight throughout turn",
+  "originalRef": "public/cop-media/skills/wag/BB/BB_3.507_E.webp",
+  "extends": "bb_turn_v3",
+  "rig": {
+    "type": "BB",
+    "view": "side",
+    "xStart": -5.3,
+    "xEnd": 5.3,
+    "beamY": 1.25,
+    "floorY": 0.85,
+    "stations": [
+      -4.72,
+      -3.67,
+      -2.62,
+      -1.57,
+      -0.52,
+      0.52,
+      1.57,
+      2.62,
+      3.67,
+      4.72
+    ]
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 46
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wt_1080_0",
+      "role": "entry",
+      "station": 0,
+      "pos": [
+        -4.72,
+        1.68,
+        0
+      ],
+      "pitch": 0,
+      "twist": 90,
+      "activeTwistDeg": 0,
+      "arch": 0,
+      "lSh": [
+        0,
+        82,
+        0
+      ],
+      "rSh": [
+        18,
+        78,
+        0
+      ],
+      "lElb": 98,
+      "rElb": 10,
+      "lHip": [
+        96,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        70,
+        0
+      ],
+      "lKnee": 96,
+      "rKnee": 0,
+      "allowBentArms": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": "beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wt_1080_1",
+      "role": "core",
+      "station": 1,
+      "pos": [
+        -3.67,
+        1.68,
+        0
+      ],
+      "pitch": 0,
+      "twist": -30,
+      "activeTwistDeg": -1080,
+      "arch": 0,
+      "headTilt": 0,
+      "lSh": [
+        42,
+        62,
+        0
+      ],
+      "rSh": [
+        42,
+        62,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        80,
+        0,
+        0
+      ],
+      "rHip": [
+        92,
+        12,
+        0
+      ],
+      "lKnee": 114,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": "beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wt_1080_2",
+      "role": "core",
+      "station": 2,
+      "pos": [
+        -2.62,
+        1.68,
+        0
+      ],
+      "pitch": 0,
+      "twist": -150,
+      "activeTwistDeg": -1080,
+      "arch": 0,
+      "headTilt": 0,
+      "lSh": [
+        42,
+        62,
+        0
+      ],
+      "rSh": [
+        42,
+        62,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        80,
+        0,
+        0
+      ],
+      "rHip": [
+        92,
+        12,
+        0
+      ],
+      "lKnee": 114,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": "beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wt_1080_3",
+      "role": "core",
+      "station": 3,
+      "pos": [
+        -1.57,
+        1.68,
+        0
+      ],
+      "pitch": 0,
+      "twist": -270,
+      "activeTwistDeg": -1080,
+      "arch": 0,
+      "headTilt": 0,
+      "lSh": [
+        42,
+        62,
+        0
+      ],
+      "rSh": [
+        42,
+        62,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        80,
+        0,
+        0
+      ],
+      "rHip": [
+        92,
+        12,
+        0
+      ],
+      "lKnee": 114,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": "beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wt_1080_4",
+      "role": "core",
+      "station": 4,
+      "pos": [
+        -0.52,
+        1.68,
+        0
+      ],
+      "pitch": 0,
+      "twist": -390,
+      "activeTwistDeg": -1080,
+      "arch": 0,
+      "headTilt": 0,
+      "lSh": [
+        42,
+        62,
+        0
+      ],
+      "rSh": [
+        42,
+        62,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        80,
+        0,
+        0
+      ],
+      "rHip": [
+        92,
+        12,
+        0
+      ],
+      "lKnee": 114,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": "beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wt_1080_5",
+      "role": "core",
+      "station": 5,
+      "pos": [
+        0.52,
+        1.68,
+        0
+      ],
+      "pitch": 0,
+      "twist": -510,
+      "activeTwistDeg": -1080,
+      "arch": 0,
+      "headTilt": 0,
+      "lSh": [
+        42,
+        62,
+        0
+      ],
+      "rSh": [
+        42,
+        62,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        80,
+        0,
+        0
+      ],
+      "rHip": [
+        92,
+        12,
+        0
+      ],
+      "lKnee": 114,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": "beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wt_1080_6",
+      "role": "core",
+      "station": 6,
+      "pos": [
+        1.57,
+        1.68,
+        0
+      ],
+      "pitch": 0,
+      "twist": -630,
+      "activeTwistDeg": -1080,
+      "arch": 0,
+      "headTilt": 0,
+      "lSh": [
+        42,
+        62,
+        0
+      ],
+      "rSh": [
+        42,
+        62,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        80,
+        0,
+        0
+      ],
+      "rHip": [
+        92,
+        12,
+        0
+      ],
+      "lKnee": 114,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": "beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wt_1080_7",
+      "role": "core",
+      "station": 7,
+      "pos": [
+        2.62,
+        1.68,
+        0
+      ],
+      "pitch": 0,
+      "twist": -750,
+      "activeTwistDeg": -1080,
+      "arch": 0,
+      "headTilt": 0,
+      "lSh": [
+        42,
+        62,
+        0
+      ],
+      "rSh": [
+        42,
+        62,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        80,
+        0,
+        0
+      ],
+      "rHip": [
+        92,
+        12,
+        0
+      ],
+      "lKnee": 114,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": "beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wt_1080_8",
+      "role": "core",
+      "station": 8,
+      "pos": [
+        3.67,
+        1.68,
+        0
+      ],
+      "pitch": 0,
+      "twist": -870,
+      "activeTwistDeg": -1080,
+      "arch": 0,
+      "headTilt": 0,
+      "lSh": [
+        42,
+        62,
+        0
+      ],
+      "rSh": [
+        42,
+        62,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 14,
+      "lHip": [
+        80,
+        0,
+        0
+      ],
+      "rHip": [
+        92,
+        12,
+        0
+      ],
+      "lKnee": 114,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": "beamTop"
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wt_1080_end",
+      "role": "exit",
+      "station": 9,
+      "pos": [
+        4.72,
+        1.68,
+        0
+      ],
+      "pitch": 0,
+      "twist": -990,
+      "activeTwistDeg": 0,
+      "arch": 0,
+      "lSh": [
+        18,
+        78,
+        0
+      ],
+      "rSh": [
+        18,
+        78,
+        0
+      ],
+      "lElb": 10,
+      "rElb": 10,
+      "lHip": [
+        0,
+        70,
+        0
+      ],
+      "rHip": [
+        96,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 96,
+      "allowBentArms": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": "beamTop"
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "tw",
+      "type": "twistArrow",
+      "phase": 1,
+      "turns": "3/1",
+      "dir": 1,
+      "radius": 0.24,
+      "labelOffset": "auto"
+    }
+  ]
+}

@@ -1,0 +1,358 @@
+{
+  "id": "cop-mag-FX-III.30",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "Double salto backward straight with 5/2 turn",
+  "originalRef": "public/cop-media/skills/mag/FX/FX_GR3_030.svg",
+  "extends": "fx_double_back_v2",
+  "rig": {
+    "type": "FX",
+    "xStart": -5.15,
+    "xEnd": 5.15,
+    "floorY": 0,
+    "stations": [
+      -4.7,
+      4.7
+    ]
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 54
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "takeoff",
+      "role": "entry",
+      "pose": "takeoff_back",
+      "pos": [
+        -4.7,
+        0.8,
+        0
+      ],
+      "pitch": 10,
+      "twist": 180,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pins": {
+        "lFoot": {
+          "to": [
+            -4.7,
+            0,
+            0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            -4.7,
+            0,
+            -0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "dbl_bwd_str_5_2",
+      "startPos": [
+        -3.98,
+        1.25,
+        0
+      ],
+      "endPos": [
+        3.98,
+        1.12,
+        0
+      ],
+      "apexY": 3.65,
+      "direction": "CW",
+      "startPitch": 24,
+      "somersaultDeg": 696,
+      "startTwist": 180,
+      "twistDeg": 900,
+      "twistStartT": 0,
+      "twistEndT": 1,
+      "tValues": [
+        0.143,
+        0.286,
+        0.429,
+        0.571,
+        0.714,
+        0.857
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.143,
+          "arch": 32,
+          "headTilt": 18,
+          "lSh": [
+            54,
+            16,
+            0
+          ],
+          "rSh": [
+            50,
+            16,
+            0
+          ],
+          "lElb": 92,
+          "rElb": 96,
+          "lHip": [
+            -20,
+            0,
+            0
+          ],
+          "rHip": [
+            -20,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.286,
+          "arch": 8,
+          "headTilt": 4,
+          "lSh": [
+            38,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 100,
+          "rElb": 104,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.429,
+          "arch": 8,
+          "headTilt": 4,
+          "lSh": [
+            38,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 100,
+          "rElb": 104,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.571,
+          "arch": 8,
+          "headTilt": 4,
+          "lSh": [
+            38,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 100,
+          "rElb": 104,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.714,
+          "arch": 8,
+          "headTilt": 4,
+          "lSh": [
+            38,
+            14,
+            0
+          ],
+          "rSh": [
+            34,
+            14,
+            0
+          ],
+          "lElb": 100,
+          "rElb": 104,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.857,
+          "arch": 8,
+          "headTilt": 6,
+          "lSh": [
+            92,
+            48,
+            0
+          ],
+          "rSh": [
+            92,
+            48,
+            0
+          ],
+          "lElb": 16,
+          "rElb": 16,
+          "lHip": [
+            8,
+            0,
+            0
+          ],
+          "rHip": [
+            8,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "pose": "landing",
+      "pos": [
+        4.7,
+        0.78,
+        0
+      ],
+      "pitch": 732,
+      "twist": 1080,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [
+        116,
+        14,
+        0
+      ],
+      "rSh": [
+        116,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pins": {
+        "lFoot": {
+          "to": [
+            4.7,
+            0,
+            0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            4.7,
+            0,
+            -0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "rot_cw",
+      "type": "swingArc",
+      "anchor": [
+        0,
+        3.55,
+        0
+      ],
+      "radius": 0.84,
+      "startDeg": 118,
+      "endDeg": 62
+    },
+    {
+      "id": "tw",
+      "type": "twistArrow",
+      "phase": 3,
+      "turns": "5/2",
+      "dir": 1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    }
+  ]
+}

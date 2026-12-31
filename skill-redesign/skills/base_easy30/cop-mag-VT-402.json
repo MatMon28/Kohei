@@ -1,0 +1,215 @@
+{
+  "id": "cop-mag-VT-402",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "VT",
+  "nameEn": "Yurchenko tucked with 3/2 turn",
+  "originalRef": "public/cop-media/skills/mag/VT/VT_GR4_402.svg",
+  "rig": {
+    "type": "VT",
+    "floorY": 0,
+    "springboardX": -2.04,
+    "tableX": -0.26,
+    "tableY": 1.35,
+    "matStart": 0.68,
+    "matEnd": 5.55
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 60
+  },
+  "segments": [
+    {
+      "type": "VaultEntrySegment",
+      "id": "yur_entry",
+      "entryStyle": "yurchenko",
+      "roundOffX": -3.22,
+      "flicFlacX": -1.3,
+      "flicFlacY": 1.94,
+      "blockPitch": 164
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "yur_tuck_post",
+      "endPos": [
+        4.83,
+        1.04,
+        0
+      ],
+      "apexY": 3.62,
+      "direction": "CW",
+      "somersaultDeg": 534,
+      "pitchCurve": "linear",
+      "twistDeg": 540,
+      "tValues": [
+        0.14,
+        0.32,
+        0.5,
+        0.68,
+        0.86
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.14,
+          "pose": "tuck",
+          "arch": -32,
+          "lHip": [
+            126,
+            0,
+            0
+          ],
+          "rHip": [
+            126,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122
+        },
+        {
+          "t": 0.32,
+          "pose": "tuck",
+          "arch": -32,
+          "lHip": [
+            126,
+            0,
+            0
+          ],
+          "rHip": [
+            126,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122
+        },
+        {
+          "t": 0.5,
+          "pose": "tuck",
+          "arch": -32,
+          "lHip": [
+            126,
+            0,
+            0
+          ],
+          "rHip": [
+            126,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122
+        },
+        {
+          "t": 0.68,
+          "pose": "tuck",
+          "arch": -32,
+          "lHip": [
+            126,
+            0,
+            0
+          ],
+          "rHip": [
+            126,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122
+        },
+        {
+          "t": 0.86,
+          "pose": "tuck_open",
+          "arch": -10,
+          "lHip": [
+            40,
+            0,
+            0
+          ],
+          "rHip": [
+            40,
+            0,
+            0
+          ],
+          "lKnee": 22,
+          "rKnee": 22
+        }
+      ],
+      "startTwist": 180,
+      "twistStartT": 0.08,
+      "twistEndT": 0.95
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "landing",
+      "pos": [
+        5.2,
+        0.92,
+        0
+      ],
+      "pitch": 732,
+      "twist": 720,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [
+        116,
+        14,
+        0
+      ],
+      "rSh": [
+        116,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "pins": {
+        "lFoot": {
+          "to": [
+            5.2,
+            0.14,
+            0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            5.2,
+            0.14,
+            -0.025
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "tw",
+      "type": "twistArrow",
+      "phase": 6,
+      "turns": "3/2",
+      "dir": 1,
+      "radius": 0.25,
+      "labelOffset": "auto"
+    }
+  ]
+}

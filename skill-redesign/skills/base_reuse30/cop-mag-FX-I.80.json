@@ -1,0 +1,360 @@
+{
+  "id": "cop-mag-FX-I.80",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "Circles or flair to handstand",
+  "originalRef": "public/cop-media/skills/mag/FX/FX_GR1_080.svg",
+  "rig": {
+    "type": "FX",
+    "xStart": -4.05,
+    "xEnd": 3.95,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 0,
+    "pitch": 5,
+    "scale": 68
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "fx80_0",
+      "role": "entry",
+      "pos": [
+        -3.25,
+        0.56,
+        0
+      ],
+      "pitch": 0,
+      "roll": 68,
+      "twist": 90,
+      "arch": 4,
+      "headTilt": 68,
+      "lSh": [
+        42,
+        18,
+        0
+      ],
+      "rSh": [
+        42,
+        18,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        4,
+        56,
+        0
+      ],
+      "rHip": [
+        4,
+        56,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "to": [
+            -3.08,
+            0,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "to": [
+            -3.42,
+            0,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "fx80_1",
+      "role": "setup",
+      "pos": [
+        -1.72,
+        0.72,
+        0
+      ],
+      "pitch": -52,
+      "roll": 0,
+      "twist": 90,
+      "activeTwistDeg": 0,
+      "arch": 4,
+      "headTilt": 0,
+      "lSh": [
+        40,
+        20,
+        0
+      ],
+      "rSh": [
+        40,
+        20,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        82,
+        0
+      ],
+      "rHip": [
+        0,
+        -28,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "straightArms": "up",
+      "pins": {
+        "rHand": {
+          "to": [
+            -1.92,
+            0,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "fx80_2",
+      "role": "core",
+      "pos": [
+        0.58,
+        0.72,
+        0
+      ],
+      "pitch": 52,
+      "roll": 0,
+      "twist": 90,
+      "activeTwistDeg": 0,
+      "arch": 4,
+      "headTilt": 0,
+      "lSh": [
+        40,
+        20,
+        0
+      ],
+      "rSh": [
+        40,
+        20,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        -28,
+        0
+      ],
+      "rHip": [
+        0,
+        82,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "to": [
+            0.78,
+            0,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "fx80_3",
+      "role": "core",
+      "pos": [
+        2.12,
+        0.94,
+        0
+      ],
+      "pitch": 0,
+      "roll": 140,
+      "twist": 90,
+      "activeTwistDeg": 0,
+      "arch": 2,
+      "headTilt": 140,
+      "lSh": [
+        132,
+        14,
+        0
+      ],
+      "rSh": [
+        132,
+        14,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        88,
+        46,
+        0
+      ],
+      "rHip": [
+        88,
+        46,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "to": [
+            2.29,
+            0,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "to": [
+            1.95,
+            0,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "fx80_4",
+      "role": "exit",
+      "pos": [
+        3.42,
+        1.02,
+        0
+      ],
+      "pitch": 0,
+      "roll": 180,
+      "twist": 90,
+      "activeTwistDeg": 0,
+      "arch": 0,
+      "headTilt": 0,
+      "lSh": [
+        174,
+        6,
+        0
+      ],
+      "rSh": [
+        174,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "to": [
+            3.36,
+            0,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "to": [
+            3.08,
+            0,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "fx80_orb",
+      "type": "orbitArrow",
+      "layer": "back",
+      "center": [
+        -0.57,
+        0.34,
+        0
+      ],
+      "rx": 0.72,
+      "rz": 0.32,
+      "startDeg": 195,
+      "endDeg": 495
+    }
+  ]
+}

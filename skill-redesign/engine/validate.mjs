@@ -166,7 +166,8 @@ function checkSemanticParity(resolved, catalogEntry) {
 
   const primaryClause = name
     .split(/,?\s+also\s+with\b/i)[0]
-    .replace(/\([^)]*\b(?:leg separation|split|straddle|arch|cuervo|tsukahara|kasamatsu|pak|nabieva|derwael|biles|dos santos)[^)]*\)/gi, '');
+    .replace(/\([^)]*\b(?:leg separation|split|straddle|arch|cuervo|tsukahara|kasamatsu|pak|nabieva|derwael|biles|dos santos)[^)]*\)/gi, '')
+    .replace(/\b180°\s+split\b/gi, '');
   const needsTwist = /\b(1\/2|1\/1|3\/2|2\/1|5\/2|3\/1)\s*(turn|twist|spindle)\b|\b(180|360|540|720)\s*°\s*(turn|twist|spindle)/i.test(primaryClause);
   const hasTwistArrow = arrows.some((a) => a.type === 'twistArrow');
   if (needsTwist && !hasTwistArrow) {
