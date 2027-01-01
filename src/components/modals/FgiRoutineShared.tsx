@@ -5,6 +5,7 @@ import { ROMAN } from '../../data/apparatus';
 import {
   hasAnyScoreOverride,
   resolveScoreTileCoherence,
+  type DScoreBreakdownLine,
   type DScoreResult,
   type SilverCompositionSummary,
 } from '../../engine/dscore';
@@ -12,25 +13,88 @@ import type { Apparatus, Discipline, RoutineDScoreOverrides } from '../../types'
 import { cn } from '../../utils/cn';
 import { fmt, formatScore } from '../../utils/search';
 import { Field, SwitchRow } from '../common/Controls';
+import { Modal } from '../common/Modal';
 import { KeypadNumField, NumericKeypadModal } from './NumericKeypadModal';
 
-/** Shared list of FGI / CoP D-score composition warnings. */
+/** Compact clickable pill that opens a modal listing FGI / CoP D-score composition warnings. */
 export function DScoreWarningsList({
   warnings,
+  breakdown,
+  tone,
 }: {
   warnings: readonly DScoreResult['warnings'][number][];
+  breakdown?: readonly DScoreBreakdownLine[];
+  tone?: string;
 }): ReactElement | null {
-  const { t } = useApp();
+  const { t, resolveSkill, skillName } = useApp();
+  const [open, setOpen] = useState(false);
+
   if (warnings.length === 0) return null;
+
+  const resolvedTone = tone ?? 'FAIL';
+
   return (
-    <ul className="space-y-1 pt-0.5">
-      {warnings.map((codeKey) => (
-        <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-          <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-          <span>{t.dscore.warnings[codeKey]}</span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <button
+        type="button"
+        data-tone={resolvedTone}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(true);
+        }}
+        className="pressable inline-flex items-center gap-1.5 rounded-full bg-tone px-2.5 py-0.5 text-[11px] font-extrabold text-tone-ink"
+      >
+        <AlertTriangle size={12} className="flex-none" aria-hidden="true" />
+        <span>{warnings.length === 1 ? t.dscore.warningOne : fmt(t.dscore.warningsCount, { n: warnings.length })}</span>
+        <Info size={12} className="flex-none opacity-85" aria-hidden="true" />
+      </button>
+      {open && (
+        <Modal
+          title={t.dscore.warningsModalTitle}
+          tone={resolvedTone}
+          onClose={() => setOpen(false)}
+          footer={(
+            <button
+              type="button"
+              className="kh-btn pressable w-full"
+              data-variant="solid"
+              onClick={() => setOpen(false)}
+            >
+              {t.common.done}
+            </button>
+          )}
+        >
+          <ul className="space-y-2">
+            {warnings.map((codeKey) => {
+              const affectedNames = breakdown
+                ? Array.from(
+                    new Set(
+                      breakdown
+                        .filter((line) => line.excludedReason === codeKey)
+                        .map((line) => resolveSkill(line.skillId))
+                        .filter((skill): skill is NonNullable<typeof skill> => Boolean(skill))
+                        .map((skill) => skillName(skill)),
+                    ),
+                  )
+                : [];
+              return (
+                <li key={codeKey} className="rounded-xl border border-line bg-inset px-3 py-2.5">
+                  <div className="flex items-start gap-2 text-sm font-semibold text-ink">
+                    <AlertTriangle size={14} className="mt-0.5 flex-none text-fail-accent" aria-hidden="true" />
+                    <span>{t.dscore.warnings[codeKey]}</span>
+                  </div>
+                  {affectedNames.length > 0 && (
+                    <p className="mt-1 pl-[22px] text-xs font-medium text-muted">
+                      {fmt(t.dscore.warningsAffected, { names: affectedNames.join(', ') })}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Modal>
+      )}
+    </>
   );
 }
 
@@ -597,7 +661,7 @@ export function RoutineScoreCard(props: RoutineScoreCardProps): ReactElement {
       )}
 
       <DeductionRuleTags items={deductionItems} />
-      <DScoreWarningsList warnings={dResult.warnings} />
+      <DScoreWarningsList warnings={dResult.warnings} breakdown={dResult.breakdown} />
 
       {editingField && activeFieldMeta && (
         <NumericKeypadModal

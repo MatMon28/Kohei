@@ -1,0 +1,585 @@
+{
+  "id": "cop-mag-PH-IV.8",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "On the end, Russian wendeswing with 720° or 900°",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR4_008.svg",
+  "camera": {
+    "yaw": 3,
+    "pitch": 10,
+    "scale": 64
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "ru_d8_r1",
+      "label": "Dismount — End Russian 720° (Turn 1)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.28,
+          -1.64,
+          0,
+          1.64,
+          3.28
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.34,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.98,
+        "stripPadRight": 0.98,
+        "pommelOffsets": [
+          -0.42,
+          -0.02
+        ]
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r1_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_front_l",
+          "legsTogether": false,
+          "phGrip": "cross-leather-r",
+          "pitch": -66,
+          "roll": 0,
+          "twist": 180,
+          "straightArms": "up",
+          "lSh": [
+            62,
+            10,
+            0
+          ],
+          "rSh": [
+            62,
+            10,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r1_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_side_front",
+          "legsTogether": false,
+          "phGrip": "leather-right",
+          "pitch": 0,
+          "roll": 44,
+          "twist": 90,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            44,
+            0,
+            0
+          ],
+          "rSh": [
+            44,
+            0,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r1_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "cross-leather-r",
+          "pitch": 82,
+          "roll": 0,
+          "twist": 0,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            80,
+            10,
+            0
+          ],
+          "rSh": [
+            80,
+            10,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r1_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_side_front_back",
+          "legsTogether": false,
+          "phGrip": "leather-right",
+          "pitch": 0,
+          "roll": -44,
+          "twist": -90,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            44,
+            0,
+            0
+          ],
+          "rSh": [
+            44,
+            0,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r1_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_cross_front_l",
+          "legsTogether": false,
+          "phGrip": "cross-leather-r",
+          "pitch": -66,
+          "roll": 0,
+          "twist": -180,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            62,
+            10,
+            0
+          ],
+          "rSh": [
+            62,
+            10,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        }
+      ],
+      "arrows": []
+    },
+    {
+      "id": "ru_d8_r2",
+      "label": "Continuation — Turn 2 & Wende Dismount",
+      "rig": {
+        "type": "PH",
+        "layout": "stations",
+        "stations": [
+          -5.16,
+          -3.44,
+          -1.72,
+          0,
+          1.72,
+          3.44,
+          5.16
+        ],
+        "horseTopY": 1.15,
+        "bodyLength": 1.18,
+        "pommelOffsets": [
+          -0.36,
+          -0.02
+        ],
+        "leatherEndOffset": 0.34,
+        "showFloor": true,
+        "floorY": 0
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r2_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_front_l",
+          "legsTogether": false,
+          "phGrip": "cross-leather-r",
+          "pitch": -66,
+          "roll": 0,
+          "twist": -180,
+          "straightArms": "up",
+          "lSh": [
+            62,
+            10,
+            0
+          ],
+          "rSh": [
+            62,
+            10,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r2_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_side_front",
+          "legsTogether": false,
+          "phGrip": "leather-right",
+          "pitch": 0,
+          "roll": 44,
+          "twist": -270,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            44,
+            0,
+            0
+          ],
+          "rSh": [
+            44,
+            0,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r2_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "cross-leather-r",
+          "pitch": 82,
+          "roll": 0,
+          "twist": -360,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            80,
+            10,
+            0
+          ],
+          "rSh": [
+            80,
+            10,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r2_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_side_front_back",
+          "legsTogether": false,
+          "phGrip": "leather-right",
+          "pitch": 0,
+          "roll": -44,
+          "twist": -450,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            44,
+            0,
+            0
+          ],
+          "rSh": [
+            44,
+            0,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r2_4",
+          "station": 4,
+          "role": "core",
+          "pose": "ph_cross_front_l",
+          "legsTogether": false,
+          "phGrip": "cross-leather-r",
+          "pitch": -66,
+          "roll": 0,
+          "twist": -540,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            62,
+            10,
+            0
+          ],
+          "rSh": [
+            62,
+            10,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r2_5",
+          "station": 5,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "cross-leather-r",
+          "pitch": 132,
+          "roll": 0,
+          "twist": -645,
+          "activeTwistDeg": -105,
+          "straightArms": "up",
+          "lSh": [
+            128,
+            12,
+            0
+          ],
+          "rSh": [
+            128,
+            12,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ],
+          "arch": 2
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r2_6",
+          "station": 6,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "pitch": 44,
+          "roll": -24,
+          "twist": -615,
+          "activeTwistDeg": 30,
+          "pins": {
+            "lHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                0.1,
+                0,
+                -0.06
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "lSh": [
+            46,
+            8,
+            0
+          ],
+          "rSh": [
+            118,
+            24,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            4,
+            -2,
+            0
+          ],
+          "rHip": [
+            4,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "r2_7",
+          "station": 6,
+          "role": "exit",
+          "pose": "stand_arms_up",
+          "pitch": 0,
+          "roll": 0,
+          "twist": -720,
+          "activeTwistDeg": -105,
+          "pos": [
+            6.82,
+            0.84,
+            0.24
+          ],
+          "pins": {
+            "lFoot": {
+              "anchor": "floorY",
+              "offset": [
+                1.64,
+                0,
+                0.18
+              ],
+              "flat": true
+            },
+            "rFoot": {
+              "anchor": "floorY",
+              "offset": [
+                1.64,
+                0,
+                0.3
+              ],
+              "flat": true
+            }
+          },
+          "straightArms": false,
+          "lSh": [
+            152,
+            14,
+            0
+          ],
+          "rSh": [
+            152,
+            14,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            0,
+            -2,
+            0
+          ],
+          "rHip": [
+            0,
+            -2,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": false
+        }
+      ],
+      "arrows": [
+        {
+          "id": "r2_tw",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "2/1",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        },
+        {
+          "id": "r2_exit",
+          "type": "swingArc",
+          "pivot": [
+            2.89,
+            1.56,
+            0
+          ],
+          "radius": 0.96,
+          "startDeg": 132,
+          "endDeg": 40
+        }
+      ]
+    }
+  ]
+}

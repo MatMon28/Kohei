@@ -317,4 +317,47 @@ describe('GAM Gold 2026 D-Score Engine', () => {
     expect(a5SameGroup.fgiMeta?.vtBonusAwarded).toBe(false);
     expect(a5SameGroup.warnings).toContain('GAM_VT_NEEDS_TWO_DIFFERENT_GROUPS');
   });
+
+  it('inherits CoP PB salto variation cap, HB flight family cap, and Junior prohibited warning in A4', () => {
+    const pbSaltoB = makeCopSkill('pb-salto-b', 'PB', 3, 'B', {
+      isDismount: false,
+      codeNumber: 'III.501',
+      copMeta: { repetitionGroups: ['PB_SALTO_FWD'] },
+    });
+    const pbSaltoC = makeCopSkill('pb-salto-c', 'PB', 3, 'C', {
+      isDismount: false,
+      codeNumber: 'III.502',
+      copMeta: { repetitionGroups: ['PB_SALTO_FWD'] },
+    });
+    const pbRes = calculateGamGoldDScore(
+      makeRoutine('PB', 'A4', [pbSaltoB.id, pbSaltoC.id]),
+      [pbSaltoB, pbSaltoC],
+      CTX,
+    );
+    expect(pbRes.warnings).toContain('PB_SALTO_VARIATION_CAP');
+    expect(pbRes.breakdown.find((b) => b.skillId === pbSaltoB.id)?.excludedReason).toBe('PB_SALTO_VARIATION_CAP');
+    expect(pbRes.breakdown.find((b) => b.skillId === pbSaltoC.id)?.counted).toBe(true);
+
+    const hbFlight1 = makeCopSkill('hb-f1', 'HB', 2, 'B', {
+      codeNumber: 'II.1',
+      copMeta: { repetitionGroups: ['HB_FLIGHT_TKATCHEV'] },
+    });
+    const hbFlight2 = makeCopSkill('hb-f2', 'HB', 2, 'C', {
+      codeNumber: 'II.2',
+      copMeta: { repetitionGroups: ['HB_FLIGHT_TKATCHEV'] },
+    });
+    const hbFlight3 = makeCopSkill('hb-f3', 'HB', 2, 'D', {
+      codeNumber: 'II.3',
+      copMeta: { repetitionGroups: ['HB_FLIGHT_TKATCHEV'], juniorProhibited: true },
+    });
+    const hbRes = calculateGamGoldDScore(
+      makeRoutine('HB', 'A4', [hbFlight1.id, hbFlight2.id, hbFlight3.id]),
+      [hbFlight1, hbFlight2, hbFlight3],
+      CTX,
+    );
+    expect(hbRes.warnings).toContain('HB_FLIGHT_FAMILY_CAP');
+    expect(hbRes.warnings).toContain('JUNIOR_PROHIBITED_ELEMENT');
+    expect(hbRes.breakdown.find((b) => b.skillId === hbFlight1.id)?.excludedReason).toBe('HB_FLIGHT_FAMILY_CAP');
+    expect(hbRes.breakdown.find((b) => b.skillId === hbFlight3.id)?.counted).toBe(true);
+  });
 });

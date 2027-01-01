@@ -1,0 +1,318 @@
+{
+  "id": "cop-mag-PH-II.69",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Reverse Stöckli with 270° turn (Bezugo technique) from 2 pommels to cross support on 1 pommel",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR2_069.svg",
+  "camera": {
+    "yaw": 3,
+    "pitch": 10,
+    "scale": 68
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "bz69_r1",
+      "label": "Bezugo 270° — Entry & Spin on Left Pommel",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -4.44,
+          -2.22,
+          0,
+          2.22,
+          4.44
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.28,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.62,
+        "stripPadRight": 0.62
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "bz69a_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_side_front_back",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "pommels",
+          "twist": -90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "bz69a_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "pommel-l",
+          "phSupportHand": "lHand",
+          "pitch": 74,
+          "roll": 0,
+          "twist": 0,
+          "activeTwistDeg": 90,
+          "straightArms": "up",
+          "lSh": [
+            74,
+            8,
+            0
+          ],
+          "rSh": [
+            14,
+            24,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "bz69a_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "pommel-l",
+          "phSupportHand": "lHand",
+          "pitch": 0,
+          "roll": 74,
+          "twist": 90,
+          "activeTwistDeg": 90,
+          "straightArms": "up",
+          "lSh": [
+            74,
+            8,
+            0
+          ],
+          "rSh": [
+            14,
+            24,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "bz69a_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "pommel-l",
+          "phSupportHand": "lHand",
+          "pitch": -74,
+          "roll": 0,
+          "twist": 180,
+          "activeTwistDeg": 90,
+          "straightArms": "up",
+          "lSh": [
+            74,
+            8,
+            0
+          ],
+          "rSh": [
+            14,
+            24,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "bz69a_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_cross_front_l",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-pommel-l",
+          "twist": 180
+        }
+      ],
+      "arrows": [
+        {
+          "id": "bz69a_tw",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "¾",
+          "dir": 1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "bz69_r2",
+      "label": "Continuation — Cross Circle Finish",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -2.91,
+          -0.97,
+          0.97,
+          2.91
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.28,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.98,
+        "stripPadRight": 0.98
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "bz69b_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_rear_l",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "cross-pommel-l",
+          "twist": 180
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "bz69b_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_cross_flank_r",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "pommel-l",
+          "phSupportHand": "rHand",
+          "pitch": 24,
+          "roll": 34,
+          "twist": 220,
+          "activeTwistDeg": 40,
+          "lSh": [
+            24,
+            24,
+            0
+          ],
+          "rSh": [
+            24,
+            6,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "bz69b_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-pommel-l",
+          "twist": 360,
+          "activeTwistDeg": 140
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "bz69b_3",
+          "station": 3,
+          "role": "exit",
+          "pose": "ph_cross_rear",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "cross-pommel-l",
+          "twist": 360
+        }
+      ],
+      "arrows": []
+    }
+  ]
+}

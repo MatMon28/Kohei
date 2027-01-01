@@ -15,7 +15,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_001.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_001.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -34,7 +37,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_002.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_002.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -54,7 +60,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_003.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_003.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -73,7 +82,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_007.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_007.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -92,7 +104,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_008.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_008.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -111,7 +126,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_009.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_009.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -131,7 +149,10 @@
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_010.svg",
     "copMeta": {
       "category": "NON_ACRO",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -150,7 +171,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_013.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_013.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -170,7 +194,10 @@
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_014.svg",
     "copMeta": {
       "category": "NON_ACRO",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -190,7 +217,10 @@
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_016.svg",
     "copMeta": {
       "category": "NON_ACRO",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -228,7 +258,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_020.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_020.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -247,7 +280,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_021.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_021.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -266,7 +302,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_025.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_025.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -285,7 +324,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_027.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_027.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -324,7 +366,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_032.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_032.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -344,7 +389,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_034.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_034.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -364,7 +412,10 @@
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_037.svg",
     "copMeta": {
       "category": "NON_ACRO",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -384,7 +435,10 @@
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_044.svg",
     "copMeta": {
       "category": "NON_ACRO",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -403,7 +457,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_045.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_045.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_STRENGTH"
+      ]
     }
   },
   {
@@ -462,7 +519,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_061.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_061.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "isFxBalanceScale": true
     }
   },
   {
@@ -481,7 +539,8 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_062.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_062.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "isFxBalanceScale": true
     }
   },
   {
@@ -605,7 +664,10 @@
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_079.svg",
     "copMeta": {
       "category": "NON_ACRO",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -624,7 +686,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_080.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_080.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -644,7 +709,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_081.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_081.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -666,7 +734,10 @@
       "category": "NON_ACRO",
       "direction": "BWD",
       "isSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -685,7 +756,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_086.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_086.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -704,7 +778,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_091.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_091.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -724,7 +801,10 @@
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_092.svg",
     "copMeta": {
       "category": "NON_ACRO",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -743,7 +823,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_093.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_093.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -762,7 +845,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_098.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_098.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -781,7 +867,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/FX/FX_GR1_100.svg",
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_100.svg",
     "copMeta": {
-      "category": "NON_ACRO"
+      "category": "NON_ACRO",
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -801,7 +890,10 @@
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_103.svg",
     "copMeta": {
       "category": "NON_ACRO",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -822,7 +914,10 @@
     "copMeta": {
       "category": "NON_ACRO",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -844,7 +939,10 @@
     "copMeta": {
       "category": "NON_ACRO",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "FX_CIRCLE_FLAIR_RUSSIAN"
+      ]
     }
   },
   {
@@ -864,7 +962,8 @@
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR1_109.svg",
     "copMeta": {
       "category": "NON_ACRO",
-      "direction": "BWD"
+      "direction": "BWD",
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -968,7 +1067,8 @@
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -989,7 +1089,8 @@
     "copMeta": {
       "category": "ACRO",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1011,7 +1112,8 @@
       "category": "ACRO",
       "direction": "FWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1033,7 +1135,8 @@
       "category": "ACRO",
       "direction": "FWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1102,7 +1205,8 @@
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1125,7 +1229,8 @@
       "category": "ACRO",
       "direction": "FWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1150,7 +1255,8 @@
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1263,7 +1369,8 @@
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1309,7 +1416,8 @@
     "copMeta": {
       "category": "ACRO",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1331,7 +1439,8 @@
       "category": "ACRO",
       "direction": "BWD",
       "isSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1353,7 +1462,8 @@
       "category": "ACRO",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1375,7 +1485,8 @@
       "category": "ACRO",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1399,7 +1510,8 @@
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1464,7 +1576,8 @@
       "category": "ACRO",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -1487,7 +1600,8 @@
       "category": "ACRO",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -1535,7 +1649,8 @@
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1555,7 +1670,8 @@
     "skillImagePath": "./cop-media/skills/mag/FX/FX_GR3_031.svg",
     "copMeta": {
       "category": "ACRO",
-      "direction": "BWD"
+      "direction": "BWD",
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1577,6 +1693,7 @@
       "category": "ACRO",
       "direction": "BWD",
       "isSalto": true,
+      "isMultipleSalto": true,
       "hasFullTwistOrMore": true
     }
   },
@@ -1600,6 +1717,7 @@
       "category": "ACRO",
       "direction": "BWD",
       "isSalto": true,
+      "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true
     }
@@ -1624,7 +1742,8 @@
       "category": "ACRO",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1649,7 +1768,8 @@
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1673,7 +1793,8 @@
       "direction": "BWD",
       "isSalto": true,
       "isMultipleSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1722,7 +1843,8 @@
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1772,7 +1894,8 @@
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1795,7 +1918,8 @@
       "direction": "FWD",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1818,7 +1942,8 @@
       "direction": "FWD",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1864,7 +1989,8 @@
       "direction": "FWD",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1933,7 +2059,8 @@
       "direction": "BWD",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1956,7 +2083,8 @@
       "direction": "BWD",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -1980,7 +2108,8 @@
       "direction": "BWD",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -2004,7 +2133,8 @@
       "direction": "FWD",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -2027,7 +2157,8 @@
       "direction": "BWD",
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "hasOddHalfTwist": true
     }
   },
   {
@@ -2236,7 +2367,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR1_015.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PH_HANDSTAND"
+      ]
     }
   },
   {
@@ -2256,7 +2390,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR1_020.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PH_HANDSTAND"
+      ]
     }
   },
   {
@@ -2277,7 +2414,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR1_022.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PH_HANDSTAND"
+      ]
     }
   },
   {
@@ -2397,7 +2537,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR1_039.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PH_HANDSTAND"
+      ]
     }
   },
   {
@@ -2577,7 +2720,10 @@
     "copMeta": {
       "category": "SWING",
       "direction": "SIDE",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_FULL_SPINDLE"
+      ]
     }
   },
   {
@@ -2599,7 +2745,10 @@
     "copMeta": {
       "category": "SWING",
       "direction": "SIDE",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_FULL_SPINDLE"
+      ]
     }
   },
   {
@@ -2620,7 +2769,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_030.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_FULL_SPINDLE"
+      ]
     }
   },
   {
@@ -2641,7 +2793,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_034.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_FULL_SPINDLE"
+      ]
     }
   },
   {
@@ -2662,7 +2817,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_035.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_FULL_SPINDLE"
+      ]
     }
   },
   {
@@ -2683,7 +2841,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_036.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_FULL_SPINDLE"
+      ]
     }
   },
   {
@@ -2762,7 +2923,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PH/PH_GR2_051.svg",
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_051.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PH_HANDSTAND"
+      ]
     }
   },
   {
@@ -2783,7 +2947,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "repetitionGroups": [
+        "PH_HANDSTAND",
+        "PH_FLAIR"
+      ]
     }
   },
   {
@@ -2806,7 +2974,12 @@
       "category": "SWING",
       "direction": "FWD",
       "isSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_HANDSTAND",
+        "PH_FLAIR",
+        "PH_BUSNARI"
+      ]
     }
   },
   {
@@ -2845,7 +3018,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_056.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "SIDE"
+      "direction": "SIDE",
+      "repetitionGroups": [
+        "PH_BEZUGO_SOHN"
+      ]
     }
   },
   {
@@ -2866,7 +3042,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_057.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "SIDE"
+      "direction": "SIDE",
+      "repetitionGroups": [
+        "PH_BEZUGO_SOHN"
+      ]
     }
   },
   {
@@ -2887,7 +3066,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_058.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_BEZUGO_SOHN"
+      ]
     }
   },
   {
@@ -2945,7 +3127,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PH/PH_GR2_069.svg",
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_069.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PH_BEZUGO_SOHN"
+      ]
     }
   },
   {
@@ -2966,7 +3151,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_071.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_BEZUGO_SOHN"
+      ]
     }
   },
   {
@@ -3063,7 +3251,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PH/PH_GR2_085.svg",
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_085.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL"
+      ]
     }
   },
   {
@@ -3083,7 +3274,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_091.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL"
+      ]
     }
   },
   {
@@ -3104,7 +3298,10 @@
     "copMeta": {
       "category": "SWING",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL"
+      ]
     }
   },
   {
@@ -3125,7 +3322,10 @@
     "copMeta": {
       "category": "SWING",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL"
+      ]
     }
   },
   {
@@ -3144,7 +3344,11 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PH/PH_GR2_097.svg",
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_097.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL",
+        "PH_RUSSIAN_END"
+      ]
     }
   },
   {
@@ -3164,7 +3368,11 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_103.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL",
+        "PH_RUSSIAN_END"
+      ]
     }
   },
   {
@@ -3185,7 +3393,11 @@
     "copMeta": {
       "category": "SWING",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL",
+        "PH_RUSSIAN_END"
+      ]
     }
   },
   {
@@ -3206,7 +3418,11 @@
     "copMeta": {
       "category": "SWING",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL",
+        "PH_RUSSIAN_END"
+      ]
     }
   },
   {
@@ -3225,7 +3441,11 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PH/PH_GR2_110.svg",
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_110.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL",
+        "PH_RUSSIAN_POMMEL"
+      ]
     }
   },
   {
@@ -3245,7 +3465,11 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR2_111.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL",
+        "PH_RUSSIAN_POMMEL"
+      ]
     }
   },
   {
@@ -3266,7 +3490,11 @@
     "copMeta": {
       "category": "SWING",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL",
+        "PH_RUSSIAN_POMMEL"
+      ]
     }
   },
   {
@@ -3287,7 +3515,11 @@
     "copMeta": {
       "category": "SWING",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL",
+        "PH_RUSSIAN_POMMEL"
+      ]
     }
   },
   {
@@ -3488,7 +3720,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_017.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "SIDE"
+      "direction": "SIDE",
+      "repetitionGroups": [
+        "PH_SPINDLE_TRAVEL_33"
+      ]
     }
   },
   {
@@ -3509,7 +3744,11 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_022.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PH_SPINDLE_TRAVEL_33",
+        "PH_TRAVEL_NIN_REYES"
+      ]
     }
   },
   {
@@ -3529,7 +3768,11 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PH/PH_GR3_023.svg",
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_023.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PH_SPINDLE_TRAVEL_33",
+        "PH_TRAVEL_NIN_REYES"
+      ]
     }
   },
   {
@@ -3551,7 +3794,11 @@
     "copMeta": {
       "category": "SWING",
       "isSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_SPINDLE_TRAVEL_33",
+        "PH_FLAIR"
+      ]
     }
   },
   {
@@ -3591,7 +3838,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_033.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PH_CROSS_TRAVEL_33"
+      ]
     }
   },
   {
@@ -3612,7 +3862,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_034.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PH_CROSS_TRAVEL_33"
+      ]
     }
   },
   {
@@ -3633,7 +3886,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_035.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PH_CROSS_TRAVEL_33"
+      ]
     }
   },
   {
@@ -3693,7 +3949,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_039.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PH_CROSS_TRAVEL_33"
+      ]
     }
   },
   {
@@ -3714,7 +3973,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_040.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PH_CROSS_TRAVEL_33"
+      ]
     }
   },
   {
@@ -3735,7 +3997,10 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_041.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PH_CROSS_TRAVEL_33"
+      ]
     }
   },
   {
@@ -3797,7 +4062,11 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_057.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PH_RUSSIAN_TRAVEL_33",
+        "PH_TRAVEL_TONG_FEI"
+      ]
     }
   },
   {
@@ -3818,7 +4087,11 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_058.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PH_RUSSIAN_TRAVEL_33",
+        "PH_TRAVEL_TONG_FEI"
+      ]
     }
   },
   {
@@ -3839,7 +4112,11 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_059.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TRAVEL_33",
+        "PH_TRAVEL_TONG_FEI"
+      ]
     }
   },
   {
@@ -3858,7 +4135,11 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PH/PH_GR3_064.svg",
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_064.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PH_RUSSIAN_TRAVEL_33",
+        "PH_TRAVEL_WU_ROTH"
+      ]
     }
   },
   {
@@ -3880,7 +4161,11 @@
     "copMeta": {
       "category": "SWING",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TRAVEL_33",
+        "PH_TRAVEL_WU_ROTH"
+      ]
     }
   },
   {
@@ -3901,7 +4186,11 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR3_070.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TRAVEL_33",
+        "PH_TRAVEL_WU_ROTH"
+      ]
     }
   },
   {
@@ -4039,7 +4328,11 @@
     "skillImagePath": "./cop-media/skills/mag/PH/PH_GR4_007.svg",
     "copMeta": {
       "category": "DISMOUNT",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL",
+        "PH_RUSSIAN_END"
+      ]
     }
   },
   {
@@ -4060,7 +4353,11 @@
     "copMeta": {
       "category": "DISMOUNT",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL",
+        "PH_RUSSIAN_END"
+      ]
     }
   },
   {
@@ -4081,7 +4378,11 @@
     "copMeta": {
       "category": "DISMOUNT",
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "PH_RUSSIAN_TOTAL",
+        "PH_RUSSIAN_END"
+      ]
     }
   },
   {
@@ -4346,7 +4647,8 @@
       "category": "SWING",
       "direction": "FWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -4369,7 +4671,8 @@
       "category": "SWING",
       "direction": "FWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -4717,7 +5020,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR1_074.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "isSrSwingToHandstand": true
     }
   },
   {
@@ -4737,7 +5041,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR1_075.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "isSrSwingToHandstand": true
     }
   },
   {
@@ -4757,7 +5062,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR1_081.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "isSrSwingToHandstand": true
     }
   },
   {
@@ -4777,7 +5083,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR1_086.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "isSrSwingToHandstand": true
     }
   },
   {
@@ -4797,7 +5104,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR1_087.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "isSrSwingToHandstand": true
     }
   },
   {
@@ -4817,7 +5125,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR1_088.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "isSrSwingToHandstand": true
     }
   },
   {
@@ -4837,7 +5146,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_001.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "L_SIT"
     }
   },
   {
@@ -4857,7 +5167,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_002.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "V_SIT"
     }
   },
   {
@@ -4877,7 +5188,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_004.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_CROSS"
     }
   },
   {
@@ -4898,7 +5210,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "BACK_LEVER"
     }
   },
   {
@@ -4918,7 +5231,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_009.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -4939,7 +5253,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_010.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -4959,7 +5274,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_011.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_SWALLOW"
     }
   },
   {
@@ -4980,7 +5296,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "FRONT_LEVER"
     }
   },
   {
@@ -5000,7 +5317,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_015.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -5020,7 +5338,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_019.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -5043,7 +5362,8 @@
       "category": "STRENGTH",
       "direction": "BWD",
       "isStrengthHold": true,
-      "isSalto": true
+      "isSalto": true,
+      "srFinalPosition": "V_SIT"
     }
   },
   {
@@ -5064,7 +5384,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_023.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -5084,7 +5405,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_025.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "HSTD_PRESS"
     }
   },
   {
@@ -5104,7 +5426,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_026.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "HSTD_PRESS"
     }
   },
   {
@@ -5124,7 +5447,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_027.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "HSTD_PRESS"
     }
   },
   {
@@ -5144,7 +5468,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_028.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "HSTD_PRESS"
     }
   },
   {
@@ -5207,7 +5532,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "L_SIT"
     }
   },
   {
@@ -5228,7 +5554,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -5248,7 +5575,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_050.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "BACK_LEVER"
     }
   },
   {
@@ -5268,7 +5596,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_051.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "BACK_LEVER"
     }
   },
   {
@@ -5290,7 +5619,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -5311,7 +5641,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "BACK_LEVER"
     }
   },
   {
@@ -5331,7 +5662,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_057.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "L_SIT"
     }
   },
   {
@@ -5352,7 +5684,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_058.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -5373,7 +5706,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_060.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_SWALLOW"
     }
   },
   {
@@ -5394,7 +5728,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "BACK_LEVER"
     }
   },
   {
@@ -5415,7 +5750,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_063.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -5435,7 +5771,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_064.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -5456,7 +5793,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_065.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -5477,7 +5815,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_066.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_SWALLOW"
     }
   },
   {
@@ -5517,7 +5856,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_070.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -5537,7 +5877,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_071.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -5558,7 +5899,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_072.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -5578,7 +5920,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_075.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "L_SIT"
     }
   },
   {
@@ -5598,7 +5941,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_077.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_CROSS"
     }
   },
   {
@@ -5618,7 +5962,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_078.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_CROSS"
     }
   },
   {
@@ -5638,7 +5983,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_084.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_CROSS"
     }
   },
   {
@@ -5658,7 +6004,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_088.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -5678,7 +6025,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_089.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -5699,7 +6047,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_090.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_CROSS"
     }
   },
   {
@@ -5721,7 +6070,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -5743,7 +6093,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -5765,7 +6116,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -5786,7 +6138,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -5808,7 +6161,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_CROSS"
     }
   },
   {
@@ -5830,7 +6184,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -5852,7 +6207,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_CROSS"
     }
   },
   {
@@ -5873,7 +6229,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_120.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_SWALLOW"
     }
   },
   {
@@ -5895,7 +6252,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -5917,7 +6275,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -5938,7 +6297,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_130.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "HSTD_PRESS"
     }
   },
   {
@@ -5959,7 +6319,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_132.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -5980,7 +6341,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_137.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -6001,7 +6363,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR2_138.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_CROSS"
     }
   },
   {
@@ -6022,7 +6385,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "L_SIT"
     }
   },
   {
@@ -6043,7 +6407,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "V_SIT"
     }
   },
   {
@@ -6064,7 +6429,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -6084,7 +6450,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR3_008.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "L_SIT"
     }
   },
   {
@@ -6104,7 +6471,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR3_009.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "V_SIT"
     }
   },
   {
@@ -6124,7 +6492,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR3_014.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "L_SIT"
     }
   },
   {
@@ -6145,7 +6514,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR3_015.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "V_SIT"
     }
   },
   {
@@ -6165,7 +6535,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR3_016.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -6186,7 +6557,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR3_017.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -6208,7 +6580,8 @@
       "category": "STRENGTH",
       "direction": "FWD",
       "isStrengthHold": true,
-      "isSalto": true
+      "isSalto": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -6229,7 +6602,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -6250,7 +6624,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -6270,7 +6645,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR3_039.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -6291,7 +6667,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR3_040.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -6311,7 +6688,8 @@
     "skillImagePath": "./cop-media/skills/mag/SR/SR_GR3_042.svg",
     "copMeta": {
       "category": "STRENGTH",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_SWALLOW"
     }
   },
   {
@@ -6332,7 +6710,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -6353,7 +6732,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -6374,7 +6754,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -6417,7 +6798,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_CROSS"
     }
   },
   {
@@ -6438,7 +6820,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -6459,7 +6842,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "CROSS"
     }
   },
   {
@@ -6480,7 +6864,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -6501,7 +6886,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -6523,7 +6909,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "FWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_SWALLOW"
     }
   },
   {
@@ -6544,7 +6931,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_CROSS"
     }
   },
   {
@@ -6565,7 +6953,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -6586,7 +6975,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -6607,7 +6997,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "SWALLOW"
     }
   },
   {
@@ -6628,7 +7019,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "INV_CROSS"
     }
   },
   {
@@ -6649,7 +7041,8 @@
     "copMeta": {
       "category": "STRENGTH",
       "direction": "BWD",
-      "isStrengthHold": true
+      "isStrengthHold": true,
+      "srFinalPosition": "PLANCHE"
     }
   },
   {
@@ -6987,7 +7380,8 @@
       "category": "DISMOUNT",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -7010,7 +7404,8 @@
       "category": "DISMOUNT",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -7726,7 +8121,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "FWD"
     }
   },
@@ -7747,7 +8142,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "FWD"
     }
   },
@@ -7768,7 +8163,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "FWD",
       "hasFullTwistOrMore": true
     }
@@ -7790,7 +8185,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "FWD",
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true
@@ -7813,7 +8208,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "FWD",
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true
@@ -7837,7 +8232,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 2,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "FWD",
       "hasFullTwistOrMore": true,
       "hasDoubleTwistOrMore": true
@@ -8037,7 +8432,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "SIDE"
     }
   },
@@ -8058,7 +8453,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "SIDE"
     }
   },
@@ -8079,7 +8474,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 3,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "SIDE"
     }
   },
@@ -8641,7 +9036,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "BWD"
     }
   },
@@ -8662,7 +9057,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "BWD"
     }
   },
@@ -8683,7 +9078,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "BWD",
       "hasFullTwistOrMore": true
     }
@@ -8811,7 +9206,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "FWD"
     }
   },
@@ -8832,7 +9227,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "FWD"
     }
   },
@@ -8853,7 +9248,7 @@
     "copMeta": {
       "category": "ACRO",
       "vaultGroup": 5,
-      "isSalto": true,
+      "isSalto": false,
       "direction": "FWD",
       "hasFullTwistOrMore": true
     }
@@ -9067,7 +9462,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR1_005.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PB_FRONT_UPRISE_HSTD"
+      ]
     }
   },
   {
@@ -9087,7 +9485,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR1_006.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PB_FRONT_UPRISE_HSTD"
+      ]
     }
   },
   {
@@ -9148,7 +9549,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR1_011.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PB_FRONT_UPRISE_HSTD"
+      ]
     }
   },
   {
@@ -9169,7 +9573,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR1_012.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PB_FRONT_UPRISE_HSTD"
+      ]
     }
   },
   {
@@ -9210,7 +9617,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR1_015.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PB_FRONT_UPRISE_HSTD"
+      ]
     }
   },
   {
@@ -9232,7 +9642,10 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PB_FRONT_UPRISE_HSTD"
+      ]
     }
   },
   {
@@ -9253,7 +9666,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR1_018.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PB_FRONT_UPRISE_HSTD"
+      ]
     }
   },
   {
@@ -9317,7 +9733,11 @@
       "category": "SWING",
       "direction": "FWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG1_ROLL_BWD_DBL"
+      ]
     }
   },
   {
@@ -9340,7 +9760,11 @@
       "category": "SWING",
       "direction": "FWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG1_ROLL_BWD_DBL"
+      ]
     }
   },
   {
@@ -9362,7 +9786,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG1_ROLL_BWD_HALF"
+      ]
     }
   },
   {
@@ -9384,7 +9812,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG1_ROLL_BWD_HALF"
+      ]
     }
   },
   {
@@ -9526,7 +9958,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG1_54_FWD"
+      ]
     }
   },
   {
@@ -9547,7 +9983,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG1_54_FWD"
+      ]
     }
   },
   {
@@ -9569,7 +10009,8 @@
       "category": "SWING",
       "direction": "FWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -9591,7 +10032,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG1_54_STRAD"
+      ]
     }
   },
   {
@@ -9613,7 +10058,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG1_54_STRAD"
+      ]
     }
   },
   {
@@ -10127,7 +10576,8 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -10172,7 +10622,11 @@
       "category": "SWING",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG2_MORISUE"
+      ]
     }
   },
   {
@@ -10195,7 +10649,11 @@
       "category": "SWING",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG2_MORISUE"
+      ]
     }
   },
   {
@@ -10217,7 +10675,8 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -10240,7 +10699,8 @@
       "category": "SWING",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -10609,7 +11069,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG2_54_STRAD"
+      ]
     }
   },
   {
@@ -10630,7 +11094,8 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -10651,7 +11116,8 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -10673,7 +11139,11 @@
       "category": "SWING",
       "direction": "FWD",
       "isSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG2_54_STRAD"
+      ]
     }
   },
   {
@@ -10695,7 +11165,11 @@
       "category": "SWING",
       "direction": "FWD",
       "isSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG2_54_STRAD"
+      ]
     }
   },
   {
@@ -10717,7 +11191,8 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -10739,7 +11214,11 @@
       "category": "SWING",
       "direction": "FWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG2_DBL_FWD"
+      ]
     }
   },
   {
@@ -10761,7 +11240,11 @@
       "category": "SWING",
       "direction": "FWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG2_DBL_FWD"
+      ]
     }
   },
   {
@@ -10782,7 +11265,8 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -10805,7 +11289,8 @@
       "category": "SWING",
       "direction": "FWD",
       "isSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -10932,7 +11417,8 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -10992,7 +11478,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_021.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "PB_GIANT_HSTD"
+      ]
     }
   },
   {
@@ -11013,7 +11502,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_022.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PB_GIANT_HSTD"
+      ]
     }
   },
   {
@@ -11033,7 +11525,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_029.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PB_GIANT_HSTD"
+      ]
     }
   },
   {
@@ -11052,7 +11547,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PB/PB_GR3_030.svg",
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_030.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PB_GIANT_HSTD"
+      ]
     }
   },
   {
@@ -11135,7 +11633,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_042.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PB_GIANT_HSTD"
+      ]
     }
   },
   {
@@ -11156,7 +11657,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_046.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PB_GIANT_HSTD"
+      ]
     }
   },
   {
@@ -11177,7 +11681,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_048.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PB_GIANT_HSTD"
+      ]
     }
   },
   {
@@ -11262,7 +11769,11 @@
       "category": "SWING",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_BELLE"
+      ]
     }
   },
   {
@@ -11284,7 +11795,11 @@
       "category": "SWING",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_BELLE"
+      ]
     }
   },
   {
@@ -11305,7 +11820,8 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_066.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -11327,7 +11843,8 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -11349,7 +11866,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_GIANT_HALF"
+      ]
     }
   },
   {
@@ -11371,7 +11892,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_GIANT_HALF"
+      ]
     }
   },
   {
@@ -11393,7 +11918,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_GIANT_HALF"
+      ]
     }
   },
   {
@@ -11473,7 +12002,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_GIANT_HALF"
+      ]
     }
   },
   {
@@ -11495,7 +12028,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_GIANT_HALF"
+      ]
     }
   },
   {
@@ -11558,7 +12095,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_GIANT_HALF"
+      ]
     }
   },
   {
@@ -11775,7 +12316,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_106.svg",
     "copMeta": {
       "category": "SWING",
-      "isSalto": true
+      "isSalto": true,
+      "repetitionGroups": [
+        "PB_FELGE_HSTD"
+      ]
     }
   },
   {
@@ -11794,7 +12338,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PB/PB_GR3_107.svg",
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_107.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PB_FELGE_HSTD"
+      ]
     }
   },
   {
@@ -11815,7 +12362,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_108.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "PB_FELGE_HSTD"
+      ]
     }
   },
   {
@@ -11856,7 +12406,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PB/PB_GR3_114.svg",
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_114.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PB_FELGE_HSTD"
+      ]
     }
   },
   {
@@ -11933,7 +12486,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PB/PB_GR3_119.svg",
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_119.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PB_FELGE_HSTD"
+      ]
     }
   },
   {
@@ -11953,7 +12509,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/PB/PB_GR3_120.svg",
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_120.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "PB_FELGE_HSTD"
+      ]
     }
   },
   {
@@ -11975,7 +12534,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_FELGE_ROLL_HALF"
+      ]
     }
   },
   {
@@ -11997,7 +12560,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_FELGE_ROLL_HALF"
+      ]
     }
   },
   {
@@ -12019,7 +12586,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_FELGE_SALTO_BWD"
+      ]
     }
   },
   {
@@ -12041,7 +12612,11 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isSalto": true
+      "isSalto": true,
+      "juniorProhibited": true,
+      "repetitionGroups": [
+        "PB_SALTO_EG3_FELGE_SALTO_BWD"
+      ]
     }
   },
   {
@@ -12101,7 +12676,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_130.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PB_FELGE_HSTD"
+      ]
     }
   },
   {
@@ -12122,7 +12700,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_131.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PB_FELGE_HSTD"
+      ]
     }
   },
   {
@@ -12143,7 +12724,10 @@
     "skillImagePath": "./cop-media/skills/mag/PB/PB_GR3_137.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "PB_FELGE_HSTD"
+      ]
     }
   },
   {
@@ -12680,7 +13264,8 @@
       "category": "DISMOUNT",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -12869,7 +13454,10 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_GRIP_GIANT_FWD_11"
+      ]
     }
   },
   {
@@ -12890,7 +13478,10 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_GRIP_GIANT_FWD_11"
+      ]
     }
   },
   {
@@ -13163,7 +13754,10 @@
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR1_051.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "HB_GRIP_RYBALKO"
+      ]
     }
   },
   {
@@ -13184,7 +13778,10 @@
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR1_052.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "BWD"
+      "direction": "BWD",
+      "repetitionGroups": [
+        "HB_GRIP_RYBALKO"
+      ]
     }
   },
   {
@@ -13387,7 +13984,10 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isFlight": true
+      "isFlight": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_MARKELOV"
+      ]
     }
   },
   {
@@ -13411,7 +14011,10 @@
       "direction": "BWD",
       "isFlight": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_MARKELOV"
+      ]
     }
   },
   {
@@ -13432,7 +14035,10 @@
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR2_009.svg",
     "copMeta": {
       "category": "SWING",
-      "isFlight": true
+      "isFlight": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_MARKELOV"
+      ]
     }
   },
   {
@@ -13454,7 +14060,10 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isFlight": true
+      "isFlight": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_TKATCHEV"
+      ]
     }
   },
   {
@@ -13476,7 +14085,10 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isFlight": true
+      "isFlight": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_TKATCHEV"
+      ]
     }
   },
   {
@@ -13498,7 +14110,10 @@
     "copMeta": {
       "category": "SWING",
       "isFlight": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_TKATCHEV"
+      ]
     }
   },
   {
@@ -13520,7 +14135,10 @@
     "copMeta": {
       "category": "SWING",
       "direction": "FWD",
-      "isFlight": true
+      "isFlight": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_TKATCHEV"
+      ]
     }
   },
   {
@@ -13541,7 +14159,10 @@
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR2_023.svg",
     "copMeta": {
       "category": "SWING",
-      "isFlight": true
+      "isFlight": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_TKATCHEV"
+      ]
     }
   },
   {
@@ -13585,7 +14206,10 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isFlight": true
+      "isFlight": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_TKATCHEV"
+      ]
     }
   },
   {
@@ -13607,7 +14231,10 @@
     "copMeta": {
       "category": "SWING",
       "direction": "BWD",
-      "isFlight": true
+      "isFlight": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_TKATCHEV"
+      ]
     }
   },
   {
@@ -13649,7 +14276,10 @@
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR2_034.svg",
     "copMeta": {
       "category": "SWING",
-      "isFlight": true
+      "isFlight": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_TKATCHEV"
+      ]
     }
   },
   {
@@ -13671,7 +14301,10 @@
     "copMeta": {
       "category": "SWING",
       "isFlight": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_TKATCHEV"
+      ]
     }
   },
   {
@@ -13694,7 +14327,10 @@
       "category": "SWING",
       "direction": "FWD",
       "isFlight": true,
-      "isSalto": true
+      "isSalto": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_JAEGER"
+      ]
     }
   },
   {
@@ -13716,7 +14352,10 @@
       "category": "SWING",
       "direction": "FWD",
       "isFlight": true,
-      "isSalto": true
+      "isSalto": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_JAEGER"
+      ]
     }
   },
   {
@@ -13739,7 +14378,10 @@
       "category": "SWING",
       "direction": "FWD",
       "isFlight": true,
-      "isSalto": true
+      "isSalto": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_JAEGER"
+      ]
     }
   },
   {
@@ -13763,7 +14405,10 @@
       "direction": "FWD",
       "isFlight": true,
       "isSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_JAEGER"
+      ]
     }
   },
   {
@@ -13787,7 +14432,10 @@
       "isFlight": true,
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_JAEGER"
+      ]
     }
   },
   {
@@ -13878,7 +14526,10 @@
       "category": "SWING",
       "direction": "FWD",
       "isFlight": true,
-      "isSalto": true
+      "isSalto": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_GIENGER"
+      ]
     }
   },
   {
@@ -13903,7 +14554,10 @@
       "isFlight": true,
       "isSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_GIENGER"
+      ]
     }
   },
   {
@@ -13927,7 +14581,10 @@
       "direction": "FWD",
       "isFlight": true,
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_GAYLORD"
+      ]
     }
   },
   {
@@ -13951,7 +14608,10 @@
       "direction": "FWD",
       "isFlight": true,
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_GAYLORD"
+      ]
     }
   },
   {
@@ -13976,7 +14636,10 @@
       "isFlight": true,
       "isSalto": true,
       "isMultipleSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_GAYLORD"
+      ]
     }
   },
   {
@@ -13999,7 +14662,10 @@
       "direction": "FWD",
       "isFlight": true,
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_GAYLORD"
+      ]
     }
   },
   {
@@ -14069,7 +14735,10 @@
       "direction": "FWD",
       "isFlight": true,
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_GAYLORD"
+      ]
     }
   },
   {
@@ -14093,7 +14762,10 @@
       "direction": "BWD",
       "isFlight": true,
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_KOVACS"
+      ]
     }
   },
   {
@@ -14117,7 +14789,10 @@
       "isFlight": true,
       "isSalto": true,
       "isMultipleSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_KOVACS"
+      ]
     }
   },
   {
@@ -14142,7 +14817,10 @@
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_KOVACS"
+      ]
     }
   },
   {
@@ -14164,7 +14842,10 @@
       "category": "SWING",
       "isFlight": true,
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_KOVACS"
+      ]
     }
   },
   {
@@ -14188,7 +14869,10 @@
       "isFlight": true,
       "isSalto": true,
       "isMultipleSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_KOVACS"
+      ]
     }
   },
   {
@@ -14213,7 +14897,10 @@
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_KOVACS"
+      ]
     }
   },
   {
@@ -14238,7 +14925,10 @@
       "isSalto": true,
       "isMultipleSalto": true,
       "hasFullTwistOrMore": true,
-      "hasDoubleTwistOrMore": true
+      "hasDoubleTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_FLIGHT_KOVACS"
+      ]
     }
   },
   {
@@ -14398,7 +15088,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/HB/HB_GR3_040.svg",
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR3_040.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "HB_GRIP_STALDER_RYBALKO"
+      ]
     }
   },
   {
@@ -14417,7 +15110,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/HB/HB_GR3_041.svg",
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR3_041.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "HB_GRIP_STALDER_RYBALKO"
+      ]
     }
   },
   {
@@ -14495,7 +15191,10 @@
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR3_063.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "HB_ADLER"
+      ]
     }
   },
   {
@@ -14514,7 +15213,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/HB/HB_GR3_064.svg",
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR3_064.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "HB_ADLER"
+      ]
     }
   },
   {
@@ -14535,7 +15237,10 @@
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR3_065.svg",
     "copMeta": {
       "category": "SWING",
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_ADLER"
+      ]
     }
   },
   {
@@ -14554,7 +15259,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/HB/HB_GR3_070.svg",
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR3_070.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "HB_ADLER"
+      ]
     }
   },
   {
@@ -14576,7 +15284,10 @@
     "copMeta": {
       "category": "SWING",
       "isSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "repetitionGroups": [
+        "HB_ADLER"
+      ]
     }
   },
   {
@@ -14797,7 +15508,10 @@
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR3_106.svg",
     "copMeta": {
       "category": "SWING",
-      "direction": "FWD"
+      "direction": "FWD",
+      "repetitionGroups": [
+        "HB_GRIP_QUINTERO"
+      ]
     }
   },
   {
@@ -14816,7 +15530,10 @@
     "shorthandSvgPath": "./cop-media/shorthands/mag/HB/HB_GR3_107.svg",
     "skillImagePath": "./cop-media/skills/mag/HB/HB_GR3_107.svg",
     "copMeta": {
-      "category": "SWING"
+      "category": "SWING",
+      "repetitionGroups": [
+        "HB_GRIP_QUINTERO"
+      ]
     }
   },
   {
@@ -14906,7 +15623,8 @@
       "category": "DISMOUNT",
       "direction": "FWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -15327,7 +16045,8 @@
       "category": "DISMOUNT",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -15419,7 +16138,8 @@
       "category": "DISMOUNT",
       "direction": "BWD",
       "isSalto": true,
-      "isMultipleSalto": true
+      "isMultipleSalto": true,
+      "juniorProhibited": true
     }
   },
   {
@@ -15514,7 +16234,8 @@
       "direction": "BWD",
       "isSalto": true,
       "isMultipleSalto": true,
-      "hasFullTwistOrMore": true
+      "hasFullTwistOrMore": true,
+      "juniorProhibited": true
     }
   },
   {

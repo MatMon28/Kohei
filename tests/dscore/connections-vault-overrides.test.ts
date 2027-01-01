@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateDScore, computeMeetRoutineDScore, effectiveDScore, validateTwoVaults } from '../../src/engine/dscore';
+import { evaluateConnections } from '../../src/engine/dscore/connections';
+import type { ResolvedSlot } from '../../src/engine/dscore/selection';
 import type { Apparatus, DifficultyLetter, Discipline, Routine, Skill } from '../../src/types';
 
 function makeSkill(
@@ -321,5 +323,157 @@ describe('D-Score Engine: Connections (CV/SB), Vault, Overrides & Migration', ()
     expect(
       computeMeetRoutineDScore(lowManual, [s1, s2], [{ slotId: 'slot1', skillId: 's1', status: 'NOT_RECOGNIZED' }], 0),
     ).toBe(0);
+  });
+
+  it('allows MAG FX odd-half-twist BWD->FWD links while keeping pure counter-saltos at 0 CV', () => {
+    const skills: Skill[] = [
+      makeSkill('b52', { discipline: 'MAG', apparatus: 'FX', codeNumber: 'IV.10', elementGroup: 4, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'ACRO', direction: 'BWD', hasOddHalfTwist: true } }),
+      makeSkill('bLayout', { discipline: 'MAG', apparatus: 'FX', codeNumber: 'III.2', elementGroup: 3, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'ACRO', direction: 'BWD' } }),
+      makeSkill('fLayout', { discipline: 'MAG', apparatus: 'FX', codeNumber: 'II.14', elementGroup: 2, difficultyLetter: 'B', difficultyValue: 0.2, copMeta: { category: 'ACRO', direction: 'FWD' } }),
+    ];
+    const oddHalfRoutine: Routine = {
+      id: 'mfx-half', name: 'Odd Half', discipline: 'MAG', category: 'SENIOR', apparatus: 'FX', isVault: false,
+      slots: [
+        { slotId: 's1', skillId: 'b52', order: 0, connectedToNext: true },
+        { slotId: 's2', skillId: 'fLayout', order: 1 },
+      ],
+      notes: '', isArchived: false, updatedAt: '',
+    };
+    expect(calculateDScore(oddHalfRoutine, skills, { discipline: 'MAG', category: 'SENIOR' }).components?.connectionTotal).toBe(0.1);
+
+    const counterRoutine: Routine = {
+      ...oddHalfRoutine,
+      slots: [
+        { slotId: 's1', skillId: 'bLayout', order: 0, connectedToNext: true },
+        { slotId: 's2', skillId: 'fLayout', order: 1 },
+      ],
+    };
+    expect(calculateDScore(counterRoutine, skills, { discipline: 'MAG', category: 'SENIOR' }).components?.connectionTotal).toBe(0);
+  });
+
+  it('excludes MAG HB EG IV dismounts from non-flight + flight CV while allowing EG III', () => {
+    const hbSkills: Skill[] = [
+      makeSkill('hbFlD', { discipline: 'MAG', apparatus: 'HB', codeNumber: 'II.1', elementGroup: 2, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { isFlight: true } }),
+      makeSkill('hbDmtD', { discipline: 'MAG', apparatus: 'HB', codeNumber: 'IV.1', elementGroup: 4, difficultyLetter: 'D', difficultyValue: 0.4, isDismount: true }),
+      makeSkill('hbEg3D', { discipline: 'MAG', apparatus: 'HB', codeNumber: 'III.1', elementGroup: 3, difficultyLetter: 'D', difficultyValue: 0.4 }),
+    ];
+    const dismountConn: Routine = {
+      id: 'hb-dmt', name: 'HB DMT', discipline: 'MAG', category: 'SENIOR', apparatus: 'HB', isVault: false,
+      slots: [
+        { slotId: 's1', skillId: 'hbFlD', order: 0, connectedToNext: true },
+        { slotId: 's2', skillId: 'hbDmtD', order: 1 },
+      ],
+      notes: '', isArchived: false, updatedAt: '',
+    };
+    expect(calculateDScore(dismountConn, hbSkills, { discipline: 'MAG', category: 'SENIOR' }).components?.connectionTotal).toBe(0);
+
+    const eg3Conn: Routine = {
+      ...dismountConn,
+      slots: [
+        { slotId: 's1', skillId: 'hbEg3D', order: 0, connectedToNext: true },
+        { slotId: 's2', skillId: 'hbFlD', order: 1 },
+      ],
+    };
+    expect(calculateDScore(eg3Conn, hbSkills, { discipline: 'MAG', category: 'SENIOR' }).components?.connectionTotal).toBe(0.1);
+  });
+
+  it('excludes WAG UB elements capped by UB_ROOT_SKILL_CAP from CV and chain bridging', () => {
+    const flD = makeSkill('ubFlD', { discipline: 'WAG', apparatus: 'UB', codeNumber: '3.405', elementGroup: 3, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { isFlight: true, flightDirection: 'SAME_BAR' } });
+    const flE = makeSkill('ubFlE', { discipline: 'WAG', apparatus: 'UB', codeNumber: '3.501', elementGroup: 3, difficultyLetter: 'E', difficultyValue: 0.5, copMeta: { isFlight: true, flightDirection: 'SAME_BAR' } });
+    const resolved: ResolvedSlot[] = [
+      { index: 0, overrideStatus: 'CREDITED', slot: { slotId: 'u1', skillId: flD.id, order: 0, connectedToNext: true }, skill: flD, effectiveDV: 0.4, counted: true, isSelectedDismount: false },
+      { index: 1, overrideStatus: 'CREDITED', slot: { slotId: 'u2', skillId: flE.id, order: 1, connectedToNext: true }, skill: flE, effectiveDV: 0.5, counted: false, isSelectedDismount: false, excludedReason: 'UB_ROOT_SKILL_CAP' },
+      { index: 2, overrideStatus: 'CREDITED', slot: { slotId: 'u3', skillId: flD.id, order: 2 }, skill: flD, effectiveDV: 0.4, counted: true, isSelectedDismount: false },
+    ];
+    expect(evaluateConnections('WAG', 'UB', resolved).connectionTotal).toBe(0);
+  });
+
+  it('enforces WAG BB B(BWD)+D direction, excludes prone turn 3.108, and requires consecutive elements for SB', () => {
+    const bbSkills: Skill[] = [
+      makeSkill('bFwd', { discipline: 'WAG', apparatus: 'BB', codeNumber: '4.201', elementGroup: 4, difficultyLetter: 'B', difficultyValue: 0.2, copMeta: { category: 'ACRO', isFlight: true, direction: 'FWD' } }),
+      makeSkill('bBwd', { discipline: 'WAG', apparatus: 'BB', codeNumber: '5.201', elementGroup: 5, difficultyLetter: 'B', difficultyValue: 0.2, copMeta: { category: 'ACRO', isFlight: true, direction: 'BWD' } }),
+      makeSkill('dBwd', { discipline: 'WAG', apparatus: 'BB', codeNumber: '5.401', elementGroup: 5, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'ACRO', isFlight: true, isSalto: true, direction: 'BWD' } }),
+      makeSkill('aTurnProne', { discipline: 'WAG', apparatus: 'BB', codeNumber: '3.108', elementGroup: 3, difficultyLetter: 'A', difficultyValue: 0.1, copMeta: { category: 'DANCE', isOneLegTurn: false } }),
+      makeSkill('cTurn', { discipline: 'WAG', apparatus: 'BB', codeNumber: '3.301', elementGroup: 3, difficultyLetter: 'C', difficultyValue: 0.3, copMeta: { category: 'DANCE' } }),
+      makeSkill('aJump', { discipline: 'WAG', apparatus: 'BB', codeNumber: '2.101', elementGroup: 2, difficultyLetter: 'A', difficultyValue: 0.1, copMeta: { category: 'DANCE' } }),
+      makeSkill('bDance', { discipline: 'WAG', apparatus: 'BB', codeNumber: '2.201', elementGroup: 2, difficultyLetter: 'B', difficultyValue: 0.2, copMeta: { category: 'DANCE' } }),
+      makeSkill('bDance2', { discipline: 'WAG', apparatus: 'BB', codeNumber: '2.202', elementGroup: 2, difficultyLetter: 'B', difficultyValue: 0.2, copMeta: { category: 'DANCE' } }),
+      makeSkill('cDance', { discipline: 'WAG', apparatus: 'BB', codeNumber: '2.301', elementGroup: 2, difficultyLetter: 'C', difficultyValue: 0.3, copMeta: { category: 'DANCE' } }),
+    ];
+    const base: Routine = {
+      id: 'bb-rules', name: 'BB Rules', discipline: 'WAG', category: 'SENIOR', apparatus: 'BB', isVault: false,
+      slots: [], notes: '', isArchived: false, updatedAt: '',
+    };
+
+    // B (FWD) + D (BWD) = 0 CV; B (BWD) + D = +0.10
+    expect(calculateDScore({ ...base, slots: [
+      { slotId: 's1', skillId: 'bFwd', order: 0, connectedToNext: true },
+      { slotId: 's2', skillId: 'dBwd', order: 1 },
+    ] }, bbSkills, { discipline: 'WAG', category: 'SENIOR' }).components?.connectionTotal).toBe(0);
+    expect(calculateDScore({ ...base, slots: [
+      { slotId: 's1', skillId: 'bBwd', order: 0, connectedToNext: true },
+      { slotId: 's2', skillId: 'dBwd', order: 1 },
+    ] }, bbSkills, { discipline: 'WAG', category: 'SENIOR' }).components?.connectionTotal).toBe(0.1);
+
+    // Prone turn 3.108 excluded from A + C turn CV
+    expect(calculateDScore({ ...base, slots: [
+      { slotId: 's1', skillId: 'aTurnProne', order: 0, connectedToNext: true },
+      { slotId: 's2', skillId: 'cTurn', order: 1 },
+    ] }, bbSkills, { discipline: 'WAG', category: 'SENIOR' }).components?.connectionTotal).toBe(0);
+
+    // Non-consecutive B + A + B + C does NOT earn SB; consecutive B + B + C earns +0.10 SB
+    expect(calculateDScore({ ...base, slots: [
+      { slotId: 's1', skillId: 'bDance', order: 0, connectedToNext: true },
+      { slotId: 's2', skillId: 'aJump', order: 1, connectedToNext: true },
+      { slotId: 's3', skillId: 'bDance2', order: 2, connectedToNext: true },
+      { slotId: 's4', skillId: 'cDance', order: 3 },
+    ] }, bbSkills, { discipline: 'WAG', category: 'SENIOR' }).components?.seriesBonusTotal).toBe(0);
+    expect(calculateDScore({ ...base, slots: [
+      { slotId: 's1', skillId: 'bDance', order: 0, connectedToNext: true },
+      { slotId: 's2', skillId: 'bDance2', order: 1, connectedToNext: true },
+      { slotId: 's3', skillId: 'cDance', order: 2 },
+    ] }, bbSkills, { discipline: 'WAG', category: 'SENIOR' }).components?.seriesBonusTotal).toBe(0.1);
+  });
+
+  it('excludes WAG FX indirect saltos separated by a Dance element and back spin 2.208 turn CV', () => {
+    const fxSkills: Skill[] = [
+      makeSkill('cSalto', { discipline: 'WAG', apparatus: 'FX', codeNumber: '5.301', elementGroup: 5, difficultyLetter: 'C', difficultyValue: 0.3, copMeta: { category: 'ACRO', isSalto: true, direction: 'BWD' } }),
+      makeSkill('dSalto', { discipline: 'WAG', apparatus: 'FX', codeNumber: '4.401', elementGroup: 4, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'ACRO', isSalto: true, direction: 'FWD' } }),
+      makeSkill('danceStep', { discipline: 'WAG', apparatus: 'FX', codeNumber: '1.101', elementGroup: 1, difficultyLetter: 'A', difficultyValue: 0.1, copMeta: { category: 'DANCE' } }),
+      makeSkill('dTurn', { discipline: 'WAG', apparatus: 'FX', codeNumber: '2.401', elementGroup: 2, difficultyLetter: 'D', difficultyValue: 0.4, copMeta: { category: 'DANCE' } }),
+      makeSkill('backSpin', { discipline: 'WAG', apparatus: 'FX', codeNumber: '2.208', elementGroup: 2, difficultyLetter: 'B', difficultyValue: 0.2, copMeta: { category: 'DANCE', isOneLegTurn: false } }),
+    ];
+    const base: Routine = {
+      id: 'fx-rules', name: 'FX Rules', discipline: 'WAG', category: 'SENIOR', apparatus: 'FX', isVault: false,
+      slots: [], notes: '', isArchived: false, updatedAt: '',
+    };
+
+    expect(calculateDScore({ ...base, slots: [
+      { slotId: 's1', skillId: 'cSalto', order: 0, connectedToNext: true },
+      { slotId: 's2', skillId: 'danceStep', order: 1, connectedToNext: true },
+      { slotId: 's3', skillId: 'dSalto', order: 2 },
+    ] }, fxSkills, { discipline: 'WAG', category: 'SENIOR' }).components?.connectionTotal).toBe(0);
+
+    expect(calculateDScore({ ...base, slots: [
+      { slotId: 's1', skillId: 'dTurn', order: 0, connectedToNext: true },
+      { slotId: 's2', skillId: 'backSpin', order: 1 },
+    ] }, fxSkills, { discipline: 'WAG', category: 'SENIOR' }).components?.connectionTotal).toBe(0);
+  });
+
+  it('flags identical vault numbers for Senior/Junior and denies MAG VT stick bonus for non-salto vaults', () => {
+    expect(validateTwoVaults(4, 4, 'WAG', 'SENIOR', '4.30', '4.30')).toEqual(['VT_IDENTICAL_VAULT_WARNING']);
+    expect(validateTwoVaults(4, 4, 'WAG', 'JUNIOR', '4.30', '4.30')).toEqual(['VT_IDENTICAL_VAULT_WARNING']);
+    expect(validateTwoVaults(4, 4, 'WAG', 'JUNIOR', '4.30', '4.20')).toEqual([]);
+
+    const nonSaltoVt = makeSkill('cop-mag-VT-1.01', {
+      discipline: 'MAG', apparatus: 'VT', codeNumber: '1.01', elementGroup: 1, difficultyValue: 2.0, copMeta: { vaultGroup: 1, isSalto: false },
+    });
+    const vtRoutine: Routine = {
+      id: 'vt-nonsalto', name: 'Handspring', discipline: 'MAG', category: 'SENIOR', apparatus: 'VT', isVault: true,
+      vaultGroup: 1, slots: [{ slotId: 'vts1', skillId: nonSaltoVt.id, order: 0 }], notes: '', isArchived: false, updatedAt: '',
+    };
+    const res = calculateDScore(vtRoutine, [nonSaltoVt], { discipline: 'MAG', category: 'SENIOR', stuckLanding: true });
+    expect(res.components?.dismountBonus).toBe(0);
+    expect(res.total).toBe(2.0);
   });
 });

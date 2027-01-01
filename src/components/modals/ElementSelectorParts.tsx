@@ -33,6 +33,7 @@ import { Field, SearchInput, Segmented } from '../common/Controls';
 import { SelectorActionBar, type SelectorMode } from '../common/SelectorActionBar';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { SkillIllustration } from '../common/SkillIllustration';
+import { DScoreWarningsList } from './FgiRoutineShared';
 import { SilverCompositionChips } from './SilverRoutineParts';
 import type { SilverTier } from './SilverSelectorParts';
 
@@ -641,7 +642,7 @@ export function ElementSelectorFooter({
       <div className="min-w-0 flex-1 space-y-1">
         {mode === 'routine' ? (
           <>
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
               <span className="font-bold text-muted tabular-nums">
                 {totalSelectedCount === 1
                   ? t.selector.oneElementInRoutine
@@ -650,6 +651,9 @@ export function ElementSelectorFooter({
               <span className="font-extrabold text-sm tabular-nums text-ink">
                 D {formatScore(shownDScore, lang, 2)}
               </span>
+              {dScoreResult && dScoreResult.warnings.length > 0 && (
+                <DScoreWarningsList warnings={dScoreResult.warnings} breakdown={dScoreResult.breakdown} />
+              )}
             </div>
             {dScoreResult?.silverComposition ? (
               <SilverCompositionChips composition={dScoreResult.silverComposition} apparatus={apparatus} compact />

@@ -1,4 +1,4 @@
-import { AlertTriangle, Archive, ArchiveRestore, Copy, Pencil, Trash2, TrendingUp } from 'lucide-react';
+import { Archive, ArchiveRestore, Copy, Pencil, Trash2, TrendingUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteRoutine, restoreRoutineBundle, snapshotRoutineDelete, upsert } from '../../context/actions';
@@ -14,6 +14,7 @@ import { formatGamSilverLevelLabel } from '../common/GamProfileFields';
 import { ShorthandSymbol } from '../common/ShorthandSymbol';
 import { VaultGroupLabel } from '../common/targetItems';
 import { EmptyHint, ExpandRow } from '../common/Tile';
+import { DScoreWarningsList } from '../modals/FgiRoutineShared';
 import { FgiDeductionTags } from '../modals/GoldRoutineParts';
 import { GoldColBadge } from '../modals/GoldSelectorParts';
 import { SilverCompositionChips, SilverDeductionTags } from '../modals/SilverRoutineParts';
@@ -210,15 +211,8 @@ export function RoutineRow({ routine, attempts }: { routine: Routine; attempts: 
         {(isEccellenza || isGoldAllieve || isGamRoutine) && engine.fgiDeductions && engine.fgiDeductions.length > 0 && (
           <FgiDeductionTags deductions={engine.fgiDeductions} />
         )}
-        {(isEccellenza || isGamRoutine) && engine.warnings.length > 0 && (
-          <ul className="space-y-1">
-            {engine.warnings.map((codeKey) => (
-              <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-                <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-                <span>{t.dscore.warnings[codeKey]}</span>
-              </li>
-            ))}
-          </ul>
+        {engine.warnings.length > 0 && (
+          <DScoreWarningsList warnings={engine.warnings} breakdown={engine.breakdown} />
         )}
 
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">

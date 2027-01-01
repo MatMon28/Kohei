@@ -10,7 +10,7 @@ import {
 } from './constants';
 import { evaluateElementGroups, type ElementGroupEval } from './elementGroups';
 import { getSkillMap, type DScoreBreakdownLine, type DScoreContext, type DScoreResult } from './index';
-import type { ResolvedSlot } from './selection';
+import { applyCopRepetitions, checkJuniorProhibitedElements, type ResolvedSlot } from './selection';
 
 const BB_EXCLUDED_CR_CODES = new Set([
   '1.303', '1.403', '1.304', '1.207', '1.308', '1.514',
@@ -67,6 +67,10 @@ function evaluateEccellenzaVault(
   const rawDV = isExcluded ? 0 : (vaultSkill?.difficultyValue ?? routine.manualDScore ?? null);
   const group = vaultSkill?.copMeta?.vaultGroup ?? vaultSkill?.elementGroup ?? routine.vaultGroup;
   const maxDV = isAvanzato ? 3.4 : 2.8;
+
+  if (context.category === 'JUNIOR' && vaultSkill?.copMeta?.juniorProhibited) {
+    warnings.push('JUNIOR_PROHIBITED_ELEMENT');
+  }
 
   let total: number | null = rawDV;
   if (rawDV !== null && !isExcluded) {
@@ -209,6 +213,9 @@ function resolveEccellenzaSlots(
       seenKeys.add(key);
     }
   }
+
+  applyCopRepetitions(resolved, 'WAG', routine.apparatus, warnings, { skipWagFxAcroLines: true });
+  checkJuniorProhibitedElements(resolved, context.category, warnings);
 
   return resolved;
 }

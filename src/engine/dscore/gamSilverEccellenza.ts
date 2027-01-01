@@ -8,7 +8,7 @@ import {
 } from './constants';
 import type { ElementGroupEval } from './elementGroups';
 import type { DScoreBreakdownLine, DScoreContext, DScoreResult } from './index';
-import type { ResolvedSlot } from './selection';
+import { applyCopRepetitions, checkJuniorProhibitedElements, type ResolvedSlot } from './selection';
 import {
   buildGamSilverShortExerciseDeductions,
   createGamSilverEmptyResult,
@@ -210,6 +210,9 @@ export function calculateGamSilverEccellenzaNonVault(
       seenKeys.set(key, count + 1);
     }
   }
+
+  applyCopRepetitions(resolved, 'MAG', routine.apparatus, warnings, { skipPhRules: phCsm });
+  checkJuniorProhibitedElements(resolved, context.category, warnings);
 
   // 3. Max 4 elements per structural group (1..4)
   for (const group of [1, 2, 3, 4] as const) {

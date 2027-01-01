@@ -1,0 +1,524 @@
+{
+  "id": "cop-mag-PH-II.76",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Czechkehre outside pommels",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR2_076.svg",
+  "camera": {
+    "yaw": 2,
+    "pitch": 10,
+    "scale": 68
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "ck76_r1",
+      "label": "Czechkehre Outside Pommels — Circle Entry & Transfer to Right Leather",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -4.36,
+          -2.18,
+          0,
+          2.18,
+          4.36
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.14,
+        "leatherEndOffset": 0.18,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.98,
+        "stripPadRight": 1.18
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck76a_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_side_front_back",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "pins": {
+            "lHand": {
+              "anchor": "leftLeather",
+              "offset": [
+                0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                -0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "twist": -90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck76a_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_side_flank_r_back",
+          "pitch": -82,
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "leather-left-1",
+          "lSh": [
+            -80,
+            10,
+            0
+          ],
+          "rSh": [
+            0,
+            -52,
+            0
+          ],
+          "phSupportHand": "lHand",
+          "twist": -90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck76a_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_side_rear_back",
+          "legsTogether": false,
+          "lHip": [
+            16,
+            -2,
+            0
+          ],
+          "rHip": [
+            16,
+            -2,
+            0
+          ],
+          "pins": {
+            "lHand": {
+              "anchor": "leftLeather",
+              "offset": [
+                0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                -0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "twist": -90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck76a_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_side_front_back",
+          "legsTogether": false,
+          "phGrip": "leather-right",
+          "pitch": 0,
+          "roll": -48,
+          "twist": -115,
+          "activeTwistDeg": -25,
+          "pins": {
+            "lHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                -0.07,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                0.07,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "lSh": [
+            48,
+            6,
+            0
+          ],
+          "rSh": [
+            48,
+            6,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck76a_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "leather-right-1",
+          "phSupportHand": "lHand",
+          "pitch": -78,
+          "roll": 0,
+          "twist": -180,
+          "activeTwistDeg": -65,
+          "straightArms": "up",
+          "lSh": [
+            78,
+            8,
+            0
+          ],
+          "rSh": [
+            10,
+            26,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "ck76a_tw",
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "ck76_r2",
+      "label": "Continuation — Circles Outside Pommels Facing Viewer",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.96,
+          -1.98,
+          0,
+          1.98,
+          3.96
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.14,
+        "leatherEndOffset": 0.18,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.98,
+        "stripPadRight": 0.98
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck76b_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_side_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "pins": {
+            "rHand": {
+              "anchor": "leftLeather",
+              "offset": [
+                0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "lHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                -0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "twist": -270
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck76b_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_side_flank_r",
+          "pitch": -82,
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "leather-left-1",
+          "rSh": [
+            -80,
+            10,
+            0
+          ],
+          "lSh": [
+            0,
+            -52,
+            0
+          ],
+          "phSupportHand": "lHand",
+          "twist": -270
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck76b_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_side_rear",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "pins": {
+            "rHand": {
+              "anchor": "leftLeather",
+              "offset": [
+                0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "lHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                -0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "twist": -270
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck76b_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_side_flank_l",
+          "pitch": 82,
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "leather-right-1",
+          "lSh": [
+            -80,
+            10,
+            0
+          ],
+          "rSh": [
+            0,
+            -52,
+            0
+          ],
+          "phSupportHand": "rHand",
+          "twist": -270
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck76b_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_side_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "pins": {
+            "rHand": {
+              "anchor": "leftLeather",
+              "offset": [
+                0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "lHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                -0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "twist": -270
+        }
+      ],
+      "arrows": []
+    }
+  ]
+}

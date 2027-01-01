@@ -15,7 +15,7 @@ import {
   type FgiDeduction,
 } from './constants';
 import { getSkillMap, type DScoreBreakdownLine, type DScoreContext, type DScoreResult } from './index';
-import type { ResolvedSlot } from './selection';
+import { applyCopRepetitions, checkJuniorProhibitedElements, type ResolvedSlot } from './selection';
 
 const MAX_DIFFICULTY: Record<Exclude<GamGoldLevel, 'A1'>, DifficultyLetter> = {
   A2: 'B',
@@ -624,6 +624,9 @@ export function calculateGamGoldDScore(
       seenKeys.set(key, count + 1);
     }
   }
+
+  applyCopRepetitions(resolved, 'MAG', routine.apparatus, warnings, { skipPhRules: phCsm });
+  checkJuniorProhibitedElements(resolved, context.category, warnings, true);
 
   // 3. Max 4 elements per structural group (with HB 3-oscillations & PH CSM repeated circle exceptions)
   for (const group of [1, 2, 3, 4] as const) {
