@@ -41,10 +41,10 @@ export function evaluateElementGroups(
           return { group: 4, satisfied: false, awarded: 0, reason: 'missing_dismount' };
         }
         const dv = dismount.effectiveDV;
-        // MAG CoP Art. 7.2.8: Senior EG IV equals full DV of the dismount (no 0.50 cap)
+        // FIG EC Oct 2025 / MTC NL #3 (eff. Jan 2026): Senior EG IV capped at 0.50 (A:0.10..D:0.40, E+:0.50)
         const awarded = category === 'JUNIOR'
           ? (dv >= 0.3 ? 0.5 : dv >= 0.2 ? 0.3 : 0.1)
-          : dv;
+          : Math.min(0.5, dv);
         return { group: 4, satisfied: awarded > 0, awarded };
       }
 
@@ -60,6 +60,10 @@ export function evaluateElementGroups(
     });
 
     if (apparatus === 'FX' && counted.length > 0) {
+      // Art. 10.2.2.2: mandatory 1-leg standing scale (may be outside counting 8)
+      if (!eligible.some((item) => item.skill?.copMeta?.isFxBalanceScale)) {
+        warnings.push('MAG_FX_MISSING_BALANCE');
+      }
       const acroSlots = counted.filter((item) => item.skill?.copMeta?.category === 'ACRO');
       const lastAcro = acroSlots[acroSlots.length - 1];
       const hasMultipleSalto = category === 'JUNIOR'
@@ -75,6 +79,17 @@ export function evaluateElementGroups(
       const dmt = counted.find((item) => item.isSelectedDismount);
       if (dmt && (dmt.effectiveDV ?? 0) >= 0.3) {
         dismountBonus = 0.1;
+      }
+    }
+
+    if (apparatus === 'SR' && counted.length > 0) {
+      // Art. 12.2.2.2: mandatory swing to handstand in the counting 8
+      const hasSwingHstd = counted.some((item) =>
+        item.skill?.copMeta?.isSrSwingToHandstand ??
+        (item.skill?.elementGroup === 1 && /to handstand/i.test(item.skill?.nameEn ?? '')),
+      );
+      if (!hasSwingHstd) {
+        warnings.push('MAG_SR_MISSING_SWING_HSTD');
       }
     }
 
@@ -113,12 +128,13 @@ export function evaluateElementGroups(
       dismountBonus = 0.2;
     }
   } else if (apparatus === 'BB') {
-    // CR1: linked dance connection of 2+ different dance elements incl. 180° split/straddle
+    // CR1: linked dance connection of 2+ different dance elements on beam incl. 180° split/straddle (no Group 1 mounts)
     let cr1 = false;
     for (let i = 0; i < resolved.length - 1; i += 1) {
       const a = resolved[i];
       const b = resolved[i + 1];
       if (!a.slot.connectedToNext || isWoundedOrMissing(a) || isWoundedOrMissing(b)) continue;
+      if (a.skill?.elementGroup === 1 || b.skill?.elementGroup === 1) continue;
       if (a.isSelectedDismount || b.isSelectedDismount || a.skill?.isDismount || b.skill?.isDismount) continue;
       const keyA = a.skill?.codeNumber ?? a.skill?.id;
       const keyB = b.skill?.codeNumber ?? b.skill?.id;
@@ -133,12 +149,13 @@ export function evaluateElementGroups(
       (Boolean(i.skill?.copMeta?.isTurn360) && i.skill?.elementGroup !== 1 && i.skill?.elementGroup !== 2) ||
       BB_CR2_ROLL_FLAIR_CODES.has(i.skill?.codeNumber ?? ''),
     );
-    // CR3: linked acro series of 2+ flight elements on beam incl. 1 salto (duplicates allowed per 12.3.3)
+    // CR3: linked acro series of 2+ flight elements on beam incl. 1 salto (no Group 1 mounts; duplicates allowed per 12.3.3)
     let cr3 = false;
     for (let i = 0; i < resolved.length - 1; i += 1) {
       const a = resolved[i];
       const b = resolved[i + 1];
       if (!a.slot.connectedToNext || isWoundedOrMissing(a) || isWoundedOrMissing(b)) continue;
+      if (a.skill?.elementGroup === 1 || b.skill?.elementGroup === 1) continue;
       if (a.isSelectedDismount || b.isSelectedDismount || a.skill?.isDismount || b.skill?.isDismount) continue;
       if (a.skill?.copMeta?.category === 'ACRO' && b.skill?.copMeta?.category === 'ACRO' &&
           a.skill.copMeta?.isFlight && b.skill.copMeta?.isFlight &&
@@ -147,11 +164,13 @@ export function evaluateElementGroups(
         break;
       }
     }
-    // CR4: on-beam acro elements in different directions (fwd/swd and bwd), excluding holds/handstands/rolls
+    // CR4: on-beam acro elements in different directions (fwd/swd and bwd), excluding Group 1 mounts & holds/handstands/rolls
     const onBeamAcro = eligible.filter((i) =>
+      i.skill?.elementGroup !== 1 &&
       !i.isSelectedDismount &&
       !i.skill?.isDismount &&
       i.skill?.copMeta?.category === 'ACRO' &&
+      !i.skill?.copMeta?.isHoldOrHandstand &&
       !BB_CR2_ROLL_FLAIR_CODES.has(i.skill?.codeNumber ?? '') &&
       !/(handstand|hdst|hold|verticale|tenuta)/i.test(i.skill?.nameEn ?? ''),
     );
@@ -169,6 +188,10 @@ export function evaluateElementGroups(
       dismountBonus = 0.2;
     }
   } else if (apparatus === 'FX') {
+    const countingFxLines = countWagFxAcroLines(resolved).slice(0, 4);
+    const countingFxLineItems = countingFxLines
+      .flat()
+      .filter((i) => !i.excludedReason && i.skill && i.effectiveDV !== null);
     // CR1: 2 different leaps or hops (no stationary jumps, no turns), 1 with 180° split/straddle
     const danceLeapsHops = eligible.filter((i) =>
       i.skill?.copMeta?.category === 'DANCE' &&
@@ -177,12 +200,12 @@ export function evaluateElementGroups(
     );
     const distinctDance = new Set(danceLeapsHops.map((i) => i.skill?.codeNumber ?? i.skill?.id));
     const cr1 = distinctDance.size >= 2 && danceLeapsHops.some((i) => i.skill?.copMeta?.isSplit180);
-    // CR2: salto with min 360° LA twist
-    const cr2 = eligible.some((i) => i.skill?.copMeta?.isSalto && i.skill?.copMeta?.hasFullTwistOrMore);
-    // CR3: salto with double BA
-    const cr3 = eligible.some((i) => i.skill?.copMeta?.isMultipleSalto);
-    // CR4: salto bwd and salto fwd (no aerials)
-    const saltos = eligible.filter((i) => i.skill?.copMeta?.isSalto);
+    // CR2: salto with min 360° LA twist (inside counting acro lines)
+    const cr2 = countingFxLineItems.some((i) => i.skill?.copMeta?.isSalto && i.skill?.copMeta?.hasFullTwistOrMore);
+    // CR3: salto with double BA (inside counting acro lines)
+    const cr3 = countingFxLineItems.some((i) => i.skill?.copMeta?.isMultipleSalto);
+    // CR4: salto bwd and salto fwd inside counting acro lines (no aerials; sideward does not satisfy either)
+    const saltos = countingFxLineItems.filter((i) => i.skill?.copMeta?.isSalto && !i.skill?.copMeta?.isAerial);
     const hasFwd = saltos.some((i) => i.skill?.copMeta?.direction === 'FWD');
     const hasBwd = saltos.some((i) => i.skill?.copMeta?.direction === 'BWD');
     const cr4 = hasFwd && hasBwd;
@@ -192,13 +215,14 @@ export function evaluateElementGroups(
       { group: 3, satisfied: cr3, awarded: cr3 ? 0.5 : 0 },
       { group: 4, satisfied: cr4, awarded: cr4 ? 0.5 : 0 },
     ];
-    // DMT Bonus (+0.20) only for Senior when >2 acro lines and last acro line has D+ salto (13.4b)
-    const fxLines = countWagFxAcroLines(resolved);
-    if (category === 'SENIOR' && !hasFall && fxLines.length > 2) {
-      const lastLine = fxLines[fxLines.length - 1];
+    // DMT Bonus (+0.20) only for Senior when >2 counting acro lines and last counting line has D+ eligible salto (13.4b)
+    if (category === 'SENIOR' && !hasFall && countingFxLines.length > 2) {
+      const lastLine = countingFxLines[countingFxLines.length - 1];
       const maxSaltoDV = Math.max(
         0,
-        ...lastLine.filter((s) => s.skill?.copMeta?.isSalto).map((s) => s.effectiveDV ?? 0),
+        ...lastLine
+          .filter((s) => !s.excludedReason && s.effectiveDV !== null && s.skill?.copMeta?.isSalto)
+          .map((s) => s.effectiveDV ?? 0),
       );
       if (maxSaltoDV >= 0.4) dismountBonus = 0.2;
     }

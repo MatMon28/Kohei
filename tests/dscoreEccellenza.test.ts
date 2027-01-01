@@ -84,8 +84,8 @@ describe('FGI Eccellenza 2026 GAF D-score engine (LE3 / LE Base & Avanzato)', ()
     const bbAcroFwdC = findCopSkill('BB', (s) => s.copMeta?.category === 'ACRO' && (s.difficultyValue ?? 0) === 0.3 && !s.isDismount && s.copMeta?.direction === 'FWD' && !/handstand|hold|roll/i.test(s.nameEn), 'BB Acro FWD C');
     const bbDismountB = findCopSkill('BB', (s) => Boolean(s.isDismount) && (s.difficultyValue ?? 0) >= 0.2, 'BB Dismount >= B');
     const bbDanceD = findCopSkill('BB', (s) => s.copMeta?.category === 'DANCE' && (s.difficultyValue ?? 0) >= 0.4, 'BB Dance >= D');
-    const bbDanceC = findCopSkill('BB', (s) => s.copMeta?.category === 'DANCE' && (s.difficultyValue ?? 0) === 0.3, 'BB Dance C');
-    const bbDanceB = findCopSkill('BB', (s) => s.copMeta?.category === 'DANCE' && (s.difficultyValue ?? 0) === 0.2 && Boolean(s.copMeta?.isSplit180), 'BB Dance B split180');
+    const bbDanceC = findCopSkill('BB', (s) => s.elementGroup !== 1 && s.copMeta?.category === 'DANCE' && (s.difficultyValue ?? 0) === 0.3, 'BB Dance C');
+    const bbDanceB = findCopSkill('BB', (s) => s.elementGroup !== 1 && s.copMeta?.category === 'DANCE' && (s.difficultyValue ?? 0) === 0.2 && Boolean(s.copMeta?.isSplit180), 'BB Dance B split180');
 
     const routine = makeEccRoutine(
       'BB',

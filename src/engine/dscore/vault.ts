@@ -21,6 +21,11 @@ export function calculateVaultDScore(
       : 0;
   const total = dValue !== null ? round3(dValue + dismountBonus) : null;
 
+  const warnings: DScoreWarningCode[] = [];
+  if (context?.category === 'JUNIOR' && vaultSkill?.copMeta?.juniorProhibited) {
+    warnings.push('JUNIOR_PROHIBITED_ELEMENT');
+  }
+
   return {
     status: 'OK',
     total,
@@ -46,7 +51,7 @@ export function calculateVaultDScore(
         effectiveConnectionBonus: 0,
       }]
       : [],
-    warnings: [],
+    warnings,
   };
 }
 
@@ -55,7 +60,12 @@ export function validateTwoVaults(
   v2Group?: number,
   discipline?: Discipline,
   category?: Category,
+  v1Code?: string,
+  v2Code?: string,
 ): DScoreWarningCode[] {
+  if (v1Code !== undefined && v2Code !== undefined && v1Code === v2Code) {
+    return ['VT_IDENTICAL_VAULT_WARNING'];
+  }
   if (discipline === 'WAG' && category === 'JUNIOR') {
     return [];
   }
