@@ -1,0 +1,427 @@
+{
+  "id": "cop-wag-FX-2.501",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "FX",
+  "nameEn": "4/1 turn (1440°) on one leg – free leg optional below horizontal",
+  "originalRef": "public/cop-media/skills/wag/FX/FX_2.501_E.webp",
+  "rig": {
+    "type": "FX",
+    "xStart": -3.9,
+    "xEnd": 3.9,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 72
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "prep",
+      "role": "entry",
+      "pos": [
+        -3.3,
+        0.92,
+        0
+      ],
+      "pitch": 6,
+      "twist": 0,
+      "activeTwistDeg": 1440,
+      "arch": 2,
+      "headTilt": 6,
+      "lSh": [
+        95,
+        25,
+        0
+      ],
+      "rSh": [
+        -75,
+        18,
+        0
+      ],
+      "lElb": 85,
+      "rElb": 5,
+      "lHip": [
+        24,
+        0,
+        0
+      ],
+      "rHip": [
+        -14,
+        0,
+        0
+      ],
+      "lKnee": 18,
+      "rKnee": 8,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -3.3,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "turn_1",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "turn_passe",
+      "pos": [
+        -2.68,
+        0.92,
+        0
+      ],
+      "pitch": 0,
+      "twist": 144,
+      "activeTwistDeg": 1440,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -2.68,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "turn_2",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "turn_passe",
+      "pos": [
+        -2.06,
+        0.92,
+        0
+      ],
+      "pitch": 0,
+      "twist": 288,
+      "activeTwistDeg": 1440,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -2.06,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "turn_3",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "turn_passe",
+      "pos": [
+        -1.44,
+        0.92,
+        0
+      ],
+      "pitch": 0,
+      "twist": 432,
+      "activeTwistDeg": 1440,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -1.44,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "turn_4",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "turn_passe",
+      "pos": [
+        -0.82,
+        0.92,
+        0
+      ],
+      "pitch": 0,
+      "twist": 576,
+      "activeTwistDeg": 1440,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -0.82,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "turn_5",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "turn_passe",
+      "pos": [
+        -0.2,
+        0.92,
+        0
+      ],
+      "pitch": 0,
+      "twist": 720,
+      "activeTwistDeg": 1440,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -0.2,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "turn_6",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "turn_passe",
+      "pos": [
+        0.42,
+        0.92,
+        0
+      ],
+      "pitch": 0,
+      "twist": 864,
+      "activeTwistDeg": 1440,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          0.42,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "turn_7",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "turn_passe",
+      "pos": [
+        1.04,
+        0.92,
+        0
+      ],
+      "pitch": 0,
+      "twist": 1008,
+      "activeTwistDeg": 1440,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          1.04,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "turn_8",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "turn_passe",
+      "pos": [
+        1.66,
+        0.92,
+        0
+      ],
+      "pitch": 0,
+      "twist": 1152,
+      "activeTwistDeg": 1440,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          1.66,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "turn_9",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "turn_passe",
+      "pos": [
+        2.28,
+        0.92,
+        0
+      ],
+      "pitch": 0,
+      "twist": 1296,
+      "activeTwistDeg": 1440,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          2.28,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "turn_10",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "turn_passe",
+      "pos": [
+        2.9,
+        0.92,
+        0
+      ],
+      "pitch": 0,
+      "twist": 1440,
+      "activeTwistDeg": 1440,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          2.9,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "finish",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        3.5,
+        0.78,
+        0
+      ],
+      "pitch": 0,
+      "twist": 1440,
+      "arch": 4,
+      "headTilt": 6,
+      "lSh": [
+        165,
+        12,
+        0
+      ],
+      "rSh": [
+        165,
+        12,
+        0
+      ],
+      "lElb": 5,
+      "rElb": 5,
+      "lHip": [
+        22,
+        0,
+        0
+      ],
+      "rHip": [
+        55,
+        0,
+        0
+      ],
+      "lKnee": 42,
+      "rKnee": 26,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "allowFlightOverlap": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          3.5,
+          0,
+          0
+        ]
+      },
+      "pins": {
+        "lFoot": {
+          "to": [
+            3.3,
+            0,
+            0.03
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            3.64,
+            0,
+            -0.03
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "turn_4_1",
+      "type": "twistArrow",
+      "phase": 5,
+      "turns": "4/1",
+      "dir": 1,
+      "radius": 0.3,
+      "labelOffset": [
+        0.95,
+        1.05
+      ]
+    }
+  ]
+}

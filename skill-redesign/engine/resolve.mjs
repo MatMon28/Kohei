@@ -180,6 +180,7 @@ function resolveTrack(track, { baseTrack = {}, poses = {}, styleConfig = null, d
 
   // Determine phases: if `segments` is specified (and explicit `phases` not given), evaluate kinematic engine!
   let phases;
+  let segmentArrows = [];
   const segments = track.segments ?? baseTrack.segments ?? null;
   if (Array.isArray(segments) && segments.length > 0 && !track.phases) {
     const app = buildApparatus(rig, { yaw: camera.yaw ?? 0, pitch: camera.pitch ?? 0, scale: camera.scale ?? 90 }, effectiveStyle);
@@ -190,6 +191,7 @@ function resolveTrack(track, { baseTrack = {}, poses = {}, styleConfig = null, d
       poses,
     });
     phases = kin.phases;
+    segmentArrows = kin.arrows ?? [];
   } else {
     phases = deepClone(track.phases ?? baseTrack.phases ?? []);
   }
@@ -253,8 +255,12 @@ function resolveTrack(track, { baseTrack = {}, poses = {}, styleConfig = null, d
     }
   }
 
-  // Arrows: inherit from base unless track explicitly defines `arrows`
-  let arrows = deepClone(track.arrows ?? baseTrack.arrows ?? []);
+  // Arrows: inherit from base unless track explicitly defines `arrows`; merge segment-emitted arrows when not overridden
+  const explicitArrows = track.arrows ?? baseTrack.arrows ?? null;
+  let arrows = deepClone(explicitArrows ?? []);
+  if (segmentArrows.length > 0 && !(Array.isArray(explicitArrows) && explicitArrows.length > 0)) {
+    arrows = deepClone(segmentArrows);
+  }
 
   if (Array.isArray(track.removeArrows)) {
     const rem = new Set(track.removeArrows);

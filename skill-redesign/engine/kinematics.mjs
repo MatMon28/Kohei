@@ -1158,7 +1158,7 @@ export function buildPhOrbitSegment(cfg, _prevState, context) {
       const arm = freeHandSide === 'lHand' ? testSkel.lArm : testSkel.rArm;
       const fullReach = testSkel.props.upperArm + testSkel.props.forearm + testSkel.props.gripOffset;
       const maxReach = fullReach * 0.995;
-      const minStraightReach = fullReach * 0.988;
+      const minStraightReach = fullReach * 0.993;
       let desiredHand = [
         targetPom[0] - sideSign * 0.04,
         targetPom[1] + (isFlair ? 0.15 : 0.13),
@@ -1217,16 +1217,209 @@ export function buildPhOrbitSegment(cfg, _prevState, context) {
 }
 
 /**
+ * Declarative Pommel Horse grip shorthand resolver (`phGrip`).
+ * Maps named 5-zone PH grips (pommels, leather, cross support, zone transitions) to uncrossed
+ * `lHand`/`rHand` pins (with `flat: true` on leather), auto-defaulting `straightArms: "up"`.
+ */
+const PH_FLAT = { flat: true, surfaceNormal: [0, 1, 0] };
+
+export function resolvePhGrip(gripSpec, phaseProbe, { anchors = {}, station = null, discipline = 'MAG', styleConfig = null } = {}) {
+  const gripName = typeof gripSpec === 'string' ? gripSpec : gripSpec?.preset;
+  if (!gripName) return null;
+  const explicitHand = typeof gripSpec === 'object' ? gripSpec.hand : null;
+
+  const skel = solveSkeleton({
+    ...phaseProbe,
+    pos: [0, 1.7, 0],
+    pins: {},
+    anchor: null,
+    straightArms: null,
+  }, { discipline, styleConfig, anchors });
+  const shL = skel.lArm.shoulder;
+  const shR = skel.rArm.shoulder;
+
+  const shMid = [(shL[0] + shR[0]) * 0.5, (shL[1] + shR[1]) * 0.5, (shL[2] + shR[2]) * 0.5];
+  const shLRel = [shL[0] - shMid[0], shL[1] - shMid[1], shL[2] - shMid[2]];
+  const shRRel = [shR[0] - shMid[0], shR[1] - shMid[1], shR[2] - shMid[2]];
+
+  const assignPair = (pinA, pinB) => {
+    const pA = resolveTarget3D(pinA, anchors, station);
+    const pB = resolveTarget3D(pinB, anchors, station);
+    const mid = [(pA[0] + pB[0]) * 0.5, (pA[1] + pB[1]) * 0.5, (pA[2] + pB[2]) * 0.5];
+    const pARel = [pA[0] - mid[0], pA[1] - mid[1], pA[2] - mid[2]];
+    const pBRel = [pB[0] - mid[0], pB[1] - mid[1], pB[2] - mid[2]];
+    const dDirect = dist3(shLRel, pARel) ** 2 + dist3(shRRel, pBRel) ** 2;
+    const dSwapped = dist3(shLRel, pBRel) ** 2 + dist3(shRRel, pARel) ** 2;
+    const pins = dDirect <= dSwapped
+      ? { lHand: deepClone(pinA), rHand: deepClone(pinB) }
+      : { lHand: deepClone(pinB), rHand: deepClone(pinA) };
+    return { pins, mid, freeHandSide: null };
+  };
+
+  const assignSingle = (pin, sideRule = 'leftX') => {
+    const p = resolveTarget3D(pin, anchors, station);
+    let supHand;
+    if (explicitHand === 'lHand' || explicitHand === 'rHand') {
+      supHand = explicitHand;
+    } else if (sideRule === 'leftX') {
+      supHand = Math.abs(shL[0] - shR[0]) > 0.03 ? (shL[0] <= shR[0] ? 'lHand' : 'rHand') : (shL[1] <= shR[1] ? 'lHand' : 'rHand');
+    } else if (sideRule === 'rightX') {
+      supHand = Math.abs(shL[0] - shR[0]) > 0.03 ? (shL[0] >= shR[0] ? 'lHand' : 'rHand') : (shL[1] <= shR[1] ? 'lHand' : 'rHand');
+    } else if (sideRule === 'lowerY') {
+      supHand = shL[1] <= shR[1] ? 'lHand' : 'rHand';
+    } else if (sideRule === 'nearZ') {
+      supHand = shL[2] >= shR[2] ? 'lHand' : 'rHand';
+    } else {
+      supHand = shL[2] <= shR[2] ? 'lHand' : 'rHand';
+    }
+    const freeHandSide = supHand === 'lHand' ? 'rHand' : 'lHand';
+    return { pins: { [supHand]: deepClone(pin) }, mid: p, freeHandSide };
+  };
+
+  const isCrossSh = Math.abs(shL[2] - shR[2]) > Math.abs(shL[0] - shR[0]);
+
+  switch (gripName) {
+    // Pommel grips
+    case 'pommels':
+      return assignPair({ anchor: 'pommelL' }, { anchor: 'pommelR' });
+    case 'pommel-l':
+      return assignSingle({ anchor: 'pommelL' }, 'leftX');
+    case 'pommel-r':
+      return assignSingle({ anchor: 'pommelR' }, 'rightX');
+    case 'one-pommel-l':
+      return isCrossSh
+        ? assignPair({ anchor: 'pommelLBack' }, { anchor: 'pommelLFront' })
+        : assignPair({ anchor: 'pommelL', offset: [-0.07, 0, 0] }, { anchor: 'pommelL', offset: [0.07, 0, 0] });
+    case 'one-pommel-r':
+      return isCrossSh
+        ? assignPair({ anchor: 'pommelRBack' }, { anchor: 'pommelRFront' })
+        : assignPair({ anchor: 'pommelR', offset: [-0.07, 0, 0] }, { anchor: 'pommelR', offset: [0.07, 0, 0] });
+
+    // Side leather grips (flat palms on horse top)
+    case 'leather-left':
+      return assignPair(
+        { anchor: 'leftLeather', offset: [-0.14, 0, 0], ...PH_FLAT },
+        { anchor: 'leftLeather', offset: [0.14, 0, 0], ...PH_FLAT },
+      );
+    case 'leather-center':
+      return assignPair(
+        { anchor: 'centerLeather', offset: [-0.12, 0, 0], ...PH_FLAT },
+        { anchor: 'centerLeather', offset: [0.12, 0, 0], ...PH_FLAT },
+      );
+    case 'leather-right':
+      return assignPair(
+        { anchor: 'rightLeather', offset: [-0.14, 0, 0], ...PH_FLAT },
+        { anchor: 'rightLeather', offset: [0.14, 0, 0], ...PH_FLAT },
+      );
+    case 'wide-leather':
+      return assignPair(
+        { anchor: 'centerLeather', offset: [-0.22, 0, 0], ...PH_FLAT },
+        { anchor: 'centerLeather', offset: [0.22, 0, 0], ...PH_FLAT },
+      );
+    case 'leather-left-1':
+      return assignSingle({ anchor: 'leftLeather', ...PH_FLAT }, 'leftX');
+    case 'leather-center-1':
+      return assignSingle({ anchor: 'centerLeather', ...PH_FLAT }, 'lowerY');
+    case 'leather-right-1':
+      return assignSingle({ anchor: 'rightLeather', ...PH_FLAT }, 'rightX');
+
+    // Cross support grips (along Z across horse or single pommel)
+    case 'cross-leather-l':
+      return assignPair(
+        { anchor: 'leftLeather', offset: [0, 0, -0.14], ...PH_FLAT },
+        { anchor: 'leftLeather', offset: [0, 0, 0.14], ...PH_FLAT },
+      );
+    case 'cross-leather-r':
+      return assignPair(
+        { anchor: 'rightLeather', offset: [0, 0, -0.14], ...PH_FLAT },
+        { anchor: 'rightLeather', offset: [0, 0, 0.14], ...PH_FLAT },
+      );
+    case 'cross-center':
+      return assignPair(
+        { anchor: 'centerLeather', offset: [0, 0, -0.14], ...PH_FLAT },
+        { anchor: 'centerLeather', offset: [0, 0, 0.14], ...PH_FLAT },
+      );
+    case 'cross-pommel-l':
+      return assignPair({ anchor: 'pommelLBack' }, { anchor: 'pommelLFront' });
+    case 'cross-pommel-r':
+      return assignPair({ anchor: 'pommelRBack' }, { anchor: 'pommelRFront' });
+    case 'cross-leather-l-1':
+      return assignSingle({ anchor: 'leftLeather', offset: [0, 0, shL[1] <= shR[1] ? (shL[2] >= 0 ? 0.04 : -0.04) : (shR[2] >= 0 ? 0.04 : -0.04)], ...PH_FLAT }, 'lowerY');
+    case 'cross-leather-r-1':
+      return assignSingle({ anchor: 'rightLeather', offset: [0, 0, shL[1] <= shR[1] ? (shL[2] >= 0 ? 0.04 : -0.04) : (shR[2] >= 0 ? 0.04 : -0.04)], ...PH_FLAT }, 'lowerY');
+    case 'cross-center-1':
+      return assignSingle({ anchor: 'centerLeather', offset: [0, 0, shL[1] <= shR[1] ? (shL[2] >= 0 ? 0.04 : -0.04) : (shR[2] >= 0 ? 0.04 : -0.04)], ...PH_FLAT }, 'lowerY');
+
+    // Zone transitions (leather <-> pommel & pommel <-> pommel)
+    case 'leather-to-pommel-l':
+      return {
+        ...assignPair(
+          { anchor: 'leftLeather', offset: [-0.16, 0, 0], ...PH_FLAT },
+          { anchor: 'pommelL' },
+        ),
+        bridgePitchTilt: -10,
+      };
+    case 'pommel-l-to-center':
+      return {
+        ...assignPair(
+          { anchor: 'pommelL' },
+          { anchor: 'centerLeather', offset: [0.16, 0, 0], ...PH_FLAT },
+        ),
+        bridgePitchTilt: 10,
+      };
+    case 'center-to-pommel-r':
+      return {
+        ...assignPair(
+          { anchor: 'centerLeather', offset: [-0.16, 0, 0], ...PH_FLAT },
+          { anchor: 'pommelR' },
+        ),
+        bridgePitchTilt: -10,
+      };
+    case 'pommel-to-leather-r':
+      return {
+        ...assignPair(
+          { anchor: 'pommelR' },
+          { anchor: 'rightLeather', offset: [0.16, 0, 0], ...PH_FLAT },
+        ),
+        bridgePitchTilt: 10,
+      };
+    case 'pommel-to-pommel-r':
+      if (isCrossSh) {
+        return assignPair(
+          { anchor: 'pommelL', offset: [0, 0, shL[2] <= shR[2] ? -0.05 : 0.05] },
+          { anchor: 'pommelR', offset: [0, 0, shL[2] <= shR[2] ? 0.05 : -0.05] },
+        );
+      }
+      return assignSingle({ anchor: 'pommelR' }, 'rightX');
+    case 'pommel-to-pommel-l':
+      if (isCrossSh) {
+        return assignPair(
+          { anchor: 'pommelL', offset: [0, 0, shL[2] <= shR[2] ? -0.05 : 0.05] },
+          { anchor: 'pommelR', offset: [0, 0, shL[2] <= shR[2] ? 0.05 : -0.05] },
+        );
+      }
+      return assignSingle({ anchor: 'pommelL' }, 'leftX');
+    default:
+      throw new Error(`Unknown phGrip preset "${gripName}"`);
+  }
+}
+
+/**
  * Segment 5: StaticPhaseSegment
- * Emits a single cleanly anchored/pinned pose (e.g. stuck landing on mat, or double el-grip re-catch hang)
- * while automatically inheriting unwrapped continuous `pitch` and `twist` from `prevState`!
+ * Emits a single cleanly anchored/pinned pose (e.g. stuck landing on mat, or double el-grip re-catch hang).
+ * Pose-first inheritance: when `pose` is provided, omitting `pitch`/`twist` inherits them from `poses.json`
+ * unless `alignPitchToPrev`/`alignTwistToPrev` is explicitly set.
+ * Supports declarative `phGrip` presets for Pommel Horse 5-zone anchors.
  */
 export function buildStaticPhaseSegment(cfg, prevState, context) {
-  const { anchors = {}, segmentIndex = 0 } = context;
+  const { anchors = {}, segmentIndex = 0, discipline = 'MAG', styleConfig = null, poses = {} } = context;
   const station = cfg.station ?? prevState?.station ?? null;
+  const posePreset = (cfg.pose && poses[cfg.pose]) ? poses[cfg.pose] : null;
 
-  // Inherit unwrapped pitch/twist modulo 360° unless explicitly provided
-  let pitch = cfg.pitch ?? prevState?.pitch ?? 0;
+  // Pose-first pitch/twist inheritance unless align*ToPrev is explicitly requested
+  let pitch = cfg.pitch ?? (cfg.alignPitchToPrev
+    ? (prevState?.pitch ?? posePreset?.pitch ?? 0)
+    : (posePreset?.pitch ?? prevState?.pitch ?? 0));
   if (cfg.alignPitchToPrev && prevState != null) {
     // Shift pitch by multiples of 360° to land strictly forward along prevState direction
     const dir = cfg.direction === 'CCW' ? -1 : 1;
@@ -1234,15 +1427,20 @@ export function buildStaticPhaseSegment(cfg, prevState, context) {
     while (dir < 0 && pitch > prevState.pitch + 5) pitch -= 360;
   }
 
-  let twist = cfg.twist ?? prevState?.twist ?? 0;
+  let twist = cfg.twist ?? (cfg.alignTwistToPrev
+    ? (prevState?.twist ?? posePreset?.twist ?? 0)
+    : (posePreset?.twist ?? prevState?.twist ?? 0));
   if (cfg.alignTwistToPrev && prevState != null) {
     // Pick the equivalent twist (mod 360) closest to prevState.twist
     while (twist - prevState.twist > 180) twist -= 360;
     while (twist - prevState.twist < -180) twist += 360;
   }
 
-  // Optional auto bar-grip pins so left/right hands never cross for any final twist
+  const roll = cfg.roll ?? posePreset?.roll ?? 0;
+
+  // Optional auto bar-grip or declarative PH grip pins so left/right hands never cross
   let pins = deepClone(cfg.pins ?? {});
+  let phGripRes = null;
   if (cfg.autoBarGrip) {
     const offsets = barGripOffsets(twist, cfg.gripHalfGap ?? 0.10);
     const pivotSpec = cfg.autoBarGrip.anchor ?? 'highBar';
@@ -1251,11 +1449,33 @@ export function buildStaticPhaseSegment(cfg, prevState, context) {
       lHand: { anchor: pivotSpec, offset: add3(offsets.lHand, extraOff) },
       rHand: { anchor: pivotSpec, offset: add3(offsets.rHand, extraOff) },
     };
+  } else if (cfg.phGrip) {
+    const probePhase = {
+      ...(posePreset ? deepClone(posePreset) : {}),
+      ...stripMeta(cfg),
+      pitch,
+      roll,
+      twist,
+    };
+    const gripArg = cfg.phSupportHand && typeof cfg.phGrip === 'string'
+      ? { preset: cfg.phGrip, hand: cfg.phSupportHand }
+      : cfg.phGrip;
+    phGripRes = resolvePhGrip(gripArg, probePhase, { anchors, station, discipline, styleConfig });
+    pins = { ...phGripRes.pins, ...pins };
+    if (phGripRes.bridgePitchTilt && cfg.pitch == null && Math.abs(pitch) < 18) {
+      pitch += phGripRes.bridgePitchTilt;
+    }
   }
 
   const pos = cfg.pos
     ? (Array.isArray(cfg.pos) ? cfg.pos.slice() : resolveTarget3D(cfg.pos, anchors, station))
-    : (prevState?.pos ? prevState.pos.slice() : [0, 1.0, 0]);
+    : (phGripRes
+      ? [Number(phGripRes.mid[0].toFixed(3)), Number((phGripRes.mid[1] + 0.45).toFixed(3)), Number(phGripRes.mid[2].toFixed(3))]
+      : (prevState?.pos ? prevState.pos.slice() : [0, 1.0, 0]));
+
+  const straightArms = cfg.straightArms !== undefined
+    ? cfg.straightArms
+    : (phGripRes ? 'up' : undefined);
 
   const phase = {
     ...stripMeta(cfg),
@@ -1265,13 +1485,16 @@ export function buildStaticPhaseSegment(cfg, prevState, context) {
     allowOverlap: cfg.allowOverlap ?? true,
     pos,
     pitch: Number(pitch.toFixed(2)),
+    roll: Number(roll.toFixed(2)),
     twist: Number(twist.toFixed(2)),
+    ...(straightArms !== undefined && straightArms !== false ? { straightArms } : {}),
     pins,
     _kinematic: {
       segmentType: 'StaticPhaseSegment',
       segmentIndex,
       somersaultDir: cfg.direction ?? 'STATIC',
       activeTwistDeg: cfg.activeTwistDeg ?? 0,
+      ...(phGripRes?.freeHandSide ? { freeHandSide: phGripRes.freeHandSide, pommelY: phGripRes.mid[1] } : {}),
     },
   };
   delete phase.type;
@@ -1279,6 +1502,8 @@ export function buildStaticPhaseSegment(cfg, prevState, context) {
   delete phase.alignTwistToPrev;
   delete phase.autoBarGrip;
   delete phase.gripHalfGap;
+  delete phase.phGrip;
+  delete phase.phSupportHand;
   delete phase.direction;
   delete phase.activeTwistDeg;
 
@@ -1779,7 +2004,9 @@ export function buildPhHandstandSegment(cfg, _prevState, context) {
     if (freeHandSide) {
       const testSkel = solveSkeleton(phase, { discipline, styleConfig, anchors });
       const arm = freeHandSide === 'lHand' ? testSkel.lArm : testSkel.rArm;
-      const maxReach = (testSkel.props.upperArm + testSkel.props.forearm + testSkel.props.gripOffset) * 0.94;
+      const fullReach = testSkel.props.upperArm + testSkel.props.forearm + testSkel.props.gripOffset;
+      const maxReach = fullReach * 0.995;
+      const minStraightReach = fullReach * 0.993;
       let desiredHand = [
         freeTargetPom[0] - freeSideSign * 0.04,
         freeTargetPom[1] + 0.14,
@@ -1793,6 +2020,22 @@ export function buildPhHandstandSegment(cfg, _prevState, context) {
           Math.min(freeTargetPom[1] + 0.20, arm.shoulder[1] + (desiredHand[1] - arm.shoulder[1]) * sc),
           arm.shoulder[2] + (desiredHand[2] - arm.shoulder[2]) * sc,
         ];
+      } else if (d < minStraightReach) {
+        const dy = desiredHand[1] - arm.shoulder[1];
+        const clampedY = Math.abs(dy) >= minStraightReach * 0.95 ? arm.shoulder[1] - minStraightReach * 0.92 : desiredHand[1];
+        const rem = Math.sqrt(Math.max(0.01, minStraightReach * minStraightReach - (clampedY - arm.shoulder[1]) ** 2));
+        desiredHand = [
+          arm.shoulder[0] + freeSideSign * rem * 0.925,
+          clampedY,
+          arm.shoulder[2] + rem * 0.38,
+        ];
+      }
+      const d2 = dist3(arm.shoulder, desiredHand);
+      if (d2 > maxReach) {
+        const dy = desiredHand[1] - arm.shoulder[1];
+        const rem = Math.sqrt(Math.max(0.01, maxReach * maxReach - dy * dy));
+        desiredHand[0] = arm.shoulder[0] + freeSideSign * rem * 0.968;
+        desiredHand[2] = arm.shoulder[2] - rem * 0.25;
       }
       phase.pins[freeHandSide] = {
         pos: desiredHand.map((n) => Number(n.toFixed(3))),
@@ -1916,15 +2159,272 @@ export function buildRingTransitionSegment(cfg, _prevState, context) {
 }
 
 /**
+ * Segment 10: PhRotationSegment (NEW in v3.4)
+ * Composes verified Pommel Horse poses from `library/poses.json` into full rotational
+ * position-change sequences:
+ *   style: "dsa" | "dsb" | "reverse_stockli" | "kehr" | "sohn" | "bezugo" | "czechkehre"
+ *   form: "circle" | "flair"
+ *   turnDeg: 180 | 270 | 360
+ *   fromGrip, pivotAnchor, toGrip, stations
+ * Manages unwrapped continuous `twist`, hand release/re-grasp via `phGrip`, and matching turn arrows.
+ */
+const PH_ROTATION_RECIPES = {
+  dsa: {
+    defaultTurnDeg: 180,
+    defaultFromGrip: 'pommels',
+    defaultPivot: 'pommel-r',
+    defaultToGrip: 'pommels',
+    twistDir: -1, // inward/forward turn (90 -> 0 -> -90) matching PH-II.38
+    circleSteps: [
+      { pose: 'ph_side_front', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_rot_inward_45', grip: 'pivot', role: 'setup', twistFrac: 0.25 },
+      { pose: 'ph_rot_inward_90', grip: 'pivot', role: 'core', twistFrac: 0.5 },
+      { pose: 'ph_rot_inward_180', grip: 'pivot', role: 'core', twistFrac: 0.8 },
+      { pose: 'ph_side_front_back', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+    flairSteps: [
+      { pose: 'ph_flair_front', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_flair_rot_inward_90', grip: 'pivot', role: 'setup', twistFrac: 0.4 },
+      { pose: 'ph_flair_rot_inward_135', grip: 'pivot', role: 'core', twistFrac: 0.75 },
+      { pose: 'ph_flair_front_back', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+  },
+  dsb: {
+    defaultTurnDeg: 180,
+    defaultFromGrip: 'pommels',
+    defaultPivot: 'pommel-r',
+    defaultToGrip: 'pommels',
+    twistDir: -1, // matching PH-II.44
+    circleSteps: [
+      { pose: 'ph_side_front', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_rot_inward_45', grip: 'pivot', role: 'setup', twistFrac: 0.25 },
+      { pose: 'ph_rot_inward_90', grip: 'pivot', role: 'core', twistFrac: 0.55 },
+      { pose: 'ph_rot_inward_180', grip: 'pivot', role: 'core', twistFrac: 0.85 },
+      { pose: 'ph_side_front_back', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+    flairSteps: [
+      { pose: 'ph_flair_front', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_flair_rot_inward_90', grip: 'pivot', role: 'setup', twistFrac: 0.4 },
+      { pose: 'ph_flair_rot_inward_135', grip: 'pivot', role: 'core', twistFrac: 0.75 },
+      { pose: 'ph_flair_front_back', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+  },
+  reverse_stockli: {
+    defaultTurnDeg: 180,
+    defaultFromGrip: 'pommels',
+    defaultPivot: 'pommel-l',
+    defaultToGrip: 'pommels',
+    twistDir: 1, // blind/outward turn (-90 -> 0 -> +90) matching PH-II.68
+    circleSteps: [
+      { pose: 'ph_side_front_back', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_rot_outward_45', grip: 'pivot', role: 'setup', twistFrac: 0.25 },
+      { pose: 'ph_rot_outward_90', grip: 'pivot', role: 'core', twistFrac: 0.55 },
+      { pose: 'ph_rot_outward_135', grip: 'pivot', role: 'core', twistFrac: 0.8 },
+      { pose: 'ph_side_front', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+    flairSteps: [
+      { pose: 'ph_flair_front_back', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_flair_rot_outward_90', grip: 'pivot', role: 'setup', twistFrac: 0.4 },
+      { pose: 'ph_flair_rot_outward_135', grip: 'pivot', role: 'core', twistFrac: 0.75 },
+      { pose: 'ph_flair_front', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+  },
+  kehr: {
+    defaultTurnDeg: 180,
+    defaultFromGrip: 'pommels',
+    defaultPivot: 'pommel-l',
+    defaultToGrip: 'pommels',
+    twistDir: -1, // double rear inward pivot (90 -> 0 -> -90) matching PH-II.55
+    circleSteps: [
+      { pose: 'ph_side_front', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_rot_inward_45', grip: 'pivot', role: 'setup', twistFrac: 0.28 },
+      { pose: 'ph_rot_inward_90', grip: 'pivot', role: 'core', twistFrac: 0.55 },
+      { pose: 'ph_rot_inward_180', grip: 'pivot', role: 'core', twistFrac: 0.85 },
+      { pose: 'ph_side_front_back', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+    flairSteps: [
+      { pose: 'ph_flair_front', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_flair_rot_inward_90', grip: 'pivot', role: 'setup', twistFrac: 0.4 },
+      { pose: 'ph_flair_rot_inward_135', grip: 'pivot', role: 'core', twistFrac: 0.75 },
+      { pose: 'ph_flair_front_back', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+  },
+  sohn: {
+    defaultTurnDeg: 270,
+    defaultFromGrip: 'cross-pommel-l',
+    defaultPivot: 'pommel-l',
+    defaultToGrip: 'pommels',
+    twistDir: -1, // 270° cross -> side on 1 pommel (0 -> -90 -> -180 -> -270) matching PH-II.56
+    circleSteps: [
+      { pose: 'ph_cross_front', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_rot_inward_135', grip: 'pivot', role: 'setup', twistFrac: 0.33 },
+      { pose: 'ph_rot_inward_270', grip: 'pivot', role: 'core', twistFrac: 0.66 },
+      { pose: 'ph_side_flank_r', grip: 'pivot', role: 'core', twistFrac: 0.88 },
+      { pose: 'ph_side_front', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+    flairSteps: [
+      { pose: 'ph_cross_flair_front', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_flair_rot_inward_90', grip: 'pivot', role: 'setup', twistFrac: 0.33 },
+      { pose: 'ph_flair_rot_inward_135', grip: 'pivot', role: 'core', twistFrac: 0.66 },
+      { pose: 'ph_flair_front', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+  },
+  bezugo: {
+    defaultTurnDeg: 270,
+    defaultFromGrip: 'pommels',
+    defaultPivot: 'pommel-l',
+    defaultToGrip: 'cross-pommel-l',
+    twistDir: 1, // blind 270° side -> cross on 1 pommel (-90 -> 0 -> +90 -> +180) matching PH-II.69
+    circleSteps: [
+      { pose: 'ph_side_front_back', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_rot_outward_90', grip: 'pivot', role: 'setup', twistFrac: 0.33 },
+      { pose: 'ph_rot_outward_180', grip: 'pivot', role: 'core', twistFrac: 0.66 },
+      { pose: 'ph_rot_outward_270', grip: 'pivot', role: 'core', twistFrac: 0.88 },
+      { pose: 'ph_cross_front_l', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+    flairSteps: [
+      { pose: 'ph_flair_front_back', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_flair_rot_outward_90', grip: 'pivot', role: 'setup', twistFrac: 0.33 },
+      { pose: 'ph_flair_rot_outward_135', grip: 'pivot', role: 'core', twistFrac: 0.66 },
+      { pose: 'ph_cross_flair_front', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+  },
+  czechkehre: {
+    defaultTurnDeg: 360,
+    defaultFromGrip: 'pommels',
+    defaultPivot: 'pommel-l',
+    defaultToGrip: 'pommels',
+    twistDir: 1, // full 360° Czechkehre (-90 -> 0 -> +90 -> +180 -> +270) matching PH-II.74
+    circleSteps: [
+      { pose: 'ph_side_front_back', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_rot_outward_90', grip: 'pivot', role: 'setup', twistFrac: 0.25 },
+      { pose: 'ph_rot_outward_180', grip: 'pivot', role: 'core', twistFrac: 0.50 },
+      { pose: 'ph_rot_outward_270', grip: 'pivot', role: 'core', twistFrac: 0.75 },
+      { pose: 'ph_side_front_back', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+    flairSteps: [
+      { pose: 'ph_flair_front_back', grip: 'from', role: 'entry', twistFrac: 0 },
+      { pose: 'ph_flair_rot_outward_90', grip: 'pivot', role: 'setup', twistFrac: 0.33 },
+      { pose: 'ph_flair_rot_outward_135', grip: 'pivot', role: 'core', twistFrac: 0.66 },
+      { pose: 'ph_flair_front_back', grip: 'to', role: 'exit', twistFrac: 1.0 },
+    ],
+  },
+};
+
+function phTurnsLabel(deg) {
+  const a = Math.abs(Math.round(deg));
+  if (a >= 350 && a <= 370) return '1/1';
+  if (a >= 255 && a <= 285) return '¾';
+  if (a >= 165 && a <= 195) return '½';
+  if (a >= 75 && a <= 105) return '¼';
+  return `${a}°`;
+}
+
+export function buildPhRotationSegment(cfg, prevState, context) {
+  const { anchors = {}, segmentIndex = 0, discipline = 'MAG', styleConfig = null, poses = {} } = context;
+  const styleKey = String(cfg.style ?? 'dsa').toLowerCase();
+  const recipe = PH_ROTATION_RECIPES[styleKey];
+  if (!recipe) {
+    throw new Error(`PhRotationSegment: unknown style "${cfg.style}" (use dsa|dsb|reverse_stockli|kehr|sohn|bezugo|czechkehre)`);
+  }
+  const form = cfg.form === 'flair' ? 'flair' : 'circle';
+  const rawSteps = form === 'flair' ? recipe.flairSteps : recipe.circleSteps;
+  const turnDeg = cfg.turnDeg ?? recipe.defaultTurnDeg;
+  const twistDir = cfg.twistDir ?? recipe.twistDir;
+  const signedTurnDeg = Math.abs(turnDeg) * (twistDir >= 0 ? 1 : -1);
+
+  const fromGrip = cfg.fromGrip ?? recipe.defaultFromGrip;
+  const pivotGrip = cfg.pivotAnchor ?? cfg.pivotGrip ?? recipe.defaultPivot;
+  const toGrip = cfg.toGrip ?? recipe.defaultToGrip;
+  const stations = Array.isArray(cfg.stations)
+    ? cfg.stations
+    : rawSteps.map((_, i) => i);
+
+  // Pick step subset matching station count when fewer stations are passed
+  const steps = stations.length < rawSteps.length
+    ? stations.map((_, i) => rawSteps[Math.round((i / Math.max(1, stations.length - 1)) * (rawSteps.length - 1))])
+    : rawSteps;
+
+  const firstPose = poses[steps[0].pose] ?? {};
+  const startTwist = cfg.startTwist ?? firstPose.twist ?? 90;
+
+  const phases = [];
+  let curState = prevState;
+
+  steps.forEach((step, idx) => {
+    const st = stations[Math.min(idx, stations.length - 1)];
+    const grip = step.grip === 'from' ? fromGrip : (step.grip === 'to' ? toGrip : pivotGrip);
+    const unwrappedTwist = startTwist + signedTurnDeg * step.twistFrac;
+    const poseData = poses[step.pose];
+    if (!poseData) {
+      throw new Error(`PhRotationSegment "${styleKey}": missing pose "${step.pose}" in library/poses.json`);
+    }
+    const emphasis = Array.isArray(cfg.emphasis)
+      ? cfg.emphasis[idx]
+      : (idx === 0 ? 'entry' : (idx === steps.length - 1 ? 'exit' : (step.role === 'core' ? 'core' : 'setup')));
+
+    const staticCfg = {
+      type: 'StaticPhaseSegment',
+      id: `${cfg.id ?? `${styleKey}_${form}`}_${idx}`,
+      role: step.role,
+      emphasis,
+      station: st,
+      pose: step.pose,
+      twist: Number(unwrappedTwist.toFixed(2)),
+      phGrip: grip,
+      activeTwistDeg: signedTurnDeg,
+      ...(cfg.phSupportHand && step.grip === 'pivot' ? { phSupportHand: cfg.phSupportHand } : {}),
+    };
+
+    const res = buildStaticPhaseSegment(staticCfg, curState, {
+      anchors,
+      segmentIndex,
+      discipline,
+      styleConfig,
+      poses,
+    });
+    const ph = res.phases[0];
+    ph._kinematic = {
+      ...ph._kinematic,
+      segmentType: 'PhRotationSegment',
+      style: styleKey,
+      form,
+      somersaultDir: 'ORBIT',
+      activeTwistDeg: signedTurnDeg,
+    };
+    phases.push(ph);
+    curState = res.state;
+  });
+
+  const arrows = [];
+  if (cfg.emitArrows !== false) {
+    const midIdx = Math.floor(phases.length / 2);
+    arrows.push({
+      id: `${cfg.id ?? styleKey}_twist`,
+      type: 'twistArrow',
+      phase: midIdx,
+      turns: phTurnsLabel(turnDeg),
+      dir: twistDir >= 0 ? 1 : -1,
+      radius: 0.26,
+      labelOffset: 'auto',
+    });
+  }
+
+  return { phases, arrows, state: curState };
+}
+
+/**
  * Evaluate a sequential array of kinematic segments into continuous phases,
  * passing continuous physical state from each segment to the next.
  */
 export function evaluateSegments(segments = [], context = {}) {
   const allPhases = [];
+  const allArrows = [];
   let state = context.initialState ?? null;
 
   segments.forEach((seg, segmentIndex) => {
     const segCtx = { ...context, segmentIndex };
+    const phaseBaseIdx = allPhases.length;
     let res;
     switch (seg.type) {
       case 'BarSwingSegment':
@@ -1942,6 +2442,10 @@ export function evaluateSegments(segments = [], context = {}) {
       case 'PhOrbitSegment':
       case 'phOrbit':
         res = buildPhOrbitSegment(seg, state, segCtx);
+        break;
+      case 'PhRotationSegment':
+      case 'phRotation':
+        res = buildPhRotationSegment(seg, state, segCtx);
         break;
       case 'PbSwingSegment':
       case 'pbSwing':
@@ -1967,10 +2471,19 @@ export function evaluateSegments(segments = [], context = {}) {
         throw new Error(`Unknown kinematic segment type "${seg.type}"`);
     }
     allPhases.push(...res.phases);
+    if (Array.isArray(res.arrows) && res.arrows.length > 0) {
+      for (const a of res.arrows) {
+        const copy = deepClone(a);
+        if (typeof copy.phase === 'number' && copy.phase >= 0) {
+          copy.phase += phaseBaseIdx;
+        }
+        allArrows.push(copy);
+      }
+    }
     state = res.state;
   });
 
-  return { phases: allPhases, finalState: state };
+  return { phases: allPhases, arrows: allArrows, finalState: state };
 }
 
 /**

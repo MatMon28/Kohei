@@ -111,12 +111,71 @@ function buildFX(cfg, camera, style) {
   return { anchors, backSvg, frontSvg: '', bounds };
 }
 
+/** Helper: resolve per-station pommel X-offsets (supports showPommels: false, flat array, or per-station array of arrays). */
+function getPhStationPommelOffsets(cfg, idx, pommelGap) {
+  if (cfg.showPommels === false) return [];
+  if (Array.isArray(cfg.pommelOffsets)) {
+    if (cfg.pommelOffsets.length === 0) return [];
+    if (Array.isArray(cfg.pommelOffsets[0])) {
+      return cfg.pommelOffsets[idx] ?? cfg.pommelOffsets[cfg.pommelOffsets.length - 1] ?? [];
+    }
+    return cfg.pommelOffsets;
+  }
+  return [-pommelGap, pommelGap];
+}
+
+/** Helper: register 5-zone PH anchors (+ single-pommel cross front/back offsets) for a station. */
+function registerPhStationAnchors(anchors, sx, idx, prefix, { horseY, pommelGap, pommelH, leatherEndOffset, pommelCrossZ, floorY, stationOffsets }) {
+  let pLX = sx - pommelGap;
+  let pRX = sx + pommelGap;
+  if (Array.isArray(stationOffsets) && stationOffsets.length === 2) {
+    const o0 = stationOffsets[0];
+    const o1 = stationOffsets[1];
+    pLX = sx + Math.min(o0, o1);
+    pRX = sx + Math.max(o0, o1);
+  }
+  const midX = (pLX + pRX) * 0.5;
+  const pL = [pLX, horseY + pommelH, 0];
+  const pR = [pRX, horseY + pommelH, 0];
+  const pMid = [midX, horseY + pommelH, 0];
+  const hTop = [sx, horseY, 0];
+  const leftLeather = [Number((pLX - leatherEndOffset).toFixed(4)), horseY, 0];
+  const centerLeather = [Number(midX.toFixed(4)), horseY, 0];
+  const rightLeather = [Number((pRX + leatherEndOffset).toFixed(4)), horseY, 0];
+  const pommelLFront = [pLX, horseY + pommelH, +pommelCrossZ];
+  const pommelLBack = [pLX, horseY + pommelH, -pommelCrossZ];
+  const pommelRFront = [pRX, horseY + pommelH, +pommelCrossZ];
+  const pommelRBack = [pRX, horseY + pommelH, -pommelCrossZ];
+
+  const entries = {
+    pommelL: pL,
+    pommelR: pR,
+    pommelMid: pMid,
+    pommelLFront,
+    pommelLBack,
+    pommelRFront,
+    pommelRBack,
+    horseTop: hTop,
+    leftLeather,
+    centerLeather,
+    rightLeather,
+    floorY: [sx, floorY, 0],
+  };
+
+  for (const [k, v] of Object.entries(entries)) {
+    anchors[`${prefix}${k}`] = v;
+    if (idx === 0 && k !== 'floorY') anchors[k] = v;
+  }
+}
+
 /** Pommel Horse (PH): supports classic 'stations' (3/4 individual horses) OR 'continuous-strip' (CoP unified horse bar). */
 function buildPH(cfg, camera, style) {
   const stations = cfg.stations ?? [0];
   const horseY = cfg.horseTopY ?? 1.15;
   const pommelGap = cfg.pommelHalfGap ?? 0.22; // 0.44m spacing between pommels
   const pommelH = cfg.pommelHeight ?? 0.12;
+  const leatherEndOffset = cfg.leatherEndOffset ?? 0.26; // center of Zone 1/5 leather outside pommels
+  const pommelCrossZ = cfg.pommelCrossZ ?? 0.08;         // front/back hand offset on a single pommel
   const floorY = cfg.floorY ?? 0;
 
   const { fill: fillInk, stroke: strokeInk, guide: guideInk } = getApparatusPalette(style);
@@ -195,31 +254,17 @@ function buildPH(cfg, camera, style) {
     const edgeR = projectPoint([maxX, horseY, +bodyDepth * 0.5], camera);
     backParts.push(`<line x1="${fmt(edgeL.x)}" y1="${fmt(edgeL.y)}" x2="${fmt(edgeR.x)}" y2="${fmt(edgeR.y)}" stroke="${strokeInk}" stroke-opacity="${opFmt(opStroke * 1.15)}" stroke-width="1.55" stroke-linecap="round"/>`);
 
-    // Per-station pommel pairs & exact world anchors
+    // Per-station pommel pairs & exact 5-zone world anchors
     stations.forEach((sx, idx) => {
       const pfx = `s${idx}.`;
-      const pL = [sx - pommelGap, horseY + pommelH, 0];
-      const pR = [sx + pommelGap, horseY + pommelH, 0];
-      const pMid = [sx, horseY + pommelH, 0];
-      const hTop = [sx, horseY, 0];
-
-      anchors[`${pfx}pommelL`] = pL;
-      anchors[`${pfx}pommelR`] = pR;
-      anchors[`${pfx}pommelMid`] = pMid;
-      anchors[`${pfx}horseTop`] = hTop;
-      anchors[`${pfx}floorY`] = [sx, floorY, 0];
-      if (idx === 0) {
-        anchors.pommelL = pL;
-        anchors.pommelR = pR;
-        anchors.pommelMid = pMid;
-        anchors.horseTop = hTop;
-      }
+      const stationOffsets = getPhStationPommelOffsets(cfg, idx, pommelGap);
+      registerPhStationAnchors(anchors, sx, idx, pfx, {
+        horseY, pommelGap, pommelH, leatherEndOffset, pommelCrossZ, floorY, stationOffsets,
+      });
 
       // Paired arched pommels cleanly seated on the continuous horse strip
-      // (supports `showPommels: false` or custom `pommelOffsets` for end-of-horse cross circles!)
-      const pXs = cfg.showPommels === false
-        ? []
-        : (Array.isArray(cfg.pommelOffsets) ? cfg.pommelOffsets.map((o) => sx + o) : [sx - pommelGap, sx + pommelGap]);
+      // (supports `showPommels: false`, flat `pommelOffsets`, or per-station array-of-arrays `pommelOffsets`!)
+      const pXs = stationOffsets.map((o) => sx + o);
       for (const px of pXs) {
         const baseF = projectPoint([px, horseY, +bodyDepth * 0.36], camera);
         const baseB = projectPoint([px, horseY, -bodyDepth * 0.36], camera);
@@ -253,22 +298,10 @@ function buildPH(cfg, camera, style) {
 
   stations.forEach((sx, idx) => {
     const pfx = stations.length > 1 ? `s${idx}.` : '';
-    const pL = [sx - pommelGap, horseY + pommelH, 0];
-    const pR = [sx + pommelGap, horseY + pommelH, 0];
-    const pMid = [sx, horseY + pommelH, 0];
-    const hTop = [sx, horseY, 0];
-
-    anchors[`${pfx}pommelL`] = pL;
-    anchors[`${pfx}pommelR`] = pR;
-    anchors[`${pfx}pommelMid`] = pMid;
-    anchors[`${pfx}horseTop`] = hTop;
-    anchors[`${pfx}floorY`] = [sx, floorY, 0];
-    if (idx === 0) {
-      anchors.pommelL = pL;
-      anchors.pommelR = pR;
-      anchors.pommelMid = pMid;
-      anchors.horseTop = hTop;
-    }
+    const stationOffsets = getPhStationPommelOffsets(cfg, idx, pommelGap);
+    registerPhStationAnchors(anchors, sx, idx, pfx, {
+      horseY, pommelGap, pommelH, leatherEndOffset, pommelCrossZ, floorY, stationOffsets,
+    });
 
     // Tapered twin pedestal legs
     const legTopY = horseY - bodyH;
@@ -315,8 +348,8 @@ function buildPH(cfg, camera, style) {
       maxZ: bodyDepth * 0.48,
     });
 
-    // Two sculpted arched pommels (oriented across the horse depth Z, grip handle along Z)
-    for (const px of [sx - pommelGap, sx + pommelGap]) {
+    // Sculpted arched pommels (oriented across horse depth Z, grip handle along Z)
+    for (const px of stationOffsets.map((o) => sx + o)) {
       const baseF = projectPoint([px, horseY, +bodyDepth * 0.38], camera);
       const baseB = projectPoint([px, horseY, -bodyDepth * 0.38], camera);
       const topF = projectPoint([px, horseY + pommelH, +bodyDepth * 0.28], camera);

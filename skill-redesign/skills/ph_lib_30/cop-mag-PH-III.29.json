@@ -1,0 +1,358 @@
+{
+  "id": "cop-mag-PH-III.29",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Any 3/3 travel in flairs with 1/1 spindle inside 2 circles",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR3_029.svg",
+  "camera": {
+    "yaw": 3,
+    "pitch": 10,
+    "scale": 70
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "fl33_sp_r1",
+      "label": "First Flair — Cross 3/3 Travel + ½ Spindle (Left Leather to Center Leather)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -4.16,
+          -2.08,
+          0,
+          2.08,
+          4.16
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.24,
+        "leatherEndOffset": 0.26,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.96,
+        "stripPadRight": 0.96
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t29a_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_flair_front",
+          "phGrip": "cross-leather-l",
+          "twist": 0
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t29a_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_flair_travel_shift_r",
+          "phGrip": "leather-left-1",
+          "phSupportHand": "rHand",
+          "twist": 45,
+          "activeTwistDeg": 45
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t29a_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_flair_rear",
+          "pins": {
+            "rHand": {
+              "anchor": "leftLeather",
+              "offset": [
+                0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "lHand": {
+              "anchor": "centerLeather",
+              "offset": [
+                0,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "twist": 90,
+          "activeTwistDeg": 45
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t29a_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_flair_flank_l",
+          "pitch": 74,
+          "roll": 0,
+          "hipTwist": 0,
+          "shoulderTwist": 0,
+          "lateralFlex": 0,
+          "lSh": [
+            0,
+            74,
+            0
+          ],
+          "rSh": [
+            0,
+            -52,
+            0
+          ],
+          "lHip": [
+            0,
+            2,
+            0
+          ],
+          "rHip": [
+            0,
+            100,
+            0
+          ],
+          "phGrip": "leather-center-1",
+          "phSupportHand": "lHand",
+          "twist": 90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t29a_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_cross_flair_front",
+          "phGrip": "cross-center",
+          "pitch": -82,
+          "twist": 180,
+          "activeTwistDeg": 90
+        }
+      ],
+      "arrows": [
+        {
+          "id": "t29a_tw",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.28,
+          "labelOffset": "auto"
+        },
+        {
+          "id": "t29a_tr",
+          "type": "swingArc",
+          "pivot": [
+            -2.08,
+            1.86,
+            0
+          ],
+          "radius": 0.78,
+          "startDeg": 132,
+          "endDeg": 48
+        }
+      ]
+    },
+    {
+      "id": "fl33_sp_r2",
+      "label": "Second Flair — Cross 3/3 Travel + 1/1 Spindle (Center Leather to Right Leather)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.88,
+          -1.94,
+          0,
+          1.94,
+          3.88
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.24,
+        "leatherEndOffset": 0.26,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.96,
+        "stripPadRight": 0.96
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t29b_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_flair_rear",
+          "phGrip": "cross-center",
+          "pitch": 54,
+          "twist": 180,
+          "lHip": [
+            68,
+            64,
+            14
+          ],
+          "rHip": [
+            128,
+            64,
+            14
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t29b_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_flair_flank_r_back",
+          "pitch": -74,
+          "roll": 0,
+          "hipTwist": 0,
+          "shoulderTwist": 0,
+          "lateralFlex": 0,
+          "lSh": [
+            0,
+            74,
+            0
+          ],
+          "rSh": [
+            0,
+            -52,
+            0
+          ],
+          "lHip": [
+            0,
+            2,
+            0
+          ],
+          "rHip": [
+            0,
+            100,
+            0
+          ],
+          "phGrip": "leather-center-1",
+          "phSupportHand": "lHand",
+          "twist": 270,
+          "activeTwistDeg": 90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t29b_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_flair_rear_back",
+          "pins": {
+            "lHand": {
+              "anchor": "centerLeather",
+              "offset": [
+                0,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                -0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "twist": 270
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t29b_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_flair_travel_shift_r",
+          "phGrip": "leather-right-1",
+          "phSupportHand": "rHand",
+          "pitch": -48,
+          "roll": 0,
+          "twist": 360,
+          "hipTwist": 55,
+          "shoulderTwist": 0,
+          "activeTwistDeg": 90,
+          "lSh": [
+            14,
+            -22,
+            0
+          ],
+          "rSh": [
+            -44,
+            14,
+            0
+          ],
+          "lHip": [
+            120,
+            24,
+            10
+          ],
+          "rHip": [
+            78,
+            18,
+            8
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "t29b_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_cross_flair_front",
+          "phGrip": "cross-leather-r",
+          "twist": 360
+        }
+      ],
+      "arrows": [
+        {
+          "id": "t29b_tw",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "1/1",
+          "dir": 1,
+          "radius": 0.28,
+          "labelOffset": "auto"
+        },
+        {
+          "id": "t29b_tr",
+          "type": "swingArc",
+          "pivot": [
+            1.94,
+            1.86,
+            0
+          ],
+          "radius": 0.78,
+          "startDeg": 132,
+          "endDeg": 48
+        }
+      ]
+    }
+  ]
+}

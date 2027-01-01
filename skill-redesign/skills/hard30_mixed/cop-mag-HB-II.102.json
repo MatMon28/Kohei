@@ -1,0 +1,349 @@
+{
+  "id": "cop-mag-HB-II.102",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Kovacs straight with 2/1 turn",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_102.svg",
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -2.2,
+      2.55
+    ],
+    "pivotDots": [
+      -0.72,
+      0.72
+    ],
+    "barY": 2.35,
+    "showGuide": true,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 70
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "giant_tap",
+      "pivot": "highBar",
+      "station": 0,
+      "direction": "CW",
+      "contact": "hands",
+      "angles": [
+        232,
+        180,
+        128
+      ],
+      "exactAngles": true,
+      "radius": 0.96,
+      "twist": 180,
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 8,
+          "lHip": [
+            -6,
+            0,
+            0
+          ],
+          "rHip": [
+            -6,
+            0,
+            0
+          ],
+          "lSh": [
+            174,
+            6,
+            0
+          ],
+          "rSh": [
+            174,
+            6,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -16,
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ],
+          "lSh": [
+            168,
+            6,
+            0
+          ],
+          "rSh": [
+            168,
+            6,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "kovacs_flight",
+      "counterRotationRelease": true,
+      "startPos": [
+        -2.55,
+        3.2,
+        0
+      ],
+      "endPos": [
+        2.4,
+        2.15,
+        0
+      ],
+      "apexY": 4.15,
+      "direction": "CCW",
+      "startPitch": -190,
+      "somersaultDeg": -620,
+      "startTwist": 180,
+      "twistDeg": 720,
+      "twistStartT": 0.06,
+      "twistEndT": 0.96,
+      "tValues": [
+        0.12,
+        0.3,
+        0.47,
+        0.64,
+        0.8,
+        0.92
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.12,
+          "arch": 10,
+          "headTilt": 6,
+          "lSh": [
+            168,
+            8,
+            0
+          ],
+          "rSh": [
+            168,
+            8,
+            0
+          ],
+          "lElb": 4,
+          "rElb": 4,
+          "lHip": [
+            -8,
+            0,
+            0
+          ],
+          "rHip": [
+            -8,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.3,
+          "arch": 6,
+          "lSh": [
+            110,
+            12,
+            0
+          ],
+          "rSh": [
+            110,
+            12,
+            0
+          ],
+          "lElb": 34,
+          "rElb": 34,
+          "lHip": [
+            -6,
+            0,
+            0
+          ],
+          "rHip": [
+            -6,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.47,
+          "arch": 4,
+          "lSh": [
+            40,
+            14,
+            0
+          ],
+          "rSh": [
+            40,
+            14,
+            0
+          ],
+          "lElb": 60,
+          "rElb": 60,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.64,
+          "arch": 2,
+          "lSh": [
+            38,
+            14,
+            0
+          ],
+          "rSh": [
+            38,
+            14,
+            0
+          ],
+          "lElb": 66,
+          "rElb": 66,
+          "lHip": [
+            -2,
+            0,
+            0
+          ],
+          "rHip": [
+            -2,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.8,
+          "arch": 0,
+          "lSh": [
+            84,
+            14,
+            0
+          ],
+          "rSh": [
+            84,
+            14,
+            0
+          ],
+          "lElb": 28,
+          "rElb": 28,
+          "lHip": [
+            2,
+            0,
+            0
+          ],
+          "rHip": [
+            2,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.92,
+          "arch": -2,
+          "lSh": [
+            134,
+            14,
+            0
+          ],
+          "rSh": [
+            134,
+            14,
+            0
+          ],
+          "lElb": 10,
+          "rElb": 10,
+          "lHip": [
+            6,
+            0,
+            0
+          ],
+          "rHip": [
+            6,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "kovacs_catch",
+      "role": "exit",
+      "pose": "hang",
+      "station": 1,
+      "direction": "CCW",
+      "pos": [
+        2.55,
+        1.4,
+        0
+      ],
+      "pitch": -1072,
+      "twist": 900,
+      "legsTogether": true,
+      "anchor": {
+        "joint": "handsMid",
+        "to": "highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "highBar"
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "giant_dir",
+      "type": "swingArc",
+      "pivot": "highBar",
+      "radius": 1.22,
+      "startDeg": 235,
+      "endDeg": 125
+    },
+    {
+      "type": "flightArc",
+      "id": "kovacs_arc",
+      "fromPhase": 3,
+      "toPhase": 9,
+      "lift": 0.55
+    },
+    {
+      "id": "kovacs_tw",
+      "type": "twistArrow",
+      "phase": 3,
+      "turns": "2/1",
+      "dir": 1,
+      "radius": 0.26,
+      "labelOffset": "auto"
+    }
+  ]
+}

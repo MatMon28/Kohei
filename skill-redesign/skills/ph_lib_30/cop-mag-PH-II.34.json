@@ -1,0 +1,335 @@
+{
+  "id": "cop-mag-PH-II.34",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Any 1/1 spindle within max 2 circles on the end",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR2_034.svg",
+  "camera": {
+    "yaw": 3,
+    "pitch": 10,
+    "scale": 70
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "cross_sp_r1",
+      "label": "First Circle — ½ Spindle on Horse End",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.64,
+          -1.82,
+          0,
+          1.82,
+          3.64
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.34,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.96,
+        "stripPadRight": 0.96,
+        "pommelOffsets": [
+          0.22,
+          0.62
+        ]
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cs1_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-leather-l",
+          "twist": 0
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cs1_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_cross_flank_l",
+          "legsTogether": false,
+          "phGrip": "cross-leather-l-1",
+          "phSupportHand": "lHand",
+          "pitch": -12,
+          "roll": -48,
+          "twist": 40,
+          "activeTwistDeg": 45,
+          "lSh": [
+            24,
+            6,
+            0
+          ],
+          "rSh": [
+            6,
+            12,
+            0
+          ],
+          "lHip": [
+            16,
+            -2,
+            0
+          ],
+          "rHip": [
+            16,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cs1_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_side_rear",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "leather-left",
+          "twist": 90,
+          "activeTwistDeg": 45
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cs1_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_rot_inward_135",
+          "pitch": -74,
+          "roll": 0,
+          "lHip": [
+            6,
+            0,
+            0
+          ],
+          "rHip": [
+            6,
+            0,
+            0
+          ],
+          "legsTogether": false,
+          "phGrip": "leather-left-1",
+          "phSupportHand": "rHand",
+          "twist": 135,
+          "activeTwistDeg": 45,
+          "lSh": [
+            0,
+            -52,
+            0
+          ],
+          "rSh": [
+            -72,
+            10,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cs1_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_cross_front_l",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-leather-l",
+          "twist": 180,
+          "activeTwistDeg": 45
+        }
+      ],
+      "arrows": [
+        {
+          "id": "cs1_tw",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "cross_sp_r2",
+      "label": "Second Circle — 1/1 Spindle Completion on End",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -2.76,
+          -0.92,
+          0.92,
+          2.76
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.34,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.96,
+        "stripPadRight": 0.96,
+        "pommelOffsets": [
+          0.22,
+          0.62
+        ]
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cs2_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_side_front_back",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "leather-left",
+          "twist": 270,
+          "activeTwistDeg": 90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cs2_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_side_flank_r_back",
+          "pitch": -74,
+          "roll": 0,
+          "legsTogether": false,
+          "lHip": [
+            6,
+            -2,
+            0
+          ],
+          "rHip": [
+            6,
+            -2,
+            0
+          ],
+          "phGrip": "leather-left-1",
+          "phSupportHand": "lHand",
+          "lSh": [
+            -72,
+            10,
+            0
+          ],
+          "rSh": [
+            0,
+            -52,
+            0
+          ],
+          "twist": 315,
+          "activeTwistDeg": 45
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cs2_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_cross_flank_r",
+          "legsTogether": false,
+          "phGrip": "cross-leather-l-1",
+          "phSupportHand": "rHand",
+          "pitch": 14,
+          "roll": 42,
+          "twist": 360,
+          "activeTwistDeg": 45,
+          "lSh": [
+            -10,
+            6,
+            0
+          ],
+          "rSh": [
+            24,
+            6,
+            0
+          ],
+          "lHip": [
+            16,
+            -2,
+            0
+          ],
+          "rHip": [
+            16,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cs2_3",
+          "station": 3,
+          "role": "exit",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-leather-l",
+          "twist": 360
+        }
+      ],
+      "arrows": [
+        {
+          "id": "cs2_tw",
+          "type": "twistArrow",
+          "phase": 1,
+          "turns": "1/1",
+          "dir": 1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

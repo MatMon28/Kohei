@@ -1,0 +1,366 @@
+{
+  "id": "cop-wag-UB-1.609",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Round-off in front of LB – tucked Arabian salto over LB to hang on HB without touching the LB",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_1.609_F.webp",
+  "rig": {
+    "type": "UB",
+    "highBarX": 2.6,
+    "lowBarX": 0.2,
+    "highBarY": 2.48,
+    "lowBarY": 1.66,
+    "floorY": 0,
+    "springboardX": -1.35,
+    "springboardDir": 1
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 2,
+    "scale": 60
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "roundoff_hs",
+      "role": "entry",
+      "emphasis": "entry",
+      "allowOverlap": true,
+      "pos": [
+        -2.55,
+        1.0,
+        0
+      ],
+      "pitch": -168,
+      "roll": 0,
+      "twist": 180,
+      "hipTwist": 18,
+      "shoulderTwist": -8,
+      "arch": 8,
+      "headTilt": 14,
+      "lSh": [
+        176,
+        6,
+        0
+      ],
+      "rSh": [
+        176,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -16,
+        14,
+        0
+      ],
+      "rHip": [
+        18,
+        12,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "handFlat": true,
+      "anchor": {
+        "joint": "handsMid",
+        "to": [
+          -2.55,
+          0,
+          0
+        ]
+      },
+      "pins": {
+        "lHand": {
+          "pos": [
+            -2.55,
+            0,
+            0.09
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            -2.55,
+            0,
+            -0.09
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "takeoff",
+      "role": "setup",
+      "emphasis": "setup",
+      "allowOverlap": true,
+      "pos": [
+        -1.45,
+        1.13,
+        0
+      ],
+      "pitch": 14,
+      "roll": 0,
+      "twist": 180,
+      "arch": 14,
+      "headTilt": 10,
+      "lSh": [
+        172,
+        8,
+        0
+      ],
+      "rSh": [
+        172,
+        8,
+        0
+      ],
+      "lElb": 3,
+      "rElb": 3,
+      "lHip": [
+        14,
+        0,
+        0
+      ],
+      "rHip": [
+        14,
+        0,
+        0
+      ],
+      "lKnee": 16,
+      "rKnee": 16,
+      "legsTogether": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -1.45,
+          0.21,
+          0
+        ]
+      },
+      "pins": {
+        "lFoot": {
+          "to": [
+            -1.45,
+            0.21,
+            0.03
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rFoot": {
+          "to": [
+            -1.45,
+            0.21,
+            -0.03
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "tucked_arabian",
+      "startPos": [
+        -1.5,
+        1.3,
+        0
+      ],
+      "endPos": [
+        2.35,
+        2.02,
+        0
+      ],
+      "apexY": 3.35,
+      "direction": "CW",
+      "startPitch": 18,
+      "somersaultDeg": 330,
+      "startTwist": 180,
+      "twistDeg": 180,
+      "twistStartT": 0,
+      "twistEndT": 0.28,
+      "tValues": [
+        0.16,
+        0.38,
+        0.6,
+        0.82
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.16,
+          "arch": -14,
+          "headTilt": -6,
+          "lSh": [
+            130,
+            12,
+            0
+          ],
+          "rSh": [
+            130,
+            12,
+            0
+          ],
+          "lElb": 20,
+          "rElb": 20,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 25,
+          "rKnee": 25
+        },
+        {
+          "t": 0.38,
+          "arch": -30,
+          "headTilt": -20,
+          "lSh": [
+            82,
+            12,
+            0
+          ],
+          "rSh": [
+            82,
+            12,
+            0
+          ],
+          "lElb": 58,
+          "rElb": 58,
+          "lHip": [
+            124,
+            0,
+            0
+          ],
+          "rHip": [
+            124,
+            0,
+            0
+          ],
+          "lKnee": 120,
+          "rKnee": 120
+        },
+        {
+          "t": 0.6,
+          "arch": -28,
+          "headTilt": -18,
+          "lSh": [
+            86,
+            12,
+            0
+          ],
+          "rSh": [
+            86,
+            12,
+            0
+          ],
+          "lElb": 54,
+          "rElb": 54,
+          "lHip": [
+            120,
+            0,
+            0
+          ],
+          "rHip": [
+            120,
+            0,
+            0
+          ],
+          "lKnee": 114,
+          "rKnee": 114
+        },
+        {
+          "t": 0.82,
+          "arch": -10,
+          "headTilt": -2,
+          "lSh": [
+            122,
+            14,
+            0
+          ],
+          "rSh": [
+            122,
+            14,
+            0
+          ],
+          "lElb": 18,
+          "rElb": 18,
+          "lHip": [
+            52,
+            0,
+            0
+          ],
+          "rHip": [
+            52,
+            0,
+            0
+          ],
+          "lKnee": 36,
+          "rKnee": 36
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "catch_hb",
+      "role": "exit",
+      "emphasis": "exit",
+      "pose": "hang",
+      "pos": [
+        2.6,
+        1.56,
+        0
+      ],
+      "pitch": 348,
+      "twist": 360,
+      "legsTogether": true,
+      "anchor": {
+        "joint": "handsMid",
+        "to": "highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "highBar"
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "arabian_tw",
+      "type": "twistArrow",
+      "phase": 2,
+      "turns": "½",
+      "dir": 1,
+      "radius": 0.28,
+      "labelOffset": "auto"
+    }
+  ]
+}

@@ -8,6 +8,34 @@
 
 ## 0. Current Status & Next Step (Zero-Prompt Handoff)
 
+- **PH Circle Spindle Skills (7 skills — Status: `Done — Needs Rework`):**
+  - **Skills flagged for future rework (still counted as `done` in `CATALOG_STATUS.md`):**
+    - `base24_b2/cop-mag-PH-II.25` (Any 1/4 spindle)
+    - `ph_lib_30/cop-mag-PH-II.34` (Any 1/1 spindle within max 2 circles on the end)
+    - `ph_lib_30/cop-mag-PH-II.36` (Cross support, 1/1 spindle with hands between the pommels, max 2 circles)
+    - `ph_lib_30/cop-mag-PH-III.14` (Travel forward or backward with 1/4 spindle to side support on 2 pommels)
+    - `ph_lib_30/cop-mag-PH-III.15` (All travels with 1/2 spindle in side support)
+    - `ph_lib_30/cop-mag-PH-III.17` (From an end, side travel with 2x 1/2 spindle to other end)
+    - `ph_lib_30/cop-mag-PH-III.22` (Any travel forward 3/3 with 1/2 spindle from one pommel over the other pommel)
+  - **Note:** Spindle-vs-circle rotation directions were flipped to be opposite (`7/7 PASS` preflight), but the user rejected the visual result — keep them marked `done` in the catalog while queuing all 7 for a proper visual/biomechanical rework pass later.
+
+- **Latest Imported Batch (`ph_lib_30` — 30 MAG PH Skills, New PH Library):**
+  - **Status:** 30 pending MAG PH skills imported under `skill-redesign/skills/ph_lib_30/` (`II.2, II.8, II.14, II.28–30, II.34, II.36, III.2–4, III.8–9, III.11, III.14–15, III.17, III.22–23, III.29, III.32–35, III.37–41, IV.1`), plus deterministic scripts `scripts/generate-ph-batch.mjs` and `scripts/validate-and-render.mjs`.
+  - **Validation (`preflight.mjs --v2 --strict-isolation`):** **30/30 PASS** (`0` errors, `0` warnings, `IK err=0.0000`, `27.3–75.1 KB`, `Isolation: OK`, `Export chk: OK`).
+  - **Engine patches applied:** `engine/renderer.mjs` (`isBackView` / `isProfile` using `sideProj`) and `engine/kinematics.mjs` (station-invariant `assignPair` in `resolvePhGrip`).
+  - **Catalog status:** `CATALOG_STATUS.md` regenerated — **`done=596`** (`533` authored + `63` auto-linked), **`pendingUnique=648`**, **PH: `54` done, `48` pending** (`4` shorthand-only).
+  - **Next step:** Extend `scripts/generate-ph-batch.mjs` to cover the remaining `48` pending PH skills deterministically (zero LLM token cost) and visually QA diffs against CoP refs.
+
+- **Reference-Verified Pommel Horse (PH) Pose, Grip & Rotational-Transition Library (Complete & Verified):**
+  - **Engine & Rig Foundation:**
+    - `library/apparatus.mjs` (`buildPH`): Added 5-zone PH anchors (`leftLeather`, `pommelL` + `pommelLFront`/`Back`, `centerLeather`, `pommelR` + `pommelRFront`/`Back`, `rightLeather`) and optional per-station `pommelOffsets` (array of arrays) in both `continuous-strip` and per-station horse modes.
+    - `engine/kinematics.mjs` + `engine/resolve.mjs`: Fixed pose-first `pitch`/`twist`/`roll` inheritance in `buildStaticPhaseSegment` (preserving `alignPitchToPrev`/`alignTwistToPrev` compatibility), added 26 declarative `phGrip` shorthand presets (pommels, leather, cross support, zone transitions) with 3D uncrossed shoulder-to-hand assignment and `straightArms: "up"`, and added composable `PhRotationSegment` (`dsa`, `dsb`, `reverse_stockli`, `kehr`, `sohn`, `bezugo`, `czechkehre`, circle/flair, 180°/270°/360° with automatic turn arrows).
+    - `engine/skeleton.mjs` (`solveStraightArmPelvis`): Generalized 2-hand equal-elbow-angle solve to exact unequal-radius sphere intersection (`R0 != R1`), fixing mixed pommel+flat-leather bridge grips from `45.9°` bent elbow down to `4.3°` (`IK=0.0000`). Tightened `PhOrbitSegment` & `PhHandstandSegment` hover-arm `minStraightReach = 0.993` (`PH-II.51` now `PASS`, `0` err, `IK=0.0000`).
+  - **Reference-Verified PH Pose Library (`library/poses.json` — 61 new verified PH poses across 6 full-cycle categories):**
+    - Cat 1 Side Circles (8 poses, facing viewer & away), Cat 2 Cross Circles (6 poses), Cat 3 Side & Cross Flairs (12 poses), Cat 4 Linear Travels (8 shift/bridge poses), Cat 5 Rotational Transitions & Spindle (15 poses wired into `PhRotationSegment`), Cat 6 Russians & Handstands (12 poses).
+  - **Validation (`skill-redesign/scripts/verify-ph-library.mjs`):** **6/6 suites PASS** (`134f` across `27` rows, `0` errors, `0` warnings, `IK=0.0000`, `maxElb=4.3°`, zero horse penetration, visually QA'd at high res against CoP refs). Existing PH regression check: **21/22 PASS** (`0` err, `0` warn across `base24`, `base24_b2`, `base16_b3`, `base_ph_b4`, `hard15`, `pilot/PH-II.1`; untouched pre-existing `pilot/PH-II.26` reduced from 5 to 3 pre-existing errors with `0` regressions).
+  - **Next step:** Scale remaining pending Group II/III PH skills (`78` pending in `cache/clusters/PH.json`) cleanly using `phGrip`, the 61 verified PH poses, and `PhRotationSegment`.
+
 - **Deterministic Tag→Compile Pipeline (pilot started for BB):**
   - A zero-dependency **BB deterministic compiler** now exists (`skill-redesign/scripts/compile-bb.mjs` + tag manifest `skill-redesign/manifests/bb-tags.json`) to batch-generate family-matched BB skills (`bb_leap_v3`, `bb_acro_v3`, `bb_turn_v3`, `bb_ro_mount_v2`).
   - **Status — NEEDS FIX FIRST:** The generated BB pilot results are **not good enough yet**; fix the compiler output quality before scaling it across all pending BB skills.
@@ -373,5 +401,7 @@ User visual review of the 25 v2.2 skills flagged that while **VT** and **FX** lo
 | 2026-12-30 (`base_sr_b4` / `base_vt_b4` Gemini Import) | Parallel batch of 10 MAG SR + 10 MAG/WAG VT skills imported cleanly | Validated `20/20` PASS (`0` err, `0` warn, `max IK err=0.0248` SR / `0.0011` VT) |
 | 2026-12-30 (`base_ph_b4` Left-Arm Fix) | On front-facing PH end poses with one hand on `pommelR` (`y=1.27`) and the other on `horseTop` (`y=1.15`), `camera.yaw: 5` + `camera.pitch: 15` pushed the lower `lArm` behind `torso.z - dTorso` into faint `class="fs"` (`0.35` opacity) shading | Set `camera.yaw: 0` + `lHand` `horseTop` `offset.z: 0.08` (`PH-I.2`, `PH-I.3`, `PH-I.26`, `PH-I.27`; `4/4` PASS, `IK err=0.0032`) and locked the rule in `authoring-checklist.md` |
 | 2026-12-30 (`pb-hb-b4` Gemini Import) | `footFlat: true` on athletic landing squats tilted feet downward into the mat; dual-hand `twist: 90` half-turn poses crowded arms; kip/cast transitions and aerial saltos needed explicit intermediate frames and rotation arcs | Imported 20 MAG PB/HB skills (`base_pb_b4`, `base_hb_b4`, `21/21` incl. `cop-wag-UB-6.406` PASS, `0` err, `0` warn) and merged landing flat-foot, single-arm half-turn `twistArrow`, salto `swingArc`, and zero-penetration/PB upper-arm rules into `authoring-checklist.md` and `SILHOUETTE_SPEC.md` |
+| 2027-01-01 (PH Pose, Grip & Rotation Library) | (1) `solveStraightArmPelvis` used `Math.min(R0, R1)` on 2-hand solves, bending pommel arms `45.9°` when bridging mixed pommel (`gripOffset`) + flat leather (`handFlatDrop`); (2) narrow leather↔pommel spans tilted the bisector `54°` sideways; (3) `buildStaticPhaseSegment` clobbered `pose` `pitch`/`twist` with `prevState`; (4) `PhHandstandSegment` hover clamp used `0.94` (`106°` bend on `PH-II.51`); (5) `rotRoll(+34)` aimed cross-circle flanks behind horse instead of front | Upgraded `solveStraightArmPelvis` to exact unequal-radius sphere intersection (`skeleton.mjs`); widened leather↔pommel bridge spans with natural `±10°` shoulder tilt, pose-first inheritance, 26 `phGrip` presets, and `PhRotationSegment` (`kinematics.mjs`/`resolve.mjs`/`apparatus.mjs`); tightened `PhHandstandSegment`/`PhOrbitSegment` hover reach (`0.993`); authored & visually verified 61 PH poses (`verify-ph-library.mjs`: `6/6` suites, `134f`/`27r`, `0` err, `IK=0.0000`, `maxElb=4.3°`) |
+| 2027-01-01 (`ph_lib_30` Gemini Import + Engine Patches) | (1) `renderer.mjs` treated tilted back views (`fwd3.z < -0.35`) as side profiles; (2) `resolvePhGrip` `assignPair` compared `x=0` shoulders against station-shifted anchors (`x=±3.6m`), swapping `lHand`/`rHand` on travels | Imported 30 PH skills (`ph_lib_30/`) + deterministic `generate-ph-batch.mjs` & `validate-and-render.mjs`; patched `renderer.mjs` (`isBackView` / `sideProj`) and `kinematics.mjs` (centered `assignPair`); `preflight.mjs`: `30/30` PASS (`0` err, `0` warn, `IK=0.0000`); PH now `54` done / `48` pending |
 
 

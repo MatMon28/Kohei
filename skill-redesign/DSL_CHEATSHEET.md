@@ -29,22 +29,31 @@ Stateless authoring reference for Spec Authors. Always emit valid JSON matching 
    `{ type: "PhOrbitSegment", form: "circle"|"flair", samples: 5, stations: [0,1,2,3,4], startOrbitDeg: 0, totalOrbitDeg: 360, orbitDir: 1, startTwist: 90, spindleDeg: 0|180|360 }`
 5. **`PhHandstandSegment`** (PH flair/circle rise through HS + optional 1/2 turn + lower):
    `{ type: "PhHandstandSegment", form: "flair"|"circle", stations: [0,1,2,3,4,5], startTwist: 90, turnDeg: 0|180 }`
-6. **`PbSwingSegment`** (PB support / under-rail / to-handstand / upper-arm):
+6. **`PhRotationSegment`** (PH rotational position changes — composes verified poses, manages unwrapped twist + `phGrip`, emits turn arrows):
+   `{ type: "PhRotationSegment", style: "dsa"|"dsb"|"reverse_stockli"|"kehr"|"sohn"|"bezugo"|"czechkehre", form: "circle"|"flair", turnDeg: 180|270|360, fromGrip, pivotAnchor, toGrip, stations: [0,1,2,3,4] }`
+7. **`PbSwingSegment`** (PB support / under-rail / to-handstand / upper-arm):
    `{ type: "PbSwingSegment", mode: "support"|"under-rail"|"to-handstand"|"upper-arm", stations: [0,1,2], startPitch: -38, endPitch: 180, twist: 0, legsTogether: true }`
    *Use `mode: "upper-arm"` (or `pins: { lUpperArm, rUpperArm }`) whenever CoP says "to upper arm hang".*
-7. **`PirouetteSegment`** (PB 1-arm handstand pirouette: Diamidov, Healy, Stutz):
+8. **`PirouetteSegment`** (PB 1-arm handstand pirouette: Diamidov, Healy, Stutz):
    `{ type: "PirouetteSegment", stations: [2,3,4,5], startPitch: 152, endPitch: 180, startTwist: 0, twistDeg: 90|180|360, supportRail: "pbRailL", supportHand: "lHand", finalGrip: "auto"|"same-rail"|"two-rails" }`
-8. **`RingTransitionSegment`** (SR hang → Azarian/Honma roll → strength hold):
+9. **`RingTransitionSegment`** (SR hang → Azarian/Honma roll → strength hold):
    `{ type: "RingTransitionSegment", stations: [0,1,2,3,4], rollDir: "backward"|"forward", targetHold: "inverted_swallow"|"maltese"|"planche", facing: "supine"|"prone" }`
-9. **`StaticPhaseSegment`** (landings, catches, static 2s holds, BB dance poses):
-   `{ type: "StaticPhaseSegment", id: "land", role: "exit", pose: "landing", station: 0, pos: [x,y,z], pitch, twist, facing, legsTogether: true, alignPitchToPrev: true, alignTwistToPrev: true, autoBarGrip: { anchor: "highBar" }, anchor: { joint: "feetMid", to: "floorY", axis: "y" }, pins: { lHand, rHand, lUpperArm, rUpperArm, lFoot, rFoot } }`
+10. **`StaticPhaseSegment`** (landings, catches, static 2s holds, BB dance poses, PH pose+grip phases):
+   `{ type: "StaticPhaseSegment", id: "land", role: "exit", pose: "ph_side_front", phGrip: "pommels", station: 0, pos: [x,y,z], pitch, twist, facing, legsTogether: true, alignPitchToPrev: true, alignTwistToPrev: true, autoBarGrip: { anchor: "highBar" }, anchor: { joint: "feetMid", to: "floorY", axis: "y" }, pins: { lHand, rHand, lUpperArm, rUpperArm, lFoot, rFoot } }`
+   *Pose-first inheritance: omitting `pitch`/`twist` inherits them from `poses.json` unless `alignPitchToPrev`/`alignTwistToPrev` is explicitly set. Setting `phGrip` auto-maps uncrossed `lHand`/`rHand` pins, sets `flat: true` on leather, and defaults `straightArms: "up"`.*
 
 ## 3. Apparatus Rigs (`rig: { type, ... }`)
 - **`HB`**: `{ type: "HB", layout: "single-bar-sequence", stations: [-2.0, 0.0, 2.0], pivotDots: [-0.65, 0.65], barY: 2.35 }` (uses entry/exit uprights + subtle intermediate bar-pivot dots!).
 - **`UB`** (HB→LB transfer): `{ type: "UB", highBarX: -1.15, lowBarX: 1.05, highBarY: 2.52, lowBarY: 1.62 }`.
 - **`UB`** (HB-only release): `{ type: "UB", layout: "single-bar-sequence", showLowBarContext: true, stations: [-2.0, 2.0], pivotDots: [-0.55, 0.55], lowBarOffsetX: -0.78, highBarY: 2.48, lowBarY: 1.66 }` (*NEVER use `type: "HB"` for UB!*).
 - **`PB`**: `{ type: "PB", xStart: -2.4, xEnd: 2.4, railY: 1.78, railHalfGap: 0.24, stations: [-1.8, -0.9, 0, 0.9, 1.8] }`.
-- **`PH`**: `{ type: "PH", layout: "continuous-strip", stations: [-2.6, -1.3, 0, 1.3, 2.6], horseTopY: 1.15, pommelHalfGap: 0.22 }`.
+- **`PH`**: `{ type: "PH", layout: "continuous-strip", stations: [-2.6, -1.3, 0, 1.3, 2.6], horseTopY: 1.15, pommelHalfGap: 0.22, pommelOffsets?: [o] | [[o0,o1], ...] }`.
+  - **5-Zone PH Anchors** (both `continuous-strip` & per-station modes): `leftLeather`, `pommelL` (`pommelLFront`/`pommelLBack`), `centerLeather`, `pommelR` (`pommelRFront`/`pommelRBack`), `rightLeather`, `pommelMid`, `horseTop`.
+  - **`phGrip` Shorthand Presets:**
+    - Pommels: `"pommels"`, `"pommel-l"`, `"pommel-r"`, `"one-pommel-l"`, `"one-pommel-r"`
+    - Leather (`flat: true`): `"leather-left"`, `"leather-center"`, `"leather-right"`, `"wide-leather"`, `"leather-left-1"`, `"leather-center-1"`, `"leather-right-1"`
+    - Cross support: `"cross-leather-l"`, `"cross-leather-r"`, `"cross-center"`, `"cross-pommel-l"`, `"cross-pommel-r"`, `"cross-leather-l-1"`, `"cross-leather-r-1"`, `"cross-center-1"`
+    - Transitions: `"leather-to-pommel-l"`, `"pommel-l-to-center"`, `"center-to-pommel-r"`, `"pommel-to-leather-r"`, `"pommel-to-pommel-r"`, `"pommel-to-pommel-l"`
 - **`SR`**: `{ type: "SR", stations: [-2.2, -1.1, 0, 1.1, 2.2], ringY: 1.55, ringHalfGap: 0.28, ringHalfGaps: [0.25, 0.28, 0.34, 0.36, 0.38], ringAxis: "z"|"x", strapTopY: 2.65 }`.
 - **`BB`**: `{ type: "BB", view: "end"|"side", beamY: 1.25, stations: [...], springboardX: -1.6 }` (*match `ReferenceFactSheet.apparatusView`!*).
 - **`VT`**: `{ type: "VT", springboardX: -1.55, tableX: -0.15, tableY: 1.25, matStart: 0.85, matEnd: 3.65 }`.
@@ -54,7 +63,14 @@ Stateless authoring reference for Spec Authors. Always emit valid JSON matching 
 - Standing/Landing/Tumbling: `stand`, `stand_arms_up`, `landing`, `landing_deep`, `takeoff_back`, `takeoff_front`, `handstand`, `handstand_arch`, `tuck`, `tuck_open`, `pike`, `pike_open`, `layout`, `layout_twist`, `arch`, `hollow`, `straddle`, `roundoff_push`, `flicflac_arch`
 - Bar/PB/UB: `hang`, `hang_el_grip`, `mixed_el_grip_hang`, `tap_swing`, `tap_swing_back`, `sole_circle_pike`, `stalder_straddle`, `clear_hip_hs`, `support`, `support_cast`, `pb_support_hs`, `upper_arm_hang`, `upper_arm_swing_fwd`, `upper_arm_swing_back`, `moy_pike`, `moy_straddle`, `pak_arch`, `tkatchev_straight`, `tkatchev_straddle`
 - SR/Static: `iron_cross`, `inverted_cross`, `maltese`, `inverted_swallow`, `planche`, `front_lever`, `back_lever`, `l_sit`, `v_sit`, `manna`
-- PH: `flair_front`, `flair_side`, `flair_rear`
+- PH:
+  - Legacy: `flair_front`, `flair_side`, `flair_rear`
+  - Side circles (viewer & away): `ph_side_front`, `ph_side_flank_r`, `ph_side_rear`, `ph_side_flank_l`, `ph_side_front_back`, `ph_side_flank_r_back`, `ph_side_rear_back`, `ph_side_flank_l_back`
+  - Cross circles: `ph_cross_front`, `ph_cross_flank_r`, `ph_cross_rear`, `ph_cross_flank_l`, `ph_cross_front_l`, `ph_cross_rear_l`
+  - Side & cross flairs: `ph_flair_front`, `ph_flair_flank_r`, `ph_flair_rear`, `ph_flair_flank_l`, `ph_flair_front_back`, `ph_flair_flank_r_back`, `ph_flair_rear_back`, `ph_flair_flank_l_back`, `ph_cross_flair_front`, `ph_cross_flair_flank_r`, `ph_cross_flair_rear`, `ph_cross_flair_flank_l`
+  - Linear travels: `ph_travel_flank_shift_r`, `ph_travel_flank_shift_l`, `ph_travel_bridge_front`, `ph_travel_bridge_rear`, `ph_travel_cross_bridge_front`, `ph_travel_cross_bridge_rear`, `ph_flair_travel_shift_r`, `ph_flair_travel_shift_l`
+  - Rotational transitions & spindle: `ph_rot_inward_45`, `ph_rot_inward_90`, `ph_rot_inward_135`, `ph_rot_inward_180`, `ph_rot_inward_270`, `ph_rot_outward_45`, `ph_rot_outward_90`, `ph_rot_outward_135`, `ph_rot_outward_180`, `ph_rot_outward_270`, `ph_flair_rot_inward_90`, `ph_flair_rot_inward_135`, `ph_flair_rot_outward_90`, `ph_flair_rot_outward_135`, `ph_spindle_quarter`
+  - Russians & handstands: `ph_russian_front`, `ph_russian_pivot`, `ph_russian_side_r`, `ph_russian_back`, `ph_russian_side_l`, `ph_hs_rise_circle`, `ph_hs_rise_flair`, `ph_hs_side`, `ph_hs_straddle`, `ph_hs_cross`, `ph_hs_lower_circle`, `ph_hs_lower_flair`
 - BB/FX Dance: `split_leap`, `switch_leap`, `ring_leap`, `stag_ring`, `sheep_jump`, `wolf_jump`, `arabesque`, `arabesque_scale`, `turn_passe`
 
 ## 5. Semantic Arrows, Direction Polarity & Biomechanics Rules

@@ -644,22 +644,23 @@ export function solveStraightArmPelvis(phase, {
     u = norm3(sub3(curThorax, baseThorax), [0, 1, 0]);
   }
 
-  // Exact two-hand equal-reach bisector solve (eliminates asymmetric elbow bend on tilted/twisted 2-hand supports)
+  // Exact two-hand equal-elbow-angle sphere-intersection solve (handles both equal AND mixed pommel+flat-leather radii!)
   if (balanceTwoHands && items.length === 2) {
     const A = sub3(items[0].target, items[0].shOff);
     const B = sub3(items[1].target, items[1].shOff);
-    const R = Math.min(items[0].reach, items[1].reach);
+    const R0 = items[0].reach;
+    const R1 = items[1].reach;
     const ab = sub3(B, A);
     const abLen = len3(ab);
-    const halfD = abLen * 0.5;
-    if (abLen > 1e-4 && halfD < R * 0.992) {
+    if (abLen > 1e-4 && abLen < (R0 + R1) * 0.992 && abLen > Math.abs(R0 - R1) + 1e-4) {
       const eAb = scale3(ab, 1 / abLen);
       const uRaw = sub3(u, scale3(eAb, dot3(u, eAb)));
       if (len3(uRaw) > 1e-4) {
         const uPerp = norm3(uRaw);
-        const h = Math.sqrt(Math.max(0, R * R - halfD * halfD));
-        const midAB = scale3(add3(A, B), 0.5);
-        const desiredThorax = add3(midAB, scale3(uPerp, h));
+        const along = (abLen * abLen + R0 * R0 - R1 * R1) / (2 * abLen);
+        const h = Math.sqrt(Math.max(0, R0 * R0 - along * along));
+        const basePt = add3(A, scale3(eAb, along));
+        const desiredThorax = add3(basePt, scale3(uPerp, h));
         const desiredPelvis = sub3(desiredThorax, pelvisToThorax);
         return desiredPelvis.map((n) => Number(n.toFixed(4)));
       }

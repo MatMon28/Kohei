@@ -1,0 +1,367 @@
+{
+  "id": "cop-mag-PH-III.41",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Travel backward in cross support over both pommels (also with hop)",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR3_041.svg",
+  "camera": {
+    "yaw": 3,
+    "pitch": 10,
+    "scale": 70
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "bwd_over_both_hop",
+      "label": "Backward Cross Travel / Hop Over Both Pommels",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.64,
+          -1.82,
+          0,
+          1.82,
+          3.64
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.16,
+        "leatherEndOffset": 0.22,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.96,
+        "stripPadRight": 0.96
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cb41a_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_front_l",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-leather-l"
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cb41a_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_cross_flank_r",
+          "legsTogether": false,
+          "phGrip": "cross-leather-l-1",
+          "phSupportHand": "rHand",
+          "pitch": 24,
+          "roll": 34,
+          "twist": 220,
+          "lSh": [
+            4,
+            8,
+            0
+          ],
+          "rSh": [
+            24,
+            6,
+            0
+          ],
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cb41a_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_cross_rear_l",
+          "legsTogether": false,
+          "pitch": 70,
+          "roll": 0,
+          "twist": 180,
+          "pos": [
+            0,
+            1.8,
+            0
+          ],
+          "straightArms": false,
+          "lSh": [
+            -38,
+            22,
+            0
+          ],
+          "rSh": [
+            -74,
+            14,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            10,
+            -2,
+            0
+          ],
+          "rHip": [
+            10,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cb41a_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_cross_flank_l",
+          "legsTogether": false,
+          "phGrip": "cross-leather-r-1",
+          "phSupportHand": "rHand",
+          "pitch": -24,
+          "roll": -34,
+          "twist": 140,
+          "lSh": [
+            4,
+            8,
+            0
+          ],
+          "rSh": [
+            24,
+            6,
+            0
+          ],
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cb41a_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_cross_front_l",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-leather-r"
+        }
+      ],
+      "arrows": [
+        {
+          "id": "cb41a_arc",
+          "type": "swingArc",
+          "pivot": [
+            0,
+            1.84,
+            0
+          ],
+          "radius": 0.88,
+          "startDeg": 132,
+          "endDeg": 48
+        }
+      ]
+    },
+    {
+      "id": "bwd_over_both_flair",
+      "label": "Backward Cross Flair Over Both Pommels (1-1 to 5-5)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.76,
+          -1.88,
+          0,
+          1.88,
+          3.76
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.13,
+        "leatherEndOffset": 0.18,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.96,
+        "stripPadRight": 0.96
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cb41b_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_flair_front",
+          "phGrip": "cross-leather-l",
+          "pitch": -82,
+          "twist": 180,
+          "lHip": [
+            14,
+            68,
+            14
+          ],
+          "rHip": [
+            14,
+            68,
+            14
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cb41b_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_flair_flank_r",
+          "pitch": -74,
+          "roll": 0,
+          "hipTwist": 0,
+          "shoulderTwist": 0,
+          "lateralFlex": 0,
+          "rSh": [
+            0,
+            74,
+            0
+          ],
+          "lSh": [
+            0,
+            -52,
+            0
+          ],
+          "lHip": [
+            0,
+            100,
+            0
+          ],
+          "rHip": [
+            0,
+            2,
+            0
+          ],
+          "phGrip": "leather-left-1",
+          "phSupportHand": "rHand",
+          "twist": 90,
+          "activeTwistDeg": -90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cb41b_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_cross_flair_rear",
+          "phGrip": "cross-leather-r",
+          "pitch": 54,
+          "twist": 180,
+          "activeTwistDeg": 90,
+          "lHip": [
+            58,
+            72,
+            14
+          ],
+          "rHip": [
+            58,
+            72,
+            14
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cb41b_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_cross_flair_flank_l",
+          "phGrip": "cross-leather-r-1",
+          "phSupportHand": "lHand",
+          "pitch": 52,
+          "roll": 0,
+          "twist": 180,
+          "lSh": [
+            -52,
+            12,
+            0
+          ],
+          "rSh": [
+            -24,
+            18,
+            0
+          ],
+          "lHip": [
+            122,
+            48,
+            12
+          ],
+          "rHip": [
+            22,
+            42,
+            12
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "cb41b_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_cross_flair_front",
+          "phGrip": "cross-leather-r",
+          "pitch": -82,
+          "twist": 180,
+          "lHip": [
+            14,
+            68,
+            14
+          ],
+          "rHip": [
+            14,
+            68,
+            14
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "cb41b_arc",
+          "type": "swingArc",
+          "pivot": [
+            0,
+            1.84,
+            0
+          ],
+          "radius": 0.88,
+          "startDeg": 132,
+          "endDeg": 48
+        }
+      ]
+    }
+  ]
+}

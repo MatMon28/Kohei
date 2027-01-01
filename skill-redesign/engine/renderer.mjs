@@ -42,9 +42,12 @@ function createSvgPool(style) {
   const entries = [];
   const maskByKey = new Map();
   const maskDefs = [];
+  const clipByD = new Map();
+  const clipDefs = [];
   const groupByKey = new Map();
   const groupEntries = [];
   let maskSeq = 0;
+  let clipSeq = 0;
 
   const isMultiColor = style.maskCompatible === false && Boolean(style.colors);
   const c = style.colors ?? {};
@@ -64,10 +67,19 @@ function createSvgPool(style) {
     w: 'fill:#fff',
   };
   if (isMultiColor) {
-    classCss.ccl = `fill:none;stroke:${c.seam ?? '#FAF8F4'};stroke-width:${fmt(cues.collarTrimWidth ?? 1.25)};stroke-linecap:round;stroke-linejoin:round`;
-    classCss.csm = `fill:none;stroke:${c.seam ?? '#FAF8F4'};stroke-width:${fmt(cues.chestSeamWidth ?? 1.20)};stroke-linecap:round;stroke-linejoin:round`;
-    classCss.chm = `fill:none;stroke:${c.seam ?? '#FAF8F4'};stroke-width:${fmt(cues.hemTrimWidth ?? 1.20)};stroke-linecap:round;stroke-linejoin:round`;
+    const seamColor = c.seam ?? '#FAF8F4';
+    const earColor = c.earInk ?? c.ink ?? '#1C2229';
+    classCss.ccl = `fill:none;stroke:${seamColor};stroke-width:${fmt(cues.collarTrimWidth ?? 1.25)};stroke-linecap:round;stroke-linejoin:round`;
+    classCss.bcl = `fill:none;stroke:${seamColor};stroke-width:${fmt(cues.backNecklineWidth ?? 1.20)};stroke-linecap:round;stroke-linejoin:round`;
+    classCss.csm = `fill:none;stroke:${seamColor};stroke-width:${fmt(cues.chestSeamWidth ?? 1.20)};stroke-linecap:round;stroke-linejoin:round`;
+    classCss.cvn = `fill:none;stroke:${seamColor};stroke-width:${fmt(cues.chevronWidth ?? 1.35)};stroke-linecap:round;stroke-linejoin:round`;
+    classCss.spn = `fill:none;stroke:${seamColor};stroke-width:${fmt(cues.spineSeamWidth ?? 1.20)};stroke-linecap:round;stroke-linejoin:round`;
+    classCss.scp = `fill:none;stroke:${seamColor};stroke-opacity:0.85;stroke-width:${fmt(cues.scapulaTickWidth ?? 1.05)};stroke-linecap:round;stroke-linejoin:round`;
+    classCss.spl = `fill:none;stroke:${seamColor};stroke-opacity:${opFmt(cues.splitSeamOpacity ?? 0.42)};stroke-width:${fmt(cues.splitSeamWidth ?? 0.90)};stroke-linecap:round;stroke-linejoin:round`;
+    classCss.chm = `fill:none;stroke:${seamColor};stroke-width:${fmt(cues.hemTrimWidth ?? 1.20)};stroke-linecap:round;stroke-linejoin:round`;
     classCss.jtk = `fill:none;stroke:${c.jointTick ?? c.ink ?? '#1C2229'};stroke-opacity:${opFmt(cues.jointTickOpacity ?? op.jointTick ?? 0.48)};stroke-width:${fmt(cues.jointTickWidth ?? 1.05)};stroke-linecap:round`;
+    classCss.ero = `fill:none;stroke:${earColor};stroke-opacity:${opFmt(cues.earOuterOpacity ?? 0.85)};stroke-width:${fmt(cues.earOuterWidth ?? 1.15)};stroke-linecap:round;stroke-linejoin:round`;
+    classCss.eri = `fill:none;stroke:${earColor};stroke-opacity:${opFmt(cues.earInnerOpacity ?? 0.70)};stroke-width:${fmt(cues.earInnerWidth ?? 0.90)};stroke-linecap:round;stroke-linejoin:round`;
   }
 
   return {
@@ -121,6 +133,16 @@ function createSvgPool(style) {
       }
       return mid;
     },
+    /** Deduplicate identical clipPaths by path data string. */
+    addClipPath(d) {
+      let cid = clipByD.get(d);
+      if (!cid) {
+        cid = `c${(clipSeq++).toString(36)}`;
+        clipByD.set(d, cid);
+        clipDefs.push(`<clipPath id="${cid}">${this.shape(d, '')}</clipPath>`);
+      }
+      return cid;
+    },
     finalize(whiteRectDefs, markupList) {
       // Expand reusable groups first so underlying path counts reflect actual usage
       const groupDefs = [];
@@ -140,6 +162,7 @@ function createSvgPool(style) {
         });
 
       const expandedMasks = maskDefs.map(expandGroups).join('');
+      const expandedClips = clipDefs.join('');
       const expandedList = markupList.map(expandGroups);
 
       let defSeq = 0;
@@ -164,7 +187,8 @@ function createSvgPool(style) {
       const styleTag = styleRules ? `<style>${styleRules}</style>` : '';
       const resolvedGroups = groupDefs.map(expandShapes).join('');
       const resolvedMasks = expandShapes(expandedMasks);
-      const defsInner = `${styleTag}${whiteRectDefs.join('')}${shapeDefs.join('')}${resolvedGroups}${resolvedMasks}`;
+      const resolvedClips = expandShapes(expandedClips);
+      const defsInner = `${styleTag}${whiteRectDefs.join('')}${shapeDefs.join('')}${resolvedGroups}${resolvedClips}${resolvedMasks}`;
 
       return {
         defsInner,
@@ -927,6 +951,31 @@ function buildTorsoShape(skel, props, camera) {
   // Anterior (chest-facing) torso orientation seam: pelvis -> lumbar -> thorax offset along +basis.x
   const chestDir = projectDir(skel.thoraxBasis.x, camera);
   const chestProfileLen = Math.hypot(chestDir.x, chestDir.y);
+  const isPureFront = chestDir.z >= 0.86;
+  const isPureBack = chestDir.z <= -0.86;
+  const isBackFacing = chestDir.z < -0.35;
+  const sideSign = projectDir(skel.thoraxBasis.z, camera).z >= 0 ? 1 : -1;
+
+  let lateralSeamPath = null;
+  let backPanelPath = null;
+  if (!isPureFront && !isPureBack) {
+    const seamPts = specs.map(([pos3, basis, rLat]) =>
+      projectPoint(add3(pos3, scale3(basis.z, sideSign * rLat * 0.96)), camera),
+    );
+    lateralSeamPath = `M${seamPts.map((pt) => `${fmt(pt.x)},${fmt(pt.y)}`).join(' L')}`;
+    const backEdgePts = specs.map(([pos3, basis, rLat, rAnt, rPost]) => {
+      const postOffset = Math.max(rLat, rAnt, rPost) * 2.2;
+      const p3 = add3(add3(pos3, scale3(basis.z, sideSign * rLat * 0.96)), scale3(basis.x, -postOffset));
+      return projectPoint(p3, camera);
+    });
+    const botExt = projectPoint(add3(specs[0][0], add3(scale3(skel.pelvisBasis.z, sideSign * specs[0][2] * 0.96), scale3(skel.pelvisBasis.y, -0.09))), camera);
+    const topExt = projectPoint(add3(specs[5][0], add3(scale3(skel.thoraxBasis.z, sideSign * specs[5][2] * 0.96), scale3(skel.thoraxBasis.y, 0.06))), camera);
+    const botBackExt = projectPoint(add3(specs[0][0], add3(scale3(skel.pelvisBasis.z, sideSign * specs[0][2] * 0.96), add3(scale3(skel.pelvisBasis.y, -0.09), scale3(skel.pelvisBasis.x, -0.22 * tw)))), camera);
+    const topBackExt = projectPoint(add3(specs[5][0], add3(scale3(skel.thoraxBasis.z, sideSign * specs[5][2] * 0.96), add3(scale3(skel.thoraxBasis.y, 0.06), scale3(skel.thoraxBasis.x, -0.22 * tw)))), camera);
+    const backPoly = [botExt, ...seamPts, topExt, topBackExt, ...backEdgePts.slice().reverse(), botBackExt];
+    backPanelPath = `M${backPoly.map((pt) => `${fmt(pt.x)},${fmt(pt.y)}`).join(' L')}z`;
+  }
+
   let chestSeamPath = null;
   let chestSeamOpacity = 1;
   if (!(chestDir.z < -0.25 && chestProfileLen < 0.55)) {
@@ -940,6 +989,44 @@ function buildTorsoShape(skel, props, camera) {
     if (chestDir.z < -0.10 && chestProfileLen < 0.65) {
       chestSeamOpacity = 0.5;
     }
+  }
+
+  // Front V-chevron (chest-shoulders -> mid-sternum)
+  let chevronPath = null;
+  if (chestDir.z > -0.22) {
+    const chevTip = projectPoint(add3(lerp3(pLum, pTho, 0.44), scale3(skel.thoraxBasis.x, (isWag ? 0.068 : 0.072) * tw)), camera);
+    const chevL = projectPoint(add3(add3(pChest, scale3(skel.thoraxBasis.y, 0.028)), add3(scale3(skel.thoraxBasis.z, -chestW * 0.62), scale3(skel.thoraxBasis.x, (isWag ? 0.076 : 0.080) * tw))), camera);
+    const chevR = projectPoint(add3(add3(pChest, scale3(skel.thoraxBasis.y, 0.028)), add3(scale3(skel.thoraxBasis.z, chestW * 0.62), scale3(skel.thoraxBasis.x, (isWag ? 0.076 : 0.080) * tw))), camera);
+    if (Math.abs(chestDir.z) < 0.22) {
+      const nearWing = sideSign >= 0 ? chevR : chevL;
+      chevronPath = `M${fmt(nearWing.x)},${fmt(nearWing.y)} L${fmt(chevTip.x)},${fmt(chevTip.y)}`;
+    } else {
+      chevronPath = `M${fmt(chevL.x)},${fmt(chevL.y)} L${fmt(chevTip.x)},${fmt(chevTip.y)} L${fmt(chevR.x)},${fmt(chevR.y)}`;
+    }
+  }
+
+  // Back dorsal spine seam + upper scapula V-tick + high straight back neckline
+  let spineSeamPath = null;
+  let scapulaTickPath = null;
+  let backNecklinePath = null;
+  if (chestDir.z < 0.22) {
+    const spSamples = [
+      [add3(pPel, scale3(skel.pelvisBasis.y, 0.02)), skel.pelvisBasis, 0.072 * tw],
+      [pWaist, skel.lumbarBasis, (isWag ? 0.058 : 0.062) * tw],
+      [pChest, skel.thoraxBasis, (isWag ? 0.070 : 0.072) * tw],
+      [add3(pTho, scale3(skel.thoraxBasis.y, -0.005)), skel.thoraxBasis, 0.064 * tw],
+    ].map(([pos3, basis, off]) => projectPoint(add3(pos3, scale3(basis.x, -off)), camera));
+    spineSeamPath = `M${spSamples.map((pt) => `${fmt(pt.x)},${fmt(pt.y)}`).join(' L')}`;
+
+    const scapMid = projectPoint(add3(pChest, add3(scale3(skel.thoraxBasis.y, -0.01), scale3(skel.thoraxBasis.x, -0.070 * tw))), camera);
+    const scapL = projectPoint(add3(pChest, add3(scale3(skel.thoraxBasis.y, 0.024), add3(scale3(skel.thoraxBasis.z, -chestW * 0.44), scale3(skel.thoraxBasis.x, -0.070 * tw)))), camera);
+    const scapR = projectPoint(add3(pChest, add3(scale3(skel.thoraxBasis.y, 0.024), add3(scale3(skel.thoraxBasis.z, chestW * 0.44), scale3(skel.thoraxBasis.x, -0.070 * tw)))), camera);
+    scapulaTickPath = `M${fmt(scapL.x)},${fmt(scapL.y)} L${fmt(scapMid.x)},${fmt(scapMid.y)} L${fmt(scapR.x)},${fmt(scapR.y)}`;
+  }
+  if (chestDir.z < -0.30) {
+    const bnL = projectPoint(add3(collar3, add3(scale3(skel.thoraxBasis.z, -shW * 0.34), scale3(skel.thoraxBasis.x, -0.048 * tw))), camera);
+    const bnR = projectPoint(add3(collar3, add3(scale3(skel.thoraxBasis.z, shW * 0.34), scale3(skel.thoraxBasis.x, -0.048 * tw))), camera);
+    backNecklinePath = `M${fmt(bnL.x)},${fmt(bnL.y)} L${fmt(bnR.x)},${fmt(bnR.y)}`;
   }
 
   // WAG leotard subtle leg-cut rim along the hip opening
@@ -966,6 +1053,15 @@ function buildTorsoShape(skel, props, camera) {
     chestSeamOpacity,
     chestDirZ: chestDir.z,
     chestProfileLen,
+    isPureFront,
+    isPureBack,
+    isBackFacing,
+    lateralSeamPath,
+    backPanelPath,
+    chevronPath,
+    spineSeamPath,
+    scapulaTickPath,
+    backNecklinePath,
     wagLegTrimPath,
     z: avgZ,
     worldZ,
@@ -990,8 +1086,9 @@ function buildHeadAndHair(skel, props, camera) {
   const rightPerp = perp2(U);
 
   const f2Len = Math.hypot(fwd3.x, fwd3.y);
-  const isProfile = f2Len > 0.28;
-  const isBackView = !isProfile && fwd3.z < -0.25;
+  const sideProj = Math.abs(fwd3.x * rightPerp.x + fwd3.y * rightPerp.y);
+  const isBackView = fwd3.z < -0.35;
+  const isProfile = !isBackView && sideProj > 0.38;
   const faceSign = dot2({ x: fwd3.x, y: fwd3.y }, rightPerp) >= 0 ? 1 : -1;
   const F = mul2(rightPerp, faceSign);
 
@@ -1170,6 +1267,42 @@ function buildHeadAndHair(skel, props, camera) {
     }
   }
 
+  // Ear arc + inner tick lines (zero facial features)
+  const earOuterPaths = [];
+  const earInnerPaths = [];
+  let earBehindHair = false;
+  if (isProfile) {
+    const ec = pt(-0.10, -0.04);
+    const eoTop = add2(ec, add2(mul2(F, 0.04 * r), mul2(U, 0.22 * r)));
+    const eoMid = add2(ec, add2(mul2(F, -0.18 * r), mul2(U, 0.00 * r)));
+    const eoBot = add2(ec, add2(mul2(F, 0.06 * r), mul2(U, -0.22 * r)));
+    earOuterPaths.push(`M${fmt(eoTop.x)},${fmt(eoTop.y)} Q${fmt(eoMid.x)},${fmt(eoMid.y)} ${fmt(eoBot.x)},${fmt(eoBot.y)}`);
+    const eiTop = add2(ec, add2(mul2(F, -0.02 * r), mul2(U, 0.10 * r)));
+    const eiMid = add2(ec, add2(mul2(F, -0.10 * r), mul2(U, 0.00 * r)));
+    const eiBot = add2(ec, add2(mul2(F, 0.02 * r), mul2(U, -0.09 * r)));
+    earInnerPaths.push(`M${fmt(eiTop.x)},${fmt(eiTop.y)} Q${fmt(eiMid.x)},${fmt(eiMid.y)} ${fmt(eiBot.x)},${fmt(eiBot.y)}`);
+  } else if (isBackView) {
+    for (const sgn of [-1, 1]) {
+      const ec = pt(sgn * 0.92, -0.04);
+      const eoTop = add2(ec, add2(mul2(F, -sgn * 0.04 * r), mul2(U, 0.20 * r)));
+      const eoMid = add2(ec, add2(mul2(F, sgn * 0.16 * r), mul2(U, 0.00 * r)));
+      const eoBot = add2(ec, add2(mul2(F, -sgn * 0.04 * r), mul2(U, -0.18 * r)));
+      earOuterPaths.push(`M${fmt(eoTop.x)},${fmt(eoTop.y)} Q${fmt(eoMid.x)},${fmt(eoMid.y)} ${fmt(eoBot.x)},${fmt(eoBot.y)}`);
+    }
+    earBehindHair = true;
+  } else {
+    for (const sgn of [-1, 1]) {
+      const ec = pt(sgn * 0.94, -0.04);
+      const eoTop = add2(ec, add2(mul2(F, -sgn * 0.04 * r), mul2(U, 0.22 * r)));
+      const eoMid = add2(ec, add2(mul2(F, sgn * 0.18 * r), mul2(U, 0.00 * r)));
+      const eoBot = add2(ec, add2(mul2(F, -sgn * 0.04 * r), mul2(U, -0.20 * r)));
+      earOuterPaths.push(`M${fmt(eoTop.x)},${fmt(eoTop.y)} Q${fmt(eoMid.x)},${fmt(eoMid.y)} ${fmt(eoBot.x)},${fmt(eoBot.y)}`);
+      const eiA = add2(ec, add2(mul2(F, sgn * 0.02 * r), mul2(U, 0.08 * r)));
+      const eiB = add2(ec, add2(mul2(F, sgn * 0.06 * r), mul2(U, -0.06 * r)));
+      earInnerPaths.push(`M${fmt(eiA.x)},${fmt(eiA.y)} L${fmt(eiB.x)},${fmt(eiB.y)}`);
+    }
+  }
+
   const allPts = [...neckRes.pts, ...headPts, ...hairPtsAll];
   const pathEntries = [
     { d: neckRes.d, bounds: pointsBounds(neckRes.pts, 2), pts: neckRes.pts },
@@ -1180,6 +1313,9 @@ function buildHeadAndHair(skel, props, camera) {
     neckPath: neckRes.d,
     headPath,
     hairPaths: hairEntries.map((e) => e.d),
+    earOuterPaths,
+    earInnerPaths,
+    earBehindHair,
     pathEntries,
     pts: allPts,
     bounds: pointsBounds(allPts, 2),
@@ -1267,12 +1403,25 @@ function renderPhase(skel, phaseSpec, phaseIdx, phaseCount, camera, style, pool,
   const garmentOpaque = (op.garment ?? 1) >= 0.999;
   const hairOpaque = (op.hair ?? 1) >= 0.999;
 
-  const nearSkinColor = isMultiColor ? { fillColor: c.skinNear, strokeColor: c.ink, fillOpacity: op.skinNear ?? 1, strokeOpacity: nearRimOp } : null;
-  const farSkinColor = isMultiColor ? { fillColor: c.skinFar, strokeColor: c.farOutline ?? c.ink, fillOpacity: op.skinFar ?? 1, strokeOpacity: farRimOp } : null;
-  const nearGarmentColor = isMultiColor ? { fillColor: c.garment, strokeColor: c.ink, fillOpacity: op.garment ?? 1, strokeOpacity: 1 } : null;
-  const farShortsColor = isMultiColor ? { fillColor: c.garmentFar ?? c.garment, strokeColor: c.farOutline ?? c.ink, fillOpacity: op.shortsFar ?? 1, strokeOpacity: farShortsRimOp } : null;
+  const nearSkinColorR = isMultiColor ? { fillColor: c.skinNearR ?? c.skinNear, strokeColor: c.ink, fillOpacity: op.skinNear ?? 1, strokeOpacity: nearRimOp } : null;
+  const farSkinColorR = isMultiColor ? { fillColor: c.skinFarR ?? c.skinFar, strokeColor: c.farOutlineR ?? c.farOutline ?? c.ink, fillOpacity: op.skinFar ?? 1, strokeOpacity: farRimOp } : null;
+  const nearSkinColorL = isMultiColor ? { fillColor: c.skinNearL ?? c.skinNear, strokeColor: c.ink, fillOpacity: op.skinNear ?? 1, strokeOpacity: nearRimOp } : null;
+  const farSkinColorL = isMultiColor ? { fillColor: c.skinFarL ?? c.skinFar, strokeColor: c.farOutlineL ?? c.farOutline ?? c.ink, fillOpacity: op.skinFar ?? 1, strokeOpacity: farRimOp } : null;
+  const nearShortsColor = isMultiColor
+    ? { fillColor: torso.isBackFacing ? (c.garmentBack ?? c.garment) : c.garment, strokeColor: c.ink, fillOpacity: op.garment ?? 1, strokeOpacity: 1 }
+    : null;
+  const farShortsColor = isMultiColor
+    ? { fillColor: torso.isBackFacing ? (c.garmentBackFar ?? c.garmentFar ?? c.garment) : (c.garmentFar ?? c.garment), strokeColor: c.farOutline ?? c.ink, fillOpacity: op.shortsFar ?? 1, strokeOpacity: farShortsRimOp }
+    : null;
+  const nearShortsCls = isMultiColor && torso.isBackFacing ? 'gmb' : 'gm';
+  const farShortsCls = isMultiColor && torso.isBackFacing ? 'shfb' : 'shf';
 
   const pushLeg = (id, legShape, far) => {
+    const isRight = id.startsWith('r');
+    const nearColor = isRight ? nearSkinColorR : nearSkinColorL;
+    const farColor = isRight ? farSkinColorR : farSkinColorL;
+    const nearCls = isMultiColor ? (isRight ? 'nsr' : 'nsl') : 'ns';
+    const farCls = isMultiColor ? (isRight ? 'fsr' : 'fsl') : 'fs';
     // When near shorts are 100% opaque, painting them over legSkin gives exact alpha 1.0 (zero mask needed!)
     const needsShortsMask = Boolean(legShape.shorts && (far || !garmentOpaque));
     const kneeTick = (isMultiColor && !far && tickLen > 0)
@@ -1290,8 +1439,8 @@ function renderPhase(skel, phaseSpec, phaseIdx, phaseCount, camera, style, pool,
       zeroMasks: needsShortsMask && !isMultiColor ? [legShape.shorts.d] : [],
       draw: (maskAttr) => {
         const base = far
-          ? drawContouredPath(pool, legShape.d, op.skinFar, farRimW, farRimOp, ink, maskAttr, 'fs', farSkinColor)
-          : drawContouredPath(pool, legShape.d, op.skinNear, nearRimW, nearRimOp, ink, maskAttr, 'ns', nearSkinColor);
+          ? drawContouredPath(pool, legShape.d, op.skinFar, farRimW, farRimOp, ink, maskAttr, farCls, farColor)
+          : drawContouredPath(pool, legShape.d, op.skinNear, nearRimW, nearRimOp, ink, maskAttr, nearCls, nearColor);
         if (!kneeTick) return base;
         pool.useClass('jtk');
         return maskAttr ? `<g${maskAttr}>${base.replace(maskAttr, '')}${pool.shape(kneeTick, ' class="jtk"')}</g>` : `${base}${pool.shape(kneeTick, ' class="jtk"')}`;
@@ -1310,8 +1459,8 @@ function renderPhase(skel, phaseSpec, phaseIdx, phaseCount, camera, style, pool,
         zeroMasks: [],
         draw: (maskAttr) => {
           const base = far
-            ? drawContouredPath(pool, legShape.shorts.d, op.shortsFar, farShortsRimW, farShortsRimOp, ink, maskAttr, 'shf', farShortsColor)
-            : drawContouredPath(pool, legShape.shorts.d, op.garment, garmentRimW, op.garment, ink, maskAttr, 'gm', nearGarmentColor);
+            ? drawContouredPath(pool, legShape.shorts.d, op.shortsFar, farShortsRimW, farShortsRimOp, ink, maskAttr, farShortsCls, farShortsColor)
+            : drawContouredPath(pool, legShape.shorts.d, op.garment, garmentRimW, op.garment, ink, maskAttr, nearShortsCls, nearShortsColor);
           if (!isMultiColor || !legShape.shorts.hemTrimPath) return base;
           pool.useClass('chm');
           const hemMarkup = pool.shape(legShape.shorts.hemTrimPath, far ? ' class="chm" stroke-opacity="0.72"' : ' class="chm"');
@@ -1322,6 +1471,11 @@ function renderPhase(skel, phaseSpec, phaseIdx, phaseCount, camera, style, pool,
   };
 
   const pushArm = (id, armShape, far) => {
+    const isRight = id.startsWith('r');
+    const nearColor = isRight ? nearSkinColorR : nearSkinColorL;
+    const farColor = isRight ? farSkinColorR : farSkinColorL;
+    const nearCls = isMultiColor ? (isRight ? 'nsr' : 'nsl') : 'ns';
+    const farCls = isMultiColor ? (isRight ? 'fsr' : 'fsl') : 'fs';
     const elbowTick = (isMultiColor && !far && tickLen > 0)
       ? buildJointTickPath(armShape.pSh, armShape.pEl, armShape.pWr, tickLen)
       : '';
@@ -1337,8 +1491,8 @@ function renderPhase(skel, phaseSpec, phaseIdx, phaseCount, camera, style, pool,
       zeroMasks: [],
       draw: (maskAttr) => {
         const base = far
-          ? drawContouredPath(pool, armShape.d, op.skinFar, farRimW, farRimOp, ink, maskAttr, 'fs', farSkinColor)
-          : drawContouredPath(pool, armShape.d, op.skinNear, nearRimW, nearRimOp, ink, maskAttr, 'ns', nearSkinColor);
+          ? drawContouredPath(pool, armShape.d, op.skinFar, farRimW, farRimOp, ink, maskAttr, farCls, farColor)
+          : drawContouredPath(pool, armShape.d, op.skinNear, nearRimW, nearRimOp, ink, maskAttr, nearCls, nearColor);
         if (!elbowTick) return base;
         pool.useClass('jtk');
         return maskAttr ? `<g${maskAttr}>${base.replace(maskAttr, '')}${pool.shape(elbowTick, ' class="jtk"')}</g>` : `${base}${pool.shape(elbowTick, ' class="jtk"')}`;
@@ -1355,31 +1509,52 @@ function renderPhase(skel, phaseSpec, phaseIdx, phaseCount, camera, style, pool,
     worldZ: torso.worldZ,
     pathEntries: [{ d: torso.d, bounds: torso.bounds, pts: torso.pts }],
     bounds: torso.bounds,
-    zeroMasks: [torso.scoopMaskPath],
+    zeroMasks: isMultiColor && torso.isBackFacing ? [] : [torso.scoopMaskPath],
     draw: (maskAttr) => {
       if (!isMultiColor) {
         return drawContouredPath(pool, torso.d, op.garment, garmentRimW, op.garment, ink, maskAttr, 'gm');
       }
-      const base = drawContouredPath(pool, torso.d, op.garment, garmentRimW, 1, ink, maskAttr, 'gm', nearGarmentColor);
-      const maskedCues = [];
-      if (torso.chestSeamPath) {
-        pool.useClass('csm');
-        const opAttr = torso.chestSeamOpacity < 0.99 ? ` stroke-opacity="${opFmt(torso.chestSeamOpacity)}"` : '';
-        maskedCues.push(pool.shape(torso.chestSeamPath, ` class="csm"${opAttr}`));
+      const frontFill = torso.isPureBack ? (c.garmentBack ?? c.garment) : c.garment;
+      const frontFillCls = torso.isPureBack ? 'gmbp' : 'gmf';
+      pool.useClass(frontFillCls, `fill:${frontFill};stroke:none`);
+      const parts = [pool.shape(torso.d, ` class="${frontFillCls}"`)];
+      if (!torso.isPureFront && !torso.isPureBack && torso.backPanelPath) {
+        const clipId = pool.addClipPath(torso.d);
+        pool.useClass('gmbp', `fill:${c.garmentBack ?? c.garment};stroke:none`);
+        parts.push(`<g clip-path="url(#${clipId})">${pool.shape(torso.backPanelPath, ' class="gmbp"')}</g>`);
+        if (torso.lateralSeamPath) {
+          pool.useClass('spl');
+          parts.push(`<g clip-path="url(#${clipId})">${pool.shape(torso.lateralSeamPath, ' class="spl"')}</g>`);
+        }
+      }
+      if (torso.chevronPath) {
+        pool.useClass('cvn');
+        parts.push(pool.shape(torso.chevronPath, ' class="cvn"'));
+      }
+      if (torso.spineSeamPath) {
+        pool.useClass('spn');
+        parts.push(pool.shape(torso.spineSeamPath, ' class="spn"'));
+      }
+      if (torso.scapulaTickPath) {
+        pool.useClass('scp');
+        parts.push(pool.shape(torso.scapulaTickPath, ' class="scp"'));
       }
       if (torso.wagLegTrimPath) {
         pool.useClass('chm');
-        maskedCues.push(pool.shape(torso.wagLegTrimPath, ' class="chm"'));
+        parts.push(pool.shape(torso.wagLegTrimPath, ' class="chm"'));
       }
-      let collarMarkup = '';
-      if (torso.collarTrimPath) {
-        pool.useClass('ccl');
-        collarMarkup = pool.shape(torso.collarTrimPath, ' class="ccl"');
+      if (garmentRimW > 0.05) {
+        pool.useClass('gmr', `fill:none;stroke:${c.ink ?? ink};stroke-width:${fmt(garmentRimW)}`);
+        parts.push(pool.shape(torso.d, ' class="gmr"'));
       }
-      const inner = maskedCues.length > 0
-        ? (maskAttr ? `<g${maskAttr}>${base.replace(maskAttr, '')}${maskedCues.join('')}</g>` : `${base}${maskedCues.join('')}`)
-        : base;
-      return `${inner}${collarMarkup}`;
+      const torsoGroup = `<g${maskAttr}>${parts.join('')}</g>`;
+      const collarMarkup = (!torso.isBackFacing && torso.collarTrimPath)
+        ? (pool.useClass('ccl'), pool.shape(torso.collarTrimPath, ' class="ccl"'))
+        : '';
+      const backNeckMarkup = torso.backNecklinePath
+        ? (pool.useClass('bcl'), pool.shape(torso.backNecklinePath, ' class="bcl"'))
+        : '';
+      return `${torsoGroup}${collarMarkup}${backNeckMarkup}`;
     },
   });
 
@@ -1401,12 +1576,20 @@ function renderPhase(skel, phaseSpec, phaseIdx, phaseCount, camera, style, pool,
         pool.useClass('hf', `fill:${outlineInk}`);
         pool.useClass('hsk', `fill:${skinFill}`);
         const hairMarkup = head.hairPaths.map((d) => pool.shape(d, ' class="hf"')).join('');
+        let earMarkup = '';
+        if (head.earOuterPaths?.length || head.earInnerPaths?.length) {
+          if (head.earOuterPaths?.length) pool.useClass('ero');
+          if (head.earInnerPaths?.length) pool.useClass('eri');
+          const outer = (head.earOuterPaths ?? []).map((d) => pool.shape(d, ' class="ero"')).join('');
+          const inner = (head.earInnerPaths ?? []).map((d) => pool.shape(d, ' class="eri"')).join('');
+          earMarkup = `${outer}${inner}`;
+        }
         return [
           `<g${maskAttr}>`,
           pool.shape(head.neckPath, ` class="hsk" stroke="${outlineInk}" stroke-width="${fmt(nearRimW)}"`),
           pool.shape(head.headPath, ' class="hsk"'),
           pool.shape(head.headPath, ' class="hr"'),
-          hairMarkup,
+          head.earBehindHair ? `${earMarkup}${hairMarkup}` : `${hairMarkup}${earMarkup}`,
           `</g>`,
         ].join('');
       }

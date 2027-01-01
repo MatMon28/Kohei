@@ -1,0 +1,258 @@
+{
+  "id": "cop-mag-PH-IV.1",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Wende from circle (also from Russian wendeswing 180° or 270°)",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR4_001.svg",
+  "camera": {
+    "yaw": 3,
+    "pitch": 10,
+    "scale": 72
+  },
+  "rig": {
+    "type": "PH",
+    "layout": "stations",
+    "stations": [
+      -3.3,
+      -1.65,
+      0,
+      1.65
+    ],
+    "horseTopY": 1.15,
+    "bodyLength": 1.18,
+    "pommelOffsets": [
+      -0.36,
+      -0.02
+    ],
+    "leatherEndOffset": 0.34,
+    "showFloor": true,
+    "floorY": 0
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wd_0",
+      "station": 0,
+      "role": "entry",
+      "pose": "ph_cross_front_l",
+      "legsTogether": false,
+      "phGrip": "cross-leather-r",
+      "pitch": -64,
+      "twist": 180,
+      "lHip": [
+        -6,
+        -2,
+        0
+      ],
+      "rHip": [
+        -6,
+        -2,
+        0
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wd_1",
+      "station": 1,
+      "role": "setup",
+      "pose": "ph_side_front",
+      "legsTogether": false,
+      "phGrip": "leather-right",
+      "pitch": 0,
+      "roll": 44,
+      "twist": 90,
+      "activeTwistDeg": -90,
+      "lSh": [
+        44,
+        0,
+        0
+      ],
+      "rSh": [
+        44,
+        0,
+        0
+      ],
+      "lHip": [
+        -6,
+        -2,
+        0
+      ],
+      "rHip": [
+        -6,
+        -2,
+        0
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wd_2",
+      "station": 2,
+      "role": "core",
+      "pose": "ph_cross_front",
+      "legsTogether": false,
+      "phGrip": "cross-leather-r",
+      "pitch": 132,
+      "roll": 0,
+      "twist": -15,
+      "activeTwistDeg": -105,
+      "lSh": [
+        128,
+        12,
+        0
+      ],
+      "rSh": [
+        128,
+        12,
+        0
+      ],
+      "lHip": [
+        -4,
+        -2,
+        0
+      ],
+      "rHip": [
+        -4,
+        -2,
+        0
+      ],
+      "arch": 2
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wd_3",
+      "station": 3,
+      "role": "core",
+      "pose": "ph_cross_front",
+      "legsTogether": false,
+      "pitch": 44,
+      "roll": -24,
+      "twist": 15,
+      "activeTwistDeg": 30,
+      "pins": {
+        "lHand": {
+          "anchor": "rightLeather",
+          "offset": [
+            0.1,
+            0,
+            -0.06
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "straightArms": "up",
+      "lSh": [
+        46,
+        8,
+        0
+      ],
+      "rSh": [
+        118,
+        24,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        4,
+        -2,
+        0
+      ],
+      "rHip": [
+        4,
+        -2,
+        0
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "wd_4",
+      "station": 3,
+      "role": "exit",
+      "pose": "stand_arms_up",
+      "pitch": 0,
+      "roll": 0,
+      "twist": 0,
+      "activeTwistDeg": -15,
+      "pos": [
+        3.26,
+        0.84,
+        0.24
+      ],
+      "pins": {
+        "lFoot": {
+          "anchor": "floorY",
+          "offset": [
+            1.61,
+            0,
+            0.18
+          ],
+          "flat": true
+        },
+        "rFoot": {
+          "anchor": "floorY",
+          "offset": [
+            1.61,
+            0,
+            0.3
+          ],
+          "flat": true
+        }
+      },
+      "straightArms": false,
+      "lSh": [
+        152,
+        14,
+        0
+      ],
+      "rSh": [
+        152,
+        14,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        -2,
+        0
+      ],
+      "rHip": [
+        0,
+        -2,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false
+    }
+  ],
+  "arrows": [
+    {
+      "id": "wd_tw",
+      "type": "twistArrow",
+      "phase": 1,
+      "turns": "½",
+      "dir": -1,
+      "radius": 0.26,
+      "labelOffset": "auto"
+    },
+    {
+      "id": "wd_exit",
+      "type": "swingArc",
+      "pivot": [
+        1.05,
+        1.56,
+        0
+      ],
+      "radius": 0.96,
+      "startDeg": 132,
+      "endDeg": 40
+    }
+  ]
+}

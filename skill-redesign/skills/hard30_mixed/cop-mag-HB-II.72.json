@@ -1,0 +1,289 @@
+{
+  "id": "cop-mag-HB-II.72",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Gaylord with 1/1 turn",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_072.svg",
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -1.9,
+      1.9
+    ],
+    "pivotDots": [
+      -0.6,
+      0.6
+    ],
+    "barY": 2.35,
+    "showGuide": true,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 74
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "giant_entry",
+      "pivot": "highBar",
+      "station": 0,
+      "direction": "CW",
+      "contact": "hands",
+      "startAngle": -132,
+      "endAngle": -202,
+      "samples": 2,
+      "radius": 0.95,
+      "twist": 0,
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": -8,
+          "lHip": [
+            10,
+            0,
+            0
+          ],
+          "rHip": [
+            10,
+            0,
+            0
+          ],
+          "lSh": [
+            174,
+            6,
+            0
+          ],
+          "rSh": [
+            174,
+            6,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -14,
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ],
+          "lSh": [
+            166,
+            8,
+            0
+          ],
+          "rSh": [
+            166,
+            8,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "gaylord_pike",
+      "startPos": [
+        -2.6,
+        2.9,
+        0
+      ],
+      "endPos": [
+        1.9,
+        2.35,
+        0
+      ],
+      "apexY": 3.6,
+      "direction": "CW",
+      "startPitch": 118,
+      "somersaultDeg": 238,
+      "startTwist": 0,
+      "twistDeg": 360,
+      "twistStartT": 0.15,
+      "twistEndT": 0.92,
+      "tValues": [
+        0.18,
+        0.42,
+        0.66,
+        0.88
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.18,
+          "arch": -16,
+          "headTilt": -12,
+          "lSh": [
+            118,
+            12,
+            0
+          ],
+          "rSh": [
+            118,
+            12,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            98,
+            0,
+            0
+          ],
+          "rHip": [
+            98,
+            0,
+            0
+          ],
+          "lKnee": 118,
+          "rKnee": 118
+        },
+        {
+          "t": 0.42,
+          "arch": -20,
+          "headTilt": -14,
+          "lSh": [
+            110,
+            12,
+            0
+          ],
+          "rSh": [
+            110,
+            12,
+            0
+          ],
+          "lElb": 10,
+          "rElb": 10,
+          "lHip": [
+            112,
+            0,
+            0
+          ],
+          "rHip": [
+            112,
+            0,
+            0
+          ],
+          "lKnee": 122,
+          "rKnee": 122
+        },
+        {
+          "t": 0.66,
+          "arch": -8,
+          "headTilt": -4,
+          "lSh": [
+            138,
+            12,
+            0
+          ],
+          "rSh": [
+            138,
+            12,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            78,
+            0,
+            0
+          ],
+          "rHip": [
+            78,
+            0,
+            0
+          ],
+          "lKnee": 70,
+          "rKnee": 70
+        },
+        {
+          "t": 0.88,
+          "arch": 0,
+          "headTilt": 6,
+          "lSh": [
+            162,
+            10,
+            0
+          ],
+          "rSh": [
+            162,
+            10,
+            0
+          ],
+          "lElb": 4,
+          "rElb": 4,
+          "lHip": [
+            6,
+            0,
+            0
+          ],
+          "rHip": [
+            6,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "regrasp",
+      "role": "exit",
+      "pose": "hang",
+      "station": 1,
+      "pos": [
+        1.9,
+        1.4,
+        0
+      ],
+      "pitch": 368,
+      "twist": 360,
+      "legsTogether": true,
+      "anchor": {
+        "joint": "handsMid",
+        "to": "highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "highBar"
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "giant_dir",
+      "type": "swingArc",
+      "pivot": "highBar",
+      "radius": 1.18,
+      "startDeg": -128,
+      "endDeg": -200
+    },
+    {
+      "type": "flightArc",
+      "id": "gaylord_arc",
+      "fromPhase": 1,
+      "toPhase": 5,
+      "lift": 0.5
+    },
+    {
+      "id": "gaylord_tw",
+      "type": "twistArrow",
+      "phase": 4,
+      "turns": "1/1",
+      "dir": 1,
+      "radius": 0.26,
+      "labelOffset": "auto"
+    }
+  ]
+}

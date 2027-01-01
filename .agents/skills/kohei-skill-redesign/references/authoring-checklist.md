@@ -64,3 +64,13 @@ Keep this exact compact block at the top of `skill-redesign/PROGRESS_AND_POSTMOR
 - **Remaining pilot / batch skills:** comma-separated IDs + family status (`extends` vs. new family)
 - **Open user decisions:** bullet list (empty when resolved)
 - **Next chat action (zero-prompt start):** 1–2 sentences naming the exact skills and command to run first.
+
+## 5. PH Library Standing Rules (`ph_lib_30`)
+- **CoP starting orientation check:** Before writing a spindle or Russian wendeswing, verify whether frame 1 faces **toward (`+90`)** or **away (`270`)** from the viewer so hand roles (`lHand`/`rHand`) and pivot continuity match the CoP drawing.
+- **Spindle vs circle sign:** CCW PH circles pair with **CW spindles (`+Δtwist`, `twistArrow.dir: +1`)**; `orbitArrow` for CCW circles uses **decreasing** angles (`startDeg: 330, endDeg: 35`).
+- **Closed-leg PH poses:** Set `legsTogether: false` and `abd: -2` to prevent front/rear-view toe crossing caused by `skeleton.mjs` `targetAnkleHalfZ = 0.006m`.
+- **`twistArrow.labelOffset`:** Always specify in **3D world meters** (e.g. `[-0.52, 0.34]`), never pixels.
+- **Flair flanks & spindles:** Enforce pure frontal plane on `ph_flair_flank_*` (`pitch: ±74, roll: 0, hipTwist: 0, shoulderTwist: 0, lateralFlex: 0`, legs `[0, 100, 0]` / `[0, 2, 0]`); put intermediate cross hands on the **same outer side** (`cross-leather-r` / `cross-leather-l`) instead of straddling pommels; align shoulders directly over the **single planted pivot hand** when the traveling hand has not landed yet.
+- **Sideways flair travel transitions:** When a sideways frame must show legs on the viewer side (`+Z`), use `twist: 360, pitch: -48, hipTwist: 55` with elevated hip flex (`[120, 24, 10]` / `[78, 18, 8]`) rather than low slumped `pitch: -28, twist: 315`.
+- **Russian wendeswing verticality:** Align shoulders plumb over hands at `twist: 90, pitch: 0, roll: 44, lSh/rSh: [44, 0, 0]` so chest faces viewer while straight legs swing behind the horse (`-Z`).
+- **Hops:** Keep apexes at `y = 1.76–1.84m` with asymmetric push-off/reach arms; use `ph_side_front_back` (`twist: -90`) for CoP back-view front-support hops and opposite-pommel anchors on adjacent flank phases.

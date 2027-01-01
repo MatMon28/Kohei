@@ -10,19 +10,21 @@ Preserves Kohei's 3D orthographic skeleton, IK solver, athletic anatomy, view-ad
 
 ### Palette & Strokes (`style.config.json` → `presets["precision-blueprint"]`)
 - **Primary contour & hair (`ink`):** `#1C2229` (deep charcoal), `1.65px` round join/cap on near skin, head, torso, and near shorts.
-- **Garment (`garment` / `garmentFar`):** `#263445` (deep technical slate-navy) for WAG leotard, MAG singlet & near shorts; `#4B5C70` for MAG far shorts.
-- **Skin (`skinNear` / `skinFar`):** Opaque `#F5F2EB` (warm paper-white) for head/neck/near limbs; opaque `#D6D1C6` (cool receded paper tone) for far limbs — zero semi-transparent muddiness.
-- **Far outline (`farOutline`):** `#4A5563`, `1.20px` at `0.80` opacity.
-- **Orientation cue seam (`seam`):** `#FAF8F4` (crisp paper-white).
+- **Garment (`garment` / `garmentFar` / `garmentBack` / `garmentBackFar`):** `#263445` (deep technical slate-navy) for front WAG leotard, MAG singlet & near shorts; `#4B5C70` for front MAG far shorts; `#546A80` for posterior torso panel & back-facing near shorts; `#6C8095` for back-facing MAG far shorts.
+- **Skin (neutral head/neck + warm/cool R/L limbs):** Opaque `#F5F2EB` (`skinNear`) for head and neck; warm `#F7EFE2` (`skinNearR`) / `#DDD1BE` (`skinFarR`) with `#595046` (`farOutlineR`) for **right** arm & leg; cool `#E6EFF6` (`skinNearL`) / `#C5D2DF` (`skinFarL`) with `#455362` (`farOutlineL`) for **left** arm & leg — zero semi-transparent muddiness. Legacy `skinFar` (`#D6D1C6`) and `farOutline` (`#4A5563`) remain allow-listed.
+- **Far outline:** `1.20px` at `0.80` opacity (`farOutlineR` on right limbs, `farOutlineL` on left limbs, `farOutline` fallback).
+- **Orientation cue seam (`seam`) & ear ink (`earInk`):** `#FAF8F4` (crisp paper-white) for garment seams; `#1C2229` for ear arc/inner tick lines.
 - **Joint ticks (`jointTick`):** `#1C2229` at `0.48` opacity, `1.05px`, ~`3px` perpendicular tick at near elbow and knee.
 - **Apparatus & motion notation:** `apparatusFill: #CFD6DD` (`0.42`), `apparatusStroke: #3A4654` (`0.82`), `apparatusGuide: #5C6978` (`0.38`), `arrow: #2C3846` (`0.78`), `twistArrow: #2C3846` (`0.92`), `badgeFill: #FAF8F4`, `badgeStroke: #2C3846`, `badgeText: #1C2229`.
 - **Overlap separation:** Painter's order (far limbs → torso → near limbs → head) with `1.4px` separation cutout (`0px` when `legsTogether: true`), preserving true 3D apparatus `<mask>` occlusion (PH horse body, PB near rail).
 
 ### Anatomical Orientation Cues (`cues` in `style.config.json`)
-1. **Paper-white scoop collar:** `1.25px` curved neckline trim drawn along the lower/front edge of the collar cutout (outside the scoop `<mask>` so the full curve stays crisp).
-2. **Torso chest-facing seam:** `1.20px` paper-white anterior seam sampled from `pelvis` → `lumbar` → `thorax` offset along `+basis.x`. Shown in side, 3/4, and front views; suppressed when `chestDir.z < -0.25` with low profile projection.
-3. **Shorts hem / leotard leg trim:** `1.20px` paper-white distal hem line on MAG fitted shorts, and subtle hip/leg-cut rim on WAG leotards.
-4. **Subtle joint ticks:** Understated `1.05px` charcoal ticks (`0.48` opacity, `3px` long) centered at near `elbow` and `knee`.
+1. **Split-tone torso (`spl`):** From `chestDir = projectDir(thoraxBasis.x, camera)`, pure front (`z >= 0.86`) uses `garment`, pure back (`z <= -0.86`) uses `garmentBack`, and intermediate angles clip a posterior `garmentBack` panel along the camera-facing lateral seam (`sideSign = projectDir(thoraxBasis.z, camera).z >= 0 ? 1 : -1`) with a `0.90px` seam line (`0.42` opacity). The outer torso outline (`garmentRimWidth`) draws on top of the clipped panels so edges stay uniform.
+2. **Paper-white collar / back neckline (`ccl` / `bcl`):** `1.25px` curved scoop neckline trim drawn on the lower/front edge when not back-facing (front scoop `<mask>` and `ccl` are suppressed when `isBackFacing: chestDir.z < -0.35`). When `chestDir.z < -0.30`, a high straight `1.20px` back neckline (`bcl`) marks the dorsal collar.
+3. **Front V-chevron (`cvn`) / Back spine & scapula (`spn` / `scp`):** When `chestDir.z > -0.22`, a `1.35px` paper-white V-chevron connects chest-shoulders to mid-sternum (camera-facing half only when `|chestDir.z| < 0.22`). When `chestDir.z < 0.22`, a `1.20px` vertical dorsal spine seam along `-basis.x` pairs with a `1.05px` (`0.85` opacity) upper scapula V-tick.
+4. **Shorts hem / leotard leg trim (`chm`):** `1.20px` paper-white distal hem line on MAG fitted shorts, and subtle hip/leg-cut rim on WAG leotards.
+5. **Subtle joint ticks (`jtk`):** Understated `1.05px` charcoal ticks (`0.48` opacity, `3px` long) centered at near `elbow` and `knee`.
+6. **Ear arc + inner tick lines (`ero` / `eri`, zero facial features):** Profile / 3/4 views draw a single C-arc (`1.15px`, `0.85` opacity) plus a smaller nested inner arc (`0.90px`, `0.70` opacity) at `pt(-0.10, -0.04)` after `hairMarkup`; front views draw symmetric ear arcs + short inner ticks at `±0.94r` after `hairMarkup`; back views draw outer C-arcs only at `±0.92r` **before** `hairMarkup` so they tuck behind the hair.
 
 ### Dual-Mode Live-App Rendering Contract
 - **Multi-color redesigned SVGs (`data-render-mode="multicolor"`, `skillImageMultiColor: true`):** Rendered directly via `<img>` in `SkillIllustration.tsx` and `ImageLightbox.tsx` (preserving `useInView` lazy loading and `sanitizeLocalMediaPath`). In Light mode they sit directly on Kohei's `bg-tone-soft` pastel apparatus cards; in dark modes (`html:not([data-mode="light"])`) `.kh-illustration-color` applies a light paper backing (`#f5f2eb`) so charcoal outlines and arrows remain readable.
