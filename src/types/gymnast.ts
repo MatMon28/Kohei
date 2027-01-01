@@ -69,6 +69,17 @@ export interface CopMeta {
   isNonFlightTurn360?: boolean;
   isStrengthHold?: boolean;
   vaultGroup?: 1 | 2 | 3 | 4 | 5;
+  repetitionGroups?: string[];
+  ubRootSkill?: string;
+  srFinalPosition?: string;
+  isSrSwingToHandstand?: boolean;
+  isFxBalanceScale?: boolean;
+  hasOddHalfTwist?: boolean;
+  juniorProhibited?: boolean;
+  isOneLegTurn?: boolean;
+  isHoldOrHandstand?: boolean;
+  isIndirectPrep?: boolean;
+  isAerial?: boolean;
 }
 
 export interface SilverSkillMeta {
