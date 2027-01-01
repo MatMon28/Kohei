@@ -1,0 +1,341 @@
+{
+  "id": "cop-mag-PH-III.76",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Reverse Stöckli from cross support on one end to the other",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR3_076.svg",
+  "camera": {
+    "yaw": 3,
+    "pitch": 10,
+    "scale": 68
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "rs76_r1",
+      "label": "Reverse Stöckli — Direct Reach to Far Leather",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -4.44,
+          -2.22,
+          0,
+          2.22,
+          4.44
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.28,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.98,
+        "stripPadRight": 0.98
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs76a_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_front_l",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-leather-l",
+          "twist": 180
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs76a_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "leather-left-1",
+          "phSupportHand": "rHand",
+          "pitch": -55.2,
+          "roll": 55.2,
+          "twist": 135,
+          "activeTwistDeg": -45,
+          "straightArms": "up",
+          "lSh": [
+            10,
+            26,
+            0
+          ],
+          "rSh": [
+            78,
+            8,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs76a_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_side_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "pitch": 0,
+          "roll": 44,
+          "twist": 90,
+          "activeTwistDeg": -45,
+          "pins": {
+            "rHand": {
+              "anchor": "leftLeather",
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "lHand": {
+              "anchor": "rightLeather",
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up"
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs76a_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "leather-right-1",
+          "phSupportHand": "lHand",
+          "pitch": 55.2,
+          "roll": 55.2,
+          "twist": 45,
+          "activeTwistDeg": -45,
+          "straightArms": "up",
+          "lSh": [
+            78,
+            8,
+            0
+          ],
+          "rSh": [
+            10,
+            26,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs76a_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-leather-r",
+          "twist": 0,
+          "activeTwistDeg": -45
+        }
+      ],
+      "arrows": [
+        {
+          "id": "rs76a_tw",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        },
+        {
+          "id": "rs76a_tr",
+          "type": "swingArc",
+          "pivot": [
+            -1.11,
+            1.8,
+            0
+          ],
+          "radius": 0.86,
+          "startDeg": 132,
+          "endDeg": 48
+        }
+      ]
+    },
+    {
+      "id": "rs76_r2",
+      "label": "Continuation — Circle on Right End",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.03,
+          -1.01,
+          1.01,
+          3.03
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.28,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.98,
+        "stripPadRight": 0.94,
+        "pommelOffsets": [
+          -0.28,
+          0.14
+        ]
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs76b_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_rear",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "cross-leather-r",
+          "twist": 0
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs76b_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_cross_flank_r",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "leather-right-1",
+          "phSupportHand": "rHand",
+          "pitch": 24,
+          "roll": 34,
+          "twist": 0,
+          "lSh": [
+            24,
+            24,
+            0
+          ],
+          "rSh": [
+            24,
+            6,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs76b_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-leather-r",
+          "twist": 0
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs76b_3",
+          "station": 3,
+          "role": "exit",
+          "pose": "ph_cross_rear",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "cross-leather-r",
+          "twist": 0
+        }
+      ],
+      "arrows": []
+    }
+  ]
+}

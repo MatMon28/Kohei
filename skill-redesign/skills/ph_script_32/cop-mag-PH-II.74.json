@@ -1,0 +1,362 @@
+{
+  "id": "cop-mag-PH-II.74",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Czechkehre on the pommels or pommel between hands",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR2_074.svg",
+  "camera": {
+    "yaw": 2,
+    "pitch": 10,
+    "scale": 68
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "ck74_r1",
+      "label": "Czechkehre on Pommels — Circle Entry & Transfer to Right Pommel",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -4.36,
+          -2.18,
+          0,
+          2.18,
+          4.36
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.28,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.62,
+        "stripPadRight": 1.18
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck74a_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_side_front_back",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "pommels",
+          "twist": -90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck74a_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_side_flank_r_back",
+          "pitch": -82,
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "pommel-l",
+          "lSh": [
+            -80,
+            10,
+            0
+          ],
+          "rSh": [
+            0,
+            -52,
+            0
+          ],
+          "phSupportHand": "lHand",
+          "twist": -90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck74a_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_side_rear_back",
+          "legsTogether": false,
+          "lHip": [
+            16,
+            -2,
+            0
+          ],
+          "rHip": [
+            16,
+            -2,
+            0
+          ],
+          "phGrip": "pommels",
+          "twist": -90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck74a_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_side_front_back",
+          "legsTogether": false,
+          "phGrip": "pommels",
+          "pitch": 0,
+          "roll": -34,
+          "twist": -115,
+          "activeTwistDeg": -25,
+          "pins": {
+            "rHand": {
+              "anchor": "pommelR",
+              "offset": [
+                0.06,
+                0,
+                0
+              ]
+            },
+            "lHand": {
+              "anchor": "pommelR",
+              "offset": [
+                -0.06,
+                0,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "lSh": [
+            34,
+            6,
+            0
+          ],
+          "rSh": [
+            34,
+            6,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck74a_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "pommel-r",
+          "phSupportHand": "lHand",
+          "pitch": -74,
+          "roll": 0,
+          "twist": -180,
+          "activeTwistDeg": -65,
+          "straightArms": "up",
+          "lSh": [
+            74,
+            8,
+            0
+          ],
+          "rSh": [
+            14,
+            24,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "ck74a_tw",
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "ck74_r2",
+      "label": "Continuation — Circles on Both Pommels Facing Viewer",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.96,
+          -1.98,
+          0,
+          1.98,
+          3.96
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.28,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.62,
+        "stripPadRight": 0.62
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck74b_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_side_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "pommels",
+          "twist": -270
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck74b_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_side_flank_r",
+          "pitch": -82,
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "pommel-l",
+          "rSh": [
+            -80,
+            10,
+            0
+          ],
+          "lSh": [
+            0,
+            -52,
+            0
+          ],
+          "phSupportHand": "lHand",
+          "twist": -270
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck74b_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_side_rear",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "pommels",
+          "twist": -270
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck74b_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_side_flank_l",
+          "pitch": 82,
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "pommel-r",
+          "lSh": [
+            -80,
+            10,
+            0
+          ],
+          "rSh": [
+            0,
+            -52,
+            0
+          ],
+          "phSupportHand": "rHand",
+          "twist": -270
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ck74b_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_side_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "pommels",
+          "twist": -270
+        }
+      ],
+      "arrows": []
+    }
+  ]
+}

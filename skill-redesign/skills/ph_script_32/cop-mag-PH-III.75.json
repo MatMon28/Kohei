@@ -1,0 +1,331 @@
+{
+  "id": "cop-mag-PH-III.75",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Reverse Stöckli from cross support on end to the far pommel",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR3_075.svg",
+  "camera": {
+    "yaw": 3,
+    "pitch": 10,
+    "scale": 68
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "rs75_r1",
+      "label": "Reverse Stöckli — Direct Reach to Far Pommel",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -4.52,
+          -2.26,
+          0,
+          2.26,
+          4.52
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.28,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.98,
+        "stripPadRight": 0.98
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs75a_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_front_l",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-leather-l",
+          "twist": 180
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs75a_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "leather-left-1",
+          "phSupportHand": "rHand",
+          "pitch": -55.2,
+          "roll": 55.2,
+          "twist": 135,
+          "activeTwistDeg": -45,
+          "straightArms": "up",
+          "lSh": [
+            10,
+            26,
+            0
+          ],
+          "rSh": [
+            78,
+            8,
+            0
+          ],
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs75a_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_side_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "pitch": 0,
+          "roll": 44,
+          "twist": 90,
+          "activeTwistDeg": -45,
+          "pins": {
+            "rHand": {
+              "anchor": "leftLeather",
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "lHand": {
+              "anchor": "pommelR"
+            }
+          },
+          "straightArms": "up"
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs75a_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "pommel-r",
+          "phSupportHand": "lHand",
+          "pitch": 52.3,
+          "roll": 52.3,
+          "twist": 45,
+          "activeTwistDeg": -45,
+          "straightArms": "up",
+          "lSh": [
+            74,
+            8,
+            0
+          ],
+          "rSh": [
+            14,
+            24,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs75a_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-pommel-r",
+          "twist": 0,
+          "activeTwistDeg": -45
+        }
+      ],
+      "arrows": [
+        {
+          "id": "rs75a_tw",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        },
+        {
+          "id": "rs75a_tr",
+          "type": "swingArc",
+          "pivot": [
+            -1.13,
+            1.8,
+            0
+          ],
+          "radius": 0.9,
+          "startDeg": 132,
+          "endDeg": 48
+        }
+      ]
+    },
+    {
+      "id": "rs75_r2",
+      "label": "Continuation — Circle on Far Pommel",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -3.03,
+          -1.01,
+          1.01,
+          3.03
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.28,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.98,
+        "stripPadRight": 0.98
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs75b_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_cross_rear",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "cross-pommel-r",
+          "twist": 0
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs75b_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_cross_flank_r",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "pommel-r",
+          "phSupportHand": "rHand",
+          "pitch": 24,
+          "roll": 34,
+          "twist": 0,
+          "lSh": [
+            24,
+            24,
+            0
+          ],
+          "rSh": [
+            24,
+            6,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs75b_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "cross-pommel-r",
+          "twist": 0
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "rs75b_3",
+          "station": 3,
+          "role": "exit",
+          "pose": "ph_cross_rear",
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "cross-pommel-r",
+          "twist": 0
+        }
+      ],
+      "arrows": []
+    }
+  ]
+}

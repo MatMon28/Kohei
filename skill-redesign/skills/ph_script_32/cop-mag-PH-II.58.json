@@ -1,0 +1,243 @@
+{
+  "id": "cop-mag-PH-II.58",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Kehr with 1/1 turn on 1 pommel",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR2_058.svg",
+  "camera": {
+    "yaw": 2,
+    "pitch": 10,
+    "scale": 68
+  },
+  "rows": [
+    {
+      "id": "kehr11_r1",
+      "label": "Kehr 1/1 (Side Front → Flank → 360° Turn on 2nd Pommel)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -4.7,
+          -2.82,
+          -0.94,
+          0.94,
+          2.82,
+          4.7
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.22,
+        "leatherEndOffset": 0.28,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.62,
+        "stripPadRight": 0.62
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "k58a_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_side_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "phGrip": "pommels",
+          "twist": 90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "k58a_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_side_flank_l",
+          "pitch": 82,
+          "legsTogether": false,
+          "lHip": [
+            8,
+            -2,
+            0
+          ],
+          "rHip": [
+            8,
+            -2,
+            0
+          ],
+          "phGrip": "pommel-r",
+          "phSupportHand": "lHand",
+          "lSh": [
+            -80,
+            10,
+            0
+          ],
+          "rSh": [
+            0,
+            -52,
+            0
+          ],
+          "twist": 90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "k58a_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "pommel-r",
+          "phSupportHand": "lHand",
+          "pitch": 74,
+          "roll": 0,
+          "twist": 0,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            74,
+            8,
+            0
+          ],
+          "rSh": [
+            14,
+            24,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "k58a_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "pommel-r",
+          "phSupportHand": "lHand",
+          "pitch": 0,
+          "roll": -74,
+          "twist": -90,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            74,
+            8,
+            0
+          ],
+          "rSh": [
+            14,
+            24,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "k58a_4",
+          "station": 4,
+          "role": "core",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "pommel-r",
+          "phSupportHand": "lHand",
+          "pitch": -74,
+          "roll": 0,
+          "twist": -180,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            74,
+            8,
+            0
+          ],
+          "rSh": [
+            14,
+            24,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "k58a_5",
+          "station": 5,
+          "role": "exit",
+          "pose": "ph_cross_front",
+          "legsTogether": false,
+          "phGrip": "pommel-r",
+          "phSupportHand": "lHand",
+          "pitch": 0,
+          "roll": 74,
+          "twist": -270,
+          "activeTwistDeg": -90,
+          "straightArms": "up",
+          "lSh": [
+            74,
+            8,
+            0
+          ],
+          "rSh": [
+            14,
+            24,
+            0
+          ],
+          "lHip": [
+            -4,
+            -2,
+            0
+          ],
+          "rHip": [
+            -4,
+            -2,
+            0
+          ]
+        }
+      ],
+      "arrows": [
+        {
+          "id": "k58a_tw",
+          "type": "twistArrow",
+          "phase": 3,
+          "turns": "1/1",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

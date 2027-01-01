@@ -1,0 +1,507 @@
+{
+  "id": "cop-mag-PH-II.40",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Direct Stöckli A (DSA) outside pommels",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR2_040.svg",
+  "camera": {
+    "yaw": 2,
+    "pitch": 10,
+    "scale": 68
+  },
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 14
+  },
+  "rows": [
+    {
+      "id": "dsa_out_circle",
+      "label": "DSA Outside Pommels (Circle)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -4.56,
+          -2.28,
+          0,
+          2.28,
+          4.56
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.14,
+        "leatherEndOffset": 0.18,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.62,
+        "stripPadRight": 0.62
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d40a_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_side_front",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "pins": {
+            "rHand": {
+              "anchor": "leftLeather",
+              "offset": [
+                0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "lHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                -0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "twist": 90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d40a_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_rot_inward_45",
+          "pitch": 74,
+          "roll": 0,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "legsTogether": false,
+          "phGrip": "leather-right-1",
+          "phSupportHand": "lHand",
+          "lSh": [
+            74,
+            10,
+            0
+          ],
+          "rSh": [
+            60,
+            -28,
+            0
+          ],
+          "twist": 45,
+          "activeTwistDeg": -45
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d40a_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_rot_inward_90",
+          "pitch": -74,
+          "roll": 0,
+          "lHip": [
+            6,
+            -2,
+            0
+          ],
+          "rHip": [
+            6,
+            -2,
+            0
+          ],
+          "legsTogether": false,
+          "phGrip": "leather-right-1",
+          "phSupportHand": "lHand",
+          "lSh": [
+            -74,
+            10,
+            0
+          ],
+          "rSh": [
+            -60,
+            -28,
+            0
+          ],
+          "twist": 0,
+          "activeTwistDeg": -45
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d40a_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_rot_inward_180",
+          "pitch": 72,
+          "roll": 0,
+          "lHip": [
+            4,
+            -2,
+            0
+          ],
+          "rHip": [
+            4,
+            -2,
+            0
+          ],
+          "legsTogether": false,
+          "phGrip": "leather-right-1",
+          "phSupportHand": "rHand",
+          "rSh": [
+            72,
+            10,
+            0
+          ],
+          "lSh": [
+            10,
+            -45,
+            0
+          ],
+          "twist": -45,
+          "activeTwistDeg": -45
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d40a_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_side_front_back",
+          "legsTogether": false,
+          "lHip": [
+            -6,
+            -2,
+            0
+          ],
+          "rHip": [
+            -6,
+            -2,
+            0
+          ],
+          "pins": {
+            "lHand": {
+              "anchor": "leftLeather",
+              "offset": [
+                0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                -0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "twist": -90,
+          "activeTwistDeg": -45
+        }
+      ],
+      "arrows": [
+        {
+          "id": "d40a_tw",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "dsa_out_flair",
+      "label": "DSA Outside Pommels (Flair)",
+      "rig": {
+        "type": "PH",
+        "layout": "continuous-strip",
+        "stations": [
+          -4.76,
+          -2.38,
+          0,
+          2.38,
+          4.76
+        ],
+        "horseTopY": 1.15,
+        "pommelHalfGap": 0.14,
+        "leatherEndOffset": 0.18,
+        "bodyHeight": 0.18,
+        "showStubLegs": false,
+        "stripPadLeft": 0.98,
+        "stripPadRight": 0.98
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d40b_0",
+          "station": 0,
+          "role": "entry",
+          "pose": "ph_flair_front",
+          "roll": 60,
+          "lSh": [
+            58,
+            14,
+            0
+          ],
+          "rSh": [
+            58,
+            14,
+            0
+          ],
+          "lHip": [
+            -10,
+            48,
+            8
+          ],
+          "rHip": [
+            -10,
+            48,
+            8
+          ],
+          "pins": {
+            "rHand": {
+              "anchor": "leftLeather",
+              "offset": [
+                0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "lHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                -0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "twist": 90
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d40b_1",
+          "station": 1,
+          "role": "core",
+          "pose": "ph_flair_rot_inward_90",
+          "phGrip": "leather-right-1",
+          "pitch": -52,
+          "twist": 0,
+          "hipTwist": 0,
+          "shoulderTwist": 0,
+          "activeTwistDeg": -90,
+          "lHip": [
+            122,
+            60,
+            16
+          ],
+          "rHip": [
+            90,
+            52,
+            12
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d40b_2",
+          "station": 2,
+          "role": "core",
+          "pose": "ph_flair_rot_inward_135",
+          "phGrip": "leather-right-1",
+          "pitch": -38,
+          "twist": -45,
+          "hipTwist": 0,
+          "shoulderTwist": 0,
+          "activeTwistDeg": -45,
+          "lSh": [
+            -48,
+            -18,
+            0
+          ],
+          "rSh": [
+            -70,
+            10,
+            0
+          ],
+          "lHip": [
+            120,
+            62,
+            14
+          ],
+          "rHip": [
+            90,
+            54,
+            12
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d40b_3",
+          "station": 3,
+          "role": "core",
+          "pose": "ph_flair_flank_r_back",
+          "pitch": -74,
+          "roll": 0,
+          "hipTwist": 0,
+          "shoulderTwist": 0,
+          "lateralFlex": 0,
+          "lSh": [
+            0,
+            74,
+            0
+          ],
+          "rSh": [
+            0,
+            -52,
+            0
+          ],
+          "lHip": [
+            0,
+            2,
+            0
+          ],
+          "rHip": [
+            0,
+            100,
+            0
+          ],
+          "phGrip": "leather-left-1",
+          "phSupportHand": "lHand",
+          "twist": -90,
+          "activeTwistDeg": -45
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "d40b_4",
+          "station": 4,
+          "role": "exit",
+          "pose": "ph_flair_front_back",
+          "roll": -60,
+          "lSh": [
+            58,
+            14,
+            0
+          ],
+          "rSh": [
+            58,
+            14,
+            0
+          ],
+          "lHip": [
+            -10,
+            48,
+            8
+          ],
+          "rHip": [
+            -10,
+            48,
+            8
+          ],
+          "pins": {
+            "lHand": {
+              "anchor": "leftLeather",
+              "offset": [
+                0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            },
+            "rHand": {
+              "anchor": "rightLeather",
+              "offset": [
+                -0.06,
+                0,
+                0
+              ],
+              "flat": true,
+              "surfaceNormal": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "straightArms": "up",
+          "twist": -90
+        }
+      ],
+      "arrows": [
+        {
+          "id": "d40b_tw",
+          "type": "twistArrow",
+          "phase": 2,
+          "turns": "½",
+          "dir": -1,
+          "radius": 0.26,
+          "labelOffset": [
+            0,
+            0.58
+          ]
+        }
+      ]
+    }
+  ]
+}

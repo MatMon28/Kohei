@@ -1,0 +1,190 @@
+{
+  "id": "cop-mag-PH-II.79",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PH",
+  "nameEn": "Wendeswing forward with 1/2 turn to support forward on the end, from side support using 1 or 2 pommels",
+  "originalRef": "public/cop-media/skills/mag/PH/PH_GR2_079.svg",
+  "camera": {
+    "yaw": 3,
+    "pitch": 10,
+    "scale": 74
+  },
+  "rig": {
+    "type": "PH",
+    "layout": "continuous-strip",
+    "stations": [
+      -3.27,
+      -1.09,
+      1.09,
+      3.27
+    ],
+    "horseTopY": 1.15,
+    "pommelHalfGap": 0.22,
+    "leatherEndOffset": 0.28,
+    "bodyHeight": 0.18,
+    "showStubLegs": false,
+    "stripPadLeft": 0.98,
+    "stripPadRight": 0.88,
+    "pommelOffsets": [
+      -0.28,
+      0.14
+    ]
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "w79_0",
+      "station": 0,
+      "role": "entry",
+      "pose": "ph_side_front",
+      "legsTogether": false,
+      "lHip": [
+        -6,
+        -2,
+        0
+      ],
+      "rHip": [
+        -6,
+        -2,
+        0
+      ],
+      "phGrip": "pommels",
+      "twist": 90
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "w79_1",
+      "station": 1,
+      "role": "core",
+      "pose": "ph_cross_front",
+      "legsTogether": false,
+      "phGrip": "pommel-r",
+      "phSupportHand": "lHand",
+      "pitch": 52.3,
+      "roll": 52.3,
+      "twist": 45,
+      "activeTwistDeg": -45,
+      "straightArms": "up",
+      "lSh": [
+        74,
+        8,
+        0
+      ],
+      "rSh": [
+        14,
+        24,
+        0
+      ],
+      "lHip": [
+        -4,
+        -2,
+        0
+      ],
+      "rHip": [
+        -4,
+        -2,
+        0
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "w79_2",
+      "station": 2,
+      "role": "core",
+      "pose": "ph_cross_front",
+      "legsTogether": false,
+      "phGrip": "pommel-r",
+      "phSupportHand": "lHand",
+      "pitch": 74,
+      "roll": 0,
+      "twist": 0,
+      "activeTwistDeg": -45,
+      "straightArms": "up",
+      "lSh": [
+        74,
+        8,
+        0
+      ],
+      "rSh": [
+        14,
+        24,
+        0
+      ],
+      "lHip": [
+        -4,
+        -2,
+        0
+      ],
+      "rHip": [
+        -4,
+        -2,
+        0
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "w79_3",
+      "station": 3,
+      "role": "exit",
+      "pose": "ph_side_front_back",
+      "legsTogether": false,
+      "lHip": [
+        -6,
+        -2,
+        0
+      ],
+      "rHip": [
+        -6,
+        -2,
+        0
+      ],
+      "phGrip": "pommel-to-leather-r",
+      "pitch": 0,
+      "roll": -16,
+      "twist": -90,
+      "activeTwistDeg": -90,
+      "pins": {
+        "lHand": {
+          "anchor": "pommelR"
+        },
+        "rHand": {
+          "anchor": "rightLeather",
+          "offset": [
+            0.16,
+            0,
+            0
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "straightArms": "up",
+      "lSh": [
+        -14,
+        16,
+        0
+      ],
+      "rSh": [
+        -14,
+        16,
+        0
+      ]
+    }
+  ],
+  "arrows": [
+    {
+      "id": "w79_tw",
+      "type": "twistArrow",
+      "phase": 1,
+      "turns": "½",
+      "dir": -1,
+      "radius": 0.26,
+      "labelOffset": "auto"
+    }
+  ]
+}
