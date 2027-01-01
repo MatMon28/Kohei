@@ -235,4 +235,127 @@ describe('FGI Eccellenza 2026 GAF D-score engine (LE3 / LE Base & Avanzato)', ()
     expect(isEccellenzaElementCappedAtC('LE_BASE', 'UB', 0.5)).toBe(false);
     expect(isEccellenzaElementCappedAtC('LE_AVANZATO', 'BB', 0.5)).toBe(false);
   });
+
+  it('inherits WAG BB Wolf turn cap and UB Jaeger cap from CoP repetition rules', () => {
+    const wolf1: Skill = {
+      id: 'test-bb-wolf-1',
+      source: 'COP_2025_2028',
+      discipline: 'WAG',
+      apparatus: 'BB',
+      codeNumber: '3.204',
+      elementGroup: 3,
+      nameEn: 'Wolf turn 1/1',
+      difficultyLetter: 'B',
+      difficultyValue: 0.2,
+      isDismount: false,
+      hasLanding: false,
+      shorthandSvgPath: null,
+      copMeta: { category: 'DANCE', repetitionGroups: ['WAG_WOLF_TURN'] },
+      tags: [],
+      createdAt: '',
+    };
+    const wolf2: Skill = {
+      ...wolf1,
+      id: 'test-bb-wolf-2',
+      codeNumber: '3.404',
+      nameEn: 'Wolf turn 2/1',
+      difficultyLetter: 'D',
+      difficultyValue: 0.4,
+    };
+
+    const bbRes = calculateEccellenzaDScore(
+      makeEccRoutine('BB', [wolf1.id, wolf2.id], 'LE_AVANZATO'),
+      [wolf1, wolf2],
+      eccCtx,
+    );
+    expect(bbRes.warnings).toContain('WAG_WOLF_TURN_CAP');
+    expect(bbRes.breakdown[0].counted).toBe(true);
+    expect(bbRes.breakdown[1].excludedReason).toBe('WAG_WOLF_TURN_CAP');
+
+    const jaeger1: Skill = {
+      id: 'test-ub-jaeger-1',
+      source: 'COP_2025_2028',
+      discipline: 'WAG',
+      apparatus: 'UB',
+      codeNumber: '2.301',
+      elementGroup: 2,
+      nameEn: 'Jaeger tucked',
+      difficultyLetter: 'C',
+      difficultyValue: 0.3,
+      isDismount: false,
+      hasLanding: false,
+      shorthandSvgPath: null,
+      copMeta: { category: 'ACRO', repetitionGroups: ['UB_JAEGER'] },
+      tags: [],
+      createdAt: '',
+    };
+    const jaeger2: Skill = {
+      ...jaeger1,
+      id: 'test-ub-jaeger-2',
+      codeNumber: '2.401',
+      nameEn: 'Jaeger stretched',
+      difficultyLetter: 'D',
+      difficultyValue: 0.4,
+    };
+
+    const ubRes = calculateEccellenzaDScore(
+      makeEccRoutine('UB', [jaeger1.id, jaeger2.id], 'LE_AVANZATO'),
+      [jaeger1, jaeger2],
+      eccCtx,
+    );
+    expect(ubRes.warnings).toContain('UB_JAEGER_CAP');
+    expect(ubRes.breakdown[0].counted).toBe(true);
+    expect(ubRes.breakdown[1].excludedReason).toBe('UB_JAEGER_CAP');
+  });
+
+  it('warns on Junior prohibited elements in Eccellenza Vault and non-Vault without excluding them', () => {
+    const prohibitedVt: Skill = {
+      id: 'test-vt-junior-prohibited',
+      source: 'COP_2025_2028',
+      discipline: 'WAG',
+      apparatus: 'VT',
+      codeNumber: '1.999',
+      elementGroup: 1,
+      nameEn: 'Prohibited Vault',
+      difficultyValue: 2.4,
+      isDismount: false,
+      hasLanding: true,
+      shorthandSvgPath: null,
+      copMeta: { vaultGroup: 1, juniorProhibited: true },
+      tags: [],
+      createdAt: '',
+    };
+    const vtJuniorRes = calculateEccellenzaDScore(
+      makeEccRoutine('VT', [prohibitedVt.id], 'LE_BASE'),
+      [prohibitedVt],
+      { discipline: 'WAG', category: 'JUNIOR' },
+    );
+    expect(vtJuniorRes.warnings).toContain('JUNIOR_PROHIBITED_ELEMENT');
+    expect(vtJuniorRes.total).toBe(2.4);
+
+    const prohibitedUb: Skill = {
+      id: 'test-ub-junior-prohibited',
+      source: 'COP_2025_2028',
+      discipline: 'WAG',
+      apparatus: 'UB',
+      codeNumber: '2.999',
+      elementGroup: 2,
+      nameEn: 'Prohibited UB skill',
+      difficultyLetter: 'C',
+      difficultyValue: 0.3,
+      isDismount: false,
+      hasLanding: false,
+      shorthandSvgPath: null,
+      copMeta: { category: 'ACRO', juniorProhibited: true },
+      tags: [],
+      createdAt: '',
+    };
+    const ubJuniorRes = calculateEccellenzaDScore(
+      makeEccRoutine('UB', [prohibitedUb.id], 'LE_BASE'),
+      [prohibitedUb],
+      { discipline: 'WAG', category: 'JUNIOR' },
+    );
+    expect(ubJuniorRes.warnings).toContain('JUNIOR_PROHIBITED_ELEMENT');
+    expect(ubJuniorRes.breakdown[0].counted).toBe(true);
+  });
 });

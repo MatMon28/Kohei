@@ -108,7 +108,7 @@ export function getSkillMap(skills: readonly Skill[]): ReadonlyMap<string, Skill
   return map;
 }
 
-export const DSCORE_ENGINE_VERSION = 'cop-2025-2028-v1';
+export const DSCORE_ENGINE_VERSION = 'cop-2025-2028-v2';
 
 export interface ScoreCoherenceState {
   totalIncoherent: boolean;

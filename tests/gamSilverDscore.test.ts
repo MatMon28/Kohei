@@ -477,4 +477,66 @@ describe('GAM Silver 2026 D-Score Engine', () => {
     expect(eccA3Csm.components?.elementGroupTotal).toBe(1.0); // EG 2 + EG 3
     expect(eccA3Csm.total).toBe(1.8);
   });
+
+  it('inherits CoP SR final strength position cap and FX strength cap in Eccellenza', () => {
+    const srPlancheB: Skill = {
+      ...makeCopSkill('sr-p1', 'SR', 2, 'B', { codeNumber: 'II.101' }),
+      copMeta: { srFinalPosition: 'PLANCHE', isStrengthHold: true },
+    };
+    const srPlancheC: Skill = {
+      ...makeCopSkill('sr-p2', 'SR', 2, 'C', { codeNumber: 'II.102' }),
+      copMeta: { srFinalPosition: 'PLANCHE', isStrengthHold: true },
+    };
+    const srRes = calculateGamSilverDScore(
+      makeRoutine('SR', 'ECCELLENZA', [srPlancheB.id, srPlancheC.id]),
+      [srPlancheB, srPlancheC],
+      CTX,
+    );
+    expect(srRes.warnings).toContain('SR_FINAL_STRENGTH_CAP');
+    expect(srRes.breakdown.find((b) => b.skillId === srPlancheB.id)?.excludedReason).toBe('SR_FINAL_STRENGTH_CAP');
+    expect(srRes.breakdown.find((b) => b.skillId === srPlancheC.id)?.counted).toBe(true);
+
+    const fxStrB: Skill = {
+      ...makeCopSkill('fx-s1', 'FX', 1, 'B', { codeNumber: 'I.10' }),
+      copMeta: { repetitionGroups: ['FX_STRENGTH'] },
+    };
+    const fxStrC: Skill = {
+      ...makeCopSkill('fx-s2', 'FX', 1, 'C', { codeNumber: 'I.11' }),
+      copMeta: { repetitionGroups: ['FX_STRENGTH'] },
+    };
+    const fxRes = calculateGamSilverDScore(
+      makeRoutine('FX', 'ECCELLENZA', [fxStrB.id, fxStrC.id]),
+      [fxStrB, fxStrC],
+      CTX,
+    );
+    expect(fxRes.warnings).toContain('SPECIAL_REPETITION_CAP');
+    expect(fxRes.breakdown.find((b) => b.skillId === fxStrB.id)?.excludedReason).toBe('SPECIAL_REPETITION_CAP');
+    expect(fxRes.breakdown.find((b) => b.skillId === fxStrC.id)?.counted).toBe(true);
+  });
+
+  it('inherits CoP Junior prohibited warning in GAM Silver Eccellenza and Free LC without excluding elements', () => {
+    const prohibitedC: Skill = {
+      ...makeCopSkill('fx-jp', 'FX', 1, 'C', { codeNumber: 'I.99' }),
+      copMeta: { juniorProhibited: true },
+    };
+    const eccRes = calculateGamSilverDScore(
+      makeRoutine('FX', 'ECCELLENZA', [prohibitedC.id]),
+      [prohibitedC],
+      { discipline: 'MAG', category: 'JUNIOR' },
+    );
+    expect(eccRes.warnings).toContain('JUNIOR_PROHIBITED_ELEMENT');
+    expect(eccRes.breakdown[0].counted).toBe(true);
+
+    const prohibitedB: Skill = {
+      ...makeCopSkill('fx-jp-b', 'FX', 1, 'B', { codeNumber: 'I.98' }),
+      copMeta: { juniorProhibited: true },
+    };
+    const lcRes = calculateGamSilverDScore(
+      makeRoutine('FX', 'LC', [prohibitedB.id]),
+      [prohibitedB],
+      { discipline: 'MAG', category: 'JUNIOR' },
+    );
+    expect(lcRes.warnings).toContain('JUNIOR_PROHIBITED_ELEMENT');
+    expect(lcRes.breakdown[0].counted).toBe(true);
+  });
 });

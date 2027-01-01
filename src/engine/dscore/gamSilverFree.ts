@@ -15,7 +15,7 @@ import {
   type FgiDeduction,
 } from './constants';
 import type { DScoreBreakdownLine, DScoreContext, DScoreResult } from './index';
-import type { ResolvedSlot } from './selection';
+import { applyCopRepetitions, checkJuniorProhibitedElements, type ResolvedSlot } from './selection';
 
 export function getGamSilverMtBonusKey(level: GamSilverLevel, ageGroup?: GamSilverAgeGroup): string {
   if (level === 'LA') return 'LA';
@@ -284,6 +284,11 @@ export function calculateGamSilverFreeApparatus(
     } else {
       seenKeys.set(key, 1);
     }
+  }
+
+  if ((level === 'LB' || level === 'LC') && routine.apparatus !== 'PH') {
+    applyCopRepetitions(resolved, 'MAG', routine.apparatus, warnings, { skipPhRules: true });
+    checkJuniorProhibitedElements(resolved, context.category, warnings);
   }
 
   // Count recognized elements (including allowed Fungo/HB repetitions) for short exercise deductions

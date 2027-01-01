@@ -5,6 +5,31 @@ import type { ResolvedSlot } from './selection';
 const elementKey = (skill: Skill): string =>
   skill.codeNumber ? `${skill.apparatus}:${skill.codeNumber}` : skill.id;
 
+const UB_EXCLUDED_REASONS = new Set(['UB_ROOT_SKILL_CAP', 'UB_TKATCHEV_ROW_CAP', 'UB_JAEGER_CAP']);
+
+const isBbHoldOrHandstand = (skill: Skill): boolean =>
+  Boolean(skill.copMeta?.isHoldOrHandstand) ||
+  (skill.copMeta?.category === 'ACRO' && !skill.copMeta?.isFlight &&
+    /(hold|scale|planche|split sit|handstand|tenuta|verticale)/i.test(skill.nameEn));
+
+const isFxIndirectPrep = (item: ResolvedSlot): boolean =>
+  Boolean(item.skill?.copMeta?.isIndirectPrep || item.skill?.elementGroup === 3);
+
+const hasOnlyIndirectPrepBetween = (
+  chain: readonly number[],
+  resolved: readonly ResolvedSlot[],
+  idxA: number,
+  idxB: number,
+): boolean => {
+  const posA = chain.indexOf(idxA);
+  const posB = chain.indexOf(idxB);
+  if (posA === -1 || posB === -1 || posB <= posA + 1) return false;
+  for (let p = posA + 1; p < posB; p += 1) {
+    if (!isFxIndirectPrep(resolved[chain[p]])) return false;
+  }
+  return true;
+};
+
 const isBbRepeatableB = (item: ResolvedSlot): boolean => {
   const s = item.skill;
   if (!s || item.effectiveDV !== 0.2) return false;
@@ -34,8 +59,9 @@ function pairAutoCV(
       // Both must be counted acro elements; exclude counter-saltos & two EG 4 single twisting saltos
       if (!a.counted || !b.counted) return 0;
       if (metaA?.category !== 'ACRO' || metaB?.category !== 'ACRO') return 0;
-      if ((metaA?.direction === 'FWD' && metaB?.direction === 'BWD') ||
-          (metaA?.direction === 'BWD' && metaB?.direction === 'FWD')) return 0;
+      if (!metaA?.hasOddHalfTwist &&
+          ((metaA?.direction === 'FWD' && metaB?.direction === 'BWD') ||
+           (metaA?.direction === 'BWD' && metaB?.direction === 'FWD'))) return 0;
       if (a.skill.elementGroup === 4 && b.skill.elementGroup === 4 && !metaA?.isMultipleSalto && !metaB?.isMultipleSalto) return 0;
       if (maxDV >= 0.4 && minDV >= 0.4) return 0.2;
       if (maxDV >= 0.4 && minDV >= 0.2) return 0.1;
@@ -52,8 +78,16 @@ function pairAutoCV(
         return 0;
       }
       if (isFlightA !== isFlightB) {
-        const flightDV = isFlightA ? dvA : dvB;
-        const nonFlightDV = isFlightA ? dvB : dvA;
+        const flight = isFlightA ? a : b;
+        const nonFlight = isFlightA ? b : a;
+        const nfGroup = nonFlight.skill?.elementGroup;
+        const nfAllowed =
+          (nfGroup === 1 || nfGroup === 3) &&
+          !nonFlight.isSelectedDismount &&
+          !nonFlight.skill?.isDismount;
+        if (!nfAllowed) return 0;
+        const flightDV = flight.effectiveDV ?? 0;
+        const nonFlightDV = nonFlight.effectiveDV ?? 0;
         if (nonFlightDV >= 0.4 && flightDV >= 0.5) return 0.2;
         if (nonFlightDV >= 0.4 && flightDV >= 0.4) return 0.1;
       }
@@ -92,14 +126,18 @@ function pairAutoCV(
       if (minDV >= 0.2 && maxDV >= 0.4 && metaA?.direction === 'FWD' && metaB?.direction === 'FWD') return 0.2;
       if (minDV >= 0.3) return 0.1;
       if (minDV >= 0.2 && maxDV >= 0.5) return 0.1;
-      if (dvA === 0.2 && dvB >= 0.4) return 0.1; // B + D (not FWD, B->D order only)
+      if (dvA === 0.2 && dvB >= 0.4 && metaA?.direction === 'BWD') return 0.1; // B (BWD) + D (B->D order only)
       return 0;
     }
     if (catA === 'DANCE' && catB === 'DANCE') {
       if (elementKey(a.skill) === elementKey(b.skill)) return 0;
       if (minDV >= 0.4) return 0.2;
       if (minDV >= 0.3) return 0.1;
-      if (minDV >= 0.1 && maxDV >= 0.3 && a.skill.elementGroup === 3 && b.skill.elementGroup === 3) return 0.1;
+      if (minDV >= 0.1 && maxDV >= 0.3 && a.skill.elementGroup === 3 && b.skill.elementGroup === 3) {
+        const isOneLegA = metaA?.isOneLegTurn !== false && a.skill.codeNumber !== '3.108' && a.skill.codeNumber !== '3.208';
+        const isOneLegB = metaB?.isOneLegTurn !== false && b.skill.codeNumber !== '3.108' && b.skill.codeNumber !== '3.208';
+        if (isOneLegA && isOneLegB) return 0.1;
+      }
       return 0;
     }
     if ((catA === 'ACRO' && metaA?.isFlight && catB === 'DANCE') ||
@@ -121,9 +159,11 @@ function pairAutoCV(
     if (metaA?.isSalto && catB === 'DANCE') {
       if ((dvA >= 0.4 && dvB >= 0.2) || (dvA >= 0.5 && dvB >= 0.1)) return 0.1;
     }
-    // Turns on one leg (EG 2): D+ + B+ (different elements)
+    // Turns on one leg (EG 2): D+ + B+ (different elements, excluding non-standing turns like 2.208)
     if (a.skill.elementGroup === 2 && b.skill.elementGroup === 2 && elementKey(a.skill) !== elementKey(b.skill)) {
-      if (minDV >= 0.2 && maxDV >= 0.4) return 0.1;
+      const isOneLegA = a.skill.codeNumber !== '2.208' && metaA?.isOneLegTurn !== false;
+      const isOneLegB = b.skill.codeNumber !== '2.208' && metaB?.isOneLegTurn !== false;
+      if (isOneLegA && isOneLegB && minDV >= 0.2 && maxDV >= 0.4) return 0.1;
     }
     return 0;
   }
@@ -149,7 +189,10 @@ export function evaluateConnections(
   let seriesBonusTotal = 0;
 
   const isExcluded = (item: ResolvedSlot) =>
-    item.overrideStatus === 'NOT_RECOGNIZED' || item.overrideStatus === 'NOT_EXECUTED' || !item.skill;
+    item.overrideStatus === 'NOT_RECOGNIZED' ||
+    item.overrideStatus === 'NOT_EXECUTED' ||
+    !item.skill ||
+    (discipline === 'WAG' && apparatus === 'UB' && Boolean(item.excludedReason && UB_EXCLUDED_REASONS.has(item.excludedReason)));
 
   if (!hasFall) {
     if (discipline === 'MAG') {
@@ -200,14 +243,47 @@ export function evaluateConnections(
 
       for (const chain of chains) {
         const earnedItems: ResolvedSlot[] = [];
+        const blockedInChain = new Set<number>();
+
+        // Sec. 7.4.2b: UB/BB/FX acro/UB element may appear at most twice within one chain for CV
+        const chainAcroCounts = new Map<string, number>();
+        const saltoPositions = new Map<string, number[]>();
+        for (let pos = 0; pos < chain.length; pos += 1) {
+          const idx = chain[pos];
+          const skill = resolved[idx].skill;
+          if (!skill) continue;
+          const key = elementKey(skill);
+          if (apparatus === 'UB' || skill.copMeta?.category === 'ACRO') {
+            const count = (chainAcroCounts.get(key) ?? 0) + 1;
+            chainAcroCounts.set(key, count);
+            if (count > 2) blockedInChain.add(idx);
+          }
+          if ((apparatus === 'BB' || apparatus === 'FX') && skill.copMeta?.isSalto) {
+            const list = saltoPositions.get(key) ?? [];
+            list.push(pos);
+            saltoPositions.set(key, list);
+          }
+        }
+        // Sec. 7.4.2c: On BB and FX, same salto twice in a chain of 3+ earns CV only when directly adjacent
+        if ((apparatus === 'BB' || apparatus === 'FX') && chain.length >= 3) {
+          for (const positions of saltoPositions.values()) {
+            if (positions.length >= 2 && positions[1] - positions[0] > 1) {
+              blockedInChain.add(chain[positions[0]]);
+              blockedInChain.add(chain[positions[1]]);
+            }
+          }
+        }
+
+        const canUseIdx = (idx: number): boolean =>
+          !blockedInChain.has(idx) && canUseInChain(resolved[idx]);
 
         // Adjacent pairs inside this chain
         for (let k = 0; k < chain.length - 1; k += 1) {
           const idxA = chain[k];
           const idxB = chain[k + 1];
+          if (!canUseIdx(idxA) || !canUseIdx(idxB)) continue;
           const a = resolved[idxA];
           const b = resolved[idxB];
-          if (!canUseInChain(a) || !canUseInChain(b)) continue;
           const cv = pairAutoCV(discipline, apparatus, a, b);
           if (cv > 0) {
             autoBySlot[idxA] = cv;
@@ -215,29 +291,59 @@ export function evaluateConnections(
           }
         }
 
-        // WAG BB Series Bonus (+0.10 for 3+ linked elements: B+B+C+ in dance, mixed, or acro)
+        // WAG BB Series Bonus (+0.10 for 3 consecutive qualifying elements: B+B+C+ in dance, mixed, or acro)
         if (apparatus === 'BB' && chain.length >= 3) {
-          const qualifying: ResolvedSlot[] = [];
-          const danceSeen = new Set<string>();
-          let valid = true;
+          let awardedSb = false;
+          let run: ResolvedSlot[] = [];
+
+          const flushRun = () => {
+            if (awardedSb || run.length < 3) {
+              run = [];
+              return;
+            }
+            for (let start = 0; start <= run.length - 3 && !awardedSb; start += 1) {
+              const sub = run.slice(start, start + 3);
+              if (!sub.some((q) => (q.effectiveDV ?? 0) >= 0.3)) continue;
+              const danceSeen = new Set<string>();
+              const acroCounts = new Map<string, number>();
+              let subValid = true;
+              for (const q of sub) {
+                if (!q.skill) { subValid = false; break; }
+                const key = elementKey(q.skill);
+                if (q.skill.copMeta?.category === 'DANCE') {
+                  if (danceSeen.has(key)) { subValid = false; break; }
+                  danceSeen.add(key);
+                } else if (q.skill.copMeta?.category === 'ACRO') {
+                  const next = (acroCounts.get(key) ?? 0) + 1;
+                  if (next > 2) { subValid = false; break; }
+                  acroCounts.set(key, next);
+                }
+              }
+              if (subValid) {
+                seriesBonusTotal = round3(seriesBonusTotal + 0.1);
+                earnedItems.push(...sub);
+                awardedSb = true;
+              }
+            }
+            run = [];
+          };
+
           for (const idx of chain) {
             const item = resolved[idx];
-            if (!item.skill || item.effectiveDV === null || item.effectiveDV < 0.2) continue;
-            if (item.skill.copMeta?.category === 'DANCE') {
-              const key = elementKey(item.skill);
-              if (danceSeen.has(key)) { valid = false; break; }
-              danceSeen.add(key);
+            const qualifying =
+              Boolean(item.skill) &&
+              item.effectiveDV !== null &&
+              item.effectiveDV >= 0.2 &&
+              !isBbHoldOrHandstand(item.skill!) &&
+              !((item.isSelectedDismount || item.skill!.isDismount) && item.effectiveDV < 0.3) &&
+              canUseIdx(idx);
+            if (!qualifying) {
+              flushRun();
+              continue;
             }
-            const isHold = item.skill.copMeta?.category === 'ACRO' && !item.skill.copMeta?.isFlight &&
-              /(hold|scale|planche|split sit|handstand|tenuta|verticale)/i.test(item.skill.nameEn);
-            if (isHold) continue;
-            if ((item.isSelectedDismount || item.skill.isDismount) && item.effectiveDV < 0.3) continue;
-            if (canUseInChain(item)) qualifying.push(item);
+            run.push(item);
           }
-          if (valid && qualifying.length >= 3 && qualifying.some((q) => (q.effectiveDV ?? 0) >= 0.3)) {
-            seriesBonusTotal = round3(seriesBonusTotal + 0.1);
-            earnedItems.push(...qualifying);
-          }
+          flushRun();
         }
 
         // WAG FX Indirect Acro CV & 3-salto series bonus
@@ -247,9 +353,10 @@ export function evaluateConnections(
             const idx1 = saltoIndices[s];
             const idx2 = saltoIndices[s + 1];
             if (idx2 === idx1 + 1) continue; // adjacent handled above
+            if (!hasOnlyIndirectPrepBetween(chain, resolved, idx1, idx2)) continue;
+            if (!canUseIdx(idx1) || !canUseIdx(idx2)) continue;
             const s1 = resolved[idx1];
             const s2 = resolved[idx2];
-            if (!canUseInChain(s1) || !canUseInChain(s2)) continue;
             const minDV = Math.min(s1.effectiveDV ?? 0, s2.effectiveDV ?? 0);
             const maxDV = Math.max(s1.effectiveDV ?? 0, s2.effectiveDV ?? 0);
             let cv = 0;
@@ -265,10 +372,13 @@ export function evaluateConnections(
               const i1 = saltoIndices[s];
               const i2 = saltoIndices[s + 1];
               const i3 = saltoIndices[s + 2];
+              const link12Ok = i2 === i1 + 1 || hasOnlyIndirectPrepBetween(chain, resolved, i1, i2);
+              const link23Ok = i3 === i2 + 1 || hasOnlyIndirectPrepBetween(chain, resolved, i2, i3);
+              if (!link12Ok || !link23Ok) continue;
+              if (!canUseIdx(i1) || !canUseIdx(i2) || !canUseIdx(i3)) continue;
               const s1 = resolved[i1];
               const s2 = resolved[i2];
               const s3 = resolved[i3];
-              if (!canUseInChain(s1) || !canUseInChain(s2) || !canUseInChain(s3)) continue;
               if (autoBySlot[i1] === 0 && autoBySlot[i2] === 0) {
                 const maxDV = Math.max(s1.effectiveDV ?? 0, s2.effectiveDV ?? 0, s3.effectiveDV ?? 0);
                 if (maxDV >= 0.5) {

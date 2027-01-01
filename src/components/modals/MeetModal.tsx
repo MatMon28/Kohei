@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronDown, RotateCcw, Trash2 } from 'lucide-react';
+import { ChevronDown, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { isGoldAllieveProfile } from '../../context/appStorage';
@@ -6,7 +6,7 @@ import { removeById, restoreCompetition, upsert } from '../../context/actions';
 import { DIFFICULTY_LETTERS } from '../../data/apparatus';
 import { formatGoldLevelLabel, formatSilverLevelLabel, isEccellenzaLevel } from '../../data/fgiLevels';
 import { calculateDScore, computeCompetitionAllAround, computeMeetRoutineDScore, effectiveDScore, validateTwoVaults } from '../../engine/dscore';
-import type { Apparatus, Competition, CompetitionEvent, CompetitionVault, DifficultyLetter, SkillOverride, SkillOverrideStatus } from '../../types';
+import type { Apparatus, Category, Competition, CompetitionEvent, CompetitionVault, DifficultyLetter, Discipline, SkillOverride, SkillOverrideStatus } from '../../types';
 import { cn } from '../../utils/cn';
 import { todayKey } from '../../utils/dates';
 import { uid } from '../../utils/ids';
@@ -23,6 +23,7 @@ import { Modal } from '../common/Modal';
 import { SearchPicker } from '../common/SearchPicker';
 import { EmptyHint } from '../common/Tile';
 import { useTargetItems } from '../common/targetItems';
+import { DScoreWarningsList } from './FgiRoutineShared';
 import { FgiDeductionTags } from './GoldRoutineParts';
 import { KeypadNumField, MultiStepKeypadModal } from './NumericKeypadModal';
 import { SilverDeductionTags } from './SilverRoutineParts';
@@ -119,8 +120,10 @@ function ScoreFields({ apparatus, d, e, nd, score, scoreLabel, onChange }: {
 }
 
 /** Scores, routine / vault traceability and per-meet skill credit for one competed event. */
-function EventEditor({ event, isDropped, isFuture, onChange }: {
+function EventEditor({ event, discipline, category, isDropped, isFuture, onChange }: {
   event: CompetitionEvent;
+  discipline: Discipline;
+  category: Category;
   isDropped?: boolean;
   isFuture: boolean;
   onChange: (event: CompetitionEvent) => void;
@@ -138,16 +141,13 @@ function EventEditor({ event, isDropped, isFuture, onChange }: {
     computeMeetRoutineDScore(targetRoutine, allSkills, overrides, fallCount);
 
   const engineD = routine ? computeRoutineD(routine, event.skillOverrides, event.fallCount) : undefined;
-  const isFgiRoutine = Boolean(
-    routine && (routine.track === 'SILVER' || routine.goldProgram || routine.gamGoldLevel || routine.gamSilverLevel),
-  );
   const allowsDowngrade = Boolean(
     routine &&
     (routine.track !== 'SILVER' || isEccellenzaLevel(routine.silverLevel) || routine.gamSilverLevel === 'ECCELLENZA') &&
     !routine.goldProgram &&
     !routine.gamGoldLevel,
   );
-  const fgiResult = !isFuture && isFgiRoutine && routine
+  const routineResult = !isFuture && !isVT && routine
     ? calculateDScore(routine, allSkills, {
       discipline: routine.discipline,
       category: routine.category,
@@ -276,14 +276,20 @@ function EventEditor({ event, isDropped, isFuture, onChange }: {
           {!isFuture && vaults.length === 2 && (() => {
             const v1 = vaults[0]?.vaultRoutineId ? state.routines.find((e) => e.id === vaults[0].vaultRoutineId) : undefined;
             const v2 = vaults[1]?.vaultRoutineId ? state.routines.find((e) => e.id === vaults[1].vaultRoutineId) : undefined;
-            const vtWarnings = validateTwoVaults(v1?.vaultGroup, v2?.vaultGroup);
+            const v1Skill = v1?.slots[0] ? resolveSkill(v1.slots[0].skillId) : undefined;
+            const v2Skill = v2?.slots[0] ? resolveSkill(v2.slots[0].skillId) : undefined;
+            const vtWarnings = validateTwoVaults(
+              v1?.vaultGroup,
+              v2?.vaultGroup,
+              discipline,
+              category,
+              v1Skill?.codeNumber,
+              v2Skill?.codeNumber,
+            );
             return (
               <>
                 {vtWarnings.length > 0 && (
-                  <div data-tone="FAIL" className="flex items-center gap-2 rounded-2xl bg-tone px-3 py-2 text-xs font-bold text-tone-ink">
-                    <AlertTriangle size={14} className="flex-none" aria-hidden="true" />
-                    <span>{t.dscore.warnings.VT_SAME_GROUP_WARNING}</span>
-                  </div>
+                  <DScoreWarningsList warnings={vtWarnings} />
                 )}
                 <div className="kh-inner flex items-center justify-between px-3.5 py-2.5">
                   <span className="text-[0.8125rem] font-bold">{t.comp.average} · {t.comp.final}</span>
@@ -371,6 +377,10 @@ function EventEditor({ event, isDropped, isFuture, onChange }: {
                 }}
               />
             </div>
+          )}
+
+          {routineResult && routineResult.warnings.length > 0 && (
+            <DScoreWarningsList warnings={routineResult.warnings} breakdown={routineResult.breakdown} />
           )}
 
           <div className="kh-inner flex flex-wrap items-end gap-x-4 gap-y-2 p-2.5">
@@ -511,21 +521,11 @@ function EventEditor({ event, isDropped, isFuture, onChange }: {
                       );
                     })}
                   </ul>
-                  {fgiResult?.silverDeductions && fgiResult.silverDeductions.length > 0 && (
-                    <SilverDeductionTags deductions={fgiResult.silverDeductions} />
+                  {routineResult?.silverDeductions && routineResult.silverDeductions.length > 0 && (
+                    <SilverDeductionTags deductions={routineResult.silverDeductions} />
                   )}
-                  {fgiResult?.fgiDeductions && fgiResult.fgiDeductions.length > 0 && (
-                    <FgiDeductionTags deductions={fgiResult.fgiDeductions} />
-                  )}
-                  {fgiResult && fgiResult.warnings.length > 0 && (
-                    <ul className="space-y-1">
-                      {fgiResult.warnings.map((codeKey) => (
-                        <li key={codeKey} className="flex items-start gap-1.5 text-xs font-semibold text-fail-accent">
-                          <AlertTriangle size={14} className="mt-0.5 flex-none" aria-hidden="true" />
-                          <span>{t.dscore.warnings[codeKey]}</span>
-                        </li>
-                      ))}
-                    </ul>
+                  {routineResult?.fgiDeductions && routineResult.fgiDeductions.length > 0 && (
+                    <FgiDeductionTags deductions={routineResult.fgiDeductions} />
                   )}
                 </div>
               </Collapse>
@@ -702,6 +702,8 @@ export function MeetModal({ meetId, dockId, onClose }: { meetId?: string; dockId
             <EventEditor
               key={event.apparatus}
               event={event}
+              discipline={meetDiscipline}
+              category={meetCategory}
               isDropped={event.apparatus === droppedApparatus}
               isFuture={isFuture}
               onChange={(next) => setEvents((list) => list.map((entry) => (entry.apparatus === next.apparatus ? next : entry)))}

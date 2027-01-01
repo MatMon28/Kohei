@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ConfirmHost } from '../src/components/common/Modal';
 import { UndoRemovalNotice } from '../src/components/common/UndoRemovalNotice';
 import { DeleteDataModal } from '../src/components/modals/DeleteDataModal';
+import { DScoreWarningsList } from '../src/components/modals/FgiRoutineShared';
 import { LogAttemptModal } from '../src/components/modals/LogAttemptModal';
 import { MeetModal } from '../src/components/modals/MeetModal';
 import { RestorePreviewModal } from '../src/components/modals/RestorePreviewModal';
@@ -200,7 +201,13 @@ describe('Core modals & logging workflows', () => {
     fireEvent.focus(remainingSearch);
     fireEvent.click(screen.getByText('Handspring 2/1'));
 
-    expect(within(vtSection).getByText(en.dscore.warnings.VT_SAME_GROUP_WARNING)).toBeTruthy();
+    const warningPill = within(vtSection).getByRole('button', { name: en.dscore.warningOne });
+    expect(warningPill).toBeTruthy();
+    fireEvent.click(warningPill);
+    const warningsDialog = screen.getByRole('dialog', { name: en.dscore.warningsModalTitle });
+    expect(within(warningsDialog).getByText(en.dscore.warnings.VT_SAME_GROUP_WARNING)).toBeTruthy();
+    fireEvent.click(within(warningsDialog).getByRole('button', { name: en.common.done }));
+    expect(screen.queryByRole('dialog', { name: en.dscore.warningsModalTitle })).toBeNull();
 
     // Enter E=9.0 for Vault 1 (D=5.0 auto -> 14.000) and E=8.8 for Vault 2 (D=4.8 auto -> 13.600)
     const vtEButtons = within(vtSection).getAllByRole('button', { name: en.comp.e });
@@ -389,5 +396,58 @@ describe('Core modals & logging workflows', () => {
     expect(saved?.apparatus).toBe('FX');
     expect(saved?.useManualDScore).toBe(true);
     expect(saved?.manualDScore).toBe(5.8);
+  });
+
+  it('DScoreWarningsList renders a compact clickable pill, opens modal with affected element names, and closes on Done', () => {
+    const state = makeGymnastState({
+      skills: [
+        {
+          id: 'sk-dup',
+          apparatus: 'FX',
+          discipline: 'MAG',
+          nameEn: 'Double Layout',
+          source: 'CUSTOM',
+          difficultyLetter: 'E',
+          difficultyValue: 0.5,
+          elementGroup: 3,
+          hasLanding: true,
+          shorthandSvgPath: null,
+          tags: [],
+          createdAt: '2026-04-15T00:00:00.000Z',
+        },
+      ],
+    });
+
+    renderWithInspector(
+      <DScoreWarningsList
+        warnings={['DUPLICATE_ELEMENT', 'MISSING_DISMOUNT']}
+        breakdown={[
+          {
+            slotId: 'slot-1',
+            skillId: 'sk-dup',
+            counted: false,
+            difficultyValue: 0.5,
+            connectionValue: 0,
+            autoConnectionBonus: 0,
+            effectiveConnectionBonus: 0,
+            excludedReason: 'DUPLICATE_ELEMENT',
+          },
+        ]}
+      />,
+      state,
+    );
+
+    const pill = screen.getByRole('button', { name: '2 warnings' });
+    expect(pill).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: en.dscore.warningsModalTitle })).toBeNull();
+
+    fireEvent.click(pill);
+    const dialog = screen.getByRole('dialog', { name: en.dscore.warningsModalTitle });
+    expect(within(dialog).getByText(en.dscore.warnings.DUPLICATE_ELEMENT)).toBeTruthy();
+    expect(within(dialog).getByText(en.dscore.warnings.MISSING_DISMOUNT)).toBeTruthy();
+    expect(within(dialog).getByText('Affected: Double Layout')).toBeTruthy();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: en.common.done }));
+    expect(screen.queryByRole('dialog', { name: en.dscore.warningsModalTitle })).toBeNull();
   });
 });
